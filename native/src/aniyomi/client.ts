@@ -31,6 +31,8 @@ export type HostClient = {
     inspect(path: string): Promise<HostResult>
     /** pin check (package, certificate fingerprint), then a read-only copy in the app files */
     install(path: string, expectedPkg: string, pinnedFingerprint: string): Promise<HostResult>
+    /** unloads the package and deletes its read-only copies; the number of files deleted */
+    removeCopy(pkg: string): Promise<number>
 }
 
 export function createHostClient(native: HostNativeModule): HostClient {
@@ -45,5 +47,6 @@ export function createHostClient(native: HostNativeModule): HostClient {
         unload: pkg => native.unload(pkg),
         inspect: async path => hostAnswer(await native.inspect(path)),
         install: async (path, expectedPkg, pinnedFingerprint) => hostAnswer(await native.install(path, expectedPkg, pinnedFingerprint)),
+        removeCopy: pkg => native.removeCopy(pkg),
     }
 }

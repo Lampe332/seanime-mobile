@@ -166,5 +166,6 @@ export function recordedClient(recording: RecordedCall[]): HostClient {
         install: () => missing("install"),
         cancel: () => Promise.resolve(),
         unload: () => Promise.resolve(),
+        removeCopy: () => Promise.resolve(0),
     }
 }

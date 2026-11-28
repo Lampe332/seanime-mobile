@@ -3,6 +3,8 @@
 // (Hermes bytecode keeps property names).
 import { requireOptionalNativeModule } from "expo"
 
+import { type ComponentType, createElement } from "react"
+
 import * as Crypto from "expo-crypto"
 
 import type { CoreRoute } from "@/core/registry"
@@ -73,4 +75,11 @@ export function registerHostRoutes(): CoreRoute[] {
         cache: deviceApkCache(),
         sha256Hex: text => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
     })
+}
+
+/** The extensions screen's section for this host (ui/extensions-section.tsx), loaded only when the screen shows it */
+export function HostExtensionsSection(props: { className?: string }) {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { ExtensionsSection } = require("./ui/extensions-section") as { ExtensionsSection: ComponentType<{ className?: string }> }
+    return createElement(ExtensionsSection, props)
 }

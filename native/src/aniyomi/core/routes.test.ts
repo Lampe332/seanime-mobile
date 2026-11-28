@@ -9,7 +9,7 @@ import type { CoreEnvironment, CoreRoute } from "@/core/registry"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HostClient } from "../client"
 import type { HostResult } from "../types"
-import { type HostRouteDeps, createHostRoutes } from "./routes"
+import { type HostRouteDeps, createHostRoutes, hostDecodeStore } from "./routes"
 import { listExtensions, listRepos } from "./store"
 
 /*
@@ -45,6 +45,10 @@ const host: HostClient = {
     cancel: async () => {},
     async unload(pkg: string) {
         hostCalls.push(`unload ${pkg}`)
+    },
+    async removeCopy(pkg: string) {
+        hostCalls.push(`removeCopy ${pkg}`)
+        return 1
     },
     async inspect(file: string) {
         hostCalls.push("inspect")
@@ -107,12 +111,12 @@ beforeEach(async () => {
 describe("the switch", () => {
     it("starts off and turns on only with the confirmation", async () => {
         const call = caller()
-        expect(await call("GET", "state")).toEqual({ available: true, enabled: false })
+        expect(await call("GET", "state")).toEqual({ available: true, enabled: false, acknowledged: false })
         await expect(call("POST", "state", { enabled: true })).rejects.toMatchObject({ status: 400 })
-        expect(await call("GET", "state")).toEqual({ available: true, enabled: false })
-        expect(await call("POST", "state", { enabled: true, acknowledged: true })).toEqual({ available: true, enabled: true })
-        expect(await call("POST", "state", { enabled: false })).toEqual({ available: true, enabled: false })
-        expect(await call("GET", "state")).toEqual({ available: true, enabled: false })
+        expect(await call("GET", "state")).toEqual({ available: true, enabled: false, acknowledged: false })
+        expect(await call("POST", "state", { enabled: true, acknowledged: true })).toEqual({ available: true, enabled: true, acknowledged: true })
+        expect(await call("POST", "state", { enabled: false })).toEqual({ available: true, enabled: false, acknowledged: true })
+        expect(await call("GET", "state")).toEqual({ available: true, enabled: false, acknowledged: true })
     })
 
     it("refuses repo changes while it is off", async () => {
@@ -207,7 +211,7 @@ describe("extensions", () => {
         expect(hostCalls).toEqual(["inspect", "install"])
         await expect(call("POST", "extensions/install", { repoId: repo.id, pkg: "test.ext.none" })).rejects.toMatchObject({ status: 404 })
         expect(await call("POST", "extensions/remove", { pkg: "test.ext.one" })).toEqual({ pkg: "test.ext.one" })
-        expect(hostCalls).toContain("unload test.ext.one")
+        expect(hostCalls).toContain("removeCopy test.ext.one")
         expect(await listExtensions(database)).toEqual([])
         await expect(call("POST", "extensions/remove", { pkg: "test.ext.one" })).rejects.toMatchObject({ status: 404 })
     })
@@ -216,9 +220,9 @@ describe("extensions", () => {
 describe("without the host", () => {
     it("is not available, cannot be turned on, and answers cleanly", async () => {
         const call = caller(false)
-        expect(await call("GET", "state")).toEqual({ available: false, enabled: false })
+        expect(await call("GET", "state")).toEqual({ available: false, enabled: false, acknowledged: false })
         await expect(call("POST", "state", { enabled: true, acknowledged: true })).rejects.toMatchObject({ status: 503 })
-        expect(await call("POST", "state", { enabled: false })).toEqual({ available: false, enabled: false })
+        expect(await call("POST", "state", { enabled: false })).toEqual({ available: false, enabled: false, acknowledged: false })
         expect(await call("GET", "repos")).toEqual([])
         expect(await call("GET", "extensions")).toEqual({ available: [], installed: [], failures: [] })
         await expect(call("POST", "extensions/install", { repoId: "r", pkg: "p" })).rejects.toMatchObject({ status: 503 })
@@ -230,5 +234,25 @@ describe("without the host", () => {
         await database.insert(apkxRepos).values({ id: "r1", baseUrl: BASE, format: "legacy", name: "Repo", fingerprint: KEY, addedAt: 1, checkedAt: 1, blocked: 0 })
         served.clear()
         expect(await caller(false)("GET", "extensions")).toEqual({ available: [], installed: [], failures: [] })
+    })
+})
+
+describe("hostDecodeStore", () => {
+    it("hands the bytes to the host as { data } and answers its JSON text", async () => {
+        const seen: { method: string; args: string }[] = []
+        const decode = hostDecodeStore({
+            call: async (_id, _source, method, args) => {
+                seen.push({ method, args })
+                return ok({ name: "Store" })
+            },
+        })
+        expect(await decode("AAEC")).toBe(JSON.stringify({ name: "Store" }))
+        expect(seen).toEqual([{ method: "decodeStore", args: JSON.stringify({ data: "AAEC" }) }])
+    })
+
+    it("turns a failure into an error, incompatible as 422", async () => {
+        const decode = hostDecodeStore({ call: async () => ({ ok: false, kind: "incompatible", message: "not a store" }) })
+        await expect(decode("AAEC")).rejects.toMatchObject({ status: 422, message: expect.stringMatching(/incompatible/) })
+        await expect(hostDecodeStore(null)("AAEC")).rejects.toMatchObject({ status: 503 })
     })
 })

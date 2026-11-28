@@ -19,3 +19,7 @@ export const HOST_ENDPOINTS = {}
 export function registerHostRoutes(): never[] {
     return []
 }
+
+export function HostExtensionsSection(_props?: { className?: string }): null {
+    return null
+}

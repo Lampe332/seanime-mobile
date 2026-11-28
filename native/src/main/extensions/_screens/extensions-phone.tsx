@@ -1,3 +1,4 @@
+import { HostExtensionsSection } from "@/aniyomi"
 import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/generated/types"
 import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
@@ -269,6 +270,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                     </PhoneSection>
                                 ))}
                             </View>
+                            <HostExtensionsSection />
 
                             {nothingFound && (
                                 <PhoneEmpty title={t("No extension matches", "Keine Erweiterung passt")} text={t("The search looks at names, descriptions and IDs.", "Die Suche prüft Namen, Beschreibungen und IDs.")}>

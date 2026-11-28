@@ -17,6 +17,8 @@ export type CoreAniyomiNative = {
     inspect(path: string): Promise<string>
     /** JSON { pkg, versionCode, fingerprint, path }: pin check, then a read-only copy in the app's own files; failure { kind: "untrusted" } */
     install(path: string, expectedPkg: string, pinnedFingerprint: string): Promise<string>
+    /** unloads the package, then deletes its read-only copies in the app's own files; the number of files deleted */
+    removeCopy(pkg: string): Promise<number>
 }
 
 /** null in a build without the module */

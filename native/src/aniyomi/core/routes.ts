@@ -12,7 +12,7 @@ import type { CoreEnvironment, CoreRequest, CoreRoute } from "@/core/registry"
 import type { HostClient } from "../client"
 import { HOST_ENDPOINTS as E } from "../endpoints"
 import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
-import { type AniyomiListing, type AniyomiRepo, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
+import { type AniyomiListing, type AniyomiRepo, type DecodeStore, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
 import { type StoredExtension, type StoredRepo, deleteRepo, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
 
 export type HostRouteDeps = {
@@ -25,7 +25,8 @@ export type HostRouteDeps = {
     sha256Hex(text: string): Promise<string>
 }
 
-export type HostState = { available: boolean; enabled: boolean }
+/** `acknowledged`: the warning was confirmed once; turning on again needs no new warning */
+export type HostState = { available: boolean; enabled: boolean; acknowledged: boolean }
 export type RepoPreview = { id: string; url: string; format: AniyomiRepo["format"]; name: string; website?: string; fingerprint: string; count: number }
 export type AvailableExtension = AniyomiListing & { repoId: string; installed: boolean; hasUpdate: boolean }
 export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate: boolean }
@@ -44,9 +45,24 @@ function text(body: unknown, name: string): string {
     return value.trim()
 }
 
-async function stateOf(database: CoreDatabase): Promise<boolean> {
+async function settingsOf(database: CoreDatabase): Promise<{ enabled: boolean; acknowledged: boolean }> {
     const [row] = await inOrder(database, () => database.select().from(apkxSettings).where(eq(apkxSettings.id, 1)))
-    return row?.enabled === 1
+    return { enabled: row?.enabled === 1, acknowledged: row?.acknowledgedAt != null }
+}
+
+async function stateOf(database: CoreDatabase): Promise<boolean> {
+    return (await settingsOf(database)).enabled
+}
+
+/** The host's call "decodeStore": a protobuf store object (base64) as its JSON text; a failure ("incompatible") throws */
+export function hostDecodeStore(host: Pick<HostClient, "call"> | null): DecodeStore {
+    let calls = 0
+    return async base64 => {
+        if (!host) throw new CoreError("the extension host is not available", 503)
+        const result = await host.call(`store-${++calls}`, "", "decodeStore", JSON.stringify({ data: base64 }), DECODE_MS)
+        if (!result.ok) throw new CoreError(`decodeStore: ${result.kind}${result.message ? ` (${result.message})` : ""}`, result.kind === "incompatible" ? 422 : 502)
+        return result.json
+    }
 }
 
 /** The app's adult content setting (Settings › AniList), as the other extension lists follow it */
@@ -60,13 +76,7 @@ function withoutPath({ apkPath: _apkPath, ...rest }: StoredExtension): Omit<Stor
 }
 
 export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
-    let calls = 0
-    const decodeStore = async (base64: string): Promise<string> => {
-        if (!deps.host) throw new CoreError("the extension host is not available", 503)
-        const result = await deps.host.call(`store-${++calls}`, "", "decodeStore", JSON.stringify({ base64 }), DECODE_MS)
-        if (!result.ok) throw new CoreError(`decodeStore: ${result.kind}${result.message ? ` (${result.message})` : ""}`, 502)
-        return result.json
-    }
+    const decodeStore = hostDecodeStore(deps.host)
 
     async function fetched(url: string): Promise<Uint8Array> {
         try {
@@ -112,7 +122,7 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
     }
 
     async function state(_request: CoreRequest, environment: Env): Promise<HostState> {
-        return { available: deps.host !== null, enabled: await stateOf(await environment.database()) }
+        return { available: deps.host !== null, ...(await settingsOf(await environment.database())) }
     }
 
     async function setState(request: CoreRequest, environment: Env): Promise<HostState> {
@@ -124,7 +134,7 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
         const now = environment.now()
         const values = { enabled: enabled ? 1 : 0, changedAt: now, ...(enabled ? { acknowledgedAt: now } : {}) }
         await inOrder(database, () => database.insert(apkxSettings).values({ id: 1, ...values }).onConflictDoUpdate({ target: apkxSettings.id, set: values }))
-        return { available: deps.host !== null, enabled }
+        return { available: deps.host !== null, ...(await settingsOf(database)) }
     }
 
     async function repos(_request: CoreRequest, environment: Env): Promise<StoredRepo[]> {

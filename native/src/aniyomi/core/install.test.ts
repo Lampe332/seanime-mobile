@@ -58,6 +58,10 @@ function deps(): InstallDeps {
             async unload(pkg) {
                 calls.push(`unload ${pkg}`)
             },
+            async removeCopy(pkg) {
+                calls.push(`removeCopy ${pkg}`)
+                return 1
+            },
         },
     }
 }
@@ -197,13 +201,13 @@ describe("updates and removal", () => {
         expect(cacheFiles()).toEqual([])
     })
 
-    it("removes an installed extension: the host lets go, the row goes", async () => {
+    it("removes an installed extension: the host lets go and deletes the copy, the row goes", async () => {
         const entry = listing()
         serve(entry)
         await installExtension(deps(), repo, entry)
         calls = []
         await removeExtension(deps(), "test.ext.one")
-        expect(calls).toEqual(["unload test.ext.one"])
+        expect(calls).toEqual(["removeCopy test.ext.one"])
         expect(await listExtensions(database)).toEqual([])
         await expect(removeExtension(deps(), "test.ext.one")).rejects.toThrow(/not installed/)
     })

@@ -22,7 +22,7 @@ export type ApkCache = {
 
 export type InstallDeps = {
     database: CoreDatabase
-    host: Pick<HostClient, "inspect" | "install" | "unload">
+    host: Pick<HostClient, "inspect" | "install" | "unload" | "removeCopy">
     cache: ApkCache
     now(): number
 }
@@ -140,13 +140,10 @@ export function updatesFor(installed: StoredExtension[], repo: StoredRepo, listi
     return listings.filter(l => l.compatible && (byPkg.get(l.pkg)?.versionCode ?? Infinity) < l.versionCode)
 }
 
-/**
- * Removes an installed extension: the host lets go of it, the row goes. The read-only copy stays in the app's files
- * until the host removes it (the host replaces other versions of a package on the next install).
- */
+/** Removes an installed extension: the host lets go of it and deletes its read-only copies, the row goes */
 export async function removeExtension(deps: Pick<InstallDeps, "database" | "host">, pkg: string): Promise<void> {
     const installed = await getExtension(deps.database, pkg)
     if (!installed) throw new CoreError(`${pkg} is not installed`, 404)
-    await deps.host.unload(pkg)
+    await deps.host.removeCopy(pkg)
     await deleteExtension(deps.database, pkg)
 }
