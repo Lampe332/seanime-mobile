@@ -3,6 +3,7 @@
 import { keepAnswer, storedAnswer, storedAnswerWithTime } from "../anilist/store"
 import { animeMetadata } from "../library/metadata"
 import type { CoreEnvironment } from "../registry"
+import { tmdbExternalIds } from "../tmdb/tmdb"
 import { isTvmazeId, toTvmazeId } from "../tvmaze/tvmaze"
 
 /*
@@ -12,7 +13,8 @@ import { isTvmazeId, toTvmazeId } from "../tvmaze/tvmaze"
  */
 
 type Json = Record<string, unknown>
-type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now">
+/** `secret` and `sleep` only for TMDB, the second source of the IMDb number */
+type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now"> & Partial<Pick<CoreEnvironment, "secret" | "sleep">>
 
 export const INTRODB_URL = "https://api.introdb.app/segments"
 const INTRODB_TIMEOUT_MS = 8_000
@@ -47,6 +49,17 @@ const isEmpty = (segments: IntroDbSegments) => !segments.intro && !segments.reca
 
 type Question = { imdbId: string, season: number, episode: number }
 
+const isImdbId = (value: unknown): value is string => typeof value === "string" && /^tt\d+$/.test(value)
+
+/** TMDB's IMDb number of the title (by ani.zip's TMDB number); null without a TMDB token or on any failure */
+async function tmdbImdbId(environment: Environment, mappings: Json): Promise<string | null> {
+    const id = Number(mappings.themoviedbId)
+    if (!environment.secret || !Number.isInteger(id) || id <= 0) return null
+    const kind = mappings.type === "MOVIE" ? "movie" : "tv"
+    const ids = await tmdbExternalIds(kind, id, environment as Parameters<typeof tmdbExternalIds>[2]).catch(() => null)
+    return ids?.imdbId ?? null
+}
+
 /** The IMDb number, season and episode of the title's episode; null when one of them is missing */
 async function questionOf(environment: Environment, mediaId: number, episode: number): Promise<Question | null> {
     const metadata = await animeMetadata(environment, mediaId)
@@ -55,14 +68,16 @@ async function questionOf(environment: Environment, mediaId: number, episode: nu
     if (!isRecord(found)) return null
     const season = positiveInteger(found.seasonNumber)
     const number = positiveInteger(found.episodeNumber)
-    let imdbId: unknown = isRecord(metadata?.mappings) ? metadata.mappings.imdbId : null
+    const mappings: Json = isRecord(metadata?.mappings) ? metadata.mappings : {}
+    let imdbId: unknown = mappings.imdbId
     if (isTvmazeId(mediaId)) {
         // TVmaze's metadata carries no IMDb number; the show it was made from is kept (tvmaze.ts showOf)
         const kept = await storedAnswer(await environment.database(), `tvmaze/show/${toTvmazeId(mediaId)}`)
         const show = isRecord(kept) && isRecord(kept.show) ? kept.show : {}
         imdbId = isRecord(show.externals) ? show.externals.imdb : null
     }
-    if (typeof imdbId !== "string" || !/^tt\d+$/.test(imdbId) || season === null || number === null) return null
+    else if (!isImdbId(imdbId) && season !== null && number !== null) imdbId = await tmdbImdbId(environment, mappings)
+    if (!isImdbId(imdbId) || season === null || number === null) return null
     return { imdbId, season, episode: number }
 }
 

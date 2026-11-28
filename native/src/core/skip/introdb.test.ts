@@ -7,6 +7,7 @@ import type { HttpFetch } from "../anilist/client"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { METADATA_URL } from "../library/metadata"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
+import { TMDB_TOKEN_SECRET, TMDB_URL } from "../tmdb/client"
 import { TVMAZE_URL } from "../tvmaze/client"
 import { INTRODB_URL, introDbSegments } from "./introdb"
 
@@ -88,6 +89,26 @@ describe("IntroDB", () => {
         expect(await introDbSegments(MEDIA_ID, 3, environment)).toBeNull()
         expect(await introDbSegments(MEDIA_ID, 9, environment)).toBeNull()
         expect(asked).toEqual([])
+    })
+
+    it("takes TMDB's IMDb number when ani.zip has none, only with a TMDB token", async () => {
+        aniZipAnswer = { ...aniZip(null), mappings: { anilist_id: MEDIA_ID, thetvdb_id: 9, themoviedb_id: 88 } }
+        expect(await introDbSegments(MEDIA_ID, 3, environment)).toBeNull()
+        expect(asked).toEqual([])
+        const tmdbAsked: string[] = []
+        const withToken = {
+            ...environment,
+            secret: async (name: string) => (name === TMDB_TOKEN_SECRET ? "made-up-token" : null),
+            fetch: (async (url, init) => {
+                if (!url.startsWith(TMDB_URL)) return httpFetch(url, init)
+                tmdbAsked.push(url)
+                const found = url === `${TMDB_URL}/tv/88/external_ids`
+                return { status: found ? 200 : 404, headers: { get: () => null }, text: async () => JSON.stringify(found ? { imdb_id: "tt0000088", tvdb_id: 9 } : {}) }
+            }) as HttpFetch,
+        } as unknown as CoreEnvironment
+        expect(await introDbSegments(MEDIA_ID, 3, withToken)).toEqual({ intro: null, recap: null, outro: null })
+        expect(asked).toEqual([`${INTRODB_URL}?imdb_id=tt0000088&season=2&episode=5`])
+        expect(tmdbAsked).toContain(`${TMDB_URL}/tv/88/external_ids`)
     })
 
     it("an empty answer has no parts; a part only when 0 <= start < end", async () => {

@@ -109,6 +109,19 @@ export async function tmdbSeason(id: number, season: number, language: TmdbLangu
     return keptOrAsked(environment, `tmdb/tv/${id}/season/${season}/${language}`, `/tv/${id}/season/${season}?language=${language}`, tmdbSeasonOf)
 }
 
+export type TmdbMovie = { title: string, originalTitle: string, overview: string, backdropPath: string | null, releaseDate: string | null }
+
+export function tmdbMovieOf(answer: unknown): TmdbMovie | null {
+    if (!isRecord(answer) || !isId(count(answer.id))) return null
+    return { title: text(answer.title), originalTitle: text(answer.original_title), overview: text(answer.overview), backdropPath: textOrNull(answer.backdrop_path), releaseDate: textOrNull(answer.release_date) }
+}
+
+/** A film's title and description in English or German */
+export async function tmdbMovie(id: number, language: TmdbLanguage, environment: Environment): Promise<TmdbMovie | null> {
+    if (!isId(id)) return null
+    return keptOrAsked(environment, `tmdb/movie/${id}/${language}`, `/movie/${id}?language=${language}`, tmdbMovieOf)
+}
+
 /** The IMDb and TVDB numbers of a series or film */
 export async function tmdbExternalIds(kind: TmdbKind, id: number, environment: Environment): Promise<TmdbExternalIds | null> {
     if (!isId(id)) return null
