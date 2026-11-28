@@ -7,6 +7,7 @@ import com.seanime.coreaniyomi.IAniyomiCallback
 import com.seanime.coreaniyomi.IAniyomiHost
 import eu.kanade.tachiyomi.animesource.AnimeSource
 import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.source.MangaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -24,6 +25,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
     private val jobs = ConcurrentHashMap<String, Job>()
     private val extensions = ConcurrentHashMap<String, LoadedExtension>()
     private val sources = ConcurrentHashMap<Long, AnimeSource>()
+    private val mangaSources = ConcurrentHashMap<Long, MangaSource>()
 
     override fun load(apkPath: String, expectedPkg: String, pinnedFingerprint: String): String =
         try {
@@ -31,6 +33,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
             unload(ext.pkg)
             extensions[ext.pkg] = ext
             ext.sources.forEach { sources[it.id] = it }
+            ext.mangaSources.forEach { mangaSources[it.id] = it }
             HostRuntime.json.encodeToString(SourceCalls.wire(ext))
         } catch (e: Throwable) {
             val (kind, message) = classify(e)
@@ -47,6 +50,10 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                     "episodes" -> SourceCalls.episodes(source(sourceId), argsJson)
                     "videos" -> source(sourceId).let { SourceCalls.videos(it, argsJson, SourceCalls.cookieJarOf(it)) }
                     "probe" -> Probes.run(source(sourceId), argsJson)
+                    "mangaSearch" -> MangaCalls.search(mangaSource(sourceId), argsJson)
+                    "mangaChapters" -> MangaCalls.chapters(mangaSource(sourceId), argsJson)
+                    "mangaPages" -> MangaCalls.pages(mangaSource(sourceId), argsJson)
+                    "mangaImageUrl" -> MangaCalls.imageUrl(mangaSource(sourceId), argsJson)
                     "decodeStore" -> StoreDecoder.decode(argsJson)
                     else -> throw HostFailure("unsupported", "unbekannte Methode $method")
                 }
@@ -71,11 +78,20 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
     override fun unload(pkg: String) {
         val old = extensions.remove(pkg) ?: return
         old.sources.forEach { sources.remove(it.id) }
+        old.mangaSources.forEach { mangaSources.remove(it.id) }
     }
 
     private fun source(sourceId: String): AnimeSource {
         val id = sourceId.toLongOrNull() ?: throw HostFailure("not-loaded", "ungültige Quell-ID $sourceId")
         return sources[id] ?: throw HostFailure("not-loaded", "Quelle $sourceId nicht geladen")
+    }
+
+    /** A loaded manga source; an anime source with this id is unsupported */
+    private fun mangaSource(sourceId: String): MangaSource {
+        val id = sourceId.toLongOrNull() ?: throw HostFailure("not-loaded", "ungültige Quell-ID $sourceId")
+        mangaSources[id]?.let { return it }
+        if (sources.containsKey(id)) throw HostFailure("unsupported", "Quelle $sourceId ist keine Manga-Quelle")
+        throw HostFailure("not-loaded", "Quelle $sourceId nicht geladen")
     }
 
     private fun classify(e: Throwable): Pair<String, String> {

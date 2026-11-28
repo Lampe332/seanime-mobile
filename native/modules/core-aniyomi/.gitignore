@@ -6,3 +6,6 @@ test-extension/build/
 test-extension/.gradle/
 test-extension/local.properties
 test-extension/signing/
+test-extension-manga/build/
+test-extension-manga/.gradle/
+test-extension-manga/local.properties
