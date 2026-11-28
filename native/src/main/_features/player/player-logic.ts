@@ -255,6 +255,30 @@ export function aniSkipSegments(data: AniSkipLike, duration: number): SkipSegmen
     return out
 }
 
+type IntroDbPartLike = { start: number, end: number } | null | undefined
+
+export type IntroDbLike = { intro?: IntroDbPartLike, recap?: IntroDbPartLike, outro?: IntroDbPartLike } | undefined | null
+
+/** Intro, recap and outro from IntroDB, clamped to the duration; a part that starts at or past the end is left out. */
+export function introDbSegmentsOf(data: IntroDbLike, duration: number): SkipSegment[] {
+    if (duration <= 0 || !data) return []
+    const out: SkipSegment[] = []
+    const parts: [IntroDbPartLike, string][] = [[data.recap, "Recap"], [data.intro, "Opening"], [data.outro, "Ending"]]
+    for (const [part, label] of parts) {
+        if (!part || !Number.isFinite(part.start) || !Number.isFinite(part.end) || part.start >= duration) continue
+        const start = Math.max(0, part.start)
+        const end = Math.min(duration, part.end)
+        if (end > start) out.push({ start, end, label })
+    }
+    return out.sort((a, b) => a.start - b.start)
+}
+
+/** The primary segments with each extra one that overlaps none of them, in order of start. */
+export function mergeSkipSegments(primary: SkipSegment[], extra: SkipSegment[]): SkipSegment[] {
+    const added = extra.filter(e => !primary.some(p => e.start < p.end && p.start < e.end))
+    return [...primary, ...added].sort((a, b) => a.start - b.start)
+}
+
 export function activeSkipSegment(segments: SkipSegment[], position: number) {
     return segments.find(s => position >= s.start && position < s.end) ?? null
 }

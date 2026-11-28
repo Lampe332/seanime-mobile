@@ -33,6 +33,7 @@ const METADATA_TIMEOUT_MS = 10_000
 const MAPPINGS: [string, string][] = [
     ["kitsu_id", "kitsuId"], ["mal_id", "malId"], ["type", "type"], ["anilist_id", "anilistId"], ["anisearch_id", "anisearchId"],
     ["anidb_id", "anidbId"], ["livechart_id", "livechartId"], ["thetvdb_id", "thetvdbId"], ["themoviedb_id", "themoviedbId"],
+    ["imdb_id", "imdbId"],
 ]
 
 function isRecord(value: unknown): value is Json {

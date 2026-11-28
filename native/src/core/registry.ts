@@ -74,6 +74,7 @@ import { fileTree, folderSuggestions, refreshFileTree, removeEmptyDirectories, s
 import { type LocalFolders, addUnknownMedia, playLocalFile, scanLocalFiles, scanSummaryList } from "./library/scan"
 import { animeSchedule, ownLibraryCollection, refreshAnimeCollection, upcomingEpisodes } from "./library/home"
 import { deleteMetadataParent, metadataParent, saveMetadataParent, silenceStatus, toggleSilence } from "./library/marks"
+import { introDbSkip } from "./skip/introdb"
 import { missedSequels } from "./anilist/sequels"
 import { login, logout } from "./anilist/auth"
 import { patchAppSwitches, readAppSwitches } from "./settings/incognito"
@@ -407,6 +408,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     // anilist (phase 5a-3): "Refresh AniList" reads the lists again (the GET above always asks AniList), the missed sequels
     { area: "anilist", method: "POST", endpoint: "/api/v1/anilist/collection", answer: refreshAnimeCollection },
     { area: "anilist", method: "GET", endpoint: "/api/v1/anilist/list-missed-sequels", answer: missedSequels },
+    { area: "anilist", method: "GET", endpoint: "/api/v1/skip/introdb", answer: async (request, environment) => introDbSkip(request.query, environment) },
     // anilist (phase 5a-3): signing in and out, the token in the secured storage (anilist/auth.ts)
     { area: "anilist", method: "POST", endpoint: "/api/v1/auth/login", answer: login },
     { area: "anilist", method: "POST", endpoint: "/api/v1/auth/logout", answer: logout },

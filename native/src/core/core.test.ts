@@ -3,6 +3,7 @@ import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { MEDIASERVER_ENDPOINTS } from "@/api/hooks/mediaserver.hooks"
+import { INTRODB_ENDPOINTS } from "@/main/_features/video-core/_lib/introdb"
 import { CORE_ROUTES, type CoreEnvironment, type CoreRoute, coreAnswerFor } from "./index"
 import { matchCoreRoute } from "./registry"
 
@@ -32,8 +33,8 @@ describe("core routes", () => {
     })
 
     it("are interfaces the app really has, with the method its hook uses", () => {
-        // the media server's routes have their own list next to the generated one (api/hooks/mediaserver.hooks.ts)
-        const known = [...Object.values(API_ENDPOINTS).flatMap(group => Object.values(group)), ...Object.values(MEDIASERVER_ENDPOINTS)]
+        // the media server's and IntroDB's routes have their own lists next to the generated one (mediaserver.hooks.ts, video-core/_lib/introdb.ts)
+        const known = [...Object.values(API_ENDPOINTS).flatMap(group => Object.values(group)), ...Object.values(MEDIASERVER_ENDPOINTS), ...Object.values(INTRODB_ENDPOINTS)]
         for (const route of CORE_ROUTES) {
             // one address can be two interfaces (reading and writing the home items)
             const methods = known.filter(candidate => candidate.endpoint === route.endpoint).flatMap(candidate => candidate.methods as readonly string[])

@@ -7,7 +7,7 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { anilistListEntries, anilistMedia, offlineItems } from "../database/schema"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { episodesOut } from "./library"
-import { METADATA_FRESH_MS, METADATA_URL } from "./metadata"
+import { METADATA_FRESH_MS, METADATA_URL, metadataOf } from "./metadata"
 import recorded from "./library.recorded.json"
 
 /*
@@ -221,4 +221,15 @@ describe("special cases", () => {
         expect(pauses).toBe(4)
     })
 
+})
+
+describe("the IMDb number of ani.zip", () => {
+    it("is kept as imdbId; missing or null stays out", () => {
+        const withImdb = service()
+        withImdb.mappings.imdb_id = "tt0000042" as never
+        expect((metadataOf(withImdb)?.mappings as Json).imdbId).toBe("tt0000042")
+        expect(metadataOf(service())?.mappings).not.toHaveProperty("imdbId")
+        const { imdb_id: _left, ...without } = service().mappings
+        expect(metadataOf({ ...service(), mappings: without })?.mappings).not.toHaveProperty("imdbId")
+    })
 })

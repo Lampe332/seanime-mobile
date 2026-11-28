@@ -5,6 +5,7 @@ import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalP
 import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } from "@/main/_features/player/player-logic"
 import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/main/_features/player/player-anime4k"
 import { player_anime4kAtom, player_seekBackAtom, player_seekForwardAtom } from "@/main/_features/player/player.atoms"
+import { vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
 import { vc_autoNextAtom } from "@/main/_features/video-core/video-core.atoms"
 import { LocalSwitch, SelectRow, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
 import { useAtom } from "jotai"
@@ -18,6 +19,7 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
     // The app's player reads this per-device switch (Auto next in its menu); library.autoPlayNextEpisode is only read by
     // desktop players (settings audit 11c43d3: the two disagreed and episodes went on although the row said off)
     const [autoNext, setAutoNext] = useAtom(vc_autoNextAtom)
+    const [introDb, setIntroDb] = useAtom(vc_introDbSkipAtom)
     // "custom" only marks a link typed below; picking it changes nothing
     const playerApp = preset?.packageName ?? (externalPlayerLink ? "custom" : "none")
 
@@ -76,6 +78,13 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
                 defaultChecked
                 note={t("Starts 5 seconds after an episode ends. Same switch as Auto next in the player menu.",
                     "Startet 5 Sekunden nach dem Ende einer Folge. Derselbe Schalter wie „Nächste Folge automatisch“ im Player-Menü.")} />
+        </SettingsGroup>
+
+        <SettingsGroup title={t("Skipping", "Überspringen")}>
+            <LocalSwitch label={t("Skip times from IntroDB", "Überspring-Zeiten von IntroDB")} checked={introDb} onCheckedChange={setIntroDb}
+                defaultChecked
+                note={t("When AniSkip has nothing, ask introdb.app. It gets the show's IMDb number, season and episode.",
+                    "Wenn AniSkip nichts hat, wird introdb.app gefragt. Es bekommt die IMDb-Nummer der Serie, Staffel und Folge.")} />
         </SettingsGroup>
 
         <Anime4kGroup t={t} />
