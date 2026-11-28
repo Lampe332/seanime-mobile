@@ -45,6 +45,9 @@ function deps(): InstallDeps {
             remove: file => fs.rmSync(file, { force: true }),
         },
         host: {
+            async load() {
+                return ok({})
+            },
             async inspect(file) {
                 calls.push("inspect")
                 return ok(JSON.parse(fs.readFileSync(file, "utf8")))

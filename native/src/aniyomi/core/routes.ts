@@ -13,7 +13,8 @@ import type { HostClient } from "../client"
 import { HOST_ENDPOINTS as E } from "../endpoints"
 import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
 import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
-import { type StoredExtension, type StoredRepo, deleteRepo, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
+import { type HostPreference, readPreferences, writePreference } from "./settings"
+import { type StoredExtension, type StoredRepo, deleteRepo, getExtension, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
 
 export type HostRouteDeps = {
     /** null: the build has the host's code, but the device has no native module */
@@ -29,7 +30,12 @@ export type HostRouteDeps = {
 export type HostState = { available: boolean; enabled: boolean; acknowledged: boolean }
 export type RepoPreview = { id: string; url: string; format: AniyomiRepo["format"]; name: string; website?: string; fingerprint: string; count: number }
 export type AvailableExtension = AniyomiListing & { repoId: string; installed: boolean; hasUpdate: boolean }
-export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate: boolean; kind: ExtensionKind }
+/** `broken`: the extension crashed CRASH_LIMIT times since it was installed */
+export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate: boolean; kind: ExtensionKind; broken?: boolean }
+/** The settings of one source of an installed extension; `error` when the host could not read them */
+export type SourceSettings = { sourceId: string; name: string; preferences: HostPreference[]; error?: string }
+
+export const CRASH_LIMIT = 3
 export type HostExtensions = { available: AvailableExtension[]; installed: InstalledExtension[]; failures: { repoId: string; message: string }[] }
 
 const DECODE_MS = 20_000
@@ -72,7 +78,7 @@ async function adultShown(database: CoreDatabase): Promise<boolean> {
 }
 
 function withoutPath({ apkPath: _apkPath, ...rest }: StoredExtension): Omit<StoredExtension, "apkPath"> & { kind: ExtensionKind } {
-    return { ...rest, kind: libKind(parseFloat(rest.libVersion)) }
+    return { ...rest, kind: libKind(parseFloat(rest.libVersion)), ...(rest.crashes >= CRASH_LIMIT ? { broken: true } : {}) }
 }
 
 export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
@@ -216,6 +222,31 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
         return { pkg }
     }
 
+    /** The settings of each source of an installed extension (anime or manga), read from the host */
+    async function settings(request: CoreRequest, environment: Env): Promise<SourceSettings[]> {
+        const database = await usable(environment, true)
+        const pkg = request.path.pkg ?? ""
+        const extension = await inOrder(database, () => getExtension(database, pkg))
+        if (!extension) throw new CoreError(`${pkg} is not installed`, 404)
+        const answer: SourceSettings[] = []
+        for (const source of extension.sources) {
+            try {
+                answer.push({ sourceId: source.id, name: source.name, preferences: await readPreferences(deps.host!, source.id) })
+            } catch (error) {
+                answer.push({ sourceId: source.id, name: source.name, preferences: [], error: error instanceof Error ? error.message : String(error) })
+            }
+        }
+        return answer
+    }
+
+    async function setSetting(request: CoreRequest, environment: Env): Promise<{ key: string; value: unknown }> {
+        const database = await usable(environment, true)
+        const sourceId = text(request.body, "sourceId")
+        const installed = await inOrder(database, () => listExtensions(database))
+        if (!installed.some(extension => extension.sources.some(source => source.id === sourceId))) throw new CoreError("no installed source has this id", 404)
+        return writePreference(deps.host!, sourceId, text(request.body, "key"), field(request.body, "value"))
+    }
+
     const route = (method: CoreRoute["method"], endpoint: string, answer: (request: CoreRequest, environment: Env) => Promise<unknown>): CoreRoute => ({ area: "extensions", method, endpoint, answer })
     return [
         route("GET", E.GetHostState.endpoint, state),
@@ -227,5 +258,7 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
         route("GET", E.GetHostExtensions.endpoint, extensions),
         route("POST", E.InstallHostExtension.endpoint, install),
         route("POST", E.RemoveHostExtension.endpoint, remove),
+        route("GET", E.GetHostSettings.endpoint, settings),
+        route("POST", E.SetHostSetting.endpoint, setSetting),
     ]
 }

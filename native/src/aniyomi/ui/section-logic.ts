@@ -1,4 +1,7 @@
 // The decisions of the extensions screen's section (ui/extensions-section.tsx), kept apart so the tests reach them.
+import type { SourceSettings } from "../core/routes"
+import type { HostPreference, PreferenceValue } from "../core/settings"
+import { INCOMPATIBLE_PREFIX } from "../types"
 import type { Translate } from "@/lib/app-language"
 import { languageChips, type LanguageChip, type SourceEntry, sourceLanguage } from "@/main/extensions/_lib/source-picker"
 
@@ -78,6 +81,8 @@ export type ExtensionRow = {
     hasUpdate: boolean
     compatible: boolean
     torrent: boolean
+    /** crashed too often (routes CRASH_LIMIT): no settings, the list says so */
+    broken?: boolean
 }
 
 /** Listings and installed extensions merged by package; the repo an extension was installed from wins over the others */
@@ -91,14 +96,14 @@ export function extensionRows(data: HostExtensions | undefined): ExtensionRow[] 
         rows.set(listing.pkg, {
             pkg: listing.pkg, name: listing.name, lang: listing.lang, kind: listing.kind, iconUrl: listing.iconUrl,
             versionName: own?.versionName ?? listing.versionName, repoId: listing.repoId, installed: !!own,
-            hasUpdate: own?.hasUpdate ?? false, compatible: listing.compatible, torrent: listing.torrent,
+            hasUpdate: own?.hasUpdate ?? false, compatible: listing.compatible, torrent: listing.torrent, ...(own?.broken ? { broken: true } : {}),
         })
     }
     for (const own of data.installed) {
         if (rows.has(own.pkg)) continue
         rows.set(own.pkg, {
             pkg: own.pkg, name: own.name, lang: own.lang, kind: own.kind, iconUrl: "", versionName: own.versionName,
-            installed: true, hasUpdate: false, compatible: true, torrent: false,
+            installed: true, hasUpdate: false, compatible: true, torrent: false, ...(own.broken ? { broken: true } : {}),
         })
     }
     return [...rows.values()]
@@ -174,4 +179,47 @@ export function pickerSources(installed: InstalledExtension[]): SourceEntry[] {
 /** A row as a sources-sheet entry, for the sheets' icon and language chips */
 export function iconEntry(row: ExtensionRow): SourceEntry {
     return entryOf({ id: row.pkg, name: row.name, lang: row.lang, type: "onlinestream-provider", icon: row.iconUrl, version: row.versionName })
+}
+
+/** An install failure for the list; the probe load's "incompatible" names the class the app lacks */
+export function installProblemOf(error: unknown, t: Translate): string {
+    const response = (error as { response?: { status?: number; data?: { error?: unknown } } } | null)?.response
+    const message = typeof response?.data?.error === "string" ? response.data.error : ""
+    const at = message.indexOf(INCOMPATIBLE_PREFIX)
+    if (at >= 0) {
+        const name = message.slice(at + INCOMPATIBLE_PREFIX.length).trim()
+        return name ? t(`Not compatible with this app version (${name})`, `Nicht verträglich mit dieser App-Version (${name})`) : t("Not compatible with this app version", "Nicht verträglich mit dieser App-Version")
+    }
+    return installProblem(response?.status, t)
+}
+
+export const preferenceKey = (sourceId: string, key: string) => `${sourceId}/${key}`
+
+export function preferenceValues(data: SourceSettings[]): Record<string, PreferenceValue> {
+    const values: Record<string, PreferenceValue> = {}
+    for (const source of data) for (const pref of source.preferences) values[preferenceKey(source.sourceId, pref.key)] = pref.value
+    return values
+}
+
+/** The settings whose value differs from what the host sent, in the order of the sheet */
+export function changedPreferences(data: SourceSettings[], values: Record<string, PreferenceValue>): { sourceId: string; key: string; value: PreferenceValue }[] {
+    const changes: { sourceId: string; key: string; value: PreferenceValue }[] = []
+    for (const source of data) {
+        for (const pref of source.preferences) {
+            const value = values[preferenceKey(source.sourceId, pref.key)]
+            if (value !== undefined && JSON.stringify(value) !== JSON.stringify(pref.value)) changes.push({ sourceId: source.sourceId, key: pref.key, value })
+        }
+    }
+    return changes
+}
+
+/** The source's summary; "%s" (Android) becomes the names of the chosen entries */
+export function summaryOf(pref: HostPreference, value: PreferenceValue): string | undefined {
+    if (!pref.summary) return undefined
+    if (!pref.summary.includes("%s")) return pref.summary
+    const labels = (Array.isArray(value) ? value : [String(value)]).map(item => {
+        const at = pref.entryValues?.indexOf(item) ?? -1
+        return at >= 0 && pref.entries ? pref.entries[at] : item
+    })
+    return pref.summary.replace(/%s/g, labels.join(", "))
 }

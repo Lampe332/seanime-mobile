@@ -9,7 +9,7 @@ import type { CoreDatabase } from "@/core/database/database"
 import { CoreError } from "@/core/errors"
 
 import type { HostClient } from "../client"
-import type { HostResult } from "../types"
+import { type HostResult, type HostErrorKind, INCOMPATIBLE_PREFIX } from "../types"
 import { type AniyomiListing, libSupported, normalizeFingerprint } from "./repos"
 import { type StoredExtension, type StoredRepo, deleteExtension, getExtension, saveExtension } from "./store"
 
@@ -22,7 +22,7 @@ export type ApkCache = {
 
 export type InstallDeps = {
     database: CoreDatabase
-    host: Pick<HostClient, "inspect" | "install" | "unload" | "removeCopy">
+    host: Pick<HostClient, "inspect" | "install" | "load" | "unload" | "removeCopy">
     cache: ApkCache
     now(): number
 }
@@ -97,6 +97,13 @@ export async function installExtension(deps: InstallDeps, repo: StoredRepo, list
         if (installed) await deps.host.unload(listing.pkg)
         const copy = hostJson<{ path?: unknown }>(await deps.host.install(cached, listing.pkg, normalizeFingerprint(repo.fingerprint)), "install")
         if (typeof copy.path !== "string" || !copy.path) throw new CoreError("install: the host named no file", 502)
+        // probe load: a package the app cannot run is not installed; its copy goes, and an older row with it
+        const probe = await deps.host.load(copy.path, `${listing.pkg}#${listing.kind}`, normalizeFingerprint(repo.fingerprint))
+        if (!probe.ok) {
+            await deps.host.removeCopy(listing.pkg).catch(() => 0)
+            if (installed) await deleteExtension(deps.database, listing.pkg)
+            throw probeFailure(listing.pkg, probe.kind, probe.message)
+        }
         const row: StoredExtension = {
             pkg: listing.pkg,
             repoId: repo.id,
@@ -146,4 +153,10 @@ export async function removeExtension(deps: Pick<InstallDeps, "database" | "host
     if (!installed) throw new CoreError(`${pkg} is not installed`, 404)
     await deps.host.removeCopy(pkg)
     await deleteExtension(deps.database, pkg)
+}
+
+/** A failed probe load: "incompatible" names the class the app lacks, anything else is the host's failure */
+function probeFailure(pkg: string, kind: HostErrorKind, message: string): CoreError {
+    if (kind === "incompatible") return new CoreError(`${pkg}: ${INCOMPATIBLE_PREFIX}${message}`, 422)
+    return new CoreError(`load: ${kind}${message ? ` (${message})` : ""}`, kind === "untrusted" ? 409 : 502)
 }

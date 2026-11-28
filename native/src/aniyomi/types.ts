@@ -21,3 +21,6 @@ export type HostNativeModule = CoreAniyomiNative & { holdHost(): Promise<number>
 
 // One answer of the host: the JSON it sent, or the kind and reason of the failure
 export type HostResult = { ok: true; json: string; filePath: string | null } | { ok: false; kind: HostErrorKind; message: string }
+
+/** The start of the core's message when the probe load finds the package not compatible; the class name follows */
+export const INCOMPATIBLE_PREFIX = "incompatible with this app version: "

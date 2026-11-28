@@ -8,7 +8,7 @@ import recording from "./provider.invented.json"
 import {
     ANIYOMI_PREFIX,
     type EpisodeServer,
-    SEASONS_TEXT,
+    SEASON_PICK_TEXT,
     SEPARATE_AUDIO_TEXT,
     aniyomiProvider,
     animeOf,
@@ -149,7 +149,7 @@ describe("the provider over the recorded host", () => {
         const provider = await aniyomiProvider(environment, ID, bridge)
         expect(provider.id).toBe(ID)
         const results = await provider.call<{ id: string; title: string }[]>("search", { media: {}, query: "test anime", dub: false })
-        expect(results.map(result => result.title)).toEqual(["Test Anime", "Test Anime Seasons"])
+        expect(results.map(result => result.title)).toEqual(["Test Anime", "Test Anime Seasons Season 1", "Test Anime Seasons Season 2"])
         expect(await provider.call("search", { query: "nothing" })).toEqual([])
 
         const episodes = await provider.call<(ReturnType<typeof episodeOf>)[]>("findEpisodes", results[0]!.id)
@@ -170,7 +170,7 @@ describe("the provider over the recorded host", () => {
         const seasons = searchResultOf({ url: "/anime/2", title: "Test Anime Seasons", fetchType: "seasons" }).id
         const error = await rejection(provider.call("findEpisodes", seasons))
         expect(error).toBeInstanceOf(CoreError)
-        expect((error as CoreError).message).toBe(`${ID}: ${SEASONS_TEXT}`)
+        expect((error as CoreError).message).toBe(`${ID}: ${SEASON_PICK_TEXT}`)
         const episodes = await provider.call<(ReturnType<typeof episodeOf>)[]>("findEpisodes", searchResultOf({ url: "/anime/1", title: "Test Anime", memo: "{\"slug\":\"test-anime\"}" }).id)
         const audio = await rejection(provider.call("findEpisodeServer", episodes[0], ""))
         expect(failureOf(ID, "findEpisodeServer", audio).message).toBe(`${ID}: ${SEPARATE_AUDIO_TEXT}`)

@@ -49,7 +49,7 @@ export async function hostOnlinestreamProviders(): Promise<(ProviderListing & { 
     })
     return sources.filter(source => source.kind !== "manga").map(source => {
         const listing = listingOf(source)
-        return { ...listing, connect: (environment: StreamEnvironment) => aniyomiProvider(environment, listing.id, bridge) }
+        return { ...listing, connect: (environment: StreamEnvironment) => aniyomiProvider(environment, listing.id, bridge, source.pkg) }
     })
 }
 

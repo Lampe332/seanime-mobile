@@ -12,14 +12,16 @@ import { LanguageChipButton } from "@/main/extensions/_screens/extensions-phone-
 import { useAtomValue } from "jotai"
 import Download from "lucide-react-native/icons/download"
 import RefreshCw from "lucide-react-native/icons/refresh-cw"
+import Settings2 from "lucide-react-native/icons/settings-2"
 import Trash from "lucide-react-native/icons/trash"
 import React from "react"
 import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native"
 
 import type { ExtensionKind } from "../core/repos"
 import { useHostExtensions, useInstallHostExtension, useRemoveHostExtension } from "../hooks"
+import { HostPreferencesSheet } from "./preferences-sheet"
 import {
-    defaultHostKind, type ExtensionRow, extensionRows, hostKindChips, hostLanguageChips, iconEntry, incompatibleReason, installProblem, kindLabel,
+    defaultHostKind, type ExtensionRow, extensionRows, hostKindChips, hostLanguageChips, iconEntry, incompatibleReason, installProblem, installProblemOf, kindLabel,
     rowActions, rowsFor,
 } from "./section-logic"
 
@@ -34,6 +36,7 @@ export function ExtensionList({ t }: { t: Translate }) {
     const [chosenKind, setChosenKind] = React.useState<ExtensionKind>()
     const [chosenLanguage, setChosenLanguage] = React.useState<string>()
     const [removing, setRemoving] = React.useState<ExtensionRow | null>(null)
+    const [configuring, setConfiguring] = React.useState<ExtensionRow | null>(null)
 
     const kinds = hostKindChips(rows)
     const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : defaultHostKind(kinds)
@@ -65,7 +68,7 @@ export function ExtensionList({ t }: { t: Translate }) {
                         {t(`${installedCount} of ${ofKind.length} installed`, `${installedCount} von ${ofKind.length} installiert`)}
                     </Text>
                     {shown.length
-                        ? <RowGroup>{shown.map(row => <HostRow key={row.pkg} t={t} row={row} onRemove={() => setRemoving(row)} />)}</RowGroup>
+                        ? <RowGroup>{shown.map(row => <HostRow key={row.pkg} t={t} row={row} onRemove={() => setRemoving(row)} onSettings={() => setConfiguring(row)} />)}</RowGroup>
                         : <Notice text={t("Nothing in this language yet.", "In dieser Sprache gibt es noch nichts.")} />}
                 </>
             )}
@@ -76,12 +79,13 @@ export function ExtensionList({ t }: { t: Translate }) {
                         : t(`${failures} repos could not be loaded.`, `${failures} Repos konnten nicht geladen werden.`)}
                 </Text>
             )}
+            {configuring && <HostPreferencesSheet key={configuring.pkg} t={t} pkg={configuring.pkg} name={configuring.name} onClose={() => setConfiguring(null)} />}
             {removing && <RemoveExtensionDialog key={removing.pkg} t={t} row={removing} onClose={() => setRemoving(null)} />}
         </View>
     )
 }
 
-function HostRow({ t, row, onRemove }: { t: Translate; row: ExtensionRow; onRemove: () => void }) {
+function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: ExtensionRow; onRemove: () => void; onSettings: () => void }) {
     const colors = useThemeColors()
     const install = useInstallHostExtension()
     const name = row.name
@@ -94,12 +98,13 @@ function HostRow({ t, row, onRemove }: { t: Translate; row: ExtensionRow; onRemo
         if (!row.repoId) return
         install.mutate({ repoId: row.repoId, pkg: row.pkg }, {
             onSuccess: () => AccessibilityInfo.announceForAccessibility(updating ? t(`${name} is updated`, `${name} ist aktualisiert`) : t(`${name} is installed`, `${name} ist installiert`)),
-            onError: error => AccessibilityInfo.announceForAccessibility(installProblem(statusOf(error), t)),
+            onError: error => AccessibilityInfo.announceForAccessibility(installProblemOf(error, t)),
         })
     }
     const status = install.isPending
         ? (updating ? t("Updating…", "Wird aktualisiert…") : t("Installing…", "Wird installiert…"))
-        : install.isError ? installProblem(statusOf(install.error), t)
+        : install.isError ? installProblemOf(install.error, t)
+            : row.broken ? t("Broken: keeps crashing", "Defekt: stürzt wiederholt ab")
             : reason ?? (row.hasUpdate ? t("Update available", "Update verfügbar") : row.installed ? t("Installed", "Installiert") : "")
     const meta = [kindLabel(row.kind, t), sourceLanguageLabel(sourceLanguage(row.lang), t), row.versionName].filter(Boolean).join(" · ")
 
@@ -121,6 +126,12 @@ function HostRow({ t, row, onRemove }: { t: Translate; row: ExtensionRow; onRemo
                     {install.isPending
                         ? <ActivityIndicator size="small" color={colors.smAccent} />
                         : actions.includes("update") ? <RefreshCw size={20} color={colors.smAccent} /> : <Download size={20} color={colors.smAccent} />}
+                </Pressable>
+            )}
+            {row.installed && !row.broken && (
+                <Pressable accessibilityRole="button" accessibilityLabel={t(`Settings of ${name}`, `Einstellungen von ${name}`)} disabled={install.isPending} onPress={onSettings}
+                    className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken">
+                    <Settings2 size={20} color={colors.smText} />
                 </Pressable>
             )}
             {actions.includes("remove") && (

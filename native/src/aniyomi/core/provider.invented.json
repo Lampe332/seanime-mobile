@@ -131,5 +131,6 @@
         "sourceId": "9223372036854775807",
         "args": { "episode": { "url": "/anime/1/ep1", "name": "Pilot", "number": -1 } },
         "answer": []
-    }
+    },
+    {"method": "seasons", "sourceId": "9223372036854775807", "args": {"anime": {"url": "/anime/2", "title": "Test Anime Seasons", "fetchType": "seasons"}}, "answer": [{"url": "/anime/2/s1", "title": "Test Anime Seasons Season 1", "season": 1}, {"url": "/anime/2/s2", "title": "Test Anime Seasons Season 2", "season": 2}]}
 ]

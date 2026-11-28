@@ -5,9 +5,10 @@ import { useMemo } from "react"
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 
-import type { HostExtensions, HostState, InstalledExtension, RepoPreview } from "./core/routes"
+import type { HostExtensions, HostState, InstalledExtension, RepoPreview, SourceSettings } from "./core/routes"
 import type { StoredRepo } from "./core/store"
 import { HOST_ENDPOINTS as E } from "./endpoints"
+import type { PreferenceValue } from "./core/settings"
 import { pickerSources } from "./ui/section-logic"
 
 export type { AvailableExtension, HostExtensions, HostState, InstalledExtension, RepoPreview } from "./core/routes"
@@ -121,4 +122,22 @@ export function useHostPickerSources() {
     const enabled = state.data?.available === true && state.data.enabled === true
     const { data } = useHostExtensions(enabled)
     return useMemo(() => (enabled ? pickerSources(data?.installed ?? []) : []), [enabled, data])
+}
+
+/** The settings of the installed extension's sources (anime or manga), read from the host while the sheet is open */
+export function useHostSettings(pkg: string) {
+    return useServerQuery<SourceSettings[]>({
+        endpoint: E.GetHostSettings.endpoint.replace("{pkg}", encodeURIComponent(pkg)),
+        method: "GET",
+        queryKey: [E.GetHostSettings.key, pkg],
+        enabled: !!pkg,
+    })
+}
+
+export function useSetHostSetting(pkg: string) {
+    return useServerMutation<{ key: string; value: PreferenceValue }, { sourceId: string; key: string; value: PreferenceValue }>({
+        endpoint: E.SetHostSetting.endpoint,
+        method: "POST",
+        mutationKey: [E.SetHostSetting.key, pkg],
+    })
 }

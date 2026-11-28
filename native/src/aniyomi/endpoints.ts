@@ -10,4 +10,6 @@ export const HOST_ENDPOINTS = {
     GetHostExtensions: { key: "HOST-get-extensions", methods: ["GET"], endpoint: "/api/v1/aniyomi/extensions" },
     InstallHostExtension: { key: "HOST-install-extension", methods: ["POST"], endpoint: "/api/v1/aniyomi/extensions/install" },
     RemoveHostExtension: { key: "HOST-remove-extension", methods: ["POST"], endpoint: "/api/v1/aniyomi/extensions/remove" },
+    GetHostSettings: { key: "HOST-get-settings", methods: ["GET"], endpoint: "/api/v1/aniyomi/extensions/{pkg}/settings" },
+    SetHostSetting: { key: "HOST-set-setting", methods: ["POST"], endpoint: "/api/v1/aniyomi/settings" },
 } as const

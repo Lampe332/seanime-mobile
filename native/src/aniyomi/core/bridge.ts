@@ -31,6 +31,8 @@ export type HostBridge = {
     sources(): Promise<AniyomiSource[]>
     search(sourceId: string, query: string, page: number): Promise<AniyomiPage>
     episodes(sourceId: string, anime: AniyomiAnime): Promise<AniyomiEpisode[]>
+    /** the seasons of an anime with fetchType "seasons", each an anime of its own */
+    seasons(sourceId: string, anime: AniyomiAnime): Promise<AniyomiAnime[]>
     videos(sourceId: string, episode: AniyomiEpisode): Promise<AniyomiVideo[]>
 }
 
@@ -142,6 +144,7 @@ export function hostBridge(client: HostClient): HostBridge {
             return { animes: records(answer.animes).map(animeOfWire).filter(anime => anime.url !== ""), hasNextPage: answer.hasNextPage === true }
         },
         episodes: async (sourceId, anime) => records(await ask(sourceId, "episodes", { anime }, EPISODES_MS)).map(episodeOfWire).filter(episode => episode.url !== ""),
+        seasons: async (sourceId, anime) => records(await ask(sourceId, "seasons", { anime }, EPISODES_MS)).map(animeOfWire).filter(season => season.url !== ""),
         videos: async (sourceId, episode) => records(await ask(sourceId, "videos", { episode }, VIDEOS_MS)).map(videoOfWire).filter(video => video.url !== ""),
     }
 }

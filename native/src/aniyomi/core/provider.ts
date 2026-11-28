@@ -2,17 +2,20 @@
 // Folgennummern nach der Logik von EpisodeRecognition.kt (Aniyomi), Vertrag onlinestream-provider.d.ts
 // The host's sources as online stream providers of the app: the prefix of their ids and the mapping onto the contract
 // (SearchResult, EpisodeDetails, EpisodeServer). Everything but aniyomiProvider is a pure function.
+import { inOrder } from "@/core/database/database"
 import { CoreError } from "@/core/errors"
 import type { StreamEnvironment } from "@/core/streams/onlinestream"
 
 import { type AniyomiAnime, type AniyomiEpisode, type AniyomiSource, type AniyomiVideo, type HostBridge, HostCallError } from "./bridge"
+import { countCrash } from "./store"
 
 export type { AniyomiAnime, AniyomiEpisode, AniyomiVideo } from "./bridge"
 
 export const ANIYOMI_PREFIX = "aniyomi-"
 
 export const SEPARATE_AUDIO_TEXT = "this source needs separate audio tracks, which the app does not support yet."
-export const SEASONS_TEXT = "this source sorts its anime by seasons, which the app does not support yet."
+/** an anime sorted by seasons: the search offers its seasons, the anime itself has no episodes */
+export const SEASON_PICK_TEXT = "this anime has several seasons; pick one of them in the search."
 
 // ---- the contract (onlinestream-provider.d.ts), as onlinestream.ts uses it ----
 
@@ -187,17 +190,41 @@ function prefixed(id: string, error: unknown): unknown {
     return error instanceof CoreError && error.status === 422 ? new CoreError(`${id}: ${error.message}`, 422) : error
 }
 
-export async function aniyomiProvider(environment: StreamEnvironment, id: string, bridge: HostBridge): Promise<Provider> {
+/** Counts a crash of the package's process in the store (the list marks it broken at CRASH_LIMIT) */
+async function noteCrash(environment: StreamEnvironment, pkg: string): Promise<void> {
+    try {
+        const database = await environment.core.database()
+        await inOrder(database, () => countCrash(database, pkg))
+    } catch (error) {
+        console.warn(`crash count of ${pkg}:`, error instanceof Error ? error.message : String(error))
+    }
+}
+
+/** `pkg`: the extension of the source, whose crashes are counted */
+export async function aniyomiProvider(environment: StreamEnvironment, id: string, bridge: HostBridge, pkg?: string): Promise<Provider> {
     const sourceId = sourceIdOf(id)
     const methods: Record<string, (...args: unknown[]) => Promise<unknown>> = {
         search: async options => {
             const query = typeof options === "object" && options !== null ? (options as { query?: unknown }).query : undefined
             const page = await bridge.search(sourceId, typeof query === "string" ? query : "", 1)
-            return page.animes.map(searchResultOf)
+            // an anime sorted by seasons: its seasons are the results (one after another, the host runs one call at a time)
+            const results: ReturnType<typeof searchResultOf>[] = []
+            for (const anime of page.animes) {
+                if (anime.fetchType !== "seasons") {
+                    results.push(searchResultOf(anime))
+                    continue
+                }
+                const seasons = await bridge.seasons(sourceId, anime).catch((error: unknown) => {
+                    console.warn(`${id} seasons:`, error instanceof Error ? error.message : String(error))
+                    return []
+                })
+                results.push(...(seasons.length ? seasons : [anime]).map(searchResultOf))
+            }
+            return results
         },
         findEpisodes: async entry => {
             const anime = animeOf(String(entry))
-            if (anime.fetchType === "seasons") throw new CoreError(SEASONS_TEXT, 422)
+            if (anime.fetchType === "seasons") throw new CoreError(SEASON_PICK_TEXT, 422)
             return episodesOf(await bridge.episodes(sourceId, anime), anime.title)
         },
         // every hoster at once: a list of servers (onlinestream.ts takes a list or one answer)
@@ -218,6 +245,7 @@ export async function aniyomiProvider(environment: StreamEnvironment, id: string
             try {
                 return (await run(...args)) as T
             } catch (error) {
+                if (pkg && error instanceof HostCallError && error.kind === "crashed") await noteCrash(environment, pkg)
                 throw prefixed(id, failureOfHost(id, method, error))
             }
         },
