@@ -13,5 +13,8 @@ export type HostErrorKind =
     | "host"
     | "incompatible"
 
-// The native module CoreAniyomi (modules/core-aniyomi). Its functions arrive with the module itself.
-export type HostNativeModule = object
+// The native module CoreAniyomi (modules/core-aniyomi, typed in its index.ts)
+export type { CoreAniyomiNative as HostNativeModule } from "../../modules/core-aniyomi"
+
+// One answer of the host: the JSON it sent, or the kind and reason of the failure
+export type HostResult = { ok: true; json: string; filePath: string | null } | { ok: false; kind: HostErrorKind; message: string }

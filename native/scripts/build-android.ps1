@@ -138,15 +138,10 @@ try {
 $apk = Join-Path $stage 'android\app\build\outputs\apk\release\app-release.apk'
 $buildTools = Join-Path $env:ANDROID_HOME 'build-tools\36.0.0'
 $apksigner = Join-Path $buildTools 'apksigner.bat'
-# The host check (check-aniyomi-apk.ps1). "present" needs the host module; until it exists (Aniyomi plan Lauf 0.3) a
-# build with the switch on carries only the process guard and is reported as aniyomi=no-module, without the check.
+# The host check (check-aniyomi-apk.ps1), always: a build with the switch on and without the host module fails here.
 $aniyomiState = if ($aniyomi) { 'present' } else { 'absent' }
-if ($aniyomi -and -not (Test-Path -LiteralPath (Join-Path $stage 'modules\core-aniyomi'))) {
-    $aniyomiState = 'no-module'
-} else {
-    & (Join-Path $PSScriptRoot 'check-aniyomi-apk.ps1') -Apk $apk -Expect $aniyomiState -BuildTools $buildTools
-    if ($LASTEXITCODE -ne 0) { throw "check-aniyomi-apk.ps1 -Expect $aniyomiState failed." }
-}
+& (Join-Path $PSScriptRoot 'check-aniyomi-apk.ps1') -Apk $apk -Expect $aniyomiState -BuildTools $buildTools
+if ($LASTEXITCODE -ne 0) { throw "check-aniyomi-apk.ps1 -Expect $aniyomiState failed." }
 
 # 4. Release: replace the debug signature with the real key (apksigner keeps the 16 KiB alignment of the .so files).
 if ($Release) {

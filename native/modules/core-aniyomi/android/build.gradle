@@ -1,0 +1,50 @@
+// geschrieben nach: Aniyomi-Plan 10.2 (Weg A), Muster modules/core-download
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.seanime.coreaniyomi'
+version = '0.1.0'
+
+def hostDir = file("../host")
+def hostOutput = file("build/generated/aniyomi-host")
+
+android {
+  namespace "com.seanime.coreaniyomi"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+    consumerProguardFiles "consumer-rules.pro"
+  }
+  buildFeatures {
+    aidl true
+  }
+  sourceSets {
+    main {
+      assets.srcDir(new File(hostOutput, "assets"))
+      jniLibs.srcDir(new File(hostOutput, "jniLibs"))
+    }
+  }
+}
+
+// Weg A: the host dex (../host, its own Gradle project with OkHttp 5 and Kotlin 2.4) is built by the app's wrapper in a
+// Gradle run of its own, so none of its libraries reach the app's classpath.
+def windows = System.getProperty("os.name").toLowerCase().contains("windows")
+def appWrapper = rootProject.file(windows ? "gradlew.bat" : "gradlew")
+def appLocalProperties = rootProject.file("local.properties")
+def hostLocalProperties = new File(hostDir, "local.properties")
+
+tasks.register("buildAniyomiHost", Exec) {
+  inputs.dir(new File(hostDir, "src"))
+  inputs.files(new File(hostDir, "settings.gradle.kts"), new File(hostDir, "build.gradle.kts"), new File(hostDir, "gradle.properties"))
+  inputs.dir(file("src/main/aidl"))
+  outputs.dir(hostOutput)
+  workingDir hostDir
+  commandLine appWrapper.absolutePath, "-p", hostDir.absolutePath, "--no-daemon", "--console=plain", "packageHostJar"
+  doFirst {
+    java.nio.file.Files.copy(appLocalProperties.toPath(), hostLocalProperties.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+  }
+}
+
+tasks.named("preBuild").configure { dependsOn("buildAniyomiHost") }

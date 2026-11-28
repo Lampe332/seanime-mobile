@@ -1,0 +1,58 @@
+// geschrieben nach: Expo Modules API (Module, ModuleDefinition, AsyncFunction, Promise), Aniyomi-Plan 10.1 und Abschnitt 5
+package com.seanime.coreaniyomi
+
+import android.os.Bundle
+import expo.modules.kotlin.Promise
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+
+class CoreAniyomiModule : Module() {
+    private val context get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+    // created on the first request: nothing binds at app start
+    private var hostClient: HostClient? = null
+
+    private fun client(): HostClient = synchronized(this) { hostClient ?: HostClient(context).also { hostClient = it } }
+
+    override fun definition() = ModuleDefinition {
+        Name("CoreAniyomi")
+
+        AsyncFunction("load") { apkPath: String, expectedPkg: String, pinnedFingerprint: String ->
+            client().load(apkPath, expectedPkg, pinnedFingerprint)
+        }
+
+        AsyncFunction("call") { callId: String, sourceId: String, method: String, argsJson: String, promise: Promise ->
+            client().call(callId, sourceId, method, argsJson) { result ->
+                promise.resolve(Bundle().apply {
+                    result.kind?.let { putString("kind", it) }
+                    result.message?.let { putString("message", it) }
+                    putString("json", result.json)
+                    putString("filePath", result.filePath)
+                })
+            }
+        }
+
+        AsyncFunction("cancel") { callId: String -> client().cancel(callId) }
+
+        AsyncFunction("unload") { pkg: String -> client().unload(pkg) }
+
+        AsyncFunction("inspect") { path: String ->
+            fileAnswer { ExtensionFiles.json(ExtensionFiles.inspect(context, path)).toString() }
+        }
+
+        AsyncFunction("copyExtension") { path: String ->
+            fileAnswer {
+                val (archive, file) = ExtensionFiles.copy(context, path)
+                ExtensionFiles.json(archive).put("path", file.path).toString()
+            }
+        }
+    }
+
+    // like load: failures come back as JSON { kind, message }
+    private fun fileAnswer(block: () -> String): String = try {
+        block()
+    } catch (e: HostFailure) {
+        FailedHost.failure(e.kind, e.message ?: "")
+    }
+}

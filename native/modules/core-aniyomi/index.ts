@@ -1,0 +1,23 @@
+// geschrieben nach: Aniyomi-Plan 10.1/10.2; Expo Modules API (requireOptionalNativeModule)
+import { requireOptionalNativeModule } from "expo"
+
+/** One answer of the host to `call`: either json/filePath (done) or kind/message (failed). */
+export type CoreAniyomiCallResult = { kind?: string; message?: string; json?: string | null; filePath?: string | null }
+
+/**
+ * The extension host in the process `:aniyomi` (android/), bound on the first call. `load` answers with the JSON list
+ * of the extension's sources, or with a JSON object `{ kind, message }` when it failed.
+ */
+export type CoreAniyomiNative = {
+    load(apkPath: string, expectedPkg: string, pinnedFingerprint: string): Promise<string>
+    call(callId: string, sourceId: string, method: string, argsJson: string): Promise<CoreAniyomiCallResult>
+    cancel(callId: string): Promise<void>
+    unload(pkg: string): Promise<void>
+    /** JSON { pkg, versionCode, versionName, fingerprint } of an extension APK, read without installing it */
+    inspect(path: string): Promise<string>
+    /** JSON { pkg, versionCode, fingerprint, path }: a read-only copy in the app's own files */
+    copyExtension(path: string): Promise<string>
+}
+
+/** null in a build without the module */
+export default requireOptionalNativeModule<CoreAniyomiNative>("CoreAniyomi")

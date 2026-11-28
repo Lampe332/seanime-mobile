@@ -1,6 +1,7 @@
 import { toast } from "@/components/ui/toast/toast-store"
 import { runCoreSandboxPractice, runCoreSandboxSelfTest } from "@/api/client/core-sandbox"
 import { runCoreDownloadSelfTest } from "@/api/client/core-download"
+import { runHostSelftest } from "@/aniyomi"
 import { reportCoreMemory } from "@/api/client/core-memory"
 import { runCoreMangaCheck, runCoreMangaDownloadCheck, runCoreMangaWriteCheck } from "@/api/client/core-manga-check"
 import { runCoreInstallCheck, runCoreMappingCheck, runCoreStreamsCheck } from "@/api/client/core-streams-check"
@@ -106,6 +107,11 @@ export async function resolveTarget(target: AppLinkTarget): Promise<string | nul
     if (target.kind === "core-sodium-selftest") {
         // not waited for: the result is a dialog and the log ([SodiumSelfTest]); the release bundle leaves the file out (metro.config.js)
         void import("./account-sodium-selftest").then(module => module.runAccountSodiumSelfTest())
+        return null
+    }
+    if (target.kind === "core-host-selftest") {
+        // not waited for: the result is in the log ([HostSelftest]); a build without the host does nothing
+        void runHostSelftest()
         return null
     }
     if (target.kind === "core-torrent-selftest") {

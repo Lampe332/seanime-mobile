@@ -21,6 +21,8 @@ export type AppLinkTarget =
     | { kind: "core-sandbox-selftest" }
     /** Test and scratch app only: the account's test vectors with the device's libsodium (lib/account-sodium-selftest.ts) */
     | { kind: "core-sodium-selftest" }
+    /** Test and scratch app only: one request to the extension host through its client (@/aniyomi, runHostSelftest) */
+    | { kind: "core-host-selftest" }
     /** Test and scratch app only: logs what the app holds in memory (Hermes, read answers, sandboxes, torrent), §4p 5c-3 */
     | { kind: "core-memory" }
     /** Test and scratch app only: runs extension code brought to the device for this one test, with the real network (§4k). */
@@ -152,6 +154,8 @@ export function appLinkTarget(link: string | null | undefined, variant: string =
             if (sandbox !== null) return sandbox === "selftest" ? { kind: "core-sandbox-selftest" } : sandbox === "practice" ? { kind: "core-sandbox-practice" } : null
             const sodium = query(uri.query, "sodium")
             if (sodium !== null) return sodium === "selftest" ? { kind: "core-sodium-selftest" } : null
+            const extensionHost = query(uri.query, "host")
+            if (extensionHost !== null) return extensionHost === "selftest" ? { kind: "core-host-selftest" } : null
             const cast = query(uri.query, "cast")
             if (cast !== null) return cast === "discover" ? { kind: "core-cast-check" } : cast === "outlet-check" ? { kind: "core-cast-outlet-check" } : null
             const torrent = query(uri.query, "torrent")

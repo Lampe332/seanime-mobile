@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- Aniyomi plan 10.1: the extension host runs in a process of its own, without React Native -->
+    <service android:name="com.seanime.coreaniyomi.AniyomiHostService" android:process=":aniyomi" android:exported="false" />
+  </application>
+</manifest>

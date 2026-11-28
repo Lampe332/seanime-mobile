@@ -1,0 +1,64 @@
+// geschrieben nach: Aniyomi-Plan Lauf 0.3 (getPackageArchiveInfo mit Signaturen, schreibgeschützte Kopie); nur Android SDK
+package com.seanime.coreaniyomi
+
+import android.content.Context
+import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
+import android.os.Build
+import org.json.JSONObject
+import java.io.File
+import java.security.MessageDigest
+
+/** Reads an extension APK without installing it and keeps a read-only copy for the host (Android 14 needs read-only). */
+object ExtensionFiles {
+    data class Archive(val pkg: String, val versionCode: Long, val versionName: String, val fingerprint: String)
+
+    fun inspect(context: Context, path: String): Archive {
+        if (!File(path).isFile) throw HostFailure("not-loaded", "no file at $path")
+        val pm = context.packageManager
+        val info: PackageInfo = if (Build.VERSION.SDK_INT >= 28) {
+            pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNING_CERTIFICATES)
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageArchiveInfo(path, PackageManager.GET_SIGNATURES)
+        } ?: throw HostFailure("untrusted", "not a readable APK")
+        val signers = if (Build.VERSION.SDK_INT >= 28) {
+            info.signingInfo?.let { if (it.hasMultipleSigners()) it.apkContentsSigners else it.signingCertificateHistory }
+        } else {
+            @Suppress("DEPRECATION")
+            info.signatures
+        }
+        val first = signers?.firstOrNull() ?: throw HostFailure("untrusted", "APK without a signature")
+        val fingerprint = MessageDigest.getInstance("SHA-256").digest(first.toByteArray()).joinToString("") { "%02x".format(it) }
+        @Suppress("DEPRECATION")
+        val versionCode = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        return Archive(info.packageName, versionCode, info.versionName ?: "", fingerprint)
+    }
+
+    /** noBackupFilesDir/aniyomi/ext/<pkg>-<versionCode>.apk, read-only; other versions of the same package are removed */
+    fun copy(context: Context, path: String): Pair<Archive, File> {
+        val archive = inspect(context, path)
+        val dir = File(context.noBackupFilesDir, "aniyomi/ext").apply { mkdirs() }
+        val name = "${archive.pkg}-${archive.versionCode}"
+        val target = File(dir, "$name.apk")
+        if (target.exists()) {
+            target.setWritable(true)
+            target.delete()
+        }
+        val tmp = File(dir, "$name.tmp")
+        File(path).inputStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        check(tmp.renameTo(target)) { "rename to ${target.name} failed" }
+        check(target.setReadOnly()) { "setReadOnly ${target.name} failed" }
+        dir.listFiles()?.filter { it.name.startsWith("${archive.pkg}-") && it.name != target.name }?.forEach {
+            it.setWritable(true)
+            it.delete()
+        }
+        return archive to target
+    }
+
+    fun json(archive: Archive): JSONObject = JSONObject()
+        .put("pkg", archive.pkg)
+        .put("versionCode", archive.versionCode)
+        .put("versionName", archive.versionName)
+        .put("fingerprint", archive.fingerprint)
+}

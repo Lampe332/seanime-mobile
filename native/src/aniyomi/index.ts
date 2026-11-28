@@ -3,6 +3,7 @@
 // (Hermes bytecode keeps property names).
 import { requireOptionalNativeModule } from "expo"
 
+import { type HostClient, createHostClient, runHostSelftestWith } from "./client"
 import type { HostNativeModule } from "./types"
 
 // null while the native module (modules/core-aniyomi) is not in the build
@@ -10,4 +11,10 @@ const nativeHost = requireOptionalNativeModule<HostNativeModule>("CoreAniyomi")
 
 export function hostAvailable(): boolean {
     return nativeHost !== null
+}
+
+export const hostClient: HostClient | null = nativeHost ? createHostClient(nativeHost) : null
+
+export function runHostSelftest(): Promise<void> {
+    return runHostSelftestWith(hostClient)
 }

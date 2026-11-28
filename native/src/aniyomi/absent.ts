@@ -3,3 +3,9 @@
 export function hostAvailable(): boolean {
     return false
 }
+
+export const hostClient = null
+
+export function runHostSelftest(): Promise<void> {
+    return Promise.resolve()
+}
