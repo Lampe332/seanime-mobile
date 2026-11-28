@@ -37,6 +37,11 @@ class CoreAniyomiModule : Module() {
 
         AsyncFunction("unload") { pkg: String -> client().unload(pkg) }
 
+        // the binding stays while a hold is active; both resolve with the number of holds left
+        AsyncFunction("holdHost") { client().holdHost() }
+
+        AsyncFunction("releaseHost") { client().releaseHost() }
+
         AsyncFunction("inspect") { path: String ->
             fileAnswer { ExtensionFiles.json(ExtensionFiles.inspect(context, path)).toString() }
         }

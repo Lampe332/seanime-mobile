@@ -6,7 +6,6 @@ import android.util.Log
 import com.seanime.coreaniyomi.IAniyomiCallback
 import com.seanime.coreaniyomi.IAniyomiHost
 import eu.kanade.tachiyomi.animesource.AnimeSource
-import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.MangaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -15,7 +14,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
@@ -26,6 +24,12 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
     private val extensions = ConcurrentHashMap<String, LoadedExtension>()
     private val sources = ConcurrentHashMap<Long, AnimeSource>()
     private val mangaSources = ConcurrentHashMap<Long, MangaSource>()
+    private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+
+    init {
+        // the process-wide image server serves the sources of the newest binder
+        ImageServer.shared.sources = { mangaSources[it] }
+    }
 
     override fun load(apkPath: String, expectedPkg: String, pinnedFingerprint: String): String =
         try {
@@ -55,6 +59,8 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                     "mangaPages" -> MangaCalls.pages(mangaSource(sourceId), argsJson)
                     "mangaImageUrl" -> MangaCalls.imageUrl(mangaSource(sourceId), argsJson)
                     "decodeStore" -> StoreDecoder.decode(argsJson)
+                    "imageServer" -> imageServer(argsJson)
+                    "serverBusy" -> HostRuntime.json.encodeToString(ImageServer.shared.busy())
                     else -> throw HostFailure("unsupported", "unbekannte Methode $method")
                 }
                 cb.done(callId, json, null)
@@ -94,19 +100,18 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
         throw HostFailure("not-loaded", "Quelle $sourceId nicht geladen")
     }
 
-    private fun classify(e: Throwable): Pair<String, String> {
-        val message = e.message ?: e.javaClass.simpleName
-        val kind = when {
-            e is HostFailure -> e.kind
-            e is LinkageError -> "linkage"
-            e is HttpException -> "http"
-            e is IOException && e.cause?.javaClass?.simpleName == "CloudflareBypassException" -> "cloudflare"
-            else -> "source"
-        }
-        return kind to message
+    /** imageServer { key? } -> { port, key }; the port is kept in the private preferences for the next process */
+    private fun imageServer(argsJson: String): String {
+        val answer = ImageServer.shared.startCall(argsJson, prefs.getInt(PORT, 0))
+        prefs.edit().putInt(PORT, answer.port).apply()
+        return HostRuntime.json.encodeToString(answer)
     }
+
+    private fun classify(e: Throwable): Pair<String, String> = failureKind(e) to (e.message ?: e.javaClass.simpleName)
 
     private companion object {
         const val TAG = "AniyomiHost"
+        const val PREFS = "aniyomi-image-server"
+        const val PORT = "port"
     }
 }

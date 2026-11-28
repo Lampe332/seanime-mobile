@@ -1,4 +1,5 @@
-// geschrieben nach: Aniyomi-Plan 10.1 (Binder, AIDL) und Lauf 0.3 (spät binden, DeathRecipient); Android bindService-API
+// geschrieben nach: Aniyomi-Plan 10.1 (Binder, AIDL), Lauf 0.3 (spät binden, DeathRecipient), 10.4 Phase 3 und 11.2 (d) (Halten,
+// Trennen nach 60 s ohne Aufruf, vorher serverBusy); Android bindService-API
 package com.seanime.coreaniyomi
 
 import android.app.ActivityManager
@@ -9,9 +10,13 @@ import android.content.ServiceConnection
 import android.os.IBinder
 import android.os.Looper
 import android.os.RemoteException
+import android.os.SystemClock
+import org.json.JSONObject
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 /** A host failure with its kind (Aniyomi plan section 5 plus "host") */
@@ -22,7 +27,8 @@ data class HostCallResult(val kind: String?, val message: String?, val json: Str
 
 /**
  * The app's side of the binder to AniyomiHostService. Binds on the first request, never at app start; when the host
- * process dies, open calls end with "crashed" and the next request binds again.
+ * process dies, open calls end with "crashed" and the next request binds again. Without a hold and without a call for 60 s
+ * it unbinds, unless the host's image server is busy (serverBusy).
  */
 class HostClient(context: Context) {
     private val context = context.applicationContext
@@ -33,6 +39,13 @@ class HostClient(context: Context) {
     private val pending = ConcurrentHashMap<String, (HostCallResult) -> Unit>()
 
     private var death: IBinder.DeathRecipient? = null
+
+    // guarded by lock
+    private var holds = 0
+    private var idleCheck: ScheduledFuture<*>? = null
+
+    @Volatile
+    private var lastUse = SystemClock.elapsedRealtime()
 
     private val callback = object : IAniyomiCallback.Stub() {
         override fun done(callId: String, json: String?, filePath: String?) {
@@ -46,17 +59,26 @@ class HostClient(context: Context) {
 
     /** JSON list of sources, or JSON { kind, message } */
     fun load(apkPath: String, expectedPkg: String, pinnedFingerprint: String): String = try {
+        touch()
         host().load(apkPath, expectedPkg, pinnedFingerprint) ?: FailedHost.failure(FailedHost.KIND, "load: no answer")
     } catch (e: HostFailure) {
         FailedHost.failure(e.kind, e.message ?: "")
     } catch (e: RemoteException) {
         dropped("load: ${e.javaClass.simpleName}")
         FailedHost.failure(CRASHED, e.message ?: e.javaClass.simpleName)
+    } finally {
+        touch()
+        armIdle()
     }
 
     /** timeoutMs > 0: without an answer in time the call ends with "timeout" and the host process is killed (plan 10.5). */
     fun call(callId: String, sourceId: String, method: String, argsJson: String, timeoutMs: Long, onResult: (HostCallResult) -> Unit) {
-        pending[callId] = onResult
+        touch()
+        pending[callId] = { result ->
+            touch()
+            onResult(result)
+            armIdle()
+        }
         if (timeoutMs > 0) timer.schedule({ timedOut(callId, timeoutMs) }, timeoutMs, TimeUnit.MILLISECONDS)
         try {
             host().call(callId, sourceId, method, argsJson, callback)
@@ -80,6 +102,87 @@ class HostClient(context: Context) {
         try {
             current.unload(pkg)
         } catch (_: RemoteException) {
+        }
+    }
+
+    /** Keeps the binding while at least one hold is active; answers the number of holds */
+    fun holdHost(): Int = synchronized(lock) {
+        holds++
+        idleCheck?.cancel(false)
+        idleCheck = null
+        holds
+    }
+
+    fun releaseHost(): Int {
+        val left = synchronized(lock) {
+            if (holds > 0) holds--
+            holds
+        }
+        touch()
+        armIdle()
+        return left
+    }
+
+    private fun touch() {
+        lastUse = SystemClock.elapsedRealtime()
+    }
+
+    /** Schedules the next idle check, when bound, without hold and none is scheduled */
+    private fun armIdle(delayMs: Long = IDLE_MS) {
+        synchronized(lock) {
+            if (host == null || holds > 0 || idleCheck != null) return
+            idleCheck = idleTimer.schedule({ idleCheck() }, delayMs, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    private fun idleCheck() {
+        val current = synchronized(lock) {
+            idleCheck = null
+            val bound = host ?: return
+            if (holds > 0) return
+            val quiet = SystemClock.elapsedRealtime() - lastUse
+            if (pending.isNotEmpty() || quiet < IDLE_MS) {
+                armIdle(if (pending.isNotEmpty()) IDLE_MS else IDLE_MS - quiet)
+                return
+            }
+            bound
+        }
+        if (serverBusy(current)) {
+            armIdle()
+            return
+        }
+        synchronized(lock) {
+            if (host !== current || holds > 0) return
+            // a call that started meanwhile already sits in pending (added before host())
+            if (pending.isNotEmpty() || SystemClock.elapsedRealtime() - lastUse < IDLE_MS) {
+                armIdle()
+                return
+            }
+            unbindLocked()
+        }
+    }
+
+    /** Asks the host's image server; no answer in time counts as busy, a failed call as not busy */
+    private fun serverBusy(current: IAniyomiHost): Boolean {
+        val answered = CountDownLatch(1)
+        var busy = true
+        val cb = object : IAniyomiCallback.Stub() {
+            override fun done(callId: String, json: String?, filePath: String?) {
+                busy = json?.let { runCatching { JSONObject(it).optBoolean("busy", false) }.getOrNull() } ?: false
+                answered.countDown()
+            }
+
+            override fun failed(callId: String, kind: String?, message: String?) {
+                busy = false
+                answered.countDown()
+            }
+        }
+        val callId = "idle-${UUID.randomUUID()}"
+        return try {
+            current.call(callId, "", "serverBusy", "{}", cb)
+            if (answered.await(BUSY_TIMEOUT_S, TimeUnit.SECONDS)) busy else true.also { runCatching { current.cancel(callId) } }
+        } catch (_: RemoteException) {
+            false
         }
     }
 
@@ -125,7 +228,10 @@ class HostClient(context: Context) {
             death = recipient
             connection = conn
             binder = bound
-            return IAniyomiHost.Stub.asInterface(bound).also { host = it }
+            return IAniyomiHost.Stub.asInterface(bound).also {
+                host = it
+                armIdle()
+            }
         }
     }
 
@@ -145,17 +251,23 @@ class HostClient(context: Context) {
     private fun dropped(reason: String, from: Any? = null) {
         synchronized(lock) {
             if (from != null && from !== binder && from !== connection) return
-            val recipient = death
-            binder?.let { b -> recipient?.let { runCatching { b.unlinkToDeath(it, 0) } } }
-            connection?.let { runCatching { context.unbindService(it) } }
-            death = null
-            binder = null
-            connection = null
-            host = null
+            unbindLocked()
         }
         for (callId in pending.keys.toList()) {
             pending.remove(callId)?.invoke(HostCallResult(CRASHED, reason, null, null))
         }
+    }
+
+    private fun unbindLocked() {
+        idleCheck?.cancel(false)
+        idleCheck = null
+        val recipient = death
+        binder?.let { b -> recipient?.let { runCatching { b.unlinkToDeath(it, 0) } } }
+        connection?.let { runCatching { context.unbindService(it) } }
+        death = null
+        binder = null
+        connection = null
+        host = null
     }
 
     companion object {
@@ -163,5 +275,10 @@ class HostClient(context: Context) {
         const val TIMEOUT = "timeout"
         private val timer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "aniyomi-timeout").apply { isDaemon = true } }
         private const val BIND_TIMEOUT_S = 20L
+        private const val IDLE_MS = 60_000L
+        private const val BUSY_TIMEOUT_S = 5L
+
+        // own thread: serverBusy waits up to 5 s and must not delay call timeouts
+        private val idleTimer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "aniyomi-idle").apply { isDaemon = true } }
     }
 }
