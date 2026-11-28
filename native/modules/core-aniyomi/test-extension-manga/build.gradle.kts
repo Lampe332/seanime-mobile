@@ -10,6 +10,11 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.0"
 }
 
+// -PtestVariant=old builds com.seanime.testext.manga.old with lib 1.3 (too old); -PtestVariant=wrongkind builds
+// com.seanime.testext.manga.wrongkind (lib 1.5, listed with an anime lib in the test repo). Output: test-extension-manga[-variant].apk
+val variant = (findProperty("testVariant") as String?) ?: "main"
+require(variant in setOf("main", "old", "wrongkind")) { "testVariant must be main, old or wrongkind" }
+val outName = if (variant == "main") "test-extension-manga" else "test-extension-manga-$variant"
 val keystoreFile = file("../test-extension/signing/test-extension.jks")
 val keystorePassword = "test-extension"
 val keyAliasName = "test-extension"
@@ -31,12 +36,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.seanime.testext.manga"
+        applicationId = if (variant == "main") "com.seanime.testext.manga" else "com.seanime.testext.manga.$variant"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
         // Lib version 1.5 from the versionName prefix, as MangaExtensionLoader reads it
-        versionName = "1.5.1"
+        versionName = if (variant == "old") "1.3.0" else "1.5.1"
     }
 
     signingConfigs {
@@ -91,13 +96,13 @@ tasks.register("testExtensionMangaApk") {
         val apk = apkDir.get().asFile.listFiles { f -> f.extension == "apk" }?.singleOrNull()
             ?: error("no single release APK in ${apkDir.get().asFile}")
         val out = dist.get().asFile.apply { mkdirs() }
-        apk.copyTo(File(out, "test-extension-manga.apk"), overwrite = true)
+        apk.copyTo(File(out, "$outName.apk"), overwrite = true)
         val store = KeyStore.getInstance("PKCS12").apply {
             keystoreFile.inputStream().use { load(it, keystorePassword.toCharArray()) }
         }
         val cert = store.getCertificate(keyAliasName).encoded
         val fingerprint = MessageDigest.getInstance("SHA-256").digest(cert).joinToString("") { "%02x".format(it) }
-        File(out, "test-extension-manga.sha256").writeText(fingerprint + "\n")
-        println("test manga extension ${apk.length()} bytes, fingerprint $fingerprint")
+        File(out, "$outName.sha256").writeText(fingerprint + "\n")
+        println("$outName ${apk.length()} bytes, fingerprint $fingerprint")
     }
 }

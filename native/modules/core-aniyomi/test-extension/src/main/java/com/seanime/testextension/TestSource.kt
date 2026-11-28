@@ -1,4 +1,5 @@
-// geschrieben nach: Aniyomi-Plan 10.5 Lauf 0.5 (neutrale Test-Quelle mit Suche gegen den Test-Server)
+// geschrieben nach: Aniyomi-Plan 10.5 Lauf 0.5 (neutrale Test-Quelle mit Suche gegen den Test-Server), Phase 1 Prüfung
+// am Emulator (Folgen, Video nur mit Header X-Test-Video und dem bei der Suche gesetzten Cookie, Untertitel-Spur)
 package com.seanime.testextension
 
 import androidx.preference.EditTextPreference
@@ -9,7 +10,11 @@ import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
 import eu.kanade.tachiyomi.animesource.model.AnimeFilterList
 import eu.kanade.tachiyomi.animesource.model.AnimesPage
 import eu.kanade.tachiyomi.animesource.model.SAnime
+import eu.kanade.tachiyomi.animesource.model.SEpisode
+import eu.kanade.tachiyomi.animesource.model.Track
+import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
+import okhttp3.Headers
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import okhttp3.Response
@@ -39,6 +44,49 @@ class TestSource : AnimeHttpSource(), ConfigurableAnimeSource {
             }
         }
         return AnimesPage(animes, false)
+    }
+
+    // every request carries the header; the server hands out the protected video only with it and the search cookie
+    override fun headersBuilder(): Headers.Builder = super.headersBuilder().add("X-Test-Video", "1")
+
+    override fun animeDetailsRequest(anime: SAnime): Request = Request.Builder().url(baseUrl + anime.url).headers(headers).build()
+
+    override fun animeDetailsParse(response: Response): SAnime {
+        val document = Jsoup.parse(response.body.string(), baseUrl)
+        return SAnime.create().apply {
+            title = document.selectFirst("h1")?.text().orEmpty()
+            description = document.selectFirst("p.description")?.text()
+            status = SAnime.COMPLETED
+            initialized = true
+        }
+    }
+
+    override fun episodeListRequest(anime: SAnime): Request =
+        Request.Builder().url("$baseUrl${anime.url}/episodes").headers(headers).build()
+
+    // newest first, as sources deliver them; the special has no data-num, so its number stays unset
+    override fun episodeListParse(response: Response): List<SEpisode> {
+        val document = Jsoup.parse(response.body.string(), baseUrl)
+        return document.select("a.episode").map { link ->
+            SEpisode.create().apply {
+                url = link.attr("href")
+                name = link.text()
+                link.attr("data-num").toFloatOrNull()?.let { episode_number = it }
+                date_upload = link.attr("data-date").toLongOrNull() ?: 0L
+            }
+        }
+    }
+
+    override fun videoListRequest(episode: SEpisode): Request =
+        Request.Builder().url("$baseUrl${episode.url}/videos").headers(headers).build()
+
+    override fun videoListParse(response: Response): List<Video> {
+        val document = Jsoup.parse(response.body.string(), baseUrl)
+        return document.select("video").map { tag ->
+            val src = tag.absUrl("src")
+            val subtitles = tag.select("track[kind=subtitles]").map { Track(it.absUrl("src"), it.attr("label")) }
+            Video(src, tag.attr("data-quality"), src, headers, subtitles, emptyList())
+        }
     }
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) {

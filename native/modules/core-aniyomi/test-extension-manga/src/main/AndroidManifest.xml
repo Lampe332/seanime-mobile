@@ -4,8 +4,8 @@
     <uses-feature android:name="tachiyomi.extension" />
 
     <application android:allowBackup="false" android:label="Seanime Test Manga Extension">
-        <meta-data android:name="tachiyomi.extension.class" android:value=".TestMangaFactory" />
-        <meta-data android:name="tachiyomi.extension.factory" android:value=".TestMangaFactory" />
+        <meta-data android:name="tachiyomi.extension.class" android:value="com.seanime.testext.manga.TestMangaFactory" />
+        <meta-data android:name="tachiyomi.extension.factory" android:value="com.seanime.testext.manga.TestMangaFactory" />
         <meta-data android:name="tachiyomi.extension.nsfw" android:value="0" />
     </application>
 </manifest>

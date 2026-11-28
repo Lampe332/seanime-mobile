@@ -9,3 +9,6 @@ test-extension/signing/
 test-extension-manga/build/
 test-extension-manga/.gradle/
 test-extension-manga/local.properties
+test-server/media/
+*.jks
+*.keystore

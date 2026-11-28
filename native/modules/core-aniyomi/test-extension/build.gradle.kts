@@ -5,12 +5,17 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // Neutral test extension for the Aniyomi self test (docs: Seanime_Aniyomi_Erweiterungen_Plan.md 10.5 Lauf 0.5).
 // testExtensionApk writes build/dist/test-extension.apk and build/dist/test-extension.sha256 (certificate SHA-256)
 // for ../test-server. The throwaway signing key lives in signing/ (git-ignored) and is created on the first build.
+// -PtestVariant=v2 builds versionCode 2 (same key, update case); -PtestVariant=otherkey builds versionCode 3 signed with
+// a second throwaway key signing/test-extension-other.jks (wrong signature case). Output: test-extension[-variant].apk/.sha256
+val variant = (findProperty("testVariant") as String?) ?: "main"
+require(variant in setOf("main", "v2", "otherkey")) { "testVariant must be main, v2 or otherkey" }
+val outName = if (variant == "main") "test-extension" else "test-extension-$variant"
 plugins {
     id("com.android.application") version "9.2.1"
     id("org.jetbrains.kotlin.android") version "2.4.0"
 }
 
-val keystoreFile = file("signing/test-extension.jks")
+val keystoreFile = file(if (variant == "otherkey") "signing/test-extension-other.jks" else "signing/test-extension.jks")
 val keystorePassword = "test-extension"
 val keyAliasName = "test-extension"
 
@@ -21,7 +26,7 @@ if (!keystoreFile.exists()) {
     val process = ProcessBuilder(
         keytool.path, "-genkeypair", "-keystore", keystoreFile.path, "-storetype", "PKCS12",
         "-storepass", keystorePassword, "-keypass", keystorePassword, "-alias", keyAliasName,
-        "-keyalg", "RSA", "-keysize", "2048", "-validity", "3650", "-dname", "CN=Seanime Test Extension",
+        "-keyalg", "RSA", "-keysize", "2048", "-validity", "3650", "-dname", if (variant == "otherkey") "CN=Seanime Test Extension Other" else "CN=Seanime Test Extension",
     ).inheritIO().start()
     check(process.waitFor() == 0) { "keytool failed" }
 }
@@ -34,9 +39,9 @@ android {
         applicationId = "com.seanime.testextension"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        versionCode = when (variant) { "v2" -> 2; "otherkey" -> 3; else -> 1 }
         // Lib version 14 from the versionName prefix, as AnimeExtensionLoader reads it
-        versionName = "14.1"
+        versionName = "14.$versionCode"
     }
 
     signingConfigs {
@@ -92,13 +97,13 @@ tasks.register("testExtensionApk") {
         val apk = apkDir.get().asFile.listFiles { f -> f.extension == "apk" }?.singleOrNull()
             ?: error("no single release APK in ${apkDir.get().asFile}")
         val out = dist.get().asFile.apply { mkdirs() }
-        apk.copyTo(File(out, "test-extension.apk"), overwrite = true)
+        apk.copyTo(File(out, "$outName.apk"), overwrite = true)
         val store = KeyStore.getInstance("PKCS12").apply {
             keystoreFile.inputStream().use { load(it, keystorePassword.toCharArray()) }
         }
         val cert = store.getCertificate(keyAliasName).encoded
         val fingerprint = MessageDigest.getInstance("SHA-256").digest(cert).joinToString("") { "%02x".format(it) }
-        File(out, "test-extension.sha256").writeText(fingerprint + "\n")
-        println("test extension ${apk.length()} bytes, fingerprint $fingerprint")
+        File(out, "$outName.sha256").writeText(fingerprint + "\n")
+        println("$outName ${apk.length()} bytes, fingerprint $fingerprint")
     }
 }

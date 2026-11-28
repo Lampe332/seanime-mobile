@@ -4,12 +4,21 @@
 // request that never gets an answer (time limit). The emulator reaches it as http://10.0.2.2:8790.
 // Manga routes (plan 11.6) for ../test-extension-manga (gradle testExtensionMangaApk): search, chapters (newest first),
 // pages, an HTML page per image for imageUrlParse, and PNGs built at start with zlib (plain, XOR 0x5A coded, slow, missing).
+// Phase 1 (anime): details, episodes (one without number), videos: /video/protected.mp4 only with header X-Test-Video: 1
+// and the cookie testvideo=1 that /search sets (else 403, Range gives 206), /video/subbed.mp4 with a WebVTT track.
+// The mp4 is made locally (git-ignored): ffmpeg -f lavfi -i testsrc=size=320x240:rate=24 -f lavfi -i sine=frequency=440
+//   -t 10 -c:v libx264 -pix_fmt yuv420p -crf 32 -c:a aac -b:a 48k -movflags +faststart test-server/media/test-video.mp4
+// Phase 2 / 11.6 (repos): /repo/<name>/ in the legacy format (index.min.json, repo.json, apk/, icon/) and the store format
+// (store.pb.gz: protobuf as StoreDecoder.kt reads it, gzip, signingKey). Names: test (anime + manga, also lib 1.3 and a
+// manga APK listed with an anime lib), update (anime v2), badsig (anime signed with another key), flip (fingerprint
+// switchable). /repo/control?anime=v1|v2|otherkey&flip=same|changed switches the test repo's anime entry and flip.
+// Extra APKs: gradle -PtestVariant=v2|otherkey testExtensionApk, -PtestVariant=old|wrongkind testExtensionMangaApk.
 import { createHash } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { deflateSync } from "node:zlib"
+import { deflateSync, gzipSync } from "node:zlib"
 
 const PORT = Number(process.env.TEST_SERVER_PORT ?? 8790)
 const PKG = "com.seanime.testextension"
@@ -161,6 +170,202 @@ function manga(req, res, url) {
     return send(res, 404, "text/plain", "not found")
 }
 
+// ---- Phase 1: anime details, episodes, videos
+const here = dirname(fileURLToPath(import.meta.url))
+const videoPath = join(here, "media", "test-video.mp4")
+const VIDEO_COOKIE = "testvideo=1"
+const VTT = "WEBVTT\n\n00:00:00.500 --> 00:00:04.000\nTest subtitle one\n\n00:00:04.500 --> 00:00:09.500\nTest subtitle two\n"
+const ANIME_DESC = ["First test entry", "Second test entry", "Third test entry"]
+
+function hasCookie(req, pair) {
+    return (req.headers.cookie ?? "").split(";").some(part => part.trim() === pair)
+}
+
+// whole file (200) or one byte range (206), as players ask for it
+function sendVideo(req, res, body) {
+    const base = { "Content-Type": "video/mp4", "Accept-Ranges": "bytes" }
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? "")
+    const size = body.length
+    if (!range || (range[1] === "" && range[2] === "")) {
+        res.writeHead(200, { ...base, "Content-Length": size })
+        return res.end(req.method === "HEAD" ? undefined : body)
+    }
+    const start = range[1] === "" ? Math.max(0, size - Number(range[2])) : Number(range[1])
+    const end = range[1] === "" || range[2] === "" ? size - 1 : Math.min(Number(range[2]), size - 1)
+    if (start >= size || start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${size}` })
+        return res.end()
+    }
+    res.writeHead(206, { ...base, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": end - start + 1 })
+    res.end(req.method === "HEAD" ? undefined : body.subarray(start, end + 1))
+}
+
+function anime(req, res, url) {
+    const path = url.pathname
+    const html = body => send(res, 200, "text/html; charset=utf-8", `<!doctype html><html><body>\n${body}\n</body></html>`)
+    let m
+    if ((m = /^\/anime\/([1-3])$/.exec(path))) {
+        const n = Number(m[1])
+        return html(`<h1>${HITS[n - 1]}</h1>\n<p class="description">${ANIME_DESC[n - 1]}</p>`)
+    }
+    if ((m = /^\/anime\/([1-3])\/episodes$/.exec(path))) {
+        // newest first; the special has no number
+        const id = m[1]
+        return html([
+            `<a class="episode" href="/episode/${id}-sp" data-date="${BASE_DATE + 2 * DAY}">Special</a>`,
+            `<a class="episode" href="/episode/${id}-e2" data-num="2" data-date="${BASE_DATE + DAY}">Episode 2</a>`,
+            `<a class="episode" href="/episode/${id}-e1" data-num="1" data-date="${BASE_DATE}">Episode 1</a>`,
+        ].join("\n"))
+    }
+    if (/^\/episode\/[1-3]-(e1|e2|sp)\/videos$/.test(path)) {
+        return html([
+            `<video data-quality="Protected 720p" src="/video/protected.mp4"></video>`,
+            `<video data-quality="Subtitled 480p" src="/video/subbed.mp4"><track kind="subtitles" label="English" src="/video/sub-en.vtt"></video>`,
+        ].join("\n"))
+    }
+    if (path === "/video/sub-en.vtt") return send(res, 200, "text/vtt; charset=utf-8", VTT)
+    if (path === "/video/protected.mp4" || path === "/video/subbed.mp4") {
+        if (path === "/video/protected.mp4" && (req.headers["x-test-video"] !== "1" || !hasCookie(req, VIDEO_COOKIE))) {
+            return send(res, 403, "text/plain", "forbidden: header X-Test-Video and cookie testvideo needed")
+        }
+        if (!existsSync(videoPath)) return send(res, 404, "text/plain", "test-server/media/test-video.mp4 missing (see ffmpeg line at the top)")
+        return sendVideo(req, res, readFileSync(videoPath))
+    }
+    return send(res, 404, "text/plain", "not found")
+}
+
+// ---- Phase 2 / 11.6: test repos in the legacy and the store format
+const mangaPkg = "com.seanime.testext.manga"
+const APK_PATHS = {
+    "test-extension.apk": join(dist, "test-extension.apk"),
+    "test-extension-v2.apk": join(dist, "test-extension-v2.apk"),
+    "test-extension-otherkey.apk": join(dist, "test-extension-otherkey.apk"),
+    "test-extension-manga.apk": join(mangaDist, "test-extension-manga.apk"),
+    "test-extension-manga-old.apk": join(mangaDist, "test-extension-manga-old.apk"),
+    "test-extension-manga-wrongkind.apk": join(mangaDist, "test-extension-manga-wrongkind.apk"),
+}
+const otherKeyFile = join(dist, "test-extension-otherkey.sha256")
+// the second key's fingerprint, or a fixed stand-in when the otherkey build is missing
+const changedFingerprint = existsSync(otherKeyFile)
+    ? readFileSync(otherKeyFile, "utf8").trim()
+    : createHash("sha256").update("seanime-test-changed-key").digest("hex")
+const state = { anime: "v1", flip: "same" }
+
+// source id as Aniyomi computes it: md5("name/lang/versionId"), first 8 bytes, sign bit cleared
+function sourceId(name, lang, versionId = 1) {
+    const d = createHash("md5").update(`${name.toLowerCase()}/${lang}/${versionId}`).digest()
+    return (d.readBigUInt64BE(0) & 0x7fffffffffffffffn).toString()
+}
+const ANIME_SOURCES = [{ name: "Seanime Test Source", lang: "en" }]
+const MANGA_SOURCES = [{ name: "Test Plain", lang: "en" }, { name: "Test Coded", lang: "en" }]
+const ANIME_BUILDS = {
+    v1: { code: 1, apk: "test-extension.apk" },
+    v2: { code: 2, apk: "test-extension-v2.apk" },
+    otherkey: { code: 3, apk: "test-extension-otherkey.apk" },
+}
+function animeEntry(build) {
+    const { code, apk } = ANIME_BUILDS[build]
+    return { name: "Seanime Test Extension", pkg: PKG, apk, code, version: `14.${code}`, lib: "14", sources: ANIME_SOURCES }
+}
+const MANGA_MAIN = { name: "Seanime Test Manga Extension", pkg: mangaPkg, apk: "test-extension-manga.apk", code: 1, version: "1.5.1", lib: "1.5", sources: MANGA_SOURCES }
+const MANGA_OLD = { ...MANGA_MAIN, name: "Seanime Test Manga Old", pkg: `${mangaPkg}.old`, apk: "test-extension-manga-old.apk", version: "1.3.0", lib: "1.3" }
+// a manga APK whose entry claims an anime lib: the kind from inspect does not match the listing
+const MANGA_WRONG = { ...MANGA_MAIN, name: "Seanime Test Manga Wrong Kind", pkg: `${mangaPkg}.wrongkind`, apk: "test-extension-manga-wrongkind.apk", version: "14.1", lib: "14" }
+
+function repoEntries(name) {
+    switch (name) {
+        case "test": return [animeEntry(state.anime), MANGA_MAIN, MANGA_OLD, MANGA_WRONG]
+        case "update": return [animeEntry("v2"), MANGA_MAIN]
+        case "badsig": return [animeEntry("otherkey")]
+        case "flip": return [animeEntry("v1")]
+        default: return null
+    }
+}
+const repoFingerprint = name => (name === "flip" && state.flip === "changed" ? changedFingerprint : fingerprint)
+const repoName = name => `Seanime Test Repo ${name}`
+const WEBSITE = "http://10.0.2.2:8790"
+
+function legacyList(name) {
+    const list = repoEntries(name).map(e => ({
+        name: `Aniyomi: ${e.name}`, pkg: e.pkg, apk: e.apk, lang: "en", code: e.code, version: e.version, nsfw: 0,
+        sources: e.sources.map(s => ({ name: s.name, lang: s.lang, id: sourceId(s.name, s.lang), baseUrl: WEBSITE })),
+    }))
+    // ids are 64-bit numbers in the real lists
+    return JSON.stringify(list).replace(/"id":"(\d+)"/g, '"id":$1')
+}
+
+// protobuf writer for the store message of StoreDecoder.kt
+function varint(value) {
+    let n = BigInt(value)
+    const out = []
+    do {
+        let b = Number(n & 0x7fn)
+        n >>= 7n
+        if (n) b |= 0x80
+        out.push(b)
+    } while (n)
+    return Buffer.from(out)
+}
+const pbKey = (field, wire) => varint((field << 3) | wire)
+const pbInt = (field, value) => Buffer.concat([pbKey(field, 0), varint(value)])
+const pbBytes = (field, buf) => Buffer.concat([pbKey(field, 2), varint(buf.length), buf])
+const pbStr = (field, text) => pbBytes(field, Buffer.from(text, "utf8"))
+
+function storeBytes(name) {
+    const extensions = repoEntries(name).map(e => pbBytes(1, Buffer.concat([
+        pbStr(1, e.name),
+        pbStr(2, e.pkg),
+        pbBytes(3, Buffer.concat([pbStr(1, `/repo/${name}/apk/${e.apk}`), pbStr(2, `/repo/${name}/icon/${e.pkg}.png`)])),
+        pbStr(4, e.lib),
+        pbInt(5, e.code),
+        pbStr(6, e.version),
+        pbInt(7, 1), // SAFE
+        ...e.sources.map(s => pbBytes(9, Buffer.concat([pbInt(1, sourceId(s.name, s.lang)), pbStr(2, s.name), pbStr(3, s.lang)]))),
+    ])))
+    const store = Buffer.concat([
+        pbStr(1, repoName(name)),
+        pbStr(2, "TEST"),
+        pbStr(3, repoFingerprint(name)),
+        pbBytes(4, pbStr(1, WEBSITE)),
+        pbBytes(101, Buffer.concat(extensions)),
+    ])
+    return gzipSync(store)
+}
+const ICON = png(1, 64, 64)
+
+function repo(req, res, url) {
+    const path = url.pathname
+    if (path === "/repo/control") {
+        const anime = url.searchParams.get("anime")
+        const flip = url.searchParams.get("flip")
+        if (anime !== null && !(anime in ANIME_BUILDS)) return send(res, 400, "text/plain", "anime must be v1, v2 or otherkey")
+        if (flip !== null && flip !== "same" && flip !== "changed") return send(res, 400, "text/plain", "flip must be same or changed")
+        if (anime !== null) state.anime = anime
+        if (flip !== null) state.flip = flip
+        return send(res, 200, "application/json", JSON.stringify({ ...state, flipFingerprint: repoFingerprint("flip") }))
+    }
+    const m = /^\/repo\/([a-z]+)\/(.+)$/.exec(path)
+    if (!m || !repoEntries(m[1])) return send(res, 404, "text/plain", "no repo")
+    const [, name, rest] = m
+    if (rest === "index.min.json") return send(res, 200, "application/json", legacyList(name))
+    if (rest === "repo.json") {
+        return send(res, 200, "application/json", JSON.stringify({
+            meta: { name: repoName(name), shortName: `test-${name}`, website: WEBSITE, signingKeyFingerprint: repoFingerprint(name) },
+        }))
+    }
+    if (rest === "store.pb.gz") return send(res, 200, "application/octet-stream", storeBytes(name))
+    let f
+    if ((f = /^apk\/([A-Za-z0-9_.-]+\.apk)$/.exec(rest)) && repoEntries(name).some(e => e.apk === f[1])) {
+        const file = APK_PATHS[f[1]]
+        if (!existsSync(file)) return send(res, 404, "text/plain", `${f[1]} not built`)
+        return send(res, 200, "application/vnd.android.package-archive", readFileSync(file))
+    }
+    if ((f = /^icon\/([A-Za-z0-9_.]+)\.png$/.exec(rest)) && repoEntries(name).some(e => e.pkg === f[1])) {
+        return send(res, 200, "image/png", ICON)
+    }
+    return send(res, 404, "text/plain", "not found")
+}
+
 function send(res, status, type, body, headers = {}) {
     res.writeHead(status, { "Content-Type": type, "Content-Length": Buffer.byteLength(body), ...headers })
     res.end(body)
@@ -170,6 +375,8 @@ const server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "localhost"}`)
     console.log(`${req.method} ${url.pathname}${url.search}`)
     if (url.pathname.startsWith("/manga/")) return manga(req, res, url)
+    if (url.pathname.startsWith("/repo/")) return repo(req, res, url)
+    if (/^\/(anime|episode|video)\//.test(url.pathname)) return anime(req, res, url)
     switch (url.pathname) {
         case "/ext/repo.json":
             return send(res, 200, "application/json", JSON.stringify({ pkg: PKG, fingerprint, apk: "test-extension.apk" }))
@@ -188,7 +395,9 @@ const server = createServer((req, res) => {
                 return
             }
             const items = HITS.map((title, i) => `<a class="item" href="/anime/${i + 1}">${title}</a>`).join("\n")
-            return send(res, 200, "text/html; charset=utf-8", `<!doctype html><html><body>\n${items}\n</body></html>`)
+            // the protected test video needs this cookie (through the host's cookie jar)
+            return send(res, 200, "text/html; charset=utf-8", `<!doctype html><html><body>\n${items}\n</body></html>`,
+                { "Set-Cookie": `${VIDEO_COOKIE}; Path=/` })
         }
         case "/cookie/set":
             return send(res, 200, "text/plain", "set", { "Set-Cookie": "selftest=1; Path=/" })
