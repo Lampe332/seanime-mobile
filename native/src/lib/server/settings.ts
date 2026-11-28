@@ -23,6 +23,7 @@ export const enum DEBRID_SERVICE {
     REALDEBRID = "realdebrid",
     ALLDEBRID = "alldebrid",
     PREMIUMIZE = "premiumize",
+    OFFCLOUD = "offcloud",
 }
 
 const _gettingStartedSchema = z.object({

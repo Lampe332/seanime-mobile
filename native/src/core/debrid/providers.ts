@@ -1,4 +1,4 @@
-// geschrieben nach: öffentlicher API-Doku der vier Debrid-Anbieter, die die App anbietet (settings-torrents.tsx DEBRID_PROVIDERS) – TorBox https://api.torbox.app/openapi.json (Doku https://api-docs.torbox.app/), Real-Debrid https://api.real-debrid.com/, AllDebrid https://docs.alldebrid.com/ (v4 und v4.1), Premiumize https://www.premiumize.me/api – und den App-Typen Debrid_TorrentItem, Debrid_TorrentItemFile, Debrid_TorrentItemStatus (src/api/generated/types.ts); kein Server-Quelltext
+// geschrieben nach: öffentlicher API-Doku der fünf Debrid-Anbieter, die die App anbietet (settings-torrents.tsx DEBRID_PROVIDERS) – TorBox https://api.torbox.app/openapi.json (Doku https://api-docs.torbox.app/), Real-Debrid https://api.real-debrid.com/, AllDebrid https://docs.alldebrid.com/ (v4 und v4.1), Premiumize https://www.premiumize.me/api, Offcloud https://github.com/Offcloud/offcloud-api (offizielle Doku: /cloud, /cloud/explore, `?key=`, Status created/downloaded/error; /cloud/history und explore `format=detailed` mit `{ files: [{ id, name, size, path, url }] }` nicht in der offiziellen Doku, belegt nur durch Changelog https://github.com/Offcloud/offcloud-log "API for download request history retrieval" und die Clients github.com/MunifTanjim/stremthru store/offcloud und github.com/TheBeastLT/node-offcloud; kein Löschen dokumentiert) – und den App-Typen Debrid_TorrentItem, Debrid_TorrentItemFile, Debrid_TorrentItemStatus (src/api/generated/types.ts); kein Server-Quelltext
 
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
@@ -48,7 +48,7 @@ export type DebridProvider = {
     remove: (id: string) => Promise<void>
 }
 
-export const DEBRID_PROVIDER_IDS = ["torbox", "realdebrid", "alldebrid", "premiumize"] as const
+export const DEBRID_PROVIDER_IDS = ["torbox", "realdebrid", "alldebrid", "premiumize", "offcloud"] as const
 
 const ASK_TIMEOUT_MS = 30_000
 /** Who asks, as AllDebrid wants to know (`agent`) */
@@ -440,6 +440,85 @@ export function premiumize(environment: Pick<CoreEnvironment, "fetch">, key: str
     }
 }
 
+/* ---- Offcloud (https://offcloud.com/api, key as `?key=`, answers JSON or `{ error }`, `{ not_available }` when a plan lacks an addon) ---- */
+
+const OFFCLOUD = "https://offcloud.com/api"
+
+/** Cloud request status: created, queued, downloading, downloaded, error, canceled */
+function offcloudStatus(status: string): DebridStatus {
+    switch (status) {
+        case "downloaded": return "completed"
+        case "created": case "queued": case "downloading": return "downloading"
+        case "error": case "canceled": return "error"
+        default: return "other"
+    }
+}
+
+const hashOfMagnet = (link: string) => /btih:([a-z0-9]+)/i.exec(link)?.[1] ?? ""
+
+/** The files of a finished request: `{ files: [{ id, name, size, path, url }] }` (format=detailed) or an array of links */
+function offcloudFiles(answer: unknown): (DebridFile & { link: string })[] {
+    if (Array.isArray(answer)) {
+        return answer.map(text).filter(link => /^https?:\/\//.test(link)).map((link, index) => {
+            const path = decodeURIComponent(new URL(link).pathname.split("/").slice(-1)[0] ?? "")
+            return { id: String(index), index, name: path, path, size: 0, link }
+        })
+    }
+    const files = isRecord(answer) && Array.isArray(answer.files) ? answer.files.filter(isRecord) : []
+    return files.map((file, index) => {
+        const path = text(file.path).replace(/^\/+/, "") || text(file.name)
+        return { id: text(file.id) || String(index), index, name: text(file.name) || nameOf(path), path, size: count(file.size), link: text(file.url) }
+    })
+}
+
+export function offcloud(environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider {
+    const keyed = (path: string, query = "") => `${OFFCLOUD}${path}?${query ? `${query}&` : ""}key=${encodeURIComponent(key)}`
+    const call = (url: string, init?: Parameters<typeof ask>[4]) => ask(environment, "Offcloud", key, url, init)
+    const history = async () => {
+        const answer = await call(keyed("/cloud/history"))
+        return Array.isArray(answer) ? answer.filter(isRecord) : []
+    }
+    const requestOf = async (id: string) => {
+        const found = (await history()).find(one => text(one.requestId) === id)
+        if (!found) throw new CoreError("debrid: Offcloud has no such cloud download", 404)
+        return found
+    }
+    const filesOf = async (id: string) => offcloudFiles(await call(keyed(`/cloud/explore/${encodeURIComponent(id)}`, "format=detailed")))
+    const itemFrom = (request: Json, files?: DebridFile[]) => {
+        const status = offcloudStatus(text(request.status))
+        return itemOf({
+            id: request.requestId, name: request.fileName, hash: hashOfMagnet(text(request.originalLink)), size: files ? files.reduce((sum, file) => sum + file.size, 0) : 0,
+            percent: status === "completed" ? 100 : 0, status, added: request.createdOn, files,
+        })
+    }
+    return {
+        id: "offcloud",
+        add: async magnet => {
+            const answer = await call(keyed("/cloud"), { form: [["url", magnet]] })
+            if (isRecord(answer) && text(answer.not_available)) throw new CoreError(`debrid: Offcloud: your plan lacks the "${text(answer.not_available)}" addon for this download`, 402)
+            const id = isRecord(answer) ? text(answer.requestId) : ""
+            if (!id) throw new CoreError("debrid: Offcloud gave no request id", 502)
+            return id
+        },
+        item: async id => {
+            const request = await requestOf(id)
+            const files = offcloudStatus(text(request.status)) === "completed" ? (await filesOf(id)).map(({ link: _link, ...file }) => file) : undefined
+            return itemFrom(request, files)
+        },
+        items: async () => (await history()).map(request => itemFrom(request)),
+        link: async (id, file) => {
+            const files = await filesOf(id)
+            const direct = (files.find(one => one.id === file.id && one.path === file.path) ?? files.find(one => one.path === file.path))?.link ?? ""
+            if (!/^https?:\/\//.test(direct)) throw new CoreError("debrid: Offcloud gave no download address", 502)
+            return direct
+        },
+        // the documented API has no call to delete a cloud download
+        remove: async () => {
+            throw new CoreError("debrid: Offcloud cannot delete downloads through its API; remove it on offcloud.com", 501)
+        },
+    }
+}
+
 /** The client of a service by the id the settings keep; null for none or an unknown one */
 export function debridProviderFor(id: string, environment: Pick<CoreEnvironment, "fetch">, key: string): DebridProvider | null {
     switch (id) {
@@ -447,6 +526,7 @@ export function debridProviderFor(id: string, environment: Pick<CoreEnvironment,
         case "realdebrid": return realDebrid(environment, key)
         case "alldebrid": return allDebrid(environment, key)
         case "premiumize": return premiumize(environment, key)
+        case "offcloud": return offcloud(environment, key)
         default: return null
     }
 }

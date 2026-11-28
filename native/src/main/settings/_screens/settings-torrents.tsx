@@ -233,6 +233,7 @@ const DEBRID_PROVIDERS = [
     { value: "realdebrid", label: "Real-Debrid" },
     { value: "alldebrid", label: "AllDebrid" },
     { value: "premiumize", label: "Premiumize" },
+    { value: "offcloud", label: "Offcloud" },
 ]
 
 type KeyCheck = { state: "idle" | "checking" | "ok" } | { state: "failed", detail: string }

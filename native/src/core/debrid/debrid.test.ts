@@ -1,4 +1,4 @@
-// geschrieben nach: Antwort-Formen der öffentlichen API-Doku der Anbieter (TorBox https://api.torbox.app/openapi.json, Real-Debrid https://api.real-debrid.com/, AllDebrid https://docs.alldebrid.com/, Premiumize https://www.premiumize.me/api; nur Feldnamen und Arten, alle Werte erfunden), Form der Aufzeichnung DEBRID.DebridGetTorrents vom 13.11.2026 (Fehler ohne Anbieter) und den App-Typen Models_DebridSettings, Debrid_TorrentItem, DebridClient_FilePreview; kein Netz, kein Konto
+// geschrieben nach: Antwort-Formen der öffentlichen API-Doku der Anbieter (TorBox https://api.torbox.app/openapi.json, Real-Debrid https://api.real-debrid.com/, AllDebrid https://docs.alldebrid.com/, Premiumize https://www.premiumize.me/api, Offcloud https://github.com/Offcloud/offcloud-api sowie für /cloud/history und explore format=detailed die Clients stremthru store/offcloud und node-offcloud; nur Feldnamen und Arten, alle Werte erfunden), Form der Aufzeichnung DEBRID.DebridGetTorrents vom 13.11.2026 (Fehler ohne Anbieter) und den App-Typen Models_DebridSettings, Debrid_TorrentItem, DebridClient_FilePreview; kein Netz, kein Konto
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
@@ -9,7 +9,7 @@ import { coreAnswerFor } from "../index"
 import type { CoreEnvironment } from "../registry"
 import { torrentKept } from "../database/schema"
 import { DEBRID_KEY_SECRET, chooseDebridFile, debridTiming, forgetDebridStream, withDebridSettings } from "./debrid"
-import type { DebridFile } from "./providers"
+import { type DebridFile, offcloud } from "./providers"
 
 type Json = Record<string, unknown>
 type Answer = { status: number, body: unknown }
@@ -154,11 +154,30 @@ function premiumizeService(request: Sent): Answer {
     return json({ status: "error", message: "unknown" }, 404)
 }
 
-const SERVICES: Record<string, { handle: (request: Sent) => Answer, address: string, chosen: string }> = {
+let offcloudState = "downloading"
+function offcloudService(request: Sent): Answer {
+    const url = new URL(request.url)
+    if (url.searchParams.get("key") !== KEY) return json({ error: "Please log in" }, 401)
+    if (url.pathname === "/api/cloud" && request.method === "POST") return json({ requestId: "OC1", fileName: "[Group] Show (01-12) [1080p]", url: "https://oc.example/cloud/OC1", site: "BitTorrent", status: "created", originalLink: MAGNET, createdOn: "2026-11-14T10:00:00.000Z" })
+    if (url.pathname === "/api/cloud/history") {
+        const status = offcloudState === "downloading" && polls++ >= readyAfter ? "downloaded" : offcloudState
+        return json([{ requestId: "OC1", fileName: "[Group] Show (01-12) [1080p]", status, originalLink: MAGNET, createdOn: "2026-11-14T10:00:00.000Z" }])
+    }
+    if (url.pathname === "/api/cloud/explore/OC1" && url.searchParams.get("format") === "detailed") {
+        return json({ files: [
+            { id: "f1", name: "[Group] Show - 01 [1080p].mkv", size: 900, path: FILE_01, url: "https://oc.example/dl/OC1/01.mkv" },
+            { id: "f3", name: "[Group] Show - 03 [1080p].mkv", size: 950, path: FILE_03, url: "https://oc.example/dl/OC1/03.mkv" },
+        ] })
+    }
+    return json({ error: "unknown" }, 404)
+}
+
+const SERVICES: Record<string, { handle: (request: Sent) => Answer, address: string, chosen: string, removes?: false }> = {
     torbox: { handle: torboxService, address: "https://store.example/dl/2.mkv", chosen: "2" },
     realdebrid: { handle: realDebridService, address: "https://dl.real-debrid.example/abc/Show-03.mkv", chosen: "2" },
     alldebrid: { handle: allDebridService, address: "https://debrid.example/dl/abc/Show-03.mkv", chosen: "1" },
     premiumize: { handle: premiumizeService, address: "https://pm.example/v3.mkv", chosen: "V3" },
+    offcloud: { handle: offcloudService, address: "https://oc.example/dl/OC1/03.mkv", chosen: "f3", removes: false },
 }
 
 beforeEach(() => {
@@ -172,7 +191,8 @@ beforeEach(() => {
     polls = 0
     readyAfter = 1
     realDebridChosen = ""
-    service = () => json(null, 404)
+    offcloudState = "downloading"
+    service =() => json(null, 404)
     debridTiming.wait = async () => undefined
     debridTiming.stepMs = 1000
     debridTiming.filesPatienceMs = 5000
@@ -291,16 +311,88 @@ describe.each(Object.keys(SERVICES))("service %s", provider => {
         expect(states().at(-1)).toBe("failed")
     })
 
-    it("cancel stops the waiting stream and removes the torrent when asked", async () => {
+    it("cancel stops the waiting stream and removes the torrent when asked (or says the service cannot)", async () => {
         readyAfter = 1000
+        let refused: unknown = null
         debridTiming.wait = async () => {
-            await ask("POST", "/api/v1/debrid/stream/cancel", { options: { removeTorrent: true } })
+            await (ask("POST", "/api/v1/debrid/stream/cancel", { options: { removeTorrent: true } }) as Promise<unknown>).catch(error => void (refused = error))
         }
         await expect(start()).rejects.toMatchObject({ message: "debrid: the stream was cancelled" })
         await settled()
         const removed = sent.filter(request => /delete|controltorrent/.test(request.url) || request.method === "DELETE")
-        expect(removed).toHaveLength(1)
+        if (SERVICES[provider].removes === false) {
+            expect(removed).toHaveLength(0)
+            expect(refused).toMatchObject({ status: 501, message: "debrid: Offcloud cannot delete downloads through its API; remove it on offcloud.com" })
+        }
+        else {
+            expect(refused).toBeNull()
+            expect(removed).toHaveLength(1)
+        }
         expect(player().some(message => message.type === "watch")).toBe(false)
+    })
+})
+
+describe("Offcloud", () => {
+    beforeEach(async () => {
+        await useProvider("offcloud")
+        service = offcloudService
+        sent = []
+    })
+
+    it("adds the magnet as the form field url, with the key as ?key=", async () => {
+        const provider = offcloud(environment, KEY)
+        await expect(provider.add(MAGNET)).resolves.toBe("OC1")
+        expect(sent[0].method).toBe("POST")
+        expect(new URL(sent[0].url).pathname).toBe("/api/cloud")
+        expect(new URL(sent[0].url).searchParams.get("key")).toBe(KEY)
+        expect(formOf(sent[0].body)).toEqual({ url: MAGNET })
+    })
+
+    it("maps the cloud status; files and size only once downloaded", async () => {
+        const provider = offcloud(environment, KEY)
+        readyAfter = 1000
+        const waiting = await provider.item("OC1")
+        expect(waiting).toMatchObject({ status: "downloading", isReady: false, completionPercentage: 0, hash: HASH })
+        expect(waiting.files).toBeUndefined()
+        for (const [state, status] of [["created", "downloading"], ["queued", "downloading"], ["error", "error"], ["canceled", "error"], ["something", "other"]]) {
+            offcloudState = state
+            expect((await provider.items())[0].status).toBe(status)
+        }
+        offcloudState = "downloaded"
+        const ready = await provider.item("OC1")
+        expect(ready).toMatchObject({ status: "completed", isReady: true, completionPercentage: 100, size: 1850, added: "2026-11-14T10:00:00.000Z" })
+        expect(ready.files).toEqual([
+            { id: "f1", index: 0, name: "[Group] Show - 01 [1080p].mkv", path: FILE_01, size: 900 },
+            { id: "f3", index: 1, name: "[Group] Show - 03 [1080p].mkv", path: FILE_03, size: 950 },
+        ])
+        await expect(provider.link("OC1", ready.files![1])).resolves.toBe("https://oc.example/dl/OC1/03.mkv")
+        await expect(provider.item("OC9")).rejects.toMatchObject({ status: 404, message: "debrid: Offcloud has no such cloud download" })
+    })
+
+    it("reads the plain list of links of the explore call", async () => {
+        service = request => new URL(request.url).pathname === "/api/cloud/explore/OC1" ? json(["https://oc.example/dl/OC1/Show%20-%2003.mkv"]) : offcloudService(request)
+        const provider = offcloud(environment, KEY)
+        const file = { id: "0", index: 0, name: "Show - 03.mkv", path: "Show - 03.mkv", size: 0 }
+        await expect(provider.link("OC1", file)).resolves.toBe("https://oc.example/dl/OC1/Show%20-%2003.mkv")
+    })
+
+    it("says a missing addon, a refused key, too many requests and a broken service, never with the key", async () => {
+        const provider = offcloud(environment, KEY)
+        service = () => json({ not_available: "cloud" })
+        await expect(provider.add(MAGNET)).rejects.toMatchObject({ status: 402, message: "debrid: Offcloud: your plan lacks the \"cloud\" addon for this download" })
+        const cases: [Answer, Json][] = [
+            [json({ error: "Please log in" }, 401), { status: 401, message: "debrid: Offcloud refused the API key (Please log in)" }],
+            [json({ error: "Too many requests" }, 429), { status: 400, message: "debrid: Offcloud: Too many requests" }],
+            [json(null, 503), { status: 502, message: "debrid: Offcloud: HTTP 503" }],
+            [json({ error: "Bad archive" }), { status: 502, message: "debrid: Offcloud: Bad archive" }],
+        ]
+        for (const [answer, expected] of cases) {
+            service = () => answer
+            const error = await provider.items().catch(caught => caught as Error)
+            expect(error).toMatchObject(expected)
+            expect((error as Error).message).not.toContain(KEY)
+        }
+        await expect(provider.remove("OC1")).rejects.toMatchObject({ status: 501 })
     })
 })
 
