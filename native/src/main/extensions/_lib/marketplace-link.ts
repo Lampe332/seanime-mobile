@@ -84,6 +84,22 @@ export function marketplacePreview(data: Extension_Extension[] | undefined, inst
     }
 }
 
+/** Words of a failure on the way there: RN fetch ("Network request failed"), the core's 30 s timeout, OkHttp's IOExceptions */
+const UNREACHABLE = /network request failed|request failed:|abort|timed? ?out|timeout|unable to resolve host|failed to connect|connection|unreachable|socket|offline|no address associated|ssl|handshake|ENOTFOUND|ECONN|EAI_AGAIN/i
+
+/**
+ * Why the marketplace check of a link failed: "unreachable" when the address could not be loaded at all (no internet,
+ * a timeout, a host that does not answer), "notFound" when it answered but holds no marketplace (HTTP 404, not JSON,
+ * not a list). The core's error arrives as `response.data.error`; an error without an answer is a network failure.
+ */
+export function marketplaceLoadFailure(error: unknown): "unreachable" | "notFound" {
+    const failure = error as { response?: { data?: { error?: unknown } }, message?: unknown } | null | undefined
+    if (!failure?.response) return "unreachable"
+    const said = failure.response.data?.error
+    const message = typeof said === "string" ? said : typeof failure.message === "string" ? failure.message : ""
+    return UNREACHABLE.test(message) ? "unreachable" : "notFound"
+}
+
 /**
  * The marketplace address a link from outside ("Add to app" on a website) hands over, or null: one whole http(s) link with
  * nothing around it, in the form `marketplaceLink` takes. It only fills the "Add marketplace" sheet in.

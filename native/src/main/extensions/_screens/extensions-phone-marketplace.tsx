@@ -29,7 +29,7 @@ import React from "react"
 import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, View } from "react-native"
 import { extensionMeta, shortRepositoryUrl } from "../_lib/extensions-phone"
 import { marketplaceView, OVERVIEW_ROWS } from "../_lib/extensions-screen"
-import { marketplaceLink, marketplacePreview, rememberMarketplace, sameMarketplace, storedMarketplace } from "../_lib/marketplace-link"
+import { marketplaceLink, marketplaceLoadFailure, marketplacePreview, rememberMarketplace, sameMarketplace, storedMarketplace } from "../_lib/marketplace-link"
 import { DEFAULT_MARKETPLACE_URL, marketplaceUrlAtom, pendingMarketplaceLinkAtom, recentMarketplacesAtom } from "../_lib/marketplace.atoms"
 import { availableKinds } from "../_lib/source-picker"
 import { ExtensionIcon, MarketplaceSheet, SheetAction, UrlField } from "./extensions-phone-sheets"
@@ -361,7 +361,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     const checked = useDebounce(link, 400)
     const duplicate = !!link && sameMarketplace(link, current)
     const ready = !!link && checked === link && !duplicate
-    const { data, isFetching, isError } = useGetMarketplaceExtensions(ready ? link : undefined, ready)
+    const { data, isFetching, isError, error } = useGetMarketplaceExtensions(ready ? link : undefined, ready)
     const preview = ready && !isFetching && !isError && data ? marketplacePreview(data, installedIds) : null
     const canAdd = !!preview && preview.total > 0
     const checking = !!link && !duplicate && (!ready || isFetching)
@@ -406,8 +406,8 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     }
     const facts = preview && [
         preview.total === 1 ? t("1 extension", "1 Erweiterung") : t(`${preview.total} extensions`, `${preview.total} Erweiterungen`),
-        preview.streaming ? `${preview.streaming} Streaming` : "",
-        preview.manga ? `${preview.manga} Manga` : "",
+        preview.streaming ? t(`${preview.streaming} for streaming`, `${preview.streaming} für Streaming`) : "",
+        preview.manga ? t(`${preview.manga} for manga`, `${preview.manga} für Manga`) : "",
         preview.installed ? t(`${preview.installed} installed`, `${preview.installed} installiert`) : "",
     ].filter(Boolean).join(" · ")
 
@@ -423,7 +423,9 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
             <View className="gap-2">
                 <UrlField t={t} label={t("Link", "Link")} value={draft} onChange={setDraft} placeholder="https://github.com/…" onSubmit={add} pasteInside={false}
                     error={draft.trim() && !link ? t("Enter a full link that starts with https://", "Gib einen vollständigen Link mit https:// ein")
-                        : isError && ready && !isFetching ? t("No marketplace found at this link", "Unter diesem Link gibt es keinen Marktplatz") : undefined} />
+                        : isError && ready && !isFetching ? (marketplaceLoadFailure(error) === "unreachable"
+                            ? t("Couldn't load this link. Check your internet connection.", "Link konnte nicht geladen werden. Prüfe deine Internetverbindung.")
+                            : t("No marketplace found at this link", "Unter diesem Link gibt es keinen Marktplatz")) : undefined} />
                 {duplicate ? <Muted>{t("This is your marketplace already", "Das ist schon dein Marktplatz")}</Muted>
                     : checking ? <Muted>{t("Checking the link…", "Link wird geprüft …")}</Muted>
                         : preview ? (canAdd ? <Text className="text-[13px] text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Text>

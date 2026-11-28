@@ -1,7 +1,7 @@
 import type { Extension_Extension } from "@/api/generated/types"
 import { DEFAULT_MARKETPLACE_URL } from "@/core/extensions/manage/manage"
 import { describe, expect, it } from "vitest"
-import { marketplaceFromAppLink, marketplaceLink, marketplacePreview, RECENT_MARKETPLACES, rememberMarketplace, sameMarketplace, storedMarketplace } from "./marketplace-link"
+import { marketplaceFromAppLink, marketplaceLink, marketplaceLoadFailure, marketplacePreview, RECENT_MARKETPLACES, rememberMarketplace, sameMarketplace, storedMarketplace } from "./marketplace-link"
 
 const ext = (id: string, type: string) => ({ id, name: id, type, manifestURI: `https://x/${id}.json` } as unknown as Extension_Extension)
 
@@ -134,5 +134,24 @@ describe("marketplace link with a hidden character in the host", () => {
         expect(marketplaceLink(BAS1874)).toBe(BAS1874)
         expect(marketplaceFromAppLink(BAS1874)).toBe(BAS1874)
         expect(marketplaceLink("https://github.com/owner/repo/blob/main/dist/index.json")).toBe("https://raw.githubusercontent.com/owner/repo/main/dist/index.json")
+    })
+})
+
+describe("marketplaceLoadFailure", () => {
+    const core = (error: string) => ({ message: "Request failed with status code 500", response: { status: 500, data: { error } } })
+
+    it("says unreachable when the link could not be loaded", () => {
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, Network request failed"))).toBe("unreachable")
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, The operation was aborted due to timeout"))).toBe("unreachable")
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, request failed: Unable to resolve host \"example.com\""))).toBe("unreachable")
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, failed to connect to /10.0.0.1:443"))).toBe("unreachable")
+        expect(marketplaceLoadFailure(new Error("Network Error"))).toBe("unreachable")
+        expect(marketplaceLoadFailure(undefined)).toBe("unreachable")
+    })
+
+    it("says not found when the address answered without a marketplace", () => {
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, the marketplace answered 404"))).toBe("notFound")
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, JSON Parse error: Unexpected character: <"))).toBe("notFound")
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, the list is not an array"))).toBe("notFound")
     })
 })
