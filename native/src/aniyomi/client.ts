@@ -7,7 +7,7 @@ function kindOf(kind: unknown): HostErrorKind {
     return typeof kind === "string" && KINDS.has(kind) ? (kind as HostErrorKind) : "host"
 }
 
-/** `load`/`inspect`/`install` answer with JSON; an object with `kind` is a failure */
+/** `load`/`inspect`/`install` answer with JSON; a failure is {kind, message} (an archive also has `kind`, anime/manga, but always `pkg`) */
 export function hostAnswer(text: string): HostResult {
     let parsed: unknown
     try {
@@ -15,7 +15,7 @@ export function hostAnswer(text: string): HostResult {
     } catch {
         return { ok: false, kind: "host", message: `no JSON from the host: ${text.slice(0, 120)}` }
     }
-    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) && "kind" in parsed) {
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) && "kind" in parsed && "message" in parsed && !("pkg" in parsed)) {
         const failure = parsed as { kind: unknown; message?: unknown }
         return { ok: false, kind: kindOf(failure.kind), message: typeof failure.message === "string" ? failure.message : "" }
     }
