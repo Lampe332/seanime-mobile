@@ -22,6 +22,7 @@ import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import GraduationCap from "lucide-react-native/icons/graduation-cap"
 import Plus from "lucide-react-native/icons/plus"
 import RefreshCcw from "lucide-react-native/icons/refresh-ccw"
+import { StreamAddonsSection } from "@/main/extensions/_screens/extensions-phone-stream-addons"
 import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
 import { extensionMeta, getInstalledOverview, invalidReasonLabel } from "../_lib/extensions-phone"
@@ -269,6 +270,8 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                     </PhoneSection>
                                 ))}
                             </View>
+
+                            {!search && <StreamAddonsSection t={t} />}
 
                             {nothingFound && (
                                 <PhoneEmpty title={t("No extension matches", "Keine Erweiterung passt")} text={t("The search looks at names, descriptions and IDs.", "Die Suche prüft Namen, Beschreibungen und IDs.")}>

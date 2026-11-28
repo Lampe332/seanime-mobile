@@ -1,3 +1,5 @@
+import type { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { StremioTorrent } from "@/api/hooks/stremio.hooks"
 import type { MobileOfflineDownload_Variables } from "@/api/generated/endpoint.types"
 import type { AL_BaseAnime, Onlinestream_EpisodeSource, Onlinestream_Episode, Onlinestream_VideoSource } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
@@ -170,7 +172,10 @@ export function onlineSourceFailure(s: {
     /** the server's reason of a failed source request (its `error` field), if it sent one */
     sourceErrorText: string | null | undefined
     playbackError: string | null
+    /** an addon found torrents only: they are played from the list below */
+    onlyTorrents?: boolean
 }, t: Translate): string | null {
+    if (s.noPlayableSource && s.onlyTorrents) return t("The addon found only torrents. Play one with debrid or as a torrent.", "Das Addon hat nur Torrents gefunden. Spiele einen per Debrid oder als Torrent ab.")
     if (s.noPlayableSource) return t("No playable source. Choose another server or provider.", "Keine abspielbare Quelle. Anderen Server oder Provider wählen.")
     if (s.sourceError) {
         return s.sourceErrorText || s.playbackError
@@ -196,4 +201,20 @@ export function errorOfSource(state: { key: string, message: string } | null, ke
 export function isNoEntryFound(error: unknown): boolean {
     const response = (error as { response?: { status?: number, data?: { error?: unknown } } } | null)?.response
     return response?.status === 404 && typeof response.data?.error === "string" && response.data.error.includes("no matching entry found")
+}
+
+/** The magnet link of an addon's torrent: its hash, its name and the trackers it named ("tracker:" entries, not "dht:") */
+export function magnetOfStremio(torrent: StremioTorrent): string {
+    const trackers = torrent.trackers.filter(tracker => !tracker.startsWith("dht:")).map(tracker => tracker.replace(/^tracker:/, ""))
+    return [`magnet:?xt=urn:btih:${torrent.infoHash}`, ...(torrent.name ? [`dn=${encodeURIComponent(torrent.name)}`] : []),
+        ...trackers.map(tracker => `tr=${encodeURIComponent(tracker)}`)].join("&")
+}
+
+/** An addon's torrent as the torrent and debrid streams take it (they need its hash and magnet link, not its numbers) */
+export function animeTorrentOfStremio(torrent: StremioTorrent): HibikeTorrent_AnimeTorrent {
+    const magnet = magnetOfStremio(torrent)
+    return {
+        name: torrent.title || torrent.name || torrent.infoHash, date: "", size: 0, formattedSize: "", seeders: 0, leechers: 0, downloadCount: 0,
+        link: magnet, downloadUrl: "", magnetLink: magnet, infoHash: torrent.infoHash, isBestRelease: false, confirmed: false,
+    }
 }

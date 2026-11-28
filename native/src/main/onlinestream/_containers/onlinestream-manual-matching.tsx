@@ -11,6 +11,7 @@ import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
+import { isStremioProvider } from "@/api/hooks/stremio.hooks"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -32,7 +33,9 @@ export function OnlinestreamManualMappingSheet({ entry, provider, open, onOpenCh
     const t = useTr()
     return <Sheet compact open={open} onOpenChange={onOpenChange} title={t("Manual match", "Manuell zuordnen")}
         description={t(`Pick the matching title on ${provider}.`, `Wähle den passenden Titel bei ${provider}.`)}>
-        {open && <MatchContent entry={entry} provider={provider} />}
+        {open && (isStremioProvider(provider)
+            ? <Muted className="px-4 pb-4">{t("Not needed for addons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")}</Muted>
+            : <MatchContent entry={entry} provider={provider} />)}
     </Sheet>
 }
 
