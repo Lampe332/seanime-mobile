@@ -6,6 +6,9 @@
 // Native's own builder (cookie jar, no timeouts, http cache, as without a factory) and adds one application interceptor
 // that turns a RuntimeException into an IOException. As an application interceptor it wraps the BridgeInterceptor, where
 // OkHttp sets the Host header. createClientBuilder(context) does not call the factory, so there is no loop.
+// The factory hands out one client, built lazily once per process: createClientBuilder(context) puts a new okhttp3.Cache
+// on cacheDir/http-cache each time, and two Cache objects on one directory can corrupt it. Callers that add interceptors
+// (NetworkingModule, ExpoFetchModule) derive their own client with newBuilder(), which leaves this one as it is.
 const { withMainApplication } = require('expo/config-plugins');
 
 const MARK = '// with-safe-network';
@@ -19,32 +22,45 @@ const IMPORTS = [
 
 function addSafeNetwork(src) {
   if (src.includes(MARK)) return src;
-  if (!/^[ \t]*super\.onCreate\(\)[ \t]*\r?\n/m.test(src) || !/class MainApplication\s*:/.test(src)) {
+  const classLine = /^([ \t]*)class MainApplication\s*:[^\n{]*\{[ \t]*\r?\n/m;
+  if (!/^[ \t]*super\.onCreate\(\)[ \t]*\r?\n/m.test(src) || !classLine.test(src)) {
     throw new Error('with-safe-network: unexpected MainApplication.kt (no MainApplication class or super.onCreate())');
   }
   const imports = IMPORTS.filter((name) => !new RegExp(`^import ${name.replace(/\./g, '\\.')}\\s*$`, 'm').test(src))
     .map((name) => `import ${name}\n`)
     .join('');
-  return src.replace(/^(package [^\n]+\n)/, `$1${imports}`).replace(
-    /^([ \t]*)super\.onCreate\(\)[ \t]*\r?\n/m,
-    (m, indent) =>
-      m +
-      `${indent}${MARK}: a RuntimeException inside a request arrives as a network error instead of ending the app\n` +
-      `${indent}OkHttpClientProvider.setOkHttpClientFactory(object : OkHttpClientFactory {\n` +
-      `${indent}  override fun createNewNetworkModuleClient(): OkHttpClient =\n` +
-      `${indent}    OkHttpClientProvider.createClientBuilder(this@MainApplication)\n` +
-      `${indent}      .addInterceptor(Interceptor { chain ->\n` +
-      `${indent}        try {\n` +
-      `${indent}          chain.proceed(chain.request())\n` +
-      `${indent}        } catch (e: IOException) {\n` +
-      `${indent}          throw e\n` +
-      `${indent}        } catch (e: RuntimeException) {\n` +
-      `${indent}          throw IOException("request failed: \${e.message}", e)\n` +
-      `${indent}        }\n` +
-      `${indent}      })\n` +
-      `${indent}      .build()\n` +
-      `${indent}})\n`,
-  );
+  return src
+    .replace(/^(package [^\n]+\n)/, `$1${imports}`)
+    .replace(classLine, (m, classIndent) => {
+      const i = `${classIndent}  `;
+      return (
+        m +
+        `\n${i}${MARK}: the one OkHttp client of the app, so a single Cache object owns http-cache.\n` +
+        `${i}// A RuntimeException inside a request arrives as a network error instead of ending the app.\n` +
+        `${i}private val safeOkHttpClient: OkHttpClient by lazy {\n` +
+        `${i}  OkHttpClientProvider.createClientBuilder(this@MainApplication)\n` +
+        `${i}    .addInterceptor(Interceptor { chain ->\n` +
+        `${i}      try {\n` +
+        `${i}        chain.proceed(chain.request())\n` +
+        `${i}      } catch (e: IOException) {\n` +
+        `${i}        throw e\n` +
+        `${i}      } catch (e: RuntimeException) {\n` +
+        `${i}        throw IOException("request failed: \${e.message}", e)\n` +
+        `${i}      }\n` +
+        `${i}    })\n` +
+        `${i}    .build()\n` +
+        `${i}}\n`
+      );
+    })
+    .replace(
+      /^([ \t]*)super\.onCreate\(\)[ \t]*\r?\n/m,
+      (m, indent) =>
+        m +
+        `${indent}// every OkHttpClientProvider.createClient() gets the same safeOkHttpClient\n` +
+        `${indent}OkHttpClientProvider.setOkHttpClientFactory(object : OkHttpClientFactory {\n` +
+        `${indent}  override fun createNewNetworkModuleClient(): OkHttpClient = safeOkHttpClient\n` +
+        `${indent}})\n`,
+    );
 }
 
 module.exports = function withSafeNetwork(config) {

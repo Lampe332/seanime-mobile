@@ -33,13 +33,20 @@ const IMPORTS = [
 ]
 
 describe("with-safe-network", () => {
-    it("sets a client factory on React Native's builder right after super.onCreate()", () => {
+    it("builds one lazy client in the class and sets a factory that returns it right after super.onCreate()", () => {
         const out = addSafeNetwork(MAIN_APPLICATION)
         const mark = out.indexOf("// with-safe-network")
+        const lazy = out.indexOf("  private val safeOkHttpClient: OkHttpClient by lazy {\n")
         const factory = out.indexOf("OkHttpClientProvider.setOkHttpClientFactory(object : OkHttpClientFactory {")
-        expect(mark).toBeGreaterThan(out.indexOf("super.onCreate()"))
-        expect(factory).toBeGreaterThan(mark)
+        expect(mark).toBeGreaterThan(out.indexOf("class MainApplication : Application(), ReactApplication {"))
+        expect(lazy).toBeGreaterThan(mark)
+        expect(lazy).toBeLessThan(out.indexOf("override fun onCreate()"))
+        expect(factory).toBeGreaterThan(out.indexOf("super.onCreate()"))
         expect(factory).toBeLessThan(out.indexOf("loadReactNative(this)"))
+        // the factory never builds: every createClient() gets the same client, so one Cache object owns http-cache
+        expect(out).toContain("override fun createNewNetworkModuleClient(): OkHttpClient = safeOkHttpClient\n")
+        expect(out.split("createClientBuilder(").length - 1).toBe(1)
+        expect(out.split(".build()").length - 1).toBe(1)
         expect(out).toContain("OkHttpClientProvider.createClientBuilder(this@MainApplication)")
         // an application interceptor, so OkHttp's BridgeInterceptor (Host header) runs inside the try
         expect(out).toContain(".addInterceptor(Interceptor { chain ->")
