@@ -5,7 +5,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { type SeaError, useServerMutation, useServerQuery } from "../client/requests"
 
 /*
- * The media server (Jellyfin or Silo) of the settings page. Its routes are the app's own, so they have their own list here
+ * The media server (Jellyfin, Emby or Silo) of the settings page. Its routes are the app's own, so they have their own list here
  * instead of the generated endpoints.ts (core.test.ts reads both).
  */
 
@@ -63,8 +63,8 @@ export type MediaServerPlayback_Variables = {
 /** A server episode by its file path (`mediaserver://<server>/<episode>`) */
 export type MediaServerPlay_Variables = { path: string, mediaId: number }
 
-/** The kind of server: Silo is reached through its Jellyfin compatible API, the kind changes words and checks only */
-export type MediaServerKind = "jellyfin" | "silo"
+/** The kind of server: Silo is reached through its Jellyfin compatible API; Emby speaks its own dialect (headers, /emby base) */
+export type MediaServerKind = "jellyfin" | "silo" | "emby"
 
 /** What the settings page shows (core/jellyfin/source.ts `ServerOverview`); never carries token or password */
 export type MediaServerStatus = {

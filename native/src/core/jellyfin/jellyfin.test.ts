@@ -83,7 +83,7 @@ describe("jellyfin client, against the recorded server", () => {
     })
 
     it("reads the public info: the server's id and name", async () => {
-        expect(await publicServerInfo(serverDouble(recorded), BASE, identity)).toEqual({ serverId: "recorded-server", name: "recorded-server-name" })
+        expect(await publicServerInfo(serverDouble(recorded), BASE, identity)).toEqual({ serverId: "recorded-server", name: "recorded-server-name", productName: "Jellyfin Server" })
     })
 
     it("signs in by name: body Username and Pw, no token yet, token never in an address", async () => {

@@ -1,7 +1,7 @@
 // geschrieben nach: Seanime_Jellyfin_Plan.md §4 ("Start, Stand, Ende", "Gesehen setzen"), §6 und Messungen an Jellyfin 12.4.0 (openapi.json, echte Aufrufe)
 
 import type { CoreEnvironment } from "../registry"
-import { type JellyfinSession, tellServer } from "./client"
+import { type JellyfinSession, type ServerDialect, tellServer } from "./client"
 import { serverSession, serverSettingsOf } from "./source"
 
 /*
@@ -72,9 +72,11 @@ export function playbackReportOf(body: unknown): PlaybackReport | null {
     }
 }
 
-/** What a report asks of the server, in order */
-export function playbackCalls(report: PlaybackReport, userId: string): ServerCall[] {
-    const played: ServerCall = { path: `/UserPlayedItems/${encodeURIComponent(report.episodeId)}`, query: { userId } }
+/** What a report asks of the server, in order; Emby marks played under the user (`/Users/{userId}/PlayedItems/{id}`) */
+export function playbackCalls(report: PlaybackReport, userId: string, dialect: ServerDialect = "jellyfin"): ServerCall[] {
+    const played: ServerCall = dialect === "emby"
+        ? { path: `/Users/${encodeURIComponent(userId)}/PlayedItems/${encodeURIComponent(report.episodeId)}` }
+        : { path: `/UserPlayedItems/${encodeURIComponent(report.episodeId)}`, query: { userId } }
     const state = { ItemId: report.episodeId, MediaSourceId: report.mediaSourceId, PositionTicks: positionTicks(report.positionSeconds), PlaySessionId: report.playSessionId }
     const playing = { ...state, IsPaused: report.paused, PlayMethod: "DirectPlay", CanSeek: true }
     switch (report.kind) {
@@ -91,7 +93,7 @@ export function playbackCalls(report: PlaybackReport, userId: string): ServerCal
 
 async function send(report: PlaybackReport, session: JellyfinSession, environment: Environment): Promise<boolean> {
     let all = true
-    for (const call of playbackCalls(report, session.userId)) {
+    for (const call of playbackCalls(report, session.userId, session.identity.dialect)) {
         // "watched" still goes when "Stopped" failed
         try {
             await tellServer(environment.fetch, session, call.path, call.body, call.query)

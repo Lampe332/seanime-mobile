@@ -21,13 +21,22 @@ const field = (body: unknown, name: string) => {
 
 const hostOf = (address: string) => address.replace(/^https?:\/\//i, "").split("/")[0]
 
-/** The kind a sign-in asks for: missing means Jellyfin (older callers), anything but the two kinds is refused */
+/** The kind a sign-in asks for: missing means Jellyfin (older callers), anything but the three kinds is refused */
 function kindOf(body: unknown): ServerKind {
     const value = typeof body === "object" && body !== null ? (body as Record<string, unknown>).kind : undefined
     if (value === undefined) return "jellyfin"
-    if (value === "jellyfin" || value === "silo") return value
-    throw new CoreError("The server type must be jellyfin or silo", 400)
+    if (value === "jellyfin" || value === "silo" || value === "emby") return value
+    throw new CoreError("The server type must be jellyfin, silo or emby", 400)
 }
+
+const isJellyfinProduct = (productName: string) => /jellyfin/i.test(productName)
+
+/**
+ * Jellyfin chosen, the public info answered, but the server is no Jellyfin: a 404 on the sign-in, or a 401 from a server that names another
+ * product. A server naming no product at all and refusing the password keeps the plain wrong-login words.
+ */
+const looksLikeEmby = (error: unknown, productName: string) => error instanceof JellyfinFailure && !isJellyfinProduct(productName)
+    && (error.status === 404 || (error.status === 401 && productName !== ""))
 
 /** A failure of the server in words the settings page shows; status 422: wrong login, 429: too many tries, 504: no answer, 502: no such server */
 function failureOf(error: unknown, kind: ServerKind): Error {
@@ -39,6 +48,7 @@ function failureOf(error: unknown, kind: ServerKind): Error {
     }
     if (error.status === 0) return new CoreError("The server did not answer. Check the address and that the server is running.", 504)
     if (error.status === 200 || error.status === 404) {
+        if (kind === "emby") return new CoreError("No Emby server answered at this address. Use the address with port, 8096 by default.", 502)
         return new CoreError(kind === "silo"
             ? "No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default."
             : "No Jellyfin server answered at this address", 502)
@@ -63,16 +73,21 @@ export async function signInToServer(body: unknown, environment: CoreEnvironment
         deviceId: before.deviceId || `${environment.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`,
         version: environment.appBuild?.() || before.version || "0",
     }
+    const asking = { ...identity, dialect: kind === "emby" ? "emby" as const : "jellyfin" as const }
     let saved: Record<string, string>
+    let productName: string | null = null
     try {
-        const info = await publicServerInfo(environment.fetch, url, identity)
-        const session = await authenticateByName(environment.fetch, url, identity, username, password)
+        const info = await publicServerInfo(environment.fetch, url, asking)
+        productName = info.productName
+        if (kind === "emby" && isJellyfinProduct(productName)) throw new CoreError("This is a Jellyfin server. Choose Jellyfin as the server type.", 422)
+        const session = await authenticateByName(environment.fetch, url, asking, username, password)
         saved = {
             token: session.token, serverId: session.serverId || info.serverId, serverName: info.name || hostOf(url),
             url: session.url, userId: session.userId, username, kind, ...identity,
         }
     }
     catch (error) {
+        if (kind === "jellyfin" && productName !== null && looksLikeEmby(error, productName)) throw new CoreError("This looks like an Emby server. Choose Emby as the server type.", 422)
         throw failureOf(error, kind)
     }
     await saveServerSettings(saved, environment)

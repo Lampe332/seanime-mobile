@@ -26,7 +26,7 @@ import { Pressable, TextInput, type TextInputInstance, View } from "react-native
  * Settings › Media server. Signed out: address, username and password, then Sign in. Signed in: the server, the user,
  * how many series it has and how many of them were matched, when it was last read, Read again, the series that were not
  * matched (tapping one opens "Change match" with its suggestion picked) and Sign out. The password only goes to the server: the field is emptied after signing in and it
- * is never kept. Jellyfin or Silo (through Silo's Jellyfin compatible API); the kind only changes words and the password check.
+ * is never kept. Jellyfin, Emby or Silo (through Silo's Jellyfin compatible API); the kind changes words and checks, Emby also how the core asks.
  */
 
 const FIELD = "min-h-[52px] rounded-surface bg-sm-surface-raised px-4 py-3 font-sans text-base text-sm-text"
@@ -41,6 +41,10 @@ function failureText(t: Translate, error: unknown, kind: MediaServerKind): strin
     const silo = kind === "silo"
     switch (statusOf(error)) {
         case 422:
+            if (coreMessageOf(error) === "This is a Jellyfin server. Choose Jellyfin as the server type.")
+                return t("This is a Jellyfin server. Choose Jellyfin as the server type.", "Das ist ein Jellyfin-Server. Wähle Jellyfin als Serverart.")
+            if (coreMessageOf(error) === "This looks like an Emby server. Choose Emby as the server type.")
+                return t("This looks like an Emby server. Choose Emby as the server type.", "Das sieht nach einem Emby-Server aus. Wähle Emby als Serverart.")
             return silo
                 ? t("Wrong username or password. For a Silo profile write name#profile.",
                     "Falscher Nutzername oder falsches Passwort. Für ein Silo-Profil schreib name#profil.")
@@ -51,6 +55,8 @@ function failureText(t: Translate, error: unknown, kind: MediaServerKind): strin
             return t("The server did not answer. Check the address and that the server is running.",
                 "Der Server hat nicht geantwortet. Prüfe die Adresse und ob der Server läuft.")
         case 502:
+            if (kind === "emby") return t("No Emby server answered at this address. Use the address with port, 8096 by default.",
+                "Unter dieser Adresse hat kein Emby-Server geantwortet. Gib die Adresse mit Port an, Standard ist 8096.")
             return silo
                 ? t("No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default.",
                     "Unter dieser Adresse hat kein Silo-Server geantwortet. Schalte in den Admin-Einstellungen von Silo die Jellyfin-kompatible API ein und nimm ihren Port, normal 8096.")
@@ -98,8 +104,8 @@ export function SettingsMediaServerSection({ t }: { t: Translate }) {
 
     return <>
         <SettingsGroup title={t("Media server", "Medienserver")}
-            note={t("Watch the series on your own media server in this app. Jellyfin and Silo are supported.",
-                "Schau die Serien deines eigenen Medienservers in dieser App. Jellyfin und Silo werden unterstützt.")}>
+            note={t("Watch the series on your own media server in this app. Jellyfin, Emby and Silo are supported.",
+                "Schau die Serien deines eigenen Medienservers in dieser App. Jellyfin, Emby und Silo werden unterstützt.")}>
             {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
                 : isError || !status ? <LinkRow label={t("Could not load the media server", "Medienserver konnte nicht geladen werden")} chevron={false}
                     note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} />
@@ -111,9 +117,11 @@ export function SettingsMediaServerSection({ t }: { t: Translate }) {
     </>
 }
 
-/** The two kinds of server; the names stay as they are in every language */
-const KIND_OPTIONS: { value: MediaServerKind, label: string }[] = [{ value: "jellyfin", label: "Jellyfin" }, { value: "silo", label: "Silo" }]
-const kindLabel = (kind: MediaServerKind) => kind === "silo" ? "Silo" : "Jellyfin"
+/** The three kinds of server; the names stay as they are in every language */
+const KIND_OPTIONS: { value: MediaServerKind, label: string }[] = [
+    { value: "jellyfin", label: "Jellyfin" }, { value: "emby", label: "Emby" }, { value: "silo", label: "Silo" },
+]
+const kindLabel = (kind: MediaServerKind) => KIND_OPTIONS.find(option => option.value === kind)?.label ?? "Jellyfin"
 
 function ServerRows({ t, status }: { t: Translate, status: MediaServerStatus }) {
     return <>
@@ -123,7 +131,7 @@ function ServerRows({ t, status }: { t: Translate, status: MediaServerStatus }) 
     </>
 }
 
-/** Jellyfin or Silo, as radio rows at the top of the sign-in; locked while signing in */
+/** Jellyfin, Emby or Silo, as radio rows at the top of the sign-in; locked while signing in */
 function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind: MediaServerKind, onChange: (kind: MediaServerKind) => void, disabled: boolean }) {
     const colors = useThemeColors()
     return <ChoiceRows label={t("Server type", "Serverart")}>
@@ -200,8 +208,11 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
             note={silo
                 ? t("The address of your Silo server and your Silo user. Silo's Jellyfin compatible API must be on. The password only goes to the server and is not kept.",
                     "Die Adresse deines Silo-Servers und dein Silo-Nutzer. Die Jellyfin-kompatible API von Silo muss an sein. Das Passwort geht nur an den Server und wird nicht gespeichert.")
-                : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
-                    "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
+                : kind === "emby"
+                    ? t("The address of your Emby server and your Emby user. The password only goes to the server and is not kept.",
+                        "Die Adresse deines Emby-Servers und dein Emby-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")
+                    : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
+                        "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
             <ServerKindChoice t={t} kind={kind} onChange={choose} disabled={isPending} />
             <View className="gap-2 bg-sm-surface px-0 py-1">
                 <TextInput {...accentInput} ref={addressRef} value={address} onChangeText={edit(setAddress)} onBlur={() => setAddressLeft(true)} editable={!isPending}
@@ -284,8 +295,11 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
                     note={status.kind === "silo"
                         ? t("The server showed this user no series. Add some in Silo and read again.",
                             "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Silo welche hinzu und lies dann neu ein.")
-                        : t("The server showed no series to this user. Add some in Jellyfin, then read again.",
-                            "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
+                        : status.kind === "emby"
+                            ? t("The server showed no series to this user. Add some in Emby, then read again.",
+                                "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Emby welche hinzu und lies dann neu ein.")
+                            : t("The server showed no series to this user. Add some in Jellyfin, then read again.",
+                                "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
                 : <>
                     <InfoRow label={t("Series on the server", "Serien auf dem Server")} value={String(status.series)} />
                     <InfoRow label={t("Matched", "Zugeordnet")} value={String(status.matched)} />

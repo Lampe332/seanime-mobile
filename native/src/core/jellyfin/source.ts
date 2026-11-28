@@ -11,7 +11,7 @@ import { animeWithEpisodes, episodesOut } from "../library/library"
 import { type LocalFileRow, episodeOfFile, libraryDataOf } from "../library/local-files"
 import { animeMetadata } from "../library/metadata"
 import type { CoreEnvironment, CoreRequest } from "../registry"
-import { JellyfinFailure, type JellyfinMediaSource, type JellyfinSeries, type JellyfinSession, authorizationHeader, jellyfinUrl, listEpisodes, listSeasons, listSeries, providerId } from "./client"
+import { JellyfinFailure, type JellyfinMediaSource, type JellyfinSeries, type JellyfinSession, jellyfinUrl, listEpisodes, listSeasons, listSeries, providerId, serverHeaders } from "./client"
 import { type AnilistTitle, type EpisodeMatch, type MatchRule, type ServerShow, matchLibrary, matchS1 } from "./match"
 
 /*
@@ -49,9 +49,12 @@ const FILE_SCHEME = "mediaserver://"
 
 const TEXT_FIELDS = ["serverId", "serverName", "url", "userId", "username", "device", "deviceId", "version", "kind"] as const
 
-/** The kind of media server: Silo speaks Jellyfin's protocol, so both run through the same client; the kind only changes words and checks */
-export type ServerKind = "jellyfin" | "silo"
-const isServerKind = (value: unknown): value is ServerKind => value === "jellyfin" || value === "silo"
+/**
+ * The kind of media server: Silo speaks Jellyfin's protocol, so both run through the same client; the kind only changes
+ * words and checks. Emby uses the same client in its own dialect (client.ts `serverHeaders`, `serverBase`).
+ */
+export type ServerKind = "jellyfin" | "silo" | "emby"
+const isServerKind = (value: unknown): value is ServerKind => value === "jellyfin" || value === "silo" || value === "emby"
 
 /** The media server's settings without its token */
 export interface ServerSettings {
@@ -122,7 +125,7 @@ export async function saveServerSettings(input: unknown, environment: Environmen
         const value = input[name]
         if (typeof value !== "string") throw new CoreError(`mediaserver.${name} must be a text`)
         if (name === "kind") {
-            if (!isServerKind(value)) throw new CoreError("mediaserver.kind must be \"jellyfin\" or \"silo\"")
+            if (!isServerKind(value)) throw new CoreError("mediaserver.kind must be \"jellyfin\", \"silo\" or \"emby\"")
             next.kind = value
             continue
         }
@@ -167,7 +170,7 @@ export async function serverSession(environment: Environment): Promise<JellyfinS
     if (!token) return null
     return {
         serverId: settings.serverId, url: settings.url, userId: settings.userId, token,
-        identity: { device: settings.device || "Android", deviceId: settings.deviceId, version: settings.version || "0" },
+        identity: { device: settings.device || "Android", deviceId: settings.deviceId, version: settings.version || "0", dialect: settings.kind === "emby" ? "emby" : "jellyfin" },
     }
 }
 
@@ -573,7 +576,7 @@ function newPlaySessionId(now: number): string {
  * part of it: it goes in the Authorization line (`requestHeaders`).
  */
 export function serverStreamAddress(session: JellyfinSession, episodeId: string, mediaSourceId: string, playSessionId: string): string {
-    return jellyfinUrl(session.url, `/Videos/${encodeURIComponent(episodeId)}/stream`, { static: true, mediaSourceId, deviceId: session.identity.deviceId, playSessionId })
+    return jellyfinUrl(session.url, `/Videos/${encodeURIComponent(episodeId)}/stream`, { static: true, mediaSourceId, deviceId: session.identity.deviceId, playSessionId }, session.identity.dialect)
 }
 
 /** The file endings the server's subtitle address takes, by the track's codec; any other text subtitle is asked as srt */
@@ -600,7 +603,7 @@ export function serverSubtitleTracks(session: JellyfinSession, episodeId: string
     return source.streams.filter(stream => stream.type === "Subtitle" && stream.isExternal && stream.isText).map(stream => {
         const format = SUBTITLE_FORMATS[stream.codec.toLowerCase()] ?? "srt"
         const path = `/Videos/${encodeURIComponent(episodeId)}/${encodeURIComponent(source.id || episodeId)}/Subtitles/${stream.index}/Stream.${format}`
-        return { index: stream.index, src: jellyfinUrl(session.url, path), label: stream.title || stream.language || "External", language: stream.language, type: format, default: stream.isDefault }
+        return { index: stream.index, src: jellyfinUrl(session.url, path, {}, session.identity.dialect), label: stream.title || stream.language || "External", language: stream.language, type: format, default: stream.isDefault }
     })
 }
 
@@ -639,7 +642,7 @@ export async function playServerFile(request: CoreRequest, environment: Environm
             streamPath: row.path,
             mimeType: MIME[container] ?? "video/*",
             streamUrl: serverStreamAddress(session, episode.id, mediaSourceId, playSessionId),
-            requestHeaders: { Authorization: authorizationHeader(session.identity, session.token) },
+            requestHeaders: serverHeaders(session.identity, session.token, session.userId),
             contentLength: 0,
             // subtitle files next to the video: the player adds them like those of a torrent or an online stream
             subtitleTracks: serverSubtitleTracks(session, episode.id, source),
@@ -788,7 +791,7 @@ export async function removeServerMapping(itemId: string, environment: Environme
 /* ── Settings page ────────────────────────────────────────────────────── */
 
 export interface ServerOverview {
-    /** Jellyfin or Silo; stays after signing out so the next sign-in starts with it */
+    /** Jellyfin, Emby or Silo; stays after signing out so the next sign-in starts with it */
     kind: ServerKind
     signedIn: boolean
     serverName: string
