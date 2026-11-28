@@ -1,0 +1,98 @@
+{
+    "legacyRepo": {
+        "meta": {
+            "name": "Invented Repo",
+            "shortName": "IR",
+            "website": "https://repo.test/about",
+            "signingKeyFingerprint": "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+        }
+    },
+    "legacyIndex": [
+        {
+            "name": "Aniyomi: Invented One",
+            "pkg": "test.invented.one",
+            "apk": "invented-one-v14.3.apk",
+            "lang": "en",
+            "code": 3,
+            "version": "14.3",
+            "nsfw": 0,
+            "sources": [{ "id": 101, "lang": "en", "name": "Invented One", "baseUrl": "https://example.invalid" }]
+        },
+        {
+            "name": "Aniyomi: Invented Two",
+            "pkg": "test.invented.two",
+            "apk": "invented-two-v15.1.apk",
+            "lang": "de",
+            "code": 1,
+            "version": "15.1",
+            "nsfw": 1
+        },
+        {
+            "name": "Broken",
+            "pkg": "test.invented.broken",
+            "apk": "../escape.apk",
+            "lang": "en",
+            "code": 1,
+            "version": "14.1",
+            "nsfw": 0
+        }
+    ],
+    "store": {
+        "name": "Invented Store",
+        "badgeLabel": "IS",
+        "signingKey": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+        "contact": { "website": "https://repo.test", "discord": null },
+        "extensionList": {
+            "extensions": [
+                {
+                    "name": "Store One",
+                    "packageName": "test.store.one",
+                    "resources": { "apkUrl": "https://cdn.example.invalid/one.apk", "iconUrl": "icons/one.png" },
+                    "extensionLib": "16",
+                    "versionCode": 7,
+                    "versionName": "16.7",
+                    "contentWarning": "CONTENT_WARNING_SAFE",
+                    "isTorrent": false,
+                    "sources": [
+                        { "id": 102, "name": "Store One EN", "language": "en", "homeUrl": "https://example.invalid" },
+                        { "id": 42, "name": "Store One JA", "language": "ja" }
+                    ]
+                },
+                {
+                    "name": "Store Torrent",
+                    "packageName": "test.store.torrent",
+                    "resources": { "apkUrl": "https://cdn.example.invalid/torrent.apk", "iconUrl": "" },
+                    "extensionLib": "16",
+                    "versionCode": 2,
+                    "versionName": "16.2",
+                    "contentWarning": "NSFW",
+                    "isTorrent": true,
+                    "sources": [{ "id": 5, "name": "Store Torrent", "language": "en" }]
+                },
+                {
+                    "name": "Store Cleartext Elsewhere",
+                    "packageName": "test.store.cleartext",
+                    "resources": { "apkUrl": "http://cdn.example.invalid/cleartext.apk", "iconUrl": "" },
+                    "extensionLib": "16",
+                    "versionCode": 1,
+                    "versionName": "16.1",
+                    "contentWarning": "SAFE",
+                    "isTorrent": false,
+                    "sources": []
+                },
+                {
+                    "name": "Store Other Scheme",
+                    "packageName": "test.store.scheme",
+                    "resources": { "apkUrl": "file:///sdcard/scheme.apk", "iconUrl": "" },
+                    "extensionLib": "16",
+                    "versionCode": 1,
+                    "versionName": "16.1",
+                    "contentWarning": "SAFE",
+                    "isTorrent": false,
+                    "sources": []
+                }
+            ]
+        },
+        "extensionListUrl": null
+    }
+}
