@@ -4,6 +4,11 @@ import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import type { CoreEnvironment } from "../registry"
 
+import { forgetTrackerAdapters, registerTrackerAdapter, TRACKER_SECRETS } from "./config"
+import { DeviceFlow, forgetTrackerFlows, pollTrackerDevice, runDeviceFlow, startTrackerDevice } from "./device-flow"
+import { trackerStatus } from "./store"
+import type { DeviceCheck, DeviceCode, TrackerAdapter } from "./types"
+
 let clock = 1_000_000
 let database: Promise<CoreDatabase> | null = null
 const secrets = new Map<string, string>()
@@ -20,11 +25,6 @@ const environment = {
         clock += Math.max(0, ms)
     },
 } as unknown as CoreEnvironment
-
-import { forgetTrackerAdapters, registerTrackerAdapter, TRACKER_SECRETS } from "./config"
-import { DeviceFlow, forgetTrackerFlows, pollTrackerDevice, runDeviceFlow, startTrackerDevice } from "./device-flow"
-import { trackerStatus } from "./store"
-import type { DeviceCheck, DeviceCode, TrackerAdapter } from "./types"
 
 /* The device flow with a service that answers each check as the test says; the clock moves when the flow sleeps. */
 

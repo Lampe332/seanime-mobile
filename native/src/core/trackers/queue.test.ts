@@ -4,6 +4,11 @@ import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import type { CoreEnvironment } from "../registry"
 
+import { backoffMs, forgetTrackerAdapters, registerTrackerAdapter, TRACKER_SECRETS } from "./config"
+import { forgetTrackerSenders, retryAfterSecondsOf, retryTracker, sendTrackerQueue } from "./queue"
+import { enqueueTracker, keepSession, saveAccount, trackerStatus } from "./store"
+import type { SendAnswer, TrackerAdapter, TrackerSession } from "./types"
+
 let clock = 1_000_000
 let database: Promise<CoreDatabase> | null = null
 const secrets = new Map<string, string>()
@@ -20,11 +25,6 @@ const environment = {
         clock += Math.max(0, ms)
     },
 } as unknown as CoreEnvironment
-
-import { backoffMs, forgetTrackerAdapters, registerTrackerAdapter, TRACKER_SECRETS } from "./config"
-import { forgetTrackerSenders, retryAfterSecondsOf, retryTracker, sendTrackerQueue } from "./queue"
-import { enqueueTracker, keepSession, saveAccount, trackerStatus } from "./store"
-import type { SendAnswer, TrackerAdapter, TrackerSession } from "./types"
 
 /* The send queue on a real SQLite, with a service that answers what each test says and a clock that sleeps at once. */
 

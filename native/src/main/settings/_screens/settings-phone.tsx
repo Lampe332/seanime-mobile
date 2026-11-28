@@ -32,6 +32,7 @@ import { SettingsAppSection } from "@/main/settings/_screens/settings-app"
 import { SettingsLibrarySection } from "@/main/settings/_screens/settings-library"
 import { SettingsLogsSection } from "@/main/settings/_screens/settings-logs"
 import { SettingsMediaServerSection } from "@/main/settings/_screens/settings-mediaserver"
+import { SettingsTrackersSection } from "@/main/settings/_screens/settings-trackers"
 import { SettingsMangaSection, SettingsNakamaSection, SettingsOnlinestreamSection } from "@/main/settings/_screens/settings-more"
 import { SettingsPlaybackSection } from "@/main/settings/_screens/settings-playback"
 import { SettingsTorrentsSection } from "@/main/settings/_screens/settings-torrents"
@@ -51,6 +52,7 @@ import Globe from "lucide-react-native/icons/globe"
 import Heart from "lucide-react-native/icons/heart"
 import Info from "lucide-react-native/icons/info"
 import Library from "lucide-react-native/icons/library"
+import ListChecks from "lucide-react-native/icons/list-checks"
 import Magnet from "lucide-react-native/icons/magnet"
 import Palette from "lucide-react-native/icons/palette"
 import Server from "lucide-react-native/icons/server"
@@ -74,6 +76,7 @@ type SectionInfo = { icon: LucideIcon, titleEn: string, titleDe: string, summary
 
 const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     account: { icon: CircleUserRound, titleEn: "Account", titleDe: "Konto", summaryEn: "Sync settings and watch history between devices", summaryDe: "Einstellungen und Verlauf zwischen Geräten synchronisieren" },
+    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: "Send what you watch to SIMKL and MDBList", summaryDe: "Gesehenes an SIMKL und MDBList senden" },
     seanime: { icon: WandSparkles, titleEn: "App", titleDe: "App", summaryEn: "Episodes, language, backup, navigation, AniList", summaryDe: "Folgen, Sprache, Sicherung, Navigation, AniList" },
     ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading pages", summaryDe: "Farben, Banner, Karten, Sortierung, vorab laden",
         // a tablet has no banner (settings-ui.tsx BannerGroup is phone only)
@@ -278,6 +281,8 @@ function SectionContent({ id, t, onOpen, tablet }: { id: SettingsSectionId, t: T
     switch (id) {
         case "account":
             return <SettingsAccountSection t={t} />
+        case "trackers":
+            return <SettingsTrackersSection t={t} />
         case "seanime":
             return <SettingsAppSection t={t} />
         case "ui":
