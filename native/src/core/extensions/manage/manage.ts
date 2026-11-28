@@ -1,6 +1,9 @@
 // geschrieben nach: Aufzeichnungen EXTENSIONS.* vom 13.11.2026 (GetAllExtensions, ListExtensionData, List*ProviderExtensions, ListCustomSourceExtensions, GetExtensionPayload, GetExtensionUserConfig, SaveExtensionUserConfig, GetMarketplaceExtensions, GetExtensionUpdateData, ReloadExternalExtension: Felder und Form), den Vertrags-Dateien der Erweiterungs-Arten (getSettings) und docs/EIGENER-KERN.md §4l; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
+
+import { hostOnlinestreamProviders } from "@/aniyomi"
+
 import type { HttpFetch } from "../../anilist/client"
 import type { CoreDatabase } from "../../database/database"
 import { extensionSandboxSettings, extensionSettings, extensionUserConfigs } from "../../database/schema"
@@ -272,7 +275,7 @@ export async function onlinestreamProviders(environment: ManageEnvironment) {
     return (await loadedOfType(environment, "onlinestream-provider")).map(({ manifest, settings }) => {
         const { episodeServers, supportsDub } = (settings ?? {}) as { episodeServers?: unknown, supportsDub?: unknown }
         return { id: manifest.id, name: manifest.name, lang: manifest.lang, episodeServers: Array.isArray(episodeServers) ? episodeServers.map(String) : [], supportsDub: supportsDub === true }
-    })
+    }).concat((await hostOnlinestreamProviders()).map(({ id, name, lang, episodeServers, supportsDub }) => ({ id, name, lang, episodeServers, supportsDub })))
 }
 
 /** Custom sources with the number the server gave them; one without a number yet is left out (the server gives it, §4l) */

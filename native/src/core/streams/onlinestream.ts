@@ -1,5 +1,7 @@
 // geschrieben nach: Aufzeichnungen ONLINESTREAM.* vom 13.11.2026 (GetOnlineStreamEpisodeList, GetOnlineStreamEpisodeSource, GetOnlinestreamMapping, OnlinestreamManualSearch, OnlinestreamManualMapping, RemoveOnlinestreamMapping, OnlineStreamEmptyCache: Felder und Form), dem Vertrag onlinestream-provider.d.ts, den generierten Typen Onlinestream_* und docs/EIGENER-KERN.md §4m; kein Server-Quelltext
 
+import { hostOnlinestreamProviders } from "@/aniyomi"
+
 import { CoreError } from "../errors"
 import { readInstalled } from "../extensions/manage/installed"
 import { type ManageEnvironment, loaderOf, onlinestreamProviders, preferencesOf, savedUserConfig } from "../extensions/manage/manage"
@@ -136,6 +138,9 @@ type Provider = {
 }
 
 async function providerOf(environment: StreamEnvironment, id: string): Promise<Provider> {
+    // a source of the extension host first (none in a build without it); its own mapping onto the contract is the host's
+    const hosted = (await hostOnlinestreamProviders()).find(item => item.id === id)
+    if (hosted) return hosted.connect(environment)
     const { extensions } = await readInstalled(environment.manage.place)
     const manifest = extensions.find(extension => extension.id === id && extension.type === "onlinestream-provider")
     if (!manifest) throw new CoreError(`online stream provider not found: ${id}`, 404)
@@ -316,12 +321,14 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
                 failure ??= settled.reason
                 return
             }
-            const answer = settled.value
-            if (!isRecord(answer) || answer.status === "unavailable") return
-            const sources = sourcesOf(answer, servers[index]!)
-            if (sources.length === 0) return
-            videoSources.push(...sources)
-            listed.push({ server: sources[0]!.server, status: "available" })
+            // one server, or a list of them for one name (a provider with no server names of its own)
+            for (const answer of Array.isArray(settled.value) ? settled.value : [settled.value]) {
+                if (!isRecord(answer) || answer.status === "unavailable") continue
+                const sources = sourcesOf(answer, servers[index]!)
+                if (sources.length === 0) continue
+                videoSources.push(...sources)
+                listed.push({ server: sources[0]!.server, status: "available" })
+            }
         })
         if (videoSources.length > 0) return { number, videoSources, servers: listed }
         if (failure) throw failure

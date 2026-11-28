@@ -61,7 +61,8 @@ describe("core boundary", () => {
             const source = fs.readFileSync(file, "utf8")
             const imports = [...source.matchAll(/^(?:import|export)\s[^"']*?from\s+["']([^"']+)["']/gm)].map(match => match[1])
             // the one package the core may use: Drizzle, which is plain TypeScript and describes the core's own tables
-            const packages = imports.filter(name => !name.startsWith("./") && !name.startsWith("../"))
+            // and the gate to the extension host, which a build without the host replaces by an empty one (metro.config.js)
+            const packages = imports.filter(name => !name.startsWith("./") && !name.startsWith("../") && name !== "@/aniyomi")
             // and one file may use QuickJS as WebAssembly: the sandbox engine for the tests under Node, which nothing
             // else of the core imports (so it never becomes part of the app)
             const forTests = file === NODE_ENGINE ? ["quickjs-emscripten"] : []

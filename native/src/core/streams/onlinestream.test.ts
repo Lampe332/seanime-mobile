@@ -14,6 +14,7 @@ import { chooseEntry, cleanTitle, likeness, type Found, type StreamMedia } from 
 import { SandboxError } from "../extensions/sandbox/sandbox"
 import { CoreError } from "../errors"
 import { EPISODES_KEEP_MS, NEEDS_USER_TEXT, failureOf, forgetStreamCache, keptStreamAnswers } from "./onlinestream"
+import { HostCallError } from "@/aniyomi/core/bridge"
 import recorded from "./onlinestream.recorded.json"
 
 /* A provider after the contract, with made-up values: it logs each call, so that the tests see what the core asked. */
@@ -383,5 +384,70 @@ describe("a Cloudflare check that needs the user (§4k)", () => {
         expect(failureOf("p", "search", new SandboxError("thrown", "Error: no results")).message).toBe("p: search failed: no results")
         expect(failureOf("p", "search", new SandboxError("time", "")).message).toBe("p: search took too long")
         expect(failureOf("p", "findEpisodes", new Error("403 from site")).message).toBe("p: findEpisodes failed: 403 from site")
+    })
+})
+
+/* A provider without server names whose findEpisodeServer answers a list of servers, with a special between episodes */
+const LISTS_TS = `/// <reference path="./onlinestream-provider.d.ts" />
+class Provider {
+    getSettings(): Settings {
+        return { episodeServers: [], supportsDub: false }
+    }
+    async search(opts: SearchOptions): Promise<SearchResult[]> {
+        return [{ id: "show", title: "Dr. Stone", url: "https://lists.example/show", subOrDub: "sub" }]
+    }
+    async findEpisodes(id: string): Promise<EpisodeDetails[]> {
+        return [1, 1.5, 2].map(number => ({ id: id + "/" + number, number, url: "https://lists.example/" + id + "/" + number }))
+    }
+    async findEpisodeServer(episode: EpisodeDetails, server: string): Promise<any> {
+        const source = (name: string) => ({ url: "https://cdn.example/" + episode.id + "/" + name + ".m3u8", type: "m3u8", quality: "720p", subtitles: [] })
+        return [
+            { server: "One", headers: {}, videoSources: [source("one")] },
+            { server: "Empty", headers: {}, videoSources: [] },
+            { server: "Gone", headers: {}, status: "unavailable", videoSources: [source("gone")] },
+            { server: "Two", headers: { Referer: "https://lists.example/" }, videoSources: [source("two")] },
+        ]
+    }
+}`
+
+function addListsProvider() {
+    files.set("lists.json", JSON.stringify({
+        id: "lists", name: "Test lists", version: "1.0.0", manifestURI: "https://ext.example/lists/manifest.json", language: "typescript",
+        type: "onlinestream-provider", description: "", author: "tester", icon: "", website: "", readme: "", lang: "en", payload: LISTS_TS,
+    }))
+}
+
+describe("providers beside the installed extensions", () => {
+    it("without a host, the provider list is the installed extensions only and an unknown id stays not found", async () => {
+        const match = matchCoreRoute("GET", "/api/v1/extensions/list/onlinestream-provider")
+        const listed = await match!.route.answer({ path: match!.path, query: null, body: null }, environment) as { id: string }[]
+        expect(listed.map(item => item.id)).toEqual(["stream"])
+        await expect(ask("POST", "/api/v1/onlinestream/episode-list", { ...LIST, provider: "elsewhere-1" })).rejects.toMatchObject({ status: 404 })
+    })
+
+    it("episode source: an answer that is a list of servers gives the sources of each, empty and unavailable ones left out", async () => {
+        addListsProvider()
+        const answer = await ask("POST", "/api/v1/onlinestream/episode-source", { episodeNumber: 1, mediaId: 105333, provider: "lists", dubbed: false }) as { videoSources: { server: string, url: string, headers: Record<string, string> }[], servers: unknown }
+        expect(answer.servers).toEqual([{ server: "One", status: "available" }, { server: "Two", status: "available" }])
+        expect(answer.videoSources.map(source => [source.server, source.url])).toEqual([
+            ["One", "https://cdn.example/show/1/one.m3u8"],
+            ["Two", "https://cdn.example/show/1/two.m3u8"],
+        ])
+        expect(answer.videoSources[1]!.headers).toEqual({ Referer: "https://lists.example/" })
+    })
+
+    it("episode list: a number with a decimal (a special) stays in the list as the provider gave it, without the anime's metadata", async () => {
+        addListsProvider()
+        const { episodes } = await ask("POST", "/api/v1/onlinestream/episode-list", { ...LIST, provider: "lists" }) as { episodes: Record<string, unknown>[] }
+        expect(episodes.map(episode => episode.number)).toEqual([1, 1.5, 2])
+        const special = await ask("POST", "/api/v1/onlinestream/episode-source", { episodeNumber: 1.5, mediaId: 105333, provider: "lists", dubbed: false }) as { number: number }
+        expect(special.number).toBe(1.5)
+    })
+
+    it("a host call stopped by a Cloudflare check gives the sentence for the user", () => {
+        const failure = failureOf("elsewhere-1", "search", new HostCallError("cloudflare", "site.example: check not passed"))
+        expect(failure.message).toBe(`elsewhere-1: ${NEEDS_USER_TEXT}`)
+        expect(failure.status).toBe(503)
+        expect(failureOf("elsewhere-1", "search", new HostCallError("http", "down")).message).toBe("elsewhere-1: search failed: down")
     })
 })
