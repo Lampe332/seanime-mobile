@@ -95,6 +95,7 @@ import {
 import { deleteAutoSelectProfile, getAutoSelectProfile, saveAutoSelectProfile } from "./torrent/autoselect"
 import { keepTorrentStream, torrentClientAction, torrentClientDownload, torrentClientList } from "./torrent/client"
 import { cancelDebridStream, debridFilePreviews, debridTorrents, saveDebridSettings, startDebridStream, withDebridSettings } from "./debrid/debrid"
+import { registerHostRoutes } from "@/aniyomi"
 import { REMOVED_ROUTES } from "./removed/removed"
 import { type NakamaSocketOpener, hostShares, keepNakamaPassword, nakamaSettingsChanged, playHostFile, reconnectToHost, removeStaleConnections, touchesNakama, withHostFiles, withHostLibrary, withNakamaPassword } from "./nakama/guest"
 import { searchTorrents } from "./torrent/search"
@@ -484,6 +485,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "playback", method: "DELETE", endpoint: "/api/v1/playlist", answer: deletePlaylist },
     { area: "playback", method: "GET", endpoint: "/api/v1/playlist/episodes/{id}", answer: playlistEpisodes },
     // given up without the server (phase 7a): plugins, Discord, issue reports, Nakama cloud rooms; with it unchanged
+    ...registerHostRoutes(),
     ...REMOVED_ROUTES,
 ]
 

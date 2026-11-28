@@ -13,3 +13,9 @@ export function runHostSelftest(): Promise<void> {
 export function hostOnlinestreamProviders(): Promise<never[]> {
     return Promise.resolve([])
 }
+
+export const HOST_ENDPOINTS = {}
+
+export function registerHostRoutes(): never[] {
+    return []
+}

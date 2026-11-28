@@ -3,9 +3,15 @@
 // (Hermes bytecode keeps property names).
 import { requireOptionalNativeModule } from "expo"
 
+import * as Crypto from "expo-crypto"
+
+import type { CoreRoute } from "@/core/registry"
 import type { StreamEnvironment } from "@/core/streams/onlinestream"
 
 import { type HostClient, createHostClient } from "./client"
+import { deviceApkCache } from "./core/install"
+import { createHostRoutes } from "./core/routes"
+import { HOST_ENDPOINTS } from "./endpoints"
 import { type HostBridge, hostBridge } from "./core/bridge"
 import { type Provider, type ProviderListing, aniyomiProvider, listingOf } from "./core/provider"
 import { runAniyomiSelftest } from "./selftest"
@@ -40,5 +46,31 @@ export async function hostOnlinestreamProviders(): Promise<(ProviderListing & { 
     return sources.map(source => {
         const listing = listingOf(source)
         return { ...listing, connect: (environment: StreamEnvironment) => aniyomiProvider(environment, listing.id, bridge) }
+    })
+}
+
+export { HOST_ENDPOINTS }
+
+const FETCH_MS = 30_000
+
+async function fetchBytes(url: string): Promise<Uint8Array> {
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), FETCH_MS)
+    try {
+        const response = await fetch(url, { signal: abort.signal })
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        return new Uint8Array(await response.arrayBuffer())
+    } finally {
+        clearTimeout(timer)
+    }
+}
+
+/** The core's routes of the host (switch, repos, extensions); registry.ts mounts them */
+export function registerHostRoutes(): CoreRoute[] {
+    return createHostRoutes({
+        host: hostClient,
+        fetchBytes,
+        cache: deviceApkCache(),
+        sha256Hex: text => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
     })
 }

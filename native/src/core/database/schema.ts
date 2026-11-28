@@ -450,3 +450,15 @@ export const apkxExtensions = sqliteTable("apkx_extensions", {
     crashes: integer("crashes").notNull().default(0),
     installedAt: integer("installed_at").notNull(),
 })
+
+/**
+ * The switch of the APK extensions, one row (id 1) once it was set; without it they are off. `acknowledgedAt` is when
+ * the user confirmed the warning before turning them on. Not part of the settings sections, so no sync or backup
+ * turns it on elsewhere.
+ */
+export const apkxSettings = sqliteTable("apkx_settings", {
+    id: integer("id").primaryKey(),
+    enabled: integer("enabled").notNull().default(0),
+    acknowledgedAt: integer("acknowledged_at"),
+    changedAt: integer("changed_at").notNull(),
+})

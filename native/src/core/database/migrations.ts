@@ -443,6 +443,18 @@ export const SCHEMA_STEPS: SchemaStep[] = [
             )`,
         ],
     },
+    {
+        step: 23,
+        name: "apk extensions: their switch",
+        statements: [
+            `CREATE TABLE apkx_settings (
+                id INTEGER PRIMARY KEY NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 0,
+                acknowledged_at INTEGER,
+                changed_at INTEGER NOT NULL
+            )`,
+        ],
+    },
 ]
 
 /** Takes every step the database has not taken yet. Returns the numbers of the steps taken now. */

@@ -26,7 +26,7 @@ describe("schema steps", () => {
     it("make the tables on an empty database and write down what they did", async () => {
         expect(await tableNames()).toEqual([])
         expect(await bringUpToDate(driver(), 1000)).toEqual(SCHEMA_STEPS.map(step => step.step))
-        expect(await tableNames()).toEqual(["account", "anilist_answers", "anilist_changes", "anilist_list_entries", "anilist_media", "apkx_extensions", "apkx_repos", "appearance", "episode_metadata", "extension_sandbox_settings", "extension_settings", "extension_user_configs", "home_items", "local_files", "manga_chapter_numbers", "manga_downloads", "manga_mapping_move", "manga_mappings", "manga_moves", "manga_preferences", "mediaserver_mappings", "mediaserver_series", "metadata_parents", "move_parts", "offline_items", "offline_moves", "offline_settings", "onlinestream_mapping_move", "onlinestream_mappings", "own_shows", "playlist_move", "playlists", "scan_summaries", "schema_steps", "server_answers", "settings_sections", "silenced_anime", "torrent_kept", "watch_positions"])
+        expect(await tableNames()).toEqual(["account", "anilist_answers", "anilist_changes", "anilist_list_entries", "anilist_media", "apkx_extensions", "apkx_repos", "apkx_settings", "appearance", "episode_metadata", "extension_sandbox_settings", "extension_settings", "extension_user_configs", "home_items", "local_files", "manga_chapter_numbers", "manga_downloads", "manga_mapping_move", "manga_mappings", "manga_moves", "manga_preferences", "mediaserver_mappings", "mediaserver_series", "metadata_parents", "move_parts", "offline_items", "offline_moves", "offline_settings", "onlinestream_mapping_move", "onlinestream_mappings", "own_shows", "playlist_move", "playlists", "scan_summaries", "schema_steps", "server_answers", "settings_sections", "silenced_anime", "torrent_kept", "watch_positions"])
         expect(await rows("SELECT step, name, applied_at FROM schema_steps")).toEqual(SCHEMA_STEPS.map(step => [step.step, step.name, 1000]))
         for (const table of ["settings_sections", "appearance", "home_items", "account", "watch_positions", "move_parts", "anilist_media", "anilist_list_entries", "anilist_answers", "server_answers", "anilist_changes"]) expect(await rows(`SELECT count(*) FROM ${table}`)).toEqual([[0]])
     })
@@ -74,7 +74,7 @@ describe("schema steps", () => {
         await bringUpToDate(driver(), 1000, upTo21)
         await driver()("INSERT INTO mediaserver_mappings (server_id, item_id, media_id, episode_offset, origin, changed_at) VALUES ('srv', 'i', 1, 0, 'manual', 5)", [], "run")
         expect(await tableNames()).not.toContain("apkx_repos")
-        expect(await bringUpToDate(driver(), 2000)).toEqual([22])
+        expect(await bringUpToDate(driver(), 2000)).toEqual(SCHEMA_STEPS.filter(step => step.step > 21).map(step => step.step))
         expect(await rows("SELECT item_id FROM mediaserver_mappings")).toEqual([["i"]])
         const database = await openCoreDatabase(driver(), () => 3000)
         await database.insert(schema.apkxRepos).values({ id: "r1", baseUrl: "https://repo.test/x", format: "legacy", name: "Repo", fingerprint: "ab", addedAt: 3000 })

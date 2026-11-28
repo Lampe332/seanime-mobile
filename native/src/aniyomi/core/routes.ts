@@ -1,0 +1,219 @@
+// geschrieben nach: Aniyomi-Plan Phase 2 (Routen-Tabelle, Schalter), 4.3 (Schutzstufe 1: Bestätigung, Fingerabdruck-
+// Pflicht), 10.4 Phase 2 (routes.ts, registerHostRoutes)
+// The core's routes of the extension host: the switch, the repos (preview without saving, saving with the previewed
+// fingerprint), the available and installed extensions, install and remove. Mounted by registry.ts through @/aniyomi.
+import { eq } from "drizzle-orm"
+
+import { type CoreDatabase, inOrder } from "@/core/database/database"
+import { apkxSettings, settingsSections } from "@/core/database/schema"
+import { CoreError } from "@/core/errors"
+import type { CoreEnvironment, CoreRequest, CoreRoute } from "@/core/registry"
+
+import type { HostClient } from "../client"
+import { HOST_ENDPOINTS as E } from "../endpoints"
+import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
+import { type AniyomiListing, type AniyomiRepo, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
+import { type StoredExtension, type StoredRepo, deleteRepo, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
+
+export type HostRouteDeps = {
+    /** null: the build has the host's code, but the device has no native module */
+    host: HostClient | null
+    /** fetches an address; a status other than 2xx throws */
+    fetchBytes(url: string): Promise<Uint8Array>
+    cache: ApkCache
+    /** SHA-256 of a text as 64 lowercase hex digits */
+    sha256Hex(text: string): Promise<string>
+}
+
+export type HostState = { available: boolean; enabled: boolean }
+export type RepoPreview = { id: string; url: string; format: AniyomiRepo["format"]; name: string; website?: string; fingerprint: string; count: number }
+export type AvailableExtension = AniyomiListing & { repoId: string; installed: boolean; hasUpdate: boolean }
+export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate: boolean }
+export type HostExtensions = { available: AvailableExtension[]; installed: InstalledExtension[]; failures: { repoId: string; message: string }[] }
+
+const DECODE_MS = 20_000
+type Env = Pick<CoreEnvironment, "database" | "now">
+
+function field(body: unknown, name: string): unknown {
+    return typeof body === "object" && body !== null ? (body as Record<string, unknown>)[name] : undefined
+}
+
+function text(body: unknown, name: string): string {
+    const value = field(body, name)
+    if (typeof value !== "string" || !value.trim()) throw new CoreError(`${name} is missing`, 400)
+    return value.trim()
+}
+
+async function stateOf(database: CoreDatabase): Promise<boolean> {
+    const [row] = await inOrder(database, () => database.select().from(apkxSettings).where(eq(apkxSettings.id, 1)))
+    return row?.enabled === 1
+}
+
+/** The app's adult content setting (Settings › AniList), as the other extension lists follow it */
+async function adultShown(database: CoreDatabase): Promise<boolean> {
+    const [row] = await inOrder(database, () => database.select().from(settingsSections).where(eq(settingsSections.section, "anilist")))
+    return row?.content?.enableAdultContent === true
+}
+
+function withoutPath({ apkPath: _apkPath, ...rest }: StoredExtension): Omit<StoredExtension, "apkPath"> {
+    return rest
+}
+
+export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
+    let calls = 0
+    const decodeStore = async (base64: string): Promise<string> => {
+        if (!deps.host) throw new CoreError("the extension host is not available", 503)
+        const result = await deps.host.call(`store-${++calls}`, "", "decodeStore", JSON.stringify({ base64 }), DECODE_MS)
+        if (!result.ok) throw new CoreError(`decodeStore: ${result.kind}${result.message ? ` (${result.message})` : ""}`, 502)
+        return result.json
+    }
+
+    async function fetched(url: string): Promise<Uint8Array> {
+        try {
+            return await deps.fetchBytes(url)
+        } catch (error) {
+            throw new CoreError(`repo could not be fetched: ${error instanceof Error ? error.message : String(error)}`, 502)
+        }
+    }
+
+    /** Reads a repo from its address: meta (name, fingerprint) and its list, nothing saved */
+    async function readRepo(input: string): Promise<{ repo: AniyomiRepo; listings: AniyomiListing[]; url: string }> {
+        const url = normalizeRepoUrl(input, true)
+        const addresses = repoAddresses(url)
+        const meta = await readRepoMeta(await fetched(addresses.metaUrl), decodeStore)
+        const format = addresses.format ?? meta.format
+        let listUrl = format === "legacy" ? addresses.listUrl : url
+        if (format === "store" && meta.listUrl) listUrl = normalizeRepoUrl(meta.listUrl, true)
+        const listBytes = format === "legacy" ? await fetched(listUrl) : listUrl === url ? await fetched(url) : await fetched(listUrl)
+        const listings = await readListings(format, listBytes, addresses.baseUrl, decodeStore)
+        const baseUrl = addresses.baseUrl
+        const repo: AniyomiRepo = { id: await deps.sha256Hex(baseUrl), baseUrl, format, name: meta.name, fingerprint: meta.fingerprint, ...(meta.website ? { website: meta.website } : {}) }
+        return { repo, listings, url }
+    }
+
+    /** The saved repo's address to read it again (legacy: its list next to repo.json) */
+    const addressOf = (repo: StoredRepo) => (repo.format === "legacy" ? `${repo.baseUrl}/index.min.json` : repo.baseUrl)
+
+    /** Reads a saved repo again; a changed fingerprint blocks it for good */
+    async function refresh(database: CoreDatabase, now: number, repo: StoredRepo): Promise<AniyomiListing[]> {
+        if (repo.blocked) throw new CoreError("the repo's signing key changed; it is blocked", 409)
+        const fresh = await readRepo(addressOf(repo))
+        const changed = pinCheck(repo, fresh.repo) === "changed"
+        await inOrder(database, () => markRepoChecked(database, repo.id, now, changed))
+        if (changed) throw new CoreError("the repo's signing key changed; it is blocked", 409)
+        return fresh.listings
+    }
+
+    async function usable(environment: Env, needsHost: boolean): Promise<CoreDatabase> {
+        const database = await environment.database()
+        if (needsHost && !deps.host) throw new CoreError("the extension host is not available", 503)
+        if (!(await stateOf(database))) throw new CoreError("APK extensions are turned off", 403)
+        return database
+    }
+
+    async function state(_request: CoreRequest, environment: Env): Promise<HostState> {
+        return { available: deps.host !== null, enabled: await stateOf(await environment.database()) }
+    }
+
+    async function setState(request: CoreRequest, environment: Env): Promise<HostState> {
+        const enabled = field(request.body, "enabled")
+        if (typeof enabled !== "boolean") throw new CoreError("enabled must be yes or no", 400)
+        if (enabled && field(request.body, "acknowledged") !== true) throw new CoreError("turning on needs the confirmation (acknowledged: true)", 400)
+        if (enabled && !deps.host) throw new CoreError("the extension host is not available", 503)
+        const database = await environment.database()
+        const now = environment.now()
+        const values = { enabled: enabled ? 1 : 0, changedAt: now, ...(enabled ? { acknowledgedAt: now } : {}) }
+        await inOrder(database, () => database.insert(apkxSettings).values({ id: 1, ...values }).onConflictDoUpdate({ target: apkxSettings.id, set: values }))
+        return { available: deps.host !== null, enabled }
+    }
+
+    async function repos(_request: CoreRequest, environment: Env): Promise<StoredRepo[]> {
+        const database = await environment.database()
+        return inOrder(database, () => listRepos(database))
+    }
+
+    async function preview(request: CoreRequest, environment: Env): Promise<RepoPreview> {
+        await usable(environment, false)
+        const { repo, listings, url } = await readRepo(text(request.body, "url"))
+        return { id: repo.id, url, format: repo.format, name: repo.name, ...(repo.website ? { website: repo.website } : {}), fingerprint: repo.fingerprint, count: listings.length }
+    }
+
+    async function addRepo(request: CoreRequest, environment: Env): Promise<StoredRepo> {
+        const database = await usable(environment, false)
+        const previewed = normalizeFingerprint(text(request.body, "fingerprint"))
+        const { repo } = await readRepo(text(request.body, "url"))
+        if (!previewed || previewed !== normalizeFingerprint(repo.fingerprint)) throw new CoreError("the repo's signing key is not the one of the preview", 409)
+        const known = await inOrder(database, () => getRepo(database, repo.id))
+        if (known && pinCheck(known, repo) === "changed") throw new CoreError("the repo is saved with another signing key", 409)
+        return inOrder(database, () => saveRepo(database, repo, environment.now()))
+    }
+
+    async function removeRepo(request: CoreRequest, environment: Env): Promise<{ id: string; extensions: string[] }> {
+        const database = await environment.database()
+        const id = request.path.id ?? ""
+        const repo = await inOrder(database, () => getRepo(database, id))
+        if (!repo) throw new CoreError("no such repo", 404)
+        await inOrder(database, () => deleteRepo(database, id))
+        const extensions = (await inOrder(database, () => listExtensions(database))).filter(e => e.repoId === id).map(e => e.pkg)
+        return { id, extensions }
+    }
+
+    async function extensions(_request: CoreRequest, environment: Env): Promise<HostExtensions> {
+        const database = await environment.database()
+        const installed = await inOrder(database, () => listExtensions(database))
+        const answer: HostExtensions = { available: [], installed: [], failures: [] }
+        const updates = new Set<string>()
+        if (deps.host && (await stateOf(database))) {
+            const adult = await adultShown(database)
+            const installedPkgs = new Set(installed.map(e => e.pkg))
+            for (const repo of await inOrder(database, () => listRepos(database))) {
+                try {
+                    const listings = await refresh(database, environment.now(), repo)
+                    const newer = new Set(updatesFor(installed, repo, listings).map(l => l.pkg))
+                    newer.forEach(pkg => updates.add(pkg))
+                    for (const listing of listings) {
+                        if (listing.nsfw && !adult) continue
+                        answer.available.push({ ...listing, repoId: repo.id, installed: installedPkgs.has(listing.pkg), hasUpdate: newer.has(listing.pkg) })
+                    }
+                } catch (error) {
+                    answer.failures.push({ repoId: repo.id, message: error instanceof Error ? error.message : String(error) })
+                }
+            }
+        }
+        answer.installed = installed.map(e => ({ ...withoutPath(e), hasUpdate: updates.has(e.pkg) }))
+        return answer
+    }
+
+    async function install(request: CoreRequest, environment: Env): Promise<InstalledExtension> {
+        const database = await usable(environment, true)
+        const pkg = text(request.body, "pkg")
+        const repo = await inOrder(database, () => getRepo(database, text(request.body, "repoId")))
+        if (!repo) throw new CoreError("no such repo", 404)
+        const listing = (await refresh(database, environment.now(), repo)).find(l => l.pkg === pkg)
+        if (!listing) throw new CoreError(`${pkg} is not in the repo`, 404)
+        if (listing.nsfw && !(await adultShown(database))) throw new CoreError(`${pkg} is adult content, which is hidden`, 403)
+        const row = await installExtension({ database, host: deps.host!, cache: deps.cache, now: environment.now }, repo, listing)
+        return { ...withoutPath(row), hasUpdate: false }
+    }
+
+    async function remove(request: CoreRequest, environment: Env): Promise<{ pkg: string }> {
+        const database = await environment.database()
+        if (!deps.host) throw new CoreError("the extension host is not available", 503)
+        const pkg = text(request.body, "pkg")
+        await removeExtension({ database, host: deps.host }, pkg)
+        return { pkg }
+    }
+
+    const route = (method: CoreRoute["method"], endpoint: string, answer: (request: CoreRequest, environment: Env) => Promise<unknown>): CoreRoute => ({ area: "extensions", method, endpoint, answer })
+    return [
+        route("GET", E.GetHostState.endpoint, state),
+        route("POST", E.SetHostState.endpoint, setState),
+        route("GET", E.GetHostRepos.endpoint, repos),
+        route("POST", E.PreviewHostRepo.endpoint, preview),
+        route("POST", E.SaveHostRepo.endpoint, addRepo),
+        route("DELETE", E.DeleteHostRepo.endpoint, removeRepo),
+        route("GET", E.GetHostExtensions.endpoint, extensions),
+        route("POST", E.InstallHostExtension.endpoint, install),
+        route("POST", E.RemoveHostExtension.endpoint, remove),
+    ]
+}
