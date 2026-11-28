@@ -80,6 +80,7 @@ import { login, logout } from "./anilist/auth"
 import { patchAppSwitches, readAppSwitches } from "./settings/incognito"
 import { clearContinuityHistory, continuityHistory, continuityItem, historyMedia, removeContinuityItem, updateContinuityItem } from "./playback/playback"
 import { allPlaylists, createPlaylist, deletePlaylist, playlistEpisodes, updatePlaylist } from "./playback/playlists"
+import { addAddon, readAddons, removeAddon, stremioProviders, updateAddon } from "./stremio/addons"
 import { type StreamEnvironment, deleteMapping, emptyCache, episodeList, episodeSource, getMapping, manualMapping, manualSearch } from "./streams/onlinestream"
 import { type OfflineDevice, type OfflineEnvironment, offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot, setOfflineSettings } from "./offline/offline"
 import type { CoreArea } from "./switches"
@@ -256,7 +257,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list", answer: async (_request, environment) => listExtensionData(await manage(environment)) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/anime-torrent-provider", answer: async (_request, environment) => torrentProviders(await manage(environment)) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/manga-provider", answer: async (_request, environment) => mangaProviders(await manage(environment)) },
-    { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/onlinestream-provider", answer: async (_request, environment) => onlinestreamProviders(await manage(environment)) },
+    { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/onlinestream-provider", answer: async (_request, environment) => [...await onlinestreamProviders(await manage(environment)), ...await stremioProviders(environment)] },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/custom-source", answer: async (_request, environment) => customSources(await manage(environment)) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/payload/{id}", answer: async (request, environment) => extensionPayload(await manage(environment), request) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/user-config/{id}", answer: async (request, environment) => extensionUserConfig(await manage(environment), request) },
@@ -277,6 +278,11 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/search", answer: async (request, environment) => manualSearch(await streams(environment), request.body) },
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/manual-mapping", answer: async (request, environment) => manualMapping(await streams(environment), request.body) },
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/remove-mapping", answer: async (request, environment) => deleteMapping(await streams(environment), request.body) },
+    // stream addons (stremio/addons.ts): the list lives only in the secured storage, its addresses never leave the core
+    { area: "streams", method: "GET", endpoint: "/api/v1/stremio/addons", answer: (_request, environment) => readAddons(environment) },
+    { area: "streams", method: "POST", endpoint: "/api/v1/stremio/addons", answer: (request, environment) => addAddon(environment, request.body) },
+    { area: "streams", method: "PATCH", endpoint: "/api/v1/stremio/addons", answer: (request, environment) => updateAddon(environment, request.body) },
+    { area: "streams", method: "DELETE", endpoint: "/api/v1/stremio/addons", answer: (request, environment) => removeAddon(environment, request.body) },
     { area: "streams", method: "DELETE", endpoint: "/api/v1/onlinestream/cache", answer: async (request, environment) => emptyCache(await streams(environment), request.body) },
     // Settings → Logs & cache: one bucket of what the core keeps of the sources, for every entry (cache-bucket.ts)
     { area: "streams", method: "DELETE", endpoint: "/api/v1/filecache/bucket", answer: async request => removeCacheBucket(request.body) },

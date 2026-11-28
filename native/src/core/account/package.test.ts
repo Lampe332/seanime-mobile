@@ -13,6 +13,7 @@ import { MEDIASERVER_TOKEN_SECRET } from "../jellyfin/source"
 import { DEBRID_KEY_SECRET } from "../debrid/debrid"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { NAKAMA_PASSWORD_SECRET } from "../nakama/guest"
+import { STREMIO_ADDONS_SECRET } from "../stremio/addons"
 import { AccountCryptoError } from "./crypto"
 import { applyPackage, ledgerStamps, makePackage, mergePackages, openPackage, packageHash, packageItems, readPackage, sealPackage, stampChanges } from "./package"
 import type { Sodium } from "./sodium"
@@ -76,6 +77,18 @@ describe("the sync package", () => {
         const file = JSON.stringify(await makeBackup(one.environment, { appVersion: "4.2.0", preferences: PREFERENCES }))
         for (const secret of SECRETS) expect(file).not.toContain(secret)
         expect(file).not.toContain("\"secrets\"")
+    })
+
+    it("never carries the stream addons: their addresses hold the user's keys and stay on the device", async () => {
+        const one = await filled()
+        one.secrets.set(STREMIO_ADDONS_SECRET, JSON.stringify({ next: 2, addons: [{ number: 1, url: "https://addon.test/addon-key-q", name: "Test addon", enabled: true, resource: { types: ["series"], idPrefixes: null } }] }))
+        const pkg = await makePackage(one.environment, app(PREFERENCES))
+        const text = JSON.stringify(pkg)
+        expect(Object.keys(pkg.secrets ?? {})).not.toContain(STREMIO_ADDONS_SECRET)
+        expect(text).not.toContain(STREMIO_ADDONS_SECRET)
+        expect(text).not.toContain("addon-key-q")
+        const file = JSON.stringify(await makeBackup(one.environment, { appVersion: "4.2.0", preferences: PREFERENCES }))
+        expect(file).not.toContain("addon-key-q")
     })
 
     it("carries the media server's rows made by hand, never its token or the series read from it", async () => {

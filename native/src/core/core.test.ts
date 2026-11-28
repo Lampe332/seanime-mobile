@@ -34,7 +34,9 @@ describe("core routes", () => {
 
     it("are interfaces the app really has, with the method its hook uses", () => {
         // the media server's and IntroDB's routes have their own lists next to the generated one (mediaserver.hooks.ts, video-core/_lib/introdb.ts)
-        const known = [...Object.values(API_ENDPOINTS).flatMap(group => Object.values(group)), ...Object.values(MEDIASERVER_ENDPOINTS), ...Object.values(INTRODB_ENDPOINTS)]
+        // the stream addons' interface is the core's own (stremio/addons.ts); its hooks come with the screen
+        const STREMIO_ADDONS = { endpoint: "/api/v1/stremio/addons", methods: ["GET", "POST", "PATCH", "DELETE"] }
+        const known = [...Object.values(API_ENDPOINTS).flatMap(group => Object.values(group)), ...Object.values(MEDIASERVER_ENDPOINTS), ...Object.values(INTRODB_ENDPOINTS), STREMIO_ADDONS]
         for (const route of CORE_ROUTES) {
             // one address can be two interfaces (reading and writing the home items)
             const methods = known.filter(candidate => candidate.endpoint === route.endpoint).flatMap(candidate => candidate.methods as readonly string[])
