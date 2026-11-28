@@ -26,10 +26,11 @@ import { opacityOptions } from "@/main/settings/_lib/settings-phone"
 import { showStatusBarAtom } from "@/lib/status-bar-setting"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import type { CardSize } from "@/components/shared/cover-layout"
-import { useAtom } from "jotai"
+import { useAtom, useAtomValue } from "jotai"
 import React from "react"
 import { accentColorAtom, amoledAtom } from "@/lib/theme/appearance"
 import { ACCENT_IDS, buildPalette, customColor, DEFAULT_ACCENT, isAccentId } from "@/lib/theme/palette"
+import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { CustomAccentSheet } from "@/main/settings/_components/custom-accent-sheet"
 
 /** The banner tile that opens the photo picker (never stored: the pick is stored as "file:<name>") */
@@ -242,7 +243,13 @@ function ColorsGroup({ t }: { t: Translate }) {
         violet: t("Violet", "Violett"), blue: t("Blue", "Blau"), green: t("Green", "Grün"),
         pink: t("Pink", "Rosa"), orange: t("Orange", "Orange"), red: t("Red", "Rot"),
     }
-    const options = ACCENT_IDS.map(id => ({ value: id, color: buildPalette(id, false).swatch, label: names[id] }))
+    // Stardust: the 1,000 downloads secret (settings-phone.tsx); shown once found here or once it came in by sync
+    const unlocked = useAtomValue(stardustUnlockedAtom)
+    const stardust = accent === STARDUST_ACCENT
+    const options = [
+        ...ACCENT_IDS.map(id => ({ value: id as string, color: buildPalette(id, false).swatch, label: names[id] })),
+        ...(unlocked || stardust ? [{ value: STARDUST_ACCENT as string, color: buildPalette(STARDUST_ACCENT, false).swatch, label: t("Stardust", "Sternenstaub") }] : []),
+    ]
     // an own colour ("custom:#rrggbb" in the same stored key): the sheet is mounted anew for each opening
     const [picker, setPicker] = React.useState({ open: false, opened: 0 })
     const own = customColor(accent)
@@ -252,7 +259,7 @@ function ColorsGroup({ t }: { t: Translate }) {
         <SwatchRow label={t("Accent color", "Akzentfarbe")} value={accent} options={options} defaultValue={DEFAULT_ACCENT}
             onChange={value => isAccentId(value) && setAccent(value)} scope="synced"
             custom={{
-                label: t("Custom color", "Eigene Farbe"), selected: !!own, color: own ? shown.swatch : undefined,
+                label: t("Custom color", "Eigene Farbe"), selected: !!own && !stardust, color: own && !stardust ? shown.swatch : undefined,
                 onPress: () => setPicker(now => ({ open: true, opened: now.opened + 1 })),
             }}
             note={t("Buttons, switches and highlights across the app.", "Knöpfe, Schalter und Hervorhebungen in der ganzen App.")} />

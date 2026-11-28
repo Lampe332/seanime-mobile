@@ -5,12 +5,14 @@ import { type AppLanguage, getAppLanguage, translate, type Translate } from "@/l
 import { useThemeColors } from "@/lib/theme/appearance"
 import { BANNER_PRESET_ASSETS } from "@/lib/theme/banner-presets"
 import { resolveBanner } from "@/lib/theme/home-banner"
+import { stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { useSettingValue, useThemeValue } from "@/main/settings/_components/settings-kit"
 import type { SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import { buildSearchDocs, type SearchConditions, searchSettings, type SettingsSearchDoc, type SettingsSearchSection } from "@/main/settings/_lib/settings-search"
 import { SETTINGS_SEARCH_INDEX } from "@/main/settings/_lib/settings-search-index"
 import { useStaggeredCount } from "@/main/settings/_components/use-staggered-count"
 import { useRowValue } from "@/main/settings/_screens/settings-torrents"
+import { useAtomValue } from "jotai"
 import type { LucideIcon } from "lucide-react-native"
 import React from "react"
 import { Pressable, View } from "react-native"
@@ -44,6 +46,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const streamAutoSelect = useRowValue("torrentstream", "autoSelect", false)
     const debrid = useRowValue("debrid", "enabled", false)
     const debridAutoSelect = useRowValue("debrid", "streamAutoSelect", false)
+    const stardust = useAtomValue(stardustUnlockedAtom)
     return React.useMemo(() => ({
         "SettingsUISection:!tablet": !tablet,
         "BannerGroup:!!shown": banner,
@@ -54,7 +57,8 @@ function useSearchConditions(tablet: boolean): SearchConditions {
         "StreamingGroup:autoSelect": !!streamAutoSelect,
         "DebridGroup:enabled": !!debrid,
         "DebridGroup:autoSelect": !!debridAutoSelect,
-    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect])
+        "SettingsAboutSection:unlocked": !!stardust,
+    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust])
 }
 
 export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, tablet = false, children }: {

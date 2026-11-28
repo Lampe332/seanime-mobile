@@ -12,7 +12,8 @@ import { haptic } from "@/lib/feedback"
 import { openTab } from "@/lib/helpers/browser"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
-import { useThemeColors } from "@/lib/theme/appearance"
+import { accentColorAtom, useThemeColors } from "@/lib/theme/appearance"
+import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { SakuraBurst } from "@/main/settings/_components/sakura-burst"
@@ -24,7 +25,7 @@ import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, shortLink } from "@/main/
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
 import { sectionFromTab, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import type { SettingsSearchDoc } from "@/main/settings/_lib/settings-search"
-import { NO_TAPS, secretMessage, TAP_RESET_MS, tapHint, versionTap } from "@/main/settings/_lib/version-taps"
+import { NO_TAPS, secretMessage, starNudge, TAP_RESET_MS, tapHint, versionTap } from "@/main/settings/_lib/version-taps"
 import { SettingsAccountSection } from "@/main/settings/_screens/settings-account"
 import { SettingsAppSection } from "@/main/settings/_screens/settings-app"
 import { SettingsLibrarySection } from "@/main/settings/_screens/settings-library"
@@ -36,7 +37,7 @@ import { SettingsTorrentsSection } from "@/main/settings/_screens/settings-torre
 import { SettingsUISection } from "@/main/settings/_screens/settings-ui"
 import { useQueryClient } from "@tanstack/react-query"
 import Constants from "expo-constants"
-import { useSetAtom } from "jotai"
+import { useAtom, useSetAtom } from "jotai"
 import { useIsFocused, useLocalSearchParams } from "expo-router"
 import { useSetRouteParams } from "@/lib/route-params"
 import type { LucideIcon } from "lucide-react-native"
@@ -52,6 +53,7 @@ import Library from "lucide-react-native/icons/library"
 import Magnet from "lucide-react-native/icons/magnet"
 import Palette from "lucide-react-native/icons/palette"
 import Server from "lucide-react-native/icons/server"
+import Star from "lucide-react-native/icons/star"
 import Users from "lucide-react-native/icons/users"
 import WandSparkles from "lucide-react-native/icons/wand-sparkles"
 import React from "react"
@@ -319,26 +321,43 @@ function UpdateCheck({ t }: { t: Translate }) {
     })} />
 }
 
-/** The app version (ten taps on it: the secret, version-taps.ts), "Look for new versions", "Check for updates now" and Legal. */
+/**
+ * The app version (ten taps on it: the secret, version-taps.ts; twenty: the 1,000 downloads thanks and the Stardust accent,
+ * thousand-stars.tsx), "Look for new versions", "Check for updates now" and Legal. Stardust is kept at the 20th tap, so
+ * closing the thanks early keeps it; once found, a row under the version shows the thanks again.
+ */
 function SettingsAboutSection({ t }: { t: Translate }) {
     const app = appVersion()
     const taps = React.useRef(NO_TAPS)
     const [burst, setBurst] = React.useState(0)
     const endBurst = React.useCallback(() => setBurst(0), [])
+    const [unlocked, setUnlocked] = useAtom(stardustUnlockedAtom)
+    const [accent, setAccent] = useAtom(accentColorAtom)
+    const [stars, setStars] = React.useState({ shown: 0, firstTime: false })
     const onVersionTap = () => {
         const result = versionTap(taps.current, Date.now())
         taps.current = result.state
-        if (result.secret) {
+        if (result.stars) {
+            toast.dismiss(TAP_HINT_TOAST)
+            setBurst(0)
+            setStars(now => ({ shown: now.shown + 1, firstTime: !unlocked }))
+            if (!unlocked) setUnlocked(true)
+        }
+        else if (result.secret) {
             toast.dismiss(TAP_HINT_TOAST)
             haptic("confirm")
             setBurst(n => n + 1)
         }
+        else if (result.nudge) toast(starNudge(t), { id: TAP_HINT_TOAST, duration: TAP_RESET_MS })
         else if (result.remaining !== null) toast(tapHint(result.remaining, t), { id: TAP_HINT_TOAST, duration: TAP_RESET_MS })
     }
     return <>
         {!!app && <SettingsGroup title={t("Version", "Version")}>
             <LinkRow label="Seanime Mobile" value={app} chevron={false} onPress={onVersionTap}
                 note={t("The version installed on this device.", "Die auf diesem Gerät installierte Version.")} />
+            {unlocked && <LinkRow icon={Star} chevron={false} label={t("1,000 downloads · 20 stars", "1.000 Downloads · 20 Sterne")}
+                note={t("Thank you. Tap to see it again.", "Danke. Tippe, um es noch einmal zu sehen.")}
+                onPress={() => setStars(now => ({ shown: now.shown + 1, firstTime: false }))} />}
         </SettingsGroup>}
         <SettingsGroup title={t("Updates", "Updates")}>
             <SettingSwitch path="library.disableUpdateCheck" invert defaultChecked label={t("Look for new versions", "Nach neuen Versionen suchen")}
@@ -355,10 +374,20 @@ function SettingsAboutSection({ t }: { t: Translate }) {
         <LegalGroup t={t} />
         {/* keyed: tapping it out again while it falls starts a new one */}
         {burst > 0 && <SakuraBurst key={burst} message={secretMessage(t)} onDone={endBurst} />}
+        {stars.shown > 0 && <React.Suspense fallback={null}>
+            <ThousandStars key={stars.shown} t={t} firstTime={stars.firstTime} accentActive={accent === STARDUST_ACCENT}
+                onUseAccent={() => {
+                    setAccent(STARDUST_ACCENT)
+                    toast.success(t("Stardust is now your accent color", "Sternenstaub ist jetzt deine Akzentfarbe"))
+                }}
+                onClose={() => setStars(now => ({ ...now, shown: 0 }))} />
+        </React.Suspense>}
     </>
 }
 
 const TAP_HINT_TOAST = "version-taps"
+// loaded only once the thanks opens (20 taps on the version)
+const ThousandStars = React.lazy(() => import("@/main/settings/_components/thousand-stars").then(m => ({ default: m.ThousandStars })))
 
 /** Legal (_lib/legal.ts): who runs the app, then contact, website, privacy policy and imprint, each opened outside the app */
 function LegalGroup({ t }: { t: Translate }) {

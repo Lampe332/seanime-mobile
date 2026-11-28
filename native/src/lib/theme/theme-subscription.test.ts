@@ -37,6 +37,7 @@ const OUTSIDE_REACT: Record<string, string> = {
 const MAY_BUILD: Record<string, string> = {
     "main/settings/_screens/settings-ui.tsx": "the swatches show every preset, not the current palette",
     "main/settings/_components/custom-accent-sheet.tsx": "previews a colour that is not applied yet",
+    "main/settings/_components/thousand-stars.tsx": "the card shows the Stardust swatch, not the current palette",
 }
 
 function sourceFiles(dir: string, out: string[] = []): string[] {

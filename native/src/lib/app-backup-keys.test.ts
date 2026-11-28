@@ -13,6 +13,12 @@ describe("the keys a backup may carry", () => {
         expect(withoutDeviceKeys(choices)).toEqual(choices)
     })
 
+    it("lets the 1,000 downloads secret travel with the file backup and the account's sync", () => {
+        expect(isDeviceKey("seanime-mobile-milestone-1000")).toBe(false)
+        expect(isSyncDeviceKey("seanime-mobile-milestone-1000")).toBe(false)
+        expect(withoutDeviceKeys({ "seanime-mobile-milestone-1000": "true" })).toEqual({ "seanime-mobile-milestone-1000": "true" })
+    })
+
     it("leaves out what belongs to the device or the install: updater state, client id, the core's switches", () => {
         const fromFile = {
             "seanime-mobile-language": "\"en\"",
