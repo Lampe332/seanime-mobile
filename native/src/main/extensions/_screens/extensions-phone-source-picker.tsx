@@ -1,3 +1,4 @@
+import { useHostPickerSources } from "@/aniyomi"
 import { useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { LoadingRows, Notice, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -48,13 +49,16 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
     // installed from this sheet, before the list of installed extensions has them
     const [added, setAdded] = React.useState<Set<string>>(() => new Set())
 
-    const kinds = React.useMemo(() => availableKinds(extensions), [extensions])
+    // installed APK sources join the marketplace's, marked "APK"
+    const apkSources = useHostPickerSources()
+    const sources = React.useMemo(() => [...(extensions ?? []), ...apkSources], [extensions, apkSources])
+    const kinds = React.useMemo(() => availableKinds(sources), [sources])
     const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : defaultKind(kinds)
-    const chips = React.useMemo(() => languageChips(extensions, kind, appLanguage), [extensions, kind, appLanguage])
+    const chips = React.useMemo(() => languageChips(sources, kind, appLanguage), [sources, kind, appLanguage])
     const language = chosenLanguage && chips.some(chip => chip.language === chosenLanguage) ? chosenLanguage : defaultLanguage(appLanguage)
-    const pick = React.useMemo(() => pickSources(extensions, kind, language), [extensions, kind, language])
-    const installed = React.useMemo(() => new Set([...installedIds, ...added]), [installedIds, added])
-    const hasSource = installedSourceCount(extensions, installed) > 0
+    const pick = React.useMemo(() => pickSources(sources, kind, language), [sources, kind, language])
+    const installed = React.useMemo(() => new Set([...installedIds, ...added, ...apkSources.map(source => source.id)]), [installedIds, added, apkSources])
+    const hasSource = installedSourceCount(sources, installed) > 0
     const { showsText, leave } = usePickSourceStep(open, hasSource)
 
     const close = (how: PickSheetExit) => {
@@ -164,13 +168,13 @@ function KindRow({ t, kind, chosen, onPress }: { t: Translate, kind: SourceKind,
     )
 }
 
-/** A language with the number of sources it has; the app's own language stays in the row with 0, dimmed */
-function LanguageChipButton({ t, chip, chosen, onPress }: { t: Translate, chip: LanguageChip, chosen: boolean, onPress: () => void }) {
+/** A language with the number of sources it has; the app's own language stays in the row with 0, dimmed. `label` names another choice. */
+export function LanguageChipButton({ t, chip, chosen, onPress, label }: { t: Translate, chip: LanguageChip, chosen: boolean, onPress: () => void, label?: string }) {
     return (
         <Pressable accessibilityRole="radio" accessibilityState={{ checked: chosen }} onPress={onPress}
             className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4", chosen ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control",
                 !chip.count && "opacity-60")}>
-            <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{sourceLanguageLabel(chip.language, t)}</Text>
+            <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{label ?? sourceLanguageLabel(chip.language, t)}</Text>
             <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")} style={{ fontVariant: ["tabular-nums"] }}>{chip.count}</Text>
         </Pressable>
     )
@@ -188,13 +192,20 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
             <View className="min-w-0 flex-1 flex-row items-center gap-3.5 self-stretch py-3 pl-4">
                 <ExtensionIcon extension={extension} />
                 <View className="min-w-0 flex-1 gap-0.5">
-                    <Text numberOfLines={1} className="font-semibold leading-[20px]">{name}</Text>
+                    <View className="flex-row items-center gap-2">
+                        <Text numberOfLines={1} className="shrink font-semibold leading-[20px]">{name}</Text>
+                        {extension.kind === "apk" && (
+                            <View accessible accessibilityLabel={t("APK extension", "APK-Erweiterung")} className="rounded-full bg-sm-surface-control px-2 py-px">
+                                <Text className="text-[11px] font-semibold text-sm-text-muted">APK</Text>
+                            </View>
+                        )}
+                    </View>
                     {!!extension.description && <Text numberOfLines={2} className="text-[13px] leading-[19px] text-sm-text-muted">{extension.description}</Text>}
                     {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{meta}</Text>}
                     {!!extension.markedBroken && (
                         <Text className="text-xs text-sm-danger">{t("Marked as not working by this marketplace", "Laut diesem Marktplatz funktioniert sie nicht")}</Text>
                     )}
-                    <SourceCheckLine check={check} type={extension.type} t={t} className="text-xs" />
+                    {extension.kind !== "apk" && <SourceCheckLine check={check} type={extension.type} t={t} className="text-xs" />}
                 </View>
             </View>
             {installed ? (

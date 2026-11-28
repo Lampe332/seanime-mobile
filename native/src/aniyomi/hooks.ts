@@ -1,12 +1,14 @@
 // geschrieben nach: src/api/hooks/app-switches.hooks.ts (Form der Abfragen) und den Routen in core/routes.ts
-// The app's calls to the extension host's routes. The screens come later (2.4/2.5).
+// The app's calls to the extension host's routes.
 import { useQueryClient } from "@tanstack/react-query"
+import { useMemo } from "react"
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 
 import type { HostExtensions, HostState, InstalledExtension, RepoPreview } from "./core/routes"
 import type { StoredRepo } from "./core/store"
 import { HOST_ENDPOINTS as E } from "./endpoints"
+import { pickerSources } from "./ui/section-logic"
 
 export type { AvailableExtension, HostExtensions, HostState, InstalledExtension, RepoPreview } from "./core/routes"
 export type { StoredRepo as HostRepo } from "./core/store"
@@ -64,7 +66,7 @@ export function usePreviewHostRepo() {
 /** Saves a repo; `fingerprint` is the one the preview showed */
 export function useSaveHostRepo() {
     const refresh = useRefreshHost()
-    return useServerMutation<StoredRepo, { url: string; fingerprint: string }>({
+    return useServerMutation<StoredRepo, { url: string; fingerprint: string; replace?: boolean }>({
         endpoint: E.SaveHostRepo.endpoint,
         method: E.SaveHostRepo.methods[0],
         mutationKey: [E.SaveHostRepo.key],
@@ -111,4 +113,12 @@ export function useRemoveHostExtension() {
         mutationKey: [E.RemoveHostExtension.key],
         onSuccess: refresh,
     })
+}
+
+/** The installed sources for the sources sheet, marked `kind: "apk"`; none while the switch is off */
+export function useHostPickerSources() {
+    const state = useHostState()
+    const enabled = state.data?.available === true && state.data.enabled === true
+    const { data } = useHostExtensions(enabled)
+    return useMemo(() => (enabled ? pickerSources(data?.installed ?? []) : []), [enabled, data])
 }

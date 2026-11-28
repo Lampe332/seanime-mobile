@@ -13,8 +13,11 @@ export type SourceKind = "onlinestream-provider" | "manga-provider" | "anime-tor
 
 export const SOURCE_KINDS: SourceKind[] = ["onlinestream-provider", "manga-provider", "anime-torrent-provider"]
 
-/** A marketplace entry; `markedBroken` is the marketplace's own "not working" mark where its reader hands one on */
-export type SourceEntry = Extension_Extension & { markedBroken?: boolean }
+/**
+ * A marketplace entry; `markedBroken` is the marketplace's own "not working" mark where its reader hands one on.
+ * `kind: "apk"`: an installed APK source, listed with the marketplace's sources and marked "APK".
+ */
+export type SourceEntry = Extension_Extension & { markedBroken?: boolean, kind?: "apk" }
 
 export function sourceKindLabel(kind: SourceKind, t: Translate) {
     if (kind === "manga-provider") return t("Read manga", "Manga lesen")
@@ -29,9 +32,13 @@ export function sourceKindNote(kind: SourceKind, t: Translate) {
     return ""
 }
 
-/** The language of a source as the sheet groups it: "EN" and "en" are "en", "pt-BR" is "pt", "MULTI" or no language is "multi" */
+/**
+ * The language of a source as the sheet groups it: "EN" and "en" are "en", "pt-BR" is "pt", "MULTI", "all" (the APK
+ * repos' word for it) or no language is "multi"
+ */
 export function sourceLanguage(lang?: string | null) {
-    return languageKey(lang) || "multi"
+    const key = languageKey(lang)
+    return !key || key === "all" ? "multi" : key
 }
 
 export function sourceLanguageLabel(language: string, t: Translate) {

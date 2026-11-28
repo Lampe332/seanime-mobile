@@ -202,6 +202,20 @@ describe("extensions", () => {
         expect(hostCalls).toEqual([])
     })
 
+    it("trusts a blocked repo again by overwriting it, and keeps it when that is refused", async () => {
+        const call = caller()
+        await turnOn(call)
+        const repo = await addRepo(call)
+        publish([{ pkg: "test.ext.one", name: "One", code: 3 }], OTHER_KEY)
+        await call("GET", "extensions")
+        const preview = await call("POST", "repos/preview", { url: LIST })
+        await expect(call("POST", "repos", { url: LIST, fingerprint: preview.fingerprint })).rejects.toMatchObject({ status: 409 })
+        expect(await listRepos(database)).toEqual([expect.objectContaining({ id: repo.id, fingerprint: KEY, blocked: true })])
+        await call("POST", "repos", { url: LIST, fingerprint: preview.fingerprint, replace: true })
+        expect(await listRepos(database)).toEqual([expect.objectContaining({ id: repo.id, fingerprint: OTHER_KEY, blocked: false })])
+        expect((await call("GET", "extensions")).failures).toEqual([])
+    })
+
     it("installs and removes", async () => {
         const call = caller()
         await turnOn(call)

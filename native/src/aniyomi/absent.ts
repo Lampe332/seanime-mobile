@@ -23,3 +23,9 @@ export function registerHostRoutes(): never[] {
 export function HostExtensionsSection(_props?: { className?: string }): null {
     return null
 }
+
+const NO_SOURCES: never[] = []
+
+export function useHostPickerSources(): never[] {
+    return NO_SOURCES
+}

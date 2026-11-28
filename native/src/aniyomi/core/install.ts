@@ -10,7 +10,7 @@ import { CoreError } from "@/core/errors"
 
 import type { HostClient } from "../client"
 import type { HostResult } from "../types"
-import { type AniyomiListing, SUPPORTED_LIB_VERSIONS, normalizeFingerprint } from "./repos"
+import { type AniyomiListing, libSupported, normalizeFingerprint } from "./repos"
 import { type StoredExtension, type StoredRepo, deleteExtension, getExtension, saveExtension } from "./store"
 
 /** Where a fetched APK waits until it is installed */
@@ -69,7 +69,7 @@ export function checkListing(repo: StoredRepo, listing: AniyomiListing, installe
     if (repo.blocked) throw new CoreError("the repo's signing key changed; it is blocked", 409)
     if (!normalizeFingerprint(repo.fingerprint)) throw new CoreError("the repo has no signing key fingerprint", 409)
     if (listing.torrent) throw new CoreError("torrent extensions cannot be installed", 400)
-    if (!SUPPORTED_LIB_VERSIONS.includes(listing.libVersion)) throw new CoreError(`extension lib version ${listing.libVersion} is not supported`, 400)
+    if (!libSupported(listing.libVersion)) throw new CoreError(`extension lib version ${listing.libVersion} is not supported`, 400)
     const url = listing.apkUrl
     if (!/^https:\/\//i.test(url) && !(/^http:\/\//i.test(url) && hostOf(url) === hostOf(repo.baseUrl))) throw new CoreError("the list entry has no checked APK address", 400)
     if (installed && installed.repoId !== repo.id) throw new CoreError(`${listing.pkg} is installed from another repo`, 409)

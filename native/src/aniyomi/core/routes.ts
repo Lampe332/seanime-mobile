@@ -12,7 +12,7 @@ import type { CoreEnvironment, CoreRequest, CoreRoute } from "@/core/registry"
 import type { HostClient } from "../client"
 import { HOST_ENDPOINTS as E } from "../endpoints"
 import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
-import { type AniyomiListing, type AniyomiRepo, type DecodeStore, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
+import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
 import { type StoredExtension, type StoredRepo, deleteRepo, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
 
 export type HostRouteDeps = {
@@ -29,7 +29,7 @@ export type HostRouteDeps = {
 export type HostState = { available: boolean; enabled: boolean; acknowledged: boolean }
 export type RepoPreview = { id: string; url: string; format: AniyomiRepo["format"]; name: string; website?: string; fingerprint: string; count: number }
 export type AvailableExtension = AniyomiListing & { repoId: string; installed: boolean; hasUpdate: boolean }
-export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate: boolean }
+export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate: boolean; kind: ExtensionKind }
 export type HostExtensions = { available: AvailableExtension[]; installed: InstalledExtension[]; failures: { repoId: string; message: string }[] }
 
 const DECODE_MS = 20_000
@@ -71,8 +71,8 @@ async function adultShown(database: CoreDatabase): Promise<boolean> {
     return row?.content?.enableAdultContent === true
 }
 
-function withoutPath({ apkPath: _apkPath, ...rest }: StoredExtension): Omit<StoredExtension, "apkPath"> {
-    return rest
+function withoutPath({ apkPath: _apkPath, ...rest }: StoredExtension): Omit<StoredExtension, "apkPath"> & { kind: ExtensionKind } {
+    return { ...rest, kind: libKind(parseFloat(rest.libVersion)) }
 }
 
 export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
@@ -154,8 +154,10 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
         const { repo } = await readRepo(text(request.body, "url"))
         if (!previewed || previewed !== normalizeFingerprint(repo.fingerprint)) throw new CoreError("the repo's signing key is not the one of the preview", 409)
         const known = await inOrder(database, () => getRepo(database, repo.id))
-        if (known && pinCheck(known, repo) === "changed") throw new CoreError("the repo is saved with another signing key", 409)
-        return inOrder(database, () => saveRepo(database, repo, environment.now()))
+        // `replace`: trusting a blocked repo again; the new key overwrites the old one in a single write, so a failure keeps it
+        const retrust = field(request.body, "replace") === true
+        if (known && pinCheck(known, repo) === "changed" && !retrust) throw new CoreError("the repo is saved with another signing key", 409)
+        return inOrder(database, () => saveRepo(database, repo, environment.now(), retrust))
     }
 
     async function removeRepo(request: CoreRequest, environment: Env): Promise<{ id: string; extensions: string[] }> {

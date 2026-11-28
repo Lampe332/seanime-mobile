@@ -57,12 +57,13 @@ export async function getRepo(database: CoreDatabase, id: string): Promise<Store
 }
 
 /** Adds a repo, or writes its name and address anew; the fingerprint pinned when it was added stays */
-export async function saveRepo(database: CoreDatabase, repo: AniyomiRepo, now: number): Promise<StoredRepo> {
+/** `retrust`: an existing entry takes the new fingerprint and is no longer blocked */
+export async function saveRepo(database: CoreDatabase, repo: AniyomiRepo, now: number, retrust = false): Promise<StoredRepo> {
     const fields = { baseUrl: repo.baseUrl, format: repo.format, name: repo.name, website: repo.website ?? null }
     await database
         .insert(apkxRepos)
         .values({ id: repo.id, ...fields, fingerprint: repo.fingerprint, addedAt: now, checkedAt: now, blocked: 0 })
-        .onConflictDoUpdate({ target: apkxRepos.id, set: { ...fields, checkedAt: now } })
+        .onConflictDoUpdate({ target: apkxRepos.id, set: { ...fields, checkedAt: now, ...(retrust ? { fingerprint: repo.fingerprint, blocked: 0 } : {}) } })
     return (await getRepo(database, repo.id))!
 }
 

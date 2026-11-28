@@ -149,6 +149,7 @@ describe("readListings", () => {
             iconUrl: "https://repo.test/repo/icon/test.invented.one.png",
             sources: [{ id: "101", name: "Invented One", lang: "en" }],
             compatible: true,
+            kind: "anime",
         })
         expect(list[1]).toMatchObject({ libVersion: 15, nsfw: true, compatible: false, sources: [{ id: "0", name: "Invented Two", lang: "de" }] })
     })
@@ -184,6 +185,7 @@ describe("readListings", () => {
                 { id: "42", name: "Store One JA", lang: "ja" },
             ],
             compatible: true,
+            kind: "anime",
         })
         expect(list[1]).toMatchObject({ torrent: true, nsfw: true, compatible: false, lang: "en" })
     })
@@ -193,6 +195,13 @@ describe("readListings", () => {
         const store = { extensionList: { extensions: [13, 14, 15, 16, 17, 18].map((lib) => ({ ...one, extensionLib: String(lib) })) } }
         const list = await readListings("store", bytes(store), STORE_URL, noDecoder)
         expect(list.map((e) => [e.libVersion, e.compatible])).toEqual([13, 14, 15, 16, 17, 18].map((lib) => [lib, SUPPORTED_LIB_VERSIONS.includes(lib)]))
+    })
+
+    it("reads manga extensions by their lib version and installs the supported ones", async () => {
+        const [one] = data.store.extensionList.extensions
+        const store = { extensionList: { extensions: ["1.3", "1.4", "1.5"].map((lib) => ({ ...one, extensionLib: lib })) } }
+        const list = await readListings("store", bytes(store), STORE_URL, noDecoder)
+        expect(list.map((e) => [e.libVersion, e.kind, e.compatible])).toEqual([[1.3, "manga", false], [1.4, "manga", true], [1.5, "manga", true]])
     })
 
     it("reads a separate extension list and protobuf via decodeStore, gzip-packed", async () => {

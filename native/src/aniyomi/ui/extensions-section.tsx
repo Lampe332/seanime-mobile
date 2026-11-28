@@ -1,6 +1,6 @@
 // geschrieben nach: src/main/extensions/_screens/extensions-phone.tsx (PhoneSection, RowGroup) und extensions-phone-sheets.tsx (Sheet, UrlField, Block)
 // The extensions screen's section for APK extensions: the switch, the warning on the first turn-on, the repos.
-// One repo field for anime and manga (plan 11.4). The extension list and the picker come in 2.5, below the repos.
+// One repo field for anime and manga (plan 11.4). Below the repos: the extension list (ui/extension-list.tsx).
 import { PhoneSection } from "@/components/shared/phone-cards"
 import { ActionRow, Facts, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
@@ -13,7 +13,8 @@ import React from "react"
 import { View } from "react-native"
 
 import { type HostRepo, useDeleteHostRepo, useHostRepos, useHostState, usePreviewHostRepo, useSaveHostRepo, useSetHostState } from "../hooks"
-import { confirmBody, formatFingerprint, hostOf, previewProblem, repoActions, repoAddress, saveBody, sectionShown, switchStep } from "./section-logic"
+import { ExtensionList } from "./extension-list"
+import { confirmBody, formatFingerprint, hostOf, previewProblem, replacedAfterSave, repoActions, repoAddress, saveBody, sectionShown, switchStep } from "./section-logic"
 
 type Adding = { url: string; replaceId?: string }
 
@@ -75,6 +76,7 @@ export function ExtensionsSection({ className }: { className?: string }) {
                         ))}
                     </RowGroup>
                 )}
+                {enabled && <ExtensionList t={t} />}
             </View>
             <WarningDialog t={t} open={warning} busy={setState.isPending} onClose={() => setWarning(false)}
                 onConfirm={() => setState.mutate(confirmBody(), { onSuccess: () => setWarning(false) })} />
@@ -117,8 +119,9 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
     const preview = usePreviewHostRepo()
     const runPreview = preview.mutate
     const save = useSaveHostRepo()
-    const replace = useDeleteHostRepo(adding.replaceId ?? "")
     const shown = preview.data
+    const replaced = shown ? replacedAfterSave(shown, adding.replaceId) : undefined
+    const removeOld = useDeleteHostRepo(replaced ?? "")
 
     const show = React.useCallback((address: string) => {
         if (address.trim()) runPreview({ url: address.trim() })
@@ -127,17 +130,19 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
         if (adding.url) show(adding.url)
     }, [adding.url, show])
 
-    const trust = async () => {
+    // save first (trusting again overwrites in place); the old repo goes only after the save went through
+    const trust = () => {
         if (!shown) return
-        if (adding.replaceId) await replace.mutateAsync()
-        save.mutate(saveBody(shown), { onSuccess: onClose })
+        save.mutate(saveBody(shown, adding.replaceId), {
+            onSuccess: () => replaced ? removeOld.mutate(undefined, { onSettled: onClose }) : onClose(),
+        })
     }
-    const busy = save.isPending || replace.isPending
+    const busy = save.isPending || removeOld.isPending
 
     return (
         <Sheet open onOpenChange={next => !next && onClose()} title={adding.replaceId ? t("Trust a repo again", "Repo neu vertrauen") : t("Add a repo", "Repo hinzufügen")}
             footer={shown
-                ? <Button loading={busy} onPress={() => void trust()}>{t("Trust and add", "Vertrauen und hinzufügen")}</Button>
+                ? <Button loading={busy} onPress={trust}>{t("Trust and add", "Vertrauen und hinzufügen")}</Button>
                 : <Button intent="secondary" loading={preview.isPending} disabled={!url.trim()} onPress={() => show(url)}>{t("Show repo", "Repo anzeigen")}</Button>}>
             <UrlField t={t} label={t("Repo address", "Repo-Adresse")} value={url} placeholder="https://"
                 onChange={next => {
@@ -153,6 +158,7 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
                         { label: t("Signing key", "Signaturschlüssel"), value: <Text selectable className="font-mono text-[13px] leading-[19px]">{formatFingerprint(shown.fingerprint)}</Text> },
                         { label: t("Extensions", "Erweiterungen"), value: String(shown.count) },
                     ]} />
+                    {save.isError && <BlockText>{t("Saving did not work. The repo stays as it was.", "Speichern hat nicht geklappt. Das Repo bleibt, wie es war.")}</BlockText>}
                     <BlockText>{t("Compare the signing key with the one the repo's makers publish. If the key changes later, the repo is blocked until you trust it again.", "Vergleiche den Signaturschlüssel mit dem, den die Macher des Repos veröffentlichen. Ändert sich der Schlüssel später, wird das Repo gesperrt, bis du ihm neu vertraust.")}</BlockText>
                 </View>
             )}

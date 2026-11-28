@@ -26,6 +26,8 @@ export type AniyomiListing = {
     sources: { id: string; name: string; lang: string }[]
     /** false: torrent or an unsupported lib version; shown, never installable */
     compatible: boolean
+    /** anime or manga, from the lib version (plan 11.4) */
+    kind: ExtensionKind
 }
 
 export type RepoMeta = { format: RepoFormat; name: string; website?: string; fingerprint: string; listUrl?: string }
@@ -33,6 +35,18 @@ export type RepoMeta = { format: RepoFormat; name: string; website?: string; fin
 export type DecodeStore = (base64: string) => Promise<string>
 
 export const SUPPORTED_LIB_VERSIONS = [14, 16, 17]
+export const SUPPORTED_MANGA_LIB_VERSIONS = [1.4, 1.5]
+
+export type ExtensionKind = "anime" | "manga"
+
+/** Anime extension libs count from 12, manga libs are 1.x: under 10 is manga */
+export function libKind(lib: number): ExtensionKind {
+    return lib > 0 && lib < 10 ? "manga" : "anime"
+}
+
+export function libSupported(lib: number): boolean {
+    return (libKind(lib) === "manga" ? SUPPORTED_MANGA_LIB_VERSIONS : SUPPORTED_LIB_VERSIONS).includes(lib)
+}
 
 const LEGACY_LIST = "/index.min.json"
 const LEGACY_META = "/repo.json"
@@ -239,8 +253,8 @@ function libOf(value: unknown): number {
     return Number.isFinite(n) ? n : 0
 }
 
-function finish(entry: Omit<AniyomiListing, "compatible">): AniyomiListing {
-    return { ...entry, compatible: !entry.torrent && SUPPORTED_LIB_VERSIONS.includes(entry.libVersion) }
+function finish(entry: Omit<AniyomiListing, "compatible" | "kind">): AniyomiListing {
+    return { ...entry, kind: libKind(entry.libVersion), compatible: !entry.torrent && libSupported(entry.libVersion) }
 }
 
 function sourceList(value: unknown, langKey: "lang" | "language"): AniyomiListing["sources"] {

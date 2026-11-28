@@ -72,6 +72,7 @@ function listing(over: Partial<AniyomiListing> = {}): AniyomiListing {
         pkg: "test.ext.one",
         name: "One",
         lang: "en",
+        kind: "anime",
         versionCode,
         versionName: `14.${versionCode}`,
         libVersion: 14,

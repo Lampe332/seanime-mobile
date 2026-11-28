@@ -9,6 +9,7 @@ import * as Crypto from "expo-crypto"
 
 import type { CoreRoute } from "@/core/registry"
 import type { StreamEnvironment } from "@/core/streams/onlinestream"
+import type { SourceEntry } from "@/main/extensions/_lib/source-picker"
 
 import { type HostClient, createHostClient } from "./client"
 import { deviceApkCache } from "./core/install"
@@ -75,6 +76,13 @@ export function registerHostRoutes(): CoreRoute[] {
         cache: deviceApkCache(),
         sha256Hex: text => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
     })
+}
+
+/** The host's installed sources for the sources sheet (hooks.ts), loaded on first use like the section */
+export function useHostPickerSources(): SourceEntry[] {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const hooks = require("./hooks") as { useHostPickerSources: () => SourceEntry[] }
+    return hooks.useHostPickerSources()
 }
 
 /** The extensions screen's section for this host (ui/extensions-section.tsx), loaded only when the screen shows it */

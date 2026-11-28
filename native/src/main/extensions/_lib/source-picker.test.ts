@@ -108,3 +108,22 @@ describe("installed sources", () => {
         expect(installedSourceCount([source("tool", "en", "plugin")], new Set(["tool"]))).toBe(0)
     })
 })
+
+describe("installed APK sources", () => {
+    const apk = (id: string, lang: string, type = "onlinestream-provider") => ({ ...source(id, lang, type), kind: "apk" as const }) as SourceEntry
+
+    it("join the marketplace's sources in the kinds, chips and list", () => {
+        const list = [...market, apk("apk:a", "de"), apk("apk:m", "de", "manga-provider")]
+        expect(availableKinds([apk("apk:m", "de", "manga-provider")])).toEqual(["manga-provider"])
+        expect(languageChips(list, "onlinestream-provider", "en")).toContainEqual({ language: "de", count: expect.any(Number) })
+        expect(pickSources(list, "onlinestream-provider", "de").items.map(entry => entry.id)).toContain("apk:a")
+        expect(pickSources(list, "manga-provider", "de").items.map(entry => entry.id)).toContain("apk:m")
+        expect(installedSourceCount(list, new Set(["apk:a", "apk:m"]))).toBe(2)
+    })
+
+    it("count the language all as several languages", () => {
+        expect(sourceLanguage("all")).toBe("multi")
+        expect(languageChips([apk("apk:x", "all")], "onlinestream-provider", "en")).toEqual([{ language: "en", count: 0 }, { language: "multi", count: 1 }])
+        expect(pickSources([apk("apk:x", "all"), apk("apk:y", "de")], "onlinestream-provider", "de").items.map(entry => entry.id)).toEqual(["apk:y", "apk:x"])
+    })
+})
