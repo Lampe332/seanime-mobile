@@ -5,7 +5,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { type SeaError, useServerMutation, useServerQuery } from "../client/requests"
 
 /*
- * The media server (Jellyfin) of the settings page. Its routes are the app's own, so they have their own list here
+ * The media server (Jellyfin or Silo) of the settings page. Its routes are the app's own, so they have their own list here
  * instead of the generated endpoints.ts (core.test.ts reads both).
  */
 
@@ -63,8 +63,13 @@ export type MediaServerPlayback_Variables = {
 /** A server episode by its file path (`mediaserver://<server>/<episode>`) */
 export type MediaServerPlay_Variables = { path: string, mediaId: number }
 
+/** The kind of server: Silo is reached through its Jellyfin compatible API, the kind changes words and checks only */
+export type MediaServerKind = "jellyfin" | "silo"
+
 /** What the settings page shows (core/jellyfin/source.ts `ServerOverview`); never carries token or password */
 export type MediaServerStatus = {
+    /** Stays after signing out: the next sign-in starts with it */
+    kind: MediaServerKind
     signedIn: boolean
     serverName: string
     username: string
@@ -83,7 +88,7 @@ export type MediaServerStatus = {
     problem: string
 }
 
-export type MediaServerLogin_Variables = { url: string, username: string, password: string }
+export type MediaServerLogin_Variables = { kind: MediaServerKind, url: string, username: string, password: string }
 
 const E = MEDIASERVER_ENDPOINTS
 

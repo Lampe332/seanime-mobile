@@ -132,7 +132,7 @@ function SignInForm({ t }: { t: Translate }) {
     function submit() {
         setAddressLeft(true)
         if (!ready || !checked.ok) return
-        login({ url: checked.url, username: username.trim(), password }, {
+        login({ kind: "jellyfin", url: checked.url, username: username.trim(), password }, {
             onSuccess: () => {
                 setPassword("")
                 reloadLibrary()

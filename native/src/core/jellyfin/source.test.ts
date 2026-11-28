@@ -10,6 +10,7 @@ import { anilistListEntries, anilistMedia, mediaserverMappings, mediaserverSerie
 import { type CoreEvent, onCoreEvent } from "../events"
 import { libraryEntry } from "../library/library"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
+import silo from "./silo.invented.json"
 import {
     MEDIASERVER_TOKEN_SECRET,
     RETRY_PAUSE_MS,
@@ -46,6 +47,8 @@ let now = Date.UTC(2026, 10, 25)
 let database: CoreDatabase | null = null
 let silent = false
 let status = 200
+/** Set: the server answers as Silo does (silo.invented.json), and ani.zip knows the title the series belongs to */
+let siloMode = false
 let calls: { url: string, headers: Record<string, string> }[] = []
 // the stream of a subtitle file next to the video, field for field as in jellyfin.recorded.json
 const EXTERNAL_SUBTITLE = { Index: 0, Type: "Subtitle", Codec: "subrip", Language: "eng", DisplayTitle: "English - SUBRIP - External", IsExternal: true, IsTextSubtitleStream: true, IsDefault: false }
@@ -70,6 +73,13 @@ const httpFetch = (async (url: string, init: { headers?: Record<string, string>,
         if (silent) throw new TypeError("Network request failed")
         if (status !== 200) return answer(status, {})
         const path = url.slice(BASE.length).split("?")[0]
+        if (siloMode) {
+            const [, id, part] = /^\/Shows\/([^/]+)\/(Seasons|Episodes)$/.exec(path) ?? []
+            const shows = silo.shows as Record<string, { seasons: unknown, episodes: unknown }>
+            if (path === "/Items") return answer(200, silo.items)
+            if (part && shows[id]) return answer(200, part === "Seasons" ? shows[id].seasons : shows[id].episodes)
+            return answer(404, {})
+        }
         if (path === "/Items") {
             return answer(200, { Items: SERIES.map(show => ({ Id: show.id, Type: "Series", Name: show.name, ProductionYear: 2020, ProviderIds: show.ids, Path: "" })), TotalRecordCount: SERIES.length })
         }
@@ -84,7 +94,10 @@ const httpFetch = (async (url: string, init: { headers?: Record<string, string>,
         return answer(404, {})
     }
     if (url.includes("anilist.co")) return answer(200, { data: { Media: media(Number((JSON.parse(init.body ?? "{}") as { variables?: { id?: number } }).variables?.id)) } })
-    if (url.startsWith("https://api.ani.zip")) return answer(404, {})
+    if (url.startsWith("https://api.ani.zip")) {
+        const known = (silo.anizip as Record<string, unknown>)[new URL(url).searchParams.get("anilist_id") ?? ""]
+        return siloMode && known ? answer(200, known) : answer(404, {})
+    }
     throw new TypeError(`no network in tests: ${url}`)
 }) as unknown as HttpFetch
 
@@ -120,6 +133,7 @@ beforeEach(async () => {
     database = null
     silent = false
     status = 200
+    siloMode = false
     calls = []
     stuck = null
     background = []
@@ -281,7 +295,7 @@ describe("the media server's token", () => {
         const rest = await keepServerToken({ library: { autoScan: true }, mediaserver: { token: "second-token", password: "made-up-pass", sendProgress: true } }, environment)
         expect(rest).toEqual({ library: { autoScan: true } })
         expect(secrets.get(MEDIASERVER_TOKEN_SECRET)).toBe("second-token")
-        expect(await serverSettingsOf(environment)).toEqual({ serverId: "srv-1", serverName: "", url: BASE, userId: "u1", username: "made", device: "Pixel", deviceId: "dev-1", version: "4.2.0", sendProgress: true })
+        expect(await serverSettingsOf(environment)).toEqual({ kind: "jellyfin", serverId: "srv-1", serverName: "", url: BASE, userId: "u1", username: "made", device: "Pixel", deviceId: "dev-1", version: "4.2.0", sendProgress: true })
         const kept = JSON.stringify(await (await environment.database()).select().from(settingsSections))
         for (const secret of [TOKEN, "second-token", "made-up-pass"]) expect(kept).not.toContain(secret)
         await readServer()
@@ -610,5 +624,73 @@ describe("matching by hand", () => {
         await saveServerSettings({ token: "" }, environment)
         expect(await save({ itemId: "sA", mediaId: ABSENT })).toMatchObject({ status: 404 })
         expect(await rows()).toEqual([])
+    })
+})
+
+describe("the kind of media server", () => {
+    const writeContent = async (content: Json) => {
+        const opened = await environment.database()
+        await opened.update(settingsSections).set({ content }).where(eq(settingsSections.section, "mediaserver"))
+        forgetServerSource()
+    }
+
+    it("reads settings saved before the kind existed as Jellyfin, and so anything else", async () => {
+        await writeContent({ serverId: "srv-1", serverName: "", url: BASE, userId: "u1", username: "made", device: "Pixel", deviceId: "dev-1", version: "4.2.0", sendProgress: false })
+        expect((await serverSettingsOf(environment)).kind).toBe("jellyfin")
+        expect((await serverOverview(environment)).kind).toBe("jellyfin")
+        await writeContent({ serverId: "srv-1", url: BASE, userId: "u1", kind: "emby" })
+        expect((await serverSettingsOf(environment)).kind).toBe("jellyfin")
+    })
+
+    it("saves only the two kinds", async () => {
+        expect((await saveServerSettings({ kind: "silo" }, environment)).kind).toBe("silo")
+        expect((await serverOverview(environment)).kind).toBe("silo")
+        for (const kind of ["emby", "", "Silo", 1, null]) await expect(saveServerSettings({ kind }, environment)).rejects.toThrow()
+        expect((await serverSettingsOf(environment)).kind).toBe("silo")
+        expect((await saveServerSettings({ kind: "jellyfin" }, environment)).kind).toBe("jellyfin")
+    })
+
+    describe("a Silo server (silo.invented.json)", () => {
+        const [EPISODE, SOURCE, SERIES] = ["c0ffee00c0ffee00c0ffee00c0ffee21", "5110000000000000000000000000a001", "c0ffee00c0ffee00c0ffee00c0ffee01"]
+        const PATH = `mediaserver://srv-1/${EPISODE}`
+
+        beforeEach(async () => {
+            siloMode = true
+            await saveServerSettings({ kind: "silo" }, environment)
+        })
+
+        it("matches a series that has only Tvdb, Tmdb and Imdb through Tvdb (S2), as ani.zip numbers it", async () => {
+            expect((silo.items.Items[0].ProviderIds as Json).AniDB).toBeUndefined()
+            await readServer()
+            const entry = entriesOf(await withServerLibrary(collection(), environment)).find(item => item.mediaId === SERVER_ONLY)
+            expect(entry?.mediaServerLibraryData).toEqual({ serverId: "srv-1", seriesId: SERIES, unwatchedCount: 1, mainFileCount: 2 })
+            const overview = await serverOverview(environment)
+            expect(overview).toMatchObject({ kind: "silo", series: 1, matched: 1, unmatched: [] })
+        })
+
+        it("plays with the id of the source, not of the episode, and the subtitle path takes the same one; no token in an address", async () => {
+            await readServer()
+            const events: CoreEvent[] = []
+            const stop = onCoreEvent(event => void events.push(event))
+            try {
+                const answered = await matchCoreRoute("POST", "/api/v1/mediaserver/play")!.route.answer({ path: "/api/v1/mediaserver/play", query: null, body: { path: PATH, mediaId: SERVER_ONLY } } as never, environment)
+                expect(answered).toBe(true)
+                await vi.waitFor(() => expect(events.some(event => event.type === "native-player")).toBe(true))
+            } finally {
+                stop()
+            }
+            const watch = (events.find(event => event.type === "native-player")?.payload as { payload: Json }).payload
+            const address = new URL(String(watch.streamUrl))
+            expect(`${address.origin}${address.pathname}`).toBe(`${BASE}/Videos/${EPISODE}/stream`)
+            expect(SOURCE).not.toBe(EPISODE)
+            expect(address.searchParams.get("mediaSourceId")).toBe(SOURCE)
+            expect(address.searchParams.get("static")).toBe("true")
+            expect(watch.subtitleTracks).toEqual([{
+                index: 2, src: `${BASE}/Videos/${EPISODE}/${SOURCE}/Subtitles/2/Stream.srt`, label: "English - SUBRIP - External", language: "eng", type: "srt", default: false,
+            }])
+            expect(watch.episode).toMatchObject({ mediaServerEpisode: { serverId: "srv-1", seriesId: SERIES, episodeId: EPISODE, mediaSourceId: SOURCE } })
+            expect(JSON.stringify({ ...watch, requestHeaders: null })).not.toContain(TOKEN)
+            expect(String(watch.streamUrl).toLowerCase()).not.toContain("api_key")
+        })
     })
 })

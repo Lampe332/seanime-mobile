@@ -18,6 +18,9 @@ let now = Date.UTC(2026, 10, 25)
 let database: CoreDatabase | null = null
 /** Set: the server never answers (the fetch ignores the signal, as a stuck one would) */
 let silent = false
+/** The codes the server answers /System/Info/Public and the sign-in with (200: as usual) */
+let infoCode = 200
+let signInCode = 200
 let calls: string[] = []
 let background: Promise<unknown>[] = []
 const secrets = new Map<string, string>()
@@ -29,8 +32,9 @@ const httpFetch = (async (url: string, init: { body?: string }) => {
     calls.push(url)
     if (silent) return new Promise(() => undefined)
     const path = url.slice(BASE.length).split("?")[0]
-    if (path === "/System/Info/Public") return answer(200, { Id: "srv-9", ServerName: "Home Jellyfin" })
+    if (path === "/System/Info/Public") return infoCode === 200 ? answer(200, { Id: "srv-9", ServerName: "Home Jellyfin" }) : answer(infoCode, {})
     if (path === "/Users/AuthenticateByName") {
+        if (signInCode !== 200) return answer(signInCode, {})
         const sent = JSON.parse(init.body ?? "{}") as { Pw?: string }
         return sent.Pw === PASSWORD ? answer(200, { AccessToken: TOKEN, ServerId: "srv-9", User: { Id: "u9", ServerId: "srv-9" } }) : answer(401, {})
     }
@@ -78,6 +82,8 @@ beforeEach(() => {
     forgetServerSource()
     database = null
     silent = false
+    infoCode = 200
+    signInCode = 200
     calls = []
     background = []
     secrets.clear()
@@ -146,5 +152,60 @@ describe("the media server's settings routes", () => {
         }
         expect(calls).toEqual([])
         expect(secrets.size).toBe(0)
+    })
+    describe("the kind of server, Jellyfin or Silo", () => {
+        const signInAs = (kind: unknown, password = PASSWORD) => call("POST", "/api/v1/mediaserver/login", { kind, url: BASE, username: "made", password })
+        const SILO_NOBODY = "No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default."
+
+        it("keeps the kind silo with the sign-in and reports it in the status", async () => {
+            const answered = await signInAs("silo")
+            expect(answered).toMatchObject({ signedIn: true, kind: "silo" })
+            expect(await call("GET", "/api/v1/mediaserver/status")).toMatchObject({ kind: "silo", signedIn: true })
+            expect((await serverSettingsOf(environment)).kind).toBe("silo")
+            expect(await kept()).not.toContain(PASSWORD)
+        })
+
+        it("takes a sign-in without kind as Jellyfin, and an unknown kind as a 400 that asks nobody", async () => {
+            expect(await signIn()).toMatchObject({ signedIn: true, kind: "jellyfin" })
+            forgetServerSource()
+            calls = []
+            for (const kind of ["emby", "", "SILO", null, 3]) await expect(signInAs(kind)).rejects.toMatchObject({ status: 400 })
+            expect(calls).toEqual([])
+            expect((await serverSettingsOf(environment)).kind).toBe("jellyfin")
+        })
+
+        it("answers Silo with an empty password with 400 and does not ask the server", async () => {
+            await expect(signInAs("silo", "")).rejects.toMatchObject({ status: 400, message: "Enter the password" })
+            expect(calls).toEqual([])
+            expect(secrets.size).toBe(0)
+        })
+
+        it("tells a wrong Silo login how to name a profile, and Jellyfin's text stays as it was", async () => {
+            await expect(signInAs("silo", "wrong")).rejects.toMatchObject({ status: 422, message: "Wrong username or password. For a Silo profile write name#profile." })
+            await expect(signInAs("jellyfin", "wrong")).rejects.toMatchObject({ status: 422, message: "Wrong username or password" })
+            expect(secrets.size).toBe(0)
+        })
+
+        it("answers a Silo address that is no Silo (404 on /System/Info/Public) with 502 and Silo's hint", async () => {
+            infoCode = 404
+            await expect(signInAs("silo")).rejects.toMatchObject({ status: 502, message: SILO_NOBODY })
+            await expect(signInAs("jellyfin")).rejects.toMatchObject({ status: 502, message: "No Jellyfin server answered at this address" })
+            expect(secrets.size).toBe(0)
+        })
+
+        it("answers too many sign-in attempts with 429 for both kinds", async () => {
+            signInCode = 429
+            for (const kind of ["jellyfin", "silo"]) {
+                await expect(signInAs(kind)).rejects.toMatchObject({ status: 429, message: "Too many sign-in attempts. Wait a minute and try again." })
+            }
+            expect(secrets.size).toBe(0)
+        })
+
+        it("lets the kind stand when signing out", async () => {
+            await signInAs("silo")
+            const status = await call("POST", "/api/v1/mediaserver/logout")
+            expect(status).toMatchObject({ signedIn: false, kind: "silo", url: "" })
+            expect((await serverSettingsOf(environment)).kind).toBe("silo")
+        })
     })
 })

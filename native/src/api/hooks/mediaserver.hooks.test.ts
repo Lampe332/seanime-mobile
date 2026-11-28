@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { type MediaServerStatus, readingFinished, STATUS_READING_POLL_MS, statusRefetchInterval } from "./mediaserver.hooks"
 
 const status = (reading: boolean): MediaServerStatus => ({
-    signedIn: true, serverName: "Made", username: "made", url: "https://media.example", sendProgress: true,
+    kind: "silo", signedIn: true, serverName: "Made", username: "made", url: "https://media.example", sendProgress: true,
     reading, series: reading ? 0 : 4, matched: reading ? 0 : 2, unmatched: [], leftOutSeries: 0, leftOut: [], lastReadAt: reading ? null : 1, problem: "",
 })
 

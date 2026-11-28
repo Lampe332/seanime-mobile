@@ -3,7 +3,7 @@
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { JellyfinFailure, authenticateByName, publicServerInfo } from "./client"
-import { type ServerOverview, refreshServerLibrary, removeServerMapping, saveServerMapping, saveServerSettings, serverOverview, serverSettingsOf } from "./source"
+import { type ServerKind, type ServerOverview, refreshServerLibrary, removeServerMapping, saveServerMapping, saveServerSettings, serverOverview, serverSettingsOf } from "./source"
 
 /*
  * The routes of the "Media server" settings page: sign in, sign out, the status, read again and the progress switch.
@@ -21,13 +21,28 @@ const field = (body: unknown, name: string) => {
 
 const hostOf = (address: string) => address.replace(/^https?:\/\//i, "").split("/")[0]
 
-/** A failure of the server in words the settings page shows; status 422: wrong login, 504: no answer, 502: no Jellyfin */
-function failureOf(error: unknown): Error {
+/** The kind a sign-in asks for: missing means Jellyfin (older callers), anything but the two kinds is refused */
+function kindOf(body: unknown): ServerKind {
+    const value = typeof body === "object" && body !== null ? (body as Record<string, unknown>).kind : undefined
+    if (value === undefined) return "jellyfin"
+    if (value === "jellyfin" || value === "silo") return value
+    throw new CoreError("The server type must be jellyfin or silo", 400)
+}
+
+/** A failure of the server in words the settings page shows; status 422: wrong login, 429: too many tries, 504: no answer, 502: no such server */
+function failureOf(error: unknown, kind: ServerKind): Error {
     if (error instanceof CoreError) return error
     if (!(error instanceof JellyfinFailure)) return new CoreError("Something went wrong while asking the server", 500)
-    if (error.status === 401 || error.status === 403) return new CoreError("Wrong username or password", 422)
+    if (error.status === 429) return new CoreError("Too many sign-in attempts. Wait a minute and try again.", 429)
+    if (error.status === 401 || error.status === 403) {
+        return new CoreError(kind === "silo" ? "Wrong username or password. For a Silo profile write name#profile." : "Wrong username or password", 422)
+    }
     if (error.status === 0) return new CoreError("The server did not answer. Check the address and that the server is running.", 504)
-    if (error.status === 200 || error.status === 404) return new CoreError("No Jellyfin server answered at this address", 502)
+    if (error.status === 200 || error.status === 404) {
+        return new CoreError(kind === "silo"
+            ? "No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default."
+            : "No Jellyfin server answered at this address", 502)
+    }
     return new CoreError(`The server answered with an error (${error.status})`, 502)
 }
 
@@ -36,8 +51,11 @@ export async function signInToServer(body: unknown, environment: CoreEnvironment
     const url = field(body, "url").trim().replace(/\/+$/, "")
     const username = field(body, "username").trim()
     const password = field(body, "password")
+    const kind = kindOf(body)
     if (!ADDRESS.test(url)) throw new CoreError("The address must start with http:// or https:// and name a server", 400)
     if (!username) throw new CoreError("Enter a username", 400)
+    // Silo refuses an empty password: no need to ask it
+    if (kind === "silo" && !password) throw new CoreError("Enter the password", 400)
     if (!environment.keepSecret) throw new CoreError("This device cannot keep the server's sign-in safely", 500)
     const before = await serverSettingsOf(environment)
     const identity = {
@@ -51,17 +69,17 @@ export async function signInToServer(body: unknown, environment: CoreEnvironment
         const session = await authenticateByName(environment.fetch, url, identity, username, password)
         saved = {
             token: session.token, serverId: session.serverId || info.serverId, serverName: info.name || hostOf(url),
-            url: session.url, userId: session.userId, username, ...identity,
+            url: session.url, userId: session.userId, username, kind, ...identity,
         }
     }
     catch (error) {
-        throw failureOf(error)
+        throw failureOf(error, kind)
     }
     await saveServerSettings(saved, environment)
     return serverOverview(environment)
 }
 
-/** Signs out: the token, the server's settings and the kept series go; hand-made matches stay */
+/** Signs out: the token, the server's settings and the kept series go; hand-made matches stay, and so does the kind (the next sign-in starts with it) */
 export async function signOutOfServer(environment: CoreEnvironment): Promise<ServerOverview> {
     await saveServerSettings({ token: "", serverId: "", serverName: "", url: "", userId: "", username: "", sendProgress: false }, environment)
     return serverOverview(environment)
@@ -73,7 +91,7 @@ export async function readServerAgain(environment: CoreEnvironment): Promise<Ser
         await refreshServerLibrary(environment)
     }
     catch (error) {
-        throw failureOf(error)
+        throw failureOf(error, (await serverSettingsOf(environment)).kind)
     }
     return serverOverview(environment)
 }

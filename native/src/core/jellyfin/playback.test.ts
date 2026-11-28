@@ -125,6 +125,22 @@ describe("POST /api/v1/mediaserver/playback", () => {
         ])
     })
 
+    it("tells a Silo server its own source id, which is not the episode's id (ids as in silo.invented.json)", async () => {
+        const EPISODE = "c0ffee00c0ffee00c0ffee00c0ffee21"
+        const SOURCE = "5110000000000000000000000000a001"
+        await call("POST", "/api/v1/mediaserver/login", { kind: "silo", url: BASE, username: "made", password: PASSWORD })
+        await Promise.allSettled(background)
+        await call("PATCH", "/api/v1/mediaserver/settings", { sendProgress: true })
+        const silo = { episodeId: EPISODE, mediaSourceId: SOURCE, playSessionId: "play-s" }
+        expect(await call("POST", "/api/v1/mediaserver/playback", { kind: "start", positionSeconds: 0, paused: false, watched: false, ...silo })).toBe(true)
+        expect(await call("POST", "/api/v1/mediaserver/playback", { kind: "watched", ...silo })).toBe(true)
+        expect(sent.map(one => [one.path, one.body])).toEqual([
+            ["/Sessions/Playing", { ItemId: EPISODE, MediaSourceId: SOURCE, PlaySessionId: "play-s", PlayMethod: "DirectPlay", CanSeek: true, PositionTicks: 0, IsPaused: false }],
+            [`/UserPlayedItems/${EPISODE}`, null],
+        ])
+        for (const one of sent) expect(one.url).not.toContain(TOKEN)
+    })
+
     it("marks the episode played for the signed-in user: alone, and after the stop of a watched episode", async () => {
         await signIn()
         expect(await report("watched")).toBe(true)

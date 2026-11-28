@@ -1,0 +1,72 @@
+{
+    "_source": "Silo (Jellyfin-kompatible API): Quellen Q2 docs/jellycompat-api.md, Q5 internal/jellycompat/handlers_auth.go + login.go, Q7 internal/jellycompat/providerids.go. Erfunden nach Silo-Quelltext, nicht aufgezeichnet. Namen, Kennungen und Token sind erfunden; kein echter Inhalt, keine echte Anmeldung",
+    "info": { "Id": "3b9d1f6a2c4e4a7d8e0f5b6c7d8e9f01", "ServerName": "Silo Testserver", "Version": "12.1.0", "ProductName": "Jellyfin Server", "LocalAddress": "http://silo.example:8096" },
+    "auth": {
+        "User": { "Name": "tester", "ServerId": "3b9d1f6a2c4e4a7d8e0f5b6c7d8e9f01", "Id": "a1b2c3d4e5f60718293a4b5c6d7e8f90", "HasPassword": true },
+        "AccessToken": "tok-silo-invented",
+        "ServerId": "3b9d1f6a2c4e4a7d8e0f5b6c7d8e9f01"
+    },
+    "items": {
+        "Items": [
+            { "Name": "Sternenhafen", "Id": "c0ffee00c0ffee00c0ffee00c0ffee01", "Type": "Series", "ProductionYear": 2020, "Path": "/silo/abc.mkv", "ProviderIds": { "Tvdb": "910001", "Tmdb": "810001", "Imdb": "tt9100010" } }
+        ],
+        "TotalRecordCount": 1,
+        "StartIndex": 0
+    },
+    "shows": {
+        "c0ffee00c0ffee00c0ffee00c0ffee01": {
+            "seasons": {
+                "Items": [
+                    { "Name": "Season 1", "Id": "c0ffee00c0ffee00c0ffee00c0ffee11", "Type": "Season", "IndexNumber": 1, "SeriesId": "c0ffee00c0ffee00c0ffee00c0ffee01", "ProductionYear": 2020, "ProviderIds": {} }
+                ],
+                "TotalRecordCount": 1,
+                "StartIndex": 0
+            },
+            "episodes": {
+                "Items": [
+                    {
+                        "Name": "Episode 1", "Id": "c0ffee00c0ffee00c0ffee00c0ffee21", "Type": "Episode", "IndexNumber": 1, "ParentIndexNumber": 1,
+                        "SeasonId": "c0ffee00c0ffee00c0ffee00c0ffee11", "SeriesId": "c0ffee00c0ffee00c0ffee00c0ffee01", "SeriesName": "Sternenhafen", "ProviderIds": {},
+                        "MediaSources": [
+                            {
+                                "Id": "5110000000000000000000000000a001", "Container": "mkv", "Path": "/silo/abc.mkv", "Protocol": "File", "Type": "Default",
+                                "MediaStreams": [
+                                    { "Index": 0, "Type": "Video", "Codec": "h264", "IsExternal": false },
+                                    { "Index": 1, "Type": "Audio", "Codec": "aac", "Language": "jpn", "IsExternal": false },
+                                    { "Index": 2, "Type": "Subtitle", "Codec": "subrip", "Language": "eng", "DisplayTitle": "English - SUBRIP - External", "IsExternal": true, "IsTextSubtitleStream": true, "IsDefault": false }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "Name": "Episode 2", "Id": "c0ffee00c0ffee00c0ffee00c0ffee22", "Type": "Episode", "IndexNumber": 2, "ParentIndexNumber": 1,
+                        "SeasonId": "c0ffee00c0ffee00c0ffee00c0ffee11", "SeriesId": "c0ffee00c0ffee00c0ffee00c0ffee01", "SeriesName": "Sternenhafen", "ProviderIds": {},
+                        "MediaSources": [
+                            {
+                                "Id": "5110000000000000000000000000a002", "Container": "mkv", "Path": "/silo/def.mkv", "Protocol": "File", "Type": "Default",
+                                "MediaStreams": [
+                                    { "Index": 0, "Type": "Video", "Codec": "h264", "IsExternal": false },
+                                    { "Index": 1, "Type": "Audio", "Codec": "aac", "Language": "jpn", "IsExternal": false }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "TotalRecordCount": 2,
+                "StartIndex": 0
+            }
+        }
+    },
+    "anizip": {
+        "201": {
+            "titles": { "x-jat": "Sternenhafen", "en": "Star Harbor" },
+            "episodes": {
+                "1": { "episodeNumber": 1, "seasonNumber": 1, "absoluteEpisodeNumber": 1 },
+                "2": { "episodeNumber": 2, "seasonNumber": 1, "absoluteEpisodeNumber": 2 }
+            },
+            "episodeCount": 2,
+            "specialCount": 0,
+            "mappings": { "anilist_id": 201, "thetvdb_id": 910001 }
+        }
+    }
+}

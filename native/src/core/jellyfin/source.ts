@@ -47,10 +47,16 @@ const ID_KEYS = ["AniDB", "Tvdb", "Tmdb"] as const
 const PAGE = 200
 const FILE_SCHEME = "mediaserver://"
 
-const TEXT_FIELDS = ["serverId", "serverName", "url", "userId", "username", "device", "deviceId", "version"] as const
+const TEXT_FIELDS = ["serverId", "serverName", "url", "userId", "username", "device", "deviceId", "version", "kind"] as const
+
+/** The kind of media server: Silo speaks Jellyfin's protocol, so both run through the same client; the kind only changes words and checks */
+export type ServerKind = "jellyfin" | "silo"
+const isServerKind = (value: unknown): value is ServerKind => value === "jellyfin" || value === "silo"
 
 /** The media server's settings without its token */
 export interface ServerSettings {
+    /** Settings saved before the kind existed read as "jellyfin" */
+    kind: ServerKind
     serverId: string
     serverName: string
     url: string
@@ -96,6 +102,7 @@ export async function serverSettingsOf(environment: Pick<Environment, "database"
     const [row] = await inOrder(database, () => database.select().from(settingsSections).where(eq(settingsSections.section, MEDIASERVER_SECTION)))
     const content: Json = row?.content ?? {}
     return {
+        kind: isServerKind(content.kind) ? content.kind : "jellyfin",
         serverId: text(content.serverId), serverName: text(content.serverName), url: text(content.url), userId: text(content.userId), username: text(content.username),
         device: text(content.device), deviceId: text(content.deviceId), version: text(content.version),
         sendProgress: content.sendProgress === true,
@@ -114,6 +121,11 @@ export async function saveServerSettings(input: unknown, environment: Environmen
         if (!(name in input)) continue
         const value = input[name]
         if (typeof value !== "string") throw new CoreError(`mediaserver.${name} must be a text`)
+        if (name === "kind") {
+            if (!isServerKind(value)) throw new CoreError("mediaserver.kind must be \"jellyfin\" or \"silo\"")
+            next.kind = value
+            continue
+        }
         next[name] = name === "url" ? value.trim().replace(/\/+$/, "") : value
     }
     if ("sendProgress" in input) next.sendProgress = input.sendProgress === true
@@ -611,7 +623,8 @@ export async function playServerFile(request: CoreRequest, environment: Environm
     const row = found ? serverRows(found.match, found.shows, environment.now()).find(candidate => candidate.path === path) : undefined
     const episode = found?.shows.flatMap(show => show.episodes).find(candidate => candidate.id === file.episodeId)
     if (!found || !row || !episode) throw new CoreError("The episode is not in the media server's library", 404)
-    // one version: Jellyfin names its source after the item (a movie read as one episode carries none)
+    // one version: Jellyfin names its source after the item, Silo gives every version its own id (a movie read as one
+    // episode carries none); the source's id wins, else the episode's id
     const source = episode.mediaSources[0]
     const mediaSourceId = source?.id || episode.id
     const container = (source?.container ?? "").split(",")[0].toLowerCase()
@@ -775,6 +788,8 @@ export async function removeServerMapping(itemId: string, environment: Environme
 /* ── Settings page ────────────────────────────────────────────────────── */
 
 export interface ServerOverview {
+    /** Jellyfin or Silo; stays after signing out so the next sign-in starts with it */
+    kind: ServerKind
     signedIn: boolean
     serverName: string
     username: string
@@ -801,7 +816,7 @@ export interface ServerOverview {
 export async function serverOverview(environment: Environment): Promise<ServerOverview> {
     const settings = await serverSettingsOf(environment)
     const session = await serverSession(environment)
-    const shown = { signedIn: session !== null, serverName: settings.serverName, username: settings.username, url: settings.url, sendProgress: settings.sendProgress }
+    const shown = { kind: settings.kind, signedIn: session !== null, serverName: settings.serverName, username: settings.username, url: settings.url, sendProgress: settings.sendProgress }
     if (!session) return { ...shown, reading: false, series: 0, matched: 0, unmatched: [], leftOutSeries: 0, leftOut: [], lastReadAt: null, problem: "" }
     // a reading this overview starts can end before it answers (S22 26.11.: "No series yet" after signing in): the
     // series it counts are then the old ones, so it still says "reading" once and the page asks again
