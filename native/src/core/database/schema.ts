@@ -413,3 +413,40 @@ export const mediaserverMappings = sqliteTable("mediaserver_mappings", {
     origin: text("origin").notNull(),
     changedAt: integer("changed_at").notNull(),
 }, table => [uniqueIndex("mediaserver_mappings_item").on(table.serverId, table.itemId)])
+
+/**
+ * Repos of APK extensions, added by hand. `id` is the SHA-256 of the normalized base address; `fingerprint` is the
+ * signing key's SHA-256 the repo named when it was added; `blocked` 1 once a refresh named another one.
+ */
+export const apkxRepos = sqliteTable("apkx_repos", {
+    id: text("id").primaryKey(),
+    baseUrl: text("base_url").notNull(),
+    format: text("format").notNull(),
+    name: text("name").notNull(),
+    website: text("website"),
+    fingerprint: text("fingerprint").notNull(),
+    addedAt: integer("added_at").notNull(),
+    checkedAt: integer("checked_at"),
+    blocked: integer("blocked").notNull().default(0),
+})
+
+/**
+ * Installed APK extensions, one row per package. `apkPath` is the read-only copy in the app's files the host loads;
+ * `sources` the list entry's sources as JSON.
+ */
+export const apkxExtensions = sqliteTable("apkx_extensions", {
+    pkg: text("pkg").primaryKey(),
+    repoId: text("repo_id").notNull(),
+    name: text("name").notNull(),
+    lang: text("lang").notNull(),
+    versionCode: integer("version_code").notNull(),
+    versionName: text("version_name").notNull(),
+    libVersion: text("lib_version").notNull(),
+    fingerprint: text("fingerprint").notNull(),
+    nsfw: integer("nsfw").notNull().default(0),
+    sources: text("sources", { mode: "json" }).$type<{ id: string; name: string; lang: string }[]>().notNull(),
+    apkPath: text("apk_path").notNull(),
+    enabled: integer("enabled").notNull().default(1),
+    crashes: integer("crashes").notNull().default(0),
+    installedAt: integer("installed_at").notNull(),
+})

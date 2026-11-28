@@ -410,6 +410,39 @@ export const SCHEMA_STEPS: SchemaStep[] = [
             "CREATE UNIQUE INDEX mediaserver_mappings_item ON mediaserver_mappings (server_id, item_id)",
         ],
     },
+    {
+        step: 22,
+        name: "apk extensions: their repos and the installed packages",
+        statements: [
+            `CREATE TABLE apkx_repos (
+                id TEXT PRIMARY KEY NOT NULL,
+                base_url TEXT NOT NULL,
+                format TEXT NOT NULL,
+                name TEXT NOT NULL,
+                website TEXT,
+                fingerprint TEXT NOT NULL,
+                added_at INTEGER NOT NULL,
+                checked_at INTEGER,
+                blocked INTEGER NOT NULL DEFAULT 0
+            )`,
+            `CREATE TABLE apkx_extensions (
+                pkg TEXT PRIMARY KEY NOT NULL,
+                repo_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                lang TEXT NOT NULL,
+                version_code INTEGER NOT NULL,
+                version_name TEXT NOT NULL,
+                lib_version TEXT NOT NULL,
+                fingerprint TEXT NOT NULL,
+                nsfw INTEGER NOT NULL DEFAULT 0,
+                sources TEXT NOT NULL,
+                apk_path TEXT NOT NULL,
+                enabled INTEGER NOT NULL DEFAULT 1,
+                crashes INTEGER NOT NULL DEFAULT 0,
+                installed_at INTEGER NOT NULL
+            )`,
+        ],
+    },
 ]
 
 /** Takes every step the database has not taken yet. Returns the numbers of the steps taken now. */

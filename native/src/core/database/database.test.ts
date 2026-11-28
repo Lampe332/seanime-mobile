@@ -26,7 +26,7 @@ describe("schema steps", () => {
     it("make the tables on an empty database and write down what they did", async () => {
         expect(await tableNames()).toEqual([])
         expect(await bringUpToDate(driver(), 1000)).toEqual(SCHEMA_STEPS.map(step => step.step))
-        expect(await tableNames()).toEqual(["account", "anilist_answers", "anilist_changes", "anilist_list_entries", "anilist_media", "appearance", "episode_metadata", "extension_sandbox_settings", "extension_settings", "extension_user_configs", "home_items", "local_files", "manga_chapter_numbers", "manga_downloads", "manga_mapping_move", "manga_mappings", "manga_moves", "manga_preferences", "mediaserver_mappings", "mediaserver_series", "metadata_parents", "move_parts", "offline_items", "offline_moves", "offline_settings", "onlinestream_mapping_move", "onlinestream_mappings", "own_shows", "playlist_move", "playlists", "scan_summaries", "schema_steps", "server_answers", "settings_sections", "silenced_anime", "torrent_kept", "watch_positions"])
+        expect(await tableNames()).toEqual(["account", "anilist_answers", "anilist_changes", "anilist_list_entries", "anilist_media", "apkx_extensions", "apkx_repos", "appearance", "episode_metadata", "extension_sandbox_settings", "extension_settings", "extension_user_configs", "home_items", "local_files", "manga_chapter_numbers", "manga_downloads", "manga_mapping_move", "manga_mappings", "manga_moves", "manga_preferences", "mediaserver_mappings", "mediaserver_series", "metadata_parents", "move_parts", "offline_items", "offline_moves", "offline_settings", "onlinestream_mapping_move", "onlinestream_mappings", "own_shows", "playlist_move", "playlists", "scan_summaries", "schema_steps", "server_answers", "settings_sections", "silenced_anime", "torrent_kept", "watch_positions"])
         expect(await rows("SELECT step, name, applied_at FROM schema_steps")).toEqual(SCHEMA_STEPS.map(step => [step.step, step.name, 1000]))
         for (const table of ["settings_sections", "appearance", "home_items", "account", "watch_positions", "move_parts", "anilist_media", "anilist_list_entries", "anilist_answers", "server_answers", "anilist_changes"]) expect(await rows(`SELECT count(*) FROM ${table}`)).toEqual([[0]])
     })
@@ -67,6 +67,21 @@ describe("schema steps", () => {
         await database.insert(schema.mediaserverMappings).values({ serverId: "srv", itemId: "s1", mediaId: 1, episodeOffset: 0, origin: "manual", changedAt: 3000 })
         expect((await database.select().from(schema.mediaserverSeries)).map(row => row.seriesId)).toEqual(["s1"])
         await expect(database.insert(schema.mediaserverMappings).values({ serverId: "srv", itemId: "s1", mediaId: 2, episodeOffset: 0, origin: "manual", changedAt: 3000 })).rejects.toThrow()
+    })
+
+    it("take step 22 (apk extensions) on a database of stage 21 and keep its data", async () => {
+        const upTo21 = SCHEMA_STEPS.filter(step => step.step <= 21)
+        await bringUpToDate(driver(), 1000, upTo21)
+        await driver()("INSERT INTO mediaserver_mappings (server_id, item_id, media_id, episode_offset, origin, changed_at) VALUES ('srv', 'i', 1, 0, 'manual', 5)", [], "run")
+        expect(await tableNames()).not.toContain("apkx_repos")
+        expect(await bringUpToDate(driver(), 2000)).toEqual([22])
+        expect(await rows("SELECT item_id FROM mediaserver_mappings")).toEqual([["i"]])
+        const database = await openCoreDatabase(driver(), () => 3000)
+        await database.insert(schema.apkxRepos).values({ id: "r1", baseUrl: "https://repo.test/x", format: "legacy", name: "Repo", fingerprint: "ab", addedAt: 3000 })
+        await database.insert(schema.apkxExtensions).values({ pkg: "test.ext.one", repoId: "r1", name: "One", lang: "en", versionCode: 3, versionName: "1.4.3", libVersion: "14", fingerprint: "ab", sources: [{ id: "1", name: "One", lang: "en" }], apkPath: "/files/test.ext.one-3.apk", installedAt: 3000 })
+        expect(await rows("SELECT blocked, checked_at FROM apkx_repos")).toEqual([[0, null]])
+        expect(await rows("SELECT nsfw, enabled, crashes, sources FROM apkx_extensions")).toEqual([[0, 1, 0, "[{\"id\":\"1\",\"name\":\"One\",\"lang\":\"en\"}]"]])
+        await expect(database.insert(schema.apkxRepos).values({ id: "r1", baseUrl: "https://repo.test/y", format: "store", name: "Other", fingerprint: "cd", addedAt: 3000 })).rejects.toThrow()
     })
 
     it("leave nothing behind when a step fails", async () => {
