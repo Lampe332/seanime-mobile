@@ -113,10 +113,10 @@ import { anime4kOpenOptions } from "./player-anime4k-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
 import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
-import { endPlayerOrientation, setVideoFullscreenOrientation, turnedToLandscape } from "./player-system"
+import { endPlayerOrientation, turnForView } from "./player-system"
 import {
     boxFrame, boxOwner, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, type PlaceEvent, placeStep,
-    HUD_PLACE, playerView, progressFraction, viewTurn,
+    HUD_PLACE, playerView, progressFraction,
 } from "./player-chrome"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { isMediaServerEpisode, mediaServerStreamError } from "@/main/entry/_lib/media-server-play"
@@ -673,6 +673,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const movePlace = (event: PlaceEvent) => {
         const step = placeStep(view, place.origin, event)
         if (!step.handled) return false
+        // the turn starts with the press, not after the player's render (the frame and the turn land together)
+        turnForView(playerView(step.small, !!boxSlot), isTablet)
         setMenuOpen(false)
         setVolumeOpen(false)
         setSmall(step.small)
@@ -683,14 +685,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // a phone turns to landscape for fullscreen and upright for the box/mini (only after the app turned it); a tablet
     // keeps its orientation (player-chrome viewTurn)
     React.useEffect(() => {
-        switch (viewTurn(view, isTablet)) {
-            case "landscape":
-                setVideoFullscreenOrientation(true, false)
-                break
-            case "upright":
-                if (turnedToLandscape()) setVideoFullscreenOrientation(false, false)
-                break
-        }
+        turnForView(view, isTablet)
     }, [view, isTablet])
     const reportFullscreen = React.useEffectEvent((on: boolean) => events.fullscreen(on))
     React.useEffect(() => {

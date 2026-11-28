@@ -12,7 +12,8 @@ import Animated, {
     withDecay,
 } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
-import { type BoxGeometry, measuredScroll, sameRect, scrollIsStale, scrollTarget, VIEWPORT_REMEASURE_MS } from "./player-chrome"
+import { type BoxGeometry, boxSlotMeasures, measuredScroll, sameRect, scrollIsStale, scrollTarget, VIEWPORT_REMEASURE_MS } from "./player-chrome"
+import { player_fullscreenAtom } from "./player.atoms"
 
 /*
  * r22 (Nick 11.11.): the player's box on the anime page (2.0.x: the online stream page's inline VideoCore). There is still
@@ -220,6 +221,8 @@ export function PlayerBoxSlot({ owner, active, style, className, children }: {
     const ref = React.useRef<ViewRef>(null)
     const setSlot = useSetAtom(player_boxSlotAtom)
     const live = active && !!host?.focused
+    const playerFullscreen = useAtomValue(player_fullscreenAtom)
+    const measures = boxSlotMeasures(live, playerFullscreen)
 
     const measure = React.useCallback(() => {
         const content = host?.content()
@@ -234,21 +237,23 @@ export function PlayerBoxSlot({ owner, active, style, className, children }: {
         }, () => {})
     }, [host, owner, setSlot])
 
+    // the slot is the player's while its page shows it; it goes when the page lets go, not while the player is fullscreen
     React.useEffect(() => {
-        if (!live || !host) return
+        if (!live) return
+        return () => setSlot(old => (old?.owner === owner ? null : old))
+    }, [live, owner, setSlot])
+    // measured while the box can show the player (Back from fullscreen measures it again at once)
+    React.useEffect(() => {
+        if (!measures || !host) return
         // the player comes to the box (Back from fullscreen): the offset it follows is checked against the page
         host.sync()
         measure()
         // things above the box change size (the header, the source options): measured again with the page
-        const off = host.subscribe(measure)
-        return () => {
-            off()
-            setSlot(old => (old?.owner === owner ? null : old))
-        }
-    }, [live, host, measure, owner, setSlot])
+        return host.subscribe(measure)
+    }, [measures, host, measure])
 
     return (
-        <View ref={ref} collapsable={false} onLayout={live ? measure : undefined} style={style} className={className}>
+        <View ref={ref} collapsable={false} onLayout={measures ? measure : undefined} style={style} className={className}>
             {children}
         </View>
     )

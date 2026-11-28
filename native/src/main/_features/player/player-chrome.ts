@@ -132,6 +132,12 @@ export function scrollIsStale(known: number, measured: number | null) {
 /** After the window changed (a turn), when the box's scroll area is measured again: the turn and the bars settle late. */
 export const VIEWPORT_REMEASURE_MS = [0, 450, 1000] as const
 
+/** The box measures its place only while it can show the player: in fullscreen the page behind turns along and the box
+ * keeps its upright place for the way back (measured again when fullscreen ends). */
+export function boxSlotMeasures(live: boolean, playerFullscreen: boolean) {
+    return live && !playerFullscreen
+}
+
 /** Whether any of the box is visible at this scroll offset (fully scrolled away: the bars need not be drawn). */
 export function boxVisible(g: BoxGeometry, scrollY: number) {
     const { clip, box } = boxFrame(g, scrollY)

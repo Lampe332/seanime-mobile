@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
+    boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown,
     pageBottomPad, placeStep, playlistButtonBottom, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, viewTurn,
 } from "./player-chrome"
@@ -260,5 +260,14 @@ describe("4.3.2 device test: the box after the page's ScrollView was mounted aga
         const g: BoxGeometry = { viewport: { x: 0, y: 0, width: 360, height: 700 }, content: { x: 16, y: 1100, width: 328, height: 184.5 }, topInset: 30 }
         expect(boxFrame(g, 900).box.top).toBe(170)
         expect(boxFrame(g, measuredScroll(0, 24, 24) ?? 900).box.top).toBe(1070)
+    })
+})
+
+describe("boxSlotMeasures", () => {
+    it("measures only while the page is live and the player is not fullscreen", () => {
+        expect(boxSlotMeasures(true, false)).toBe(true)
+        expect(boxSlotMeasures(true, true)).toBe(false)
+        expect(boxSlotMeasures(false, false)).toBe(false)
+        expect(boxSlotMeasures(false, true)).toBe(false)
     })
 })

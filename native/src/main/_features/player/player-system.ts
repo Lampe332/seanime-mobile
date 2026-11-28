@@ -2,7 +2,7 @@ import * as ScreenOrientation from "expo-screen-orientation"
 import { Accelerometer } from "expo-sensors"
 import { Dimensions } from "react-native"
 import { heldUpright, orientationDegrees } from "./upright"
-import { orientationTarget } from "./player-chrome"
+import { orientationTarget, type PlayerView, viewTurn } from "./player-chrome"
 
 /*
  * The Android bits the old player reached through Kotlin bridges, now through libraries (docs/NATIVE-UMBAU.md §5):
@@ -78,6 +78,19 @@ export function setVideoFullscreenOrientation(fullscreen: boolean, isTablet: boo
 /** Whether the app turned the screen to landscape (Back leaves that fullscreen first, also on a tablet). */
 export function turnedToLandscape() {
     return appLock === "landscape"
+}
+
+/** The turn of a view (player-chrome viewTurn): a phone goes to landscape for "full", upright for the box or the mini
+ * player once the app had turned it; a tablet keeps its orientation. Called at the press and again by the player's effect. */
+export function turnForView(view: PlayerView, isTablet: boolean) {
+    switch (viewTurn(view, isTablet)) {
+        case "landscape":
+            setVideoFullscreenOrientation(true, false)
+            break
+        case "upright":
+            if (turnedToLandscape()) setVideoFullscreenOrientation(false, false)
+            break
+    }
 }
 
 /** The player closes: a phone in the app's landscape leaves it as if the button was pressed (upright hold included), a running hold goes on, a tablet turns freely again. */
