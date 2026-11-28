@@ -49,7 +49,7 @@ data class WireServerBusy(val busy: Boolean, val idleMs: Long, val active: Int)
 /** Failure kind of a source error (plan section 5), shared by the binder and the image server */
 internal fun failureKind(e: Throwable): String = when {
     e is HostFailure -> e.kind
-    e is LinkageError -> "linkage"
+    e is LinkageError -> "incompatible"
     e is HttpException -> "http"
     e is IOException && e.cause?.javaClass?.simpleName == "CloudflareBypassException" -> "cloudflare"
     else -> "source"

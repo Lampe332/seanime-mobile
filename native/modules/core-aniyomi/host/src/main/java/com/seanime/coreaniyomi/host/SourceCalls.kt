@@ -79,6 +79,13 @@ object SourceCalls {
         HostRuntime.json.encodeToString(source.getEpisodeList(anime(args.anime)).map(::wire))
     }
 
+    /** seasons {anime} -> [WireAnime], one entry per season (fetchType "seasons", 3.4) */
+    suspend fun seasons(source: AnimeSource, argsJson: String): String = limited(EPISODES_MS, "Staffelliste") {
+        val args = HostRuntime.json.decodeFromString<WireSeasonsArgs>(argsJson)
+        val update = source.getAnimeSeasonUpdate(anime(args.anime), emptyList(), fetchDetails = false, fetchSeasons = true)
+        HostRuntime.json.encodeToString(update.seasons.map(::wire))
+    }
+
     suspend fun videos(source: AnimeSource, argsJson: String, cookies: CookieJar): String = limited(VIDEOS_MS, "Videoliste") {
         val args = HostRuntime.json.decodeFromString<WireVideosArgs>(argsJson)
         HostRuntime.json.encodeToString(loadVideos(source, episode(args.episode), cookies))
@@ -184,6 +191,7 @@ object SourceCalls {
         title = wire.title
         thumbnail_url = wire.thumbnail
         fetch_type = if (wire.fetchType == "seasons") FetchType.Seasons else FetchType.Episodes
+        wire.season?.let { season_number = it }
         memo = memo(wire.memo)
     }
 
@@ -196,11 +204,12 @@ object SourceCalls {
         memo = memo(wire.memo)
     }
 
-    private fun wire(anime: SAnime) = WireAnime(
+    internal fun wire(anime: SAnime) = WireAnime(
         url = anime.url,
         title = anime.title,
         thumbnail = anime.thumbnail_url,
         memo = anime.memo.takeIf { it.isNotEmpty() }?.toString(),
+        season = anime.season_number.takeIf { it >= 0 },
         fetchType = if (anime.fetch_type == FetchType.Seasons) "seasons" else "episodes",
     )
 

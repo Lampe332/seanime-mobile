@@ -4,6 +4,7 @@ package com.seanime.coreaniyomi.host
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /** A failure with one of the kinds from plan section 5 (untrusted, lib-version, linkage, not-loaded, ...) */
 class HostFailure(val kind: String, message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -28,6 +29,8 @@ data class WireAnime(
     val title: String,
     val thumbnail: String? = null,
     val memo: String? = null,
+    /** season number of a season entry (3.4); absent when unknown */
+    val season: Double? = null,
     @OptIn(ExperimentalSerializationApi::class)
     @EncodeDefault
     val fetchType: String = "episodes",
@@ -81,3 +84,38 @@ data class WireVideo(
     val mpvArgs: List<List<String>>,
     val needsHostServer: Boolean,
 )
+
+@Serializable
+data class WireSeasonsArgs(val anime: WireAnime)
+
+/** One entry of a source's preference screen (3.1); value is a string (list, text), a boolean (switch, check) or a string array (multi) */
+@Serializable
+data class WirePreference(
+    val key: String,
+    val type: String,
+    val title: String,
+    val summary: String? = null,
+    val value: JsonElement,
+    val entries: List<String>? = null,
+    val entryValues: List<String>? = null,
+)
+
+@Serializable
+data class WireSetPreferenceArgs(val key: String, val value: JsonElement)
+
+@Serializable
+data class WireSetPreferenceResult(val ok: Boolean, val value: JsonElement)
+
+/** The class a LinkageError names (missing, unverifiable or not initialized), dotted; null when the message names none */
+fun linkageClass(e: LinkageError): String? {
+    val m = CLASS_NAME.find(e.message ?: return null) ?: return null
+    val raw = m.groupValues[1]
+    val name = if (m.groupValues[2] == ";" && raw.startsWith("L") && '/' in raw) raw.substring(1) else raw
+    return name.replace('/', '.')
+}
+
+private val CLASS_NAME = Regex("""([A-Za-z_$][\w$]*(?:[/.][A-Za-z_$][\w$]*)+)(;?)""")
+
+/** Message for the wire; a LinkageError names its class (3.5) */
+internal fun failureMessage(e: Throwable): String =
+    (e as? LinkageError)?.let(::linkageClass) ?: e.message ?: e.javaClass.simpleName

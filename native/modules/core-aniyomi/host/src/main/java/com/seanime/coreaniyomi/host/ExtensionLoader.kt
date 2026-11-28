@@ -125,17 +125,7 @@ object ExtensionLoader {
         } catch (e: Exception) {
             throw HostFailure("linkage", "ClassLoader: ${e.javaClass.simpleName}: ${e.message}", e)
         }
-        val sources = classNames.flatMap { name ->
-            try {
-                create(kind, name, loader)
-            } catch (e: LinkageError) {
-                try {
-                    create(kind, name, PathClassLoader(appInfo.sourceDir, null, hostLoader))
-                } catch (e2: LinkageError) {
-                    throw HostFailure("linkage", "$name: ${e2.javaClass.simpleName}: ${e2.message}", e2)
-                }
-            }
-        }
+        val sources = createAll(kind, classNames, loader) { PathClassLoader(appInfo.sourceDir, null, hostLoader) }
         Log.i(TAG, "extLoadMs=${SystemClock.elapsedRealtime() - started} kind=${kind.wire} sources=${sources.size}")
         return extension(pkg, kind, sources)
     }
@@ -144,6 +134,29 @@ object ExtensionLoader {
         ExtensionKind.ANIME -> LoadedExtension(pkg, kind, sources = sources.filterIsInstance<AnimeSource>())
         ExtensionKind.MANGA -> LoadedExtension(pkg, kind, mangaSources = sources.filterIsInstance<MangaSource>())
     }
+
+    /** load's expectedPkg: "<pkg>" or "<pkg>#anime" / "<pkg>#manga" for the expected kind (M.1, no AIDL change) */
+    fun expected(raw: String): Pair<String, ExtensionKind?> {
+        if ('#' !in raw) return raw to null
+        val wire = raw.substringAfter('#')
+        val kind = ExtensionKind.entries.firstOrNull { it.wire == wire }
+            ?: throw HostFailure("unsupported", "unbekannte Art $wire")
+        return raw.substringBefore('#') to kind
+    }
+
+    /** Creates every source class; a LinkageError retries once parent-first, then fails as incompatible with the class it names (3.5) */
+    fun createAll(kind: ExtensionKind, classNames: List<String>, loader: ClassLoader, fallback: () -> ClassLoader): List<Any> =
+        classNames.flatMap { name ->
+            try {
+                create(kind, name, loader)
+            } catch (e: LinkageError) {
+                try {
+                    create(kind, name, fallback())
+                } catch (e2: LinkageError) {
+                    throw HostFailure("incompatible", linkageClass(e) ?: linkageClass(e2) ?: name, e2)
+                }
+            }
+        }
 
     /** Instantiates one source class; a factory yields several sources */
     fun create(kind: ExtensionKind, name: String, loader: ClassLoader): List<Any> {

@@ -1,11 +1,15 @@
 // geschrieben nach: Aniyomi-Plan Abschnitt 5 (HostBinder: Pool aus 4 Threads, Abbruch-Tabelle) und 10.1
 package com.seanime.coreaniyomi.host
 
+import android.app.Application
 import android.content.Context
 import android.util.Log
 import com.seanime.coreaniyomi.IAniyomiCallback
 import com.seanime.coreaniyomi.IAniyomiHost
 import eu.kanade.tachiyomi.animesource.AnimeSource
+import eu.kanade.tachiyomi.animesource.ConfigurableAnimeSource
+import eu.kanade.tachiyomi.animesource.PreferenceScreen
+import eu.kanade.tachiyomi.source.ConfigurableSource
 import eu.kanade.tachiyomi.source.MangaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +20,8 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /** Binder of the host: loads extensions and runs source calls on a pool of 4 threads. */
 class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
@@ -33,7 +39,8 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
 
     override fun load(apkPath: String, expectedPkg: String, pinnedFingerprint: String): String =
         try {
-            val ext = ExtensionLoader.load(context, apkPath, expectedPkg, pinnedFingerprint)
+            val (pkg, kind) = ExtensionLoader.expected(expectedPkg)
+            val ext = ExtensionLoader.load(context, apkPath, pkg, pinnedFingerprint, kind)
             unload(ext.pkg)
             extensions[ext.pkg] = ext
             ext.sources.forEach { sources[it.id] = it }
@@ -54,6 +61,9 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                     "episodes" -> SourceCalls.episodes(source(sourceId), argsJson)
                     "videos" -> source(sourceId).let { SourceCalls.videos(it, argsJson, SourceCalls.cookieJarOf(it)) }
                     "probe" -> Probes.run(source(sourceId), argsJson)
+                    "seasons" -> SourceCalls.seasons(source(sourceId), argsJson)
+                    "preferences" -> PreferenceCalls.list(preferences(sourceId).second)
+                    "setPreference" -> preferences(sourceId).let { (id, list) -> PreferenceCalls.set(id, list, argsJson, ::store) }
                     "mangaSearch" -> MangaCalls.search(mangaSource(sourceId), argsJson)
                     "mangaChapters" -> MangaCalls.chapters(mangaSource(sourceId), argsJson)
                     "mangaPages" -> MangaCalls.pages(mangaSource(sourceId), argsJson)
@@ -100,6 +110,20 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
         throw HostFailure("not-loaded", "Quelle $sourceId nicht geladen")
     }
 
+    private fun store(name: String) = Injekt.get<Application>().getSharedPreferences(name, Context.MODE_PRIVATE)
+
+    /** The source's preference screen over source_<id>, anime or manga (3.1) */
+    private fun preferences(sourceId: String): Pair<Long, List<SourcePref>> {
+        val id = sourceId.toLongOrNull() ?: throw HostFailure("not-loaded", "ungültige Quell-ID $sourceId")
+        val setup: (PreferenceScreen) -> Unit = when (val s: Any? = sources[id] ?: mangaSources[id]) {
+            is ConfigurableAnimeSource -> s::setupPreferenceScreen
+            is ConfigurableSource -> s::setupPreferenceScreen
+            null -> throw HostFailure("not-loaded", "Quelle $sourceId nicht geladen")
+            else -> throw HostFailure("unsupported", "Quelle $sourceId hat keine Einstellungen")
+        }
+        return id to AndroidPreferences.screen(Injekt.get<Application>(), store(PreferenceCalls.storeName(id)), setup)
+    }
+
     /** imageServer { key? } -> { port, key }; the port is kept in the private preferences for the next process */
     private fun imageServer(argsJson: String): String {
         val answer = ImageServer.shared.startCall(argsJson, prefs.getInt(PORT, 0))
@@ -107,7 +131,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
         return HostRuntime.json.encodeToString(answer)
     }
 
-    private fun classify(e: Throwable): Pair<String, String> = failureKind(e) to (e.message ?: e.javaClass.simpleName)
+    private fun classify(e: Throwable): Pair<String, String> = failureKind(e) to failureMessage(e)
 
     private companion object {
         const val TAG = "AniyomiHost"
