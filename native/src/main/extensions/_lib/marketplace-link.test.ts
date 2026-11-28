@@ -1,7 +1,7 @@
 import type { Extension_Extension } from "@/api/generated/types"
 import { DEFAULT_MARKETPLACE_URL } from "@/core/extensions/manage/manage"
 import { describe, expect, it } from "vitest"
-import { marketplaceLink, marketplacePreview, RECENT_MARKETPLACES, rememberMarketplace, sameMarketplace, storedMarketplace } from "./marketplace-link"
+import { marketplaceFromAppLink, marketplaceLink, marketplacePreview, RECENT_MARKETPLACES, rememberMarketplace, sameMarketplace, storedMarketplace } from "./marketplace-link"
 
 const ext = (id: string, type: string) => ({ id, name: id, type, manifestURI: `https://x/${id}.json` } as unknown as Extension_Extension)
 
@@ -99,5 +99,24 @@ describe("marketplace link from copied text", () => {
         expect(marketplaceLink("")).toBeNull()
         expect(marketplaceLink("just a note I copied")).toBeNull()
         expect(marketplaceLink("example.com/list.json")).toBeNull()
+    })
+})
+
+describe("marketplaceFromAppLink", () => {
+    it("takes one whole http(s) link", () => {
+        expect(marketplaceFromAppLink("https://example.org/seanime/index.json")).toBe("https://example.org/seanime/index.json")
+        expect(marketplaceFromAppLink("  https://example.org/seanime/index.json\n")).toBe("https://example.org/seanime/index.json")
+        const plain = marketplaceFromAppLink("http://example.org/list.json")
+        expect(plain).not.toBeNull()
+        expect(plain).toBe(marketplaceLink("http://example.org/list.json"))
+    })
+
+    it("refuses everything else", () => {
+        const refused = [
+            null, undefined, "", "   ", "example.org/list.json", "javascript:alert(1)", "file:///sdcard/list.json", "content://downloads/list.json",
+            "seanimemobile://add-marketplace", "intent://example.org/list.json", "read this https://example.org/list.json",
+            "https://example.org/a.json https://example.org/b.json", `https://example.org/${"a".repeat(2000)}.json`,
+        ]
+        for (const link of refused) expect(marketplaceFromAppLink(link)).toBeNull()
     })
 })

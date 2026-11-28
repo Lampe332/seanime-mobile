@@ -336,7 +336,7 @@ export async function reloadExtension(environment: ManageEnvironment, body: unkn
 const MARKETPLACE_FIELDS = ["id", "name", "version", "manifestURI", "language", "type", "description", "author", "icon", "website", "readme", "lang"] as const
 
 /** The marketplace's list as the server answers it: the fields of the recording, code left out */
-export async function marketplaceExtensions(environment: ManageEnvironment, query: unknown): Promise<ExtensionManifest[]> {
+export async function marketplaceExtensions(environment: ManageEnvironment, query: unknown): Promise<MarketplaceEntry[]> {
     const named = (query as { marketplace?: unknown } | null)?.marketplace
     const url = typeof named === "string" && named ? named : DEFAULT_MARKETPLACE_URL
     if (!/^https?:\/\//.test(url)) throw new CoreError("the marketplace address must start with http:// or https://")
@@ -352,8 +352,21 @@ export async function marketplaceExtensions(environment: ManageEnvironment, quer
     if (!Array.isArray(parsed)) throw new CoreError("failed to get marketplace extensions, the list is not an array")
     return parsed.filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === "object").map(entry => {
         const manifest = Object.fromEntries(MARKETPLACE_FIELDS.map(field => [field, typeof entry[field] === "string" ? entry[field] : ""]))
-        return { ...manifest, payload: "" } as ExtensionManifest
+        const listed = { ...manifest, payload: "" } as MarketplaceEntry
+        if (marketplaceMarkedBroken(entry)) listed.markedBroken = true
+        return listed
     })
+}
+
+/** An entry of the marketplace's list; `markedBroken` only where the marketplace marks it, so an unmarked list reads as before */
+export type MarketplaceEntry = ExtensionManifest & { markedBroken?: boolean }
+
+/**
+ * The marketplace's own "not working" mark: `brokenTag` or `deprecatedTag` set to true. Anything else (false, null,
+ * missing, text) is no mark.
+ */
+export function marketplaceMarkedBroken(entry: Record<string, unknown>): boolean {
+    return entry.brokenTag === true || entry.deprecatedTag === true
 }
 
 /** For tests and the app's end: closes every open sandbox of a place */

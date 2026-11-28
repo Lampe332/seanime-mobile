@@ -202,6 +202,16 @@ export function linkStepSwitch(stepId: string | undefined, hasLink: boolean): "g
     return null
 }
 
+/**
+ * The same sheet opened by a link from outside ("Add to app") while the tour shows any other card: the tour moves onto the
+ * sheet's card instead of pointing at something the sheet covers. Opened inside the app it follows `linkStepSwitch`.
+ */
+export function linkSheetStep(stepId: string | undefined, hasLink: boolean, fromOutside: boolean): "get-link" | "add-link" | null {
+    if (!stepId) return null
+    if (stepId === "get-link" || stepId === "add-link" || !fromOutside) return linkStepSwitch(stepId, hasLink)
+    return hasLink ? "add-link" : "get-link"
+}
+
 /** How the "Pick your sources" sheet was left while the tour stands on its step */
 export type PickSheetExit = "done" | "skip" | "closed" | "other-marketplace"
 

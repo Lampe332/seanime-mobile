@@ -12,11 +12,14 @@ import { checkChaptersForTest } from "@/lib/updates/chapter-check"
 import { queryClient } from "@/main/client-providers"
 import { showIntroPreview } from "@/main/_features/getting-started/intro-preview"
 import { type AppLinkTarget, appLinkTarget, LAUNCHER_SHORTCUTS, sharedTextTarget, shortcutLink } from "@/lib/app-links"
+import { marketplaceFromAppLink } from "@/main/extensions/_lib/marketplace-link"
+import { __extensions_currentPageAtom, pendingMarketplaceLinkAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import * as Notifications from "expo-notifications"
 import * as QuickActions from "expo-quick-actions"
 import { useQuickActionCallback } from "expo-quick-actions/hooks"
 import { router } from "expo-router"
 import { useShareIntent } from "expo-share-intent"
+import { getDefaultStore } from "jotai"
 import React from "react"
 import { Platform } from "react-native"
 
@@ -37,6 +40,18 @@ function routeFor(path: string): string {
 /** The app path for a target; MyAnimeList ids open once AniList knows them. */
 export async function resolveTarget(target: AppLinkTarget): Promise<string | null> {
     if (target.kind === "page") return routeFor(target.path)
+    if (target.kind === "add-marketplace") {
+        const link = marketplaceFromAppLink(target.link)
+        if (!link) {
+            toast.error(tr("This link has no marketplace address the app can use", "Dieser Link enthält keine Marktplatz-Adresse, die die App nutzen kann"))
+            return null
+        }
+        // it only fills the "Add marketplace" sheet in: the marketplace is added by the user's tap on Add, never from here
+        const store = getDefaultStore()
+        store.set(pendingMarketplaceLinkAtom, { link })
+        store.set(__extensions_currentPageAtom, "marketplace")
+        return "/extensions?tab=marketplace"
+    }
     if (target.kind === "core-move") {
         await repeatCoreMove()
         void queryClient.invalidateQueries()
@@ -241,10 +256,10 @@ export async function redirectAppLink(path: string, initial = false): Promise<st
     if (initial && startedByReload) return "/"
     try {
         // the router may pass "/open?path=…" without the scheme: the host became the first path segment
-        const target = appLinkTarget(/^\/(entry|open|core)(\?|$)/.test(path) ? `seanime://${path.slice(1)}` : path)
+        const target = appLinkTarget(/^\/(entry|open|core|add-marketplace)(\?|$)/.test(path) ? `seanime://${path.slice(1)}` : path)
         if (target) return (await resolveTarget(target)) ?? "/"
         // a link of the app that is not one of its pages (or an unknown page) opens Home instead of "not found"
-        if (/^(seanime|seanime-native|seanime-scratch|https?):/i.test(path)) return "/"
+        if (/^(seanime|seanime-native|seanime-scratch|seanimemobile|https?):/i.test(path)) return "/"
         return path
     }
     catch {

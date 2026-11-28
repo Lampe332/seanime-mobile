@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    accountTourAction, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
+    accountTourAction, linkSheetStep, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
     prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
@@ -239,5 +239,25 @@ describe("after Later", () => {
         expect(setupCardShown({ ...card, putOff: false })).toBe(false)
         expect(setupCardShown({ ...card, tourActive: true })).toBe(false)
         expect(setupCardShown({ ...card, loaded: false })).toBe(false)
+    })
+})
+
+describe("linkSheetStep", () => {
+    it("follows the sheet's two cards when it was opened in the app", () => {
+        expect(linkSheetStep("get-link", true, false)).toBe("add-link")
+        expect(linkSheetStep("add-link", false, false)).toBe("get-link")
+        expect(linkSheetStep("pick-source", true, false)).toBeNull()
+        expect(linkSheetStep(undefined, true, false)).toBeNull()
+    })
+
+    it("moves onto the sheet's card when a link from outside opened it", () => {
+        expect(linkSheetStep("add-marketplace", true, true)).toBe("add-link")
+        expect(linkSheetStep("pick-source", false, true)).toBe("get-link")
+        expect(linkSheetStep("account", true, true)).toBe("add-link")
+        // on the sheet's own cards it follows the field, outside the tour nothing happens
+        expect(linkSheetStep("add-link", true, true)).toBeNull()
+        expect(linkSheetStep("get-link", false, true)).toBeNull()
+        expect(linkSheetStep("get-link", true, true)).toBe("add-link")
+        expect(linkSheetStep(undefined, true, true)).toBeNull()
     })
 })

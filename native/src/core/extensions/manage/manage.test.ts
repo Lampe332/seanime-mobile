@@ -18,7 +18,7 @@ import { installExtension, uninstallExtension, updateExtension } from "./install
 import { placeWithWaits, readInstalled } from "./installed"
 import type { ExtensionPlace } from "./installed"
 import { ExtensionLoader, loadScriptOf } from "./loader"
-import { DEFAULT_MARKETPLACE_URL, type ManageEnvironment, closeExtensionSandboxes, openExtensionSandboxes, setSandboxSettings } from "./manage"
+import { DEFAULT_MARKETPLACE_URL, type ManageEnvironment, closeExtensionSandboxes, marketplaceExtensions, marketplaceMarkedBroken, openExtensionSandboxes, setSandboxSettings } from "./manage"
 import recorded from "./manage.recorded.json"
 
 // ---- small extensions of each kind, written after the contract files ----
@@ -662,5 +662,32 @@ describe("the changing interfaces, in the form of the recordings (phase 3e-2)", 
         expect(misfits(removed, shapes["UninstallExternalExtension.probe"].data)).toEqual([])
         expect(files.has("tracker.json")).toBe(false)
         expect(ids(await ask("GET", "/api/v1/extensions/list"))).not.toContain("tracker")
+    })
+})
+
+describe("the marketplace's broken mark", () => {
+    it("takes only a true brokenTag or deprecatedTag", () => {
+        expect(marketplaceMarkedBroken({ brokenTag: true })).toBe(true)
+        expect(marketplaceMarkedBroken({ deprecatedTag: true })).toBe(true)
+        expect(marketplaceMarkedBroken({ brokenTag: false, deprecatedTag: true })).toBe(true)
+        expect(marketplaceMarkedBroken({ brokenTag: false, workingTag: true, deprecatedTag: false })).toBe(false)
+        expect(marketplaceMarkedBroken({ brokenTag: null, deprecatedTag: null })).toBe(false)
+        expect(marketplaceMarkedBroken({})).toBe(false)
+        // only the boolean counts, never text or a number
+        expect(marketplaceMarkedBroken({ brokenTag: "true", deprecatedTag: 1 })).toBe(false)
+    })
+
+    it("reaches the list the marketplace answers, and only where it is set", async () => {
+        const list = [
+            { id: "a", name: "A", brokenTag: true, workingTag: false, deprecatedTag: false, lastWorkingVersion: "3.5.0" },
+            { id: "b", name: "B", brokenTag: false, workingTag: true, deprecatedTag: false, lastWorkingVersion: null },
+            { id: "c", name: "C", brokenTag: null, deprecatedTag: null },
+            { id: "d", name: "D" },
+            { id: "e", name: "E", brokenTag: false, deprecatedTag: true },
+        ]
+        const environment = { fetch: () => Promise.resolve({ status: 200, text: () => Promise.resolve(JSON.stringify(list)) }) } as unknown as ManageEnvironment
+        const answered = await marketplaceExtensions(environment, { marketplace: "https://example.org/list.json" })
+        expect(answered.map(entry => [entry.id, entry.markedBroken])).toEqual([["a", true], ["b", undefined], ["c", undefined], ["d", undefined], ["e", true]])
+        expect(answered.map(entry => "markedBroken" in entry)).toEqual([true, false, false, false, true])
     })
 })

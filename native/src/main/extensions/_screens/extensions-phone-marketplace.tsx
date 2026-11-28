@@ -30,7 +30,7 @@ import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, View } fr
 import { extensionMeta, shortRepositoryUrl } from "../_lib/extensions-phone"
 import { marketplaceView, OVERVIEW_ROWS } from "../_lib/extensions-screen"
 import { marketplaceLink, marketplacePreview, rememberMarketplace, sameMarketplace, storedMarketplace } from "../_lib/marketplace-link"
-import { DEFAULT_MARKETPLACE_URL, marketplaceUrlAtom, recentMarketplacesAtom } from "../_lib/marketplace.atoms"
+import { DEFAULT_MARKETPLACE_URL, marketplaceUrlAtom, pendingMarketplaceLinkAtom, recentMarketplacesAtom } from "../_lib/marketplace.atoms"
 import { availableKinds } from "../_lib/source-picker"
 import { ExtensionIcon, MarketplaceSheet, SheetAction, UrlField } from "./extensions-phone-sheets"
 import { SourcePickerSheet } from "./extensions-phone-source-picker"
@@ -91,6 +91,22 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
             setPickOpen(false)
         }
     }
+    // A link from outside ("Add to app"): the add sheet opens with it filled in, over whatever sheet was open. It is only
+    // shown there; adding stays the tap on Add.
+    const [pending, setPending] = useAtom(pendingMarketplaceLinkAtom)
+    const [taken, setTaken] = React.useState<{ link: string } | null>(null)
+    const [repoStart, setRepoStart] = React.useState("")
+    if (pending && active && pending !== taken) {
+        setTaken(pending)
+        setRepoStart(pending.link)
+        setRepoKey(key => key + 1)
+        setRepoOpen(true)
+        setPickOpen(false)
+        setSheetOpen(false)
+    }
+    React.useEffect(() => {
+        if (pending && pending === taken) setPending(null)
+    }, [pending, taken, setPending])
     const isDefault = url === DEFAULT_MARKETPLACE_URL
 
     const view = React.useMemo(() => marketplaceView(data, { type, language, search }, appLanguage, isDefault), [data, type, language, search, appLanguage, isDefault])
@@ -107,6 +123,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     }, [isError])
 
     const openRepository = () => {
+        setRepoStart("")
         setRepoKey(key => key + 1)
         setRepoOpen(true)
     }
@@ -236,7 +253,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                     </PhoneSection>
                 ))}
 
-            <AddMarketplaceSheet key={repoKey} t={t} open={repoOpen} onOpenChange={setRepoOpen} current={url} recent={recent} installedIds={installedIds} onUse={chooseMarketplace} />
+            <AddMarketplaceSheet key={repoKey} t={t} open={repoOpen} onOpenChange={setRepoOpen} current={url} recent={recent} installedIds={installedIds} onUse={chooseMarketplace} initialLink={repoStart} />
             <SourcePickerSheet key={`pick-${pickKey}`} t={t} open={pickOpen} onOpenChange={setPickOpen} extensions={data} loading={isPending} failed={isError}
                 installedIds={installedIds} onOtherMarketplace={openRepository} />
             {!!selected && <MarketplaceSheet t={t} open={sheetOpen} onOpenChange={setSheetOpen} extension={selected} installed={installedIds.has(selected.id)} />}
@@ -316,7 +333,7 @@ const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpe
 /** The app's own page that explains where marketplace links come from */
 const MARKETPLACE_HELP_URL = "https://seanimemobile.com/#start"
 
-function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installedIds, onUse }: {
+function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installedIds, onUse, initialLink }: {
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -324,8 +341,11 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     recent: string[]
     installedIds: Set<string>
     onUse: (url: string, added?: boolean) => void
+    /** A link from outside the app ("Add to app"): the field starts with it and the sheet says where it came from */
+    initialLink: string
 }) {
-    const [draft, setDraft] = React.useState("")
+    const [draft, setDraft] = React.useState(initialLink)
+    const fromOutside = !!initialLink
     const [nothingCopied, setNothingCopied] = React.useState(false)
     const link = marketplaceLink(draft)
     const checked = useDebounce(link, 400)
@@ -338,7 +358,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     // the tour's two cards on this sheet: where to get a link while there is none, the Add button once one checks out
     const helpRef = useTourTarget(open ? TOUR_TARGETS.linkHelp : null)
     const saveRef = useTourTarget(open && canAdd ? TOUR_TARGETS.repoSave : null)
-    useMarketplaceLinkStep(open, canAdd)
+    useMarketplaceLinkStep(open, canAdd, fromOutside)
     const known = [...(sameMarketplace(current, "") ? [] : [""]), ...recent.filter(item => !sameMarketplace(item, current))]
 
     // A link in the clipboard goes into the field while that is empty. Without one the sheet says so until text is entered.
@@ -398,6 +418,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
                         : preview ? (canAdd ? <Text className="text-[13px] text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Text>
                             : <Text className="text-[13px] text-sm-danger">{t("Nothing here the phone app can use", "Nichts darin, was die Handy-App nutzen kann")}</Text>)
                             : null}
+                {fromOutside && <Muted>{t("Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.", "Über einen Link von außen geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst. Community-Marktplätze prüft niemand, füge nur einen hinzu, dem du vertraust.")}</Muted>}
             </View>
             <View className="gap-2">
                 {nothingCopied && !draft.trim() && <Muted>{t("Nothing copied yet. Copy a marketplace link first.", "Noch nichts kopiert. Kopiere zuerst einen Marktplatz-Link.")}</Muted>}

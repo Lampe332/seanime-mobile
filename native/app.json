@@ -53,6 +53,19 @@
               "pathPrefix": "/manga/"
             }
           ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "scheme": "seanimemobile",
+              "host": "add-marketplace"
+            }
+          ]
         }
       ]
     },

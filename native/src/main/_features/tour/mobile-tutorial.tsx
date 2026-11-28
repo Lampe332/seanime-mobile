@@ -13,7 +13,7 @@ import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { Pressable, View } from "react-native"
 import { tour, type TourStep, useTourState } from "./tour"
-import { accountTourAction, linkStepSwitch, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
+import { accountTourAction, linkSheetStep, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
 import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone } from "./tour-targets"
 
 /*
@@ -240,16 +240,17 @@ export function useStartMobileTutorial() {
 
 /**
  * The "Add marketplace" sheet says whether its field holds a marketplace link: the tour's card moves between "get-link"
- * (5a) and "add-link" (5b). Nothing happens outside those two cards or while the tour is between steps.
+ * (5a) and "add-link" (5b). Nothing happens outside those two cards or while the tour is between steps. The sheet a link
+ * from outside opened ("Add to app") pulls the tour onto its card from any other step, so no card points behind the sheet.
  */
-export function useMarketplaceLinkStep(open: boolean, hasLink: boolean) {
+export function useMarketplaceLinkStep(open: boolean, hasLink: boolean, fromOutside = false) {
     const { active, tourId, steps, currentIndex, status } = useTourState()
     const current = active && tourId === TUTORIAL_ID && status === "idle" ? steps[currentIndex]?.id : undefined
     React.useEffect(() => {
         if (!open) return
-        const to = linkStepSwitch(current, hasLink)
+        const to = linkSheetStep(current, hasLink, fromOutside)
         if (to) tour.goTo(to)
-    }, [open, hasLink, current])
+    }, [open, hasLink, fromOutside, current])
 }
 
 /**

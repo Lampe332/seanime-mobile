@@ -60,6 +60,8 @@ export type AppLinkTarget =
     | { kind: "dev-intro" }
     /** Test and scratch app only: sets the known manga chapters one back and checks them with notifications (lib/updates/chapter-check.ts) */
     | { kind: "dev-check-updates" }
+    /** "Add to app" on a website: the "Add marketplace" sheet opens with this address filled in; adding stays the user's tap */
+    | { kind: "add-marketplace", link: string }
 
 export const page = (path: string): AppLinkTarget => ({ kind: "page", path })
 export const malAnime = (malId: number): AppLinkTarget => ({ kind: "mal", malId })
@@ -72,6 +74,12 @@ const SHORTCUT_PAGES = new Set(["/", "/search", "/android-downloads", "/schedule
  * `seanime-native` (the test package) and `seanime-scratch` (the throw-away app, docs/EIGENER-KERN.md §6).
  */
 export const APP_LINK_SCHEMES = new Set(["seanime", "seanime-native", "seanime-scratch"])
+
+/**
+ * The scheme every build takes besides its own (app.json `intentFilters`): a website's "Add to app" button cannot know
+ * which build is installed. Only `add-marketplace` arrives under it.
+ */
+export const SHARED_LINK_SCHEME = "seanimemobile"
 
 /**
  * The scheme this build registers (app-variants.json `scheme`, set by app.config.js) and puts into its own links, so a
@@ -123,6 +131,10 @@ export function appLinkTarget(link: string | null | undefined, variant: string =
     if (!uri) return null
     const segments = uri.path.split("/").filter(Boolean)
     const host = uri.host.replace(/^www\./, "")
+    // the one link that also comes under the shared scheme; what its address is worth, the handler decides
+    if (host === "add-marketplace" && (uri.scheme === SHARED_LINK_SCHEME || APP_LINK_SCHEMES.has(uri.scheme))) {
+        return { kind: "add-marketplace", link: query(uri.query, "url") ?? "" }
+    }
     if (APP_LINK_SCHEMES.has(uri.scheme)) {
         if (host === "core" && (variant === "test" || variant === "scratch")) {
             const memory = query(uri.query, "memory")

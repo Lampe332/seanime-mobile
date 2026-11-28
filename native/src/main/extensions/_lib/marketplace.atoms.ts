@@ -13,3 +13,7 @@ export const marketplaceUrlAtom = atomWithStorage<string>(
 
 // Marketplaces added before (newest first, never the official one): one tap switches back
 export const recentMarketplacesAtom = atomWithStorage<string[]>("marketplace-recent", [])
+
+// A marketplace link handed in from outside ("Add to app" on a website): the Marketplace tab opens its add sheet with it
+// and clears it. A new object per link, so the same address can come in twice.
+export const pendingMarketplaceLinkAtom = atom<{ link: string } | null>(null)

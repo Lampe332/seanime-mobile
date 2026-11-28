@@ -187,3 +187,26 @@ describe("torrent client-check links", () => {
         expect(appLinkTarget(`seanime://core?torrent=client-check&do=remove&hash=${HASH}`, "release")).toBeNull()
     })
 })
+
+describe("add-marketplace links", () => {
+    const address = "https://example.org/seanime/index.json"
+
+    it("takes the shared scheme and the app's own", () => {
+        expect(appLinkTarget(`seanimemobile://add-marketplace?url=${encodeURIComponent(address)}`)).toEqual({ kind: "add-marketplace", link: address })
+        expect(appLinkTarget(`${APP_SCHEME}://add-marketplace?url=${encodeURIComponent(address)}`)).toEqual({ kind: "add-marketplace", link: address })
+        // every build takes it, the release too
+        expect(appLinkTarget(`SeanimeMobile://add-marketplace?url=${address}`, "release")).toEqual({ kind: "add-marketplace", link: address })
+    })
+
+    it("hands a missing or odd address on as it is: the handler refuses it with a hint", () => {
+        expect(appLinkTarget("seanimemobile://add-marketplace")).toEqual({ kind: "add-marketplace", link: "" })
+        expect(appLinkTarget("seanimemobile://add-marketplace?url=javascript%3Aalert(1)")).toEqual({ kind: "add-marketplace", link: "javascript:alert(1)" })
+    })
+
+    it("opens nothing else under the shared scheme", () => {
+        expect(appLinkTarget("seanimemobile://entry?id=21087")).toBeNull()
+        expect(appLinkTarget("seanimemobile://open?path=/search")).toBeNull()
+        expect(appLinkTarget("seanimemobile://core?memory=report", "test")).toBeNull()
+        expect(appLinkTarget("https://add-marketplace/anime/1")).toBeNull()
+    })
+})

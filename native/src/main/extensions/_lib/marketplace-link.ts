@@ -83,3 +83,13 @@ export function marketplacePreview(data: Extension_Extension[] | undefined, inst
         installed: usable.filter(extension => installedIds.has(extension.id)).length,
     }
 }
+
+/**
+ * The marketplace address a link from outside ("Add to app" on a website) hands over, or null: one whole http(s) link with
+ * nothing around it, in the form `marketplaceLink` takes. It only fills the "Add marketplace" sheet in.
+ */
+export function marketplaceFromAppLink(raw: string | null | undefined): string | null {
+    const value = (raw ?? "").trim()
+    if (!value || value.length > 2000 || !isWebUrl(value)) return null
+    return marketplaceLink(value)
+}
