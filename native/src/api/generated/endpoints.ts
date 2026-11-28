@@ -620,6 +620,11 @@ export const API_ENDPOINTS = {
             methods: ["POST"],
             endpoint: "/api/v1/extensions/external/install",
         },
+        CheckExternalExtension: {
+            key: "EXTENSIONS-check-external-extension",
+            methods: ["POST"],
+            endpoint: "/api/v1/extensions/external/check",
+        },
         InstallExternalExtensionRepository: {
             key: "EXTENSIONS-install-external-extension-repository",
             methods: ["POST"],

@@ -21,6 +21,7 @@ import { CoreError } from "./errors"
 import { fetchExtensionManifest } from "./extensions/fetch-manifest"
 import { editExtensionCode, installExtension, installRepository, setExtensionDisabled, uninstallExtension } from "./extensions/manage/install"
 import type { ExtensionPlace } from "./extensions/manage/installed"
+import { checkExtension } from "./extensions/manage/check"
 import {
     type ManageEnvironment,
     allExtensions,
@@ -262,6 +263,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/marketplace", answer: async (request, environment) => marketplaceExtensions(await manage(environment), request.query) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/updates", answer: async (_request, environment) => lastUpdateData(await manage(environment)) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/install", answer: async (request, environment) => installExtension(await manage(environment), textField(request.body, "manifestUri")) },
+    { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/check", answer: async (request, environment) => checkExtension(await manage(environment), request.body) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/install-repository", answer: async (request, environment) => installRepository(await manage(environment), request.body) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/uninstall", answer: async (request, environment) => uninstallExtension(await manage(environment), textField(request.body, "id")) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/edit-payload", answer: async (request, environment) => editExtensionCode(await manage(environment), request.body) },

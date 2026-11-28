@@ -30,6 +30,7 @@ import {
     Nullish,
     RunPlaygroundCodeResponse,
 } from "@/api/generated/types"
+import type { CheckAnswer, CheckBody } from "@/core/extensions/manage/check"
 import { useQueryClient } from "@tanstack/react-query"
 import { atom } from "jotai"
 import { useAtom } from "jotai/react"
@@ -84,6 +85,19 @@ export function useInstallExternalExtension() {
         onSuccess: async () => {
             // DEVNOTE: No need to refetch, the websocket listener will do it
         },
+    })
+}
+
+/**
+ * Loads a marketplace extension for one search and says if it works (core/extensions/manage/check.ts); nothing is
+ * installed, so no list is refreshed. The screen says what went wrong itself, so the mutation's own toast is off.
+ */
+export function useCheckExternalExtension() {
+    return useServerMutation<CheckAnswer, CheckBody>({
+        endpoint: API_ENDPOINTS.EXTENSIONS.CheckExternalExtension.endpoint,
+        method: API_ENDPOINTS.EXTENSIONS.CheckExternalExtension.methods[0],
+        mutationKey: [API_ENDPOINTS.EXTENSIONS.CheckExternalExtension.key],
+        onError: () => undefined,
     })
 }
 

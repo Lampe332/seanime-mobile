@@ -69,9 +69,10 @@ export class ExtensionLoader {
 
     /**
      * Runs `work` with the extension's sandbox, opened if needed. `preferences` are the user's settings with defaults
-     * filled in; a sandbox opened with other ones is opened again.
+     * filled in; a sandbox opened with other ones is opened again. `limits` replace the settings' limits for the sandbox
+     * this call opens (the source check gives its own a shorter time); without them it is as it always was.
      */
-    async use<T>(manifest: ExtensionManifest, preferences: Record<string, string>, work: (sandbox: ExtensionSandbox) => Promise<T>): Promise<T> {
+    async use<T>(manifest: ExtensionManifest, preferences: Record<string, string>, work: (sandbox: ExtensionSandbox) => Promise<T>, limits?: Partial<SandboxLimits>): Promise<T> {
         const wanted = JSON.stringify(preferences)
         let entry = this.open.get(manifest.id)
         if (entry && (entry.payload !== manifest.payload || entry.preferences !== wanted)) {
@@ -79,7 +80,7 @@ export class ExtensionLoader {
             entry = undefined
         }
         if (!entry) {
-            entry = { payload: manifest.payload, preferences: wanted, sandbox: this.start(manifest, preferences), idle: undefined, busy: 0 }
+            entry = { payload: manifest.payload, preferences: wanted, sandbox: this.start(manifest, preferences, limits), idle: undefined, busy: 0 }
             this.open.set(manifest.id, entry)
         }
         const current = entry
@@ -127,9 +128,9 @@ export class ExtensionLoader {
         await Promise.all([...this.open.keys()].map(id => this.close(id)))
     }
 
-    private async start(manifest: ExtensionManifest, preferences: Record<string, string>): Promise<ExtensionSandbox> {
+    private async start(manifest: ExtensionManifest, preferences: Record<string, string>, own?: Partial<SandboxLimits>): Promise<ExtensionSandbox> {
         const { memoryMb } = await this.settings()
-        const limits: Partial<SandboxLimits> = { memoryBytes: memoryMb * 1024 * 1024 }
+        const limits: Partial<SandboxLimits> = { memoryBytes: memoryMb * 1024 * 1024, ...own }
         const engine = await this.place.engine()
         const sandbox = await openExtensionSandbox(engine, {
             limits,
