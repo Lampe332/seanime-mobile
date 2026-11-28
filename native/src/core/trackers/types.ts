@@ -26,7 +26,7 @@ export type SendAnswer = { status: number, retryAfterSeconds?: number }
 
 export type TrackerEntry = { id: number, kind: TrackerQueueKind, item: string, payload: unknown, tries: number }
 
-export type TrackerEnvironment = Pick<CoreEnvironment, "fetch" | "now">
+export type TrackerEnvironment = Pick<CoreEnvironment, "fetch" | "now" | "appBuild">
 
 export type TrackerAdapter = {
     service: TrackerServiceId

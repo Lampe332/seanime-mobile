@@ -63,6 +63,7 @@ function SimklRows({ t, status }: { t: Translate, status: TrackerServiceStatus }
                     : t("Tracking by SIMKL", "Tracking über SIMKL")}
                 onPress={connect} />}
         {trackerSwitchesShown(status) && <SendRows t={t} status={status} />}
+        <LinkRow label={t("Tracking by SIMKL", "Tracking über SIMKL")} note="simkl.com" onPress={() => openInAppBrowser("https://simkl.com")} />
         <SimklConnectSheet key={attempt} t={t} open={connecting} onOpenChange={setConnecting} />
     </>
 }

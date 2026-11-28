@@ -52,6 +52,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Send watched episodes automatically", "Gesehene Folgen automatisch senden"], note: ["Sent when an episode reaches 80 %. Off in incognito mode.", "Wird bei 80 % einer Folge gesendet. Im Inkognito-Modus aus."] },
     { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Also send episodes I mark myself", "Auch selbst markierte Folgen senden"] },
     { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Send again", "Erneut senden"] },
+    { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Tracking by SIMKL", "Tracking über SIMKL"], note: ["simkl.com", "simkl.com"] },
     { section: "trackers", group: ["MDBList", "MDBList"] },
     { section: "trackers", group: ["MDBList", "MDBList"], label: ["Not available in this build", "In diesem Build nicht verfügbar"] },
     { section: "trackers", group: ["MDBList", "MDBList"], label: ["Connected", "Verbunden"] },
