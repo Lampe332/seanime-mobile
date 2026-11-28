@@ -21,6 +21,8 @@ export type TourStep = {
     placement?: TourStepPlacement
     /** The element the card is placed next to; the spotlight stays on `target` */
     cardTarget?: string
+    /** The element that stays bright and takes taps as a whole (e.g. the sheet); `target` keeps the tap ring */
+    openTarget?: string
     /** The step shows no card; the screen itself carries the text */
     cardHidden?: boolean
     /** dp around the cutout, default 8 */

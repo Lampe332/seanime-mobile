@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, marketplaceStepDone, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
-    cardSpot, prevIndex, resolvePlacement, spotlightPath,
+    cardCoversAnchor, cardSpot, prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
 describe("the spotlight's moves (E5)", () => {
@@ -138,6 +138,15 @@ describe("tour card placement", () => {
         const position = computePopoverPosition(sheet, 352, 180, resolvePlacement(sheet, 352, 180, "top", phone), phone)
         expect(sheet.top - (position.top + 180)).toBe(12)
     })
+
+    it("knows when even the compact card would lie on its open sheet (F2)", () => {
+        const sheet = (top: number) => ({ top, left: 0, width: 390, height: 300 })
+        expect(cardCoversAnchor(82, 56, sheet(150), "top")).toBe(false)
+        expect(cardCoversAnchor(40, 56, sheet(60), "top")).toBe(true)
+        // edge to edge is not covering
+        expect(cardCoversAnchor(40, 56, sheet(96), "top")).toBe(false)
+        expect(cardCoversAnchor(40, 56, sheet(60), "left")).toBe(false)
+    })
 })
 
 describe("spotlight", () => {
@@ -154,6 +163,14 @@ describe("spotlight", () => {
         // none of them covers the cutout's middle
         const inside = (r: { top: number, left: number, width: number, height: number }) => 100 < r.left + r.width && 100 > r.left && 130 > r.top && 130 < r.top + r.height
         expect(strips.some(inside)).toBe(false)
+    })
+
+    it("opens a whole sheet: the strips cover exactly the area above it (F2)", () => {
+        const viewport = { width: 390, height: 844 }
+        const sheet = { top: 480, left: 0, width: 390, height: 364 }
+        const strips = dimStrips(sheet, viewport)
+        expect(strips).toEqual([{ top: 0, left: 0, width: 390, height: 480 }])
+        expect(strips.some(r => r.top + r.height > sheet.top)).toBe(false)
     })
 
     it("knows when a target has to be scrolled into view first", () => {

@@ -158,11 +158,13 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             id: "get-link",
             target: TOUR_TARGETS.linkHelp,
             title: tr("Get a marketplace link", "Marktplatz-Link holen"),
-            content: <Line text={tr("You need a marketplace link. No link yet? Tap {0}, copy one there and come back.",
-                "Du brauchst einen Marktplatz-Link. Noch keinen? Tippe auf {0}, kopiere dort einen und komm zurück.")}
-                names={[tr("Where do I get a link?", "Woher bekomme ich einen Link?")]} />,
+            content: <Line text={tr("Have a marketplace link? Type it in or tap {1}. No link yet? Tap {0}, copy one there and come back.",
+                "Hast du einen Marktplatz-Link? Tippe ihn ein oder tippe auf {1}. Noch keinen? Tippe auf {0}, kopiere dort einen und komm zurück.")}
+                names={[tr("Where do I get a link?", "Woher bekomme ich einen Link?"), tr("Paste link", "Link einfügen")]} />,
             // the card stands above the sheet, not on its title and field
             cardTarget: TOUR_TARGETS.repoSheet,
+            // the whole sheet takes taps (field, Paste link, Add); the ring stays on "Where do I get a link?"
+            openTarget: TOUR_TARGETS.repoSheet,
             placement: "top",
             spotlightPadding: 4,
             allowTargetInteraction: true,
@@ -177,6 +179,7 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             title: tr("Add the link", "Link hinzufügen"),
             content: <Line text={tr("Link found. Tap {0}.", "Link gefunden. Tippe auf {0}.")} names={[tr("Add", "Hinzufügen")]} />,
             cardTarget: TOUR_TARGETS.repoSheet,
+            openTarget: TOUR_TARGETS.repoSheet,
             placement: "top",
             spotlightPadding: 4,
             disableBack: true,

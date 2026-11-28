@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Rect as SvgRect } from "react-native-svg"
 import { tour, type TourStep, useTourState } from "./tour"
 import {
-    cardButtons, cardEnterFrom, cardSpot, cardWidth, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, padRect, type Rect,
+    cardButtons, cardCoversAnchor, cardEnterFrom, cardSpot, cardWidth, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, padRect, type Rect,
     sameRect, spotlightPath, type TourStepPlacement,
 } from "./tour-logic"
 import { findTourTarget, hasTourTarget, subscribeTourPresses, subscribeTourTargets } from "./tour-targets"
@@ -62,8 +62,9 @@ export function TourOverlay() {
     const isModal = !!step && !target && status === "idle"
 
     // the cutout: the measured target and the step it was measured for; held while the next step gets ready.
-    // `anchor` is what the card stands next to: the step's cardTarget (e.g. the whole sheet), else the cutout
-    const [spot, setSpot] = React.useState<{ index: number, rect: Rect, anchor: Rect } | null>(null)
+    // `anchor` is what the card stands next to: the step's cardTarget (e.g. the whole sheet), else the cutout.
+    // `open` is the step's openTarget (bright, takes taps as a whole), measured without padding
+    const [spot, setSpot] = React.useState<{ index: number, rect: Rect, anchor: Rect, open: Rect | null } | null>(null)
     const [targetLost, setTargetLost] = React.useState(false)
     const backAt = React.useRef(0)
 
@@ -103,6 +104,7 @@ export function TourOverlay() {
         if (!active || !target || status !== "idle") return
         const padding = step?.spotlightPadding ?? 8
         const cardTarget = step?.cardTarget
+        const openTarget = step?.openTarget
         let alive = true
         let missingMs = 0
         let centred = false
@@ -132,9 +134,12 @@ export function TourOverlay() {
             const beside = cardTarget ? await findTourTarget(cardTarget) : null
             if (!alive) return
             const anchor = beside ? beside.rect : next
+            const wide = !openTarget ? null : openTarget === cardTarget ? beside : await findTourTarget(openTarget)
+            if (!alive) return
+            const open = wide ? wide.rect : null
             setTargetLost(false)
-            setSpot(prev => prev && prev.index === currentIndex && sameRect(prev.rect, next) && sameRect(prev.anchor, anchor) ? prev
-                : { index: currentIndex, rect: next, anchor })
+            setSpot(prev => prev && prev.index === currentIndex && sameRect(prev.rect, next) && sameRect(prev.anchor, anchor)
+                && sameRect(prev.open, open) ? prev : { index: currentIndex, rect: next, anchor, open })
         }
         void update()
         const watch = setInterval(update, 100)
@@ -147,7 +152,7 @@ export function TourOverlay() {
             clearInterval(watch)
             unsubscribe()
         }
-    }, [active, target, status, currentIndex, step?.spotlightPadding, step?.cardTarget, viewport, insets.top, insets.bottom])
+    }, [active, target, status, currentIndex, step?.spotlightPadding, step?.cardTarget, step?.openTarget, viewport, insets.top, insets.bottom])
 
     // advanceOnTargetClick / advanceOnSelectorClick: the element reports its tap
     React.useEffect(() => {
@@ -183,15 +188,18 @@ export function TourOverlay() {
     // idle: this step's own measured target; getting ready: the last cutout stays where it is (unless its target left)
     const measuredHere = spot?.index === currentIndex
     const hole = !active || !step || targetLost || !spot ? null : status !== "idle" ? spot.rect : isSpotlight && measuredHere ? spot.rect : null
-    const travel = useSpotlight(hole, m, reduceMotion)
+    // F2: a step with openTarget keeps the whole element (the sheet) bright and open to taps; the ring stays on the hole
+    const openRect = hole && spot?.open ? spot.open : hole
+    const travel = useSpotlight(openRect, m, reduceMotion)
     // a target that waits for its tap: the ring beats round it once the cutout got there
-    const waitsForTap = !!step && status === "idle" && !!hole && (!!step.advanceOnTargetClick || !!step.advanceOnSelectorClick)
+    const waitsForTap = !!step && status === "idle" && !!hole
+        && (!!step.advanceOnTargetClick || !!step.advanceOnSelectorClick || !!step.openTarget)
 
     if (!active || !step) return null
 
     const width = cardWidth(isModal, viewport, step.popoverWidth)
     // cardHidden: the screen carries the text; a centred fallback card still shows
-    const hideCard = !!step.cardHidden && !isModal
+    let hideCard = !!step.cardHidden && !isModal
     const passThrough = isSpotlight && status === "idle" && !targetLost && !!hole && !!step.allowTargetInteraction
     const outsideTap = () => {
         if (!step.ignoreOutsideClick) tour.stop()
@@ -204,9 +212,13 @@ export function TourOverlay() {
         if (isModal) cardPosition = { top: Math.max(16, (viewport.height - measured.height) / 2), left: (viewport.width - width) / 2 }
         else if (hole && measuredHere && spot) {
             const where = cardSpot(spot.anchor, width, measured.height, measured.compactHeight, step.placement ?? "bottom", viewport, insets.top)
-            placement = where.placement
-            compact = where.compact
-            cardPosition = { top: where.top, left: where.left }
+            // F2: even compact, the card would lie on the open sheet (keyboard up): no card until the next measure has room
+            if (step.openTarget && where.compact && cardCoversAnchor(where.top, measured.compactHeight, spot.anchor, where.placement)) hideCard = true
+            else {
+                placement = where.placement
+                compact = where.compact
+                cardPosition = { top: where.top, left: where.left }
+            }
         }
     }
 
@@ -221,8 +233,8 @@ export function TourOverlay() {
             {waitsForTap && hole && !reduceMotion && <TapRing key={`${currentIndex}:${hole.left}:${hole.top}`} hole={hole} m={m} />}
 
             {/* the taps: the dim strips take them, the cutout lets them through only where the step allows */}
-            {passThrough && hole
-                ? dimStrips(hole, viewport).map((strip, i) => <Pressable key={i} accessible={false} onPress={outsideTap}
+            {passThrough && openRect
+                ? dimStrips(openRect, viewport).map((strip, i) => <Pressable key={i} accessible={false} onPress={outsideTap}
                     style={{ position: "absolute", top: strip.top, left: strip.left, width: strip.width, height: strip.height }} />)
                 : <Pressable accessible={false} onPress={outsideTap} style={StyleSheet.absoluteFill} />}
 

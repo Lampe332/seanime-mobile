@@ -85,6 +85,11 @@ export function cardSpot(anchor: Rect, width: number, height: number, compactHei
     return { placement: "top", top: Math.max(insetTop + 8, anchor.top - compactHeight - gap), left, compact: true }
 }
 
+/** The card would lie on its anchor (no room above it, e.g. the keyboard pushed the sheet up) */
+export function cardCoversAnchor(top: number, height: number, anchor: Rect, placement: TourStepPlacement) {
+    return placement === "top" && top + height > anchor.top
+}
+
 /** Rounded-rect cutout (counter-clockwise against the outer rect, for the even-odd fill) */
 export function holePath(r: Rect, radius: number) {
     "worklet"
