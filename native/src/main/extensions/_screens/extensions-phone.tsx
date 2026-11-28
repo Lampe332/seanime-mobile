@@ -1,4 +1,5 @@
 import { HostExtensionsSection } from "@/aniyomi"
+import { useQueryClient } from "@tanstack/react-query"
 import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/generated/types"
 import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
@@ -97,8 +98,11 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     // An uninstalled extension closes its sheet: without a selection the sheets below are not rendered.
 
     const announce = React.useRef(false)
+    const queryClient = useQueryClient()
     const checkForUpdates = () => {
         announce.current = true
+        // APK repos are read again too, so a new version there shows up as an update
+        void queryClient.invalidateQueries({ queryKey: ["HOST-get-extensions"] })
         if (withUpdates) void query.refetch()
         else setWithUpdates(true)
     }

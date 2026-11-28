@@ -149,7 +149,7 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
                     setUrl(next)
                     if (preview.data || preview.error) preview.reset()
                 }}
-                onSubmit={() => show(url)} error={previewProblem(statusOf(preview.error), t)} />
+                onSubmit={() => show(url)} error={preview.error ? previewProblem(statusOf(preview.error), t) ?? t("The repo could not be loaded from this address. Check the link.", "Von dieser Adresse ließ sich kein Repo laden. Prüf den Link.") : undefined} />
             {shown && (
                 <View className="gap-3">
                     <Text className="text-[17px] font-semibold leading-[24px]">{shown.name}</Text>
