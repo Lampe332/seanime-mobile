@@ -1,4 +1,4 @@
-import { useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
+import { useListMangaProviderExtensions, useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { tr, useTr } from "@/lib/app-language"
@@ -13,12 +13,12 @@ import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { Pressable, View } from "react-native"
 import { tour, type TourStep, useTourState } from "./tour"
-import { accountTourAction, linkStepSwitch, tourEndIsSeen } from "./tour-logic"
+import { accountTourAction, linkStepSwitch, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
 import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone } from "./tour-targets"
 
 /*
  * The first-run walkthrough of the Android app (web mobile-tutorial.tsx): how to get a marketplace link, add it and
- * install a streaming source, since the app ships without any. Texts follow the app language; button names are written
+ * pick sources from it, since the app ships without any. Texts follow the app language; button names are written
  * as the screen shows them. Its targets are registered by the bar, the Menu, the Extensions tab and its marketplace.
  */
 export const mobileTutorialSeenAtom = atomWithStorage<boolean>("sea-mobile-tutorial-seen", false)
@@ -26,8 +26,10 @@ export const mobileTutorialSeenAtom = atomWithStorage<boolean>("sea-mobile-tutor
 export const accountTourSeenAtom = atomWithStorage<boolean>("sea-account-tour-seen", false)
 
 const TUTORIAL_ID = "mobile-tutorial"
-/** In this app run the tour was put off ("Later" or Back): Home offers it again */
-const tutorialPutOffAtom = atom(false)
+/** The tour was put off ("Later", Back). Stored: it does not start by itself again, Home offers it (setupCardShown) */
+const tutorialPutOffAtom = atomWithStorage<boolean>("sea-mobile-tutorial-put-off", false)
+/** A source of the marketplace is installed while the "Pick your sources" sheet is open: the tour's card names Done */
+const pickSourceInstalledAtom = atom(false)
 
 function P({ children, small }: { children: React.ReactNode, small?: boolean }) {
     return <Text className={cn(small ? "text-xs leading-[18px]" : "text-sm leading-[22px]", "text-sm-text-muted")}>{children}</Text>
@@ -54,6 +56,15 @@ function MarketplaceStepText() {
 /** One sentence of a step, its {0}, {1}, … filled by bold button names. */
 function Line({ text, names, small }: { text: string, names: React.ReactNode[], small?: boolean }) {
     return <P small={small}>{fillParts(text, ...names.map((name, i) => <B key={i}>{name}</B>))}</P>
+}
+
+/** The card on the "Pick your sources" sheet: what to do there, and how to go on once a source is installed */
+function PickSourceStepText() {
+    const installed = useAtomValue(pickSourceInstalledAtom)
+    return installed
+        ? <Line text={tr("Installed. Add more if you like, or tap {0}.", "Installiert. Füge weitere hinzu, wenn du magst, oder tippe auf {0}.")} names={[tr("Done", "Fertig")]} />
+        : <P>{tr("Choose your language and what you want to do. Then tap the download button next to a source.",
+            "Wähle deine Sprache und was du machen willst. Tippe dann auf den Download-Knopf neben einer Quelle.")}</P>
 }
 
 /** The optional account (Settings › Account): what it syncs, that it is end-to-end encrypted and where to find it */
@@ -173,65 +184,21 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             waitForTargetMs: 5000,
         },
         {
-            id: "streaming-tab",
-            target: TOUR_TARGETS.typeChip("onlinestream-provider"),
-            title: tr("Streaming sources", "Streaming-Quellen"),
-            content: <Line text={tr("Tap {0} to see the anime sources of this marketplace.", "Tippe auf {0}, um die Anime-Quellen dieses Marktplatzes zu sehen.")}
-                names={[tr("Streaming", "Streaming")]} />,
-            placement: "bottom",
-            // wait for the sheet to close and the list to reload
+            // the "Pick your sources" sheet opens after Add; its own two buttons lead on (usePickSourceStep)
+            id: "pick-source",
+            target: TOUR_TARGETS.pickSheet,
+            title: tr("Pick a source", "Quelle wählen"),
+            content: <PickSourceStepText />,
+            // beside the tablet's side sheet, above the phone's bottom sheet
+            placement: tablet ? "left" : "top",
+            spotlightPadding: 4,
+            // wait for the link sheet to close
             prepare: () => waitForTourTargetGone(TOUR_TARGETS.repoSheet),
+            disableBack: true,
             allowTargetInteraction: true,
-            advanceOnTargetClick: true,
-            hideNextButton: true,
+            hideControls: true,
             ignoreOutsideClick: true,
             waitForTargetMs: 10000,
-        },
-        {
-            id: "install",
-            target: TOUR_TARGETS.install("onlinestream-provider"),
-            title: tr("Install a source", "Quelle installieren"),
-            content: <View className="gap-2">
-                <Line text={tr("Tap the {0} next to a source to install it.", "Tippe neben einer Quelle auf den {0}, um sie zu installieren.")}
-                    names={[tr("download button", "Download-Knopf")]} />
-                <P small>{tr("Sources in your language come first; the line under each name shows its language. You can install several and switch between them later.",
-                    "Quellen in deiner Sprache stehen oben, die Zeile unter dem Namen zeigt die Sprache. Du kannst mehrere installieren und später wechseln.")}</P>
-            </View>,
-            // above the first row, so the card covers none of the list the user picks from
-            placement: "top",
-            allowTargetInteraction: true,
-            advanceOnTargetClick: true,
-            hideNextButton: true,
-            ignoreOutsideClick: true,
-            waitForTargetMs: 15000,
-        },
-        {
-            id: "manga",
-            target: TOUR_TARGETS.typeChip("manga-provider"),
-            title: tr("Manga works the same way", "Manga funktioniert genauso"),
-            content: <Line text={tr("Tap {0} to see the manga sources of this marketplace.", "Tippe auf {0}, um die Manga-Quellen dieses Marktplatzes zu sehen.")}
-                names={[tr("Manga", "Manga")]} />,
-            placement: "bottom",
-            disableBack: true,
-            allowTargetInteraction: true,
-            advanceOnTargetClick: true,
-            hideNextButton: true,
-            ignoreOutsideClick: true,
-            waitForTargetMs: 5000,
-        },
-        {
-            id: "manga-install",
-            target: TOUR_TARGETS.install("manga-provider"),
-            title: tr("Install a manga source", "Manga-Quelle installieren"),
-            content: <Line text={tr("Tap the {0} next to a manga source to read and download chapters.", "Tippe neben einer Manga-Quelle auf den {0}, um Kapitel zu lesen und zu laden.")}
-                names={[tr("download button", "Download-Knopf")]} />,
-            placement: "top",
-            disableBack: true,
-            allowTargetInteraction: true,
-            advanceOnTargetClick: true,
-            ignoreOutsideClick: true,
-            waitForTargetMs: 8000,
-            // marketplaces without manga sources go straight to the end
             targetNotFoundBehavior: "skip",
         },
         accountStep(),
@@ -286,17 +253,43 @@ export function useMarketplaceLinkStep(open: boolean, hasLink: boolean) {
 }
 
 /**
- * Home, while the setup tour is still open (after "Later" or Back) and no streaming source is installed: one tap starts
- * it. Gone once the tour was skipped midway, finished, or a source is there.
+ * The "Pick your sources" sheet on the tour's card for it: the card learns whether a source is installed, and `leave`
+ * moves the tour when the sheet is left (pickSheetExit). Outside that card nothing happens.
+ */
+export function usePickSourceStep(open: boolean, installed: boolean) {
+    const { active, tourId, steps, currentIndex } = useTourState()
+    const onStep = open && active && tourId === TUTORIAL_ID && steps[currentIndex]?.id === "pick-source"
+    const setInstalled = useSetAtom(pickSourceInstalledAtom)
+    React.useEffect(() => {
+        setInstalled(open && installed)
+    }, [open, installed, setInstalled])
+    const leave = React.useCallback((how: PickSheetExit) => {
+        if (!onStep) return
+        const to = pickSheetExit(how, installed)
+        if (to === "next") tour.next()
+        else if (to === "get-link") tour.goTo("get-link")
+        // ends unseen: Home keeps the card that starts the tour again
+        else tour.stop()
+    }, [onStep, installed])
+    return { onStep, leave }
+}
+
+/**
+ * Home, after the setup tour was put off ("Later", Back): one tap starts it. The card stays, also over app starts, until
+ * a streaming or manga source is installed (setupCardShown).
  */
 export function SetupSourcesCard({ className }: { className?: string }) {
     const t = useTr()
-    const seen = useAtomValue(mobileTutorialSeenAtom)
     const { active } = useTourState()
     const startTutorial = useStartMobileTutorial()
     const putOff = useAtomValue(tutorialPutOffAtom)
-    const { data, isSuccess } = useListOnlinestreamProviderExtensions()
-    if (seen || !putOff || active || !isSuccess || data?.length) return null
+    const streaming = useListOnlinestreamProviderExtensions()
+    const manga = useListMangaProviderExtensions()
+    const shown = setupCardShown({
+        putOff, tourActive: active, loaded: streaming.isSuccess && manga.isSuccess,
+        sources: (streaming.data?.length ?? 0) + (manga.data?.length ?? 0),
+    })
+    if (!shown) return null
     return (
         <View className={className}>
             <Pressable accessibilityRole="button" onPress={() => startTutorial()}
@@ -309,7 +302,7 @@ export function SetupSourcesCard({ className }: { className?: string }) {
 }
 
 /**
- * Starts the tutorial once per app start, after the first login on the Android app, until it counts as seen. Users who
+ * Starts the tutorial after the first login on the Android app, until it counts as seen or was put off. Users who
  * already have a streaming extension (e.g. after an update) are marked as done silently. Who knew the tutorial before
  * it had the account card (the update from 4.1.0) gets that card once on its own.
  */
@@ -327,7 +320,8 @@ export function MobileTutorialListener() {
 
     const hasStreamingSource = isSuccess && !!streamingExtensions?.length
     const screenFree = !loginModalOpen && !!serverStatus?.settings && !!serverStatus?.user
-    const ready = !seen && isSuccess && !hasStreamingSource && screenFree
+    const putOff = useAtomValue(tutorialPutOffAtom)
+    const ready = tutorialAutoStarts({ seen, putOff, loaded: isSuccess, hasStreamingSource, screenFree })
     const accountAction = accountTourAction({ tutorialSeen: seen, accountTourSeen, accountLoaded: account.loaded, signedIn: account.signedIn })
 
     React.useEffect(() => {

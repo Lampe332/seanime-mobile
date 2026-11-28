@@ -31,7 +31,9 @@ import { extensionMeta, shortRepositoryUrl } from "../_lib/extensions-phone"
 import { marketplaceView, OVERVIEW_ROWS } from "../_lib/extensions-screen"
 import { marketplaceLink, marketplacePreview, rememberMarketplace, sameMarketplace, storedMarketplace } from "../_lib/marketplace-link"
 import { DEFAULT_MARKETPLACE_URL, marketplaceUrlAtom, recentMarketplacesAtom } from "../_lib/marketplace.atoms"
+import { availableKinds } from "../_lib/source-picker"
 import { ExtensionIcon, MarketplaceSheet, SheetAction, UrlField } from "./extensions-phone-sheets"
+import { SourcePickerSheet } from "./extensions-phone-source-picker"
 
 /** The marketplace's type filter; the Installed tab's "Add" actions and `/extensions?type=` open it on a type. */
 export const __extensions_marketTypeAtom = atom("all")
@@ -40,6 +42,7 @@ export const __extensions_marketTypeAtom = atom("all")
  * Phone marketplace (web extensions-phone-marketplace.tsx): the marketplace in use with its reload and change actions
  * (another one is added by pasting its link), type chips with counts, search and content language, then the
  * extensions as rows with one install button each. Installing only happens on the user's tap.
+ * "Pick sources" opens the sheet that narrows a marketplace down by use and language; it also opens after an Add.
  * `tourOn` (the tab is on screen): the setup tour points at the add/change button, the type chips, the first install
  * buttons and the add sheet with its Add.
  */
@@ -69,6 +72,9 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const [repoOpen, setRepoOpen] = React.useState(false)
     // a new key per opening: the sheet starts without the last visit's link
     const [repoKey, setRepoKey] = React.useState(0)
+    // "Pick your sources", with its choices new per opening
+    const [pickOpen, setPickOpen] = React.useState(false)
+    const [pickKey, setPickKey] = React.useState(0)
     const [recent, setRecent] = useAtom(recentMarketplacesAtom)
     const [selected, setSelected] = React.useState<Extension_Extension | null>(null)
     const [sheetOpen, setSheetOpen] = React.useState(false)
@@ -82,6 +88,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
             setLanguage("all")
             setSheetOpen(false)
             setRepoOpen(false)
+            setPickOpen(false)
         }
     }
     const isDefault = url === DEFAULT_MARKETPLACE_URL
@@ -89,6 +96,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const view = React.useMemo(() => marketplaceView(data, { type, language, search }, appLanguage, isDefault), [data, type, language, search, appLanguage, isDefault])
     // the repository step points at "Add repository" while the notice shows, else at "Change"
     const missing = view.missing.length > 0
+    const pickable = React.useMemo(() => availableKinds(data).length > 0, [data])
     const changeRef = useTourTarget(tourOn && !missing ? TOUR_TARGETS.changeRepo : null)
     const addRef = useTourTarget(tourOn && missing ? TOUR_TARGETS.changeRepo : null, "add")
 
@@ -102,12 +110,18 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
         setRepoKey(key => key + 1)
         setRepoOpen(true)
     }
+    const openPicker = () => {
+        setPickKey(key => key + 1)
+        setPickOpen(true)
+    }
     // the marketplace left behind stays one tap away, also one added before the list of recent ones existed
-    const chooseMarketplace = (next: string) => {
+    const chooseMarketplace = (next: string, added = false) => {
         setRecent(rememberMarketplace(rememberMarketplace(recent, url), next))
         setUrl(storedMarketplace(next))
         setRepoOpen(false)
         toast.success(sameMarketplace(next, DEFAULT_MARKETPLACE_URL) ? t("Using the official marketplace", "Offizieller Marktplatz wird genutzt") : t("Marketplace added", "Marktplatz hinzugefügt"))
+        // added by its link: straight on to choosing sources from it
+        if (added) openPicker()
     }
     const resetFilters = () => {
         setType("all")
@@ -138,6 +152,14 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                     }} />
                 </View>
             </View>
+
+            {pickable && (
+                <Pressable accessibilityRole="button" onPress={openPicker}
+                    className="-mt-3 min-h-[52px] flex-row items-center justify-between gap-3 rounded-surface bg-sm-surface-raised px-4 py-2 active:bg-sm-surface-control">
+                    <Text className="font-semibold text-sm-accent">{t("Pick sources", "Quellen auswählen")}</Text>
+                    <ChevronRight size={18} color={colors.smAccent} />
+                </Pressable>
+            )}
 
             {missing && (
                 <View className="gap-3 rounded-surface bg-sm-surface-raised p-4">
@@ -215,6 +237,8 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                 ))}
 
             <AddMarketplaceSheet key={repoKey} t={t} open={repoOpen} onOpenChange={setRepoOpen} current={url} recent={recent} installedIds={installedIds} onUse={chooseMarketplace} />
+            <SourcePickerSheet key={`pick-${pickKey}`} t={t} open={pickOpen} onOpenChange={setPickOpen} extensions={data} loading={isPending} failed={isError}
+                installedIds={installedIds} onOtherMarketplace={openRepository} />
             {!!selected && <MarketplaceSheet t={t} open={sheetOpen} onOpenChange={setSheetOpen} extension={selected} installed={installedIds.has(selected.id)} />}
         </View>
     )
@@ -299,7 +323,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     current: string
     recent: string[]
     installedIds: Set<string>
-    onUse: (url: string) => void
+    onUse: (url: string, added?: boolean) => void
 }) {
     const [draft, setDraft] = React.useState("")
     const [nothingCopied, setNothingCopied] = React.useState(false)
@@ -347,7 +371,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     const add = () => {
         if (!canAdd || !link) return
         pressTourTarget(TOUR_TARGETS.repoSave)
-        onUse(link)
+        onUse(link, true)
     }
     const facts = preview && [
         preview.total === 1 ? t("1 extension", "1 Erweiterung") : t(`${preview.total} extensions`, `${preview.total} Erweiterungen`),

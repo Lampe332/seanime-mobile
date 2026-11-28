@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    accountTourAction, linkStepSwitch, tourEndIsSeen, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
+    accountTourAction, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
     prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
@@ -35,10 +35,7 @@ const steps = [
     { id: "add-marketplace", target: "marketplace-change-repo" },
     { id: "get-link", target: "marketplace-link-help" },
     { id: "add-link", target: "marketplace-repo-save", disableBack: true },
-    { id: "streaming-tab", target: "marketplace-type:onlinestream-provider" },
-    { id: "install", target: "marketplace-install:onlinestream-provider" },
-    { id: "manga", target: "marketplace-type:manga-provider", disableBack: true },
-    { id: "manga-install", target: "marketplace-install:manga-provider", disableBack: true },
+    { id: "pick-source", target: "source-picker-sheet", disableBack: true },
     { id: "account", disableBack: true },
     { id: "done", disableBack: true },
 ]
@@ -94,19 +91,19 @@ describe("the account card after an update (4.2.0)", () => {
 
 describe("tour card buttons", () => {
     it("a tap-to-continue step shows only Skip next to its target", () => {
-        expect(cardButtons({ hideNextButton: true }, 3, 12, false)).toEqual({ skip: true, back: false, next: false })
+        expect(cardButtons({ hideNextButton: true }, 3, 9, false)).toEqual({ skip: true, back: false, next: false })
     })
 
     it("the same step as a centred fallback gets Next and Back (F5)", () => {
-        expect(cardButtons({ hideNextButton: true }, 3, 12, true)).toEqual({ skip: true, back: true, next: true })
+        expect(cardButtons({ hideNextButton: true }, 3, 9, true)).toEqual({ skip: true, back: true, next: true })
     })
 
     it("the account card keeps Skip but has no Back", () => {
-        expect(cardButtons({ disableBack: true }, 10, 12, true)).toEqual({ skip: true, back: false, next: true })
+        expect(cardButtons({ disableBack: true }, 7, 9, true)).toEqual({ skip: true, back: false, next: true })
     })
 
     it("the finale has no Skip and no Back", () => {
-        expect(cardButtons({ disableBack: true }, 11, 12, true)).toEqual({ skip: false, back: false, next: true })
+        expect(cardButtons({ disableBack: true }, 8, 9, true)).toEqual({ skip: false, back: false, next: true })
     })
 })
 
@@ -166,9 +163,9 @@ describe("spotlight", () => {
 })
 
 describe("first-run tutorial", () => {
-    it("leads from the marketplace button over the link to the source lists", () => {
+    it("leads from the marketplace button over the link to the source sheet", () => {
         expect(steps.map(step => step.id)).toEqual(["welcome", "menu", "extensions", "add-marketplace", "get-link", "add-link",
-            "streaming-tab", "install", "manga", "manga-install", "account", "done"])
+            "pick-source", "account", "done"])
     })
 
     it("shows two buttons on the welcome card (Later and Show me), no Back", () => {
@@ -193,7 +190,54 @@ describe("first-run tutorial", () => {
         expect(linkStepSwitch("add-link", false)).toBe("get-link")
         expect(linkStepSwitch("add-link", true)).toBeNull()
         // the sheet opened outside those two cards or outside the tour
-        expect(linkStepSwitch("install", true)).toBeNull()
+        expect(linkStepSwitch("pick-source", true)).toBeNull()
         expect(linkStepSwitch(undefined, true)).toBeNull()
+    })
+})
+
+describe("the source sheet on the tour", () => {
+    it("goes on with Done, and however the sheet is left once a source is installed", () => {
+        expect(pickSheetExit("done", true)).toBe("next")
+        expect(pickSheetExit("closed", true)).toBe("next")
+        expect(pickSheetExit("skip", true)).toBe("next")
+    })
+
+    it("puts the tour off when the sheet is left without a source", () => {
+        expect(pickSheetExit("skip", false)).toBe("put-off")
+        expect(pickSheetExit("closed", false)).toBe("put-off")
+        // ending there does not count as seen: Home keeps its card
+        expect(tourEndIsSeen("dismissed", steps.findIndex(step => step.id === "pick-source"), steps.length)).toBe(false)
+    })
+
+    it("leads back to the link card for another marketplace", () => {
+        expect(pickSheetExit("other-marketplace", false)).toBe("get-link")
+        expect(pickSheetExit("other-marketplace", true)).toBe("get-link")
+    })
+})
+
+describe("after Later", () => {
+    const fresh = { seen: false, putOff: false, loaded: true, hasStreamingSource: false, screenFree: true }
+    it("starts the tour by itself on a fresh install with a free screen", () => {
+        expect(tutorialAutoStarts(fresh)).toBe(true)
+        expect(tutorialAutoStarts({ ...fresh, loaded: false })).toBe(false)
+        expect(tutorialAutoStarts({ ...fresh, screenFree: false })).toBe(false)
+        expect(tutorialAutoStarts({ ...fresh, seen: true })).toBe(false)
+        expect(tutorialAutoStarts({ ...fresh, hasStreamingSource: true })).toBe(false)
+    })
+
+    it("does not bring the welcome card back on the next app start", () => {
+        expect(tutorialAutoStarts({ ...fresh, putOff: true })).toBe(false)
+    })
+
+    const card = { putOff: true, tourActive: false, loaded: true, sources: 0 }
+    it("keeps Home's card until a streaming or manga source is installed", () => {
+        expect(setupCardShown(card)).toBe(true)
+        expect(setupCardShown({ ...card, sources: 1 })).toBe(false)
+    })
+
+    it("shows no card before Later, during the tour or while the lists load", () => {
+        expect(setupCardShown({ ...card, putOff: false })).toBe(false)
+        expect(setupCardShown({ ...card, tourActive: true })).toBe(false)
+        expect(setupCardShown({ ...card, loaded: false })).toBe(false)
     })
 })

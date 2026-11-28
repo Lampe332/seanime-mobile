@@ -201,3 +201,28 @@ export function linkStepSwitch(stepId: string | undefined, hasLink: boolean): "g
     if (stepId === "add-link" && !hasLink) return "get-link"
     return null
 }
+
+/** How the "Pick your sources" sheet was left while the tour stands on its step */
+export type PickSheetExit = "done" | "skip" | "closed" | "other-marketplace"
+
+/**
+ * What the tour does then. With a source installed it goes on, however the sheet was left. Without one it is put off:
+ * the tour ends unseen and Home keeps its card. "Add another marketplace" leads back to the card for the link.
+ */
+export function pickSheetExit(how: PickSheetExit, installed: boolean): "next" | "put-off" | "get-link" {
+    if (how === "other-marketplace") return "get-link"
+    return how === "done" || installed ? "next" : "put-off"
+}
+
+/**
+ * The first-run tour starts by itself until it counts as seen or was put off ("Later", Back). Put off, it never comes
+ * back on an app start: Home offers it instead (setupCardShown).
+ */
+export function tutorialAutoStarts(state: { seen: boolean, putOff: boolean, loaded: boolean, hasStreamingSource: boolean, screenFree: boolean }) {
+    return !state.seen && !state.putOff && state.loaded && !state.hasStreamingSource && state.screenFree
+}
+
+/** Home's "No sources yet" card: after the tour was put off, until a streaming or manga source is installed */
+export function setupCardShown(state: { putOff: boolean, tourActive: boolean, loaded: boolean, sources: number }) {
+    return state.putOff && !state.tourActive && state.loaded && state.sources === 0
+}

@@ -1,0 +1,211 @@
+import { useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
+import { LoadingRows, Notice, RowGroup } from "@/components/shared/phone-kit"
+import { Button } from "@/components/ui/button/button"
+import { cn } from "@/components/ui/core/styling"
+import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
+import { Text } from "@/components/ui/text/text"
+import { toast } from "@/components/ui/toast/toast-store"
+import { appLanguageAtom, type Translate } from "@/lib/app-language"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { usePickSourceStep } from "@/main/_features/tour/mobile-tutorial"
+import type { PickSheetExit } from "@/main/_features/tour/tour-logic"
+import { TOUR_TARGETS } from "@/main/_features/tour/tour-targets"
+import { useAtomValue } from "jotai"
+import Check from "lucide-react-native/icons/check"
+import Download from "lucide-react-native/icons/download"
+import React from "react"
+import { ActivityIndicator, Pressable, View } from "react-native"
+import { extensionMeta } from "../_lib/extensions-phone"
+import {
+    availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, type LanguageChip, pickSources, type SourceEntry,
+    type SourceKind, sourceKindLabel, sourceKindNote, sourceLanguageLabel,
+} from "../_lib/source-picker"
+import { ExtensionIcon } from "./extensions-phone-sheets"
+
+/**
+ * "Pick your sources": what the user wants to do with the marketplace in use (watch, read, torrents) and in which
+ * language, then the matching sources with one install button each. It opens after a marketplace was added and from the
+ * Marketplace tab. Nothing is installed without a tap; the order is the marketplace's own (source-picker.ts).
+ * In the setup tour the card points at this sheet, and its two buttons lead the tour on (usePickSourceStep).
+ */
+export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, failed, installedIds, onOtherMarketplace }: {
+    t: Translate
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    /** The marketplace in use, as its list was loaded */
+    extensions: SourceEntry[] | undefined
+    loading: boolean
+    failed: boolean
+    installedIds: Set<string>
+    /** "Add another marketplace": opens the sheet for a marketplace link */
+    onOtherMarketplace: () => void
+}) {
+    const appLanguage = useAtomValue(appLanguageAtom)
+    const [chosenKind, setChosenKind] = React.useState<SourceKind | null>(null)
+    const [chosenLanguage, setChosenLanguage] = React.useState<string | null>(null)
+    // installed from this sheet, before the list of installed extensions has them
+    const [added, setAdded] = React.useState<Set<string>>(() => new Set())
+
+    const kinds = React.useMemo(() => availableKinds(extensions), [extensions])
+    const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : defaultKind(kinds)
+    const chips = React.useMemo(() => languageChips(extensions, kind, appLanguage), [extensions, kind, appLanguage])
+    const language = chosenLanguage && chips.some(chip => chip.language === chosenLanguage) ? chosenLanguage : defaultLanguage(appLanguage)
+    const pick = React.useMemo(() => pickSources(extensions, kind, language), [extensions, kind, language])
+    const installed = React.useMemo(() => new Set([...installedIds, ...added]), [installedIds, added])
+    const hasSource = installedSourceCount(extensions, installed) > 0
+    const { leave } = usePickSourceStep(open, hasSource)
+
+    const close = (how: PickSheetExit) => {
+        leave(how)
+        onOpenChange(false)
+        if (how === "other-marketplace") onOtherMarketplace()
+    }
+    const onInstalled = React.useCallback((id: string) => setAdded(before => new Set(before).add(id)), [])
+    const rows = (items: SourceEntry[]) => (
+        <RowGroup>
+            {items.map(extension => <SourceRow key={extension.id} t={t} extension={extension} installed={installed.has(extension.id)} onInstalled={onInstalled} />)}
+        </RowGroup>
+    )
+    const otherMarketplace = (
+        <View className="flex-row">
+            <Button intent="secondary" wrapperClassName="flex-1" onPress={() => close("other-marketplace")}>{t("Add another marketplace", "Anderen Marktplatz hinzufügen")}</Button>
+        </View>
+    )
+
+    return (
+        <Sheet open={open} onOpenChange={next => { if (!next && open) close("closed") }} title={t("Pick your sources", "Wähle deine Quellen")}
+            tourTarget={TOUR_TARGETS.pickSheet}
+            footer={<>
+                <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={() => close("skip")}>{t("Skip for now", "Jetzt nicht")}</Button>
+                <Button size="lg" wrapperClassName="flex-1" disabled={!hasSource} onPress={() => close("done")}>{t("Done", "Fertig")}</Button>
+            </>}>
+            {loading ? <LoadingRows label={t("Loading sources", "Quellen werden geladen")} />
+                : failed ? <Notice text={t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden.")} />
+                    : !kinds.length ? (
+                        <View className="gap-3">
+                            <Notice text={t("This marketplace has no streaming, manga or torrent sources.", "Dieser Marktplatz hat keine Streaming-, Manga- oder Torrent-Quellen.")} />
+                            {otherMarketplace}
+                        </View>
+                    ) : (
+                        <>
+                            <SheetGroup title={t("What do you want to do?", "Was willst du machen?")}>
+                                <RowGroup>
+                                    {kinds.map(item => <KindRow key={item} t={t} kind={item} chosen={item === kind} onPress={() => setChosenKind(item)} />)}
+                                </RowGroup>
+                            </SheetGroup>
+
+                            {!!kind && (
+                                <SheetGroup title={t("Language", "Sprache")}>
+                                    <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+                                        {chips.map(chip => <LanguageChipButton key={chip.language} t={t} chip={chip} chosen={chip.language === language}
+                                            onPress={() => setChosenLanguage(chip.language)} />)}
+                                    </View>
+                                </SheetGroup>
+                            )}
+
+                            {!!kind && (pick.empty ? (
+                                <View className="gap-4">
+                                    <Text className="text-sm leading-[21px] text-sm-text-muted">
+                                        {t(`This marketplace has no ${sourceLanguageLabel(language, t)} sources for ${sourceKindLabel(kind, t)}.`,
+                                            `Dieser Marktplatz hat keine Quellen auf ${sourceLanguageLabel(language, t)} für ${sourceKindLabel(kind, t)}.`)}
+                                    </Text>
+                                    {pick.multi.length > 0 && (
+                                        <SheetGroup title={t("These work in several languages", "Diese gibt es in mehreren Sprachen")}>{rows(pick.multi)}</SheetGroup>
+                                    )}
+                                    {pick.english.length > 0 && (
+                                        <SheetGroup title={t("English sources", "Englische Quellen")}>{rows(pick.english)}</SheetGroup>
+                                    )}
+                                    {otherMarketplace}
+                                </View>
+                            ) : (
+                                <View className="gap-2">
+                                    <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
+                                        {pick.items.length === 1 ? t("1 source matches", "1 Quelle passt") : t(`${pick.items.length} sources match`, `${pick.items.length} Quellen passen`)}
+                                    </Text>
+                                    {rows(pick.items)}
+                                </View>
+                            ))}
+
+                            <View className="gap-1">
+                                <Text className="text-xs leading-[18px] text-sm-text-muted">
+                                    {t("Sources can stop working. Installing two is a good idea.", "Quellen können ausfallen. Zwei zu installieren ist eine gute Idee.")}
+                                </Text>
+                                <Text className="text-xs leading-[18px] text-sm-text-subtle">
+                                    {t("Sorted by language, then in the marketplace's own order. Seanime Mobile does not rate sources.",
+                                        "Sortiert nach Sprache, danach in der Reihenfolge des Marktplatzes. Seanime Mobile bewertet keine Quellen.")}
+                                </Text>
+                            </View>
+                        </>
+                    )}
+        </Sheet>
+    )
+}
+
+function KindRow({ t, kind, chosen, onPress }: { t: Translate, kind: SourceKind, chosen: boolean, onPress: () => void }) {
+    const colors = useThemeColors()
+    const note = sourceKindNote(kind, t)
+    return (
+        <Pressable accessibilityRole="radio" accessibilityState={{ checked: chosen }} onPress={onPress}
+            className={cn("min-h-14 flex-row items-center gap-3 px-4 py-2.5", chosen ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+            <View className="min-w-0 flex-1 gap-px">
+                <Text className={cn("font-semibold", chosen && "text-sm-accent")}>{sourceKindLabel(kind, t)}</Text>
+                {!!note && <Text className="text-[13px] leading-[19px] text-sm-text-muted">{note}</Text>}
+            </View>
+            {chosen && <Check size={20} color={colors.smAccent} />}
+        </Pressable>
+    )
+}
+
+/** A language with the number of sources it has; the app's own language stays in the row with 0, dimmed */
+function LanguageChipButton({ t, chip, chosen, onPress }: { t: Translate, chip: LanguageChip, chosen: boolean, onPress: () => void }) {
+    return (
+        <Pressable accessibilityRole="radio" accessibilityState={{ checked: chosen }} onPress={onPress}
+            className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4", chosen ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control",
+                !chip.count && "opacity-60")}>
+            <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{sourceLanguageLabel(chip.language, t)}</Text>
+            <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")} style={{ fontVariant: ["tabular-nums"] }}>{chip.count}</Text>
+        </Pressable>
+    )
+}
+
+/** One source with its install button, as a marketplace row; installed ones show a check instead */
+function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, extension: SourceEntry, installed: boolean, onInstalled: (id: string) => void }) {
+    const colors = useThemeColors()
+    const { mutate: install, isPending } = useInstallExternalExtension()
+    const name = extension.name
+    const meta = extensionMeta(extension, t)
+    return (
+        <View className="min-h-[68px] flex-row items-center bg-sm-surface-raised">
+            <View className="min-w-0 flex-1 flex-row items-center gap-3.5 self-stretch py-3 pl-4">
+                <ExtensionIcon extension={extension} />
+                <View className="min-w-0 flex-1 gap-0.5">
+                    <Text numberOfLines={1} className="font-semibold leading-[20px]">{name}</Text>
+                    {!!extension.description && <Text numberOfLines={2} className="text-[13px] leading-[19px] text-sm-text-muted">{extension.description}</Text>}
+                    {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{meta}</Text>}
+                    {!!extension.markedBroken && (
+                        <Text className="text-xs text-sm-danger">{t("Marked as not working by this marketplace", "Laut diesem Marktplatz funktioniert sie nicht")}</Text>
+                    )}
+                </View>
+            </View>
+            {installed ? (
+                <View accessible accessibilityLabel={t(`${name} is installed`, `${name} ist installiert`)} className="mx-3 min-h-12 items-center justify-center gap-0.5">
+                    <Check size={20} color={colors.smAccent} />
+                    <Text className="text-[11px] font-medium text-sm-text-muted">{t("Installed", "Installiert")}</Text>
+                </View>
+            ) : (
+                <Pressable accessibilityRole="button" accessibilityLabel={t(`Install ${name}`, `${name} installieren`)} disabled={isPending}
+                    onPress={() => {
+                        install({ manifestUri: extension.manifestURI }, {
+                            onSuccess: () => {
+                                onInstalled(extension.id)
+                                toast.success(t(`Installed ${name}`, `${name} installiert`))
+                            },
+                        })
+                    }}
+                    className="mx-2 h-12 w-12 items-center justify-center rounded-full bg-sm-accent-soft active:bg-sm-accent-strong">
+                    {isPending ? <ActivityIndicator size="small" color={colors.smAccent} /> : <Download size={20} color={colors.smAccent} />}
+                </Pressable>
+            )}
+        </View>
+    )
+}

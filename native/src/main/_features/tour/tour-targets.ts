@@ -17,6 +17,8 @@ export const TOUR_TARGETS = {
     repoSheet: "marketplace-repo-sheet",
     repoSave: "marketplace-repo-save",
     linkHelp: "marketplace-link-help",
+    /** The "Pick your sources" sheet, opened after a marketplace was added */
+    pickSheet: "source-picker-sheet",
     typeChip: (type: string) => `marketplace-type:${type}`,
     install: (type: string) => `marketplace-install:${type}`,
 } as const
