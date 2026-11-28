@@ -66,7 +66,7 @@ import {
 } from "./settings/settings"
 import { checkPlexSignIn, choosePlexServer, startPlexSignIn } from "./plex/sign-in"
 import { cancelTrackerDevice, pollTrackerDevice, startTrackerDevice } from "./trackers/device-flow"
-import { retryTracker } from "./trackers/queue"
+import { retryTracker, startTrackerQueues } from "./trackers/queue"
 import { disconnectTracker, saveTrackerSettings, trackerOverview } from "./trackers/store"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
@@ -188,6 +188,8 @@ export type CoreRoute = {
 /** GET /api/v1/status (`saved` false) and the answer to a saved setting: with the core's torrent and debrid settings */
 async function statusAnswer(environment: CoreEnvironment, saved = false): Promise<unknown> {
     const status = saved ? await statusAfterSave(environment) : await startStatus(environment)
+    // the app's start: what waits for the tracking services goes now (plan §4), in the background
+    if (!saved) void startTrackerQueues(environment)
     return withNakamaPassword(await withDebridSettings(await withTorrentSettings(status, environment), environment), environment)
 }
 

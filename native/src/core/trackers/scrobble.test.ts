@@ -3,13 +3,14 @@ import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { anilistMedia, trackerAccounts } from "../database/schema"
+import { updateProgressOf } from "../anilist/changes"
 import { forgetPlaying, hearPlayer, trackersHeard } from "../playback/playback"
 import type { CoreEnvironment } from "../registry"
 import { patchAppSwitches } from "../settings/incognito"
 
 import { forgetTrackerAdapters } from "./config"
 import { forgetTrackerSenders } from "./queue"
-import { forgetScrobbles, scrobbleMarked } from "./scrobble"
+import { forgetScrobbles, scrobbleMarked, sendHeldScrobble } from "./scrobble"
 import { registerSimkl } from "./simkl"
 import invented from "./simkl.invented.json"
 import { keepSession, saveAccount, trackerStatus } from "./store"
@@ -57,13 +58,15 @@ async function connect(switches: { sendAuto?: boolean, sendManual?: boolean } = 
     await db.insert(anilistMedia).values({ anilistId: 154587, kind: "ANIME", content: { id: 154587, idMal: 52991, format: "TV" }, changedAt: clock })
 }
 
-async function tell(type: string, payload: Record<string, unknown>) {
+/** every message comes `step` ms after the one before (SIMKL's lock is 20 s) */
+async function tell(type: string, payload: Record<string, unknown>, step = 30_000) {
+    clock += step
     await hearPlayer({ clientId: "phone", type, payload }, environment)
     await trackersHeard()
 }
 
-async function play(currentTime: number, type = "video-status") {
-    await tell(type, { id: "p1", currentTime, duration: 1000 })
+async function play(currentTime: number, type = "video-status", step = 30_000) {
+    await tell(type, { id: "p1", currentTime, duration: 1000 }, step)
 }
 
 async function load() {
@@ -96,7 +99,7 @@ describe("scrobble", () => {
         vi.unstubAllEnvs()
     })
 
-    it("sends start, pause, start again and stop with 80 or more as the player tells", async () => {
+    it("sends start, pause, start again and stop with 80 or more as the player tells, no heartbeats in between", async () => {
         await connect()
         await load()
         await play(10)
@@ -106,7 +109,7 @@ describe("scrobble", () => {
         await play(800, "video-completed")
         await tell("video-terminated", { id: "p1", currentTime: 900, duration: 1000 })
         expect(calls.map(call => call.path)).toEqual(["/scrobble/start", "/scrobble/pause", "/scrobble/start", "/scrobble/stop"])
-        expect(calls[0].body).toEqual({ progress: 0, anime: { ids: { mal: 52991 } }, episode: { number: 4 } })
+        expect(calls[0].body).toEqual({ progress: 0, anime: { ids: { anilist: "154587", mal: "52991" } }, episode: { number: 4 } })
         expect(calls[1].body.progress).toBe(30)
         expect(calls[3].body.progress).toBeGreaterThanOrEqual(80)
         expect((await trackerStatus("simkl", environment)).waiting).toBe(0)
@@ -126,8 +129,31 @@ describe("scrobble", () => {
         await load()
         replies = ["offline", { status: 201, body: invented.syncHistory }]
         await play(850, "video-completed")
+        const stoppedAt = clock
         await vi.waitFor(() => expect(calls.map(call => call.path)).toEqual(["/scrobble/start", "/scrobble/stop", "/sync/history"]))
-        expect(calls[2].body).toEqual({ movies: [], shows: [{ ids: { mal: 52991 }, episodes: [{ number: 4, watched_at: new Date(1_000_000).toISOString() }] }] })
+        expect(calls[2].body).toEqual({ anime: [{ ids: { anilist: "154587", mal: "52991" }, episodes: [{ number: 4, watched_at: new Date(stoppedAt).toISOString() }] }] })
+    })
+
+    it("holds a pause or start inside SIMKL's 20 s lock and sends only the latest one after it", async () => {
+        await connect()
+        await load()
+        await play(300, "video-paused", 5_000)
+        await play(305, "video-status", 5_000)
+        expect(calls.map(call => call.path)).toEqual(["/scrobble/start"])
+        clock += 10_000
+        await sendHeldScrobble()
+        expect(calls.map(call => call.path)).toEqual(["/scrobble/start", "/scrobble/start"])
+        expect(calls[1].body.progress).toBe(30.5)
+    })
+
+    it("puts a stop inside the 20 s lock into the queue as history instead of scrobbling it", async () => {
+        await connect()
+        await load()
+        replies = [{ status: 201 }, { status: 201, body: invented.syncHistory }]
+        await play(850, "video-completed", 5_000)
+        await vi.waitFor(() => expect(calls.map(call => call.path)).toEqual(["/scrobble/start", "/sync/history"]))
+        await sendHeldScrobble()
+        expect(calls).toHaveLength(2)
     })
 
     it("sends nothing in incognito mode", async () => {
@@ -160,5 +186,15 @@ describe("scrobble", () => {
         replies = [{ status: 201, body: invented.syncHistory }]
         expect(await scrobbleMarked(154587, 5, environment)).toBe(true)
         await vi.waitFor(() => expect(calls.map(call => call.path)).toEqual(["/sync/history"]))
+    })
+
+    it("queues an episode marked by hand in the list (update-progress), not the player's own progress", async () => {
+        await connect({ sendAuto: false, sendManual: true })
+        const mark = updateProgressOf("ANIME")
+        await mark({ path: {}, query: undefined, body: { mediaId: 154587, episodeNumber: 5, totalEpisodes: 28, auto: true } }, environment).catch(() => false)
+        await mark({ path: {}, query: undefined, body: { mediaId: 154587, episodeNumber: 6, totalEpisodes: 28 } }, environment).catch(() => false)
+        await vi.waitFor(() => expect(calls.filter(call => call.path === "/sync/history")).toHaveLength(1))
+        const sent = calls.find(call => call.path === "/sync/history")?.body as { anime: { episodes: { number: number }[] }[] }
+        expect(sent.anime[0].episodes.map(episode => episode.number)).toEqual([6])
     })
 })

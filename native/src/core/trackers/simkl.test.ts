@@ -55,7 +55,6 @@ function expectRequired(call: Call) {
     expect(call.url.searchParams.get("app-name")).toBe("seanime-mobile")
     expect(call.url.searchParams.get("app-version")).toBe("3.1.0")
     expect(call.headers["User-Agent"]).toBe("seanime-mobile/3.1.0")
-    expect(call.headers["simkl-api-key"]).toBe("test-client")
 }
 
 async function connect() {
@@ -72,7 +71,7 @@ async function queueEpisodes(count: number) {
 
 function noTokenLogged() {
     const all = logs.join("\n")
-    for (const token of [invented.tokenDone.access_token, invented.tokenDone.refresh_token, invented.refreshDone.access_token, invented.refreshDone.refresh_token]) {
+    for (const token of [invented.tokenDone.access_token, invented.tokenDone.refresh_token, invented.refreshDone.access_token]) {
         expect(all).not.toContain(token)
     }
 }
@@ -107,7 +106,7 @@ describe("simkl", () => {
         expect(trackerAvailable("simkl")).toBe(false)
     })
 
-    it("asks for a device code with scope media:write and the required parameters, then polls until done", async () => {
+    it("asks for a device code with scope \"media:read media:write\" and the required parameters, then polls until done", async () => {
         replies = [
             { status: 200, body: invented.device },
             { status: 400, body: invented.tokenPending },
@@ -116,14 +115,14 @@ describe("simkl", () => {
         ]
         const flow = new DeviceFlow(simklAdapter, environment)
         const code = await flow.start()
-        expect(code).toEqual({ deviceCode: "dev-code-123", userCode: "ABCD1234", verificationUrl: "https://simkl.com/pin", expiresIn: 900, interval: 5 })
+        expect(code).toEqual({ deviceCode: "dev-code-123", userCode: "ABCD1234", verificationUrl: "https://simkl.com/pin/ABCD1234", expiresIn: 900, interval: 5 })
         const done = await runDeviceFlow(flow, environment)
         expect(done).toEqual({ state: "done", session: { access: SESSION.access, refresh: SESSION.refresh, expiresAt: clock + 604_800_000 } })
 
         expect(calls.map(call => `${call.method} ${call.url.pathname}`)).toEqual(["POST /oauth2/device", "POST /oauth2/token", "POST /oauth2/token", "POST /oauth2/token"])
         for (const call of calls) expectRequired(call)
         const device = new URLSearchParams(calls[0].body)
-        expect(device.get("scope")).toBe("media:write")
+        expect(device.get("scope")).toBe("media:read media:write")
         expect(device.get("client_id")).toBe("test-client")
         expect(calls[0].headers["Content-Type"]).toBe("application/x-www-form-urlencoded")
         const poll = new URLSearchParams(calls[1].body)
@@ -148,7 +147,7 @@ describe("simkl", () => {
         expectRequired(calls[0])
     })
 
-    it("scrobbles start, pause and stop live with the MAL id", async () => {
+    it("scrobbles start, pause and stop live with AniList and MAL ids, the episode number only and progress rounded to 2 decimals", async () => {
         const item = { kind: "show" as const, ids: { anilist: 154587, mal: 52991 }, episode: { number: 3 } }
         replies = [{ status: 201, body: invented.scrobbleStart }, { status: 201 }, { status: 201, body: invented.scrobbleStop }]
         expect(await simklScrobble("start", item, 0, SESSION, environment)).toBe(201)
@@ -156,30 +155,37 @@ describe("simkl", () => {
         expect(await simklScrobble("stop", item, 85, SESSION, environment)).toBe(201)
         expect(calls.map(call => call.url.pathname)).toEqual(["/scrobble/start", "/scrobble/pause", "/scrobble/stop"])
         for (const call of calls) expectRequired(call)
-        expect(JSON.parse(calls[1].body)).toEqual({ progress: 42.12, anime: { ids: { mal: 52991 } }, episode: { number: 3 } })
+        expect(JSON.parse(calls[1].body)).toEqual({ progress: 42.12, anime: { ids: { anilist: "154587", mal: "52991" } }, episode: { number: 3 } })
         expect((JSON.parse(calls[2].body) as { progress: number }).progress).toBe(85)
+        for (const call of calls) expect(call.body).not.toContain("season")
+        replies = [{ status: 201 }, { status: 201 }]
+        await simklScrobble("stop", item, 85.456, SESSION, environment)
+        await simklScrobble("stop", item, 120, SESSION, environment)
+        expect(calls.slice(3).map(call => (JSON.parse(call.body) as { progress: number }).progress)).toEqual([85.46, 100])
     })
 
     it("sends a movie with its anidb id when there is no MAL id, and a network error as status 0", async () => {
         replies = ["offline"]
         expect(await simklScrobble("start", { kind: "movie", ids: { anidb: 77 } }, 0, SESSION, environment)).toBe(0)
-        expect(JSON.parse(calls[0].body)).toEqual({ progress: 0, movie: { ids: { anidb: 77 } } })
+        expect(JSON.parse(calls[0].body)).toEqual({ progress: 0, movie: { ids: { anidb: "77" } } })
     })
 
-    it("sends /sync/history in batches of at most 50, 1.1 s apart", async () => {
+    it("sends /sync/history plural (anime with episodes, no season) in batches of at most 50, 1.1 s apart", async () => {
         await connect()
         await queueEpisodes(60)
         replies = [{ status: 201, body: invented.syncHistory }, { status: 201, body: invented.syncHistory }]
         await sendTrackerQueue("simkl", environment)
         expect(calls.map(call => call.url.pathname)).toEqual(["/sync/history", "/sync/history"])
-        const first = JSON.parse(calls[0].body) as { shows: { ids: unknown, episodes: { number: number, watched_at: string }[] }[], movies: unknown[] }
+        const first = JSON.parse(calls[0].body) as { anime: { ids: unknown, episodes: { number: number, watched_at: string }[] }[] }
         const second = JSON.parse(calls[1].body) as typeof first
         expect(SIMKL_BATCH).toBe(50)
-        expect(first.shows).toHaveLength(1)
-        expect(first.shows[0].ids).toEqual({ mal: 52991 })
-        expect(first.shows[0].episodes).toHaveLength(50)
-        expect(first.shows[0].episodes[0]).toEqual({ number: 1, watched_at: new Date(1_000_000).toISOString() })
-        expect(second.shows[0].episodes).toHaveLength(10)
+        expect(Object.keys(first)).toEqual(["anime"])
+        expect(first.anime).toHaveLength(1)
+        expect(first.anime[0].ids).toEqual({ anilist: "154587", mal: "52991" })
+        expect(first.anime[0].episodes).toHaveLength(50)
+        expect(first.anime[0].episodes[0]).toEqual({ number: 1, watched_at: new Date(1_000_000).toISOString() })
+        expect(second.anime[0].episodes).toHaveLength(10)
+        expect(calls[0].body).not.toContain("season")
         expect(calls[0].headers.Authorization).toBe(`Bearer ${SESSION.access}`)
         expectRequired(calls[0])
         expect((await trackerStatus("simkl", environment)).waiting).toBe(0)
@@ -206,7 +212,23 @@ describe("simkl", () => {
         expect(renew.get("grant_type")).toBe("refresh_token")
         expect(renew.get("refresh_token")).toBe(SESSION.refresh)
         expect(calls[2].headers.Authorization).toBe(`Bearer ${invented.refreshDone.access_token}`)
-        expect((await sessionOf("simkl", environment))?.access).toBe(invented.refreshDone.access_token)
+        // the refresh token slides and is not rotated: the old one stays, the new access token lives 7 days
+        const renewed = await sessionOf("simkl", environment)
+        expect(renewed).toMatchObject({ access: invented.refreshDone.access_token, refresh: SESSION.refresh })
+        expect(renewed?.expiresAt).toBeGreaterThan(clock + 604_800_000 - 5000)
+    })
+
+    it("renews a sign-in whose 7 days are over before sending", async () => {
+        await saveAccount("simkl", "tester", environment)
+        await keepSession("simkl", { ...SESSION, expiresAt: clock - 1 }, environment)
+        await queueEpisodes(1)
+        replies = [{ status: 200, body: { access_token: "simkl-access-renewed", token_type: "bearer" } }, { status: 201, body: invented.syncHistory }]
+        await sendTrackerQueue("simkl", environment)
+        expect(calls.map(call => call.url.pathname)).toEqual(["/oauth2/token", "/sync/history"])
+        expect(new URLSearchParams(calls[0].body).get("grant_type")).toBe("refresh_token")
+        expect(calls[1].headers.Authorization).toBe("Bearer simkl-access-renewed")
+        // without expires_in SIMKL's 7 days count
+        expect((await sessionOf("simkl", environment))?.expiresAt).toBe(clock + 7 * 24 * 60 * 60 * 1000)
     })
 
     it("asks to connect again when the refresh is refused, and keeps the entries", async () => {

@@ -3,6 +3,7 @@
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { adapterOf, SLOW_DOWN_MS, trackerAvailable, waitFor } from "./config"
+import { sendTrackerQueue } from "./queue"
 import { keepSession, saveAccount, trackerOverview, trackerServiceOf } from "./store"
 import type { DeviceCheck, DeviceCode, TrackerAdapter, TrackerEnvironment, TrackerOverview, TrackerServiceId, TrackerSession } from "./types"
 
@@ -117,6 +118,8 @@ export async function pollTrackerDevice(value: unknown, environment: CoreEnviron
     const username = await flow.adapter.username(step.session, environment).catch(() => null)
     await saveAccount(service, username, environment)
     console.log(`[Core] info tracker: ${service} connected`)
+    // what waited while signed out goes now (plan §4)
+    void sendTrackerQueue(service, environment)
     return { state: "connected", overview: await trackerOverview(environment) }
 }
 

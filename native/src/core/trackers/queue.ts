@@ -1,7 +1,7 @@
 // geschrieben nach: Plan Tracking-Dienste (Lauf L1), Kern ohne Trakt
 
 import type { CoreEnvironment } from "../registry"
-import { adapterOf, SEND_GAP_MS, waitFor } from "./config"
+import { adapterOf, SEND_GAP_MS, TRACKER_SECRETS, trackerAvailable, waitFor } from "./config"
 import {
     dropEntries, keepSession, markFailed, markSent, nextTryOf, postpone, readyEntries, retryGivenUp, sessionOf, trackerOverview, trackerServiceOf,
 } from "./store"
@@ -15,6 +15,26 @@ const lastSent = new Map<TrackerServiceId, number>()
 export function forgetTrackerSenders() {
     running.clear()
     lastSent.clear()
+}
+
+/** a sign-in this close to its end is renewed before it is used */
+export const RENEW_AHEAD_MS = 60 * 60 * 1000
+
+/** The sign-in, renewed ahead when its access token (SIMKL: 7 days) is (nearly) over. A refused renewal keeps the old one: the 401 path decides */
+export async function liveSession(service: TrackerServiceId, environment: CoreEnvironment): Promise<TrackerSession | null> {
+    const session = await sessionOf(service, environment)
+    if (!session || session.expiresAt === null || !session.refresh || environment.now() < session.expiresAt - RENEW_AHEAD_MS) return session
+    const adapter = adapterOf(service)
+    const renewed = adapter ? await adapter.refresh(session, environment).catch(() => null) : null
+    if (!renewed) return session
+    await keepSession(service, renewed, environment)
+    return renewed
+}
+
+/** Plan §4: sending starts after the sign-in, at the app's start and after each completed episode; no timer runs */
+export function startTrackerQueues(environment: CoreEnvironment): Promise<void> {
+    const services = (Object.keys(TRACKER_SECRETS) as TrackerServiceId[]).filter(service => trackerAvailable(service))
+    return Promise.all(services.map(service => sendTrackerQueue(service, environment))).then(() => undefined)
 }
 
 /** Retry-After as seconds or as an HTTP date */
@@ -52,7 +72,7 @@ async function sendOnce(adapter: TrackerAdapter, entries: TrackerEntry[], sessio
 async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
     const adapter = adapterOf(service)
     if (!adapter) return
-    let session = await sessionOf(service, environment)
+    let session = await liveSession(service, environment)
     let refreshed = false
     while (session) {
         const entries = await readyEntries(service, adapter.batchSize ?? 1, environment)

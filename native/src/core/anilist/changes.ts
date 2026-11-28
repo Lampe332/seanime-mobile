@@ -8,6 +8,7 @@ import { emitCoreEvent } from "../events"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { INCOGNITO_ERROR, incognitoOn } from "../settings/incognito"
+import { scrobbleMarked } from "../trackers/scrobble"
 import { anilistStateChanged, sharedCacheOnly } from "./cache-only"
 import { AnilistFailure, askAnilist, changeAnilist, clientFor, sharedSignIn, signInAccepted } from "./client"
 import { DELETE_ENTRY, ENTRY_MEDIA, VIEWER_ENTRY, VIEWER_ID, saveEntryMutation } from "./queries"
@@ -635,7 +636,7 @@ export async function deleteListEntry(request: CoreRequest, environment: Environ
  * lowers the progress and never takes a completed entry back to "current" (4.3.1); only a mark the user sets may.
  */
 export function updateProgressOf(kind: ListKind) {
-    return async (request: CoreRequest, environment: Environment): Promise<boolean> => {
+    return async (request: CoreRequest, environment: CoreEnvironment): Promise<boolean> => {
         const body = record(request.body)
         const progress = kind === "ANIME" ? body.episodeNumber : body.chapterNumber
         const total = kind === "ANIME" ? body.totalEpisodes : body.totalChapters
@@ -655,7 +656,13 @@ export function updateProgressOf(kind: ListKind) {
         if (auto && current && progress <= (Number(current.progress) || 0)) return true
         const status = wholeNumber(total) && total > 0 && progress >= total ? "COMPLETED"
             : current?.status === "REPEATING" ? "REPEATING" : auto && current?.status === "COMPLETED" ? "COMPLETED" : "CURRENT"
-        return change(environment, kind, body.mediaId, "save", { status, progress }, true)
+        const done = await change(environment, kind, body.mediaId, "save", { status, progress }, true)
+        // an episode marked by hand as watched also goes to the tracking services when their switch says so (trackers/scrobble.ts)
+        if (kind === "ANIME" && !auto && progress > (Number(current?.progress) || 0)) {
+            void scrobbleMarked(body.mediaId, progress, environment)
+                .catch((error: unknown) => console.log(`[Core] info tracker: marked episode not queued: ${error instanceof Error ? error.message : String(error)}`))
+        }
+        return done
     }
 }
 
