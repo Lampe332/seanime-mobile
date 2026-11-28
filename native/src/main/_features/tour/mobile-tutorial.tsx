@@ -5,7 +5,7 @@ import { tr, useTr } from "@/lib/app-language"
 import { fillParts } from "@/lib/i18n/format"
 import { atomWithStorage } from "@/lib/storage"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
-import { isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
+import { anilistPromptPendingAtom, isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { __extensions_currentPageAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import { accountAtom } from "@/lib/account/account-app"
@@ -13,7 +13,7 @@ import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { Pressable, View } from "react-native"
 import { tour, type TourStep, useTourState } from "./tour"
-import { accountTourAction, linkSheetStep, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
+import { accountTourAction, anilistPromptAction, linkSheetStep, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
 import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone } from "./tour-targets"
 
 /*
@@ -316,13 +316,21 @@ export function MobileTutorialListener() {
     const startTutorial = useStartMobileTutorial()
     const { data: streamingExtensions, isSuccess } = useListOnlinestreamProviderExtensions()
     const started = React.useRef(false)
-    // the AniList login sheet opens right after the setup wizard, wait until it's dealt with
-    const loginModalOpen = useAtomValue(isLoginModalOpenAtom)
+    // an open AniList login sheet (e.g. after signing out) blocks the tutorial until it's dealt with
+    const [loginModalOpen, setLoginModalOpen] = useAtom(isLoginModalOpenAtom)
+    const [anilistPromptPending, setAnilistPromptPending] = useAtom(anilistPromptPendingAtom)
 
     const hasStreamingSource = isSuccess && !!streamingExtensions?.length
     const screenFree = !loginModalOpen && !!serverStatus?.settings && !!serverStatus?.user
     const putOff = useAtomValue(tutorialPutOffAtom)
     const ready = tutorialAutoStarts({ seen, putOff, loaded: isSuccess, hasStreamingSource, screenFree })
+    const anilistAction = anilistPromptAction({
+        pending: anilistPromptPending,
+        loaded: isSuccess && !!serverStatus?.settings && !!serverStatus?.user,
+        signedIn: !!serverStatus?.user && !serverStatus.user.isSimulated,
+        tourActive: active,
+        tutorialWillStart: !seen && !putOff && !hasStreamingSource,
+    })
     const accountAction = accountTourAction({ tutorialSeen: seen, accountTourSeen, accountLoaded: account.loaded, signedIn: account.signedIn })
 
     React.useEffect(() => {
@@ -337,6 +345,20 @@ export function MobileTutorialListener() {
         }, 1500)
         return () => clearTimeout(timer)
     }, [accountAction, screenFree, active, setAccountTourSeen])
+
+    // the AniList sheet from "Get started" waits for the setup tour (done, skipped or put off)
+    React.useEffect(() => {
+        if (anilistAction === "drop") {
+            setAnilistPromptPending(false)
+            return
+        }
+        if (anilistAction !== "open") return
+        const timer = setTimeout(() => {
+            setLoginModalOpen(true)
+            setAnilistPromptPending(false)
+        }, 600)
+        return () => clearTimeout(timer)
+    }, [anilistAction, setAnilistPromptPending, setLoginModalOpen])
 
     React.useEffect(() => {
         if (!seen && hasStreamingSource) setSeen(true)

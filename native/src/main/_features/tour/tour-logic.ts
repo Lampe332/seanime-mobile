@@ -236,3 +236,11 @@ export function tutorialAutoStarts(state: { seen: boolean, putOff: boolean, load
 export function setupCardShown(state: { putOff: boolean, tourActive: boolean, loaded: boolean, sources: number }) {
     return state.putOff && !state.tourActive && state.loaded && state.sources === 0
 }
+
+/** The AniList sheet after "Get started": it waits for the setup tour and opens once that is over */
+export function anilistPromptAction(s: { pending: boolean, loaded: boolean, signedIn: boolean, tourActive: boolean, tutorialWillStart: boolean }): "open" | "drop" | null {
+    if (!s.pending || !s.loaded) return null
+    if (s.signedIn) return "drop"
+    if (s.tourActive || s.tutorialWillStart) return null
+    return "open"
+}

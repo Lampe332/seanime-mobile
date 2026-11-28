@@ -2,7 +2,7 @@ import { useServerMutation } from "@/api/client/requests"
 import { GettingStarted_Variables, PatchSetting_Variables, SaveMediaPlayerSettings_Variables, SaveSettings_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { Status } from "@/api/generated/types"
-import { isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
+import { anilistPromptPendingAtom } from "@/main/_atoms/server-status.atoms"
 import { useSetServerStatus } from "@/main/_hooks/use-server-status"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSetAtom } from "jotai/react"
@@ -11,7 +11,7 @@ import { tr } from "@/lib/app-language"
 
 export function useGettingStarted() {
     const queryClient = useQueryClient()
-    const setLoginModalOpen = useSetAtom(isLoginModalOpenAtom)
+    const setAnilistPromptPending = useSetAtom(anilistPromptPendingAtom)
 
     return useServerMutation<Status, GettingStarted_Variables>({
         endpoint: API_ENDPOINTS.SETTINGS.GettingStarted.endpoint,
@@ -19,7 +19,7 @@ export function useGettingStarted() {
         mutationKey: [API_ENDPOINTS.SETTINGS.GettingStarted.key],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
-            setLoginModalOpen(true)
+            setAnilistPromptPending(true)
         },
     })
 }

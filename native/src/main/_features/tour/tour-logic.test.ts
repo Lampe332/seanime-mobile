@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    accountTourAction, linkSheetStep, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
+    accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
     prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
@@ -260,4 +260,14 @@ describe("linkSheetStep", () => {
         expect(linkSheetStep("get-link", true, true)).toBe("add-link")
         expect(linkSheetStep(undefined, true, true)).toBeNull()
     })
+})
+
+describe("anilistPromptAction", () => {
+    const base = { pending: true, loaded: true, signedIn: false, tourActive: false, tutorialWillStart: false }
+    it("does nothing when not pending", () => expect(anilistPromptAction({ ...base, pending: false })).toBeNull())
+    it("waits until everything is loaded", () => expect(anilistPromptAction({ ...base, loaded: false })).toBeNull())
+    it("drops the prompt when already signed in, even during a tour", () => expect(anilistPromptAction({ ...base, signedIn: true, tourActive: true })).toBe("drop"))
+    it("waits while a tour runs", () => expect(anilistPromptAction({ ...base, tourActive: true })).toBeNull())
+    it("waits while the tutorial is about to start", () => expect(anilistPromptAction({ ...base, tutorialWillStart: true })).toBeNull())
+    it("opens once no tour runs or starts", () => expect(anilistPromptAction(base)).toBe("open"))
 })

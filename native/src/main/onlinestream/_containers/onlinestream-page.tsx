@@ -8,6 +8,9 @@ import {
     useRefreshOnlineStreamEpisodeSource,
 } from "@/api/hooks/onlinestream.hooks"
 import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { Notice, TextAction } from "@/components/shared/phone-kit"
+import { TimeLimitError } from "@/api/client/requests"
+import { EPISODE_LIST_SLOW_MS, episodeListWait } from "@/main/onlinestream/_lib/onlinestream-episode-wait"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Select } from "@/components/ui/select/select"
@@ -221,6 +224,23 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const { mutateAsync: refreshEpisodeSource } = useRefreshOnlineStreamEpisodeSource()
 
     const episodeListLoading = fetchingEpisodeList || loadingEpisodeList
+    // a slow source gets a hint after 12 s; the query itself gives up after 30 s (useGetOnlineStreamEpisodeList)
+    const waitingForList = loadingEpisodeList && !episodes
+    const [listAttempt, setListAttempt] = React.useState(0)
+    const [listWait, setListWait] = React.useState<ReturnType<typeof episodeListWait>>("loading")
+    React.useEffect(() => {
+        if (!waitingForList) return
+        const timer = setTimeout(() => setListWait(episodeListWait(EPISODE_LIST_SLOW_MS)), EPISODE_LIST_SLOW_MS)
+        return () => {
+            clearTimeout(timer)
+            setListWait("loading")
+        }
+    }, [waitingForList, listKey, listAttempt])
+    const retryList = () => {
+        setListAttempt(n => n + 1)
+        retryEpisodeList()
+    }
+    const listTimedOut = episodeListFailure instanceof TimeLimitError
     const episodeLoading = loadingEpisodeSource || fetchingEpisodeSource
     // one selection at a time while its source loads; a cached source frees it right away
     const selectionLock = React.useRef<number | null>(null)
@@ -606,8 +626,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             </View>
         </View>
 
-    if (loadingEpisodeList && !episodes) return <View>
+    if (waitingForList) return <View>
         {sourceOptions}
+        {listWait !== "loading" && <View className="mb-3">
+            <Notice text={t("This source is taking long. You can keep waiting or choose another source above.", "Diese Quelle braucht lange. Du kannst weiter warten oder oben eine andere Quelle wählen.")}>
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={retryList} />
+            </Notice>
+        </View>}
         <StreamPageSkeleton />
     </View>
 
@@ -633,8 +658,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             text={t("Install a streaming provider under Extensions to watch here.", "Installiere unter Erweiterungen einen Streaming-Anbieter, um hier zu schauen.")}>
             <Button leftIcon={<Puzzle size={18} color="#fff" />} onPress={() => router.push(EXTENSIONS_MARKETPLACE)}>{t("Open Extensions", "Erweiterungen öffnen")}</Button>
         </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Provider error", "Anbieter-Fehler")}
-            text={t("Could not fetch the episode list from the provider.", "Die Folgenliste konnte nicht vom Anbieter geladen werden.")}>
-            <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={() => retryEpisodeList()}>{t("Try again", "Erneut versuchen")}</Button>
+            text={listTimedOut
+                ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es erneut oder wähle oben eine andere Quelle.")
+                : t("Could not fetch the episode list from the provider.", "Die Folgenliste konnte nicht vom Anbieter geladen werden.")}>
+            <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={retryList}>{t("Try again", "Erneut versuchen")}</Button>
         </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this provider", "Keine Folgen bei diesem Anbieter")}
             text={t("Choose another source above.", "Wähle oben eine andere Quelle.")} /></View> : <>
             {/* The web's inline player (r22): the box the player lies over while this page's stream plays; before that the

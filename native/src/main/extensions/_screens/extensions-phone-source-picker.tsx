@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import { toast } from "@/components/ui/toast/toast-store"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePickSourceStep } from "@/main/_features/tour/mobile-tutorial"
@@ -14,7 +13,7 @@ import { useAtomValue } from "jotai"
 import Check from "lucide-react-native/icons/check"
 import Download from "lucide-react-native/icons/download"
 import React from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
+import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native"
 import { extensionMeta } from "../_lib/extensions-phone"
 import {
     availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, type LanguageChip, pickSources, type SourceEntry,
@@ -198,7 +197,8 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
                         install({ manifestUri: extension.manifestURI }, {
                             onSuccess: () => {
                                 onInstalled(extension.id)
-                                toast.success(t(`Installed ${name}`, `${name} installiert`))
+                                // the row already shows the check and "Installed", a toast would cover the sheet head
+                                AccessibilityInfo.announceForAccessibility(t(`Installed ${name}`, `${name} installiert`))
                             },
                         })
                     }}

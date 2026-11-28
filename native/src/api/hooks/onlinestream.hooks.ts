@@ -19,6 +19,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
+import { EPISODE_LIST_LIMIT_MS } from "@/main/onlinestream/_lib/onlinestream-episode-wait"
 
 export function useGetOnlineStreamEpisodeList(id: Nullish<string | number>, provider: Nullish<string>, dubbed: boolean) {
     return useServerQuery<Onlinestream_EpisodeListResponse, GetOnlineStreamEpisodeList_Variables>({
@@ -33,6 +34,8 @@ export function useGetOnlineStreamEpisodeList(id: Nullish<string | number>, prov
         enabled: !!id,
         muteError: true,
         gcTime: 0,
+        // a hanging source ends in the page's "Provider error" instead of a skeleton for good
+        timeLimit: { ms: EPISODE_LIST_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
     })
 }
 

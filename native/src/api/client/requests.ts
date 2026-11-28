@@ -151,7 +151,12 @@ type ServerQueryProps<R, V> = UseQueryOptions<R | undefined, SeaError, R | undef
     params?: V
     data?: V
     muteError?: boolean
+    /** gives up after `ms` with a TimeLimitError carrying `message` */
+    timeLimit?: { ms: number, message: string }
 }
+
+/** A query that did not answer within its time limit (ServerQueryProps.timeLimit) */
+export class TimeLimitError extends Error {}
 
 /**
  * Create query hook to the server
@@ -165,6 +170,7 @@ export function useServerQuery<R, V = any>(
         params,
         data,
         muteError,
+        timeLimit,
         ...options
     }: ServerQueryProps<R | undefined, V>) {
 
@@ -172,13 +178,25 @@ export function useServerQuery<R, V = any>(
 
     const props = useQuery<R | undefined, SeaError>({
         queryFn: async () => {
-            return buildSeaQuery<R, V>({
+            const request = buildSeaQuery<R, V>({
                 endpoint: endpoint,
                 method: method,
                 params: params,
                 data: data,
                 password: password,
             })
+            if (!timeLimit) return request
+            let timer: ReturnType<typeof setTimeout> | undefined
+            try {
+                return await Promise.race([
+                    request,
+                    new Promise<never>((_, reject) => {
+                        timer = setTimeout(() => reject(new TimeLimitError(timeLimit.message)), timeLimit.ms)
+                    }),
+                ])
+            } finally {
+                clearTimeout(timer)
+            }
         },
         ...options,
     })
