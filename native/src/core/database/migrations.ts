@@ -455,6 +455,32 @@ export const SCHEMA_STEPS: SchemaStep[] = [
             )`,
         ],
     },
+    {
+        step: 24,
+        name: "tracking services: the connected accounts and what is still to send",
+        statements: [
+            `CREATE TABLE tracker_accounts (
+                service TEXT PRIMARY KEY NOT NULL,
+                username TEXT,
+                connected_at INTEGER NOT NULL,
+                send_auto INTEGER NOT NULL DEFAULT 0,
+                send_manual INTEGER NOT NULL DEFAULT 0
+            )`,
+            `CREATE TABLE tracker_queue (
+                id INTEGER PRIMARY KEY NOT NULL,
+                service TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                item TEXT NOT NULL,
+                payload TEXT NOT NULL,
+                watched_at INTEGER NOT NULL,
+                tries INTEGER NOT NULL DEFAULT 0,
+                next_try_at INTEGER NOT NULL DEFAULT 0,
+                made_at INTEGER NOT NULL,
+                account TEXT,
+                sent_at INTEGER
+            )`,
+        ],
+    },
 ]
 
 /** Takes every step the database has not taken yet. Returns the numbers of the steps taken now. */

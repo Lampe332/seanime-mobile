@@ -169,7 +169,7 @@ describe("the media server's settings routes", () => {
             expect(await signIn()).toMatchObject({ signedIn: true, kind: "jellyfin" })
             forgetServerSource()
             calls = []
-            for (const kind of ["emby", "", "SILO", null, 3]) await expect(signInAs(kind)).rejects.toMatchObject({ status: 400 })
+            for (const kind of ["kodi", "", "SILO", "EMBY", null, 3]) await expect(signInAs(kind)).rejects.toMatchObject({ status: 400 })
             expect(calls).toEqual([])
             expect((await serverSettingsOf(environment)).kind).toBe("jellyfin")
         })

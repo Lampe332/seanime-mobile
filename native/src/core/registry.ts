@@ -64,6 +64,11 @@ import {
     updateAppearance,
     updateHomeItems,
 } from "./settings/settings"
+import { checkPlexSignIn, choosePlexServer, startPlexSignIn } from "./plex/sign-in"
+import { cancelTrackerDevice, pollTrackerDevice, startTrackerDevice } from "./trackers/device-flow"
+import { retryTracker, startTrackerQueues } from "./trackers/queue"
+import { mdblistKeyStatus, mdblistListItems, mdblistLists, mdblistRatings, saveMdblistKey } from "./trackers/mdblist"
+import { disconnectTracker, saveTrackerSettings, trackerOverview } from "./trackers/store"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
 import { readServerAgain, removeServerMatch, saveServerMatch, setServerSendProgress, signInToServer, signOutOfServer } from "./jellyfin/server-settings"
@@ -74,11 +79,14 @@ import { fileTree, folderSuggestions, refreshFileTree, removeEmptyDirectories, s
 import { type LocalFolders, addUnknownMedia, playLocalFile, scanLocalFiles, scanSummaryList } from "./library/scan"
 import { animeSchedule, ownLibraryCollection, refreshAnimeCollection, upcomingEpisodes } from "./library/home"
 import { deleteMetadataParent, metadataParent, saveMetadataParent, silenceStatus, toggleSilence } from "./library/marks"
+import { introDbSkip } from "./skip/introdb"
+import { saveTmdbToken, tmdbStatus } from "./tmdb/tmdb"
 import { missedSequels } from "./anilist/sequels"
 import { login, logout } from "./anilist/auth"
 import { patchAppSwitches, readAppSwitches } from "./settings/incognito"
 import { clearContinuityHistory, continuityHistory, continuityItem, historyMedia, removeContinuityItem, updateContinuityItem } from "./playback/playback"
 import { allPlaylists, createPlaylist, deletePlaylist, playlistEpisodes, updatePlaylist } from "./playback/playlists"
+import { addAddon, readAddons, removeAddon, stremioProviders, updateAddon } from "./stremio/addons"
 import { type StreamEnvironment, deleteMapping, emptyCache, episodeList, episodeSource, getMapping, manualMapping, manualSearch } from "./streams/onlinestream"
 import { type OfflineDevice, type OfflineEnvironment, offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot, setOfflineSettings } from "./offline/offline"
 import type { CoreArea } from "./switches"
@@ -120,6 +128,8 @@ export type CoreEnvironment = {
     keepSecret?: (name: string, value: string | null) => Promise<void>
     /** The app's version and build (a new build brings a new server program); left out: "" */
     appBuild?: () => string
+    /** The app's language ("en", "de", ...), given by the app (getAppLanguage); left out: English */
+    language?: () => string
     /** The core's own database, opened and brought up to date on first use */
     database: () => Promise<CoreDatabase>
     /** The time, in milliseconds since 1970 */
@@ -182,6 +192,8 @@ export type CoreRoute = {
 /** GET /api/v1/status (`saved` false) and the answer to a saved setting: with the core's torrent and debrid settings */
 async function statusAnswer(environment: CoreEnvironment, saved = false): Promise<unknown> {
     const status = saved ? await statusAfterSave(environment) : await startStatus(environment)
+    // the app's start: what waits for the tracking services goes now (plan §4), in the background
+    if (!saved) void startTrackerQueues(environment)
     return withNakamaPassword(await withDebridSettings(await withTorrentSettings(status, environment), environment), environment)
 }
 
@@ -256,7 +268,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list", answer: async (_request, environment) => listExtensionData(await manage(environment)) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/anime-torrent-provider", answer: async (_request, environment) => torrentProviders(await manage(environment)) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/manga-provider", answer: async (_request, environment) => mangaProviders(await manage(environment)) },
-    { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/onlinestream-provider", answer: async (_request, environment) => onlinestreamProviders(await manage(environment)) },
+    { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/onlinestream-provider", answer: async (_request, environment) => [...await onlinestreamProviders(await manage(environment)), ...await stremioProviders(environment)] },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list/custom-source", answer: async (_request, environment) => customSources(await manage(environment)) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/payload/{id}", answer: async (request, environment) => extensionPayload(await manage(environment), request) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/user-config/{id}", answer: async (request, environment) => extensionUserConfig(await manage(environment), request) },
@@ -277,6 +289,11 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/search", answer: async (request, environment) => manualSearch(await streams(environment), request.body) },
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/manual-mapping", answer: async (request, environment) => manualMapping(await streams(environment), request.body) },
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/remove-mapping", answer: async (request, environment) => deleteMapping(await streams(environment), request.body) },
+    // stream addons (stremio/addons.ts): the list lives only in the secured storage, its addresses never leave the core
+    { area: "streams", method: "GET", endpoint: "/api/v1/stremio/addons", answer: (_request, environment) => readAddons(environment) },
+    { area: "streams", method: "POST", endpoint: "/api/v1/stremio/addons", answer: (request, environment) => addAddon(environment, request.body) },
+    { area: "streams", method: "PATCH", endpoint: "/api/v1/stremio/addons", answer: (request, environment) => updateAddon(environment, request.body) },
+    { area: "streams", method: "DELETE", endpoint: "/api/v1/stremio/addons", answer: (request, environment) => removeAddon(environment, request.body) },
     { area: "streams", method: "DELETE", endpoint: "/api/v1/onlinestream/cache", answer: async (request, environment) => emptyCache(await streams(environment), request.body) },
     // Settings → Logs & cache: one bucket of what the core keeps of the sources, for every entry (cache-bucket.ts)
     { area: "streams", method: "DELETE", endpoint: "/api/v1/filecache/bucket", answer: async request => removeCacheBucket(request.body) },
@@ -408,6 +425,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     // anilist (phase 5a-3): "Refresh AniList" reads the lists again (the GET above always asks AniList), the missed sequels
     { area: "anilist", method: "POST", endpoint: "/api/v1/anilist/collection", answer: refreshAnimeCollection },
     { area: "anilist", method: "GET", endpoint: "/api/v1/anilist/list-missed-sequels", answer: missedSequels },
+    { area: "anilist", method: "GET", endpoint: "/api/v1/skip/introdb", answer: async (request, environment) => introDbSkip(request.query, environment) },
     // anilist (phase 5a-3): signing in and out, the token in the secured storage (anilist/auth.ts)
     { area: "anilist", method: "POST", endpoint: "/api/v1/auth/login", answer: login },
     { area: "anilist", method: "POST", endpoint: "/api/v1/auth/logout", answer: logout },
@@ -432,6 +450,26 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/login", answer: (request, environment) => signInToServer(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/logout", answer: (_request, environment) => signOutOfServer(environment) },
     { area: "settings", method: "GET", endpoint: "/api/v1/mediaserver/status", answer: (_request, environment) => serverOverview(environment) },
+    // "Sign in with Plex": a PIN, its check every 2 s, the chosen server (core/plex/sign-in.ts)
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers", answer: (_request, environment) => trackerOverview(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/device", answer: (request, environment) => startTrackerDevice(request.path?.service, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/poll", answer: (request, environment) => pollTrackerDevice(request.path?.service, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/cancel", answer: (request, environment) => cancelTrackerDevice(request.path?.service, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/disconnect", answer: (request, environment) => disconnectTracker(request.path?.service, environment) },
+    { area: "settings", method: "PATCH", endpoint: "/api/v1/trackers/{service}/settings", answer: (request, environment) => saveTrackerSettings(request.path?.service, request.body, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/retry", answer: (request, environment) => retryTracker(request.path?.service, environment) },
+    // MDBList, read only: the own key with its allowance, ratings by IMDb, the own lists (core/trackers/mdblist.ts)
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/key", answer: (_request, environment) => mdblistKeyStatus(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/mdblist/key", answer: (request, environment) => saveMdblistKey(request.body, environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/ratings/{mediaId}", answer: (request, environment) => mdblistRatings(request.path?.mediaId, environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/lists", answer: (_request, environment) => mdblistLists(environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/lists/{listId}", answer: (request, environment) => mdblistListItems(request.path?.listId, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin", answer: (_request, environment) => startPlexSignIn(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin/check", answer: (request, environment) => checkPlexSignIn(request.body, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/server", answer: (request, environment) => choosePlexServer(request.body, environment) },
+    // TMDB (tmdb/tmdb.ts): the user's read access token, never in an answer
+    { area: "settings", method: "GET", endpoint: "/api/v1/tmdb/status", answer: (_request, environment) => tmdbStatus(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/tmdb/token", answer: (request, environment) => saveTmdbToken(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/refresh", answer: (_request, environment) => readServerAgain(environment) },
     { area: "settings", method: "PATCH", endpoint: "/api/v1/mediaserver/settings", answer: (request, environment) => setServerSendProgress(request.body, environment) },
     // matching by hand: the dialog of the anime page and the list "Not matched"

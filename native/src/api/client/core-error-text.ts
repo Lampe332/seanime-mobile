@@ -40,6 +40,14 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "The Nakama passcode is missing": "Das Nakama-Passwort fehlt",
     "1 file could not be deleted": "1 Datei konnte nicht gelöscht werden",
     "{0} files could not be deleted": "{0} Dateien konnten nicht gelöscht werden",
+    "This addon is already added": "Dieses Addon ist schon hinzugefügt",
+    "This addon is off or removed": "Dieses Addon ist ausgeschaltet oder entfernt",
+    "The addon could not be reached": "Das Addon war nicht erreichbar",
+    "The addon's answer is not valid": "Die Antwort des Addons ist ungültig",
+    "The addon's answer is too large": "Die Antwort des Addons ist zu groß",
+    "The addon answered with status {0}": "Das Addon hat mit Status {0} geantwortet",
+    "The addon's manifest is not valid": "Das Manifest des Addons ist ungültig",
+    "Stream addons do not support this title": "Stream-Addons unterstützen diesen Titel nicht",
 }
 
 const german = compileCatalog(CORE_ERRORS_DE, "de")

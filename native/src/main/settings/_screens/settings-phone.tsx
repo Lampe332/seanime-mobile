@@ -21,6 +21,7 @@ import { UpdateCheckRow } from "@/main/settings/_components/settings-app-service
 import { InfoRow, LinkRow, SettingsGroup, SettingSwitch } from "@/main/settings/_components/settings-kit"
 import { SettingsPage, type SettingsPageFocus } from "@/main/settings/_components/settings-page"
 import { SettingsSearch } from "@/main/settings/_components/settings-search"
+import { TmdbAttributionGroup } from "@/main/settings/_components/tmdb-attribution"
 import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, shortLink } from "@/main/settings/_lib/legal"
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
 import { sectionFromTab, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
@@ -31,6 +32,7 @@ import { SettingsAppSection } from "@/main/settings/_screens/settings-app"
 import { SettingsLibrarySection } from "@/main/settings/_screens/settings-library"
 import { SettingsLogsSection } from "@/main/settings/_screens/settings-logs"
 import { SettingsMediaServerSection } from "@/main/settings/_screens/settings-mediaserver"
+import { SettingsTrackersSection } from "@/main/settings/_screens/settings-trackers"
 import { SettingsMangaSection, SettingsNakamaSection, SettingsOnlinestreamSection } from "@/main/settings/_screens/settings-more"
 import { SettingsPlaybackSection } from "@/main/settings/_screens/settings-playback"
 import { SettingsTorrentsSection } from "@/main/settings/_screens/settings-torrents"
@@ -50,6 +52,7 @@ import Globe from "lucide-react-native/icons/globe"
 import Heart from "lucide-react-native/icons/heart"
 import Info from "lucide-react-native/icons/info"
 import Library from "lucide-react-native/icons/library"
+import ListChecks from "lucide-react-native/icons/list-checks"
 import Magnet from "lucide-react-native/icons/magnet"
 import Palette from "lucide-react-native/icons/palette"
 import Server from "lucide-react-native/icons/server"
@@ -73,13 +76,14 @@ type SectionInfo = { icon: LucideIcon, titleEn: string, titleDe: string, summary
 
 const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     account: { icon: CircleUserRound, titleEn: "Account", titleDe: "Konto", summaryEn: "Sync settings and watch history between devices", summaryDe: "Einstellungen und Verlauf zwischen Geräten synchronisieren" },
+    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: "Send what you watch to SIMKL and MDBList", summaryDe: "Gesehenes an SIMKL und MDBList senden" },
     seanime: { icon: WandSparkles, titleEn: "App", titleDe: "App", summaryEn: "Episodes, language, backup, navigation, AniList", summaryDe: "Folgen, Sprache, Sicherung, Navigation, AniList" },
     ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading pages", summaryDe: "Farben, Banner, Karten, Sortierung, vorab laden",
         // a tablet has no banner (settings-ui.tsx BannerGroup is phone only)
         tabletSummaryEn: "Colors, cards, sorting, loading pages", tabletSummaryDe: "Farben, Karten, Sortierung, vorab laden" },
     playback: { icon: CirclePlay, titleEn: "Playback", titleDe: "Wiedergabe", summaryEn: "Player for your files, external player, next episode", summaryDe: "Player für deine Dateien, externer Player, nächste Folge" },
     library: { icon: Library, titleEn: "Local library", titleDe: "Lokale Bibliothek", summaryEn: "Folders, scanning, matching", summaryDe: "Ordner, Scannen, Zuordnung" },
-    mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin or Silo sign-in, series, matching", summaryDe: "Jellyfin- oder Silo-Anmeldung, Serien, Zuordnung" },
+    mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin, Emby or Silo sign-in, series, matching", summaryDe: "Jellyfin-, Emby- oder Silo-Anmeldung, Serien, Zuordnung" },
     onlinestream: { icon: Globe, titleEn: "Online streaming", titleDe: "Online-Streaming", summaryEn: "Streaming and your anime lists", summaryDe: "Streaming und deine Anime-Listen" },
     torrents: { icon: Magnet, titleEn: "Torrents & debrid", titleDe: "Torrents & Debrid", summaryEn: "Providers, torrent streaming, downloads, debrid", summaryDe: "Anbieter, Torrent-Streaming, Downloads, Debrid" },
     manga: { icon: BookOpen, titleEn: "Manga", titleDe: "Manga", summaryEn: "Reading progress, default source", summaryDe: "Lesefortschritt, Standardquelle" },
@@ -277,6 +281,8 @@ function SectionContent({ id, t, onOpen, tablet }: { id: SettingsSectionId, t: T
     switch (id) {
         case "account":
             return <SettingsAccountSection t={t} />
+        case "trackers":
+            return <SettingsTrackersSection t={t} />
         case "seanime":
             return <SettingsAppSection t={t} />
         case "ui":
@@ -371,6 +377,7 @@ function SettingsAboutSection({ t }: { t: Translate }) {
             <LinkRow icon={Heart} label={t("Support Seanime Mobile", "Seanime Mobile unterstützen")}
                 note={t("Buy me a coffee on Ko-fi", "Spendier mir einen Kaffee auf Ko-fi")} onPress={() => openTab(KOFI_URL)} />
         </SettingsGroup>
+        <TmdbAttributionGroup t={t} />
         <LegalGroup t={t} />
         {/* keyed: tapping it out again while it falls starts a new one */}
         {burst > 0 && <SakuraBurst key={burst} message={secretMessage(t)} onDone={endBurst} />}

@@ -1,0 +1,14 @@
+{
+    "_note": "Invented answers in the shape of SIMKL's official documentation (api.simkl.org: device flow V2, scrobble, /sync/history); no request was made to SIMKL.",
+    "device": { "device_code": "dev-code-123", "user_code": "ABCD1234", "verification_uri": "https://simkl.com/pin", "verification_uri_complete": "https://simkl.com/pin/ABCD1234", "expires_in": 900, "interval": 5},
+    "tokenPending": { "error": "authorization_pending" },
+    "tokenSlowDown": { "error": "slow_down" },
+    "tokenExpired": { "error": "expired_token" },
+    "tokenDenied": { "error": "access_denied" },
+    "tokenDone": { "access_token": "simkl-access-secret", "refresh_token": "simkl-refresh-secret", "token_type": "bearer", "expires_in": 604800, "scope": "media:read media:write" },
+    "refreshDone": { "access_token": "simkl-access-renewed", "token_type": "bearer", "expires_in": 604800, "scope": "media:read media:write" },
+    "userSettings": { "user": { "name": "tester", "joined_at": "2020-01-01T00:00:00Z" }, "account": { "id": 1234, "timezone": "Europe/Berlin" } },
+    "scrobbleStart": { "id": 1, "action": "start", "progress": 0, "anime": { "title": "Frieren", "ids": { "anilist": "154587", "mal": "52991" } }, "episode": { "number": 1} },
+    "scrobbleStop": { "id": 1, "action": "scrobble", "progress": 85, "anime": { "title": "Frieren", "ids": { "anilist": "154587", "mal": "52991" } }, "episode": { "number": 1} },
+    "syncHistory": { "added": { "movies": 0, "shows": 1, "episodes": 2}, "not_found": { "movies": [], "shows": []} }
+}

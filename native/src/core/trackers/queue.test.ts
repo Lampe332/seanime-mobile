@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { sqlDriverFor } from "@/api/client/core-database"
+import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
+import { type CoreDatabase, openCoreDatabase } from "../database/database"
+import type { CoreEnvironment } from "../registry"
+
+import { backoffMs, forgetTrackerAdapters, registerTrackerAdapter, TRACKER_SECRETS } from "./config"
+import { forgetTrackerSenders, retryAfterSecondsOf, retryTracker, sendTrackerQueue } from "./queue"
+import { enqueueTracker, keepSession, saveAccount, trackerStatus } from "./store"
+import type { SendAnswer, TrackerAdapter, TrackerSession } from "./types"
+
+let clock = 1_000_000
+let database: Promise<CoreDatabase> | null = null
+const secrets = new Map<string, string>()
+const environment = {
+    fetch: (() => Promise.reject(new Error("no network in this test"))) as never,
+    secret: async (name: string) => secrets.get(name) ?? null,
+    keepSecret: async (name: string, value: string | null) => {
+        if (value === null) secrets.delete(name)
+        else secrets.set(name, value)
+    },
+    database: () => database ??= openCoreDatabase(sqlDriverFor(openDatabaseSync("core.db") as never), () => clock),
+    now: () => clock,
+    sleep: async (ms: number) => {
+        clock += Math.max(0, ms)
+    },
+} as unknown as CoreEnvironment
+
+/* The send queue on a real SQLite, with a service that answers what each test says and a clock that sleeps at once. */
+
+function serviceAnswering(answers: SendAnswer[], renewed: TrackerSession | null = { access: "new", refresh: "r2", expiresAt: null }) {
+    const sent: { at: number, item: string, access: string }[] = []
+    let refreshes = 0
+    const adapter: TrackerAdapter = {
+        service: "simkl",
+        requestCode: async () => Promise.reject(new Error("not in this test")),
+        checkCode: async () => ({ state: "pending" }),
+        refresh: async () => {
+            refreshes += 1
+            return renewed
+        },
+        send: async (entries, session) => {
+            sent.push({ at: clock, item: entries[0].item, access: session.access })
+            return answers.shift() ?? { status: 200 }
+        },
+        username: async () => "tester",
+    }
+    registerTrackerAdapter(adapter)
+    return { sent, refreshes: () => refreshes }
+}
+
+function add(item: string) {
+    return enqueueTracker("simkl", { kind: "history", item, payload: { item }, watchedAt: clock }, environment)
+}
+
+describe("tracker queue", () => {
+    beforeEach(async () => {
+        forgetDatabases()
+        database = null
+        secrets.clear()
+        clock = 1_000_000
+        vi.stubEnv("EXPO_PUBLIC_SIMKL_CLIENT_ID", "test-client")
+        vi.spyOn(console, "log").mockImplementation(() => undefined)
+        await saveAccount("simkl", "tester", environment)
+        await keepSession("simkl", { access: "old", refresh: "r1", expiresAt: null }, environment)
+    })
+    afterEach(() => {
+        forgetTrackerAdapters()
+        forgetTrackerSenders()
+        vi.unstubAllEnvs()
+        vi.restoreAllMocks()
+    })
+
+    it("sends in order, at least 1.1 s apart", async () => {
+        const { sent } = serviceAnswering([])
+        await add("1:1")
+        await add("1:2")
+        await add("1:3")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent.map(one => one.item)).toEqual(["1:1", "1:2", "1:3"])
+        expect(sent[1].at - sent[0].at).toBeGreaterThanOrEqual(1100)
+        expect(sent[2].at - sent[1].at).toBeGreaterThanOrEqual(1100)
+        expect((await trackerStatus("simkl", environment)).waiting).toBe(0)
+    })
+
+    it("waits as long as 429 Retry-After says, without counting a try", async () => {
+        const { sent } = serviceAnswering([{ status: 429, retryAfterSeconds: 7 }])
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toHaveLength(2)
+        expect(sent[1].at - sent[0].at).toBeGreaterThanOrEqual(7000)
+        expect(retryAfterSecondsOf("7", clock)).toBe(7)
+        expect(retryAfterSecondsOf(new Date(clock + 30_000).toUTCString(), clock)).toBe(30)
+        expect(retryAfterSecondsOf("soon", clock)).toBeUndefined()
+    })
+
+    it("doubles the wait after 5xx and network errors up to 60 s and gives up after 5 tries", async () => {
+        const { sent } = serviceAnswering([{ status: 500 }, { status: 0 }, { status: 503 }, { status: 502 }, { status: 500 }])
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toHaveLength(5)
+        expect(sent.slice(1).map((one, index) => one.at - sent[index].at)).toEqual([5000, 10000, 20000, 40000])
+        expect([1, 2, 3, 4, 5, 9].map(backoffMs)).toEqual([5000, 10000, 20000, 40000, 60000, 60000])
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 1 })
+        await retryTracker("simkl", environment)
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toHaveLength(6)
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 0 })
+    })
+
+    it("renews the sign-in once after 401 and sends again with it", async () => {
+        const { sent, refreshes } = serviceAnswering([{ status: 401 }])
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent.map(one => one.access)).toEqual(["old", "new"])
+        expect(refreshes()).toBe(1)
+        expect(JSON.parse(secrets.get(TRACKER_SECRETS.simkl) ?? "null")).toMatchObject({ access: "new" })
+        expect((await trackerStatus("simkl", environment)).waiting).toBe(0)
+    })
+
+    it("signs out after 401 twice, keeping the account and the queue", async () => {
+        const { sent, refreshes } = serviceAnswering([{ status: 401 }, { status: 401 }])
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toHaveLength(2)
+        expect(refreshes()).toBe(1)
+        expect(secrets.has(TRACKER_SECRETS.simkl)).toBe(false)
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ connected: false, signedOut: true, username: "tester", waiting: 1 })
+    })
+
+    it("drops an entry the service refuses and goes on", async () => {
+        const { sent } = serviceAnswering([{ status: 400 }])
+        await add("1:1")
+        await add("1:2")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent.map(one => one.item)).toEqual(["1:1", "1:2"])
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 0 })
+    })
+
+    it("queues the same episode once within 12 h", async () => {
+        expect(await add("1:1")).toBe(true)
+        expect(await add("1:1")).toBe(false)
+        expect(await add("1:2")).toBe(true)
+        clock += 12 * 60 * 60 * 1000 + 1
+        expect(await add("1:1")).toBe(true)
+    })
+})

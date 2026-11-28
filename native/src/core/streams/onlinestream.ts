@@ -11,6 +11,7 @@ import { animeWithEpisodes } from "../library/library"
 import { isTvmazeId } from "../tvmaze/tvmaze"
 import { type Found, type StreamMedia, chooseEntry } from "./choose"
 import { mappingOf, removeMapping, setMapping } from "./mappings"
+import { isStremioProvider, stremioEpisodeList, stremioEpisodeSource, stremioMapping, stremioNoMapping } from "../stremio/provider"
 
 /*
  * Online streams in the core (phase 3f-1, area `streams`). The work is the extension's, in its own sandbox (3a–3e):
@@ -36,7 +37,7 @@ export type StreamEnvironment = {
 type Json = Record<string, unknown>
 
 /** An episode as the provider gave it; handed back to it unchanged for findEpisodeServer */
-type ProviderEpisode = Json & { id: string, number: number, url: string, title?: string }
+export type ProviderEpisode = Json & { id: string, number: number, url: string, title?: string }
 
 function isRecord(value: unknown): value is Json {
     return typeof value === "object" && value !== null && !Array.isArray(value)
@@ -85,7 +86,12 @@ export function keptStreamAnswers(): number {
     return kept.size
 }
 
-function keptFor<T>(environment: StreamEnvironment, key: string, mediaId: number, lifetime: number, work: () => Promise<T>): Promise<T> {
+/** Forgets one kept answer (`refresh` of the stream addons, stremio/provider.ts) */
+export function dropKeptAnswer(key: string): void {
+    kept.delete(key)
+}
+
+export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId: number, lifetime: number, work: () => Promise<T>): Promise<T> {
     const now = environment.core.now()
     const known = kept.get(key)
     // another request asking the same: waiting for it is a wait for the watch of the app's thread (§4l)
@@ -242,7 +248,7 @@ function providerEpisodes(environment: StreamEnvironment, provider: Provider, me
 }
 
 /** An episode of the list: the provider's number, the anime's metadata for it when there is any */
-function listedEpisode(episode: ProviderEpisode, metadata: Json | undefined, media: Json): Json {
+export function listedEpisode(episode: ProviderEpisode, metadata: Json | undefined, media: Json): Json {
     const details = isRecord(metadata?.episodeMetadata) ? metadata.episodeMetadata : {}
     const cover = isRecord(media.coverImage) ? text(media.coverImage.large) : ""
     return withoutUndefined({
@@ -259,6 +265,7 @@ function listedEpisode(episode: ProviderEpisode, metadata: Json | undefined, med
 
 /** POST /api/v1/onlinestream/episode-list */
 export async function episodeList(environment: StreamEnvironment, body: unknown) {
+    if (isStremioProvider(bodyOf(body).provider)) return stremioEpisodeList(environment, body)
     const request = bodyOf(body)
     const mediaId = mediaIdOf(request)
     const provider = await providerOf(environment, textOf(request, "provider"))
@@ -298,6 +305,7 @@ function sourcesOf(answer: Json, server: string) {
  * sources or with an error is left out, as the server does). Kept for SOURCES_KEEP_MS; `refresh` asks anew.
  */
 export async function episodeSource(environment: StreamEnvironment, body: unknown) {
+    if (isStremioProvider(bodyOf(body).provider)) return stremioEpisodeSource(environment, body)
     const request = bodyOf(body)
     const mediaId = mediaIdOf(request)
     const number = request.episodeNumber
@@ -338,6 +346,7 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
 
 /** POST /api/v1/onlinestream/search: the provider's results for the user's words, unchosen */
 export async function manualSearch(environment: StreamEnvironment, body: unknown): Promise<Found[]> {
+    if (isStremioProvider(bodyOf(body).provider)) return stremioNoMapping()
     const request = bodyOf(body)
     const provider = await providerOf(environment, textOf(request, "provider"))
     const query = typeof request.query === "string" ? request.query : ""
@@ -347,12 +356,14 @@ export async function manualSearch(environment: StreamEnvironment, body: unknown
 
 /** POST /api/v1/onlinestream/get-mapping */
 export async function getMapping(environment: StreamEnvironment, body: unknown) {
+    if (isStremioProvider(bodyOf(body).provider)) return stremioMapping()
     const request = bodyOf(body)
     return { animeId: await mappingOf(environment.manage, textOf(request, "provider"), mediaIdOf(request)) }
 }
 
 /** POST /api/v1/onlinestream/manual-mapping */
 export async function manualMapping(environment: StreamEnvironment, body: unknown): Promise<true> {
+    if (isStremioProvider(bodyOf(body).provider)) return stremioNoMapping()
     const request = bodyOf(body)
     const mediaId = mediaIdOf(request)
     await setMapping(environment.manage, textOf(request, "provider"), mediaId, textOf(request, "animeId"))
@@ -362,6 +373,7 @@ export async function manualMapping(environment: StreamEnvironment, body: unknow
 
 /** POST /api/v1/onlinestream/remove-mapping */
 export async function deleteMapping(environment: StreamEnvironment, body: unknown): Promise<true> {
+    if (isStremioProvider(bodyOf(body).provider)) return stremioNoMapping()
     const request = bodyOf(body)
     const mediaId = mediaIdOf(request)
     await removeMapping(environment.manage, textOf(request, "provider"), mediaId)

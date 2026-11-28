@@ -12,6 +12,7 @@ import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { incognitoOn } from "../settings/incognito"
 import { ownSettingsAndLook } from "../settings/settings"
+import { scrobbleHeard, type ScrobbleEvent } from "../trackers/scrobble"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
 
 /*
@@ -306,7 +307,12 @@ export function playingOf(id: string): { mediaId: number, episodeNumber: number 
  */
 export async function hearPlayer(message: PlayerMessage, environment: Environment): Promise<string> {
     const payload = record(message.payload)
-    if (message.type === "video-loaded") return announced(environment, payload, message.clientId ?? "")
+    if (message.type === "video-loaded") {
+        const line = await announced(environment, payload, message.clientId ?? "")
+        const loadedId = record(record(payload.state).playbackInfo).id
+        if (typeof loadedId === "string") tellTrackers("loaded", loadedId, environment)
+        return line
+    }
     const id = typeof payload.id === "string" ? payload.id : ""
     const now = playing.get(id)
     if (!now) return ""
@@ -316,20 +322,24 @@ export async function hearPlayer(message: PlayerMessage, environment: Environmen
     }
     switch (message.type) {
         case "video-status":
+            tellTrackers("status", id, environment)
             if (environment.now() - now.savedAt >= SAVE_EVERY_MS) await save(environment, now)
             // a progress that failed is tried again every SAVE_EVERY_MS, not with every status
             if (environment.now() - now.progressTriedAt >= SAVE_EVERY_MS) return watched(environment, now)
             return ""
         case "video-paused":
         case "video-seeked":
+            if (message.type === "video-paused") tellTrackers("paused", id, environment)
             await save(environment, now)
             return watched(environment, now)
         case "video-completed":
             now.completed = true
+            tellTrackers("completed", id, environment)
             await save(environment, now)
             return watched(environment, now)
         case "video-terminated": {
             playing.delete(id)
+            tellTrackers("closed", id, environment, now)
             await save(environment, now)
             const closed = `closed ${now.mediaId} episode ${now.episodeNumber} at ${Math.round(now.currentTime)} s`
             // the last chance of a progress that failed before
@@ -339,6 +349,23 @@ export async function hearPlayer(message: PlayerMessage, environment: Environmen
         default:
             return ""
     }
+}
+
+/** Hands the event to the tracking services (trackers/scrobble.ts); live and in the background, a failure there never stops the player's own work */
+function tellTrackers(event: ScrobbleEvent, id: string, environment: Environment, closed?: Playing): Promise<void> {
+    const now = closed ?? playing.get(id)
+    if (!now) return Promise.resolve()
+    const run = scrobbleHeard(event, { id, mediaId: now.mediaId, episodeNumber: now.episodeNumber, currentTime: now.currentTime, duration: now.duration }, environment)
+    trackerWork.add(run)
+    void run.finally(() => trackerWork.delete(run))
+    return run
+}
+
+const trackerWork = new Set<Promise<void>>()
+
+/** For the tests: waits until the tracking services heard everything. */
+export async function trackersHeard(): Promise<void> {
+    while (trackerWork.size > 0) await Promise.all([...trackerWork])
 }
 
 /** For the tests: forgets the announced playbacks. */

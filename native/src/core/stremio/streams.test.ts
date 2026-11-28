@@ -1,0 +1,65 @@
+// geschrieben nach: öffentliche Doku des Stremio-Addon-SDK (https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/api/responses/stream.md: Felder des Stream-Objekts); alle Werte erfunden
+
+import { describe, expect, it } from "vitest"
+import { STREAMS_MAX, sourcesOfStreams } from "./streams"
+
+const HASH = "ab".repeat(20)
+
+describe("sourcesOfStreams", () => {
+    it("reads mp4, m3u8 and unknown links in the addon's order", () => {
+        const { videoSources, torrents } = sourcesOfStreams([
+            { name: "Addon\n1080p", description: "Show - 05\nGroup", url: "https://cdn.test/v/05.mkv?token=x" },
+            { name: "720p", title: "Show 05 HLS", url: "https://cdn.test/hls/master.m3u8" },
+            { name: "Debrid 2160p", url: "https://cdn.test/dl/abc", behaviorHints: { filename: "Show - 05.mp4" } },
+            { name: "Other", url: "https://cdn.test/play/abc" },
+        ], "Test Addon")
+        expect(torrents).toEqual([])
+        expect(videoSources.map(source => [source.type, source.quality])).toEqual([["mp4", "1080p"], ["m3u8", "720p"], ["mp4", "2160p"], ["unknown", "Other"]])
+        expect(videoSources[0]).toMatchObject({ server: "Test Addon", label: "Show - 05", headers: {}, subtitles: [] })
+        expect(videoSources[3].label).toBeUndefined()
+    })
+
+    it("takes the headers of proxyHeaders.request, text values only, and the subtitles", () => {
+        const [source] = sourcesOfStreams([{
+            url: "https://cdn.test/a.mp4",
+            behaviorHints: { proxyHeaders: { request: { Referer: "https://site.test/", "X-Count": 3 }, response: { "X-R": "y" } } },
+            subtitles: [{ id: "1", url: "https://cdn.test/a.srt", lang: "eng" }, { id: "2", url: "file:///x.srt", lang: "ger" }],
+        }], "Test Addon").videoSources
+        expect(source.headers).toEqual({ Referer: "https://site.test/" })
+        expect(source.subtitles).toEqual([{ url: "https://cdn.test/a.srt", language: "eng", isDefault: false }])
+    })
+
+    it("puts infoHash and magnet links into torrents with fileIdx", () => {
+        const { videoSources, torrents } = sourcesOfStreams([
+            { name: "P2P\n1080p", title: "Show - 05.mkv", infoHash: HASH.toUpperCase(), fileIdx: 3, sources: ["tracker:udp://tracker.test:80", "dht:" + HASH] },
+            { name: "Magnet", url: `magnet:?xt=urn:btih:${"cd".repeat(20)}&tr=${encodeURIComponent("udp://t.test:1")}` },
+        ], "Test Addon")
+        expect(videoSources).toEqual([])
+        expect(torrents).toEqual([
+            { infoHash: HASH, fileIndex: 3, name: "P2P", title: "Show - 05.mkv", trackers: ["udp://tracker.test:80"] },
+            { infoHash: "cd".repeat(20), fileIndex: null, name: "Magnet", title: "", trackers: ["udp://t.test:1"] },
+        ])
+    })
+
+    it("leaves out ytId, externalUrl, nzbUrl and what is no stream", () => {
+        const { videoSources, torrents } = sourcesOfStreams([
+            { name: "Trailer", ytId: "abc123" },
+            { name: "Web", externalUrl: "https://site.test/watch" },
+            { name: "Usenet", nzbUrl: "https://nzb.test/x.nzb" },
+            { name: "Bad", url: "ftp://cdn.test/a.mp4" },
+            "not a stream",
+            null,
+            { name: "Good", url: "https://cdn.test/a.mp4" },
+        ], "Test Addon")
+        expect(torrents).toEqual([])
+        expect(videoSources.map(source => source.quality)).toEqual(["Good"])
+    })
+
+    it("reads at most 200 streams", () => {
+        const streams = Array.from({ length: STREAMS_MAX + 50 }, (_, index) => ({ name: `S${index}`, url: `https://cdn.test/${index}.mp4` }))
+        const { videoSources } = sourcesOfStreams(streams, "Test Addon")
+        expect(videoSources).toHaveLength(200)
+        expect(videoSources[0].quality).toBe("S0")
+        expect(videoSources[199].quality).toBe("S199")
+    })
+})

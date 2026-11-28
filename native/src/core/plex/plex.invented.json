@@ -1,0 +1,117 @@
+{
+    "_source": "Plex: Antworten erfunden nach plex.tv /api/v2 (pins, user, resources) und der Plex Media Server API (MediaContainer, /library/sections, /all, /children, /allLeaves, /identity). Server, Namen, Ids und Tokens sind erfunden.",
+    "pin": { "id": 4711, "code": "q7wz3k9d", "product": "Seanime Mobile", "trusted": false, "clientIdentifier": "dev-plex-1", "expiresIn": 1800, "createdAt": "2026-11-28T12:00:00Z", "expiresAt": "2026-11-28T12:30:00Z", "authToken": null },
+    "pinConfirmed": { "id": 4711, "code": "q7wz3k9d", "product": "Seanime Mobile", "clientIdentifier": "dev-plex-1", "expiresAt": "2026-11-28T12:30:00Z", "authToken": "tok-plex-account-invented" },
+    "user": { "id": 9001, "uuid": "a1b2c3d4e5f60708", "username": "tester", "title": "tester" },
+    "resources": [
+        {
+            "name": "Wohnzimmer", "product": "Plex Media Server", "productVersion": "1.41.0", "provides": "server", "owned": true,
+            "clientIdentifier": "srv-plex-a", "accessToken": "tok-plex-server-a",
+            "connections": [
+                { "protocol": "https", "address": "203.0.113.7", "port": 443, "uri": "https://relay.plex.example:8443", "local": false, "relay": true },
+                { "protocol": "https", "address": "203.0.113.5", "port": 32400, "uri": "https://remote-a.plex.example:32400", "local": false, "relay": false },
+                { "protocol": "http", "address": "192.168.1.20", "port": 32400, "uri": "http://192.168.1.20:32400", "local": true, "relay": false }
+            ]
+        },
+        {
+            "name": "Büro", "product": "Plex Media Server", "productVersion": "1.40.2", "provides": "server,player", "owned": false,
+            "clientIdentifier": "srv-plex-b", "accessToken": "tok-plex-server-b",
+            "connections": [
+                { "protocol": "https", "address": "198.51.100.3", "port": 32400, "uri": "https://remote-b.plex.example:32400/", "local": false, "relay": false }
+            ]
+        },
+        { "name": "Pixel", "product": "Plex for Android", "provides": "client,player", "clientIdentifier": "phone-1", "accessToken": "", "connections": [] }
+    ],
+    "identity": { "MediaContainer": { "size": 0, "claimed": true, "machineIdentifier": "srv-plex-a", "version": "1.41.0" } },
+    "sections": {
+        "MediaContainer": {
+            "size": 3,
+            "Directory": [
+                { "key": "1", "type": "show", "title": "Anime", "agent": "tv.plex.agents.series" },
+                { "key": "2", "type": "movie", "title": "Filme", "agent": "tv.plex.agents.movie" },
+                { "key": "3", "type": "artist", "title": "Musik", "agent": "tv.plex.agents.music" }
+            ]
+        }
+    },
+    "all": {
+        "1": {
+            "MediaContainer": {
+                "size": 2, "totalSize": 2, "offset": 0,
+                "Metadata": [
+                    {
+                        "ratingKey": "100", "key": "/library/metadata/100/children", "guid": "plex://show/5d9c08a1e9d5a1001f2a0001", "type": "show", "title": "Nebelküste", "year": 2021,
+                        "Guid": [{ "id": "imdb://tt9200010" }, { "id": "tmdb://820001" }, { "id": "tvdb://920001" }],
+                        "Location": [{ "path": "/media/anime/Nebelkueste" }]
+                    },
+                    { "ratingKey": "200", "key": "/library/metadata/200/children", "guid": "com.plexapp.agents.hama://anidb-17002?lang=en", "type": "show", "title": "Sternenfeld", "year": 2019 }
+                ]
+            }
+        },
+        "2": {
+            "MediaContainer": {
+                "size": 1, "totalSize": 1, "offset": 0,
+                "Metadata": [
+                    {
+                        "ratingKey": "300", "guid": "plex://movie/5d9c08a1e9d5a1001f2a0300", "type": "movie", "title": "Nebelküste – Der Film", "year": 2023, "duration": 5400000,
+                        "Guid": [{ "id": "tmdb://830001" }],
+                        "Media": [{ "id": 31, "duration": 5400000, "container": "mp4", "Part": [{ "id": 3101, "key": "/library/parts/3101/1700000300/file.mp4", "file": "/media/filme/Nebelkueste.mp4", "container": "mp4", "duration": 5400000 }] }]
+                    }
+                ]
+            }
+        }
+    },
+    "children": {
+        "100": {
+            "MediaContainer": {
+                "size": 2,
+                "Metadata": [
+                    { "ratingKey": "101", "parentRatingKey": "100", "type": "season", "title": "Specials", "index": 0, "parentYear": 2021 },
+                    { "ratingKey": "102", "parentRatingKey": "100", "type": "season", "title": "Staffel 1", "index": 1, "year": 2021, "Guid": [{ "id": "tvdb://930001" }] }
+                ]
+            }
+        },
+        "200": { "MediaContainer": { "size": 1, "Metadata": [{ "ratingKey": "201", "parentRatingKey": "200", "type": "season", "title": "Staffel 1", "index": 1, "guid": "com.plexapp.agents.hama://anidb-17002/1?lang=en" }] } }
+    },
+    "allLeaves": {
+        "100": {
+            "MediaContainer": {
+                "size": 2,
+                "Metadata": [
+                    {
+                        "ratingKey": "1021", "parentRatingKey": "102", "grandparentRatingKey": "100", "type": "episode", "title": "Ankunft", "index": 1, "parentIndex": 1, "duration": 1440000,
+                        "Guid": [{ "id": "tvdb://940001" }, { "id": "imdb://tt9400010" }],
+                        "Media": [{
+                            "id": 51, "duration": 1440000, "container": "mkv",
+                            "Part": [{
+                                "id": 5101, "key": "/library/parts/5101/1700000000/file.mkv", "file": "/media/anime/Nebelkueste/S01E01.mkv", "container": "mkv",
+                                "Stream": [
+                                    { "id": 61, "streamType": 1, "codec": "h264", "index": 0, "displayTitle": "1080p (H.264)" },
+                                    { "id": 62, "streamType": 2, "codec": "aac", "index": 1, "languageCode": "jpn", "displayTitle": "日本語 (AAC Stereo)", "default": true },
+                                    { "id": 63, "streamType": 3, "codec": "ass", "index": 2, "languageTag": "de", "languageCode": "ger", "displayTitle": "Deutsch (ASS)", "extendedDisplayTitle": "Deutsch (ASS Eingebettet)" },
+                                    { "id": 64, "streamType": 3, "codec": "srt", "key": "/library/streams/64", "languageCode": "eng", "displayTitle": "English (SRT External)" },
+                                    { "id": 65, "streamType": 3, "codec": "pgs", "index": 3, "languageCode": "eng", "displayTitle": "English (PGS)" }
+                                ]
+                            }]
+                        }]
+                    },
+                    {
+                        "ratingKey": "1022", "parentRatingKey": "102", "grandparentRatingKey": "100", "type": "episode", "title": "Nebel", "index": 2, "parentIndex": 1, "duration": 1440000,
+                        "Media": [{ "id": 52, "container": "mkv", "Part": [{ "id": 5201, "key": "/library/parts/5201/1700000001/file.mkv", "file": "/media/anime/Nebelkueste/S01E02.mkv" }] }]
+                    }
+                ]
+            }
+        },
+        "200": {
+            "MediaContainer": {
+                "size": 1,
+                "Metadata": [
+                    {
+                        "ratingKey": "2011", "parentRatingKey": "201", "grandparentRatingKey": "200", "type": "episode", "title": "Folge 1", "index": 1, "parentIndex": 1,
+                        "guid": "com.plexapp.agents.hama://anidb-17002/1/1?lang=en",
+                        "Media": [{ "id": 71, "container": "avi", "Part": [{ "id": 7101, "key": "/library/parts/7101/1600000000/file.avi", "file": "/media/anime/Sternenfeld/01.avi", "container": "avi" }] }]
+                    }
+                ]
+            }
+        }
+    }
+}

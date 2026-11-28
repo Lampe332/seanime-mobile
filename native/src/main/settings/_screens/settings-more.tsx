@@ -1,5 +1,6 @@
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useNakamaReconnectToHost } from "@/api/hooks/nakama.hooks"
+import { TMDB_TOKEN_INVALID, useSaveTmdbToken, useTmdbStatus } from "@/api/hooks/tmdb.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate } from "@/lib/app-language"
@@ -150,4 +151,28 @@ function NakamaConnectionRow({ t }: { t: Translate }) {
         note={connected ? t("Tap to connect again.", "Tippe, um neu zu verbinden.")
             : t("Check the address, the passcode and that the host is running. Tap to try again.",
                 "Prüfe Adresse, Passwort und ob der Host läuft. Tippe für einen neuen Versuch.")} />
+}
+
+/** TMDB: the user's own read access token (plan "Medienserver und Metadaten" §5); without one TMDB stays off */
+export function TmdbGroup({ t }: { t: Translate }) {
+    const { data: status } = useTmdbStatus()
+    const enabled = status?.enabled === true
+    const save = useSaveTmdbToken(message => toast.error(message === TMDB_TOKEN_INVALID
+        ? t("The TMDB token is not valid", "Der TMDB-Token ist ungültig")
+        : t("TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal.")))
+    const keep = (token: string | null) => save.mutate({ token }, { onSuccess: () => toast.success(t("Saved", "Gespeichert")) })
+    return <SettingsGroup title="TMDB">
+        {/* value stays "": the kept token never comes back into the app */}
+        <TextSettingRow label={t("TMDB token", "TMDB-Token")} value="" secure
+            empty={enabled ? "••••••" : t("Not set", "Nicht gesetzt")}
+            sheetTitle={t("TMDB token", "TMDB-Token")}
+            note={t("Optional. With your own TMDB read access token the app shows more pictures and episode titles, also in German.",
+                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Episodentitel, auch auf Deutsch.")}
+            onApply={value => {
+                const token = value.trim()
+                if (token) keep(token)
+            }} />
+        {enabled && <LinkRow label={t("Remove token", "Token entfernen")} tone="danger" chevron={false}
+            disabled={save.isPending} onPress={() => keep(null)} />}
+    </SettingsGroup>
 }

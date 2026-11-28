@@ -69,6 +69,16 @@ export function streamStateLines(heard: HeardStreamState | null, now: number, mi
 }
 
 /**
+ * The mini player's title: the episode's, else a short "did not start" while the error line under it says why (the
+ * loading text is the same reason then, shown twice before), else the loading text.
+ */
+export function miniPlayerTitle(title: string, loadingState: string | null, error: string | null, t: Translate): string {
+    if (title) return title
+    if (error) return t("Stream did not start", "Stream startete nicht")
+    return loadingState ?? ""
+}
+
+/**
  * Whether a failed start was a torrent nobody shares (the core's "file list did not come", the server's "timeout waiting
  * for torrent info"): the player offers the torrent list again.
  */

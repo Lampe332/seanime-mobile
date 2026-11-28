@@ -1,7 +1,7 @@
 // geschrieben nach: settings-account.tsx (Anmeldeformular, PasswordField) und settings-more.tsx (Nakama, Host-Warnung)
 
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { type MediaServerKind, type MediaServerStatus, readingFinished, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings } from "@/api/hooks/mediaserver.hooks"
+import { type MediaServerKind, type MediaServerStatus, readingFinished, useCheckPlexSignIn, useChoosePlexServer, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings, useStartPlexSignIn } from "@/api/hooks/mediaserver.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
@@ -9,6 +9,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { plural, type Translate } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
+import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
 import { ChoiceRows, ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
@@ -26,7 +27,8 @@ import { Pressable, TextInput, type TextInputInstance, View } from "react-native
  * Settings › Media server. Signed out: address, username and password, then Sign in. Signed in: the server, the user,
  * how many series it has and how many of them were matched, when it was last read, Read again, the series that were not
  * matched (tapping one opens "Change match" with its suggestion picked) and Sign out. The password only goes to the server: the field is emptied after signing in and it
- * is never kept. Jellyfin or Silo (through Silo's Jellyfin compatible API); the kind only changes words and the password check.
+ * is never kept. Jellyfin, Emby or Silo (through Silo's Jellyfin compatible API); the kind changes words and checks, Emby also how the core asks.
+ * Plex has no password: "Sign in with Plex" confirms a PIN in the browser, then one server of the account is chosen.
  */
 
 const FIELD = "min-h-[52px] rounded-surface bg-sm-surface-raised px-4 py-3 font-sans text-base text-sm-text"
@@ -41,6 +43,11 @@ function failureText(t: Translate, error: unknown, kind: MediaServerKind): strin
     const silo = kind === "silo"
     switch (statusOf(error)) {
         case 422:
+            if (kind === "plex") return t("Plex did not accept the sign-in. Sign in with Plex again.", "Plex hat die Anmeldung nicht angenommen. Melde dich noch einmal mit Plex an.")
+            if (coreMessageOf(error) === "This is a Jellyfin server. Choose Jellyfin as the server type.")
+                return t("This is a Jellyfin server. Choose Jellyfin as the server type.", "Das ist ein Jellyfin-Server. Wähle Jellyfin als Serverart.")
+            if (coreMessageOf(error) === "This looks like an Emby server. Choose Emby as the server type.")
+                return t("This looks like an Emby server. Choose Emby as the server type.", "Das sieht nach einem Emby-Server aus. Wähle Emby als Serverart.")
             return silo
                 ? t("Wrong username or password. For a Silo profile write name#profile.",
                     "Falscher Nutzername oder falsches Passwort. Für ein Silo-Profil schreib name#profil.")
@@ -48,9 +55,14 @@ function failureText(t: Translate, error: unknown, kind: MediaServerKind): strin
         case 429:
             return t("Too many sign-in attempts. Wait a minute and try again.", "Zu viele Anmeldeversuche. Warte eine Minute und versuch es noch mal.")
         case 504:
+            if (kind === "plex") return t("The Plex server cannot be reached right now. Check that it is running and in the same network.",
+                "Der Plex-Server ist gerade nicht erreichbar. Prüfe, ob er läuft und im selben Netz ist.")
             return t("The server did not answer. Check the address and that the server is running.",
                 "Der Server hat nicht geantwortet. Prüfe die Adresse und ob der Server läuft.")
         case 502:
+            if (kind === "plex") return t("Plex answered with an error. Try again.", "Plex hat mit einem Fehler geantwortet. Versuch es noch mal.")
+            if (kind === "emby") return t("No Emby server answered at this address. Use the address with port, 8096 by default.",
+                "Unter dieser Adresse hat kein Emby-Server geantwortet. Gib die Adresse mit Port an, Standard ist 8096.")
             return silo
                 ? t("No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default.",
                     "Unter dieser Adresse hat kein Silo-Server geantwortet. Schalte in den Admin-Einstellungen von Silo die Jellyfin-kompatible API ein und nimm ihren Port, normal 8096.")
@@ -59,6 +71,11 @@ function failureText(t: Translate, error: unknown, kind: MediaServerKind): strin
             if (coreMessageOf(error) === "Enter the password") return t("Enter the password.", "Gib das Passwort ein.")
             return t("This address does not work. It needs a server name, for example http://192.168.1.20:8096.",
                 "Diese Adresse geht nicht. Sie braucht einen Servernamen, zum Beispiel http://192.168.1.20:8096.")
+        case 410:
+            return t("The Plex sign-in timed out. Try again.", "Die Plex-Anmeldung ist abgelaufen. Versuch es noch einmal.")
+        case 404:
+            if (kind === "plex") return t("No Plex server found in this account.", "In diesem Konto wurde kein Plex-Server gefunden.")
+            return t("Something went wrong while asking the server. Try again.", "Beim Fragen des Servers ging etwas schief. Versuch es noch mal.")
         default:
             return t("Something went wrong while asking the server. Try again.", "Beim Fragen des Servers ging etwas schief. Versuch es noch mal.")
     }
@@ -98,8 +115,8 @@ export function SettingsMediaServerSection({ t }: { t: Translate }) {
 
     return <>
         <SettingsGroup title={t("Media server", "Medienserver")}
-            note={t("Watch the series on your own media server in this app. Jellyfin and Silo are supported.",
-                "Schau die Serien deines eigenen Medienservers in dieser App. Jellyfin und Silo werden unterstützt.")}>
+            note={t("Watch the series on your own media server in this app. Jellyfin, Emby, Silo and Plex are supported. Silo and Plex are in beta.",
+                "Schau die Serien deines eigenen Medienservers in dieser App. Jellyfin, Emby, Silo und Plex werden unterstützt. Silo und Plex sind in der Beta.")}>
             {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
                 : isError || !status ? <LinkRow label={t("Could not load the media server", "Medienserver konnte nicht geladen werden")} chevron={false}
                     note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} />
@@ -111,9 +128,11 @@ export function SettingsMediaServerSection({ t }: { t: Translate }) {
     </>
 }
 
-/** The two kinds of server; the names stay as they are in every language */
-const KIND_OPTIONS: { value: MediaServerKind, label: string }[] = [{ value: "jellyfin", label: "Jellyfin" }, { value: "silo", label: "Silo" }]
-const kindLabel = (kind: MediaServerKind) => kind === "silo" ? "Silo" : "Jellyfin"
+/** The four kinds of server; the names stay as they are in every language */
+const KIND_OPTIONS: { value: MediaServerKind, label: string }[] = [
+    { value: "jellyfin", label: "Jellyfin" }, { value: "emby", label: "Emby" }, { value: "silo", label: "Silo (Beta)" }, { value: "plex", label: "Plex (Beta)" },
+]
+const kindLabel = (kind: MediaServerKind) => KIND_OPTIONS.find(option => option.value === kind)?.label ?? "Jellyfin"
 
 function ServerRows({ t, status }: { t: Translate, status: MediaServerStatus }) {
     return <>
@@ -123,16 +142,18 @@ function ServerRows({ t, status }: { t: Translate, status: MediaServerStatus }) 
     </>
 }
 
-/** Jellyfin or Silo, as radio rows at the top of the sign-in; locked while signing in */
-function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind: MediaServerKind, onChange: (kind: MediaServerKind) => void, disabled: boolean }) {
+/** Radio rows under a small heading (the server type, the Plex server); locked while signing in */
+function RadioRows<T extends string>({ label, options, value, onChange, disabled }: {
+    label: string, options: { value: T, label: string }[], value: T | null, onChange: (value: T) => void, disabled: boolean
+}) {
     const colors = useThemeColors()
-    return <ChoiceRows label={t("Server type", "Serverart")}>
+    return <ChoiceRows label={label}>
         {/* the group's spoken name says it already */}
         <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden className="bg-sm-surface-raised px-4 pb-1 pt-3">
-            <Text className="text-[13px] font-semibold text-sm-text-muted">{t("Server type", "Serverart")}</Text>
+            <Text className="text-[13px] font-semibold text-sm-text-muted">{label}</Text>
         </View>
-        {KIND_OPTIONS.map(option => {
-            const selected = option.value === kind
+        {options.map(option => {
+            const selected = option.value === value
             return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label}
                 accessibilityState={{ checked: selected, disabled }} disabled={disabled}
                 onPress={() => {
@@ -148,6 +169,11 @@ function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind:
             </Pressable>
         })}
     </ChoiceRows>
+}
+
+/** Jellyfin, Emby, Silo or Plex at the top of the sign-in */
+function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind: MediaServerKind, onChange: (kind: MediaServerKind) => void, disabled: boolean }) {
+    return <RadioRows label={t("Server type", "Serverart")} options={KIND_OPTIONS} value={kind} onChange={onChange} disabled={disabled} />
 }
 
 function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServerKind }) {
@@ -195,13 +221,17 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
         })
     }
 
-    return <View className="gap-6">
+    // the password form first: the settings search takes the group's note from the first "Sign in" it meets
+    return kind !== "plex" ? <View className="gap-6">
         <SettingsGroup title={t("Sign in", "Anmelden")}
             note={silo
                 ? t("The address of your Silo server and your Silo user. Silo's Jellyfin compatible API must be on. The password only goes to the server and is not kept.",
                     "Die Adresse deines Silo-Servers und dein Silo-Nutzer. Die Jellyfin-kompatible API von Silo muss an sein. Das Passwort geht nur an den Server und wird nicht gespeichert.")
-                : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
-                    "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
+                : kind === "emby"
+                    ? t("The address of your Emby server and your Emby user. The password only goes to the server and is not kept.",
+                        "Die Adresse deines Emby-Servers und dein Emby-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")
+                    : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
+                        "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
             <ServerKindChoice t={t} kind={kind} onChange={choose} disabled={isPending} />
             <View className="gap-2 bg-sm-surface px-0 py-1">
                 <TextInput {...accentInput} ref={addressRef} value={address} onChangeText={edit(setAddress)} onBlur={() => setAddressLeft(true)} editable={!isPending}
@@ -238,6 +268,131 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
         <Button intent="primary" disabled={!ready} loading={isPending} onPress={submit}>
             {isPending ? t("Signing in…", "Melde an …") : t("Sign in", "Anmelden")}
         </Button>
+    </View> : <PlexSignIn t={t} kind={kind} onKindChange={choose} />
+}
+
+const PLEX_POLL_MS = 2000
+const PLEX_POLL_LIMIT_MS = 10 * 60_000
+/** Stands for the core's 410 when the 10 minutes of asking ran out here */
+const PLEX_TIMED_OUT = { response: { status: 410 } }
+/** An empty answer of the core; shows the general "try again" words */
+const PLEX_NO_ANSWER = { response: {} }
+
+/**
+ * "Sign in with Plex": a PIN, its page in the browser, a check every 2 s (at most 10 minutes; Cancel or leaving the page
+ * stops it, an expired PIN is the core's 410), then a server of the account (a single one is taken at once).
+ */
+function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServerKind, onKindChange: (kind: MediaServerKind) => void }) {
+    const { mutate: startPin, isPending: starting } = useStartPlexSignIn()
+    const { mutateAsync: checkPin } = useCheckPlexSignIn()
+    const { mutate: chooseServer, isPending: choosing } = useChoosePlexServer()
+    const [pinId, setPinId] = React.useState<number | null>(null)
+    const [servers, setServers] = React.useState<{ id: string, name: string }[] | null>(null)
+    const [picked, setPicked] = React.useState<string | null>(null)
+    const [failure, setFailure] = React.useState<unknown>(null)
+    const waiting = pinId !== null
+
+    React.useEffect(() => {
+        if (pinId === null) return
+        const asked = pinId
+        let stopped = false
+        let timer: ReturnType<typeof setTimeout> | undefined
+        const until = Date.now() + PLEX_POLL_LIMIT_MS
+        // a declaration, not an arrow: the search index walks arrows as row factories and this one calls itself
+        async function ask() {
+            if (stopped) return
+            if (Date.now() > until) {
+                setPinId(null)
+                setFailure(PLEX_TIMED_OUT)
+                return
+            }
+            try {
+                const answer = await checkPin({ pinId: asked })
+                if (stopped) return
+                if (!answer) {
+                    setPinId(null)
+                    setFailure(PLEX_NO_ANSWER)
+                    return
+                }
+                if (answer.state === "servers") {
+                    setPinId(null)
+                    setServers(answer.servers)
+                    const only = answer.servers.length === 1 ? answer.servers[0].id : null
+                    if (only) {
+                        setPicked(only)
+                        chooseServer({ serverId: only }, {
+                            onError: error => {
+                                setPicked(null)
+                                setFailure(error)
+                            },
+                        })
+                    }
+                    return
+                }
+            }
+            catch (error) {
+                if (!stopped) {
+                    setPinId(null)
+                    setFailure(error)
+                }
+                return
+            }
+            timer = setTimeout(() => void ask(), PLEX_POLL_MS)
+        }
+        timer = setTimeout(() => void ask(), PLEX_POLL_MS)
+        return () => {
+            stopped = true
+            clearTimeout(timer)
+        }
+    }, [pinId, checkPin, chooseServer])
+
+    function begin() {
+        setFailure(null)
+        setServers(null)
+        setPicked(null)
+        startPin(undefined, {
+            onSuccess: pin => {
+                if (!pin) {
+                    setFailure(PLEX_NO_ANSWER)
+                    return
+                }
+                setPinId(pin.pinId)
+                openInAppBrowser(pin.authUrl)
+            },
+            onError: error => setFailure(error),
+        })
+    }
+
+    function cancel() {
+        setPinId(null)
+        setServers(null)
+        setPicked(null)
+    }
+
+    function pick(serverId: string) {
+        setPicked(serverId)
+        setFailure(null)
+        chooseServer({ serverId }, {
+            onError: error => {
+                setPicked(null)
+                setFailure(error)
+            },
+        })
+    }
+
+    return <View className="gap-6">
+        <SettingsGroup title={t("Sign in", "Anmelden")}>
+            <ServerKindChoice t={t} kind={kind} onChange={onKindChange} disabled={starting || waiting || choosing} />
+            {waiting && <InfoRow label={t("Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Diese Seite macht dann von selbst weiter.")} />}
+            {!!servers?.length && <RadioRows label={t("Choose your server", "Wähle deinen Server")}
+                options={servers.map(server => ({ value: server.id, label: server.name }))} value={picked} onChange={pick} disabled={choosing} />}
+            {!!failure && <View className="bg-sm-surface px-0 py-1">
+                <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{failureText(t, failure, "plex")}</Text>
+            </View>}
+        </SettingsGroup>
+        {waiting || !!servers?.length
+            ? <Button intent="secondary" disabled={choosing} onPress={cancel}>{t("Cancel", "Abbrechen")}</Button>
+            : <Button intent="primary" disabled={starting} loading={starting} onPress={begin}>{t("Sign in with Plex", "Mit Plex anmelden")}</Button>}
     </View>
 }
 
@@ -284,8 +439,14 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
                     note={status.kind === "silo"
                         ? t("The server showed this user no series. Add some in Silo and read again.",
                             "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Silo welche hinzu und lies dann neu ein.")
-                        : t("The server showed no series to this user. Add some in Jellyfin, then read again.",
-                            "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
+                        : status.kind === "emby"
+                            ? t("The server showed no series to this user. Add some in Emby, then read again.",
+                                "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Emby welche hinzu und lies dann neu ein.")
+                            : status.kind === "plex"
+                                ? t("The server showed no series to this user. Add some in Plex, then read again.",
+                                    "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Plex welche hinzu und lies dann neu ein.")
+                                : t("The server showed no series to this user. Add some in Jellyfin, then read again.",
+                                    "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
                 : <>
                     <InfoRow label={t("Series on the server", "Serien auf dem Server")} value={String(status.series)} />
                     <InfoRow label={t("Matched", "Zugeordnet")} value={String(status.matched)} />

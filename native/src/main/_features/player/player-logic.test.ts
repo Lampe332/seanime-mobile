@@ -3,6 +3,8 @@ import {
     activeSkipSegment,
     pictureFitProperties,
     aniSkipSegments,
+    introDbSegmentsOf,
+    mergeSkipSegments,
     AUTO_NEXT_SECONDS,
     canEnterPip,
     classifyTap,
@@ -408,6 +410,28 @@ describe("skip segments", () => {
         expect(activeSkipSegment(segments, 50)?.label).toBe("Opening")
         expect(activeSkipSegment(segments, 92)).toBeNull()
         expect(aniSkipSegments(undefined, 100)).toEqual([])
+    })
+})
+
+describe("IntroDB segments", () => {
+    it("clamps to the duration and leaves out parts that start at or past the end", () => {
+        const segments = introDbSegmentsOf({ recap: { start: 0, end: 40 }, intro: { start: 40, end: 130 }, outro: { start: 1380, end: 1500 } }, 1420)
+        expect(segments).toEqual([
+            { start: 0, end: 40, label: "Recap" }, { start: 40, end: 130, label: "Opening" }, { start: 1380, end: 1420, label: "Ending" },
+        ])
+        expect(introDbSegmentsOf({ intro: { start: 1420, end: 1500 }, outro: null }, 1420)).toEqual([])
+        expect(introDbSegmentsOf(null, 1420)).toEqual([])
+        expect(introDbSegmentsOf({ intro: { start: 10, end: 90 } }, 0)).toEqual([])
+    })
+
+    it("adds an extra segment only when it overlaps no primary one", () => {
+        const primary = [{ start: 0, end: 90, label: "Opening" }, { start: 1300, end: 1390, label: "Ending" }]
+        const extra = [{ start: 80, end: 100, label: "Opening" }, { start: 100, end: 140, label: "Recap" }, { start: 1390, end: 1420, label: "Ending" }]
+        expect(mergeSkipSegments(primary, extra)).toEqual([
+            { start: 0, end: 90, label: "Opening" }, { start: 100, end: 140, label: "Recap" },
+            { start: 1300, end: 1390, label: "Ending" }, { start: 1390, end: 1420, label: "Ending" },
+        ])
+        expect(mergeSkipSegments([], extra.slice(1, 2))).toEqual([{ start: 100, end: 140, label: "Recap" }])
     })
 })
 

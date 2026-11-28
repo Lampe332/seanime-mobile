@@ -5,10 +5,22 @@
  *   broken. Measured from the moment the URL reaches the player, after the provider answered, so the two never overlap.
  *   It is longer because an HLS stream through the server proxy needs the playlist, the variant and the first segment.
  */
+import { isStremioProvider } from "@/api/hooks/stremio.hooks"
+import { ADDON_NOT_JSON, ADDON_TIMEOUT, STREAMS_TIMEOUT_MS } from "@/core/stremio/client"
+import { ADDON_NO_STREAMS, ADDON_NOT_SUPPORTED, ADDON_UNKNOWN_ANIME } from "@/core/stremio/provider"
 import type { Translate } from "@/lib/app-language"
 
 export const PROVIDER_TIMEOUT_MS = 15_000
 export const PLAYBACK_TIMEOUT_MS = 20_000
+
+/**
+ * The provider limit of `provider`. A stream addon has its own, longer limit in the core (core/stremio/client.ts); the
+ * app waits a little longer than that, so the addon's own reason ("did not answer in time") reaches the page instead of
+ * the cycler's timeout cutting in first.
+ */
+export function providerTimeoutMs(provider: string | null | undefined): number {
+    return isStremioProvider(provider) ? STREAMS_TIMEOUT_MS + 5_000 : PROVIDER_TIMEOUT_MS
+}
 
 /**
  * What the page and the player show when the stream of the chosen server failed and nothing is left to try. The cycler's
@@ -44,6 +56,14 @@ export function shouldRecoverStartup(currentTime: number) {
 
 export function getRefreshKey(provider: string | null, server: string | undefined, episodeNumber: number | null) {
     return `${provider ?? ""}:${server ?? ""}:${episodeNumber ?? ""}`
+}
+
+/** Stream addon answers a refresh only repeats (late, no streams, not valid, anime unknown): the cycler moves on at once */
+const ADDON_ANSWERS_KEPT_ON_RELOAD = [ADDON_TIMEOUT, ADDON_NO_STREAMS, ADDON_NOT_JSON, ADDON_UNKNOWN_ANIME, ADDON_NOT_SUPPORTED]
+
+/** Whether reloading the source cannot help: a stream addon's error of that kind. Extension providers always get the refresh. */
+export function reloadCannotHelp(provider: string | null, errorText: string | null | undefined): boolean {
+    return isStremioProvider(provider) && !!errorText && ADDON_ANSWERS_KEPT_ON_RELOAD.includes(errorText)
 }
 
 export function markSourceRefreshed(refreshed: Set<string>, key: string) {

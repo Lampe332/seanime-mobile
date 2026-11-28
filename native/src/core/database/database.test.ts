@@ -26,7 +26,7 @@ describe("schema steps", () => {
     it("make the tables on an empty database and write down what they did", async () => {
         expect(await tableNames()).toEqual([])
         expect(await bringUpToDate(driver(), 1000)).toEqual(SCHEMA_STEPS.map(step => step.step))
-        expect(await tableNames()).toEqual(["account", "anilist_answers", "anilist_changes", "anilist_list_entries", "anilist_media", "apkx_extensions", "apkx_repos", "apkx_settings", "appearance", "episode_metadata", "extension_sandbox_settings", "extension_settings", "extension_user_configs", "home_items", "local_files", "manga_chapter_numbers", "manga_downloads", "manga_mapping_move", "manga_mappings", "manga_moves", "manga_preferences", "mediaserver_mappings", "mediaserver_series", "metadata_parents", "move_parts", "offline_items", "offline_moves", "offline_settings", "onlinestream_mapping_move", "onlinestream_mappings", "own_shows", "playlist_move", "playlists", "scan_summaries", "schema_steps", "server_answers", "settings_sections", "silenced_anime", "torrent_kept", "watch_positions"])
+        expect(await tableNames()).toEqual(["account", "anilist_answers", "anilist_changes", "anilist_list_entries", "anilist_media", "apkx_extensions", "apkx_repos", "apkx_settings", "appearance", "episode_metadata", "extension_sandbox_settings", "extension_settings", "extension_user_configs", "home_items", "local_files", "manga_chapter_numbers", "manga_downloads", "manga_mapping_move", "manga_mappings", "manga_moves", "manga_preferences", "mediaserver_mappings", "mediaserver_series", "metadata_parents", "move_parts", "offline_items", "offline_moves", "offline_settings", "onlinestream_mapping_move", "onlinestream_mappings", "own_shows", "playlist_move", "playlists", "scan_summaries", "schema_steps", "server_answers", "settings_sections", "silenced_anime", "torrent_kept", "tracker_accounts", "tracker_queue", "watch_positions"])
         expect(await rows("SELECT step, name, applied_at FROM schema_steps")).toEqual(SCHEMA_STEPS.map(step => [step.step, step.name, 1000]))
         for (const table of ["settings_sections", "appearance", "home_items", "account", "watch_positions", "move_parts", "anilist_media", "anilist_list_entries", "anilist_answers", "server_answers", "anilist_changes"]) expect(await rows(`SELECT count(*) FROM ${table}`)).toEqual([[0]])
     })
@@ -82,6 +82,21 @@ describe("schema steps", () => {
         expect(await rows("SELECT blocked, checked_at FROM apkx_repos")).toEqual([[0, null]])
         expect(await rows("SELECT nsfw, enabled, crashes, sources FROM apkx_extensions")).toEqual([[0, 1, 0, "[{\"id\":\"1\",\"name\":\"One\",\"lang\":\"en\"}]"]])
         await expect(database.insert(schema.apkxRepos).values({ id: "r1", baseUrl: "https://repo.test/y", format: "store", name: "Other", fingerprint: "cd", addedAt: 3000 })).rejects.toThrow()
+    })
+
+    it("take step 24 (tracking services) on a database of stage 23 and keep its data", async () => {
+        const upTo23 = SCHEMA_STEPS.filter(step => step.step <= 23)
+        expect(await bringUpToDate(driver(), 1000, upTo23)).toEqual(upTo23.map(step => step.step))
+        await driver()("INSERT INTO own_shows (media_id, progress, listed, changed_at) VALUES (-7, 3, 1, 5)", [], "run")
+        expect(await tableNames()).not.toContain("tracker_queue")
+        expect(await bringUpToDate(driver(), 2000)).toEqual(SCHEMA_STEPS.filter(step => step.step > 23).map(step => step.step))
+        expect(await rows("SELECT media_id, progress, listed FROM own_shows")).toEqual([[-7, 3, 1]])
+        const database = await openCoreDatabase(driver(), () => 3000)
+        await database.insert(schema.trackerAccounts).values({ service: "simkl", username: "tester", connectedAt: 3000 })
+        await database.insert(schema.trackerQueue).values({ service: "simkl", kind: "history", item: "21:3", payload: { ids: { anilist: 21 } }, watchedAt: 3000, madeAt: 3000, account: "tester" })
+        expect(await database.select().from(schema.trackerAccounts)).toEqual([{ service: "simkl", username: "tester", connectedAt: 3000, sendAuto: false, sendManual: false }])
+        expect((await database.select().from(schema.trackerQueue)).map(row => [row.item, row.payload, row.tries, row.nextTryAt, row.sentAt])).toEqual([["21:3", { ids: { anilist: 21 } }, 0, 0, null]])
+        await expect(database.insert(schema.trackerAccounts).values({ service: "simkl", connectedAt: 3000 })).rejects.toThrow()
     })
 
     it("leave nothing behind when a step fails", async () => {

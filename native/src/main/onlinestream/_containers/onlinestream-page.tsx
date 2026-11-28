@@ -33,6 +33,8 @@ import { WindowedRows } from "@/main/entry/_containers/episode-list/windowed-row
 import { StreamPageSkeleton } from "@/main/entry/_containers/torrent-stream/_components/stream-page-skeleton"
 import { EpisodeDownloadButton } from "@/main/onlinestream/_containers/episode-download-sheet"
 import { OnlinestreamManualMappingSheet } from "@/main/onlinestream/_containers/onlinestream-manual-matching"
+import { OnlinestreamTorrents } from "@/main/onlinestream/_containers/onlinestream-torrents"
+import { isStremioProvider, serverErrorOf, sourceErrorInAppLanguage, type StremioTorrent } from "@/api/hooks/stremio.hooks"
 import { useHandleOnlinestreamProviderExtensions } from "@/main/onlinestream/_lib/handle-onlinestream-providers"
 import { providerForMedia, withMediaProvider } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
 import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode } from "@/main/onlinestream/_lib/mobile-episode-selection"
@@ -251,6 +253,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const serverStatuses = React.useMemo(() => episodeSource?.servers ?? [], [episodeSource?.servers])
     const selectedServerStatus = serverStatuses.find(status => status.server === server)
     const videoSources = React.useMemo(() => playableVideoSources(episodeSource, server), [episodeSource, server])
+    // an addon's answer also carries the torrents it found (core/stremio/provider.ts)
+    const torrents = React.useMemo(() => (episodeSource as { torrents?: StremioTorrent[] } | undefined)?.torrents ?? [], [episodeSource])
     const servers = React.useMemo(() => episodeServers(episodeSource), [episodeSource])
     const videoSource = React.useMemo(() => episodeSource ? chooseVideoSource(videoSources, server, quality) : undefined, [episodeSource, videoSources, server, quality])
 
@@ -321,6 +325,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         episodeSource,
         episodeSourceLoading: episodeLoading,
         isEpisodeSourceError: episodeSourceError,
+        episodeSourceErrorText: serverErrorOf(episodeSourceErrorValue),
         playbackError,
         setProvider,
         setServer,
@@ -485,7 +490,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const sourceFailure = onlineSourceFailure({
         noPlayableSource: !episodeLoading && !!episodeSource && !videoSource,
         sourceError: episodeSourceError,
-        sourceErrorText: (episodeSourceErrorValue as AxiosError<{ error: string }> | null)?.response?.data?.error,
+        onlyTorrents: torrents.length > 0,
+        sourceErrorText: sourceErrorInAppLanguage((episodeSourceErrorValue as AxiosError<{ error: string }> | null)?.response?.data?.error, t),
         playbackError,
     }, t)
     const shownError = cycler.isTrying ? null : sourceFailure
@@ -614,7 +620,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                         // the trial needs the player: a provider counts as working once its stream plays
                         start()
                     }} />}
-                {!!provider && <QuietAction label={t("Manual match", "Manuell zuordnen")} onPress={() => setMatchOpen(true)} />}
+                {!!provider && !isStremioProvider(provider) && <QuietAction label={t("Manual match", "Manuell zuordnen")} onPress={() => setMatchOpen(true)} />}
                 <QuietAction icon={Settings} label={t("Cache", "Cache")} onPress={() => setCacheOpen(true)} />
                 <View className="flex-1" />
                 <Pressable accessibilityRole="togglebutton" accessibilityState={{ checked: viewMode === "grid" }}
@@ -684,6 +690,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             {!!sourceFailure && !cycler.isTrying && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
             {(episodeSourceError || !!playbackError || (!episodeLoading && !!episodeSource && !videoSource)) &&
                 <Button intent="secondary" wrapperClassName="mt-3 self-start" disabled={episodeLoading} onPress={retrySource}>{t("Retry source", "Quelle erneut laden")}</Button>}
+            {!!mediaId && currentEpisodeNumber != null && <OnlinestreamTorrents torrents={torrents} mediaId={mediaId} episodeNumber={currentEpisodeNumber}
+                aniDBEpisode={currentEpisode?.metadata?.aniDBEpisode || String(currentEpisodeNumber)} />}
 
             <View className="mt-4">
                 {viewMode === "list" ? <>
@@ -700,7 +708,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
         {bottomSection}
 
-        {!!provider && <OnlinestreamManualMappingSheet entry={entry} provider={provider} open={matchOpen} onOpenChange={setMatchOpen} />}
+        {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} open={matchOpen} onOpenChange={setMatchOpen} />}
         <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Stream cache", "Stream-Cache")}
             description={t("Clears the saved sources of this anime. Use it when an episode does not load or stops.",
                 "Leert die gespeicherten Quellen dieses Anime. Hilft, wenn eine Folge nicht lädt oder hängt.")}>

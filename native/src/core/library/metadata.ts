@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
 import { episodeMetadata } from "../database/schema"
 import type { CoreEnvironment } from "../registry"
+import { tmdbToken } from "../tmdb/client"
+import { type TmdbImages, tmdbImages, tmdbImageUrl, tmdbMovie, type TmdbSeason, tmdbSeason } from "../tmdb/tmdb"
 import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
 
 /*
@@ -22,7 +24,8 @@ import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
  */
 
 type Json = Record<string, unknown>
-type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now">
+/** `secret`, `sleep` and `language` only for TMDB (§ below); without the secret TMDB stays out */
+type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now"> & Partial<Pick<CoreEnvironment, "secret" | "sleep" | "language">>
 
 export const METADATA_URL = "https://api.ani.zip/mappings?anilist_id="
 /** A kept answer this young is not asked again */
@@ -33,6 +36,7 @@ const METADATA_TIMEOUT_MS = 10_000
 const MAPPINGS: [string, string][] = [
     ["kitsu_id", "kitsuId"], ["mal_id", "malId"], ["type", "type"], ["anilist_id", "anilistId"], ["anisearch_id", "anisearchId"],
     ["anidb_id", "anidbId"], ["livechart_id", "livechartId"], ["thetvdb_id", "thetvdbId"], ["themoviedb_id", "themoviedbId"],
+    ["imdb_id", "imdbId"],
 ]
 
 function isRecord(value: unknown): value is Json {
@@ -107,10 +111,20 @@ async function ask(environment: Environment, anilistId: number): Promise<Json | 
     }
 }
 
-/** The anime's episode metadata: kept and fresh, else asked, else the last kept state; null when there is none */
+/**
+ * The anime's episode metadata: ani.zip's (kept and fresh, else asked, else the last kept state; null when there is none),
+ * with TMDB's episode titles and pictures over it when a TMDB token is there. Only ani.zip's answer is kept.
+ */
 export async function animeMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
     // a negative number is a title of TVmaze: its episodes come from there, ani.zip knows only AniList's numbers
     if (isTvmazeId(anilistId)) return tvmazeMetadata(environment, anilistId)
+    const metadata = await aniZipMetadata(environment, anilistId)
+    // the anime page has no banner head (anime-entry-page.tsx): no backdrop is asked here
+    if (!metadata || !environment.secret) return metadata
+    return (await withTmdb(environment as TmdbEnvironment, metadata, { hasBanner: true })).metadata
+}
+
+async function aniZipMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
     const database = await environment.database()
     const last = await kept(database, anilistId)
     if (last && environment.now() - last.fetchedAt < METADATA_FRESH_MS) return last.content
@@ -125,5 +139,150 @@ export async function animeMetadata(environment: Environment, anilistId: number)
         // the page gets the metadata all the same; the next opening asks again
     }
     return fresh
+}
+
+/*
+ * TMDB next to ani.zip (only with a TMDB token; docs: Seanime_Medienserver_Metadaten_Plan §5). ani.zip stays the source
+ * of the numbers; TMDB fills missing titles, pictures, descriptions and dates, and gives German titles when the app speaks
+ * German. A series' season is mixed in only when it is certain: all of ani.zip's episodes name the same season with the
+ * same shift (TMDB number − ani.zip number), and TMDB's season agrees on the air dates. Any TMDB failure changes nothing.
+ */
+
+type TmdbEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "sleep" | "language">
+export type TmdbAdditions = { metadata: Json | null, backdrop: string | null }
+
+const DAY_MS = 24 * 60 * 60 * 1000
+/** TMDB's stand-in names ("Episode 5", "Folge 5") are no title */
+const usableName = (name: string) => name.trim() !== "" && !/^(episode|folge)\s*\d+$/i.test(name.trim())
+const sameDay = (ours: unknown, theirs: string | null) => {
+    const a = Date.parse(text(ours))
+    const b = theirs ? Date.parse(theirs) : Number.NaN
+    return Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= DAY_MS
+}
+const mainEntries = (episodes: Json) => Object.entries(episodes)
+    .filter((entry): entry is [string, Json] => /^[1-9]\d*$/.test(entry[0]) && isRecord(entry[1]))
+
+/** The backdrop without text first, then the best voted */
+export function tmdbBackdropOf(images: TmdbImages | null): string | null {
+    const best = [...(images?.backdrops ?? [])].sort((a, b) => Number(a.language !== null) - Number(b.language !== null) || b.votes - a.votes)[0]
+    return best ? tmdbImageUrl(best.path) : null
+}
+
+/** The season all of ani.zip's episodes name and the shift of their numbers; null unless there is exactly one */
+export function tmdbSeasonPlan(episodes: Json): { season: number, shift: number } | null {
+    let plan: { season: number, shift: number } | null = null
+    for (const [key, episode] of mainEntries(episodes)) {
+        const season = number(episode.seasonNumber)
+        const inSeason = number(episode.episodeNumber)
+        if (season < 1 || inSeason < 1) return null
+        const shift = inSeason - Number(key)
+        if (plan && (plan.season !== season || plan.shift !== shift)) return null
+        plan = { season, shift }
+    }
+    return plan
+}
+
+/** TMDB's season is the one ani.zip means: same number, and the compared air dates (at least one) agree */
+function agrees(episodes: Json, plan: { season: number, shift: number }, season: TmdbSeason): boolean {
+    if (season.number !== plan.season) return false
+    const byNumber = new Map(season.episodes.map(episode => [episode.number, episode]))
+    let compared = 0
+    for (const [key, episode] of mainEntries(episodes)) {
+        const theirs = byNumber.get(Number(key) + plan.shift)
+        if (!theirs || !text(episode.airDate) || !theirs.airDate) continue
+        if (!sameDay(episode.airDate, theirs.airDate)) return false
+        compared++
+    }
+    return compared > 0
+}
+
+type Filling = { name: string, germanName: string, overview: string, image: string | null, airDate: string | null }
+
+/** ani.zip's episode with TMDB's parts where it has none (the German title wins in German); a new one when ani.zip lacks it */
+function filled(ours: Json | undefined, theirs: Filling, german: boolean, numbers: Json): Json {
+    const episode: Json = ours ? { ...ours } : {
+        anidbId: 0, tvdbId: 0, title: "", image: "", airDate: "", length: 0, summary: "", overview: "",
+        episode: "", absoluteEpisodeNumber: 0, anidbEid: 0, hasImage: false, ...numbers,
+    }
+    if (german && usableName(theirs.germanName)) episode.title = theirs.germanName
+    else if (!text(episode.title) && usableName(theirs.name)) episode.title = theirs.name
+    if (!text(episode.image) && theirs.image) {
+        episode.image = theirs.image
+        episode.hasImage = true
+    }
+    if (!text(episode.overview) && theirs.overview) {
+        episode.overview = theirs.overview
+        episode.summary = theirs.overview
+    }
+    if (!text(episode.airDate) && theirs.airDate) episode.airDate = theirs.airDate
+    return episode
+}
+
+/** `count`: ani.zip's number of episodes; a TMDB episode ani.zip does not have yet is added only up to it */
+async function seasonFilled(environment: TmdbEnvironment, id: number, episodes: Json, german: boolean, count: number): Promise<Json | null> {
+    const plan = tmdbSeasonPlan(episodes)
+    if (!plan) return null
+    const english = await tmdbSeason(id, plan.season, "en-US", environment)
+    if (!english || !agrees(episodes, plan, english)) return null
+    const deutsch = german ? await tmdbSeason(id, plan.season, "de-DE", environment).catch(() => null) : null
+    const germanOf = new Map((deutsch?.episodes ?? []).map(episode => [episode.number, episode]))
+    const result: Json = { ...episodes }
+    for (const theirs of english.episodes) {
+        const key = theirs.number - plan.shift
+        if (key < 1) continue
+        const ours = isRecord(episodes[String(key)]) ? episodes[String(key)] as Json : undefined
+        if (!ours && key > count) continue
+        const de = germanOf.get(theirs.number)
+        result[String(key)] = filled(ours, {
+            name: theirs.name,
+            germanName: de?.name ?? "",
+            overview: (german && de?.overview) || theirs.overview,
+            image: theirs.stillPath ? tmdbImageUrl(theirs.stillPath, "w500") : null,
+            airDate: theirs.airDate,
+        }, german, { episodeNumber: theirs.number, seasonNumber: plan.season })
+    }
+    return result
+}
+
+async function movieFilled(environment: TmdbEnvironment, id: number, episodes: Json, german: boolean): Promise<Json | null> {
+    const movie = await tmdbMovie(id, german ? "de-DE" : "en-US", environment)
+    if (!movie) return null
+    const ours = isRecord(episodes["1"]) ? episodes["1"] : undefined
+    return {
+        ...episodes,
+        "1": filled(ours, {
+            name: movie.title,
+            // TMDB gives the original (Japanese) title when it has no German one
+            germanName: german && movie.title !== movie.originalTitle ? movie.title : "",
+            overview: movie.overview,
+            image: movie.backdropPath ? tmdbImageUrl(movie.backdropPath, "w780") : null,
+            airDate: movie.releaseDate,
+        }, german, { episodeNumber: 1, seasonNumber: 1 }),
+    }
+}
+
+/**
+ * TMDB's additions to ani.zip's metadata: the filled episodes and, when AniList has no banner (`hasBanner` false), a
+ * backdrop. Without a token, without ani.zip's TMDB number or on any failure the metadata stays as it is.
+ */
+export async function withTmdb(environment: TmdbEnvironment, metadata: Json | null, anime: { hasBanner: boolean, movie?: boolean }): Promise<TmdbAdditions> {
+    const unchanged = { metadata, backdrop: null }
+    const mappings: Json = isRecord(metadata?.mappings) ? metadata.mappings : {}
+    const id = Number(mappings.themoviedbId)
+    if (!metadata || !Number.isInteger(id) || id <= 0) return unchanged
+    try {
+        if (!(await tmdbToken(environment))) return unchanged
+        const movie = anime.movie === true || mappings.type === "MOVIE"
+        const german = (environment.language?.() ?? "").toLowerCase().startsWith("de")
+        const episodes = isRecord(metadata.episodes) ? metadata.episodes : {}
+        const [images, filledEpisodes] = await Promise.all([
+            anime.hasBanner ? null : tmdbImages(movie ? "movie" : "tv", id, environment).catch(() => null),
+            (movie ? movieFilled(environment, id, episodes, german) : seasonFilled(environment, id, episodes, german, number(metadata.episodeCount))).catch(() => null),
+        ])
+        return { metadata: filledEpisodes ? { ...metadata, episodes: filledEpisodes } : metadata, backdrop: tmdbBackdropOf(images) }
+    }
+    catch {
+        return unchanged
+    }
 }
 

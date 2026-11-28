@@ -14,6 +14,7 @@ import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
 import { useSkipData } from "@/main/_features/video-core/_lib/aniskip"
+import { useIntroDbSkip, vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
 import {
     vc_autoNextAtom,
     vc_autoPlayVideoAtom,
@@ -53,10 +54,12 @@ import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
 import { assStyleCount, colourProperties, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume, VolumeButton, VolumePanel } from "./player-volume"
 import { PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
-import { offersOtherTorrent } from "./torrent-stream-state"
+import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
 import {
     activeSkipSegment,
     aniSkipSegments,
+    introDbSegmentsOf,
+    mergeSkipSegments,
     AUTO_NEXT_SECONDS,
     BOOST_RATE,
     canEnterPip,
@@ -216,6 +219,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const mediaId = info?.media?.id
     const progressNumber = info?.episode?.progressNumber
     const { data: skipData } = useSkipData(info?.media?.idMal, progressNumber ?? -1)
+    // IntroDB adds to AniSkip (recaps, gaps, TVmaze titles); not asked when the file has chapters or the switch is off
+    const introDbOn = useAtomValue(vc_introDbSkipAtom)
+    const { data: introDbData } = useIntroDbSkip(mediaId, progressNumber, introDbOn && !(info?.mkvMetadata?.chapters?.length))
     const continuity = usePlayerContinuity(info?.id, offline ? undefined : mediaId)
     const serverPlaylist = usePlayerPlaylist(offline || online ? null : info)
     const playlistManager = usePlaylistManager()
@@ -585,7 +591,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (loaded) applySubtitleStyle()
     }, [loaded, applySubtitleStyle])
 
-    // ── Skip segments: the file's chapters, else AniSkip ──
+    // ── Skip segments: the file's chapters, else AniSkip, then IntroDB where AniSkip has nothing ──
     const segments = React.useMemo<SkipSegment[]>(() => {
         const chapters = info?.mkvMetadata?.chapters ?? []
         if (chapters.length && duration > 1) {
@@ -596,8 +602,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             }))
             return getSkipChapters(list, preferences.skipPatterns).map(c => ({ start: c.start, end: c.end, label: c.label ?? "Chapter" }))
         }
-        return aniSkipSegments(skipData, duration)
-    }, [info?.mkvMetadata?.chapters, duration, skipData, preferences.skipPatterns])
+        const extra = introDbSegmentsOf(introDbData, duration)
+            .map(s => (s.label === "Recap" ? { ...s, label: t("Recap", "Rückblick") } : s))
+        return mergeSkipSegments(aniSkipSegments(skipData, duration), extra)
+    }, [info?.mkvMetadata?.chapters, duration, skipData, introDbData, preferences.skipPatterns, t])
     // the time bar in chapters, openings/endings in amber while "Mark skippable parts" is on (2.0.32 Player appearance)
     const highlightSkips = useAtomValue(vc_highlightOPEDChaptersAtom)
     const barPieces = React.useMemo(() => timeBarPieces(duration, (info?.mkvMetadata?.chapters ?? []).map(c => c.start), segments),
@@ -1075,7 +1083,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     timeStore={timeStore}
                     duration={duration}
                     frame={miniBox}
-                    title={title || loadingState || ""}
+                    title={miniPlayerTitle(title, loadingState, errorShown, t)}
                     subtitle={animeTitle}
                     playing={playing}
                     loading={(buffering || !source) && !errorText}

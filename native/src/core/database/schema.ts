@@ -462,3 +462,27 @@ export const apkxSettings = sqliteTable("apkx_settings", {
     acknowledgedAt: integer("acknowledged_at"),
     changedAt: integer("changed_at").notNull(),
 })
+
+/** Tracking services (SIMKL, MDBList): one row per connected account; the sign-in itself is a secret on this device */
+export const trackerAccounts = sqliteTable("tracker_accounts", {
+    service: text("service").primaryKey(),
+    username: text("username"),
+    connectedAt: integer("connected_at").notNull(),
+    sendAuto: integer("send_auto", { mode: "boolean" }).notNull().default(false),
+    sendManual: integer("send_manual", { mode: "boolean" }).notNull().default(false),
+})
+
+/** What is still to send to a tracking service; sent rows stay 12 h as the duplicate guard */
+export const trackerQueue = sqliteTable("tracker_queue", {
+    id: integer("id").primaryKey(),
+    service: text("service").notNull(),
+    kind: text("kind").$type<"history" | "rating" | "watchlist">().notNull(),
+    item: text("item").notNull(),
+    payload: text("payload", { mode: "json" }).$type<unknown>().notNull(),
+    watchedAt: integer("watched_at").notNull(),
+    tries: integer("tries").notNull().default(0),
+    nextTryAt: integer("next_try_at").notNull().default(0),
+    madeAt: integer("made_at").notNull(),
+    account: text("account"),
+    sentAt: integer("sent_at"),
+})

@@ -30,6 +30,8 @@ import { airingPeriod } from "@/main/entry/_lib/anime-meta"
 import { useStagedCount } from "@/main/entry/_lib/staged-count"
 import { isMediaServerEntry } from "@/main/entry/_lib/media-server-play"
 import { useMediaServerMapping, useMediaServerStatus } from "@/api/hooks/mediaserver.hooks"
+import { useMdblistRatings } from "@/api/hooks/trackers.hooks"
+import { mdblistRatingLine } from "@/main/settings/_lib/settings-trackers"
 import { isTvmazeId } from "@/core/tvmaze/tvmaze"
 import { AnimeEntryPhoneMenu, entryTitle } from "@/main/entry/_containers/entry-actions/anime-entry-phone-menu"
 import { MediaServerMatchSheet } from "@/main/entry/_containers/entry-actions/media-server-match-sheet"
@@ -443,6 +445,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
                 <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" · ")}</Muted>
+                <MdblistRatingLine mediaId={media.id} />
             </View>
         </View>
 
@@ -602,4 +605,12 @@ function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, 
             {listed ? t("Remove from My shows", "Aus Meine Serien entfernen") : t("Add to My shows", "Zu Meine Serien")}
         </Button>
     </View>
+}
+
+/** MDBList's ratings under the title, quiet; nothing without a key or a known rating */
+function MdblistRatingLine({ mediaId }: { mediaId: number }) {
+    const { data } = useMdblistRatings(mediaId)
+    const line = mdblistRatingLine(data?.ratings ?? [], getAppLanguage())
+    if (!line) return null
+    return <Muted className="mt-1">{line}</Muted>
 }

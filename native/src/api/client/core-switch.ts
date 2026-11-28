@@ -38,6 +38,7 @@ import {
     type NakamaSocket,
     onCoreEvent,
 } from "@/core"
+import { getAppLanguage } from "@/lib/app-language"
 import { APP_VARIANT_NAME } from "@/lib/app-variant"
 import { logger } from "@/lib/helpers/debug"
 import { storage } from "@/lib/storage"
@@ -293,6 +294,8 @@ function coreEnvironment(): CoreEnvironment {
         secret: watch.waiting(secretStore.read, "secret read"),
         keepSecret: watch.waiting((name: string, value: string | null) => (value === null ? secretStore.forget!(name) : secretStore.write(name, value)), "secret write"),
         appBuild: () => appBuild,
+        // the core imports nothing of the app: TMDB's episode titles follow the app's language through this
+        language: getAppLanguage,
         // the waits of the database are its statements, wrapped where it is opened
         database: ownDatabase,
         now: Date.now,

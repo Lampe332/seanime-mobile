@@ -12,7 +12,8 @@ import {
     orderProviders,
     PLAYBACK_TIMEOUT_MS,
     playbackTimedOut,
-    PROVIDER_TIMEOUT_MS,
+    providerTimeoutMs,
+    reloadCannotHelp,
     shouldRecoverStartup,
     trialServerStep,
     withProviderTimeout,
@@ -48,6 +49,8 @@ type UseOnlinestreamAutoProviderCyclerProps = {
     episodeSource?: Onlinestream_EpisodeSource
     episodeSourceLoading: boolean
     isEpisodeSourceError: boolean
+    /** The core's text of the source error (a stream addon's reason), null when there is none */
+    episodeSourceErrorText?: string | null
     playbackError: string | null
     setProvider: (provider: string | null) => void
     setServer: (server: string | undefined) => void
@@ -86,6 +89,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         episodeSource,
         episodeSourceLoading,
         isEpisodeSourceError,
+        episodeSourceErrorText,
         playbackError,
         setProvider,
         setServer,
@@ -212,6 +216,11 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
             goToNextCandidate(reason)
             return
         }
+        // an addon that timed out, found nothing or does not know the anime says the same again after a reload
+        if (reason === "episode source error" && reloadCannotHelp(provider, episodeSourceErrorText)) {
+            goToNextCandidate(reason)
+            return
+        }
 
         const refreshKey = getRefreshKey(provider, server, currentEpisodeNumber)
         if (!markSourceRefreshed(refreshedSourcesRef.current, refreshKey)) {
@@ -233,7 +242,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
             episodeNumber: currentEpisodeNumber,
             dubbed: sourceDubbed,
             refresh: true,
-        })).then(source => {
+        }), providerTimeoutMs(provider)).then(source => {
             if (activeCandidateRef.current !== refreshKey) return
             if (!source?.videoSources?.length) {
                 goToNextCandidate(reason)
@@ -355,7 +364,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
         const timeout = setTimeout(() => {
             setDetectedFailure("episode list timeout")
-        }, PROVIDER_TIMEOUT_MS)
+        }, providerTimeoutMs(provider))
 
         return () => clearTimeout(timeout)
     }, [trial, detectedFailure, provider, dubbed, episodeListLoading])
@@ -367,7 +376,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
         const timeout = setTimeout(() => {
             goToNextProvider("episode list timeout")
-        }, PROVIDER_TIMEOUT_MS)
+        }, providerTimeoutMs(provider))
 
         return () => clearTimeout(timeout)
     }, [trial, provider, episodeListLoading, goToNextProvider])
@@ -454,7 +463,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
         const timeout = setTimeout(() => {
             onPlaybackError("episode source timeout")
-        }, PROVIDER_TIMEOUT_MS)
+        }, providerTimeoutMs(provider))
 
         return () => clearTimeout(timeout)
     }, [
