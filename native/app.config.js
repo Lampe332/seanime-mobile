@@ -24,6 +24,9 @@ module.exports = ({ config }) => {
       adaptiveIcon: { ...config.android.adaptiveIcon, backgroundImage: variant.adaptiveIconBackground },
     },
     plugins: [
+      // only with "aniyomi": true (a variant without it, e.g. a private Play variant, never gets the host). First in the
+      // list so its MainApplication mod runs last and nothing lands between super.onCreate() and its early return.
+      ...(variant.aniyomi === true ? ['./plugins/with-aniyomi-process'] : []),
       ...plugins,
       ['./plugins/with-application-id', { applicationId: variant.applicationId }],
       // "scratch" only (and a one-off test build with build-android.ps1 -Debuggable): readable with adb run-as

@@ -16,6 +16,9 @@
 #   -> <WorkDirectory>\Seanime-Native-<version>-scratch.apk. Default -Variant test; -Release with -Variant scratch is refused.
 # -Debuggable: a one-off debuggable build of the test app (to copy its database with run-as, docs/EIGENER-KERN.md §6)
 #   -> <WorkDirectory>\Seanime-Native-<version>-test-debuggable.apk; refused together with -Release.
+# -WithoutAniyomi: build without the Aniyomi extension host (modules/core-aniyomi, plugins/with-aniyomi-process.js and
+#   the "aniyomi" key are removed from the staged copy) -> name ends in -noaniyomi.apk. A variant without
+#   "aniyomi": true in app-variants.json is always built without it. check-aniyomi-apk.ps1 verifies the APK either way.
 # Keep WorkDirectory short: CMake puts the staged source path twice into object file paths, and ninja on Windows
 # fails above 260 characters (D:\Seanime-Native-Build was already too long for react-native-reanimated).
 param(
@@ -23,7 +26,8 @@ param(
     [string]$WorkDirectory = 'D:\SNB',
     [switch]$Release,
     [ValidateSet('test','scratch')][string]$Variant = 'test',
-    [switch]$Debuggable
+    [switch]$Debuggable,
+    [switch]$WithoutAniyomi
 )
 $ErrorActionPreference = 'Stop'
 $nativeRoot = Split-Path $PSScriptRoot -Parent
@@ -44,6 +48,8 @@ if ($Release -and $Variant -ne 'test') { throw '-Release and -Variant exclude ea
 $variantName = if ($Release) { 'release' } else { $Variant }
 $variantConfig = (Get-Content -LiteralPath (Join-Path $nativeRoot 'app-variants.json') -Raw | ConvertFrom-Json).variants.$variantName
 if (-not $variantConfig) { throw "app-variants.json has no variant $variantName." }
+# Safe default: the extension host only for a variant that asks for it ("aniyomi": true) and not -WithoutAniyomi.
+$aniyomi = (-not $WithoutAniyomi) -and ($variantConfig.aniyomi -eq $true)
 # Certificate of Seanime Mobile 2.0.33 (public, printed by apksigner for the GitHub release APK). A release signed with
 # another key would never install over it.
 $releaseCertSha256 = 'a5da25c722fd776fe92935544801f2661d0690b0afd73d69e4cba58f1f23a7d4'
@@ -83,12 +89,21 @@ $stage = Join-Path $WorkDirectory 's'
 # Full paths: a bare "/XD android" would also skip every node_modules/**/android folder.
 & robocopy $nativeRoot $stage /MIR /XD (Join-Path $nativeRoot 'android') (Join-Path $nativeRoot 'docs-shots') (Join-Path $nativeRoot '.expo') (Join-Path $stage 'android') /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -ge 8) { throw 'Staging failed.' }
+if (-not $aniyomi) {
+    # Without the host: the module and the plugin leave the staged copy (autolinking then never finds the module).
+    $stagedModule = Join-Path $stage 'modules\core-aniyomi'
+    if (Test-Path -LiteralPath $stagedModule) { Remove-Item -LiteralPath $stagedModule -Recurse -Force }
+    $stagedPlugin = Join-Path $stage 'plugins\with-aniyomi-process.js'
+    if (Test-Path -LiteralPath $stagedPlugin) { Remove-Item -LiteralPath $stagedPlugin -Force }
+}
 # The variant switch: app.config.js (native side) and src/lib/app-variant.ts (JS bundle) both read app-variants.json.
 # Only the staged copy changes; robocopy /MIR puts the repository's "test" back on the next build.
 $stagedVariants = Join-Path $stage 'app-variants.json'
 $variantsJson = Get-Content -LiteralPath $stagedVariants -Raw | ConvertFrom-Json
 $variantsJson.current = $variantName
 if ($Debuggable) { $variantsJson.variants.$variantName | Add-Member -NotePropertyName debuggable -NotePropertyValue $true -Force }
+# Without the host the key leaves every variant (not set to false: the word must not reach the bundle or the app config).
+if (-not $aniyomi) { foreach ($v in $variantsJson.variants.PSObject.Properties) { $v.Value.PSObject.Properties.Remove('aniyomi') } }
 [IO.File]::WriteAllText($stagedVariants, ($variantsJson | ConvertTo-Json -Depth 5), (New-Object Text.UTF8Encoding $false))
 $isDebuggable = [bool]$variantsJson.variants.$variantName.debuggable
 Write-Output ('Variant: ' + $variantName + ' (' + $variantConfig.applicationId + ', versionCode ' + $variantConfig.versionCode + ', debuggable ' + $isDebuggable + ')')
@@ -123,6 +138,15 @@ try {
 $apk = Join-Path $stage 'android\app\build\outputs\apk\release\app-release.apk'
 $buildTools = Join-Path $env:ANDROID_HOME 'build-tools\36.0.0'
 $apksigner = Join-Path $buildTools 'apksigner.bat'
+# The host check (check-aniyomi-apk.ps1). "present" needs the host module; until it exists (Aniyomi plan Lauf 0.3) a
+# build with the switch on carries only the process guard and is reported as aniyomi=no-module, without the check.
+$aniyomiState = if ($aniyomi) { 'present' } else { 'absent' }
+if ($aniyomi -and -not (Test-Path -LiteralPath (Join-Path $stage 'modules\core-aniyomi'))) {
+    $aniyomiState = 'no-module'
+} else {
+    & (Join-Path $PSScriptRoot 'check-aniyomi-apk.ps1') -Apk $apk -Expect $aniyomiState -BuildTools $buildTools
+    if ($LASTEXITCODE -ne 0) { throw "check-aniyomi-apk.ps1 -Expect $aniyomiState failed." }
+}
 
 # 4. Release: replace the debug signature with the real key (apksigner keeps the 16 KiB alignment of the .so files).
 if ($Release) {
@@ -171,7 +195,8 @@ try {
 $name = if ($Release) { 'Seanime-Mobile-' + $version + '.apk' }
     elseif ($Debuggable) { 'Seanime-Native-' + $version + '-' + $variantName + '-debuggable.apk' }
     else { 'Seanime-Native-' + $version + '-' + $variantName + '.apk' }
+if (-not $aniyomi) { $name = $name -replace '\.apk$', '-noaniyomi.apk' }
 $result = Join-Path $WorkDirectory $name
 Copy-Item -LiteralPath $apk -Destination $result -Force
 $sizeMb = [Math]::Round((Get-Item -LiteralPath $result).Length / 1MB, 1)
-Write-Output ('PASS: ' + $variantName + ' APK built and verified: ' + $result + ' (' + $sizeMb + ' MB)')
+Write-Output ('PASS: ' + $variantName + ' APK built and verified: ' + $result + ' (' + $sizeMb + ' MB, aniyomi=' + $aniyomiState + ')')

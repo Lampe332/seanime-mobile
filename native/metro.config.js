@@ -1,7 +1,7 @@
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 const { withUniwindConfig } = require('uniwind/metro');
-const { current } = require('./app-variants.json');
+const { current, variants } = require('./app-variants.json');
 
 const config = getDefaultConfig(__dirname);
 
@@ -12,11 +12,19 @@ config.resolver.assetExts.push('glsl');
 // Developer checks that only the test and scratch apps run: the release bundle (app-variants.json "release", set by
 // scripts/build-android.ps1 -Release in its staged copy) gets an empty module in their place.
 const DEVELOPER_ONLY = new Set([path.join(__dirname, 'src', 'lib', 'account-sodium-selftest.ts')]);
-if (current === 'release') {
+// The extension host gate (Aniyomi plan 10.3): a variant without "aniyomi": true gets src/aniyomi/absent.ts wherever
+// src/aniyomi/index.ts would be bundled, so no host code reaches its bundle.
+const hostIncluded = variants[current]?.aniyomi === true;
+const HOST_ENTRY = path.join(__dirname, 'src', 'aniyomi', 'index.ts');
+const HOST_ABSENT = path.join(__dirname, 'src', 'aniyomi', 'absent.ts');
+if (current === 'release' || !hostIncluded) {
   const base = config.resolver.resolveRequest;
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     const resolved = (base ?? context.resolveRequest)(context, moduleName, platform);
-    return resolved.type === 'sourceFile' && DEVELOPER_ONLY.has(path.normalize(resolved.filePath)) ? { type: 'empty' } : resolved;
+    if (resolved.type !== 'sourceFile') return resolved;
+    const file = path.normalize(resolved.filePath);
+    if (!hostIncluded && file === HOST_ENTRY) return { type: 'sourceFile', filePath: HOST_ABSENT };
+    return current === 'release' && DEVELOPER_ONLY.has(file) ? { type: 'empty' } : resolved;
   };
 }
 
