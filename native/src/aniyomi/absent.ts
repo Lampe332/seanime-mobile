@@ -9,3 +9,7 @@ export const hostClient = null
 export function runHostSelftest(): Promise<void> {
     return Promise.resolve()
 }
+
+export function hostOnlinestreamProviders(): Promise<never[]> {
+    return Promise.resolve([])
+}

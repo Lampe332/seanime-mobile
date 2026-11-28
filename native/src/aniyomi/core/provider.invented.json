@@ -1,0 +1,135 @@
+[
+    {
+        "method": "sources",
+        "sourceId": "",
+        "args": {},
+        "answer": [
+            { "id": "9223372036854775807", "name": "Test Source", "lang": "en", "pkg": "test.extension", "configurable": false },
+            { "id": "", "name": "Without id", "lang": "en", "pkg": "test.extension", "configurable": false }
+        ]
+    },
+    {
+        "method": "search",
+        "sourceId": "9223372036854775807",
+        "args": { "query": "test anime", "page": 1 },
+        "answer": {
+            "animes": [
+                { "url": "/anime/1", "title": "Test Anime", "thumbnail": "https://media.example.invalid/1.jpg", "memo": "{\"slug\":\"test-anime\"}" },
+                { "url": "/anime/2", "title": "Test Anime Seasons", "fetchType": "seasons" },
+                { "url": "", "title": "Without address" }
+            ],
+            "hasNextPage": false
+        }
+    },
+    {
+        "method": "search",
+        "sourceId": "9223372036854775807",
+        "args": { "query": "nothing", "page": 1 },
+        "answer": { "animes": [], "hasNextPage": false }
+    },
+    {
+        "method": "search",
+        "sourceId": "9223372036854775807",
+        "args": { "query": "check", "page": 1 },
+        "failure": { "kind": "cloudflare", "message": "the site asks for a check" }
+    },
+    {
+        "method": "search",
+        "sourceId": "9223372036854775807",
+        "args": { "query": "slow", "page": 1 },
+        "failure": { "kind": "timeout", "message": "no answer in 30000 ms" }
+    },
+    {
+        "method": "episodes",
+        "sourceId": "9223372036854775807",
+        "args": { "anime": { "url": "/anime/1", "title": "Test Anime", "memo": "{\"slug\":\"test-anime\"}" } },
+        "answer": [
+            { "url": "/anime/1/special", "name": "Episode 2.5", "number": -1 },
+            { "url": "/anime/1/ep3", "name": "Test Anime - Episode 3", "number": -1 },
+            { "url": "/anime/1/ep2", "name": "Episode 2", "number": 2, "date": 1700000000000, "scanlator": "Group" },
+            { "url": "/anime/1/ep1", "name": "Pilot", "number": -1 }
+        ]
+    },
+    {
+        "method": "videos",
+        "sourceId": "9223372036854775807",
+        "args": { "episode": { "url": "/anime/1/ep2", "name": "Episode 2", "number": 2, "date": 1700000000000, "scanlator": "Group" } },
+        "answer": [
+            {
+                "url": "https://cdn-a.example.invalid/ep2/master.m3u8?token=1",
+                "title": "Hoster A - 1080p",
+                "hoster": "Hoster A",
+                "resolution": 1080,
+                "headers": { "Referer": "https://site.example.invalid/", "Cookie": "pass=1" },
+                "subtitles": [{ "url": "https://cdn-a.example.invalid/ep2/en.vtt", "lang": "English" }, { "url": "https://cdn-a.example.invalid/ep2/de.vtt", "lang": "German" }],
+                "audios": [],
+                "mpvArgs": [],
+                "needsHostServer": false
+            },
+            {
+                "url": "https://cdn-a.example.invalid/ep2/720.mp4",
+                "title": "Hoster A - 720p",
+                "hoster": "Hoster A",
+                "resolution": 720,
+                "headers": { "Cookie": "pass=1", "Referer": "https://site.example.invalid/" },
+                "subtitles": [],
+                "audios": [],
+                "mpvArgs": [],
+                "needsHostServer": false
+            },
+            {
+                "url": "https://cdn-b.example.invalid/ep2/video",
+                "title": "Hoster A - mirror",
+                "hoster": "Hoster A",
+                "headers": { "Referer": "https://mirror.example.invalid/" },
+                "subtitles": [],
+                "audios": [],
+                "mpvArgs": [],
+                "needsHostServer": false
+            },
+            {
+                "url": "http://127.0.0.1:8080/ep2.m3u8",
+                "title": "Hoster B - local",
+                "hoster": "Hoster B",
+                "headers": {},
+                "subtitles": [],
+                "audios": [],
+                "mpvArgs": [],
+                "needsHostServer": true
+            },
+            {
+                "url": "https://cdn-c.example.invalid/ep2/video-only.mp4",
+                "title": "Hoster C - split audio",
+                "hoster": "Hoster C",
+                "headers": {},
+                "subtitles": [],
+                "audios": [{ "url": "https://cdn-c.example.invalid/ep2/audio.m4a", "lang": "Japanese" }],
+                "mpvArgs": [["audio-file", "https://cdn-c.example.invalid/ep2/audio.m4a"]],
+                "needsHostServer": false
+            }
+        ]
+    },
+    {
+        "method": "videos",
+        "sourceId": "9223372036854775807",
+        "args": { "episode": { "url": "/anime/1/ep3", "name": "Test Anime - Episode 3", "number": -1 } },
+        "answer": [
+            {
+                "url": "https://cdn-c.example.invalid/ep3/video-only.mp4",
+                "title": "Hoster C - split audio",
+                "hoster": "Hoster C",
+                "headers": {},
+                "subtitles": [],
+                "audios": [{ "url": "https://cdn-c.example.invalid/ep3/audio.m4a", "lang": "Japanese" }],
+                "mpvArgs": [],
+                "needsHostServer": false
+            }
+        ]
+    },
+    {
+        "method": "videos",
+        "sourceId": "9223372036854775807",
+        "args": { "episode": { "url": "/anime/1/ep1", "name": "Pilot", "number": -1 } },
+        "answer": []
+    }
+]
