@@ -9,6 +9,7 @@ import { CoreError } from "../errors"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { ADDONS_MAX, STREMIO_ADDONS_SECRET, TOO_MANY_ADDONS, stremioProviders } from "./addons"
 import { NO_STREAM_RESOURCE } from "./manifest"
+import { providerForMedia } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
 
 const KEY = "user-key-7f3a"
 
@@ -119,5 +120,17 @@ describe("stream addons", () => {
         await ask("DELETE", { id: "stremio-addon:3" })
         expect(JSON.parse(secrets.get(STREMIO_ADDONS_SECRET)!)).toEqual({ next: 4, addons: [] })
         expect((await ask("POST", { url: "https://addon.test/four" }) as { id: string }[]).map(addon => addon.id)).toEqual(["stremio-addon:4"])
+    })
+
+    it("leaves the provider list when switched off, and an anime kept on it falls back to the global provider (plan §7 step 6)", async () => {
+        await ask("POST", { url: "https://addon.test/one" })
+        const kept = { "21": "stremio-addon:1" }
+        const listed = async () => [{ id: "animepahe" }, ...await stremioProviders(environment)].map(provider => provider.id)
+        expect(providerForMedia(kept, 21, "animepahe", await listed())).toBe("stremio-addon:1")
+        await ask("PATCH", { id: "stremio-addon:1", enabled: false })
+        expect(await listed()).toEqual(["animepahe"])
+        expect(providerForMedia(kept, 21, "animepahe", await listed())).toBe("animepahe")
+        await ask("PATCH", { id: "stremio-addon:1", enabled: true })
+        expect(providerForMedia(kept, 21, "animepahe", await listed())).toBe("stremio-addon:1")
     })
 })

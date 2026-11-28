@@ -105,6 +105,18 @@ describe("stream addons as online streaming providers", () => {
         expect(asked.length).toBe(3)
     })
 
+    it("gives an mp4 and an m3u8 of the addon both as choices, also when they have the same quality", async () => {
+        streams = [
+            { url: "https://cdn.test/one.mp4", name: "Addon\n1080p" },
+            { url: "https://cdn.test/two/index.m3u8", name: "Addon\n720p" },
+            { url: "https://cdn.test/three/index.m3u8?token=x", name: "Addon\n1080p" },
+        ]
+        const source = await episodeSource(environment, SOURCE) as { videoSources: { url: string, quality: string, type: string, server: string }[], servers: unknown[] }
+        expect(source.videoSources.map(video => [video.quality, video.type])).toEqual([["1080p", "mp4"], ["720p", "m3u8"], ["1080p (2)", "m3u8"]])
+        expect(new Set(source.videoSources.map(video => video.quality)).size).toBe(3)
+        expect(source.servers).toEqual([{ server: "Test addon", status: "available" }])
+    })
+
     it("does not keep a failure, and says no address in it", async () => {
         streamStatus = 500
         const failure = await failureOf(episodeSource(environment, SOURCE))

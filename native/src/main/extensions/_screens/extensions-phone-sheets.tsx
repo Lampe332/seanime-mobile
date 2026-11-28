@@ -416,7 +416,7 @@ export function MarketplaceSheet({ t, open, onOpenChange, extension, installed }
  * `.mex-field`: a filled link field with the paste button inside, its error under it. `pasteInside={false}` when the
  * sheet already has its own big paste button, so there is one way to paste.
  */
-export function UrlField({ t, label, value, onChange, placeholder, onSubmit, error, pasteInside = true }: {
+export function UrlField({ t, label, value, onChange, placeholder, onSubmit, error, pasteInside = true, insecureHint }: {
     t: Translate
     label: string
     value: string
@@ -425,6 +425,8 @@ export function UrlField({ t, label, value, onChange, placeholder, onSubmit, err
     onSubmit?: () => void
     error?: string
     pasteInside?: boolean
+    /** Replaces the http:// warning about an extension's code (the stream addons say what is at risk for them) */
+    insecureHint?: string
 }) {
     const paste = async () => {
         const text = ((await Clipboard.getStringAsync().catch(() => "")) || "").trim()
@@ -446,7 +448,7 @@ export function UrlField({ t, label, value, onChange, placeholder, onSubmit, err
                     </Pressable>
                 )}
             </View>
-            {error ? <Text className="text-[13px] text-sm-danger">{error}</Text> : isInsecureAddress(value) && <InsecureLinkHint t={t} />}
+            {error ? <Text className="text-[13px] text-sm-danger">{error}</Text> : isInsecureAddress(value) && (insecureHint ? <Text className="text-[13px] leading-[19.5px] text-sm-warning">{insecureHint}</Text> : <InsecureLinkHint t={t} />)}
         </View>
     )
 }

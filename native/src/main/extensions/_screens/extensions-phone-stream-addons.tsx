@@ -108,7 +108,9 @@ function AddAddonSheet({ t, open, onOpenChange, full }: { t: Translate, open: bo
                     <UrlField t={t} label={t("Addon link (manifest.json)", "Addon-Link (manifest.json)")} value={url} onChange={value => {
                         setUrl(value)
                         setError(null)
-                    }} placeholder="https://…/manifest.json" onSubmit={submit} error={error ?? undefined} />
+                    }} placeholder="https://…/manifest.json" onSubmit={submit} error={error ?? undefined}
+                        insecureHint={t("This link uses http without encryption. Others in your network could read it, including your keys. Use https when you can.",
+                            "Dieser Link nutzt http ohne Verschlüsselung. Andere in deinem Netzwerk könnten ihn mitlesen, auch deine Schlüssel. Nutze https, wenn möglich.")} />
                     <Notice text={t("Addon links often contain your keys. The app keeps them in secured storage and never shows them again.",
                         "Addon-Links enthalten oft deine Schlüssel. Die App speichert sie gesichert und zeigt sie nicht wieder an.")} />
                     <Button intent="secondary" loading={isPending} disabled={!url.trim()} onPress={submit}>{t("Add addon", "Addon hinzufügen")}</Button>

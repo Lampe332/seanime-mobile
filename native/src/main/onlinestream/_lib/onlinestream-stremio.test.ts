@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import { isStremioProvider, serverErrorOf, stremioErrorText } from "@/api/hooks/stremio.hooks"
 import { animeTorrentOfStremio, magnetOfStremio, onlineSourceFailure } from "./onlinestream-source"
+import { PROVIDER_TIMEOUT_MS, providerTimeoutMs } from "./onlinestream-provider-trial"
+import { STREAMS_TIMEOUT_MS } from "@/core/stremio/client"
 
 const english = (en: string) => en
 const torrent = { infoHash: "abc123", fileIndex: 2, name: "Addon 1080p", title: "Show - 01", trackers: ["tracker:udp://tracker.example:80", "dht:abc123"] }
@@ -34,7 +36,14 @@ describe("stream addons on the streaming page", () => {
         expect(stremioErrorText("This addon does not know this anime", english)).toBe("This addon does not know this anime.")
         expect(stremioErrorText("The addon did not answer in time", english)).toBe("The addon did not answer in time. Try again later.")
         expect(stremioErrorText("The addon could not be reached", english)).toBe("The addon could not be reached")
+        expect(stremioErrorText("The addon's answer is not valid", english)).toBe("The addon gave an answer the app cannot read.")
         expect(serverErrorOf({ response: { data: { error: "This is not a valid addon link" } } })).toBe("This is not a valid addon link")
         expect(serverErrorOf(new Error("x"))).toBeNull()
+    })
+
+    it("wait longer for an addon than the addon's own limit, so its own reason reaches the page; other providers keep theirs", () => {
+        expect(providerTimeoutMs("stremio-addon:1")).toBeGreaterThan(STREAMS_TIMEOUT_MS)
+        expect(providerTimeoutMs("animepahe")).toBe(PROVIDER_TIMEOUT_MS)
+        expect(providerTimeoutMs(null)).toBe(PROVIDER_TIMEOUT_MS)
     })
 })

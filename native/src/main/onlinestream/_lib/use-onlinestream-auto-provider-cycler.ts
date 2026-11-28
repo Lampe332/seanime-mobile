@@ -12,7 +12,7 @@ import {
     orderProviders,
     PLAYBACK_TIMEOUT_MS,
     playbackTimedOut,
-    PROVIDER_TIMEOUT_MS,
+    providerTimeoutMs,
     shouldRecoverStartup,
     trialServerStep,
     withProviderTimeout,
@@ -233,7 +233,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
             episodeNumber: currentEpisodeNumber,
             dubbed: sourceDubbed,
             refresh: true,
-        })).then(source => {
+        }), providerTimeoutMs(provider)).then(source => {
             if (activeCandidateRef.current !== refreshKey) return
             if (!source?.videoSources?.length) {
                 goToNextCandidate(reason)
@@ -355,7 +355,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
         const timeout = setTimeout(() => {
             setDetectedFailure("episode list timeout")
-        }, PROVIDER_TIMEOUT_MS)
+        }, providerTimeoutMs(provider))
 
         return () => clearTimeout(timeout)
     }, [trial, detectedFailure, provider, dubbed, episodeListLoading])
@@ -367,7 +367,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
         const timeout = setTimeout(() => {
             goToNextProvider("episode list timeout")
-        }, PROVIDER_TIMEOUT_MS)
+        }, providerTimeoutMs(provider))
 
         return () => clearTimeout(timeout)
     }, [trial, provider, episodeListLoading, goToNextProvider])
@@ -454,7 +454,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
         const timeout = setTimeout(() => {
             onPlaybackError("episode source timeout")
-        }, PROVIDER_TIMEOUT_MS)
+        }, providerTimeoutMs(provider))
 
         return () => clearTimeout(timeout)
     }, [

@@ -5,10 +5,21 @@
  *   broken. Measured from the moment the URL reaches the player, after the provider answered, so the two never overlap.
  *   It is longer because an HLS stream through the server proxy needs the playlist, the variant and the first segment.
  */
+import { isStremioProvider } from "@/api/hooks/stremio.hooks"
+import { STREAMS_TIMEOUT_MS } from "@/core/stremio/client"
 import type { Translate } from "@/lib/app-language"
 
 export const PROVIDER_TIMEOUT_MS = 15_000
 export const PLAYBACK_TIMEOUT_MS = 20_000
+
+/**
+ * The provider limit of `provider`. A stream addon has its own, longer limit in the core (core/stremio/client.ts); the
+ * app waits a little longer than that, so the addon's own reason ("did not answer in time") reaches the page instead of
+ * the cycler's timeout cutting in first.
+ */
+export function providerTimeoutMs(provider: string | null | undefined): number {
+    return isStremioProvider(provider) ? STREAMS_TIMEOUT_MS + 5_000 : PROVIDER_TIMEOUT_MS
+}
 
 /**
  * What the page and the player show when the stream of the chosen server failed and nothing is left to try. The cycler's

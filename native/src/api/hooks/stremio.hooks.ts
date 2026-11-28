@@ -45,6 +45,8 @@ export function stremioErrorText(message: string, t: Translate): string {
             return t("This addon gives no streams (only catalogs or metadata).", "Dieses Addon liefert keine Streams (nur Kataloge oder Metadaten).")
         case "The addon did not answer in time":
             return t("The addon did not answer in time. Try again later.", "Das Addon hat nicht rechtzeitig geantwortet. Versuche es später erneut.")
+        case "The addon's answer is not valid":
+            return t("The addon gave an answer the app cannot read.", "Das Addon hat eine Antwort geschickt, die die App nicht lesen kann.")
         case "This addon does not know this anime": return t("This addon does not know this anime.", "Dieses Addon kennt diesen Anime nicht.")
         case "The addon found no streams for this episode":
             return t("The addon found no streams for this episode.", "Das Addon hat für diese Folge keine Streams gefunden.")

@@ -74,9 +74,21 @@ function trackersOf(stream: Json, magnet: string): string[] {
     return [...new Set([...fromSources, ...fromMagnet])].filter(tracker => tracker !== "")
 }
 
+/**
+ * The page and the player choose a source by its quality, so two streams of one addon with the same quality (an mp4 and
+ * an m3u8 in 1080p) would leave the second one unreachable: a repeated quality gets a number ("1080p (2)").
+ */
+function uniqueQuality(quality: string, taken: Set<string>): string {
+    let unique = quality
+    for (let n = 2; taken.has(unique); n++) unique = `${quality} (${n})`
+    taken.add(unique)
+    return unique
+}
+
 /** The addon's streams as video sources and torrents */
 export function sourcesOfStreams(streams: unknown[], addonName: string): { videoSources: StremioVideoSource[], torrents: StremioTorrent[] } {
     const videoSources: StremioVideoSource[] = []
+    const qualities = new Set<string>()
     const torrents: StremioTorrent[] = []
     for (const stream of streams.slice(0, STREAMS_MAX)) {
         if (!isRecord(stream)) continue
@@ -104,7 +116,7 @@ export function sourcesOfStreams(streams: unknown[], addonName: string): { video
             headers: headersOf(hints),
             url,
             ...(label !== "" ? { label } : {}),
-            quality: qualityOf(name),
+            quality: uniqueQuality(qualityOf(name), qualities),
             type: typeOf(url, text(hints.filename)),
             subtitles: subtitlesOf(stream),
         })
