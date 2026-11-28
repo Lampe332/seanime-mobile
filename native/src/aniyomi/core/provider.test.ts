@@ -9,7 +9,6 @@ import {
     ANIYOMI_PREFIX,
     type EpisodeServer,
     SEASON_PICK_TEXT,
-    SEPARATE_AUDIO_TEXT,
     aniyomiProvider,
     animeOf,
     episodeOf,
@@ -124,19 +123,25 @@ describe("videos", () => {
         })
     })
 
-    it("leaves out videos behind the extension's own server and with separate audio when there are others", () => {
+    it("keeps videos behind the extension's own server and with separate audio, in the source's order", () => {
         const servers = serversOf([
             video({ hoster: "Local", needsHostServer: true }),
             video({ hoster: "Split", audios: [{ url: "a.m4a", lang: "ja" }] }),
             video({ hoster: "Plain" }),
         ])
-        expect(servers.map(server => server.server)).toEqual(["Plain"])
+        expect(servers.map(server => server.server)).toEqual(["Local", "Split", "Plain"])
+        expect(serversOf([])).toEqual([])
     })
 
-    it("says so when every video needs separate audio, and gives nothing for only local ones or none", () => {
-        expect(() => serversOf([video({ audios: [{ url: "a.m4a", lang: "ja" }] }), video({ needsHostServer: true })])).toThrow(SEPARATE_AUDIO_TEXT)
-        expect(serversOf([video({ needsHostServer: true })])).toEqual([])
-        expect(serversOf([])).toEqual([])
+    it("hands separate audio on as audioTracks and the mpv options as given; a plain video has neither field", () => {
+        const [split, plain] = serversOf([
+            video({ hoster: "Split", audios: [{ url: "a.m4a", lang: "ja" }, { url: "b.m4a", lang: "en" }], mpvArgs: [["referrer", "https://r.example.invalid/"]] }),
+            video({ hoster: "Plain" }),
+        ])
+        expect(split!.videoSources[0]!.audioTracks).toEqual([{ url: "a.m4a", language: "ja" }, { url: "b.m4a", language: "en" }])
+        expect(split!.videoSources[0]!.mpvOptions).toEqual([["referrer", "https://r.example.invalid/"]])
+        expect(plain!.videoSources[0]).not.toHaveProperty("audioTracks")
+        expect(plain!.videoSources[0]).not.toHaveProperty("mpvOptions")
     })
 })
 
@@ -159,21 +164,27 @@ describe("the provider over the recorded host", () => {
         expect(servers.map(server => [server.server, server.headers.Referer, server.videoSources.map(source => source.type)])).toEqual([
             ["Hoster A", "https://site.example.invalid/", ["m3u8", "mp4"]],
             ["Hoster A", "https://mirror.example.invalid/", ["unknown"]],
+            ["Hoster B", undefined, ["m3u8"]],
+            ["Hoster C", undefined, ["mp4"]],
         ])
+        expect(servers[2]!.videoSources[0]!.url).toBe("http://127.0.0.1:8080/ep2.m3u8")
+        expect(servers[3]!.videoSources[0]!.audioTracks).toEqual([{ url: "https://cdn-c.example.invalid/ep2/audio.m4a", language: "Japanese" }])
         expect(await provider.call("findEpisodeServer", episodes[2], "")).toEqual([])
         expect(await provider.call("getSettings")).toEqual({ episodeServers: [], supportsDub: false })
         expect(paused).toContain(`streams: ${ID} findEpisodes`)
     })
 
-    it("says so for seasons and for separate audio only", async () => {
+    it("says so for seasons; a video with separate audio only plays with it", async () => {
         const provider = await aniyomiProvider(environment, ID, bridge)
         const seasons = searchResultOf({ url: "/anime/2", title: "Test Anime Seasons", fetchType: "seasons" }).id
         const error = await rejection(provider.call("findEpisodes", seasons))
         expect(error).toBeInstanceOf(CoreError)
         expect((error as CoreError).message).toBe(`${ID}: ${SEASON_PICK_TEXT}`)
         const episodes = await provider.call<(ReturnType<typeof episodeOf>)[]>("findEpisodes", searchResultOf({ url: "/anime/1", title: "Test Anime", memo: "{\"slug\":\"test-anime\"}" }).id)
-        const audio = await rejection(provider.call("findEpisodeServer", episodes[0], ""))
-        expect(failureOf(ID, "findEpisodeServer", audio).message).toBe(`${ID}: ${SEPARATE_AUDIO_TEXT}`)
+        const servers = await provider.call<EpisodeServer[]>("findEpisodeServer", episodes[0], "")
+        expect(servers.map(server => [server.server, server.videoSources[0]!.audioTracks])).toEqual([
+            ["Hoster C", [{ url: "https://cdn-c.example.invalid/ep3/audio.m4a", language: "Japanese" }]],
+        ])
     })
 
     it("hands host failures to failureOf in its known forms", async () => {

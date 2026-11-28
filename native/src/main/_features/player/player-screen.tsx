@@ -108,6 +108,10 @@ import {
     playsFromStart,
     type TapMemory,
     toPlayerTrack,
+    holdHostWhilePlaying,
+    sourceAudioFiles,
+    sourceMpvOptions,
+    sourceMpvOptionValues,
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
 import { player_anime4kAtom, player_castingAtom, player_fullscreenAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
@@ -130,6 +134,7 @@ import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-no
 import { useMobileOfflineDownload } from "@/api/hooks/mobile_offline.hooks"
 import { successFeedback } from "@/lib/feedback"
 import type { OnlinePlayback } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"
 import { preferredOnlineSubtitle } from "@/main/onlinestream/_lib/onlinestream-source"
 import { usePlayerLoadEvents } from "./player-load-events"
 import { useKeepStream } from "./use-keep-stream"
@@ -377,7 +382,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // so a host's token never goes to another address
     const fileHeaders = online ? undefined : streamHeadersOf(info)
     const headerOptions = React.useMemo(() => mpvHeaderOptions(online ? online.headers : fileHeaders), [online, fileHeaders])
-    const optionsKey = headerOptions.length ? `${viewKey}|${headerOptions[0][1]}` : viewKey
+    // the source's own mpv options (only those of player-logic's fixed list); kept by their text so a new info object
+    // with the same options does not set them again. A source without them leaves the key as before
+    const sourceOptionsKey = JSON.stringify(sourceMpvOptions(info))
+    const sourceOptions = React.useMemo(() => JSON.parse(sourceOptionsKey) as [string, string][], [sourceOptionsKey])
+    // every option of the list is set, the ones the source leaves out to their defaults: a quality/server change in the
+    // same view never keeps the options of the source before
+    const sourceOptionValues = React.useMemo(() => sourceMpvOptionValues(sourceOptions), [sourceOptions])
+    const optionsKey = (headerOptions.length ? `${viewKey}|${headerOptions[0][1]}` : viewKey) + (sourceOptions.length ? `|${sourceOptionsKey}` : "")
     const [optionsView, setOptionsView] = React.useState<string | null>(null)
     const mpvOptionsSet = optionsView === optionsKey
     // Anime4K shaders (settings → Playback) go in with the open options; a shader file that cannot be provided gives an
@@ -388,13 +400,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (!view) return
         let alive = true
         void anime4kOpenOptions(anime4k)
-            .then(shaderOptions => Promise.all([...MPV_OPEN_OPTIONS, ...headerOptions, ...shaderOptions]
+            .then(shaderOptions => Promise.all([...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions]
                 .map(([name, value]) => view.setPropertyString(name, value).catch(() => {}))))
             .then(() => alive && setOptionsView(optionsKey))
         return () => {
             alive = false
         }
-    }, [optionsKey, headerOptions, anime4k])
+    }, [optionsKey, headerOptions, sourceOptionValues, anime4k])
+    // a stream of one of the extension host's sources may come from the host's own server: the host stays bound while
+    // it plays. Any other stream holds nothing (the host's process would only cost memory)
+    const holdsHost = !!online && isHostProvider(online.params.provider)
+    React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])
     // offline episodes do not wait for the watch history; every mode waits for the open options (preroll, E3 device fix)
     const source = info?.streamUrl && (offline || !waiting) && mpvOptionsSet ? info.streamUrl : undefined
 
@@ -497,12 +513,18 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     }, [mediaId, setTrackMemory])
 
     const offlineFiles = offline?.playback
+    // an online stream's separate audio (a source with video and sound apart): the first file is its sound
+    const audioFilesKey = JSON.stringify(sourceAudioFiles(info))
+    const audioFiles = React.useMemo(() => JSON.parse(audioFilesKey) as { url: string; language: string }[], [audioFilesKey])
     const loadTracks = React.useCallback(async () => {
         const view = mpv.current
         if (!view) return
         // A saved episode's own files: its separate audio track (HLS downloads) is the episode's sound, the subtitles
         // are offered like embedded ones
         if (offlineFiles?.audioUrl) await view.addAudio(offlineFiles.audioUrl, "select").catch(() => {})
+        for (const [index, track] of audioFiles.entries()) {
+            await view.addAudio(track.url, index === 0 ? "select" : "auto", track.language || undefined, track.language || undefined).catch(() => {})
+        }
         for (const sub of offlineFiles?.subtitles ?? []) {
             await view.addSubtitle(sub.url, sub.default ? "select" : "auto", sub.label, sub.language).catch(() => {})
         }
@@ -533,7 +555,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (sub !== current?.sid) await view.setPropertyString("sid", mpvTrackValue(sub)).catch(() => {})
         } else setSubId(current?.sid ?? 0)
         setTracksReady(true)
-    }, [offlineFiles, info?.subtitleTracks, mediaId, trackMemory, settings.preferredAudioLanguage, settings.preferredSubtitleLanguage,
+    }, [offlineFiles, audioFiles, info?.subtitleTracks, mediaId, trackMemory, settings.preferredAudioLanguage, settings.preferredSubtitleLanguage,
         settings.preferredSubtitleBlacklist, online])
 
     // ── Translate subtitles: a translated track is an extra subtitle file in mpv (use-subtitle-translation) ──

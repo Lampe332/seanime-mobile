@@ -1,4 +1,6 @@
 import type { AL_BaseAnime, Onlinestream_Episode, Onlinestream_EpisodeSource, Onlinestream_VideoSource } from "@/api/generated/types"
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
     buildOnlineStream,
@@ -104,6 +106,35 @@ describe("online stream sources", () => {
         expect(stream.headers).toEqual({ Referer: "https://site.example/", Origin: "https://site.example" })
         // a source without headers clears the ones of the stream before
         expect(buildOnlineStream(src("720p"), "http://127.0.0.1:8080", "", true).headers).toEqual({})
+    })
+
+    it("hands a source's separate audio files and mpv options to the player, the audio through the proxy like the video", () => {
+        const withAudio = {
+            ...src("1080p", { headers: { Referer: "https://site.example/" } }),
+            audioTracks: [{ url: "https://cdn.example/ja.m4a", language: "Japanese" }],
+            mpvOptions: [["referrer", "https://site.example/"]] as [string, string][],
+        }
+        const proxied = buildOnlineStream(withAudio, "http://127.0.0.1:8080", "&token=abc")
+        expect(proxied.audioTracks).toEqual([{
+            url: "http://127.0.0.1:8080/api/v1/proxy?url=" + encodeURIComponent("https://cdn.example/ja.m4a")
+                + "&headers=" + encodeURIComponent(JSON.stringify(withAudio.headers)) + "&token=abc",
+            language: "Japanese",
+        }])
+        expect(proxied.mpvOptions).toEqual([["referrer", "https://site.example/"]])
+        const direct = buildOnlineStream(withAudio, "http://127.0.0.1:8080", "", true)
+        expect(direct.audioTracks).toEqual([{ url: "https://cdn.example/ja.m4a", language: "Japanese" }])
+        // a source without them brings neither
+        const plain = buildOnlineStream(src("720p"), "http://127.0.0.1:8080", "", true)
+        expect(plain.audioTracks).toBeUndefined()
+        expect(plain.mpvOptions).toBeUndefined()
+    })
+
+    it("puts a stream's audio files and mpv options into the player's info (onlinestream-page)", () => {
+        const page = readFileSync(join(__dirname, "../_containers/onlinestream-page.tsx"), "utf8")
+        expect(page).toContain("const audioTracks = stream?.audioTracks")
+        expect(page).toContain("const mpvOptions = stream?.mpvOptions")
+        expect(page).toContain("const extras = { ...(audioTracks ? { audioTracks } : {}), ...(mpvOptions ? { mpvOptions } : {}) }")
+        expect(page).toMatch(/\}, \[url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, /)
     })
 
     it("saves an episode from the provider URL, never the player's proxy URL with the token", () => {

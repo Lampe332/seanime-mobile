@@ -271,6 +271,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const url = stream?.url ?? null
     const subtitleTracks = stream?.subtitles
     const streamHeaders = stream?.headers
+    const audioTracks = stream?.audioTracks
+    const mpvOptions = stream?.mpvOptions
     // the cycler clears the URL to show "Loading stream" until the next candidate is built
     const setUrl = React.useCallback((value: string | null) => {
         if (value === null) setBuilt(null)
@@ -495,20 +497,25 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         playbackError,
     }, t)
     const shownError = cycler.isTrying ? null : sourceFailure
-    const info = React.useMemo<NativePlayer_PlaybackInfo>(() => ({
-        id: url ? `${url}#${streamReload}` : `online:${mediaId}:${currentEpisodeNumber ?? ""}`,
-        // the server files it as "onlinestream" (PlayerScreen online → usePlayerServer origin); "url" is the nearest stream kind
-        streamType: "url",
-        streamPath: "",
-        mimeType: "",
-        streamUrl: url ?? "",
-        contentLength: 0,
-        subtitleTracks: subtitleTracks?.map(sub => ({ index: sub.index, src: sub.src, label: sub.label, language: sub.language, default: sub.default })),
-        entryListData: entry.listData,
-        episode: currentEpisode?.metadata,
-        media,
-        isNakamaWatchParty: false,
-    }), [url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, entry.listData, currentEpisode?.metadata, media])
+    const info = React.useMemo<NativePlayer_PlaybackInfo>(() => {
+        // beyond the generated type: the player reads them itself (player-logic sourceAudioFiles/sourceMpvOptions)
+        const extras = { ...(audioTracks ? { audioTracks } : {}), ...(mpvOptions ? { mpvOptions } : {}) }
+        return {
+            ...extras,
+            id: url ? `${url}#${streamReload}` : `online:${mediaId}:${currentEpisodeNumber ?? ""}`,
+            // the server files it as "onlinestream" (PlayerScreen online → usePlayerServer origin); "url" is the nearest stream kind
+            streamType: "url",
+            streamPath: "",
+            mimeType: "",
+            streamUrl: url ?? "",
+            contentLength: 0,
+            subtitleTracks: subtitleTracks?.map(sub => ({ index: sub.index, src: sub.src, label: sub.label, language: sub.language, default: sub.default })),
+            entryListData: entry.listData,
+            episode: currentEpisode?.metadata,
+            media,
+            isNakamaWatchParty: false,
+        }
+    }, [url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, entry.listData, currentEpisode?.metadata, media])
     const qualities = React.useMemo(() => [...new Set(videoSources.map(source => source.quality))], [videoSources])
     // memoised: the player atom below is written whenever one of its values changes
     const download = React.useMemo(() => currentEpisode && videoSource ? onlineDownloadRequest({ media, episode: currentEpisode, source: videoSource, dubbed }) : null,

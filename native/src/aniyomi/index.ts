@@ -17,7 +17,7 @@ import { createHostRoutes } from "./core/routes"
 import { HOST_ENDPOINTS } from "./endpoints"
 import { type HostBridge, hostBridge } from "./core/bridge"
 import { type HostMangaProvider, type MangaListing, hostManga } from "./core/manga-provider"
-import { type Provider, type ProviderListing, aniyomiProvider, listingOf } from "./core/provider"
+import { type Provider, type ProviderListing, aniyomiProvider, isAniyomiId, listingOf } from "./core/provider"
 import { runAniyomiSelftest } from "./selftest"
 import type { HostNativeModule } from "./types"
 
@@ -68,6 +68,11 @@ export async function hostMangaProviders(): Promise<MangaListing[]> {
 /** The manga provider of the host for an id of hostMangaProviders, null for any other id (manga.ts providerOf) */
 export async function hostMangaProvider(id: string): Promise<HostMangaProvider | null> {
     return manga ? manga.provider(id) : null
+}
+
+/** Whether an online stream provider is one of the host's sources (the player holds the host only for those) */
+export function isHostProvider(id: string): boolean {
+    return isAniyomiId(id)
 }
 
 /** Keeps the host process bound while held (the manga reader while it is open); the number of holds */

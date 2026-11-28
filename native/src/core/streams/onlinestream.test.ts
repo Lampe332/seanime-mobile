@@ -405,7 +405,9 @@ class Provider {
             { server: "One", headers: {}, videoSources: [source("one")] },
             { server: "Empty", headers: {}, videoSources: [] },
             { server: "Gone", headers: {}, status: "unavailable", videoSources: [source("gone")] },
-            { server: "Two", headers: { Referer: "https://lists.example/" }, videoSources: [source("two")] },
+            { server: "Two", headers: { Referer: "https://lists.example/" }, videoSources: [{ ...source("two"),
+                audioTracks: [{ url: "https://cdn.example/two.m4a", language: "Japanese" }, { url: "", language: "none" }],
+                mpvOptions: [["referrer", "https://lists.example/"], ["broken"], ["audio-file", "/data/x"]] }] },
         ]
     }
 }`
@@ -434,6 +436,15 @@ describe("providers beside the installed extensions", () => {
             ["Two", "https://cdn.example/show/1/two.m3u8"],
         ])
         expect(answer.videoSources[1]!.headers).toEqual({ Referer: "https://lists.example/" })
+    })
+
+    it("episode source: separate audio and mpv options go along as extra fields, only where the source has them", async () => {
+        addListsProvider()
+        const answer = await ask("POST", "/api/v1/onlinestream/episode-source", { episodeNumber: 1, mediaId: 105333, provider: "lists", dubbed: false }) as { videoSources: Record<string, unknown>[] }
+        expect(answer.videoSources[1]!.audioTracks).toEqual([{ url: "https://cdn.example/two.m4a", language: "Japanese" }])
+        expect(answer.videoSources[1]!.mpvOptions).toEqual([["referrer", "https://lists.example/"], ["audio-file", "/data/x"]])
+        expect(answer.videoSources[0]).not.toHaveProperty("audioTracks")
+        expect(answer.videoSources[0]).not.toHaveProperty("mpvOptions")
     })
 
     it("episode list: a number with a decimal (a special) stays in the list as the provider gave it, without the anime's metadata", async () => {

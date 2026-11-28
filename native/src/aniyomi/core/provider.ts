@@ -13,7 +13,6 @@ export type { AniyomiAnime, AniyomiEpisode, AniyomiVideo } from "./bridge"
 
 export const ANIYOMI_PREFIX = "aniyomi-"
 
-export const SEPARATE_AUDIO_TEXT = "this source needs separate audio tracks, which the app does not support yet."
 /** an anime sorted by seasons: the search offers its seasons, the anime itself has no episodes */
 export const SEASON_PICK_TEXT = "this anime has several seasons; pick one of them in the search."
 
@@ -23,7 +22,19 @@ export type SearchResult = { id: string; title: string; url: string; subOrDub: "
 export type EpisodeDetails = { id: string; number: number; url: string; title?: string }
 export type VideoSourceType = "mp4" | "m3u8" | "unknown"
 export type VideoSubtitle = { id: string; url: string; language: string; isDefault: boolean }
-export type VideoSource = { url: string; type: VideoSourceType; quality: string; label?: string; subtitles: VideoSubtitle[] }
+/** A separate audio file of a video (the player adds it to the stream); beyond the contract, like `mpvOptions` */
+export type VideoAudioTrack = { url: string; language: string }
+export type VideoSource = {
+    url: string
+    type: VideoSourceType
+    quality: string
+    label?: string
+    subtitles: VideoSubtitle[]
+    /** only when the video has separate audio */
+    audioTracks?: VideoAudioTrack[]
+    /** the extension's mpv options as it gave them; the player sets only those of its fixed list (player-logic) */
+    mpvOptions?: [string, string][]
+}
 export type EpisodeServer = { server: string; headers: Record<string, string>; status?: "available" | "unavailable"; error?: string; videoSources: VideoSource[] }
 /** The shape of `Provider` in onlinestream.ts */
 export type Provider = { id: string; call: <T>(method: string, ...args: unknown[]) => Promise<T> }
@@ -147,18 +158,13 @@ function headersKey(headers: Record<string, string>): string {
     return JSON.stringify(Object.entries(headers).sort(([a], [b]) => a.localeCompare(b)))
 }
 
-/** Which videos the player can play now: no local server of the extension, no separate audio unless nothing else */
-export function playableVideos(videos: AniyomiVideo[]): AniyomiVideo[] {
-    const reachable = videos.filter(video => !video.needsHostServer)
-    const plain = reachable.filter(video => video.audios.length === 0)
-    if (plain.length === 0 && reachable.length > 0) throw new CoreError(SEPARATE_AUDIO_TEXT, 422)
-    return plain
-}
-
-/** One server per hoster and set of headers, in the order the source sorted its videos */
+/**
+ * One server per hoster and set of headers, in the order the source sorted its videos. Every video plays: one behind the
+ * extension's own server too (the player holds the host while it plays), separate audio goes along as `audioTracks`.
+ */
 export function serversOf(videos: AniyomiVideo[]): EpisodeServer[] {
     const servers = new Map<string, EpisodeServer>()
-    for (const video of playableVideos(videos)) {
+    for (const video of videos) {
         const name = video.hoster || "Video"
         const key = `${name}\n${headersKey(video.headers)}`
         let server = servers.get(key)
@@ -171,6 +177,8 @@ export function serversOf(videos: AniyomiVideo[]): EpisodeServer[] {
             type: sourceTypeOf(video.url),
             quality: video.title || (video.resolution ? `${video.resolution}p` : "default"),
             subtitles: video.subtitles.map((track, index) => ({ id: String(index), url: track.url, language: track.lang, isDefault: index === 0 })),
+            ...(video.audios.length ? { audioTracks: video.audios.map(track => ({ url: track.url, language: track.lang })) } : {}),
+            ...(video.mpvArgs.length ? { mpvOptions: video.mpvArgs.map(([name, value]): [string, string] => [name, value]) } : {}),
         })
     }
     return [...servers.values()]

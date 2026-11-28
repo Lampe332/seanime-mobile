@@ -296,7 +296,24 @@ function sourcesOf(answer: Json, server: string) {
             language: text(subtitle.language),
             isDefault: subtitle.isDefault === true,
         })),
+        audioTracks: audioTracksOf(source.audioTracks),
+        mpvOptions: mpvOptionsOf(source.mpvOptions),
     }))
+}
+
+/** Beyond the contract (a source of the extension host): separate audio files of the video; undefined when none */
+function audioTracksOf(value: unknown): { url: string; language: string }[] | undefined {
+    const tracks = (Array.isArray(value) ? value : []).filter(isRecord).filter(track => text(track.url) !== "")
+        .map(track => ({ url: text(track.url), language: text(track.language) }))
+    return tracks.length ? tracks : undefined
+}
+
+/** Beyond the contract: the source's mpv options as name/value pairs (the player sets only those of its own list) */
+function mpvOptionsOf(value: unknown): [string, string][] | undefined {
+    const pairs = (Array.isArray(value) ? value : [])
+        .filter((pair): pair is [string, string] => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === "string" && typeof pair[1] === "string")
+        .map(([name, value]): [string, string] => [name, value])
+    return pairs.length ? pairs : undefined
 }
 
 /**

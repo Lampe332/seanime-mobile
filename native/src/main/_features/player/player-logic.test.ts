@@ -46,7 +46,13 @@ import {
     sleepTimerFrom,
     sleepTimerRemainingMs,
     playerEpisodeTitle,
+    holdHostWhilePlaying,
+    sourceMpvOptionValues,
+    MPV_SOURCE_OPTIONS,
+    sourceAudioFiles,
+    sourceMpvOptions,
 } from "./player-logic"
+import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"
 import { colourProperties, subtitleLookProperties } from "./player-menu-logic"
 import { vc_initialSettings } from "@/main/_features/video-core/video-core.atoms"
 
@@ -517,5 +523,95 @@ describe("the sleep timer's marked option", () => {
         expect(sleepTimerChoice("episode", { until, minutes: 30 })).toBeNull()
         expect(sleepTimerChoice(until + 1, { until, minutes: 30 })).toBeNull()
         expect(sleepTimerChoice(until, null)).toBeNull()
+    })
+})
+
+describe("a source's own mpv options and audio files", () => {
+    it("sets only the options of the fixed list, with valid values, each name once", () => {
+        expect(Object.keys(MPV_SOURCE_OPTIONS)).toEqual(["user-agent", "referrer", "network-timeout"])
+        expect(sourceMpvOptions({ mpvOptions: [
+            ["user-agent", "Mozilla/5.0 (X11, Linux)"],
+            ["referrer", "https://site.example.invalid/"],
+            ["referrer", "https://other.example.invalid/"],
+            ["network-timeout", "30"],
+            ["audio-file", "https://cdn.example.invalid/a.m4a"],
+            ["script", "/sdcard/evil.lua"],
+            ["http-header-fields", "Cookie: x"],
+            ["user-agent", "bad\nline"],
+            ["toString", "x"],
+            ["network-timeout", "1; quit"],
+            ["referrer"],
+        ] })).toEqual([
+            ["user-agent", "Mozilla/5.0 (X11, Linux)"],
+            ["referrer", "https://site.example.invalid/"],
+            ["network-timeout", "30"],
+        ])
+        expect(sourceMpvOptions({ mpvOptions: [["referrer", "javascript:alert(1)"], ["user-agent", "  "]] })).toEqual([])
+    })
+
+    it("a stream without them (every other source) gets none", () => {
+        expect(sourceMpvOptions({ streamUrl: "https://cdn.example.invalid/v.m3u8" })).toEqual([])
+        expect(sourceMpvOptions(undefined)).toEqual([])
+        expect(sourceAudioFiles({ streamUrl: "https://cdn.example.invalid/v.m3u8" })).toEqual([])
+        expect(sourceAudioFiles(null)).toEqual([])
+    })
+
+    it("sets every option of the list, the ones a source leaves out back to mpv's defaults (quality/server change)", () => {
+        expect(sourceMpvOptionValues([["referrer", "https://site.example.invalid/"]])).toEqual([
+            ["user-agent", "libmpv"],
+            ["referrer", "https://site.example.invalid/"],
+            ["network-timeout", "60"],
+        ])
+        // the next source in the same view without options: nothing of the one before stays
+        expect(sourceMpvOptionValues(sourceMpvOptions({ streamUrl: "https://cdn.example.invalid/v.m3u8" }))).toEqual([
+            ["user-agent", "libmpv"],
+            ["referrer", ""],
+            ["network-timeout", "60"],
+        ])
+    })
+
+    it("takes the separate audio files with whole addresses only", () => {
+        expect(sourceAudioFiles({ audioTracks: [
+            { url: "https://cdn.example.invalid/a.m4a", language: "Japanese" },
+            { url: "file:///data/a.m4a" },
+            { url: "/relative/a.m4a", language: "German" },
+            { url: "content://x", language: "German" },
+            "https://cdn.example.invalid/b.m4a",
+        ] })).toEqual([
+            { url: "https://cdn.example.invalid/a.m4a", language: "Japanese" },
+            { url: "file:///data/a.m4a", language: "" },
+        ])
+    })
+})
+
+describe("holding the extension host while a stream plays", () => {
+    it("holds once at the start and lets go once when the player closes", async () => {
+        const calls: string[] = []
+        const stop = holdHostWhilePlaying(true, async () => (calls.push("hold"), 1), async () => (calls.push("release"), 0))
+        expect(calls).toEqual(["hold"])
+        stop?.()
+        expect(calls).toEqual(["hold", "release"])
+    })
+
+    it("a stream of any other provider holds nothing (the host's process is not started)", () => {
+        const calls: string[] = []
+        expect(holdHostWhilePlaying(false, async () => (calls.push("hold"), 1), async () => (calls.push("release"), 0))).toBeUndefined()
+        expect(calls).toEqual([])
+    })
+
+    it("a failing host neither throws nor leaves a rejection", async () => {
+        const stop = holdHostWhilePlaying(true, () => Promise.reject(new Error("gone")), () => Promise.reject(new Error("gone")))
+        expect(() => stop?.()).not.toThrow()
+        await new Promise(resolve => setTimeout(resolve, 0))
+    })
+
+    it("without the host the calls do nothing", async () => {
+        expect(await holdHost()).toBe(0)
+        expect(await releaseHost()).toBe(0)
+        expect(() => holdHostWhilePlaying(true, holdHost, releaseHost)?.()).not.toThrow()
+        // only the host's own sources hold it; the JS providers never do
+        expect(isHostProvider("aniyomi-123")).toBe(true)
+        expect(isHostProvider("hianime")).toBe(false)
+        expect(isHostProvider("aniyomi-")).toBe(false)
     })
 })

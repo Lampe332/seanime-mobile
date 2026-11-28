@@ -22,6 +22,10 @@ export function hostMangaProvider(_id: string): Promise<null> {
     return Promise.resolve(null)
 }
 
+export function isHostProvider(_id: string): boolean {
+    return false
+}
+
 export function holdHost(): Promise<number> {
     return Promise.resolve(0)
 }

@@ -411,6 +411,71 @@ export function mpvHeaderOptions(headers: Record<string, string> | undefined): [
 }
 
 /**
+ * The mpv options a stream's source may set itself, a fixed list: nothing that names a file, a script or a command, and
+ * not http-header-fields (the source's headers go through mpvHeaderOptions). Every other option is dropped.
+ * - user-agent, referrer: what some hosters check (they only matter when mpv fetches the stream itself)
+ * - network-timeout: seconds, for slow hosters
+ */
+export const MPV_SOURCE_OPTIONS: Readonly<Record<string, (value: string) => boolean>> = {
+    "user-agent": value => value.trim() !== "",
+    "referrer": value => /^https?:\/\/\S+$/i.test(value),
+    "network-timeout": value => /^[0-9]{1,3}$/.test(value),
+}
+
+/** The source's mpv options (`mpvOptions` of the played stream) that the list above allows, each name once */
+export function sourceMpvOptions(info: unknown): [string, string][] {
+    const pairs = info && typeof info === "object" ? (info as { mpvOptions?: unknown }).mpvOptions : undefined
+    if (!Array.isArray(pairs)) return []
+    const allowed = new Map<string, string>()
+    for (const pair of pairs) {
+        if (!Array.isArray(pair) || typeof pair[0] !== "string" || typeof pair[1] !== "string") continue
+        const [name, value] = pair as [string, string]
+        const valid = Object.hasOwn(MPV_SOURCE_OPTIONS, name) ? MPV_SOURCE_OPTIONS[name] : undefined
+        if (!valid || value.length > 1024 || /[\u0000-\u001f\u007f]/.test(value) || !valid(value)) continue
+        if (!allowed.has(name)) allowed.set(name, value)
+    }
+    return [...allowed]
+}
+
+/**
+ * What each option of the list above is when a source does not set it (mpv's own defaults): set with every stream, so
+ * the options of one source never stay for the next quality/server in the same mpv view
+ */
+export const MPV_SOURCE_OPTION_DEFAULTS: Readonly<Record<string, string>> = {
+    "user-agent": "libmpv",
+    "referrer": "",
+    "network-timeout": "60",
+}
+
+/** Every option of the list: the source's value where it sets one (sourceMpvOptions), else the default */
+export function sourceMpvOptionValues(options: readonly [string, string][]): [string, string][] {
+    const given = new Map(options)
+    return Object.keys(MPV_SOURCE_OPTIONS).map((name): [string, string] => [name, given.get(name) ?? MPV_SOURCE_OPTION_DEFAULTS[name]])
+}
+
+/** A stream's separate audio files (`audioTracks`: whole addresses, http or file://), added to mpv when the file opens */
+export function sourceAudioFiles(info: unknown): { url: string; language: string }[] {
+    const tracks = info && typeof info === "object" ? (info as { audioTracks?: unknown }).audioTracks : undefined
+    if (!Array.isArray(tracks)) return []
+    return tracks.flatMap(track => {
+        if (!track || typeof track !== "object") return []
+        const { url, language } = track as { url?: unknown; language?: unknown }
+        return typeof url === "string" && /^(https?|file):\/\//i.test(url) ? [{ url, language: typeof language === "string" ? language : "" }] : []
+    })
+}
+
+/**
+ * Holds the extension host while a stream of one of its sources plays (it may serve the video from its own server) and
+ * lets it go when the player closes: the effect of the player. Any other stream holds nothing, so the host's process
+ * is not started for it. Without the host both calls answer 0 and do nothing.
+ */
+export function holdHostWhilePlaying(holds: boolean, hold: () => Promise<number>, release: () => Promise<number>): (() => void) | undefined {
+    if (!holds) return undefined
+    void hold().catch(() => undefined)
+    return () => void release().catch(() => undefined)
+}
+
+/**
  * The headers a played file brings (`requestHeaders`, a file of a Nakama host: its token, phase 7e), else {} so that the
  * fields of a stream before are cleared; undefined while nothing plays.
  */

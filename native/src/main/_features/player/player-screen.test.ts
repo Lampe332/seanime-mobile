@@ -6,13 +6,26 @@ import { describe, expect, it } from "vitest"
 const source = readFileSync(join(__dirname, "player-screen.tsx"), "utf8")
 
 describe("player screen", () => {
+    it("holds the extension host only while a stream of its sources plays, from one effect on a yes/no value; adds a source's audio files", () => {
+        expect(source).toContain('import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"')
+        expect(source).toContain("const holdsHost = !!online && isHostProvider(online.params.provider)")
+        expect(source).toContain("React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])")
+        expect(source).toContain("React.useMemo(() => JSON.parse(audioFilesKey) as { url: string; language: string }[], [audioFilesKey])")
+        expect(source).toMatch(/for \(const \[index, track\] of audioFiles\.entries\(\)\) \{\s+await view\.addAudio\(track\.url, index === 0 \? "select" : "auto"/)
+    })
+
     it("gives every mpv view its open options and subtitle look, also the new view of a refreshed online stream", () => {
         expect(source).toContain("key={viewKey}")
-        // the options' key is the view's key (plus the headers of a stream played without the proxy, docs/EIGENER-KERN.md)
-        expect(source).toContain("const optionsKey = headerOptions.length ? `${viewKey}|${headerOptions[0][1]}` : viewKey")
-        expect(source).toMatch(/setOptionsView\(optionsKey\)\)[\s\S]{0,80}\}, \[optionsKey, headerOptions, anime4k\]\)/)
+        // the options' key is the view's key (plus the headers of a stream played without the proxy, docs/EIGENER-KERN.md,
+        // plus the source's own options of player-logic's fixed list; a source without them keeps the key as before)
+        expect(source).toContain("const optionsKey = (headerOptions.length ? `${viewKey}|${headerOptions[0][1]}` : viewKey) + (sourceOptions.length ? `|${sourceOptionsKey}` : \"\")")
+        expect(source).toMatch(/setOptionsView\(optionsKey\)\)[\s\S]{0,80}\}, \[optionsKey, headerOptions, sourceOptionValues, anime4k\]\)/)
+        // every option of the list goes in, the left-out ones at their defaults: a new source never keeps the old ones
+        expect(source).toContain("React.useMemo(() => sourceMpvOptionValues(sourceOptions), [sourceOptions])")
+        // the source's options are kept by their text: a new info object with the same options sets nothing again
+        expect(source).toContain("React.useMemo(() => JSON.parse(sourceOptionsKey) as [string, string][], [sourceOptionsKey])")
         // Anime4K's shaders (settings → Playback) go in with the open options, before the file plays
-        expect(source).toContain("[...MPV_OPEN_OPTIONS, ...headerOptions, ...shaderOptions]")
+        expect(source).toContain("[...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions]")
         expect(source).toContain("const mpvOptionsSet = optionsView === optionsKey")
         const onLoad = source.slice(source.indexOf("onLoad={"), source.indexOf("onPlaybackStateChange={"))
         expect(onLoad).toContain("applySubtitleStyle()")

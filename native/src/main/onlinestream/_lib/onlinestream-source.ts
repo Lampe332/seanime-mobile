@@ -84,7 +84,14 @@ export type OnlineStream = {
     subtitles: { index: number, label: string, language: string, src: string, default: boolean }[]
     /** Only without the proxy (`direct`): the headers the player itself has to send, {} when the source needs none. */
     headers?: Record<string, string>
+    /** The source's separate audio files, through the proxy like the video */
+    audioTracks?: { url: string; language: string }[]
+    /** The source's own mpv options (the player sets only those of its fixed list) */
+    mpvOptions?: [string, string][]
 }
+
+/** Beyond the contract (core/streams/onlinestream.ts sourcesOf): what a source of the extension host may bring */
+export type VideoSourceExtras = { audioTracks?: { url: string; language: string }[]; mpvOptions?: [string, string][] }
 
 /**
  * The URL the player gets, with its subtitle files: a source with headers goes through the server's proxy (which sends
@@ -93,7 +100,7 @@ export type OnlineStream = {
  * `direct` (core area "streams", docs/EIGENER-KERN.md, off by default): no proxy; the provider's own addresses go to the
  * player together with the headers, and mpv sends them with every request of the stream.
  */
-export function buildOnlineStream(source: Onlinestream_VideoSource, baseUrl: string, tokenQuery: string, direct: boolean = false): OnlineStream {
+export function buildOnlineStream(source: Onlinestream_VideoSource & VideoSourceExtras, baseUrl: string, tokenQuery: string, direct: boolean = false): OnlineStream {
     const headers = source.headers
     const shouldProxy = !direct && !!headers && Object.keys(headers).length > 0
     const wrap = (url: string) => shouldProxy ? proxyUrl(baseUrl, url, headers!, tokenQuery) : url
@@ -107,6 +114,8 @@ export function buildOnlineStream(source: Onlinestream_VideoSource, baseUrl: str
             src: wrap(sub.url),
             default: !!isDefaultSubtitleTrack(source.subtitles ?? [], index),
         })),
+        ...(source.audioTracks?.length ? { audioTracks: source.audioTracks.map(track => ({ url: wrap(track.url), language: track.language })) } : {}),
+        ...(source.mpvOptions?.length ? { mpvOptions: source.mpvOptions } : {}),
     }
 }
 
