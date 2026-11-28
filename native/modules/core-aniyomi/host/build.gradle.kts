@@ -58,6 +58,7 @@ kotlin {
 dependencies {
     // Versions: Aniyomi gradle/libs.versions.toml and gradle/aniyomi.versions.toml (plan table 2.3).
     implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")
+    implementation("com.squareup.logcat:logcat:0.1")
     implementation("com.squareup.okhttp3:okhttp:5.4.0")
     implementation("com.squareup.okhttp3:logging-interceptor:5.4.0")
     implementation("com.squareup.okhttp3:okhttp-brotli:5.4.0")
