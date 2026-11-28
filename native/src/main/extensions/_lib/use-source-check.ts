@@ -48,7 +48,9 @@ export function useSourceCheck(source: SourceCheckSource, announce?: (view: Chec
     const handled = React.useRef(0)
     const alive = React.useRef(true)
     const announceRef = React.useRef(announce)
-    announceRef.current = announce
+    React.useEffect(() => {
+        announceRef.current = announce
+    })
     const mutation = useCheckExternalExtension()
 
     React.useEffect(() => {

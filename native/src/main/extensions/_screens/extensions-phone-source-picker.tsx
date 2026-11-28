@@ -12,6 +12,7 @@ import { TOUR_TARGETS } from "@/main/_features/tour/tour-targets"
 import { useAtomValue } from "jotai"
 import Check from "lucide-react-native/icons/check"
 import Download from "lucide-react-native/icons/download"
+import SearchCheck from "lucide-react-native/icons/search-check"
 import React from "react"
 import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native"
 import { extensionMeta } from "../_lib/extensions-phone"
@@ -20,6 +21,7 @@ import {
     type SourceKind, sourceKindLabel, sourceKindNote, sourceLanguageLabel,
 } from "../_lib/source-picker"
 import { ExtensionIcon } from "./extensions-phone-sheets"
+import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
 
 /**
  * "Pick your sources": what the user wants to do with the marketplace in use (watch, read, torrents) and in which
@@ -180,6 +182,7 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
     const { mutate: install, isPending } = useInstallExternalExtension()
     const name = extension.name
     const meta = extensionMeta(extension, t)
+    const check = useExtensionSourceCheck(extension, t)
     return (
         <View className="min-h-[68px] flex-row items-center bg-sm-surface-raised">
             <View className="min-w-0 flex-1 flex-row items-center gap-3.5 self-stretch py-3 pl-4">
@@ -191,6 +194,7 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
                     {!!extension.markedBroken && (
                         <Text className="text-xs text-sm-danger">{t("Marked as not working by this marketplace", "Laut diesem Marktplatz funktioniert sie nicht")}</Text>
                     )}
+                    <SourceCheckLine check={check} type={extension.type} t={t} className="text-xs" />
                 </View>
             </View>
             {installed ? (
@@ -198,7 +202,16 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
                     <Check size={20} color={colors.smAccent} />
                     <Text className="text-[11px] font-medium text-sm-text-muted">{t("Installed", "Installiert")}</Text>
                 </View>
-            ) : (
+            ) : (<>
+                {check.checkable && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Check ${name}`, `${name} prüfen`)}
+                        accessibilityHint={check.blocked ? t("Another check is running.", "Eine andere Prüfung läuft.") : undefined}
+                        accessibilityState={{ busy: check.busy, disabled: check.busy || check.blocked }} disabled={check.busy || check.blocked}
+                        onPress={check.start}
+                        className={cn("ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken", check.blocked && "opacity-55")}>
+                        {check.busy ? <ActivityIndicator size="small" color={colors.smText} /> : <SearchCheck size={20} color={colors.smText} />}
+                    </Pressable>
+                )}
                 <Pressable accessibilityRole="button" accessibilityLabel={t(`Install ${name}`, `${name} installieren`)} disabled={isPending}
                     onPress={() => {
                         install({ manifestUri: extension.manifestURI }, {
@@ -212,7 +225,7 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
                     className="mx-2 h-12 w-12 items-center justify-center rounded-full bg-sm-accent-soft active:bg-sm-accent-strong">
                     {isPending ? <ActivityIndicator size="small" color={colors.smAccent} /> : <Download size={20} color={colors.smAccent} />}
                 </Pressable>
-            )}
+            </>)}
         </View>
     )
 }

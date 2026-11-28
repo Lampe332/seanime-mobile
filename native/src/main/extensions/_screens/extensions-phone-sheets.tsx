@@ -40,6 +40,7 @@ import Power from "lucide-react-native/icons/power"
 import RefreshCcw from "lucide-react-native/icons/refresh-ccw"
 import RotateCw from "lucide-react-native/icons/rotate-cw"
 import Search from "lucide-react-native/icons/search"
+import SearchCheck from "lucide-react-native/icons/search-check"
 import Settings2 from "lucide-react-native/icons/settings-2"
 import ShieldCheck from "lucide-react-native/icons/shield-check"
 import Store from "lucide-react-native/icons/store"
@@ -50,6 +51,7 @@ import {
     extensionLanguageLabel, extensionMeta, extensionTypeLabel, invalidReasonLabel, isExtensionIconUrl, parsePermissionDescription, sortExtensions,
 } from "../_lib/extensions-phone"
 import { isInsecureAddress, lineDiff, normalizeDiffCode, repositoryInstallOutcome, userConfigValues } from "../_lib/extensions-screen"
+import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
 
 /*
  * The Extensions tab's sheets (web extensions-phone-sheets.tsx, extension-user-config.tsx, extension-code.tsx +
@@ -345,6 +347,40 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
     )
 }
 
+/**
+ * "Does it work?": tries a source before it is installed, only when tapped (one search with a popular AniList title,
+ * nothing is installed). `inset` when it sits inside a card that is already raised.
+ */
+function SourceCheckBlock({ t, extension, inset }: { t: Translate, extension: Extension_Extension, inset?: boolean }) {
+    const themeColors = useThemeColors()
+    const check = useExtensionSourceCheck(extension, t)
+    if (!check.checkable) return null
+    const name = extension.name || extension.id
+    const tone = check.tone === "warning" || check.tone === "danger" ? check.tone : undefined
+    const title = t("Does it work?", "Geht sie?")
+    const busyNote = t("Another check is running.", "Eine andere Prüfung läuft.")
+    const action = (
+        <Button intent="secondary" wrapperClassName="grow" loading={check.busy} disabled={check.blocked}
+            accessibilityLabel={t(`Check ${name}`, `${name} prüfen`)} accessibilityHint={check.blocked ? busyNote : undefined}
+            leftIcon={<SearchCheck size={18} color={themeColors.smText} />} onPress={check.start}>
+            {t("Check now", "Jetzt prüfen")}
+        </Button>
+    )
+    const body = <>
+        {check.state === "idle" && <BlockText>{t("Searches once with a popular title from AniList. Nothing is installed.", "Sucht einmal mit einem beliebten Titel von AniList. Es wird nichts installiert.")}</BlockText>}
+        <SourceCheckLine check={check} type={extension.type} t={t} className="text-sm leading-[21px]" />
+        {check.blocked && <BlockText>{busyNote}</BlockText>}
+    </>
+    if (!inset) return <Block title={title} tone={tone} actions={action}>{body}</Block>
+    return (
+        <View className="gap-2 rounded-surface-sm bg-sm-surface-sunken p-3">
+            <Text className={cn("font-bold", tone === "warning" && "text-sm-warning", tone === "danger" && "text-sm-danger")}>{title}</Text>
+            {body}
+            <View className="mt-1 flex-row">{action}</View>
+        </View>
+    )
+}
+
 /** The marketplace's view of one extension, with its install action. */
 export function MarketplaceSheet({ t, open, onOpenChange, extension, installed }: {
     t: Translate
@@ -371,6 +407,7 @@ export function MarketplaceSheet({ t, open, onOpenChange, extension, installed }
                 </RowGroup>
             )}
             <FactList extension={extension} t={t} />
+            {!installed && <SourceCheckBlock t={t} extension={extension} />}
         </Sheet>
     )
 }
@@ -480,6 +517,7 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
                         </View>
                         {!!found.description && <BlockText>{found.description}</BlockText>}
                         {!installedIds.has(found.id) && !isInsecureAddress(manifestUrl) && isInsecureAddress(found.payloadURI) && <InsecureLinkHint t={t} />}
+                        {!installedIds.has(found.id) && <SourceCheckBlock key={found.manifestURI} t={t} extension={found} inset />}
                         {installedIds.has(found.id)
                             ? <View className="min-h-12 flex-row items-center justify-center gap-2"><Check size={18} color={colors.smTextMuted} /><Text className="font-semibold text-sm-text-muted">{t("Already installed", "Schon installiert")}</Text></View>
                             : <Button loading={installing} leftIcon={<Download size={18} color={colors.onBrand} />} onPress={() => install({ manifestUri: found.manifestURI }, {
