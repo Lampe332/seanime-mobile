@@ -21,6 +21,7 @@ import { UpdateCheckRow } from "@/main/settings/_components/settings-app-service
 import { InfoRow, LinkRow, SettingsGroup, SettingSwitch } from "@/main/settings/_components/settings-kit"
 import { SettingsPage, type SettingsPageFocus } from "@/main/settings/_components/settings-page"
 import { SettingsSearch } from "@/main/settings/_components/settings-search"
+import { TmdbAttributionGroup } from "@/main/settings/_components/tmdb-attribution"
 import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, shortLink } from "@/main/settings/_lib/legal"
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
 import { sectionFromTab, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
@@ -371,6 +372,7 @@ function SettingsAboutSection({ t }: { t: Translate }) {
             <LinkRow icon={Heart} label={t("Support Seanime Mobile", "Seanime Mobile unterstützen")}
                 note={t("Buy me a coffee on Ko-fi", "Spendier mir einen Kaffee auf Ko-fi")} onPress={() => openTab(KOFI_URL)} />
         </SettingsGroup>
+        <TmdbAttributionGroup t={t} />
         <LegalGroup t={t} />
         {/* keyed: tapping it out again while it falls starts a new one */}
         {burst > 0 && <SakuraBurst key={burst} message={secretMessage(t)} onDone={endBurst} />}

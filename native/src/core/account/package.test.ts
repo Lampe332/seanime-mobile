@@ -14,6 +14,7 @@ import { DEBRID_KEY_SECRET } from "../debrid/debrid"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { NAKAMA_PASSWORD_SECRET } from "../nakama/guest"
 import { STREMIO_ADDONS_SECRET } from "../stremio/addons"
+import { TMDB_TOKEN_SECRET } from "../tmdb/client"
 import { AccountCryptoError } from "./crypto"
 import { applyPackage, ledgerStamps, makePackage, mergePackages, openPackage, packageHash, packageItems, readPackage, sealPackage, stampChanges } from "./package"
 import type { Sodium } from "./sodium"
@@ -89,6 +90,18 @@ describe("the sync package", () => {
         expect(text).not.toContain("addon-key-q")
         const file = JSON.stringify(await makeBackup(one.environment, { appVersion: "4.2.0", preferences: PREFERENCES }))
         expect(file).not.toContain("addon-key-q")
+    })
+
+    it("never carries the TMDB token: it stays on the device", async () => {
+        const one = await filled()
+        one.secrets.set(TMDB_TOKEN_SECRET, "tmdb-token-q")
+        const pkg = await makePackage(one.environment, app(PREFERENCES))
+        const text = JSON.stringify(pkg)
+        expect(Object.keys(pkg.secrets ?? {})).not.toContain(TMDB_TOKEN_SECRET)
+        expect(text).not.toContain(TMDB_TOKEN_SECRET)
+        expect(text).not.toContain("tmdb-token-q")
+        const file = JSON.stringify(await makeBackup(one.environment, { appVersion: "4.2.0", preferences: PREFERENCES }))
+        expect(file).not.toContain("tmdb-token-q")
     })
 
     it("carries the media server's rows made by hand, never its token or the series read from it", async () => {

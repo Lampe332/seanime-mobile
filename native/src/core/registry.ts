@@ -75,6 +75,7 @@ import { type LocalFolders, addUnknownMedia, playLocalFile, scanLocalFiles, scan
 import { animeSchedule, ownLibraryCollection, refreshAnimeCollection, upcomingEpisodes } from "./library/home"
 import { deleteMetadataParent, metadataParent, saveMetadataParent, silenceStatus, toggleSilence } from "./library/marks"
 import { introDbSkip } from "./skip/introdb"
+import { saveTmdbToken, tmdbStatus } from "./tmdb/tmdb"
 import { missedSequels } from "./anilist/sequels"
 import { login, logout } from "./anilist/auth"
 import { patchAppSwitches, readAppSwitches } from "./settings/incognito"
@@ -439,6 +440,9 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/login", answer: (request, environment) => signInToServer(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/logout", answer: (_request, environment) => signOutOfServer(environment) },
     { area: "settings", method: "GET", endpoint: "/api/v1/mediaserver/status", answer: (_request, environment) => serverOverview(environment) },
+    // TMDB (tmdb/tmdb.ts): the user's read access token, never in an answer
+    { area: "settings", method: "GET", endpoint: "/api/v1/tmdb/status", answer: (_request, environment) => tmdbStatus(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/tmdb/token", answer: (request, environment) => saveTmdbToken(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/refresh", answer: (_request, environment) => readServerAgain(environment) },
     { area: "settings", method: "PATCH", endpoint: "/api/v1/mediaserver/settings", answer: (request, environment) => setServerSendProgress(request.body, environment) },
     // matching by hand: the dialog of the anime page and the list "Not matched"

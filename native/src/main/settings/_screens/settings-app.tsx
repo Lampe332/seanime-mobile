@@ -15,6 +15,7 @@ import { resetNavigation } from "@/lib/nav/nav-store"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useStartMobileTutorial } from "@/main/_features/tour/mobile-tutorial"
 import { BackupGroup } from "@/main/settings/_components/backup-group"
+import { TmdbGroup } from "@/main/settings/_screens/settings-more"
 import { NavigationEditor } from "@/main/settings/_components/navigation-editor"
 import { AiringRows, ChapterRow, FeedbackGroup, WidgetsGroup, WifiOnlyRow } from "@/main/settings/_components/settings-app-services"
 import {
@@ -151,6 +152,8 @@ export function SettingsAppSection({ t }: { t: Translate }) {
                     "Wenn AniList ausfällt, zeigen Seiten einen Fehler statt der zuletzt gespeicherten Daten.")} />
             {!cacheDisabled && <CacheOnlySwitch t={t} />}
         </SettingsGroup>
+
+        <TmdbGroup t={t} />
 
         <BackupGroup t={t} />
         <LocalAccountGroup t={t} isSimulated={isSimulated} />
