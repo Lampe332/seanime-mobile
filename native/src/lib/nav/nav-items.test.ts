@@ -190,7 +190,7 @@ describe("bottom bar entries", () => {
         expect(tooLong).toEqual([])
         // "[tab] More" has its own short word in every language (not the English fallback)
         const moreTab = APP_LANGUAGES.map(({ value }) => [value, navItemTabLabel({ label: "Menu", isMenu: true }, value)])
-        expect(Object.fromEntries(moreTab)).toEqual({ "en": "More", "de": "Mehr", "es": "Más", "ru": "Ещё", "zh-Hans": "更多", "pt-BR": "Mais", "fr": "Plus", "ja": "その他" })
+        expect(Object.fromEntries(moreTab)).toEqual({ "en": "More", "de": "Mehr", "es": "Más", "ru": "Ещё", "zh-Hans": "更多", "pt-BR": "Mais", "fr": "Plus", "ja": "その他", "ko": "더보기" })
     })
 })
 

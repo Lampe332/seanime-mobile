@@ -59,7 +59,7 @@ describe("continue widget texts", () => {
         expect(words("de").episode(7)).toBe("Folge 7")
         expect(words("zh-Hans").episode(7)).toBe("第7集")
         expect(words("ja").episode(7)).toBe("第7話")
-        for (const language of ["es", "ru", "zh-Hans", "pt-BR", "fr", "ja"] as const) {
+        for (const language of ["es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko"] as const) {
             expect(words(language).title).not.toBe("Continue watching")
             expect(words(language).empty).toContain("Seanime Mobile")
         }

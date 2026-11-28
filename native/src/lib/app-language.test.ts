@@ -16,6 +16,7 @@ describe("languageForLocale", () => {
         expect(languageForLocale("ru-RU")).toBe("ru")
         expect(languageForLocale("fr-CA")).toBe("fr")
         expect(languageForLocale("ja-JP")).toBe("ja")
+        expect(languageForLocale("ko-KR")).toBe("ko")
         expect(languageForLocale("pt-BR")).toBe("pt-BR")
         expect(languageForLocale("pt-PT")).toBe("pt-BR")
     })
@@ -60,13 +61,14 @@ describe("translate", () => {
         expect(translate("zh-Hans", "[genre] Action", "Action")).toBe("动作")
         expect(translate("zh-Hans", "Action", "Aktion")).toBe("操作")
         expect(translate("ja", "[genre] Action", "Action")).toBe("アクション")
+        expect(translate("ko", "[genre] Action", "Action")).toBe("액션")
         expect(translate("en", "[genre] Action", "Action")).toBe("Action")
         expect(translate("es", "[genre] Not in any catalog", "x")).toBe("Not in any catalog")
     })
 
     it("names every language in itself", () => {
         expect(APP_LANGUAGES.map(language => language.label)).toEqual(
-            ["English", "Deutsch", "Español", "Русский", "简体中文", "Português (Brasil)", "Français", "日本語"])
+            ["English", "Deutsch", "Español", "Русский", "简体中文", "Português (Brasil)", "Français", "日本語", "한국어"])
         expect(asAppLanguage("zh-Hans")).toBe("zh-Hans")
         expect(asAppLanguage("klingon")).toBeUndefined()
     })

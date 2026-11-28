@@ -15,6 +15,7 @@ export const APP_LANGUAGES = [
     { value: "pt-BR", label: "Português (Brasil)" },
     { value: "fr", label: "Français" },
     { value: "ja", label: "日本語" },
+    { value: "ko", label: "한국어" },
 ] as const
 
 export type AppLanguage = typeof APP_LANGUAGES[number]["value"]
@@ -35,6 +36,7 @@ export const CATALOG_LOADERS: Partial<Record<AppLanguage, () => CatalogJSON>> = 
     "pt-BR": () => require("./i18n/pt-BR.json"),
     fr: () => require("./i18n/fr.json"),
     ja: () => require("./i18n/ja.json"),
+    ko: () => require("./i18n/ko.json"),
 }
 const compiled = new Map<AppLanguage, Catalog>()
 

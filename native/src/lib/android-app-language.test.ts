@@ -9,6 +9,7 @@ describe("androidLanguageStep", () => {
         expect(androidLanguageStep({ android: "ja", stored: "de", synced: "de" })).toEqual({ kind: "adopt", language: "ja" })
         expect(androidLanguageStep({ android: "zh-Hans", stored: undefined, synced: "" })).toEqual({ kind: "adopt", language: "zh-Hans" })
         expect(androidLanguageStep({ android: "pt-BR", stored: "en", synced: "en" })).toEqual({ kind: "adopt", language: "pt-BR" })
+        expect(androidLanguageStep({ android: "ko", stored: "en", synced: "en" })).toEqual({ kind: "adopt", language: "ko" })
     })
 
     it("follows the phone again when Android's setting went back to the system language", () => {

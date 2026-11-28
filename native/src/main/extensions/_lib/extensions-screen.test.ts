@@ -151,7 +151,7 @@ describe("extension toasts", () => {
     })
 
     it("are translated in every catalog", () => {
-        for (const language of ["es", "ru", "zh-Hans", "pt-BR", "fr", "ja"]) {
+        for (const language of ["es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko"]) {
             const catalog = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "lib", "i18n", `${language}.json`), "utf8")) as Record<string, string>
             for (const key of ["Installed {0}", "Updated {0}", "Uninstalled {0}", "Extension disabled.", "Extension enabled."]) {
                 expect(catalog[key], `${language}: ${key}`).toBeTruthy()

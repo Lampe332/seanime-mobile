@@ -81,6 +81,7 @@ describe("widget texts", () => {
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "de")).toBe("04.11., 09:07")
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "en")).toBe("Nov 4, 09:07")
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "zh-Hans")).toBe("11月4日 09:07")
+        expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "ko")).toBe("11월 4일 09:07")
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "fr")).toBe("4 nov., 09:07")
     })
 })

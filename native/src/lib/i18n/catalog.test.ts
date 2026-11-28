@@ -94,9 +94,10 @@ describe("plural values", () => {
         expect(pluralCategory("es", 0)).toBe("other")
     })
 
-    it("has no plural in Japanese and Chinese", () => {
+    it("has no plural in Japanese, Korean and Chinese", () => {
         expect([0, 1, 5].map(n => pluralCategory("ja", n))).toEqual(["other", "other", "other"])
         expect(pluralCategory("zh-Hans", 1)).toBe("other")
+        expect(pluralCategory("ko", 1)).toBe("other")
     })
 
     it("uses the same plural forms as scripts/i18n-extract.mjs", () => {
@@ -116,7 +117,7 @@ describe("language catalogs", () => {
     const files = fs.readdirSync(dir).filter(name => name.endsWith(".json"))
 
     it("exist for every catalog language", () => {
-        expect(files.sort()).toEqual(["es.json", "fr.json", "ja.json", "pt-BR.json", "ru.json", "zh-Hans.json"])
+        expect(files.sort()).toEqual(["es.json", "fr.json", "ja.json", "ko.json", "pt-BR.json", "ru.json", "zh-Hans.json"])
     })
 
     for (const file of files) {

@@ -14,6 +14,7 @@ export const PLURAL_CATEGORIES: Record<string, PluralCategory[]> = {
     "pt-BR": ["one", "other"],
     "fr": ["one", "other"],
     "ja": ["other"],
+    "ko": ["other"],
 }
 
 export function pluralCategory(language: string, count: number): PluralCategory {
@@ -33,6 +34,7 @@ export function pluralCategory(language: string, count: number): PluralCategory 
             return n <= 1 ? "one" : "other"
         case "zh-Hans":
         case "ja":
+        case "ko":
             return "other"
         default:
             return n === 1 ? "one" : "other"

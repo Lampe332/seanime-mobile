@@ -21,8 +21,8 @@ app then shows English). `node scripts/i18n-extract.mjs` (in `native/`) adds new
 - English words must not hide inside a placeholder: the script lists such calls ("English words inside ${…}"); split
   them in the code into separate `t()` calls instead of translating around them.
 - Keep leading and trailing spaces, line breaks (`\n`), quotes and punctuation that join texts (`·`, `–`, `:`).
-- Locale keys: `en-US` -> the language's locale tag (`es`, `ru-RU`, `zh-CN`, `pt-BR`, `fr-FR`, `ja-JP`), `en` -> the
-  language code (`es`, `ru`, `zh`, `pt`, `fr`, `ja`). The app formats numbers and dates with them.
+- Locale keys: `en-US` -> the language's locale tag (`es`, `ru-RU`, `zh-CN`, `pt-BR`, `fr-FR`, `ja-JP`, `ko-KR`),
+  `en` -> the language code (`es`, `ru`, `zh`, `pt`, `fr`, `ja`, `ko`). The app formats numbers and dates with them.
 - A key that is a code value or a technical label (codec names, `OVA`, `ONA`, `TV`, `HEVC, x265, H.265`) keeps its
   English form; enter it unchanged so the catalog counts it as done.
 - Brand and product names are never translated: Seanime, Seanime Mobile, AniList, MyAnimeList, Kitsu, AniDB, Nakama,

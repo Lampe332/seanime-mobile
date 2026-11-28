@@ -166,10 +166,12 @@ export function filterMarketplace(extensions: Extension_Extension[] | undefined,
 
 /**
  * A language code reduced to its base, so regional and script variants compare equal: "pt-BR" and "pt" give "pt",
- * "zh-Hans" and "zh" give "zh". "multi" (several languages) stays as it is, no code gives "".
+ * "zh-Hans" and "zh" give "zh". "kr" (the country code some sources use for Korean) gives "ko". "multi" (several
+ * languages) stays as it is, no code gives "".
  */
 export function languageKey(lang?: string | null) {
-    return (lang ?? "").trim().toLowerCase().replace(/_/g, "-").split("-")[0]
+    const key = (lang ?? "").trim().toLowerCase().replace(/_/g, "-").split("-")[0]
+    return key === "kr" ? "ko" : key
 }
 
 /** Where a source sorts for a user of the app language: 0 their language, 1 any or several languages, 2 another one */

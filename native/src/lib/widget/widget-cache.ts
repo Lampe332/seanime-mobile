@@ -104,6 +104,6 @@ export function stampText(millis: number, now: number, language: string): string
     const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`
     if (date.toDateString() === today.toDateString()) return time
     if (language === "de") return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}., ${time}`
-    const separator = language === "zh-Hans" || language === "ja" ? " " : ", "
+    const separator = language === "zh-Hans" || language === "ja" || language === "ko" ? " " : ", "
     return `${formatDate(date, language, "dayShortMonth")}${separator}${time}`
 }

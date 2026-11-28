@@ -82,6 +82,7 @@ describe("texts", () => {
         ["pt-BR", "18/11/2026", "05/01/2026"],
         ["fr", "18/11/2026", "05/01/2026"],
         ["ja", "2026/11/18", "2026/1/5"],
+        ["ko", "2026. 11. 18.", "2026. 1. 5."],
     ])("account date in %s: %s, %s, without Intl", (language, november, january) => {
         const at = (iso: string) => Date.parse(iso) / 1000
         // Hermes on Android gave zh-CN the phone's order; the date must not depend on Intl at all
@@ -96,7 +97,7 @@ describe("texts", () => {
     })
     it("account dates match what CLDR (Intl in Node) writes for each language", () => {
         const day = new Date(2026, 10, 18, 12)
-        const tags: Record<string, string> = { "en": "en-US", "de": "de-DE", "es": "es", "ru": "ru-RU", "zh-Hans": "zh-CN", "pt-BR": "pt-BR", "fr": "fr-FR", "ja": "ja-JP" }
+        const tags: Record<string, string> = { "en": "en-US", "de": "de-DE", "es": "es", "ru": "ru-RU", "zh-Hans": "zh-CN", "pt-BR": "pt-BR", "fr": "fr-FR", "ja": "ja-JP", "ko": "ko-KR" }
         for (const [language, tag] of Object.entries(tags)) {
             const cldr = new Intl.DateTimeFormat(tag, { day: "numeric", month: "numeric", year: "numeric" }).format(day)
             expect(accountDate(language, day.getTime() / 1000), language).toBe(cldr)
