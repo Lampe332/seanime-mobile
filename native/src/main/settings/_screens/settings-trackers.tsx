@@ -1,6 +1,6 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI) und §6 (Texte), Plex-Anmeldung in settings-mediaserver.tsx
 
-import { type TrackerDeviceStart, type TrackerService, type TrackerServiceStatus, useCancelTrackerDevice, useDisconnectTracker, usePollTrackerDevice, useRetryTracker, useSaveTrackerSettings, useStartTrackerDevice, useTrackerOverview } from "@/api/hooks/trackers.hooks"
+import { MDBLIST_KEY_INVALID, type TrackerDeviceStart, type TrackerService, type TrackerServiceStatus, useCancelTrackerDevice, useDisconnectTracker, usePollTrackerDevice, useRetryTracker, useSaveTrackerSettings, useMdblistKey, useMdblistLists, useSaveMdblistKey, useStartTrackerDevice, useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
@@ -9,8 +9,8 @@ import { plural, type Translate } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { colors } from "@/lib/theme/tokens"
-import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
-import { type DeviceFailure, deviceFailureOf, devicePollMs, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
+import { type DeviceFailure, deviceFailureOf, devicePollMs, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import React from "react"
 import { ActivityIndicator, View } from "react-native"
 
@@ -68,15 +68,30 @@ function SimklRows({ t, status }: { t: Translate, status: TrackerServiceStatus }
     </>
 }
 
-/** MDBList's place: its state; the key sheet follows in a later run */
+/** MDBList, read only: the own API key (MDBList checks it before it is kept), today's allowance and the own lists */
 function MdblistRows({ t, status }: { t: Translate, status: TrackerServiceStatus }) {
-    const state = trackerRowState(status)
-    if (state === "unavailable") return <InfoRow label={t("Not available in this build", "In diesem Build nicht verfügbar")} />
-    if (state === "connected") return <>
-        <ConnectedRows t={t} status={status} />
-        <SendRows t={t} status={status} />
+    // no adapter: MDBList sends nothing, "available" does not matter here
+    const connected = status.connected
+    const { data: key } = useMdblistKey(connected)
+    const { data: own } = useMdblistLists(connected)
+    const save = useSaveMdblistKey(reason => toast.error(reason === MDBLIST_KEY_INVALID
+        ? t("This key was not accepted.", "Dieser Schlüssel wurde nicht angenommen.")
+        : t("MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal.")))
+    return <>
+        {/* value stays "": the kept key never comes back into the app */}
+        <TextSettingRow label={t("MDBList API key", "MDBList-API-Schlüssel")} value="" secure
+            empty={connected ? "••••••" : t("Not set", "Nicht gesetzt")}
+            sheetTitle={t("MDBList API key", "MDBList-API-Schlüssel")}
+            note={t("Find it on mdblist.com under Preferences, API Access.", "Du findest ihn auf mdblist.com unter Preferences, API Access.")}
+            onApply={value => {
+                const given = value.trim()
+                if (given) save.mutate({ key: given }, { onSuccess: () => toast.success(t("Saved", "Gespeichert")) })
+            }} />
+        {connected && <ConnectedRows t={t} status={status} note={mdblistAllowance(t, key)} />}
+        {connected && (own?.lists ?? []).map(list => <InfoRow key={list.id} label={list.name}
+            note={plural(t, list.items, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"])} />)}
+        <LinkRow label={t("Ratings from MDBList", "Bewertungen von MDBList")} note="mdblist.com" onPress={() => openInAppBrowser("https://mdblist.com")} />
     </>
-    return <InfoRow label={t("Not connected", "Nicht verbunden")} note={t("Ratings from MDBList", "Bewertungen von MDBList")} />
 }
 
 /** The account and Disconnect; `note` is the service's own line (SIMKL asks for its attribution) */

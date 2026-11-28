@@ -16,6 +16,11 @@ export const TRACKERS_ENDPOINTS = {
     DisconnectTracker: { key: "TRACKERS-disconnect", methods: ["POST"] as const, endpoint: "/api/v1/trackers/{service}/disconnect" },
     SaveTrackerSettings: { key: "TRACKERS-save-settings", methods: ["PATCH"] as const, endpoint: "/api/v1/trackers/{service}/settings" },
     RetryTracker: { key: "TRACKERS-retry", methods: ["POST"] as const, endpoint: "/api/v1/trackers/{service}/retry" },
+    GetMdblistKey: { key: "TRACKERS-mdblist-key", methods: ["GET"] as const, endpoint: "/api/v1/trackers/mdblist/key" },
+    SaveMdblistKey: { key: "TRACKERS-mdblist-save-key", methods: ["POST"] as const, endpoint: "/api/v1/trackers/mdblist/key" },
+    GetMdblistRatings: { key: "TRACKERS-mdblist-ratings", methods: ["GET"] as const, endpoint: "/api/v1/trackers/mdblist/ratings/{mediaId}" },
+    GetMdblistLists: { key: "TRACKERS-mdblist-lists", methods: ["GET"] as const, endpoint: "/api/v1/trackers/mdblist/lists" },
+    GetMdblistListItems: { key: "TRACKERS-mdblist-list-items", methods: ["GET"] as const, endpoint: "/api/v1/trackers/mdblist/lists/{listId}" },
 }
 
 const E = TRACKERS_ENDPOINTS
@@ -101,7 +106,10 @@ export function useDisconnectTracker(service: TrackerService) {
         endpoint: endpointOf(E.DisconnectTracker.endpoint, service),
         method: E.DisconnectTracker.methods[0],
         mutationKey: [E.DisconnectTracker.key, service],
-        onSuccess: async data => keepOverview(queryClient, data),
+        onSuccess: async data => {
+            keepOverview(queryClient, data)
+            if (service === "mdblist") forgetMdblist(queryClient)
+        },
     })
 }
 
@@ -122,5 +130,84 @@ export function useRetryTracker(service: TrackerService) {
         method: E.RetryTracker.methods[0],
         mutationKey: [E.RetryTracker.key, service],
         onSuccess: async data => keepOverview(queryClient, data),
+    })
+}
+
+/** the core's text for a key MDBList refused (core/trackers/mdblist.ts) */
+export const MDBLIST_KEY_INVALID = "The MDBList key is not valid"
+
+export type MdblistLimits = { requests: number, used: number }
+/** valid: null when MDBList could not be asked */
+export type MdblistKeyStatus = { hasKey: boolean, valid: boolean | null, limits: MdblistLimits | null }
+export type MdblistRating = { source: string, value: number, votes: number | null, url: string | null }
+export type MdblistList = { id: number, name: string, slug: string | null, mediatype: string | null, items: number }
+export type MdblistListItem = { id: number, rank: number | null, title: string, imdbId: string | null, mediatype: string | null, year: number | null }
+
+const MDBLIST_KEYS = [E.GetMdblistKey.key, E.GetMdblistRatings.key, E.GetMdblistLists.key, E.GetMdblistListItems.key]
+
+function forgetMdblist(queryClient: QueryClient) {
+    for (const key of MDBLIST_KEYS) queryClient.removeQueries({ queryKey: [key] })
+}
+
+/** whether an MDBList key is kept: the ratings and lists are only asked then */
+export function useMdblistConnected(): boolean {
+    const overview = useTrackerOverview().data
+    return !!overview?.services.find(service => service.service === "mdblist")?.connected
+}
+
+/** the kept key's allowance for today; one request against MDBList's daily limit */
+export function useMdblistKey(enabled: boolean) {
+    return useServerQuery<MdblistKeyStatus>({
+        endpoint: E.GetMdblistKey.endpoint,
+        method: E.GetMdblistKey.methods[0],
+        queryKey: [E.GetMdblistKey.key],
+        enabled,
+    })
+}
+
+/** checks the key with MDBList and keeps it only when accepted; onError gets the core's reason */
+export function useSaveMdblistKey(onError: (reason: string) => void) {
+    const queryClient = useQueryClient()
+    return useServerMutation<MdblistKeyStatus, { key: string }>({
+        endpoint: E.SaveMdblistKey.endpoint,
+        method: E.SaveMdblistKey.methods[0],
+        mutationKey: [E.SaveMdblistKey.key],
+        onSuccess: async data => {
+            forgetMdblist(queryClient)
+            if (data) queryClient.setQueryData([E.GetMdblistKey.key], data)
+            await queryClient.invalidateQueries({ queryKey: [E.GetTrackers.key] })
+        },
+        onError: async error => onError(error.response?.data?.error ?? ""),
+    })
+}
+
+/** the title's ratings from MDBList; asked only with a key (the core keeps them 7 days) */
+export function useMdblistRatings(mediaId: number | undefined) {
+    const connected = useMdblistConnected()
+    return useServerQuery<{ ratings: MdblistRating[] }>({
+        endpoint: E.GetMdblistRatings.endpoint.replace("{mediaId}", String(mediaId ?? 0)),
+        method: E.GetMdblistRatings.methods[0],
+        queryKey: [E.GetMdblistRatings.key, mediaId],
+        enabled: connected && !!mediaId,
+    })
+}
+
+/** the user's own MDBList lists */
+export function useMdblistLists(enabled: boolean) {
+    return useServerQuery<{ lists: MdblistList[] | null }>({
+        endpoint: E.GetMdblistLists.endpoint,
+        method: E.GetMdblistLists.methods[0],
+        queryKey: [E.GetMdblistLists.key],
+        enabled,
+    })
+}
+
+/** the titles of one own list */
+export function useMdblistListItems(listId: number | null) {
+    return useServerQuery<{ items: MdblistListItem[] | null }>({
+        endpoint: E.GetMdblistListItems.endpoint.replace("{listId}", String(listId ?? 0)),
+        method: E.GetMdblistListItems.methods[0],
+        queryKey: [E.GetMdblistListItems.key, listId],
+        enabled: listId !== null,
     })
 }

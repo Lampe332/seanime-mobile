@@ -1,5 +1,6 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI), Lauf L1
-import type { TrackerOverview, TrackerService, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
+import type { MdblistKeyStatus, MdblistRating, TrackerOverview, TrackerService, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
+import type { Translate } from "@/lib/app-language"
 
 /*
  * Logic of Settings › Tracking services without React: which services the page shows and in which order (Trakt is not one
@@ -50,4 +51,30 @@ export function deviceFailureOf(error: unknown): DeviceFailure {
     if (status === 409) return "unavailable"
     if (status === 410) return "expired"
     return "unreachable"
+}
+
+/** MDBList's sources on the anime page, in this order, by their own names */
+export const MDBLIST_SOURCES = [
+    { source: "imdb", name: "IMDb", digits: 1, unit: "" },
+    { source: "tomatoes", name: "Rotten Tomatoes", digits: 0, unit: "%" },
+    { source: "metacritic", name: "Metacritic", digits: 0, unit: "" },
+    { source: "letterboxd", name: "Letterboxd", digits: 1, unit: "" },
+] as const
+
+/** "IMDb 8.9 · Rotten Tomatoes 100% · Letterboxd 4.5" in the app's number format; "" without a known rating */
+export function mdblistRatingLine(ratings: readonly Pick<MdblistRating, "source" | "value">[], language: string): string {
+    return MDBLIST_SOURCES.flatMap(({ source, name, digits, unit }) => {
+        const rating = ratings.find(entry => entry.source === source)
+        if (!rating || !(rating.value > 0)) return []
+        const shown = new Intl.NumberFormat(language, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(rating.value)
+        return [`${name} ${shown}${unit}`]
+    }).join(" · ")
+}
+
+/** the key row's note: today's allowance, or that MDBList refused the kept key */
+export function mdblistAllowance(t: Translate, status: MdblistKeyStatus | undefined): string | undefined {
+    if (status?.valid === false) return t("This key was not accepted.", "Dieser Schlüssel wurde nicht angenommen.")
+    if (!status?.limits) return undefined
+    return t("{0} of {1} requests used today", "{0} von {1} Anfragen heute verbraucht")
+        .replace("{0}", String(status.limits.used)).replace("{1}", String(status.limits.requests))
 }

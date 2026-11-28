@@ -67,6 +67,7 @@ import {
 import { checkPlexSignIn, choosePlexServer, startPlexSignIn } from "./plex/sign-in"
 import { cancelTrackerDevice, pollTrackerDevice, startTrackerDevice } from "./trackers/device-flow"
 import { retryTracker, startTrackerQueues } from "./trackers/queue"
+import { mdblistKeyStatus, mdblistListItems, mdblistLists, mdblistRatings, saveMdblistKey } from "./trackers/mdblist"
 import { disconnectTracker, saveTrackerSettings, trackerOverview } from "./trackers/store"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
@@ -454,6 +455,12 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/disconnect", answer: (request, environment) => disconnectTracker(request.path?.service, environment) },
     { area: "settings", method: "PATCH", endpoint: "/api/v1/trackers/{service}/settings", answer: (request, environment) => saveTrackerSettings(request.path?.service, request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/retry", answer: (request, environment) => retryTracker(request.path?.service, environment) },
+    // MDBList, read only: the own key with its allowance, ratings by IMDb, the own lists (core/trackers/mdblist.ts)
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/key", answer: (_request, environment) => mdblistKeyStatus(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/mdblist/key", answer: (request, environment) => saveMdblistKey(request.body, environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/ratings/{mediaId}", answer: (request, environment) => mdblistRatings(request.path?.mediaId, environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/lists", answer: (_request, environment) => mdblistLists(environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/lists/{listId}", answer: (request, environment) => mdblistListItems(request.path?.listId, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin", answer: (_request, environment) => startPlexSignIn(environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin/check", answer: (request, environment) => checkPlexSignIn(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/server", answer: (request, environment) => choosePlexServer(request.body, environment) },

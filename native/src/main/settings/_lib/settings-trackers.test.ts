@@ -1,5 +1,5 @@
 import type { TrackerOverview, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
-import { devicePollMs, deviceFailureOf, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { devicePollMs, deviceFailureOf, mdblistAllowance, mdblistRatingLine, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import { describe, expect, it } from "vitest"
 
 const status = (patch: Partial<TrackerServiceStatus>): TrackerServiceStatus => ({
@@ -39,5 +39,26 @@ describe("settings trackers", () => {
         expect(deviceFailureOf({ response: { status: 409 } })).toBe("unavailable")
         expect(deviceFailureOf({ response: { status: 410 } })).toBe("expired")
         expect(deviceFailureOf(new Error("offline"))).toBe("unreachable")
+    })
+
+    it("writes MDBList's ratings in a fixed order and the app's number format", () => {
+        const ratings = [
+            { source: "letterboxd", value: 4.46 },
+            { source: "tmdb", value: 81 },
+            { source: "imdb", value: 8.9 },
+            { source: "tomatoes", value: 100 },
+            { source: "metacritic", value: 0 },
+        ]
+        expect(mdblistRatingLine(ratings, "en")).toBe("IMDb 8.9 · Rotten Tomatoes 100% · Letterboxd 4.5")
+        expect(mdblistRatingLine(ratings, "de")).toBe("IMDb 8,9 · Rotten Tomatoes 100% · Letterboxd 4,5")
+        expect(mdblistRatingLine([], "en")).toBe("")
+    })
+
+    it("tells the key's allowance or that it was refused", () => {
+        const t = (en: string) => en
+        expect(mdblistAllowance(t, { hasKey: true, valid: true, limits: { requests: 1000, used: 12 } })).toBe("12 of 1000 requests used today")
+        expect(mdblistAllowance(t, { hasKey: true, valid: false, limits: null })).toBe("This key was not accepted.")
+        expect(mdblistAllowance(t, { hasKey: true, valid: null, limits: null })).toBeUndefined()
+        expect(mdblistAllowance(t, undefined)).toBeUndefined()
     })
 })
