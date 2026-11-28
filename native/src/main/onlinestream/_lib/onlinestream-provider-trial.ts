@@ -6,7 +6,8 @@
  *   It is longer because an HLS stream through the server proxy needs the playlist, the variant and the first segment.
  */
 import { isStremioProvider } from "@/api/hooks/stremio.hooks"
-import { STREAMS_TIMEOUT_MS } from "@/core/stremio/client"
+import { ADDON_NOT_JSON, ADDON_TIMEOUT, STREAMS_TIMEOUT_MS } from "@/core/stremio/client"
+import { ADDON_NO_STREAMS, ADDON_NOT_SUPPORTED, ADDON_UNKNOWN_ANIME } from "@/core/stremio/provider"
 import type { Translate } from "@/lib/app-language"
 
 export const PROVIDER_TIMEOUT_MS = 15_000
@@ -55,6 +56,14 @@ export function shouldRecoverStartup(currentTime: number) {
 
 export function getRefreshKey(provider: string | null, server: string | undefined, episodeNumber: number | null) {
     return `${provider ?? ""}:${server ?? ""}:${episodeNumber ?? ""}`
+}
+
+/** Stream addon answers a refresh only repeats (late, no streams, not valid, anime unknown): the cycler moves on at once */
+const ADDON_ANSWERS_KEPT_ON_RELOAD = [ADDON_TIMEOUT, ADDON_NO_STREAMS, ADDON_NOT_JSON, ADDON_UNKNOWN_ANIME, ADDON_NOT_SUPPORTED]
+
+/** Whether reloading the source cannot help: a stream addon's error of that kind. Extension providers always get the refresh. */
+export function reloadCannotHelp(provider: string | null, errorText: string | null | undefined): boolean {
+    return isStremioProvider(provider) && !!errorText && ADDON_ANSWERS_KEPT_ON_RELOAD.includes(errorText)
 }
 
 export function markSourceRefreshed(refreshed: Set<string>, key: string) {

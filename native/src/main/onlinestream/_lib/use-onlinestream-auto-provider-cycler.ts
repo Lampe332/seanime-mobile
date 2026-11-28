@@ -13,6 +13,7 @@ import {
     PLAYBACK_TIMEOUT_MS,
     playbackTimedOut,
     providerTimeoutMs,
+    reloadCannotHelp,
     shouldRecoverStartup,
     trialServerStep,
     withProviderTimeout,
@@ -48,6 +49,8 @@ type UseOnlinestreamAutoProviderCyclerProps = {
     episodeSource?: Onlinestream_EpisodeSource
     episodeSourceLoading: boolean
     isEpisodeSourceError: boolean
+    /** The core's text of the source error (a stream addon's reason), null when there is none */
+    episodeSourceErrorText?: string | null
     playbackError: string | null
     setProvider: (provider: string | null) => void
     setServer: (server: string | undefined) => void
@@ -86,6 +89,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         episodeSource,
         episodeSourceLoading,
         isEpisodeSourceError,
+        episodeSourceErrorText,
         playbackError,
         setProvider,
         setServer,
@@ -209,6 +213,11 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
     const onPlaybackError = useLatestFunction((reason: string) => {
         if (!shouldRecoverStartup(playbackTimeRef.current) || refreshingRef.current) return
         if (!provider || currentEpisodeNumber === null) {
+            goToNextCandidate(reason)
+            return
+        }
+        // an addon that timed out, found nothing or does not know the anime says the same again after a reload
+        if (reason === "episode source error" && reloadCannotHelp(provider, episodeSourceErrorText)) {
             goToNextCandidate(reason)
             return
         }

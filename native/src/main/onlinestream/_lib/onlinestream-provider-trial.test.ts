@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ADDON_NOT_JSON, ADDON_TIMEOUT, ADDON_UNREACHABLE } from "@/core/stremio/client"
+import { ADDON_NO_STREAMS, ADDON_UNKNOWN_ANIME } from "@/core/stremio/provider"
 import {
     getRefreshKey,
+    reloadCannotHelp,
     markSourceRefreshed,
     orderProviders,
     PLAYBACK_TIMEOUT_MS,
@@ -105,5 +108,16 @@ describe("online stream provider trial", () => {
         expect(orderProviders([{ id: "a" }], "gone")).toEqual(["a"])
         expect(shouldRecoverStartup(0.9)).toBe(true)
         expect(shouldRecoverStartup(1)).toBe(false)
+    })
+})
+
+describe("reloading after a stream addon's error", () => {
+    it("is skipped for addon errors a reload repeats, kept for others and for extension providers", () => {
+        for (const text of [ADDON_TIMEOUT, ADDON_NO_STREAMS, ADDON_NOT_JSON, ADDON_UNKNOWN_ANIME]) {
+            expect(reloadCannotHelp("stremio-addon:1", text)).toBe(true)
+            expect(reloadCannotHelp("animepahe", text)).toBe(false)
+        }
+        expect(reloadCannotHelp("stremio-addon:1", ADDON_UNREACHABLE)).toBe(false)
+        expect(reloadCannotHelp("stremio-addon:1", null)).toBe(false)
     })
 })

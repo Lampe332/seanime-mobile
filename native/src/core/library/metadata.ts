@@ -25,7 +25,7 @@ import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
 
 type Json = Record<string, unknown>
 /** `secret`, `sleep` and `language` only for TMDB (§ below); without the secret TMDB stays out */
-type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now"> & Partial<Pick<CoreEnvironment, "secret" | "sleep">> & { language?: () => string }
+type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now"> & Partial<Pick<CoreEnvironment, "secret" | "sleep" | "language">>
 
 export const METADATA_URL = "https://api.ani.zip/mappings?anilist_id="
 /** A kept answer this young is not asked again */
@@ -148,7 +148,7 @@ async function aniZipMetadata(environment: Environment, anilistId: number): Prom
  * same shift (TMDB number − ani.zip number), and TMDB's season agrees on the air dates. Any TMDB failure changes nothing.
  */
 
-type TmdbEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "sleep"> & { language?: () => string }
+type TmdbEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "sleep" | "language">
 export type TmdbAdditions = { metadata: Json | null, backdrop: string | null }
 
 const DAY_MS = 24 * 60 * 60 * 1000

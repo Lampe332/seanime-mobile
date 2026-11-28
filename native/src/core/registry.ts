@@ -127,6 +127,8 @@ export type CoreEnvironment = {
     keepSecret?: (name: string, value: string | null) => Promise<void>
     /** The app's version and build (a new build brings a new server program); left out: "" */
     appBuild?: () => string
+    /** The app's language ("en", "de", ...), given by the app (getAppLanguage); left out: English */
+    language?: () => string
     /** The core's own database, opened and brought up to date on first use */
     database: () => Promise<CoreDatabase>
     /** The time, in milliseconds since 1970 */

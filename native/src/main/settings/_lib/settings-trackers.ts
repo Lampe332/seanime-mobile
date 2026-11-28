@@ -72,6 +72,12 @@ export function mdblistRatingLine(ratings: readonly Pick<MdblistRating, "source"
 }
 
 /** the key row's note: today's allowance, or that MDBList refused the kept key */
+/** The Disconnect question's text: MDBList is only read from, the others are sent to */
+export function disconnectText(t: Translate, service: TrackerService): string {
+    if (service === "mdblist") return t("This app stops reading ratings and lists from MDBList. Your key is removed from this device.", "Die App liest keine Bewertungen und Listen mehr von MDBList. Dein Schlüssel wird von diesem Gerät entfernt.")
+    return t("This app stops sending to {0}. Your list there stays as it is.", "Diese App sendet dann nichts mehr an {0}. Deine Liste dort bleibt, wie sie ist.").replace("{0}", TRACKER_NAMES[service])
+}
+
 export function mdblistAllowance(t: Translate, status: MdblistKeyStatus | undefined): string | undefined {
     if (status?.valid === false) return t("This key was not accepted.", "Dieser Schlüssel wurde nicht angenommen.")
     if (!status?.limits) return undefined

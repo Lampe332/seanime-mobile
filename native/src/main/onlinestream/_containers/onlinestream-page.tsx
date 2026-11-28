@@ -34,7 +34,7 @@ import { StreamPageSkeleton } from "@/main/entry/_containers/torrent-stream/_com
 import { EpisodeDownloadButton } from "@/main/onlinestream/_containers/episode-download-sheet"
 import { OnlinestreamManualMappingSheet } from "@/main/onlinestream/_containers/onlinestream-manual-matching"
 import { OnlinestreamTorrents } from "@/main/onlinestream/_containers/onlinestream-torrents"
-import { isStremioProvider, sourceErrorInAppLanguage, type StremioTorrent } from "@/api/hooks/stremio.hooks"
+import { isStremioProvider, serverErrorOf, sourceErrorInAppLanguage, type StremioTorrent } from "@/api/hooks/stremio.hooks"
 import { useHandleOnlinestreamProviderExtensions } from "@/main/onlinestream/_lib/handle-onlinestream-providers"
 import { providerForMedia, withMediaProvider } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
 import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode } from "@/main/onlinestream/_lib/mobile-episode-selection"
@@ -325,6 +325,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         episodeSource,
         episodeSourceLoading: episodeLoading,
         isEpisodeSourceError: episodeSourceError,
+        episodeSourceErrorText: serverErrorOf(episodeSourceErrorValue),
         playbackError,
         setProvider,
         setServer,

@@ -1,5 +1,5 @@
 import type { TrackerOverview, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
-import { devicePollMs, deviceFailureOf, mdblistAllowance, mdblistRatingLine, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { devicePollMs, deviceFailureOf, disconnectText, mdblistAllowance, mdblistRatingLine, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import { describe, expect, it } from "vitest"
 
 const status = (patch: Partial<TrackerServiceStatus>): TrackerServiceStatus => ({
@@ -60,5 +60,13 @@ describe("settings trackers", () => {
         expect(mdblistAllowance(t, { hasKey: true, valid: false, limits: null })).toBe("This key was not accepted.")
         expect(mdblistAllowance(t, { hasKey: true, valid: null, limits: null })).toBeUndefined()
         expect(mdblistAllowance(t, undefined)).toBeUndefined()
+    })
+})
+
+describe("the Disconnect question", () => {
+    const german = (_en: string, de: string) => de
+    it("says MDBList is only read from, SIMKL is sent to", () => {
+        expect(disconnectText(german, "mdblist")).toBe("Die App liest keine Bewertungen und Listen mehr von MDBList. Dein Schlüssel wird von diesem Gerät entfernt.")
+        expect(disconnectText(german, "simkl")).toBe("Diese App sendet dann nichts mehr an SIMKL. Deine Liste dort bleibt, wie sie ist.")
     })
 })

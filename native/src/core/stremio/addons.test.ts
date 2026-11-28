@@ -133,4 +133,11 @@ describe("stream addons", () => {
         await ask("PATCH", { id: "stremio-addon:1", enabled: true })
         expect(providerForMedia(kept, 21, "animepahe", await listed())).toBe("stremio-addon:1")
     })
+
+    it("a switched-off addon that is the global provider gives way to the first listed provider", async () => {
+        await ask("POST", { url: "https://addon.test/one" })
+        const listed = async () => [{ id: "animepahe" }, ...await stremioProviders(environment)].map(provider => provider.id)
+        await ask("PATCH", { id: "stremio-addon:1", enabled: false })
+        expect(providerForMedia({}, 21, "stremio-addon:1", await listed())).toBe("animepahe")
+    })
 })

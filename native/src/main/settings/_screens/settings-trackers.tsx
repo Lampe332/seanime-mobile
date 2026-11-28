@@ -10,7 +10,7 @@ import { haptic } from "@/lib/feedback"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { colors } from "@/lib/theme/tokens"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
-import { type DeviceFailure, deviceFailureOf, devicePollMs, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { type DeviceFailure, deviceFailureOf, devicePollMs, disconnectText, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import React from "react"
 import { ActivityIndicator, View } from "react-native"
 
@@ -107,7 +107,7 @@ function ConnectedRows({ t, status, note }: { t: Translate, status: TrackerServi
         <LinkRow label={t("Disconnect", "Trennen")} tone="danger" chevron={false} disabled={isPending} onPress={() => setAsking(true)} />
         <ConfirmSheet open={asking} onOpenChange={setAsking} danger
             title={t("Disconnect {0}?", "{0} trennen?").replace("{0}", name)}
-            text={t("This app stops sending to {0}. Your list there stays as it is.", "Diese App sendet dann nichts mehr an {0}. Deine Liste dort bleibt, wie sie ist.").replace("{0}", name)}
+            text={disconnectText(t, status.service)}
             action={t("Disconnect", "Trennen")} onConfirm={() => disconnect()} />
     </>
 }

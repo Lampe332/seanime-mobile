@@ -15,6 +15,13 @@ describe("online stream provider per anime", () => {
         expect(providerForMedia({ 1: "gone" }, 1, "anikoto", [])).toBe("gone")
     })
 
+    it("a global choice that is not listed (a switched-off addon) gives way to the first listed provider", () => {
+        expect(providerForMedia({}, 1, "stremio-addon:1", ["animepahe", "anikoto"])).toBe("animepahe")
+        expect(providerForMedia({ 1: "stremio-addon:1" }, 1, "stremio-addon:1", ["animepahe"])).toBe("animepahe")
+        expect(providerForMedia({}, 1, null, ["animepahe"])).toBe("animepahe")
+        expect(providerForMedia({}, 1, "stremio-addon:1", [])).toBe("stremio-addon:1")
+    })
+
     it("keeps a pick per anime without touching the others", () => {
         const byMedia = { 1: "aniworld" }
         expect(withMediaProvider(byMedia, 1, "aniworld")).toBe(byMedia)

@@ -75,6 +75,13 @@ describe("TMDB next to ani.zip", () => {
         expect(episodes["1"]).toMatchObject({ episodeNumber: 13, seasonNumber: 2, image: "https://a.example/1.jpg" })
     })
 
+    it("the core's environment carries the app's language: with \"de\" the German title arrives", async () => {
+        const { environment } = phone()
+        const german: CoreEnvironment = { ...environment, language: () => "de" }
+        const episodes = episodesOf(await animeMetadata(german, MEDIA_ID))
+        expect(episodes["1"].title).toBe("Eins")
+    })
+
     it("without a token asks TMDB nothing and keeps ani.zip's metadata", async () => {
         const { environment, calls } = phone({ token: false })
         expect(await animeMetadata(environment, MEDIA_ID)).toEqual(metadataOf(aniZip()))

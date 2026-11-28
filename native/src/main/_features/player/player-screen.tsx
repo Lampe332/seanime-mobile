@@ -54,7 +54,7 @@ import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
 import { assStyleCount, colourProperties, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume, VolumeButton, VolumePanel } from "./player-volume"
 import { PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
-import { offersOtherTorrent } from "./torrent-stream-state"
+import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
 import {
     activeSkipSegment,
     aniSkipSegments,
@@ -1083,7 +1083,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     timeStore={timeStore}
                     duration={duration}
                     frame={miniBox}
-                    title={title || loadingState || ""}
+                    title={miniPlayerTitle(title, loadingState, errorShown, t)}
                     subtitle={animeTitle}
                     playing={playing}
                     loading={(buffering || !source) && !errorText}
