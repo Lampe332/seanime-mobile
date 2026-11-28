@@ -69,11 +69,36 @@ Die Klassen laufen nur im Host-Dex (`assets/aniyomi-host.jar`, Prozess `:aniyomi
 | `core/common/src/main/java/mihon/core/common/extensions/JsonObject.kt` | `mihon/core/common/extensions/JsonObject.kt` |
 | `app/src/main/java/eu/kanade/tachiyomi/util/system/ChildFirstPathClassLoader.kt` | `com/seanime/coreaniyomi/host/ChildFirstPathClassLoader.kt` |
 
+## Manga-Schnittstelle (Lauf M.1, 18 Dateien, Commit `97414446b8a95994c72dd33c41c971a89d4d25b8`)
+
+Liste per `find source-api/src -path '*eu/kanade/tachiyomi/source/*'`; commonMain-`PreferenceScreen.kt` (nur `expect`) entfällt.
+
+| Upstream-Pfad | Ziel unter `host/src/main/java/` |
+|---|---|
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt` | `eu/kanade/tachiyomi/source/CatalogueSource.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/ConfigurableSource.kt` | `eu/kanade/tachiyomi/source/ConfigurableSource.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/MangaSource.kt` | `eu/kanade/tachiyomi/source/MangaSource.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/Filter.kt` | `eu/kanade/tachiyomi/source/model/Filter.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/FilterList.kt` | `eu/kanade/tachiyomi/source/model/FilterList.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/MangasPage.kt` | `eu/kanade/tachiyomi/source/model/MangasPage.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/Page.kt` | `eu/kanade/tachiyomi/source/model/Page.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/SChapter.kt` | `eu/kanade/tachiyomi/source/model/SChapter.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/SChapterImpl.kt` | `eu/kanade/tachiyomi/source/model/SChapterImpl.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/SManga.kt` | `eu/kanade/tachiyomi/source/model/SManga.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/SMangaImpl.kt` | `eu/kanade/tachiyomi/source/model/SMangaImpl.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/model/UpdateStrategy.kt` | `eu/kanade/tachiyomi/source/model/UpdateStrategy.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/online/HttpSource.kt` | `eu/kanade/tachiyomi/source/online/HttpSource.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/online/ParsedHttpSource.kt` | `eu/kanade/tachiyomi/source/online/ParsedHttpSource.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/online/ResolvableSource.kt` | `eu/kanade/tachiyomi/source/online/ResolvableSource.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/SourceFactory.kt` | `eu/kanade/tachiyomi/source/SourceFactory.kt` |
+| `source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/UnmeteredSource.kt` | `eu/kanade/tachiyomi/source/UnmeteredSource.kt` |
+| `source-api/src/androidMain/kotlin/eu/kanade/tachiyomi/source/PreferenceScreen.kt` | `eu/kanade/tachiyomi/source/PreferenceScreen.kt` |
+
 ## Änderungen (Zeile 3 der Datei nennt sie)
 
 - `ChildFirstPathClassLoader.kt`: Paket auf `com.seanime.coreaniyomi.host`.
-- `AnimeFilterList.kt`: `@Stable` (Compose) entfernt.
-- `PreferenceScreen.kt`, `RxExtension.kt`: androidMain-Fassung, Schlüsselwort `actual` entfernt (kein KMP).
+- `AnimeFilterList.kt`, `source/model/FilterList.kt`: `@Stable` (Compose) entfernt.
+- `PreferenceScreen.kt` (beide Pakete), `RxExtension.kt`: androidMain-Fassung, Schlüsselwort `actual` entfernt (kein KMP).
 - `ToastExtensions.kt`: Überladung mit `StringResource` (moko) entfernt.
 - `CloudflareInterceptor.kt`, `WebViewInterceptor.kt`: `MR.strings` durch die englischen Texte ersetzt.
 

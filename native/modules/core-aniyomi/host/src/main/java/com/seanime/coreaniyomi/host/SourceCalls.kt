@@ -13,6 +13,9 @@ import eu.kanade.tachiyomi.animesource.model.SEpisode
 import eu.kanade.tachiyomi.animesource.model.Video
 import eu.kanade.tachiyomi.animesource.online.AnimeHttpSource
 import eu.kanade.tachiyomi.animesource.online.ParsedAnimeHttpSource
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.ConfigurableSource
+import eu.kanade.tachiyomi.source.MangaSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
@@ -37,13 +40,29 @@ object SourceCalls {
         lang = source.lang,
         pkg = pkg,
         configurable = source is ConfigurableAnimeSource,
+        kind = ExtensionKind.ANIME.wire,
+        supportsLatest = source.supportsLatest,
     )
+
+    fun wire(pkg: String, source: MangaSource) = WireSource(
+        id = source.id.toString(),
+        name = source.name,
+        lang = source.lang,
+        pkg = pkg,
+        configurable = source is ConfigurableSource,
+        kind = ExtensionKind.MANGA.wire,
+        supportsLatest = (source as? CatalogueSource)?.supportsLatest ?: false,
+    )
+
+    /** Wire form of every source of one extension, anime and manga */
+    fun wire(ext: LoadedExtension): List<WireSource> =
+        ext.sources.map { wire(ext.pkg, it) } + ext.mangaSources.map { wire(ext.pkg, it) }
 
     /** All loaded sources, or those of one package */
     fun sources(extensions: Collection<LoadedExtension>, argsJson: String): String {
         val args = HostRuntime.json.decodeFromString<WireSourcesArgs>(argsJson.ifBlank { "{}" })
         val list = extensions.filter { args.pkg == null || it.pkg == args.pkg }
-            .flatMap { ext -> ext.sources.map { wire(ext.pkg, it) } }
+            .flatMap { wire(it) }
         return HostRuntime.json.encodeToString(list)
     }
 

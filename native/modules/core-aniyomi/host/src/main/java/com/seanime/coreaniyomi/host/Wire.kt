@@ -12,7 +12,15 @@ class HostFailure(val kind: String, message: String, cause: Throwable? = null) :
 data class WireFailure(val kind: String, val message: String)
 
 @Serializable
-data class WireSource(val id: String, val name: String, val lang: String, val pkg: String, val configurable: Boolean)
+data class WireSource(
+    val id: String,
+    val name: String,
+    val lang: String,
+    val pkg: String,
+    val configurable: Boolean,
+    val kind: String,
+    val supportsLatest: Boolean,
+)
 
 @Serializable
 data class WireAnime(

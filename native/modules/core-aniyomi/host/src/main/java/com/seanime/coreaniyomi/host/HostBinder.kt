@@ -31,7 +31,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
             unload(ext.pkg)
             extensions[ext.pkg] = ext
             ext.sources.forEach { sources[it.id] = it }
-            HostRuntime.json.encodeToString(ext.sources.map { SourceCalls.wire(ext.pkg, it) })
+            HostRuntime.json.encodeToString(SourceCalls.wire(ext))
         } catch (e: Throwable) {
             val (kind, message) = classify(e)
             Log.w(TAG, "load failed kind=$kind")
