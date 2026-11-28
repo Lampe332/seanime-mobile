@@ -65,6 +65,9 @@ import {
     updateHomeItems,
 } from "./settings/settings"
 import { checkPlexSignIn, choosePlexServer, startPlexSignIn } from "./plex/sign-in"
+import { cancelTrackerDevice, pollTrackerDevice, startTrackerDevice } from "./trackers/device-flow"
+import { retryTracker } from "./trackers/queue"
+import { disconnectTracker, saveTrackerSettings, trackerOverview } from "./trackers/store"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
 import { readServerAgain, removeServerMatch, saveServerMatch, setServerSendProgress, signInToServer, signOutOfServer } from "./jellyfin/server-settings"
@@ -442,6 +445,13 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/logout", answer: (_request, environment) => signOutOfServer(environment) },
     { area: "settings", method: "GET", endpoint: "/api/v1/mediaserver/status", answer: (_request, environment) => serverOverview(environment) },
     // "Sign in with Plex": a PIN, its check every 2 s, the chosen server (core/plex/sign-in.ts)
+    { area: "settings", method: "GET", endpoint: "/api/v1/trackers", answer: (_request, environment) => trackerOverview(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/device", answer: (request, environment) => startTrackerDevice(request.path?.service, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/poll", answer: (request, environment) => pollTrackerDevice(request.path?.service, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/cancel", answer: (request, environment) => cancelTrackerDevice(request.path?.service, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/disconnect", answer: (request, environment) => disconnectTracker(request.path?.service, environment) },
+    { area: "settings", method: "PATCH", endpoint: "/api/v1/trackers/{service}/settings", answer: (request, environment) => saveTrackerSettings(request.path?.service, request.body, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/trackers/{service}/retry", answer: (request, environment) => retryTracker(request.path?.service, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin", answer: (_request, environment) => startPlexSignIn(environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin/check", answer: (request, environment) => checkPlexSignIn(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/server", answer: (request, environment) => choosePlexServer(request.body, environment) },
