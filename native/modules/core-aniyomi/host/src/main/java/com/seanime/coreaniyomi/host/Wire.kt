@@ -23,3 +23,9 @@ data class WireSearchArgs(val query: String = "", val page: Int = 1)
 
 @Serializable
 data class WireSourcesArgs(val pkg: String? = null)
+
+@Serializable
+data class WireProbeArgs(val base: String)
+
+@Serializable
+data class WireProbes(val prefs: String, val okhttp: String, val quickjs: String)

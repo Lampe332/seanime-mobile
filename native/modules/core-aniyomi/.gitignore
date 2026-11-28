@@ -2,3 +2,7 @@ host/build/
 host/.gradle/
 host/local.properties
 android/build/
+test-extension/build/
+test-extension/.gradle/
+test-extension/local.properties
+test-extension/signing/

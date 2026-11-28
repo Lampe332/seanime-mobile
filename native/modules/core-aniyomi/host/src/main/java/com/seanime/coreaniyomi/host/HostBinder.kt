@@ -44,6 +44,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                 val json = when (method) {
                     "sources" -> SourceCalls.sources(extensions.values, argsJson)
                     "search" -> SourceCalls.search(source(sourceId), argsJson)
+                    "probe" -> Probes.run(source(sourceId), argsJson)
                     else -> throw HostFailure("unsupported", "unbekannte Methode $method")
                 }
                 cb.done(callId, json, null)

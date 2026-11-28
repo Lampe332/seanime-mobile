@@ -35,6 +35,16 @@ object ExtensionFiles {
         return Archive(info.packageName, versionCode, info.versionName ?: "", fingerprint)
     }
 
+    /** Pin check in the main process (plan 355): package and certificate fingerprint must match before the copy. */
+    fun install(context: Context, path: String, expectedPkg: String, pinnedFingerprint: String): Pair<Archive, File> {
+        val archive = inspect(context, path)
+        if (archive.pkg != expectedPkg) throw HostFailure("untrusted", "Paket ${archive.pkg}, erwartet $expectedPkg")
+        if (pinnedFingerprint.isEmpty() || !archive.fingerprint.equals(pinnedFingerprint, ignoreCase = true)) {
+            throw HostFailure("untrusted", "Fingerabdruck passt nicht")
+        }
+        return copy(context, path)
+    }
+
     /** noBackupFilesDir/aniyomi/ext/<pkg>-<versionCode>.apk, read-only; other versions of the same package are removed */
     fun copy(context: Context, path: String): Pair<Archive, File> {
         val archive = inspect(context, path)

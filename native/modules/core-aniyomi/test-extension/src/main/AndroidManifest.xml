@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Neutral test extension in the Aniyomi format (plan 10.5 Lauf 0.5): feature and metadata as AnimeExtensionLoader reads them -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="tachiyomi.animeextension" />
+
+    <application android:allowBackup="false" android:label="Seanime Test Extension">
+        <meta-data android:name="tachiyomi.animeextension.class" android:value=".TestSource" />
+        <meta-data android:name="tachiyomi.animeextension.nsfw" android:value="0" />
+    </application>
+</manifest>

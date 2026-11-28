@@ -1,6 +1,7 @@
 // geschrieben nach: Aniyomi-Plan 10.1 (Binder, AIDL) und Lauf 0.3 (spät binden, DeathRecipient); Android bindService-API
 package com.seanime.coreaniyomi
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,7 @@ import android.os.Looper
 import android.os.RemoteException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /** A host failure with its kind (Aniyomi plan section 5 plus "host") */
@@ -30,7 +32,7 @@ class HostClient(context: Context) {
     private var connection: ServiceConnection? = null
     private val pending = ConcurrentHashMap<String, (HostCallResult) -> Unit>()
 
-    private val death = IBinder.DeathRecipient { dropped("host process died") }
+    private var death: IBinder.DeathRecipient? = null
 
     private val callback = object : IAniyomiCallback.Stub() {
         override fun done(callId: String, json: String?, filePath: String?) {
@@ -52,8 +54,10 @@ class HostClient(context: Context) {
         FailedHost.failure(CRASHED, e.message ?: e.javaClass.simpleName)
     }
 
-    fun call(callId: String, sourceId: String, method: String, argsJson: String, onResult: (HostCallResult) -> Unit) {
+    /** timeoutMs > 0: without an answer in time the call ends with "timeout" and the host process is killed (plan 10.5). */
+    fun call(callId: String, sourceId: String, method: String, argsJson: String, timeoutMs: Long, onResult: (HostCallResult) -> Unit) {
         pending[callId] = onResult
+        if (timeoutMs > 0) timer.schedule({ timedOut(callId, timeoutMs) }, timeoutMs, TimeUnit.MILLISECONDS)
         try {
             host().call(callId, sourceId, method, argsJson, callback)
         } catch (e: HostFailure) {
@@ -91,9 +95,9 @@ class HostClient(context: Context) {
                     connected.countDown()
                 }
 
-                override fun onServiceDisconnected(name: ComponentName?) = dropped("service disconnected")
+                override fun onServiceDisconnected(name: ComponentName?) = dropped("service disconnected", this)
 
-                override fun onBindingDied(name: ComponentName?) = dropped("binding died")
+                override fun onBindingDied(name: ComponentName?) = dropped("binding died", this)
 
                 override fun onNullBinding(name: ComponentName?) = connected.countDown()
             }
@@ -111,23 +115,40 @@ class HostClient(context: Context) {
                 runCatching { context.unbindService(conn) }
                 throw HostFailure(FailedHost.KIND, "null binder")
             }
+            val recipient = IBinder.DeathRecipient { dropped("host process died", bound) }
             try {
-                bound.linkToDeath(death, 0)
+                bound.linkToDeath(recipient, 0)
             } catch (e: RemoteException) {
                 runCatching { context.unbindService(conn) }
                 throw HostFailure(CRASHED, "host died while binding")
             }
+            death = recipient
             connection = conn
             binder = bound
             return IAniyomiHost.Stub.asInterface(bound).also { host = it }
         }
     }
 
-    /** Forgets the binding (the next request binds again) and ends every open call with "crashed". */
-    private fun dropped(reason: String) {
+    private fun timedOut(callId: String, timeoutMs: Long) {
+        val onResult = pending.remove(callId) ?: return
+        val name = "${context.packageName}:aniyomi"
+        context.getSystemService(ActivityManager::class.java)?.runningAppProcesses
+            ?.firstOrNull { it.processName == name }
+            ?.let { android.os.Process.killProcess(it.pid) }
+        dropped("timeout $callId")
+        // answer only after the binding is gone, so a follow-up call binds a fresh process
+        onResult(HostCallResult(TIMEOUT, "no answer after $timeoutMs ms", null, null))
+    }
+
+    /** Forgets the binding (the next request binds again) and ends every open call with "crashed".
+     *  [from]: the binder or connection that reported it; a late report of an older binding is ignored. */
+    private fun dropped(reason: String, from: Any? = null) {
         synchronized(lock) {
-            binder?.let { runCatching { it.unlinkToDeath(death, 0) } }
+            if (from != null && from !== binder && from !== connection) return
+            val recipient = death
+            binder?.let { b -> recipient?.let { runCatching { b.unlinkToDeath(it, 0) } } }
             connection?.let { runCatching { context.unbindService(it) } }
+            death = null
             binder = null
             connection = null
             host = null
@@ -139,6 +160,8 @@ class HostClient(context: Context) {
 
     companion object {
         const val CRASHED = "crashed"
+        const val TIMEOUT = "timeout"
+        private val timer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "aniyomi-timeout").apply { isDaemon = true } }
         private const val BIND_TIMEOUT_S = 20L
     }
 }

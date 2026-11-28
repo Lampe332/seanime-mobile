@@ -22,8 +22,8 @@ class CoreAniyomiModule : Module() {
             client().load(apkPath, expectedPkg, pinnedFingerprint)
         }
 
-        AsyncFunction("call") { callId: String, sourceId: String, method: String, argsJson: String, promise: Promise ->
-            client().call(callId, sourceId, method, argsJson) { result ->
+        AsyncFunction("call") { callId: String, sourceId: String, method: String, argsJson: String, timeoutMs: Double, promise: Promise ->
+            client().call(callId, sourceId, method, argsJson, timeoutMs.toLong()) { result ->
                 promise.resolve(Bundle().apply {
                     result.kind?.let { putString("kind", it) }
                     result.message?.let { putString("message", it) }
@@ -41,9 +41,9 @@ class CoreAniyomiModule : Module() {
             fileAnswer { ExtensionFiles.json(ExtensionFiles.inspect(context, path)).toString() }
         }
 
-        AsyncFunction("copyExtension") { path: String ->
+        AsyncFunction("install") { path: String, expectedPkg: String, pinnedFingerprint: String ->
             fileAnswer {
-                val (archive, file) = ExtensionFiles.copy(context, path)
+                val (archive, file) = ExtensionFiles.install(context, path, expectedPkg, pinnedFingerprint)
                 ExtensionFiles.json(archive).put("path", file.path).toString()
             }
         }
