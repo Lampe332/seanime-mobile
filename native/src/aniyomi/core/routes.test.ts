@@ -211,6 +211,28 @@ describe("extensions", () => {
         expect(hostCalls).toEqual([])
     })
 
+    it("reads meta and list again on every check, so a key that changes between two checks blocks the repo", async () => {
+        const urls: string[] = []
+        const routes = createHostRoutes({ ...deps(), fetchBytes: url => (urls.push(url), deps().fetchBytes(url)) })
+        const environment = { database: async () => database, now: () => 5000 } as unknown as CoreEnvironment
+        const get = () => routes.find(r => r.method === "GET" && r.endpoint === "/api/v1/aniyomi/extensions")!.answer({ path: {}, query: undefined, body: undefined }, environment) as Promise<any>
+        const call = caller()
+        await turnOn(call)
+        const repo = await addRepo(call)
+        expect((await get()).available.map((l: { pkg: string }) => l.pkg)).toEqual(["test.ext.one"])
+        expect(urls).toEqual([`${BASE}/repo.json`, LIST])
+        urls.length = 0
+        publish([{ pkg: "test.ext.one", name: "One", code: 4 }], OTHER_KEY)
+        const second = await get()
+        expect(urls).toEqual([`${BASE}/repo.json`, LIST])
+        expect(second.available).toEqual([])
+        expect(second.failures).toEqual([{ repoId: repo.id, message: expect.stringMatching(/blocked/) }])
+        expect(await call("GET", "repos")).toEqual([expect.objectContaining({ id: repo.id, blocked: true, checkedAt: 5000 })])
+        await expect(call("POST", "extensions/install", { repoId: repo.id, pkg: "test.ext.one" })).rejects.toMatchObject({ status: 409 })
+        expect(await listExtensions(database)).toEqual([])
+        expect(hostCalls).toEqual([])
+    })
+
     it("trusts a blocked repo again by overwriting it, and keeps it when that is refused", async () => {
         const call = caller()
         await turnOn(call)

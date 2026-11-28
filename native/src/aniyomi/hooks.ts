@@ -1,7 +1,7 @@
 // geschrieben nach: src/api/hooks/app-switches.hooks.ts (Form der Abfragen) und den Routen in core/routes.ts
 // The app's calls to the extension host's routes.
-import { useQueryClient } from "@tanstack/react-query"
-import { useMemo } from "react"
+import { type QueryClient, useQueryClient } from "@tanstack/react-query"
+import { useCallback, useMemo } from "react"
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 
@@ -84,6 +84,21 @@ export function useDeleteHostRepo(id: string) {
         mutationKey: [E.DeleteHostRepo.key, id],
         onSuccess: refresh,
     })
+}
+
+/**
+ * "Check for updates": reads all repos again exactly once (signing keys too, a changed one blocks the repo) and waits for
+ * the answer; then the repo list, so a repo blocked by this check shows as blocked. Answers the number of updates.
+ */
+export async function checkHostUpdates(qc: QueryClient): Promise<number> {
+    await qc.refetchQueries({ queryKey: [E.GetHostExtensions.key], exact: true }, { throwOnError: true })
+    await qc.invalidateQueries({ queryKey: [E.GetHostRepos.key] })
+    return qc.getQueryData<HostExtensions>([E.GetHostExtensions.key])?.installed.filter(e => e.hasUpdate).length ?? 0
+}
+
+export function useCheckHostUpdates(): () => Promise<number> {
+    const qc = useQueryClient()
+    return useCallback(() => checkHostUpdates(qc), [qc])
 }
 
 /** Available entries of all repos (read again) and the installed extensions */

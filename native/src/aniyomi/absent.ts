@@ -46,6 +46,12 @@ export function HostExtensionsSection(_props?: { className?: string }): null {
 
 const NO_SOURCES: never[] = []
 
+const NO_UPDATES = async () => 0
+
+export function useCheckHostUpdates(): () => Promise<number> {
+    return NO_UPDATES
+}
+
 export function useHostPickerSources(): never[] {
     return NO_SOURCES
 }

@@ -117,6 +117,13 @@ export function useHostPickerSources(): SourceEntry[] {
     return hooks.useHostPickerSources()
 }
 
+/** "Check for updates" for this host's repos (hooks.ts): one fresh read, answers the number of updates */
+export function useCheckHostUpdates(): () => Promise<number> {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const hooks = require("./hooks") as { useCheckHostUpdates: () => () => Promise<number> }
+    return hooks.useCheckHostUpdates()
+}
+
 /** The extensions screen's section for this host (ui/extensions-section.tsx), loaded only when the screen shows it */
 export function HostExtensionsSection(props: { className?: string }) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

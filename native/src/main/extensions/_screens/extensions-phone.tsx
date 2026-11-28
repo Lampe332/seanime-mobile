@@ -1,5 +1,4 @@
-import { HostExtensionsSection } from "@/aniyomi"
-import { useQueryClient } from "@tanstack/react-query"
+import { HostExtensionsSection, useCheckHostUpdates } from "@/aniyomi"
 import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/generated/types"
 import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
@@ -74,7 +73,6 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     const all: ExtensionRepo_AllExtensions | undefined = useLastData(query.data)
     const loading = !all && query.isPending
     const failed = !all && query.isError
-    const checking = withUpdates && query.isFetching
     // Opening the screen checks for updates once the list is there (extension-updates.ts); the Menu's count follows the answer
     // (set while rendering, as useLastData: the list's first answer is there, the check follows)
     if (all && !withUpdates) setWithUpdates(true)
@@ -98,22 +96,25 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     // An uninstalled extension closes its sheet: without a selection the sheets below are not rendered.
 
     const announce = React.useRef(false)
-    const queryClient = useQueryClient()
+    // APK repos are read again too (once, signing keys included); the answer waits for both, so their updates count as well
+    const checkHost = useCheckHostUpdates()
+    const [hostCheck, setHostCheck] = React.useState<number | "running" | "failed">(0)
+    const checking = (withUpdates && query.isFetching) || hostCheck === "running"
     const checkForUpdates = () => {
         announce.current = true
-        // APK repos are read again too, so a new version there shows up as an update
-        void queryClient.invalidateQueries({ queryKey: ["HOST-get-extensions"] })
+        setHostCheck("running")
+        checkHost().then(setHostCheck, () => setHostCheck("failed"))
         if (withUpdates) void query.refetch()
         else setWithUpdates(true)
     }
     React.useEffect(() => {
-        if (!announce.current || !withUpdates || query.isFetching) return
+        if (!announce.current || !withUpdates || query.isFetching || hostCheck === "running") return
         announce.current = false
-        if (query.isError || !query.data) return void toast.error(t("Could not check for updates", "Updates konnten nicht geprüft werden"))
-        const count = getInstalledOverview(query.data, "").updates
+        if (query.isError || !query.data || hostCheck === "failed") return void toast.error(t("Could not check for updates", "Updates konnten nicht geprüft werden"))
+        const count = getInstalledOverview(query.data, "").updates + hostCheck
         if (count) toast.success(count === 1 ? t("1 update available", "1 Update verfügbar") : t(`${count} updates available`, `${count} Updates verfügbar`))
         else toast.info(t("All extensions are up to date", "Alle Erweiterungen sind aktuell"))
-    }, [withUpdates, query.isFetching, query.data, query.isError, t])
+    }, [withUpdates, query.isFetching, query.data, query.isError, hostCheck, t])
 
     const { mutateAsync: install } = useInstallExternalExtension()
     const [updatingAll, setUpdatingAll] = React.useState(false)
