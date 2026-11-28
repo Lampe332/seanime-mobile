@@ -16,6 +16,7 @@ export const TOUR_TARGETS = {
     changeRepo: "marketplace-change-repo",
     repoSheet: "marketplace-repo-sheet",
     repoSave: "marketplace-repo-save",
+    linkHelp: "marketplace-link-help",
     typeChip: (type: string) => `marketplace-type:${type}`,
     install: (type: string) => `marketplace-install:${type}`,
 } as const

@@ -422,8 +422,8 @@ function TourCard({ step, index, total, isModal, moves, isTablet }: {
                         )}
                         <View className="ml-auto flex-row items-center gap-2">
                             {buttons.skip && (
-                                <Pressable accessibilityRole="button" onPress={tour.stop} className="min-h-12 min-w-12 items-center justify-center rounded-full px-3 active:bg-gray-800">
-                                    <Text className="text-sm text-gray-400">{t("Skip", "Überspringen")}</Text>
+                                <Pressable accessibilityRole="button" onPress={() => tour.stop("skipped")} className="min-h-12 min-w-12 items-center justify-center rounded-full px-3 active:bg-gray-800">
+                                    <Text className="text-sm text-gray-400">{step.skipLabel ?? t("Skip", "Überspringen")}</Text>
                                 </Pressable>
                             )}
                             {buttons.back && (

@@ -54,6 +54,7 @@ import Search from "lucide-react-native/icons/search"
 import Settings2 from "lucide-react-native/icons/settings-2"
 import { VideoLibraryIcon } from "@/components/shared/legacy-icons"
 import React from "react"
+import { SetupSourcesCard } from "@/main/_features/tour/mobile-tutorial"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
@@ -164,6 +165,7 @@ export function HomeScreen() {
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
                     {!library.isNakamaLibrary && hasLibraryPath && <View className="pt-2"><LibraryPhoneAttention /></View>}
+                    <SetupSourcesCard className="pb-3" />
                     {body}
                     <PluginWebviewSlot slot="home-screen-bottom" />
                 </View>

@@ -1,6 +1,6 @@
 import { atom, getDefaultStore, useAtomValue } from "jotai"
 import type React from "react"
-import { nextIndex, prevIndex, type TourStepPlacement } from "./tour-logic"
+import { nextIndex, prevIndex, type TourEnd, type TourStepPlacement } from "./tour-logic"
 import { waitForTourTarget } from "./tour-targets"
 
 /*
@@ -30,6 +30,8 @@ export type TourStep = {
     disableBack?: boolean
     nextLabel?: string
     prevLabel?: string
+    /** The Skip button's own name, "Later" on the welcome card */
+    skipLabel?: string
     hideControls?: boolean
     /** Back/Next hidden, Skip kept: the user completes the step by tapping the real element */
     hideNextButton?: boolean
@@ -52,7 +54,7 @@ export type TourState = {
     status: TourStatus
     /** the current step fell back to a centred card (condition false or target never came) */
     asModal: boolean
-    onEnd?: () => void
+    onEnd?: (reason: TourEnd, at: number, total: number) => void
 }
 
 const INITIAL_STATE: TourState = { active: false, tourId: null, steps: [], currentIndex: 0, status: "idle", asModal: false }
@@ -66,11 +68,11 @@ const set = (update: Partial<TourState>) => store.set(tourAtom, { ...get(), ...u
 // A new start or the end cancels a step that is still getting ready
 let run = 0
 
-function endTour() {
-    const { onEnd, active } = get()
+function endTour(reason: TourEnd = "dismissed") {
+    const { onEnd, active, currentIndex, steps } = get()
     run++
     store.set(tourAtom, INITIAL_STATE)
-    if (active) onEnd?.()
+    if (active) onEnd?.(reason, currentIndex, steps.length)
 }
 
 async function goToStep(index: number) {
@@ -81,7 +83,7 @@ async function goToStep(index: number) {
     const cancelled = () => mine !== run
     const skip = () => {
         const next = nextIndex(steps, index)
-        if (next === null) endTour()
+        if (next === null) endTour("finished")
         else void goToStep(next)
     }
     try {
@@ -93,7 +95,6 @@ async function goToStep(index: number) {
         if (step.prepare) {
             set({ status: "preparing" })
             await step.prepare()
-            await new Promise(resolve => setTimeout(resolve, 100))
             if (cancelled()) return
         }
         if (step.target && !asModal) {
@@ -114,7 +115,7 @@ async function goToStep(index: number) {
 }
 
 export const tour = {
-    start(steps: TourStep[], tourId: string, onEnd?: () => void) {
+    start(steps: TourStep[], tourId: string, onEnd?: (reason: TourEnd, at: number, total: number) => void) {
         if (!steps.length) return
         run++
         store.set(tourAtom, { active: true, tourId, steps, currentIndex: 0, status: "idle", asModal: false, onEnd })
@@ -124,7 +125,7 @@ export const tour = {
         const { currentIndex, steps, active } = get()
         if (!active) return
         const next = nextIndex(steps, currentIndex)
-        if (next === null) endTour()
+        if (next === null) endTour("finished")
         else void goToStep(next)
     },
     prev() {
@@ -137,7 +138,7 @@ export const tour = {
         const index = get().steps.findIndex(step => step.id === stepId)
         if (index !== -1) void goToStep(index)
     },
-    stop: endTour,
+    stop: (reason: TourEnd = "dismissed") => endTour(reason),
     state: get,
 }
 

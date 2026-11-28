@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    accountTourAction, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
+    accountTourAction, linkStepSwitch, tourEndIsSeen, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
     prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
@@ -32,9 +32,9 @@ const steps = [
     { id: "welcome" },
     { id: "menu", target: "nav-menu" },
     { id: "extensions", target: "menu-extensions" },
-    { id: "marketplace-tab", target: "extensions-marketplace-tab" },
-    { id: "change-repo", target: "marketplace-change-repo" },
-    { id: "paste-url", target: "marketplace-repo-sheet" },
+    { id: "add-marketplace", target: "marketplace-change-repo" },
+    { id: "get-link", target: "marketplace-link-help" },
+    { id: "add-link", target: "marketplace-repo-save", disableBack: true },
     { id: "streaming-tab", target: "marketplace-type:onlinestream-provider" },
     { id: "install", target: "marketplace-install:onlinestream-provider" },
     { id: "manga", target: "marketplace-type:manga-provider", disableBack: true },
@@ -59,8 +59,8 @@ describe("tour step order", () => {
         // Back closed the menu on "Extensions": only the bar's Menu button is left
         expect(followBackIndex(steps, 2, target => target === "nav-menu")).toBe(1)
         // Back closed the repository sheet: the marketplace's repository button is still there
-        const onMarketplace = new Set(["nav-menu", "extensions-marketplace-tab", "marketplace-change-repo"])
-        expect(followBackIndex(steps, 5, target => onMarketplace.has(target))).toBe(4)
+        const onMarketplace = new Set(["nav-menu", "marketplace-change-repo"])
+        expect(followBackIndex(steps, 5, target => onMarketplace.has(target))).toBe(3)
         // nothing earlier on screen: the tour ends
         expect(followBackIndex(steps, 3, () => false)).toBe(-1)
         // the welcome card has no target and is never a place to return to
@@ -162,5 +162,38 @@ describe("spotlight", () => {
     it("knows when a target has to be scrolled into view first", () => {
         expect(isOffScreen({ top: 900, left: 0, width: 48, height: 48 }, phone, 24, 80)).toBe(true)
         expect(isOffScreen({ top: 300, left: 0, width: 48, height: 48 }, phone, 24, 80)).toBe(false)
+    })
+})
+
+describe("first-run tutorial", () => {
+    it("leads from the marketplace button over the link to the source lists", () => {
+        expect(steps.map(step => step.id)).toEqual(["welcome", "menu", "extensions", "add-marketplace", "get-link", "add-link",
+            "streaming-tab", "install", "manga", "manga-install", "account", "done"])
+    })
+
+    it("shows two buttons on the welcome card (Later and Show me), no Back", () => {
+        expect(cardButtons({}, 0, steps.length, false)).toMatchObject({ skip: true, back: false, next: true })
+    })
+
+    it("does not count Later or Back on the welcome card as seen", () => {
+        expect(tourEndIsSeen("skipped", 0, steps.length)).toBe(false)
+        expect(tourEndIsSeen("dismissed", 0, steps.length)).toBe(false)
+    })
+
+    it("counts Skip in the middle and the end as seen, leaving with Back only on the last card", () => {
+        expect(tourEndIsSeen("skipped", 4, steps.length)).toBe(true)
+        expect(tourEndIsSeen("finished", steps.length - 1, steps.length)).toBe(true)
+        expect(tourEndIsSeen("dismissed", 4, steps.length)).toBe(false)
+        expect(tourEndIsSeen("dismissed", steps.length - 1, steps.length)).toBe(true)
+    })
+
+    it("moves from the empty field (5a) to the found link (5b) and back", () => {
+        expect(linkStepSwitch("get-link", true)).toBe("add-link")
+        expect(linkStepSwitch("get-link", false)).toBeNull()
+        expect(linkStepSwitch("add-link", false)).toBe("get-link")
+        expect(linkStepSwitch("add-link", true)).toBeNull()
+        // the sheet opened outside those two cards or outside the tour
+        expect(linkStepSwitch("install", true)).toBeNull()
+        expect(linkStepSwitch(undefined, true)).toBeNull()
     })
 })

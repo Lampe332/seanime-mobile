@@ -155,16 +155,33 @@ export type MarketplaceFilters = { type: string, language: string, search: strin
  * Marketplace entries the phone can use, narrowed by type, content language and search. Extensions in the app's
  * language come first, then those with several languages, then the rest; each by name.
  */
-export function filterMarketplace(extensions: Extension_Extension[] | undefined, filters: MarketplaceFilters, appLanguage = "en") {
-    const rank = (extension: Extension_Extension) => {
-        const lang = extension.lang?.toLowerCase()
-        return lang === appLanguage ? 0 : (!lang || lang === "multi") ? 1 : 2
-    }
+export function filterMarketplace(extensions: Extension_Extension[] | undefined, filters: MarketplaceFilters, appLanguage = "en", adultLast = false) {
     return orderBy((extensions ?? []).filter(isPhoneExtension)
             .filter(extension => filters.type === "all" || extension.type === filters.type)
-            .filter(extension => filters.language === "all" || extension.lang?.toLowerCase() === filters.language)
+            .filter(extension => filters.language === "all" || languageKey(extension.lang) === languageKey(filters.language))
             .filter(extension => matchesExtensionSearch(extension, filters.search)),
-        [rank, extension => extension.name?.toLowerCase(), "id"])
+        [extension => adultLast && isAdultExtension(extension) ? 1 : 0, extension => languageRank(extension.lang, appLanguage),
+            extension => extension.name?.toLowerCase(), "id"])
+}
+
+/**
+ * A language code reduced to its base, so regional and script variants compare equal: "pt-BR" and "pt" give "pt",
+ * "zh-Hans" and "zh" give "zh". "multi" (several languages) stays as it is, no code gives "".
+ */
+export function languageKey(lang?: string | null) {
+    return (lang ?? "").trim().toLowerCase().replace(/_/g, "-").split("-")[0]
+}
+
+/** Where a source sorts for a user of the app language: 0 their language, 1 any or several languages, 2 another one */
+export function languageRank(extensionLang: string | null | undefined, appLanguage: string) {
+    const key = languageKey(extensionLang)
+    if (!key || key === "multi") return 1
+    return key === languageKey(appLanguage) ? 0 : 2
+}
+
+/** Entries marked as adult in their name ("(18+)"), the marketplace data has no field for it */
+export function isAdultExtension(extension: Pick<Extension_Extension, "name">) {
+    return /18\s?\+|\bnsfw\b|\badults? only\b/i.test(extension.name ?? "")
 }
 
 /** Short form of a repository URL: owner/repository on GitHub (its host says nothing), else the host and the file name. */

@@ -7,6 +7,8 @@ import { Select } from "@/components/ui/select/select"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
+import { openInAppBrowser } from "@/lib/helpers/browser"
+import { useMarketplaceLinkStep } from "@/main/_features/tour/mobile-tutorial"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -24,7 +26,7 @@ import Plus from "lucide-react-native/icons/plus"
 import RotateCw from "lucide-react-native/icons/rotate-cw"
 import Store from "lucide-react-native/icons/store"
 import React from "react"
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
+import { ActivityIndicator, AppState, Platform, Pressable, ScrollView, View } from "react-native"
 import { extensionMeta, shortRepositoryUrl } from "../_lib/extensions-phone"
 import { marketplaceView, OVERVIEW_ROWS } from "../_lib/extensions-screen"
 import { marketplaceLink, marketplacePreview, rememberMarketplace, sameMarketplace, storedMarketplace } from "../_lib/marketplace-link"
@@ -287,6 +289,9 @@ const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpe
  * how many are installed already). The official and earlier marketplaces are one tap each; typing the link is the
  * fallback. A GitHub page or repository link becomes the file the core reads (marketplaceLink).
  */
+/** The app's own page that explains where marketplace links come from */
+const MARKETPLACE_HELP_URL = "https://seanimemobile.com/#start"
+
 function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installedIds, onUse }: {
     t: Translate
     open: boolean
@@ -297,6 +302,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     onUse: (url: string) => void
 }) {
     const [draft, setDraft] = React.useState("")
+    const [nothingCopied, setNothingCopied] = React.useState(false)
     const link = marketplaceLink(draft)
     const checked = useDebounce(link, 400)
     const duplicate = !!link && sameMarketplace(link, current)
@@ -305,13 +311,39 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     const preview = ready && !isFetching && !isError && data ? marketplacePreview(data, installedIds) : null
     const canAdd = !!preview && preview.total > 0
     const checking = !!link && !duplicate && (!ready || isFetching)
+    // the tour's two cards on this sheet: where to get a link while there is none, the Add button once one checks out
+    const helpRef = useTourTarget(open ? TOUR_TARGETS.linkHelp : null)
+    const saveRef = useTourTarget(open && canAdd ? TOUR_TARGETS.repoSave : null)
+    useMarketplaceLinkStep(open, canAdd)
     const known = [...(sameMarketplace(current, "") ? [] : [""]), ...recent.filter(item => !sameMarketplace(item, current))]
 
-    const paste = async () => {
+    // A link in the clipboard goes into the field while that is empty. Without one the sheet says so until text is entered.
+    const readClipboard = React.useCallback(async () => {
         const found = marketplaceLink((await Clipboard.getStringAsync().catch(() => "")) || "")
-        if (found) setDraft(found)
-        else toast.info(t("No link in the clipboard", "Kein Link in der Zwischenablage"))
-    }
+        if (found) setDraft(now => now.trim() ? now : found)
+        setNothingCopied(!found)
+    }, [])
+
+    // Back from the website with a copied link: one look at the clipboard per opening. Android hands the clipboard out
+    // only to the focused window, so there it waits for the focus the return brings.
+    React.useEffect(() => {
+        if (!open) return
+        let left = false
+        let looked = false
+        const look = () => {
+            if (!left || looked) return
+            looked = true
+            void readClipboard()
+        }
+        const subscriptions = [
+            AppState.addEventListener("change", state => {
+                if (state !== "active") left = true
+                else if (Platform.OS !== "android") look()
+            }),
+            ...(Platform.OS === "android" ? [AppState.addEventListener("focus", look)] : []),
+        ]
+        return () => subscriptions.forEach(subscription => subscription.remove())
+    }, [open, readClipboard])
     const add = () => {
         if (!canAdd || !link) return
         pressTourTarget(TOUR_TARGETS.repoSave)
@@ -327,9 +359,11 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={t("Add marketplace", "Marktplatz hinzufügen")} tourTarget={TOUR_TARGETS.repoSheet}
             footer={draft.trim()
-                ? <Button size="lg" wrapperClassName="flex-1" disabled={!canAdd} loading={checking} leftIcon={<Plus size={18} color={colors.onBrand} />} onPress={add}>
-                    {t("Add", "Hinzufügen")}</Button>
-                : <Button size="lg" wrapperClassName="flex-1" leftIcon={<ClipboardPaste size={18} color={colors.onBrand} />} onPress={() => void paste()}>
+                ? <View ref={saveRef} collapsable={false} className="flex-1 flex-row">
+                    <Button size="lg" wrapperClassName="flex-1" disabled={!canAdd} loading={checking} leftIcon={<Plus size={18} color={colors.onBrand} />} onPress={add}>
+                        {t("Add", "Hinzufügen")}</Button>
+                </View>
+                : <Button size="lg" wrapperClassName="flex-1" leftIcon={<ClipboardPaste size={18} color={colors.onBrand} />} onPress={() => void readClipboard()}>
                     {t("Paste link", "Link einfügen")}</Button>}>
             <View className="gap-2">
                 <UrlField t={t} label={t("Link", "Link")} value={draft} onChange={setDraft} placeholder="https://github.com/…" onSubmit={add} pasteInside={false}
@@ -340,6 +374,13 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
                         : preview ? (canAdd ? <Text className="text-[13px] text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Text>
                             : <Text className="text-[13px] text-sm-danger">{t("Nothing here the phone app can use", "Nichts darin, was die Handy-App nutzen kann")}</Text>)
                             : null}
+            </View>
+            <View className="gap-2">
+                {nothingCopied && !draft.trim() && <Muted>{t("Nothing copied yet. Copy a marketplace link first.", "Noch nichts kopiert. Kopiere zuerst einen Marktplatz-Link.")}</Muted>}
+                <View ref={helpRef} collapsable={false} className="flex-row">
+                    <Button intent="secondary" wrapperClassName="flex-1" onPress={() => openInAppBrowser(MARKETPLACE_HELP_URL)}>
+                        {t("Where do I get a link?", "Woher bekomme ich einen Link?")}</Button>
+                </View>
             </View>
             {known.length > 0 && (
                 <SheetGroup title={t("Switch to", "Wechseln zu")}>

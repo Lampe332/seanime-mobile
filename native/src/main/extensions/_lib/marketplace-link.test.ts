@@ -87,3 +87,17 @@ describe("marketplacePreview", () => {
         expect(marketplacePreview(undefined, new Set())).toEqual({ total: 0, streaming: 0, manga: 0, installed: 0 })
     })
 })
+
+describe("marketplace link from copied text", () => {
+    it("finds the link in the clipboard text", () => {
+        expect(marketplaceLink("https://example.com/list.json")).toBe("https://example.com/list.json")
+        expect(marketplaceLink("  https://example.com/list.json\n")).toBe("https://example.com/list.json")
+        expect(marketplaceLink("My list: https://example.com/list.json, have fun")).toBe("https://example.com/list.json")
+    })
+
+    it("finds none in text without a link", () => {
+        expect(marketplaceLink("")).toBeNull()
+        expect(marketplaceLink("just a note I copied")).toBeNull()
+        expect(marketplaceLink("example.com/list.json")).toBeNull()
+    })
+})

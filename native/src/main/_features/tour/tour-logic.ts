@@ -178,3 +178,26 @@ export function accountTourAction(s: { tutorialSeen: boolean, accountTourSeen: b
 export function isOffScreen(r: Rect, viewport: Viewport, insetTop: number, insetBottom: number) {
     return r.top < insetTop || r.top + r.height > viewport.height - insetBottom
 }
+
+/** How a tour ended: past its last card, by its Skip button, or left by Back or a tap outside */
+export type TourEnd = "finished" | "skipped" | "dismissed"
+
+/**
+ * Whether an ended setup tour counts as seen: its end and Skip in the middle do. "Later" on the welcome card (its Skip
+ * button) and leaving with Back do not, so Home can offer the tour again.
+ */
+export function tourEndIsSeen(reason: TourEnd, at: number, total: number) {
+    if (reason === "finished") return true
+    if (reason === "skipped") return at > 0
+    return at >= total - 1
+}
+
+/**
+ * The "Add marketplace" sheet has two cards: "get-link" while its field holds no usable link, "add-link" once it does.
+ * Returns the card to move to, or null when the shown one fits (or the tour is elsewhere).
+ */
+export function linkStepSwitch(stepId: string | undefined, hasLink: boolean): "get-link" | "add-link" | null {
+    if (stepId === "get-link" && hasLink) return "add-link"
+    if (stepId === "add-link" && !hasLink) return "get-link"
+    return null
+}
