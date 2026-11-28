@@ -12,7 +12,7 @@ import { LanguageChipButton } from "@/main/extensions/_screens/extensions-phone-
 import { useAtomValue } from "jotai"
 import Download from "lucide-react-native/icons/download"
 import RefreshCw from "lucide-react-native/icons/refresh-cw"
-import Trash2 from "lucide-react-native/icons/trash-2"
+import Trash from "lucide-react-native/icons/trash"
 import React from "react"
 import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native"
 
@@ -126,7 +126,7 @@ function HostRow({ t, row, onRemove }: { t: Translate; row: ExtensionRow; onRemo
             {actions.includes("remove") && (
                 <Pressable accessibilityRole="button" accessibilityLabel={t(`Remove ${name}`, `${name} entfernen`)} disabled={install.isPending} onPress={onRemove}
                     className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken">
-                    <Trash2 size={20} color={colors.smText} />
+                    <Trash size={20} color={colors.smText} />
                 </Pressable>
             )}
             <View className="w-2" />

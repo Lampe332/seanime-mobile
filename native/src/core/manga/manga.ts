@@ -1,5 +1,7 @@
 // geschrieben nach: Aufzeichnungen MANGA.* vom 13.11.2026 (GetMangaEntry, GetMangaEntryDetails, GetMangaEntryChapters, GetMangaEntryPages, GetMangaMapping, MangaManualSearch: Felder und Form, manga.recorded.json), dem Vertrag manga-provider.d.ts, den generierten Typen Manga_*/HibikeManga_*, App-Code src/app/main/manga (wie die Seiten geladen werden) und docs/EIGENER-KERN.md §4m/§4n; kein Server-Quelltext
 
+import { hostMangaProvider } from "@/aniyomi"
+
 import { askAnilist, clientFor } from "../anilist/client"
 import { MANGA_DETAILS, MANGA_WITH_ENTRY } from "../anilist/queries"
 import { keepDetails, storedCollection, storedDetails, withoutEmpty } from "../anilist/store"
@@ -85,9 +87,37 @@ function keptFor<T>(environment: MangaEnvironment, key: string, mediaId: number,
 
 // ---- the provider ----
 
-type Provider = { id: string, call: <T>(method: string, ...args: unknown[]) => Promise<T> }
+type Page = { provider: string, url: string, index: number, headers: Record<string, string> }
+
+/** resolvePages: turns the kept pages into what is handed out (fresh addresses and headers), after the keeping */
+type Provider = { id: string, call: <T>(method: string, ...args: unknown[]) => Promise<T>, resolvePages?: (pages: Page[]) => Promise<Page[]> }
 
 async function providerOf(environment: MangaEnvironment, id: string): Promise<Provider> {
+    const hosted = await hostMangaProvider(id)
+    if (hosted) {
+        const resolve = hosted.resolvePages
+        return {
+            id,
+            call: async <T>(method: string, ...args: unknown[]) => {
+                await environment.core.pause(`manga: ${id} ${method}`)
+                environment.core.mark?.(`${id} ${method}: host`)
+                try {
+                    return await hosted.call<T>(method, ...args)
+                }
+                catch (error) {
+                    throw failureOf(id, method, error)
+                }
+            },
+            resolvePages: async pages => {
+                try {
+                    return await resolve(pages)
+                }
+                catch (error) {
+                    throw failureOf(id, "findChapterPages", error)
+                }
+            },
+        }
+    }
     const { extensions } = await readInstalled(environment.manage.place)
     const manifest = extensions.find(extension => extension.id === id && extension.type === "manga-provider")
     if (!manifest) throw new CoreError(`manga provider not found: ${id}`, 404)
@@ -308,7 +338,7 @@ export async function chapterListOf(environment: MangaEnvironment, id: string, m
 }
 
 /** The pages of a chapter from its provider, by `index`, `headers` always an object; none is an error */
-export async function pageListOf(environment: MangaEnvironment, id: string, mediaId: number, chapterId: string): Promise<{ provider: string, url: string, index: number, headers: Record<string, string> }[]> {
+export async function pageListOf(environment: MangaEnvironment, id: string, mediaId: number, chapterId: string): Promise<Page[]> {
     const provider = await providerOf(environment, id)
     const pages = await keptFor(environment, `${id}|${mediaId}|pages|${chapterId}`, mediaId, PAGES_KEEP_MS, async () => {
         const answer = await provider.call<unknown>("findChapterPages", chapterId)
@@ -320,7 +350,7 @@ export async function pageListOf(environment: MangaEnvironment, id: string, medi
         })).sort((a, b) => a.index - b.index)
     })
     if (pages.length === 0) throw new CoreError(`${id}: no pages found for this chapter`, 404)
-    return pages
+    return provider.resolvePages ? provider.resolvePages(pages) : pages
 }
 
 /**

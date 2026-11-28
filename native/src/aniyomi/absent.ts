@@ -14,6 +14,22 @@ export function hostOnlinestreamProviders(): Promise<never[]> {
     return Promise.resolve([])
 }
 
+export function hostMangaProviders(): Promise<never[]> {
+    return Promise.resolve([])
+}
+
+export function hostMangaProvider(_id: string): Promise<null> {
+    return Promise.resolve(null)
+}
+
+export function holdHost(): Promise<number> {
+    return Promise.resolve(0)
+}
+
+export function releaseHost(): Promise<number> {
+    return Promise.resolve(0)
+}
+
 export const HOST_ENDPOINTS = {}
 
 export function registerHostRoutes(): never[] {

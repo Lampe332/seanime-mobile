@@ -1,3 +1,4 @@
+import { holdHost, releaseHost } from "@/aniyomi"
 import { useIncognito } from "@/api/hooks/app-switches.hooks"
 import { useGetMangaEntryPages, useUpdateMangaProgress } from "@/api/hooks/manga.hooks"
 import { PhoneEmpty } from "@/components/shared/phone-cards"
@@ -85,6 +86,11 @@ function Reader({ source }: { source: MangaReaderSource }) {
     const t = useTr()
     const serverStatus = useServerStatus()
     const insets = useSafeAreaInsets()
+    // the extension host stays bound while the reader is open (its image server serves the pages); no effect without it
+    React.useEffect(() => {
+        void holdHost().catch(() => undefined)
+        return () => void releaseHost().catch(() => undefined)
+    }, [])
     const window = useWindowDimensions()
     const isTablet = useIsTabletScreen()
     const reduceMotion = useReducedMotion()

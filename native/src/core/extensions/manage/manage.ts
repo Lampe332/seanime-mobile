@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm"
 
-import { hostOnlinestreamProviders } from "@/aniyomi"
+import { hostMangaProviders, hostOnlinestreamProviders } from "@/aniyomi"
 
 import type { HttpFetch } from "../../anilist/client"
 import type { CoreDatabase } from "../../database/database"
@@ -268,7 +268,8 @@ export async function torrentProviders(environment: ManageEnvironment) {
 }
 
 export async function mangaProviders(environment: ManageEnvironment) {
-    return (await loadedOfType(environment, "manga-provider")).map(({ manifest, settings }) => ({ id: manifest.id, name: manifest.name, lang: manifest.lang, settings }))
+    return (await loadedOfType(environment, "manga-provider")).map(({ manifest, settings }) => ({ id: manifest.id, name: manifest.name, lang: manifest.lang, settings: settings as unknown }))
+        .concat((await hostMangaProviders()).map(({ id, name, lang, settings }) => ({ id, name, lang, settings: settings as unknown })))
 }
 
 export async function onlinestreamProviders(environment: ManageEnvironment) {

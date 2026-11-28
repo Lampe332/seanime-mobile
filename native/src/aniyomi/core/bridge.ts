@@ -9,7 +9,8 @@ export const SEARCH_MS = 30_000
 export const EPISODES_MS = 45_000
 export const VIDEOS_MS = 60_000
 
-export type AniyomiSource = { id: string; name: string; lang: string; pkg: string; configurable: boolean }
+/** kind: what the source serves (sources answer of the host), anime when the host does not say */
+export type AniyomiSource = { id: string; name: string; lang: string; pkg: string; configurable: boolean; kind?: "anime" | "manga" }
 /** fetchType "seasons": the source lists seasons instead of episodes (SAnime.fetch_type) */
 export type AniyomiAnime = { url: string; title: string; thumbnail?: string; memo?: string; fetchType?: "episodes" | "seasons" }
 export type AniyomiPage = { animes: AniyomiAnime[]; hasNextPage: boolean }
@@ -72,7 +73,9 @@ function stringMap(value: unknown): Record<string, string> {
 }
 
 export function sourceOfWire(value: Json): AniyomiSource {
-    return { id: String(value.id ?? ""), name: text(value.name), lang: text(value.lang), pkg: text(value.pkg), configurable: value.configurable === true }
+    const source: AniyomiSource = { id: String(value.id ?? ""), name: text(value.name), lang: text(value.lang), pkg: text(value.pkg), configurable: value.configurable === true }
+    if (value.kind === "manga" || value.kind === "anime") source.kind = value.kind
+    return source
 }
 
 export function animeOfWire(value: Json): AniyomiAnime {
@@ -112,7 +115,7 @@ export function videoOfWire(value: Json): AniyomiVideo {
     return video
 }
 
-function parsedOf(result: HostResult): unknown {
+export function parsedOf(result: HostResult): unknown {
     if (!result.ok) throw new HostCallError(result.kind, result.message)
     try {
         return JSON.parse(result.json)

@@ -13,8 +13,11 @@ export type HostErrorKind =
     | "host"
     | "incompatible"
 
-// The native module CoreAniyomi (modules/core-aniyomi, typed in its index.ts)
-export type { CoreAniyomiNative as HostNativeModule } from "../../modules/core-aniyomi"
+// The native module CoreAniyomi (modules/core-aniyomi, typed in its index.ts), with the hold of the host process:
+// holdHost/releaseHost answer the number of holds; the binding stays while one is held (Aniyomi plan 11.2 d)
+import type { CoreAniyomiNative } from "../../modules/core-aniyomi"
+
+export type HostNativeModule = CoreAniyomiNative & { holdHost(): Promise<number>; releaseHost(): Promise<number> }
 
 // One answer of the host: the JSON it sent, or the kind and reason of the failure
 export type HostResult = { ok: true; json: string; filePath: string | null } | { ok: false; kind: HostErrorKind; message: string }

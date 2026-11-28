@@ -1,6 +1,6 @@
 // geschrieben nach: Aufzeichnungen MANGA.* vom 13.11.2026 (nur die Form, manga.recorded.json), dem Vertrag manga-provider.d.ts und docs/EIGENER-KERN.md §4n; kein Server-Quelltext
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
@@ -16,6 +16,29 @@ import { CHAPTERS_KEEP_MS, chaptersOf, forgetMangaCache, searchRating } from "./
 import { removeMapping, setMapping } from "./mappings"
 import { forgetSourceRefresh } from "./source-refresh"
 import recorded from "./manga.recorded.json"
+
+/* A made-up provider of the extension host behind the gate: findChapterPages gives stable keys, resolvePages fresh
+   addresses with a header on every request (the real one is aniyomi/core/manga-provider.ts). */
+const hosted = vi.hoisted(() => {
+    const state = { pagesAsked: 0, resolved: 0 }
+    const provider = {
+        id: "host-test",
+        call: async (method: string) => {
+            if (method !== "findChapterPages") throw new Error(`unexpected ${method}`)
+            state.pagesAsked += 1
+            return [{ url: "p/1/b/1.jpg", index: 1, headers: {} }, { url: "p/1/a/0.jpg", index: 0, headers: {} }]
+        },
+        resolvePages: async (pages: { provider: string, url: string, index: number, headers: Record<string, string> }[]) => {
+            state.resolved += 1
+            return pages.map(page => ({ ...page, url: `http://127.0.0.1:${4000 + state.resolved}/${page.url}`, headers: { ...page.headers, "X-Test": String(state.resolved) } }))
+        },
+    }
+    return { state, provider }
+})
+vi.mock("@/aniyomi", async importOriginal => ({
+    ...await importOriginal<typeof import("@/aniyomi")>(),
+    hostMangaProvider: async (id: string) => (id === "host-test" ? hosted.provider : null),
+}))
 
 /* A provider after the contract, with made-up values: it logs each call, so that the tests see what the core asked. */
 const PROVIDER_TS = `/// <reference path="./manga-provider.d.ts" />
@@ -377,5 +400,29 @@ describe("manga phase 7f: the source refresh without the server, own rule", () =
         for (const mode of ["find_missing", "refresh_and_find", "reevaluate_all"]) {
             await expect(ask("POST", "/api/v1/manga/source-refresh", { mode })).rejects.toThrow("Finding other manga sources is not available without the server")
         }
+    })
+})
+
+describe("manga of the extension host (gate @/aniyomi)", () => {
+    it("pages: findChapterPages is kept, resolvePages runs on every request after the keeping", async () => {
+        hosted.state.pagesAsked = 0
+        hosted.state.resolved = 0
+        const body = { mediaId: 30, provider: "host-test", chapterId: "c1", doublePage: false }
+        const first = await ask("POST", "/api/v1/manga/pages", body) as { pages: Record<string, unknown>[] }
+        const second = await ask("POST", "/api/v1/manga/pages", body) as { pages: Record<string, unknown>[] }
+        expect(hosted.state.pagesAsked).toBe(1)
+        expect(hosted.state.resolved).toBe(2)
+        expect(first.pages.map(page => page.index)).toEqual([0, 1])
+        expect(first.pages[0]).toEqual({ provider: "host-test", url: "http://127.0.0.1:4001/p/1/a/0.jpg", index: 0, headers: { "X-Test": "1" } })
+        expect(second.pages[0]).toEqual({ provider: "host-test", url: "http://127.0.0.1:4002/p/1/a/0.jpg", index: 0, headers: { "X-Test": "2" } })
+    })
+
+    it("an empty host list leaves the installed manga providers as they are", async () => {
+        const match = matchCoreRoute("GET", "/api/v1/extensions/list/manga-provider")
+        const list = await match!.route.answer({ path: match!.path, query: null, body: null }, environment) as { id: string }[]
+        expect(list.map(entry => entry.id)).toEqual(["manga"])
+        // a normal provider is not asked through the host
+        const answer = await ask("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "m-0/c0", doublePage: false }) as { pages: { url: string }[] }
+        expect(answer.pages[0].url).toBe("https://cdn.example/m-0/c0/0.jpg")
     })
 })

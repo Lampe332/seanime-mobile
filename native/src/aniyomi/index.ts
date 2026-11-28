@@ -16,6 +16,7 @@ import { deviceApkCache } from "./core/install"
 import { createHostRoutes } from "./core/routes"
 import { HOST_ENDPOINTS } from "./endpoints"
 import { type HostBridge, hostBridge } from "./core/bridge"
+import { type HostMangaProvider, type MangaListing, hostManga } from "./core/manga-provider"
 import { type Provider, type ProviderListing, aniyomiProvider, listingOf } from "./core/provider"
 import { runAniyomiSelftest } from "./selftest"
 import type { HostNativeModule } from "./types"
@@ -46,10 +47,36 @@ export async function hostOnlinestreamProviders(): Promise<(ProviderListing & { 
         console.warn("stream sources of the host:", error instanceof Error ? error.message : String(error))
         return []
     })
-    return sources.map(source => {
+    return sources.filter(source => source.kind !== "manga").map(source => {
         const listing = listingOf(source)
         return { ...listing, connect: (environment: StreamEnvironment) => aniyomiProvider(environment, listing.id, bridge) }
     })
+}
+
+const manga = hostClient ? hostManga(hostClient, count => Crypto.getRandomBytes(count)) : null
+
+/** The host's loaded manga sources as manga providers (manage.ts mangaProviders); without the host an empty list */
+export async function hostMangaProviders(): Promise<MangaListing[]> {
+    if (!bridge || !manga) return []
+    const sources = await bridge.sources().catch((error: unknown) => {
+        console.warn("manga sources of the host:", error instanceof Error ? error.message : String(error))
+        return []
+    })
+    return manga.providers(sources)
+}
+
+/** The manga provider of the host for an id of hostMangaProviders, null for any other id (manga.ts providerOf) */
+export async function hostMangaProvider(id: string): Promise<HostMangaProvider | null> {
+    return manga ? manga.provider(id) : null
+}
+
+/** Keeps the host process bound while held (the manga reader while it is open); the number of holds */
+export async function holdHost(): Promise<number> {
+    return nativeHost ? nativeHost.holdHost() : 0
+}
+
+export async function releaseHost(): Promise<number> {
+    return nativeHost ? nativeHost.releaseHost() : 0
 }
 
 export { HOST_ENDPOINTS }
