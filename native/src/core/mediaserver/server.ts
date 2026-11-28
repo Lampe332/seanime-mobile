@@ -5,6 +5,7 @@ import type { ServerShow } from "../jellyfin/match"
 import type { PlaybackReport } from "../jellyfin/playback"
 import { type ServerSubtitleTrack, jellyfinServer } from "../jellyfin/server"
 import type { ServerKind, ServerSettings } from "../jellyfin/source"
+import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 
 /*
@@ -47,5 +48,8 @@ export function mediaServerOf(settings: Pick<ServerSettings, "kind">, session: S
         case "silo":
         case "emby":
             return jellyfinServer(settings.kind, session, environment)
+        case "plex":
+            // reading is core/plex (Lauf P1); playing, reporting and the sign-in routes come with Lauf P2
+            throw new CoreError("Plex is not connected in this version yet", 501)
     }
 }

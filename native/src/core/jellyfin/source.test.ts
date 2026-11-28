@@ -638,14 +638,14 @@ describe("the kind of media server", () => {
         await writeContent({ serverId: "srv-1", serverName: "", url: BASE, userId: "u1", username: "made", device: "Pixel", deviceId: "dev-1", version: "4.2.0", sendProgress: false })
         expect((await serverSettingsOf(environment)).kind).toBe("jellyfin")
         expect((await serverOverview(environment)).kind).toBe("jellyfin")
-        await writeContent({ serverId: "srv-1", url: BASE, userId: "u1", kind: "plex" })
+        await writeContent({ serverId: "srv-1", url: BASE, userId: "u1", kind: "kodi" })
         expect((await serverSettingsOf(environment)).kind).toBe("jellyfin")
     })
 
     it("saves only the three kinds", async () => {
         expect((await saveServerSettings({ kind: "silo" }, environment)).kind).toBe("silo")
         expect((await serverOverview(environment)).kind).toBe("silo")
-        for (const kind of ["plex", "", "Silo", "Emby", 1, null]) await expect(saveServerSettings({ kind }, environment)).rejects.toThrow()
+        for (const kind of ["kodi", "", "Silo", "Emby", 1, null]) await expect(saveServerSettings({ kind }, environment)).rejects.toThrow()
         expect((await serverSettingsOf(environment)).kind).toBe("silo")
         expect((await saveServerSettings({ kind: "jellyfin" }, environment)).kind).toBe("jellyfin")
     })

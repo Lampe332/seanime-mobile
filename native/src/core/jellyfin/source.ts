@@ -55,8 +55,8 @@ const TEXT_FIELDS = ["serverId", "serverName", "url", "userId", "username", "dev
  * The kind of media server: Silo speaks Jellyfin's protocol, so both run through the same client; the kind only changes
  * words and checks. Emby uses the same client in its own dialect (client.ts `serverHeaders`, `serverBase`).
  */
-export type ServerKind = "jellyfin" | "silo" | "emby"
-const isServerKind = (value: unknown): value is ServerKind => value === "jellyfin" || value === "silo" || value === "emby"
+export type ServerKind = "jellyfin" | "silo" | "emby" | "plex"
+const isServerKind = (value: unknown): value is ServerKind => value === "jellyfin" || value === "silo" || value === "emby" || value === "plex"
 
 /** The media server's settings without its token */
 export interface ServerSettings {
@@ -127,7 +127,7 @@ export async function saveServerSettings(input: unknown, environment: Environmen
         const value = input[name]
         if (typeof value !== "string") throw new CoreError(`mediaserver.${name} must be a text`)
         if (name === "kind") {
-            if (!isServerKind(value)) throw new CoreError("mediaserver.kind must be \"jellyfin\", \"silo\" or \"emby\"")
+            if (!isServerKind(value)) throw new CoreError("mediaserver.kind must be \"jellyfin\", \"silo\", \"emby\" or \"plex\"")
             next.kind = value
             continue
         }
