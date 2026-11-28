@@ -75,6 +75,9 @@ dependencies {
     implementation("org.nanohttpd:nanohttpd:2.3.1")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("app.cash.quickjs:quickjs-android:0.9.2")
+
+    // Only for testDebugUnitTest (plan 10.4 Phase 1), never part of the host jar.
+    testImplementation("junit:junit:4.13.2")
 }
 
 val hostAbis = listOf("arm64-v8a", "armeabi-v7a")
