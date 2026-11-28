@@ -1,6 +1,6 @@
 import type { Extension_Extension } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { filterMarketplace, isAdultExtension, languageKey, languageRank } from "./extensions-phone"
+import { filterMarketplace, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
 
 const source = (id: string, lang: string, name = id) => ({
     id, name, type: "onlinestream-provider", version: "1.0.0", manifestURI: "https://example.com/" + id + ".json", language: "javascript", lang,
@@ -57,5 +57,26 @@ describe("official marketplace order", () => {
     it("sorts 18+ entries to the end and hides none", () => {
         expect(ids(filterMarketplace(list, all, "en", true))).toEqual(["c", "b", "a"])
         expect(ids(filterMarketplace(list, all, "en"))).toEqual(["a", "c", "b"])
+    })
+})
+
+describe("hasPlainHost", () => {
+    it("takes a host of letters, digits, dots and hyphens, a port, an IPv6 literal", () => {
+        expect(hasPlainHost("https://raw.githubusercontent.com/a/b/main/x.json")).toBe(true)
+        expect(hasPlainHost("http://10.0.2.2:8765/x")).toBe(true)
+        expect(hasPlainHost("https://[::1]/x")).toBe(true)
+    })
+
+    it("refuses hidden or unusual characters in the host, user info and an empty host", () => {
+        expect(hasPlainHost("https://​raw.githubusercontent.com/x")).toBe(false)
+        expect(hasPlainHost("https://﻿raw.githubusercontent.com/x")).toBe(false)
+        expect(hasPlainHost("https://bücher.example/x")).toBe(false)
+        expect(hasPlainHost("https://user:pw@raw.githubusercontent.com/x")).toBe(false)
+        expect(hasPlainHost("https:///x")).toBe(false)
+    })
+
+    it("keeps an extension icon only on a plain host", () => {
+        expect(isExtensionIconUrl("https://raw.githubusercontent.com/a/b/main/icon.png")).toBe(true)
+        expect(isExtensionIconUrl("https://​raw.githubusercontent.com/a/b/main/icon.png")).toBe(false)
     })
 })

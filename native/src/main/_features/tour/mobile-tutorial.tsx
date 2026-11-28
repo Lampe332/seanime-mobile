@@ -13,7 +13,7 @@ import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { Pressable, View } from "react-native"
 import { tour, type TourStep, useTourState } from "./tour"
-import { accountTourAction, anilistPromptAction, linkSheetStep, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
+import { accountTourAction, anilistPromptAction, linkSheetStep, marketplaceStepDone, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
 import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone } from "./tour-targets"
 
 /*
@@ -246,15 +246,37 @@ export function useStartMobileTutorial() {
  * The "Add marketplace" sheet says whether its field holds a marketplace link: the tour's card moves between "get-link"
  * (5a) and "add-link" (5b). Nothing happens outside those two cards or while the tour is between steps. The sheet a link
  * from outside opened ("Add to app") pulls the tour onto its card from any other step, so no card points behind the sheet.
+ * A link that is the marketplace already set (`alreadyAdded`) leaves the sheet: `onAlreadyAdded` swaps it for the sources.
  */
-export function useMarketplaceLinkStep(open: boolean, hasLink: boolean, fromOutside = false) {
+export function useMarketplaceLinkStep(open: boolean, hasLink: boolean, fromOutside = false, alreadyAdded = false, onAlreadyAdded?: () => void) {
     const { active, tourId, steps, currentIndex, status } = useTourState()
     const current = active && tourId === TUTORIAL_ID && status === "idle" ? steps[currentIndex]?.id : undefined
+    const leaveSheet = React.useEffectEvent(() => onAlreadyAdded?.())
     React.useEffect(() => {
         if (!open) return
-        const to = linkSheetStep(current, hasLink, fromOutside)
+        const to = linkSheetStep(current, hasLink, fromOutside, alreadyAdded)
+        if (to === "pick-source") leaveSheet()
         if (to) tour.goTo(to)
-    }, [open, hasLink, fromOutside, current])
+    }, [open, hasLink, fromOutside, alreadyAdded, current])
+}
+
+/** The marketplace step with a marketplace of the user's own already set: straight on to its sources, once per tour run */
+export function useMarketplaceDoneStep(ownMarketplace: boolean, pickable: boolean, openPicker: () => void) {
+    const { active, tourId, steps, currentIndex, status } = useTourState()
+    const running = active && tourId === TUTORIAL_ID
+    const current = running && status === "idle" ? steps[currentIndex]?.id : undefined
+    // once per tour run: "Add another marketplace" in the picker brings the tour back here without a new jump
+    const done = React.useRef(false)
+    const showSources = React.useEffectEvent(() => openPicker())
+    React.useEffect(() => {
+        if (!running) done.current = false
+    }, [running])
+    React.useEffect(() => {
+        if (done.current || !marketplaceStepDone(current, ownMarketplace, pickable)) return
+        done.current = true
+        showSources()
+        tour.goTo("pick-source")
+    }, [current, ownMarketplace, pickable])
 }
 
 /**

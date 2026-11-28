@@ -4,7 +4,7 @@
 
 import type { Extension_Extension } from "@/api/generated/types"
 import { DEFAULT_MARKETPLACE_URL as OFFICIAL_MARKETPLACE_URL } from "@/core/extensions/manage/manage"
-import { isMarketplaceExtension } from "./extensions-phone"
+import { hasPlainHost, isMarketplaceExtension } from "./extensions-phone"
 import { isWebUrl } from "./extensions-screen"
 
 /*
@@ -21,7 +21,7 @@ export const RECENT_MARKETPLACES = 4
  */
 export function marketplaceLink(input: string): string | null {
     const found = input.match(/https?:\/\/[^\s"'<>]+/i)?.[0]?.replace(/[).,;:!?\]]+$/, "")
-    if (!found || !isWebUrl(found)) return null
+    if (!found || !isWebUrl(found) || !hasPlainHost(found)) return null
     const github = /^https?:\/\/(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)(?:\/(blob|raw|tree)\/([^?#]+?))?\/?(?:[?#].*)?$/i.exec(found)
     if (!github) return found
     const [, owner, name, kind, rest] = github

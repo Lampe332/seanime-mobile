@@ -120,3 +120,19 @@ describe("marketplaceFromAppLink", () => {
         for (const link of refused) expect(marketplaceFromAppLink(link)).toBeNull()
     })
 })
+
+describe("marketplace link with a hidden character in the host", () => {
+    const BAS1874 = "https://raw.githubusercontent.com/Bas1874/Seanime-Marketplace/main/Marketplace/Main.json"
+
+    it("is refused", () => {
+        const hidden = "https://​raw.githubusercontent.com/a/b/main/Main.json"
+        expect(marketplaceLink(hidden)).toBeNull()
+        expect(marketplaceFromAppLink(hidden)).toBeNull()
+    })
+
+    it("leaves plain links as they were", () => {
+        expect(marketplaceLink(BAS1874)).toBe(BAS1874)
+        expect(marketplaceFromAppLink(BAS1874)).toBe(BAS1874)
+        expect(marketplaceLink("https://github.com/owner/repo/blob/main/dist/index.json")).toBe("https://raw.githubusercontent.com/owner/repo/main/dist/index.json")
+    })
+})

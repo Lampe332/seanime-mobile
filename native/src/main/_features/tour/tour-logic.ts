@@ -223,11 +223,19 @@ export function linkStepSwitch(stepId: string | undefined, hasLink: boolean): "g
 /**
  * The same sheet opened by a link from outside ("Add to app") while the tour shows any other card: the tour moves onto the
  * sheet's card instead of pointing at something the sheet covers. Opened inside the app it follows `linkStepSwitch`.
+ * A link that is the marketplace already set, with sources to pick from (`alreadyAdded`), goes straight on to "pick-source".
  */
-export function linkSheetStep(stepId: string | undefined, hasLink: boolean, fromOutside: boolean): "get-link" | "add-link" | null {
+export function linkSheetStep(stepId: string | undefined, hasLink: boolean, fromOutside: boolean, alreadyAdded = false): "get-link" | "add-link" | "pick-source" | null {
     if (!stepId) return null
+    const onSheet = stepId === "get-link" || stepId === "add-link"
+    if (alreadyAdded && (onSheet || fromOutside)) return "pick-source"
     if (stepId === "get-link" || stepId === "add-link" || !fromOutside) return linkStepSwitch(stepId, hasLink)
     return hasLink ? "add-link" : "get-link"
+}
+
+/** The marketplace step is done already: a marketplace of the user's own is set and has sources to pick from */
+export function marketplaceStepDone(stepId: string | undefined, ownMarketplace: boolean, pickable: boolean) {
+    return stepId === "add-marketplace" && ownMarketplace && pickable
 }
 
 /** How the "Pick your sources" sheet was left while the tour stands on its step */

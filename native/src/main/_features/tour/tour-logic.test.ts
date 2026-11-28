@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
+    accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, marketplaceStepDone, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
     cardSpot, prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
@@ -298,5 +298,27 @@ describe("cardSpot", () => {
         const spot = cardSpot(anchor, 340, 180, 56, "top", phone, insetTop)
         expect(spot.placement).toBe(resolvePlacement(anchor, 340, 180, "top", phone))
         expect(spot).toEqual({ placement: "bottom", top: 112, left: 25, compact: false })
+    })
+})
+
+describe("linkSheetStep with the marketplace already added (F1b)", () => {
+    it("goes on to the sources from the sheet's cards or a link from outside", () => {
+        expect(linkSheetStep("get-link", false, false, true)).toBe("pick-source")
+        expect(linkSheetStep("add-link", true, false, true)).toBe("pick-source")
+        expect(linkSheetStep("menu", false, true, true)).toBe("pick-source")
+    })
+    it("leaves other steps and a tour that is not running alone", () => {
+        expect(linkSheetStep("menu", false, false, true)).toBeNull()
+        expect(linkSheetStep(undefined, false, true, true)).toBeNull()
+    })
+})
+
+describe("marketplaceStepDone", () => {
+    it("is done on the marketplace step with a marketplace of the user's own that has sources", () => {
+        expect(marketplaceStepDone("add-marketplace", true, true)).toBe(true)
+        expect(marketplaceStepDone("add-marketplace", false, true)).toBe(false)
+        expect(marketplaceStepDone("add-marketplace", true, false)).toBe(false)
+        expect(marketplaceStepDone("get-link", true, true)).toBe(false)
+        expect(marketplaceStepDone(undefined, true, true)).toBe(false)
     })
 })

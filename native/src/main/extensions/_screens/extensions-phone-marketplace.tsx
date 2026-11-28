@@ -8,7 +8,7 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { openInAppBrowser } from "@/lib/helpers/browser"
-import { useMarketplaceLinkStep } from "@/main/_features/tour/mobile-tutorial"
+import { useMarketplaceDoneStep, useMarketplaceLinkStep } from "@/main/_features/tour/mobile-tutorial"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -140,6 +140,8 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
         // added by its link: straight on to choosing sources from it
         if (added) openPicker()
     }
+    // the tour's marketplace step with a marketplace of the user's own already set (e.g. the app ended after "Add")
+    useMarketplaceDoneStep(!isDefault, pickable, openPicker)
     const resetFilters = () => {
         setType("all")
         setLanguage("all")
@@ -253,7 +255,11 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                     </PhoneSection>
                 ))}
 
-            <AddMarketplaceSheet key={repoKey} t={t} open={repoOpen} onOpenChange={setRepoOpen} current={url} recent={recent} installedIds={installedIds} onUse={chooseMarketplace} initialLink={repoStart} />
+            <AddMarketplaceSheet key={repoKey} t={t} open={repoOpen} onOpenChange={setRepoOpen} current={url} recent={recent} installedIds={installedIds} onUse={chooseMarketplace} initialLink={repoStart}
+                currentPickable={pickable} onAlreadyAdded={() => {
+                    setRepoOpen(false)
+                    openPicker()
+                }} />
             <SourcePickerSheet key={`pick-${pickKey}`} t={t} open={pickOpen} onOpenChange={setPickOpen} extensions={data} loading={isPending} failed={isError}
                 installedIds={installedIds} onOtherMarketplace={openRepository} />
             {!!selected && <MarketplaceSheet t={t} open={sheetOpen} onOpenChange={setSheetOpen} extension={selected} installed={installedIds.has(selected.id)} />}
@@ -333,7 +339,7 @@ const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpe
 /** The app's own page that explains where marketplace links come from */
 const MARKETPLACE_HELP_URL = "https://seanimemobile.com/#start"
 
-function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installedIds, onUse, initialLink }: {
+function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installedIds, onUse, initialLink, currentPickable, onAlreadyAdded }: {
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -343,6 +349,10 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     onUse: (url: string, added?: boolean) => void
     /** A link from outside the app ("Add to app"): the field starts with it and the sheet says where it came from */
     initialLink: string
+    /** The marketplace already set has sources to pick from */
+    currentPickable: boolean
+    /** The tour found the link is the marketplace already set: this sheet gives way to the sources */
+    onAlreadyAdded: () => void
 }) {
     const [draft, setDraft] = React.useState(initialLink)
     const fromOutside = !!initialLink
@@ -358,7 +368,8 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     // the tour's two cards on this sheet: where to get a link while there is none, the Add button once one checks out
     const helpRef = useTourTarget(open ? TOUR_TARGETS.linkHelp : null)
     const saveRef = useTourTarget(open && canAdd ? TOUR_TARGETS.repoSave : null)
-    useMarketplaceLinkStep(open, canAdd, fromOutside)
+    // the link is the marketplace already set (e.g. the app ended after "Add"): the tour goes on to its sources
+    useMarketplaceLinkStep(open, canAdd, fromOutside, duplicate && currentPickable, onAlreadyAdded)
     const known = [...(sameMarketplace(current, "") ? [] : [""]), ...recent.filter(item => !sameMarketplace(item, current))]
 
     // A link in the clipboard goes into the field while that is empty. Without one the sheet says so until text is entered.

@@ -87,7 +87,12 @@ export function parsePermissionDescription(text: string | undefined): Permission
 
 /** Icons are shown from image files only, as on the desktop cards; anything else gets the first letter. */
 export function isExtensionIconUrl(url: string | undefined) {
-    return !!url && /\.(png|jpe?g|avif|webp|ico)(\?.*)?$/i.test(url)
+    return !!url && /\.(png|jpe?g|avif|webp|ico)(\?.*)?$/i.test(url) && hasPlainHost(url)
+}
+
+/** The host holds only letters, digits, dots and hyphens (or an IPv6 literal), an optional port, no user info */
+export function hasPlainHost(url: string) {
+    return /^https?:\/\/(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::\d{1,5})?(?:[/?#]|$)/i.test(url.trim())
 }
 
 function matchesExtensionSearch(extension: Extension_Extension | undefined, term: string) {
