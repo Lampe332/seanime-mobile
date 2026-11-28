@@ -2,6 +2,8 @@
 
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
+import { MEDIASERVER_ACCOUNT_SECRET, plexFailureOf } from "../plex/sign-in"
+import { PlexFailure } from "../plex/client"
 import { JellyfinFailure, authenticateByName, publicServerInfo } from "./client"
 import { type ServerKind, type ServerOverview, refreshServerLibrary, removeServerMapping, saveServerMapping, saveServerSettings, serverOverview, serverSettingsOf } from "./source"
 
@@ -41,6 +43,7 @@ const looksLikeEmby = (error: unknown, productName: string) => error instanceof 
 /** A failure of the server in words the settings page shows; status 422: wrong login, 429: too many tries, 504: no answer, 502: no such server */
 function failureOf(error: unknown, kind: ServerKind): Error {
     if (error instanceof CoreError) return error
+    if (error instanceof PlexFailure) return plexFailureOf(error)
     if (!(error instanceof JellyfinFailure)) return new CoreError("Something went wrong while asking the server", 500)
     if (error.status === 429) return new CoreError("Too many sign-in attempts. Wait a minute and try again.", 429)
     if (error.status === 401 || error.status === 403) {
@@ -94,9 +97,10 @@ export async function signInToServer(body: unknown, environment: CoreEnvironment
     return serverOverview(environment)
 }
 
-/** Signs out: the token, the server's settings and the kept series go; hand-made matches stay, and so does the kind (the next sign-in starts with it) */
+/** Signs out: the token (and the Plex account's), the server's settings and the kept series go; hand-made matches stay, and so does the kind (the next sign-in starts with it) */
 export async function signOutOfServer(environment: CoreEnvironment): Promise<ServerOverview> {
     await saveServerSettings({ token: "", serverId: "", serverName: "", url: "", userId: "", username: "", sendProgress: false }, environment)
+    await environment.keepSecret?.(MEDIASERVER_ACCOUNT_SECRET, null)
     return serverOverview(environment)
 }
 

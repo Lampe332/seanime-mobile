@@ -65,6 +65,8 @@ export interface PlexAsk {
     timeoutMs?: number
     /** Extra header lines (paging) */
     headers?: Record<string, string>
+    /** Only the status counts (timeline and scrobble may answer XML) */
+    ignoreBody?: boolean
 }
 
 /** One call; answers the parsed JSON, or null for an answer without content */
@@ -77,6 +79,7 @@ export async function askPlex(fetch: HttpFetch, url: string, identity: PlexIdent
         const headers = { ...plexHeaders(identity, options.token), ...options.headers }
         const response = await Promise.race([fetch(url, { method: options.method ?? "GET", headers, signal: controller.signal }), late])
         if (response.status < 200 || response.status > 299) throw new PlexFailure(`Plex answered ${response.status}`, response.status)
+        if (options.ignoreBody) return null
         const body = await Promise.race([response.text(), late])
         return body.trim() === "" ? null : JSON.parse(body)
     }

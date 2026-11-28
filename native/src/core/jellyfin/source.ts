@@ -11,6 +11,7 @@ import { animeWithEpisodes, episodesOut } from "../library/library"
 import { type LocalFileRow, episodeOfFile, libraryDataOf } from "../library/local-files"
 import { animeMetadata } from "../library/metadata"
 import { mediaServerOf } from "../mediaserver/server"
+import { PlexFailure } from "../plex/client"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { JellyfinFailure, type JellyfinSession, providerId } from "./client"
 import { type AnilistTitle, type EpisodeMatch, type MatchRule, type ServerShow, matchLibrary, matchS1 } from "./match"
@@ -237,7 +238,7 @@ let reading: Promise<ServerShow[]> | null = null
 /** `problem`: why the last reading failed, as a word without any text of the server ("unreachable", "rejected", "failed") */
 let lastTry: { serverId: string, at: number, failed: boolean, problem?: string } | null = null
 
-const problemOf = (error: unknown) => (error instanceof JellyfinFailure
+const problemOf = (error: unknown) => (error instanceof JellyfinFailure || error instanceof PlexFailure
     ? error.status === 0 ? "unreachable" : error.status === 401 || error.status === 403 ? "rejected" : "failed"
     : "failed")
 

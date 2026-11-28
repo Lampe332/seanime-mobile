@@ -5,7 +5,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { type SeaError, useServerMutation, useServerQuery } from "../client/requests"
 
 /*
- * The media server (Jellyfin, Emby or Silo) of the settings page. Its routes are the app's own, so they have their own list here
+ * The media server (Jellyfin, Emby, Silo or Plex) of the settings page. Its routes are the app's own, so they have their own list here
  * instead of the generated endpoints.ts (core.test.ts reads both).
  */
 
@@ -13,6 +13,9 @@ export const MEDIASERVER_ENDPOINTS = {
     GetMediaServerStatus: { key: "MEDIASERVER-get-status", methods: ["GET"] as const, endpoint: "/api/v1/mediaserver/status" },
     MediaServerLogin: { key: "MEDIASERVER-login", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/login" },
     MediaServerLogout: { key: "MEDIASERVER-logout", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/logout" },
+    StartPlexSignIn: { key: "MEDIASERVER-plex-pin", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/plex/pin" },
+    CheckPlexSignIn: { key: "MEDIASERVER-plex-pin-check", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/plex/pin/check" },
+    ChoosePlexServer: { key: "MEDIASERVER-plex-server", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/plex/server" },
     MediaServerRefresh: { key: "MEDIASERVER-refresh", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/refresh" },
     SaveMediaServerSettings: { key: "MEDIASERVER-save-settings", methods: ["PATCH"] as const, endpoint: "/api/v1/mediaserver/settings" },
     MediaServerPlay: { key: "MEDIASERVER-play", methods: ["POST"] as const, endpoint: "/api/v1/mediaserver/play" },
@@ -63,8 +66,16 @@ export type MediaServerPlayback_Variables = {
 /** A server episode by its file path (`mediaserver://<server>/<episode>`) */
 export type MediaServerPlay_Variables = { path: string, mediaId: number }
 
-/** The kind of server: Silo is reached through its Jellyfin compatible API; Emby speaks its own dialect (headers, /emby base) */
-export type MediaServerKind = "jellyfin" | "silo" | "emby"
+/**
+ * The kind of server: Silo is reached through its Jellyfin compatible API; Emby speaks its own dialect (headers, /emby base);
+ * Plex is signed in through plex.tv (a PIN confirmed in the browser), not with a password
+ */
+export type MediaServerKind = "jellyfin" | "silo" | "emby" | "plex"
+
+/** "Sign in with Plex", step 1: the PIN and the page that confirms it (core/plex/sign-in.ts) */
+export type PlexPinStart = { pinId: number, authUrl: string }
+/** Step 2, asked every 2 s: still waiting, or the account's servers */
+export type PlexPinCheck = { state: "waiting" } | { state: "servers", servers: { id: string, name: string }[] }
 
 /** What the settings page shows (core/jellyfin/source.ts `ServerOverview`); never carries token or password */
 export type MediaServerStatus = {
@@ -229,5 +240,42 @@ export function useMediaServerPlay(onError?: (error: SeaError) => void) {
         method: E.MediaServerPlay.methods[0],
         mutationKey: [E.MediaServerPlay.key],
         ...(onError ? { onError } : {}),
+    })
+}
+
+/** "Sign in with Plex": a new PIN and the page the browser opens; the page shows its own words on a failure */
+export function useStartPlexSignIn() {
+    return useServerMutation<PlexPinStart>({
+        endpoint: E.StartPlexSignIn.endpoint,
+        method: E.StartPlexSignIn.methods[0],
+        mutationKey: [E.StartPlexSignIn.key],
+        onError: async () => undefined,
+    })
+}
+
+/** Whether the PIN was confirmed; then the account's servers (410: timed out, 404: no server) */
+export function useCheckPlexSignIn() {
+    return useServerMutation<PlexPinCheck, { pinId: number }>({
+        endpoint: E.CheckPlexSignIn.endpoint,
+        method: E.CheckPlexSignIn.methods[0],
+        mutationKey: [E.CheckPlexSignIn.key],
+        onError: async () => undefined,
+    })
+}
+
+/** The chosen server of the account becomes the media server; the answer is the new status */
+export function useChoosePlexServer() {
+    const keep = useKeepStatus()
+    const queryClient = useQueryClient()
+    return useServerMutation<MediaServerStatus, { serverId: string }>({
+        endpoint: E.ChoosePlexServer.endpoint,
+        method: E.ChoosePlexServer.methods[0],
+        mutationKey: [E.ChoosePlexServer.key],
+        onSuccess: async data => {
+            keep(data)
+            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
+            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
+        },
+        onError: async () => undefined,
     })
 }

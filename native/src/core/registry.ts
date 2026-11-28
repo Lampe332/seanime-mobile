@@ -64,6 +64,7 @@ import {
     updateAppearance,
     updateHomeItems,
 } from "./settings/settings"
+import { checkPlexSignIn, choosePlexServer, startPlexSignIn } from "./plex/sign-in"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
 import { readServerAgain, removeServerMatch, saveServerMatch, setServerSendProgress, signInToServer, signOutOfServer } from "./jellyfin/server-settings"
@@ -440,6 +441,10 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/login", answer: (request, environment) => signInToServer(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/logout", answer: (_request, environment) => signOutOfServer(environment) },
     { area: "settings", method: "GET", endpoint: "/api/v1/mediaserver/status", answer: (_request, environment) => serverOverview(environment) },
+    // "Sign in with Plex": a PIN, its check every 2 s, the chosen server (core/plex/sign-in.ts)
+    { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin", answer: (_request, environment) => startPlexSignIn(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin/check", answer: (request, environment) => checkPlexSignIn(request.body, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/server", answer: (request, environment) => choosePlexServer(request.body, environment) },
     // TMDB (tmdb/tmdb.ts): the user's read access token, never in an answer
     { area: "settings", method: "GET", endpoint: "/api/v1/tmdb/status", answer: (_request, environment) => tmdbStatus(environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/tmdb/token", answer: (request, environment) => saveTmdbToken(request.body, environment) },
