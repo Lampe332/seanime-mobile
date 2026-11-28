@@ -66,6 +66,28 @@ object ExtensionFiles {
         return archive to target
     }
 
+    private val PKG = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+")
+
+    /** Deletes only noBackupFilesDir/aniyomi/ext/<pkg>-<versionCode>.apk files (and a stale .tmp); returns how many .apk went. */
+    fun remove(context: Context, pkg: String): Int {
+        if (!PKG.matches(pkg)) throw HostFailure("untrusted", "ungültiger Paketname")
+        val dir = File(context.noBackupFilesDir, "aniyomi/ext")
+        if (!dir.isDirectory) return 0
+        val root = dir.canonicalFile
+        val apk = Regex(Regex.escape(pkg) + "-\\d+\\.apk")
+        val tmp = Regex(Regex.escape(pkg) + "-\\d+\\.tmp")
+        var removed = 0
+        dir.listFiles()?.forEach { file ->
+            val isApk = apk.matches(file.name)
+            if (!isApk && !tmp.matches(file.name)) return@forEach
+            val real = file.canonicalFile
+            if (real.parentFile != root || !real.isFile) return@forEach
+            real.setWritable(true)
+            if (real.delete() && isApk) removed++
+        }
+        return removed
+    }
+
     fun json(archive: Archive): JSONObject = JSONObject()
         .put("pkg", archive.pkg)
         .put("versionCode", archive.versionCode)

@@ -47,6 +47,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                     "episodes" -> SourceCalls.episodes(source(sourceId), argsJson)
                     "videos" -> source(sourceId).let { SourceCalls.videos(it, argsJson, SourceCalls.cookieJarOf(it)) }
                     "probe" -> Probes.run(source(sourceId), argsJson)
+                    "decodeStore" -> StoreDecoder.decode(argsJson)
                     else -> throw HostFailure("unsupported", "unbekannte Methode $method")
                 }
                 cb.done(callId, json, null)

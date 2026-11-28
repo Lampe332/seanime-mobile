@@ -47,6 +47,12 @@ class CoreAniyomiModule : Module() {
                 ExtensionFiles.json(archive).put("path", file.path).toString()
             }
         }
+
+        // unloads the running copy (no-op without a bound host), then deletes <pkg>-*.apk; resolves with the count
+        AsyncFunction("removeCopy") { pkg: String ->
+            client().unload(pkg)
+            ExtensionFiles.remove(context, pkg)
+        }
     }
 
     // like load: failures come back as JSON { kind, message }
