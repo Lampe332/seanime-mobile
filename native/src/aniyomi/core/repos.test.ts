@@ -14,6 +14,7 @@ import {
     readListings,
     readRepoMeta,
     repoAddresses,
+    repoCandidates,
     sniff,
 } from "./repos"
 
@@ -55,6 +56,17 @@ describe("normalizeRepoUrl", () => {
         expect(normalizeRepoUrl("http://localhost:80/repo.json", true)).toBe("http://localhost/index.min.json")
         for (const host of ["10.1.2.3", "172.16.0.1", "172.31.255.255", "192.168.0.10", "127.0.0.1", "localhost"]) expect(isLocalHost(host), host).toBe(true)
         for (const host of ["172.15.0.1", "172.32.0.1", "192.169.0.1", "8.8.8.8", "999.1.1.1", "repo.test"]) expect(isLocalHost(host), host).toBe(false)
+    })
+})
+
+describe("repoCandidates", () => {
+    it("tries a bare directory as a legacy repo, then as itself", () => {
+        expect(repoCandidates("http://10.0.2.2:8790/repo/test")).toEqual(["http://10.0.2.2:8790/repo/test/index.min.json", "http://10.0.2.2:8790/repo/test"])
+        expect(repoCandidates("https://repo.test")).toEqual(["https://repo.test/index.min.json", "https://repo.test"])
+    })
+
+    it("keeps addresses that name a file or carry a query", () => {
+        for (const url of [LEGACY_URL, STORE_URL, "https://repo.test/flip/store.pb.gz", "https://repo.test/store?k=1"]) expect(repoCandidates(url)).toEqual([url])
     })
 })
 

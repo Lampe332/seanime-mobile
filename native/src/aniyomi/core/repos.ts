@@ -114,6 +114,18 @@ export function repoAddresses(url: string): { format?: RepoFormat; baseUrl: stri
     return { baseUrl: url, metaUrl: url, listUrl: url }
 }
 
+/**
+ * The addresses to try for a normalized repo address. A bare directory (last segment without a dot, no query), as
+ * people often paste it, is tried as a legacy repo (its index.min.json next to repo.json) and then as itself.
+ */
+export function repoCandidates(url: string): string[] {
+    const u = parseUrl(url)
+    if (!u || u.query) return [url]
+    const last = u.path.split("/").pop() ?? ""
+    if (last.includes(".")) return [url]
+    return [formatUrl({ ...u, path: u.path + LEGACY_LIST }), url]
+}
+
 // ---- bytes ----
 
 export type Sniffed = "legacy-list" | "json" | "protobuf"

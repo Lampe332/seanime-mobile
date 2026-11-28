@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { HostExtensionsSection } from "../absent"
 import type { AvailableExtension, HostExtensions, InstalledExtension } from "../core/routes"
 import {
+    installProblemOf,
     confirmBody, extensionRows, formatFingerprint, hostLanguageChips, hostOf, incompatibleReason, pickerSources, previewProblem, replacedAfterSave, repoActions,
     repoAddress, rowActions, rowsFor, saveBody, sectionShown, switchStep,
 } from "./section-logic"
@@ -119,5 +120,13 @@ describe("the extension list", () => {
     it("hands turned-on extensions to the sources sheet by kind, marked apk", () => {
         const sources = pickerSources([installed("a"), installed("m", { kind: "manga" }), installed("off", { enabled: false })])
         expect(sources.map(source => [source.id, source.type, source.kind])).toEqual([["apk:a", "onlinestream-provider", "apk"], ["apk:m", "manga-provider", "apk"]])
+    })
+})
+
+describe("installProblemOf", () => {
+    it("names an APK signed with another key instead of a changed repo key", () => {
+        const error = { response: { status: 409, data: { error: "com.seanime.testextension is not signed with the repo's key" } } }
+        expect(installProblemOf(error, t)).toBe("This APK is not signed with the repo's key. It was not installed.")
+        expect(installProblemOf({ response: { status: 409, data: { error: "the repo's signing key changed; it is blocked" } } }, t)).toBe("The repo's signing key changed. Trust it again first.")
     })
 })

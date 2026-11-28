@@ -190,6 +190,9 @@ export function installProblemOf(error: unknown, t: Translate): string {
         const name = message.slice(at + INCOMPATIBLE_PREFIX.length).trim()
         return name ? t(`Not compatible with this app version (${name})`, `Nicht verträglich mit dieser App-Version (${name})`) : t("Not compatible with this app version", "Nicht verträglich mit dieser App-Version")
     }
+    if (message.includes("is not signed with the repo's key") || message.includes(": untrusted")) {
+        return t("This APK is not signed with the repo's key. It was not installed.", "Diese APK ist nicht mit dem Schlüssel des Repos signiert. Sie wurde nicht installiert.")
+    }
     return installProblem(response?.status, t)
 }
 

@@ -133,6 +133,15 @@ describe("repos", () => {
         expect(await listRepos(database)).toEqual([])
     })
 
+    it("previews a bare directory address as the legacy repo in it", async () => {
+        const call = caller()
+        await turnOn(call)
+        for (const url of [BASE, `${BASE}/`]) {
+            expect(await call("POST", "repos/preview", { url })).toMatchObject({ id: await sha(BASE), name: "Test Repo", fingerprint: KEY, count: 1 })
+        }
+        await expect(call("POST", "repos/preview", { url: "https://repo.test/missing" })).rejects.toMatchObject({ status: 502 })
+    })
+
     it("saves only with the previewed fingerprint", async () => {
         const call = caller()
         await turnOn(call)

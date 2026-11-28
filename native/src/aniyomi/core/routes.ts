@@ -12,7 +12,7 @@ import type { CoreEnvironment, CoreRequest, CoreRoute } from "@/core/registry"
 import type { HostClient } from "../client"
 import { HOST_ENDPOINTS as E } from "../endpoints"
 import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
-import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses } from "./repos"
+import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses, repoCandidates } from "./repos"
 import { type HostPreference, readPreferences, writePreference } from "./settings"
 import { type StoredExtension, type StoredRepo, deleteRepo, getExtension, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
 
@@ -94,7 +94,19 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
 
     /** Reads a repo from its address: meta (name, fingerprint) and its list, nothing saved */
     async function readRepo(input: string): Promise<{ repo: AniyomiRepo; listings: AniyomiListing[]; url: string }> {
-        const url = normalizeRepoUrl(input, true)
+        const candidates = repoCandidates(normalizeRepoUrl(input, true))
+        let firstError: unknown
+        for (const candidate of candidates) {
+            try {
+                return await readRepoAt(candidate)
+            } catch (error) {
+                firstError ??= error
+            }
+        }
+        throw firstError
+    }
+
+    async function readRepoAt(url: string): Promise<{ repo: AniyomiRepo; listings: AniyomiListing[]; url: string }> {
         const addresses = repoAddresses(url)
         const meta = await readRepoMeta(await fetched(addresses.metaUrl), decodeStore)
         const format = addresses.format ?? meta.format
