@@ -1,16 +1,17 @@
 // geschrieben nach: settings-account.tsx (Anmeldeformular, PasswordField) und settings-more.tsx (Nakama, Host-Warnung)
 
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { type MediaServerStatus, readingFinished, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings } from "@/api/hooks/mediaserver.hooks"
+import { type MediaServerKind, type MediaServerStatus, readingFinished, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings } from "@/api/hooks/mediaserver.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { plural, type Translate } from "@/lib/app-language"
+import { haptic } from "@/lib/feedback"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
-import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { ChoiceRows, ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { useStaggeredCount } from "@/main/settings/_components/use-staggered-count"
 import { checkServerAddress } from "@/main/settings/_lib/mediaserver-host"
 import { MediaServerMatchSheet } from "@/main/entry/_containers/entry-actions/media-server-match-sheet"
@@ -25,25 +26,37 @@ import { Pressable, TextInput, type TextInputInstance, View } from "react-native
  * Settings › Media server. Signed out: address, username and password, then Sign in. Signed in: the server, the user,
  * how many series it has and how many of them were matched, when it was last read, Read again, the series that were not
  * matched (tapping one opens "Change match" with its suggestion picked) and Sign out. The password only goes to the server: the field is emptied after signing in and it
- * is never kept. Jellyfin only for now.
+ * is never kept. Jellyfin or Silo (through Silo's Jellyfin compatible API); the kind only changes words and the password check.
  */
 
 const FIELD = "min-h-[52px] rounded-surface bg-sm-surface-raised px-4 py-3 font-sans text-base text-sm-text"
 
 /** The core's answer status of a failed call (server-settings.ts `failureOf`) */
 const statusOf = (error: unknown) => (error as { response?: { status?: unknown } } | null)?.response?.status
+/** The core's own sentence (English); only used to tell its 400 answers apart */
+const coreMessageOf = (error: unknown) => (error as { response?: { data?: { error?: unknown } } } | null)?.response?.data?.error
 
 /** The words for a failed sign-in or reading; never the server's own text, never the password */
-function failureText(t: Translate, error: unknown): string {
+function failureText(t: Translate, error: unknown, kind: MediaServerKind): string {
+    const silo = kind === "silo"
     switch (statusOf(error)) {
         case 422:
-            return t("Wrong username or password.", "Falscher Nutzername oder falsches Passwort.")
+            return silo
+                ? t("Wrong username or password. For a Silo profile write name#profile.",
+                    "Falscher Nutzername oder falsches Passwort. Für ein Silo-Profil schreib name#profil.")
+                : t("Wrong username or password.", "Falscher Nutzername oder falsches Passwort.")
+        case 429:
+            return t("Too many sign-in attempts. Wait a minute and try again.", "Zu viele Anmeldeversuche. Warte eine Minute und versuch es noch mal.")
         case 504:
             return t("The server did not answer. Check the address and that the server is running.",
                 "Der Server hat nicht geantwortet. Prüfe die Adresse und ob der Server läuft.")
         case 502:
-            return t("No Jellyfin server answered at this address.", "Unter dieser Adresse hat kein Jellyfin-Server geantwortet.")
+            return silo
+                ? t("No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default.",
+                    "Unter dieser Adresse hat kein Silo-Server geantwortet. Schalte in den Admin-Einstellungen von Silo die Jellyfin-kompatible API ein und nimm ihren Port, normal 8096.")
+                : t("No Jellyfin server answered at this address.", "Unter dieser Adresse hat kein Jellyfin-Server geantwortet.")
         case 400:
+            if (coreMessageOf(error) === "Enter the password") return t("Enter the password.", "Gib das Passwort ein.")
             return t("This address does not work. It needs a server name, for example http://192.168.1.20:8096.",
                 "Diese Adresse geht nicht. Sie braucht einen Servernamen, zum Beispiel http://192.168.1.20:8096.")
         default:
@@ -85,30 +98,65 @@ export function SettingsMediaServerSection({ t }: { t: Translate }) {
 
     return <>
         <SettingsGroup title={t("Media server", "Medienserver")}
-            note={t("Watch the series on your own media server in this app. Jellyfin is supported for now.",
-                "Schau die Serien deines eigenen Medienservers in dieser App. Derzeit wird Jellyfin unterstützt.")}>
+            note={t("Watch the series on your own media server in this app. Jellyfin and Silo are supported.",
+                "Schau die Serien deines eigenen Medienservers in dieser App. Jellyfin und Silo werden unterstützt.")}>
             {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
                 : isError || !status ? <LinkRow label={t("Could not load the media server", "Medienserver konnte nicht geladen werden")} chevron={false}
                     note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} />
                     : status.signedIn ? <ServerRows t={t} status={status} />
                         : <InfoRow label={t("Not signed in", "Nicht angemeldet")} />}
         </SettingsGroup>
-        {status && !status.signedIn && <SignInForm t={t} />}
+        {status && !status.signedIn && <SignInForm t={t} initialKind={status.kind} />}
         {status?.signedIn && <SignedIn t={t} status={status} />}
     </>
 }
 
+/** The two kinds of server; the names stay as they are in every language */
+const KIND_OPTIONS: { value: MediaServerKind, label: string }[] = [{ value: "jellyfin", label: "Jellyfin" }, { value: "silo", label: "Silo" }]
+const kindLabel = (kind: MediaServerKind) => kind === "silo" ? "Silo" : "Jellyfin"
+
 function ServerRows({ t, status }: { t: Translate, status: MediaServerStatus }) {
     return <>
+        <InfoRow label={t("Server type", "Serverart")} value={kindLabel(status.kind)} />
         <InfoRow label={t("Server", "Server")} value={status.serverName || status.url} />
         <InfoRow label={t("User", "Nutzer")} value={status.username} />
     </>
 }
 
-function SignInForm({ t }: { t: Translate }) {
+/** Jellyfin or Silo, as radio rows at the top of the sign-in; locked while signing in */
+function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind: MediaServerKind, onChange: (kind: MediaServerKind) => void, disabled: boolean }) {
+    const colors = useThemeColors()
+    return <ChoiceRows label={t("Server type", "Serverart")}>
+        {/* the group's spoken name says it already */}
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden className="bg-sm-surface-raised px-4 pb-1 pt-3">
+            <Text className="text-[13px] font-semibold text-sm-text-muted">{t("Server type", "Serverart")}</Text>
+        </View>
+        {KIND_OPTIONS.map(option => {
+            const selected = option.value === kind
+            return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label}
+                accessibilityState={{ checked: selected, disabled }} disabled={disabled}
+                onPress={() => {
+                    if (selected) return
+                    haptic("tick")
+                    onChange(option.value)
+                }}
+                className={cn("min-h-14 w-full flex-row items-center gap-3 bg-sm-surface-raised px-4 py-3 active:bg-sm-surface-control", disabled && "opacity-60")}>
+                <View className="h-5 w-5 items-center justify-center rounded-full border-2" style={{ borderColor: selected ? colors.smAccent : colors.smTextSubtle }}>
+                    {selected && <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: colors.smAccent }} />}
+                </View>
+                <Text className={cn("flex-1 text-base", selected && "font-semibold")}>{option.label}</Text>
+            </Pressable>
+        })}
+    </ChoiceRows>
+}
+
+function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServerKind }) {
     const colors = useThemeColors()
     const reloadLibrary = useReloadLibrary()
     const { mutate: login, isPending, error, reset } = useMediaServerLogin()
+    // the kind from before stays picked after signing out (server-settings.ts `signOutOfServer`)
+    const [kind, setKind] = React.useState<MediaServerKind>(initialKind)
+    const silo = kind === "silo"
     const [address, setAddress] = React.useState("")
     const [username, setUsername] = React.useState("")
     const [password, setPassword] = React.useState("")
@@ -119,7 +167,8 @@ function SignInForm({ t }: { t: Translate }) {
     useReleaseFocusOnLeave(addressRef)
     const checked = checkServerAddress(address)
     const addressWrong = addressLeft && !!address.trim() && !checked.ok
-    const ready = checked.ok && !!username.trim() && !isPending
+    // Silo turns an empty password away, so the button waits for one
+    const ready = checked.ok && !!username.trim() && (!silo || !!password) && !isPending
     const PasswordIcon = shown ? EyeOff : Eye
 
     function edit(set: (value: string) => void) {
@@ -129,10 +178,16 @@ function SignInForm({ t }: { t: Translate }) {
         }
     }
 
+    // the fields keep what was typed; a shown error belonged to the other kind
+    function choose(next: MediaServerKind) {
+        setKind(next)
+        if (error) reset()
+    }
+
     function submit() {
         setAddressLeft(true)
         if (!ready || !checked.ok) return
-        login({ kind: "jellyfin", url: checked.url, username: username.trim(), password }, {
+        login({ kind, url: checked.url, username: username.trim(), password }, {
             onSuccess: () => {
                 setPassword("")
                 reloadLibrary()
@@ -142,8 +197,12 @@ function SignInForm({ t }: { t: Translate }) {
 
     return <View className="gap-6">
         <SettingsGroup title={t("Sign in", "Anmelden")}
-            note={t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
-                "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
+            note={silo
+                ? t("The address of your Silo server and your Silo user. Silo's Jellyfin compatible API must be on. The password only goes to the server and is not kept.",
+                    "Die Adresse deines Silo-Servers und dein Silo-Nutzer. Die Jellyfin-kompatible API von Silo muss an sein. Das Passwort geht nur an den Server und wird nicht gespeichert.")
+                : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
+                    "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
+            <ServerKindChoice t={t} kind={kind} onChange={choose} disabled={isPending} />
             <View className="gap-2 bg-sm-surface px-0 py-1">
                 <TextInput {...accentInput} ref={addressRef} value={address} onChangeText={edit(setAddress)} onBlur={() => setAddressLeft(true)} editable={!isPending}
                     placeholder={t("e.g. http://192.168.1.20:8096", "z. B. http://192.168.1.20:8096")} placeholderTextColor={colors.smTextSubtle}
@@ -155,7 +214,11 @@ function SignInForm({ t }: { t: Translate }) {
                 </Text>}
                 <TextInput {...accentInput} value={username} onChangeText={edit(setUsername)} editable={!isPending}
                     placeholder={t("Username", "Nutzername")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Username", "Nutzername")}
+                    accessibilityHint={silo ? t("For a profile write name#profile.", "Für ein Profil schreib name#profil.") : undefined}
                     autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="next" className={FIELD} />
+                {silo && <Text importantForAccessibility="no" className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
+                    {t("For a profile write name#profile.", "Für ein Profil schreib name#profil.")}
+                </Text>}
                 <View className="justify-center">
                     <TextInput {...accentInput} value={password} onChangeText={edit(setPassword)} editable={!isPending}
                         placeholder={t("Password", "Passwort")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Password", "Passwort")}
@@ -166,7 +229,7 @@ function SignInForm({ t }: { t: Translate }) {
                         <PasswordIcon size={20} color={colors.smTextMuted} />
                     </Pressable>
                 </View>
-                {!!error && <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{failureText(t, error)}</Text>}
+                {!!error && <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{failureText(t, error, kind)}</Text>}
             </View>
         </SettingsGroup>
         {/* below the fields, so it never pushes them down while the address is typed */}
@@ -199,7 +262,7 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
         if (readingFinished(wasReading.current, status.reading)) reloadLibrary()
         wasReading.current = status.reading
     }, [status.reading, reloadLibrary])
-    const failure = refresh.error ? failureText(t, refresh.error) : status.problem ? problemText(t, status.problem) : ""
+    const failure = refresh.error ? failureText(t, refresh.error, status.kind) :status.problem ? problemText(t, status.problem) : ""
 
     function readAgain() {
         refresh.mutate(undefined, {
@@ -218,8 +281,11 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
             notice={failure && !reading ? <Notice text={failure} /> : undefined}>
             {status.series === 0 && !reading
                 ? <InfoRow label={t("No series yet", "Noch keine Serien")}
-                    note={t("The server showed no series to this user. Add some in Jellyfin, then read again.",
-                        "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
+                    note={status.kind === "silo"
+                        ? t("The server showed this user no series. Add some in Silo and read again.",
+                            "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Silo welche hinzu und lies dann neu ein.")
+                        : t("The server showed no series to this user. Add some in Jellyfin, then read again.",
+                            "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
                 : <>
                     <InfoRow label={t("Series on the server", "Serien auf dem Server")} value={String(status.series)} />
                     <InfoRow label={t("Matched", "Zugeordnet")} value={String(status.matched)} />

@@ -1,6 +1,7 @@
 /*
  * The media server's address as typed on the settings page. Without a scheme http:// is meant (a Jellyfin at home
- * mostly answers on http://host:8096); the page then warns that the sign-in goes over the network unencrypted.
+ * mostly answers on http://host:8096, a Silo's Jellyfin compatible API on its own port, 8096 by default, not the web
+ * port 8090); the page then warns that the sign-in goes over the network unencrypted.
  */
 
 export type ServerAddress = { ok: true, url: string, unencrypted: boolean } | { ok: false, url: "", unencrypted: false }
