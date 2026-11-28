@@ -48,7 +48,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
             HostRuntime.json.encodeToString(SourceCalls.wire(ext))
         } catch (e: Throwable) {
             val (kind, message) = classify(e)
-            Log.w(TAG, "load failed kind=$kind")
+            Log.w(TAG, "load failed kind=$kind: $message", e)
             HostRuntime.json.encodeToString(WireFailure(kind, message))
         }
 
@@ -78,6 +78,7 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                 throw e
             } catch (e: Throwable) {
                 val (kind, message) = classify(e)
+                Log.w(TAG, "$method $sourceId failed kind=$kind: $message", e)
                 cb.failed(callId, kind, message)
             } finally {
                 jobs.remove(callId)

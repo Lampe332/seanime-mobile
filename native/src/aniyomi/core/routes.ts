@@ -245,7 +245,9 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
             try {
                 answer.push({ sourceId: source.id, name: source.name, preferences: await readPreferences(deps.host!, source.id) })
             } catch (error) {
-                answer.push({ sourceId: source.id, name: source.name, preferences: [], error: error instanceof Error ? error.message : String(error) })
+                const message = error instanceof Error ? error.message : String(error)
+                console.warn(`settings of ${source.id}:`, message)
+                answer.push({ sourceId: source.id, name: source.name, preferences: [], error: message })
             }
         }
         return answer

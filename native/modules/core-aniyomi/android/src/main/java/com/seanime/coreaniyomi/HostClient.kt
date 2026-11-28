@@ -11,7 +11,9 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.RemoteException
 import android.os.SystemClock
+import android.util.Log
 import org.json.JSONObject
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -38,6 +40,9 @@ class HostClient(context: Context) {
     private var connection: ServiceConnection? = null
     private val pending = ConcurrentHashMap<String, (HostCallResult) -> Unit>()
 
+    // pkg -> last successful load, replayed into every fresh host process (the host keeps extensions only in memory)
+    private val loaded by lazy { this.context.getSharedPreferences(LOADED_PREFS, Context.MODE_PRIVATE) }
+
     private var death: IBinder.DeathRecipient? = null
 
     // guarded by lock
@@ -60,7 +65,12 @@ class HostClient(context: Context) {
     /** JSON list of sources, or JSON { kind, message } */
     fun load(apkPath: String, expectedPkg: String, pinnedFingerprint: String): String = try {
         touch()
-        host().load(apkPath, expectedPkg, pinnedFingerprint) ?: FailedHost.failure(FailedHost.KIND, "load: no answer")
+        val answer = host().load(apkPath, expectedPkg, pinnedFingerprint) ?: FailedHost.failure(FailedHost.KIND, "load: no answer")
+        if (answer.trimStart().startsWith("[")) {
+            val entry = JSONObject().put("pkg", expectedPkg).put("path", apkPath).put("pin", pinnedFingerprint)
+            loaded.edit().putString(expectedPkg.substringBefore('#'), entry.toString()).apply()
+        }
+        answer
     } catch (e: HostFailure) {
         FailedHost.failure(e.kind, e.message ?: "")
     } catch (e: RemoteException) {
@@ -98,6 +108,7 @@ class HostClient(context: Context) {
     }
 
     fun unload(pkg: String) {
+        loaded.edit().remove(pkg).apply()
         val current = synchronized(lock) { host } ?: return
         try {
             current.unload(pkg)
@@ -230,7 +241,28 @@ class HostClient(context: Context) {
             binder = bound
             return IAniyomiHost.Stub.asInterface(bound).also {
                 host = it
+                replay(it)
                 armIdle()
+            }
+        }
+    }
+
+    /** Loads every extension loaded before into a fresh host process; a failing one is logged and skipped */
+    private fun replay(fresh: IAniyomiHost) {
+        for ((pkg, value) in loaded.all) {
+            try {
+                val entry = JSONObject(value as String)
+                val path = entry.getString("path")
+                if (!File(path).isFile) {
+                    loaded.edit().remove(pkg).apply()
+                    continue
+                }
+                val answer = fresh.load(path, entry.getString("pkg"), entry.getString("pin")) ?: ""
+                if (!answer.trimStart().startsWith("[")) Log.w(TAG, "reload $pkg failed: $answer")
+            } catch (e: RemoteException) {
+                throw HostFailure(CRASHED, "host died while reloading $pkg")
+            } catch (e: Exception) {
+                Log.w(TAG, "reload $pkg failed", e)
             }
         }
     }
@@ -273,6 +305,8 @@ class HostClient(context: Context) {
     companion object {
         const val CRASHED = "crashed"
         const val TIMEOUT = "timeout"
+        private const val TAG = "AniyomiClient"
+        private const val LOADED_PREFS = "aniyomi-loaded"
         private val timer = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "aniyomi-timeout").apply { isDaemon = true } }
         private const val BIND_TIMEOUT_S = 20L
         private const val IDLE_MS = 60_000L
