@@ -87,7 +87,7 @@ $env:RAYON_NUM_THREADS = '1'
 # 1. Stage native/ outside the repo (short path for CMake; android/ is generated there, never in the checkout).
 $stage = Join-Path $WorkDirectory 's'
 # Full paths: a bare "/XD android" would also skip every node_modules/**/android folder.
-& robocopy $nativeRoot $stage /MIR /XD (Join-Path $nativeRoot 'android') (Join-Path $nativeRoot 'docs-shots') (Join-Path $nativeRoot '.expo') (Join-Path $stage 'android') /NFL /NDL /NJH /NJS /NP
+& robocopy $nativeRoot $stage /MIR /XD (Join-Path $nativeRoot 'android') (Join-Path $nativeRoot 'docs-shots') (Join-Path $nativeRoot '.expo') (Join-Path $stage 'android') (Join-Path $nativeRoot 'modules\core-aniyomi\host\build') (Join-Path $nativeRoot 'modules\core-aniyomi\host\.gradle') (Join-Path $nativeRoot 'modules\core-aniyomi\android\build') /NFL /NDL /NJH /NJS /NP
 if ($LASTEXITCODE -ge 8) { throw 'Staging failed.' }
 if (-not $aniyomi) {
     # Without the host: the module and the plugin leave the staged copy (autolinking then never finds the module).

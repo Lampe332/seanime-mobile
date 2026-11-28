@@ -1,0 +1,4 @@
+host/build/
+host/.gradle/
+host/local.properties
+android/build/
