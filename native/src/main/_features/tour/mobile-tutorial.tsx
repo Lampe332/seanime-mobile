@@ -58,8 +58,8 @@ function Line({ text, names, small }: { text: string, names: React.ReactNode[], 
     return <P small={small}>{fillParts(text, ...names.map((name, i) => <B key={i}>{name}</B>))}</P>
 }
 
-/** The card on the "Pick your sources" sheet: what to do there, and how to go on once a source is installed */
-function PickSourceStepText() {
+/** The "Pick your sources" step (the tablet's card, a line in the phone's sheet): what to do there, and how to go on once a source is installed */
+export function PickSourceStepText() {
     const installed = useAtomValue(pickSourceInstalledAtom)
     return installed
         ? <Line text={tr("Installed. Add more if you like, or tap {0}.", "Installiert. Füge weitere hinzu, wenn du magst, oder tippe auf {0}.")} names={[tr("Done", "Fertig")]} />
@@ -161,6 +161,8 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             content: <Line text={tr("You need a marketplace link. No link yet? Tap {0}, copy one there and come back.",
                 "Du brauchst einen Marktplatz-Link. Noch keinen? Tippe auf {0}, kopiere dort einen und komm zurück.")}
                 names={[tr("Where do I get a link?", "Woher bekomme ich einen Link?")]} />,
+            // the card stands above the sheet, not on its title and field
+            cardTarget: TOUR_TARGETS.repoSheet,
             placement: "top",
             spotlightPadding: 4,
             allowTargetInteraction: true,
@@ -174,6 +176,7 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             target: TOUR_TARGETS.repoSave,
             title: tr("Add the link", "Link hinzufügen"),
             content: <Line text={tr("Link found. Tap {0}.", "Link gefunden. Tippe auf {0}.")} names={[tr("Add", "Hinzufügen")]} />,
+            cardTarget: TOUR_TARGETS.repoSheet,
             placement: "top",
             spotlightPadding: 4,
             disableBack: true,
@@ -189,8 +192,9 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             target: TOUR_TARGETS.pickSheet,
             title: tr("Pick a source", "Quelle wählen"),
             content: <PickSourceStepText />,
-            // beside the tablet's side sheet, above the phone's bottom sheet
-            placement: tablet ? "left" : "top",
+            // beside the tablet's side sheet; the phone's sheet fills the height, so the sheet shows the text itself
+            placement: "left",
+            cardHidden: !tablet,
             spotlightPadding: 4,
             // wait for the link sheet to close
             prepare: () => waitForTourTargetGone(TOUR_TARGETS.repoSheet),
@@ -260,6 +264,8 @@ export function useMarketplaceLinkStep(open: boolean, hasLink: boolean, fromOuts
 export function usePickSourceStep(open: boolean, installed: boolean) {
     const { active, tourId, steps, currentIndex } = useTourState()
     const onStep = open && active && tourId === TUTORIAL_ID && steps[currentIndex]?.id === "pick-source"
+    // the phone's step has no card: the sheet shows its text in a line of its own
+    const showsText = onStep && !!steps[currentIndex]?.cardHidden
     const setInstalled = useSetAtom(pickSourceInstalledAtom)
     React.useEffect(() => {
         setInstalled(open && installed)
@@ -272,7 +278,7 @@ export function usePickSourceStep(open: boolean, installed: boolean) {
         // ends unseen: Home keeps the card that starts the tour again
         else tour.stop()
     }, [onStep, installed])
-    return { onStep, leave }
+    return { onStep, showsText, leave }
 }
 
 /**

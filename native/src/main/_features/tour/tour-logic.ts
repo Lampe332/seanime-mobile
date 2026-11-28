@@ -67,6 +67,24 @@ export function resolvePlacement(target: Rect, width: number, height: number, pr
     return [...order].sort((a, b) => spaces[b] - spaces[a])[0]
 }
 
+/** Where the card goes; `compact` when no side of the anchor has room for the whole card */
+export function cardSpot(anchor: Rect, width: number, height: number, compactHeight: number, preferred: TourStepPlacement, viewport: Viewport, insetTop: number, gap = 12)
+    : { placement: TourStepPlacement, top: number, left: number, compact: boolean } {
+    const spaces: Record<TourStepPlacement, number> = {
+        top: anchor.top - gap - insetTop,
+        bottom: viewport.height - (anchor.top + anchor.height + gap),
+        left: anchor.left - gap,
+        right: viewport.width - (anchor.left + anchor.width + gap),
+    }
+    const fits = (p: TourStepPlacement) => p === "top" || p === "bottom" ? spaces[p] >= height : spaces[p] >= width
+    const order: TourStepPlacement[] = ["bottom", "top", "right", "left"]
+    const placement = fits(preferred) ? preferred : order.filter(fits).sort((a, b) => spaces[b] - spaces[a])[0]
+    if (placement) return { placement, ...computePopoverPosition(anchor, width, height, placement, viewport, gap), compact: false }
+    const margin = 16
+    const left = Math.max(margin, Math.min(anchor.left + anchor.width / 2 - width / 2, viewport.width - margin - width))
+    return { placement: "top", top: Math.max(insetTop + 8, anchor.top - compactHeight - gap), left, compact: true }
+}
+
 /** Rounded-rect cutout (counter-clockwise against the outer rect, for the even-odd fill) */
 export function holePath(r: Rect, radius: number) {
     "worklet"

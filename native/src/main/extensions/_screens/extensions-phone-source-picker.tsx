@@ -6,7 +6,7 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { usePickSourceStep } from "@/main/_features/tour/mobile-tutorial"
+import { PickSourceStepText, usePickSourceStep } from "@/main/_features/tour/mobile-tutorial"
 import type { PickSheetExit } from "@/main/_features/tour/tour-logic"
 import { TOUR_TARGETS } from "@/main/_features/tour/tour-targets"
 import { useAtomValue } from "jotai"
@@ -25,7 +25,8 @@ import { ExtensionIcon } from "./extensions-phone-sheets"
  * "Pick your sources": what the user wants to do with the marketplace in use (watch, read, torrents) and in which
  * language, then the matching sources with one install button each. It opens after a marketplace was added and from the
  * Marketplace tab. Nothing is installed without a tap; the order is the marketplace's own (source-picker.ts).
- * In the setup tour the card points at this sheet, and its two buttons lead the tour on (usePickSourceStep).
+ * In the setup tour the card points at this sheet (on a phone a line at its top instead), and its two buttons lead the tour on
+ * (usePickSourceStep).
  */
 export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, failed, installedIds, onOtherMarketplace }: {
     t: Translate
@@ -52,7 +53,7 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
     const pick = React.useMemo(() => pickSources(extensions, kind, language), [extensions, kind, language])
     const installed = React.useMemo(() => new Set([...installedIds, ...added]), [installedIds, added])
     const hasSource = installedSourceCount(extensions, installed) > 0
-    const { leave } = usePickSourceStep(open, hasSource)
+    const { showsText, leave } = usePickSourceStep(open, hasSource)
 
     const close = (how: PickSheetExit) => {
         leave(how)
@@ -78,6 +79,12 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
                 <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={() => close("skip")}>{t("Skip for now", "Jetzt nicht")}</Button>
                 <Button size="lg" wrapperClassName="flex-1" disabled={!hasSource} onPress={() => close("done")}>{t("Done", "Fertig")}</Button>
             </>}>
+            {/* the phone's tour step: its text here instead of a card over the sheet; read out again once a source is in */}
+            {showsText && (
+                <View accessibilityLiveRegion="polite" className="rounded-2xl bg-sm-accent-soft px-4 py-3">
+                    <PickSourceStepText />
+                </View>
+            )}
             {loading ? <LoadingRows label={t("Loading sources", "Quellen werden geladen")} />
                 : failed ? <Notice text={t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden.")} />
                     : !kinds.length ? (

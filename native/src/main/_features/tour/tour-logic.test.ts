@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
-    prevIndex, resolvePlacement, spotlightPath,
+    cardSpot, prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
 describe("the spotlight's moves (E5)", () => {
@@ -270,4 +270,33 @@ describe("anilistPromptAction", () => {
     it("waits while a tour runs", () => expect(anilistPromptAction({ ...base, tourActive: true })).toBeNull())
     it("waits while the tutorial is about to start", () => expect(anilistPromptAction({ ...base, tutorialWillStart: true })).toBeNull())
     it("opens once no tour runs or starts", () => expect(anilistPromptAction(base)).toBe("open"))
+})
+
+describe("cardSpot", () => {
+    const phone = { width: 390, height: 844 }
+    const insetTop = 32
+    it("puts the card above a sheet that leaves room", () => {
+        const sheet = { top: 480, left: 0, width: 390, height: 364 }
+        expect(cardSpot(sheet, 340, 180, 56, "top", phone, insetTop)).toEqual({ placement: "top", top: 288, left: 25, compact: false })
+    })
+    it("goes compact at the top when the sheet fills the height", () => {
+        const spot = cardSpot({ top: 40, left: 0, width: 390, height: 800 }, 340, 180, 56, "top", phone, insetTop)
+        expect(spot.compact).toBe(true)
+        expect(spot.top).toBe(40)
+        expect(spot.left).toBe(25)
+    })
+    it("goes compact just above a sheet the keyboard pushed up", () => {
+        const spot = cardSpot({ top: 150, left: 0, width: 390, height: 694 }, 340, 180, 56, "top", phone, insetTop)
+        expect(spot).toEqual({ placement: "top", top: 82, left: 25, compact: true })
+    })
+    it("keeps the card beside the tablet's side sheet", () => {
+        const spot = cardSpot({ top: 0, left: 800, width: 480, height: 800 }, 340, 180, 56, "left", { width: 1280, height: 800 }, 24)
+        expect(spot).toEqual({ placement: "left", top: 310, left: 448, compact: false })
+    })
+    it("takes another side like resolvePlacement when the preferred one has no room", () => {
+        const anchor = { top: 60, left: 145, width: 100, height: 40 }
+        const spot = cardSpot(anchor, 340, 180, 56, "top", phone, insetTop)
+        expect(spot.placement).toBe(resolvePlacement(anchor, 340, 180, "top", phone))
+        expect(spot).toEqual({ placement: "bottom", top: 112, left: 25, compact: false })
+    })
 })

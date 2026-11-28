@@ -19,6 +19,10 @@ export type TourStep = {
     /** e.g. let a menu's slide-in settle */
     prepare?: () => Promise<void> | void
     placement?: TourStepPlacement
+    /** The element the card is placed next to; the spotlight stays on `target` */
+    cardTarget?: string
+    /** The step shows no card; the screen itself carries the text */
+    cardHidden?: boolean
     /** dp around the cutout, default 8 */
     spotlightPadding?: number
     /** a tap on the target moves on */

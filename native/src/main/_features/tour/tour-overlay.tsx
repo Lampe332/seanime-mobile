@@ -16,8 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Rect as SvgRect } from "react-native-svg"
 import { tour, type TourStep, useTourState } from "./tour"
 import {
-    cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, padRect, type Rect,
-    resolvePlacement, sameRect, spotlightPath, type TourStepPlacement,
+    cardButtons, cardEnterFrom, cardSpot, cardWidth, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, padRect, type Rect,
+    sameRect, spotlightPath, type TourStepPlacement,
 } from "./tour-logic"
 import { findTourTarget, hasTourTarget, subscribeTourPresses, subscribeTourTargets } from "./tour-targets"
 
@@ -61,8 +61,9 @@ export function TourOverlay() {
     const isSpotlight = !!target
     const isModal = !!step && !target && status === "idle"
 
-    // the cutout: the measured target and the step it was measured for; held while the next step gets ready
-    const [spot, setSpot] = React.useState<{ index: number, rect: Rect } | null>(null)
+    // the cutout: the measured target and the step it was measured for; held while the next step gets ready.
+    // `anchor` is what the card stands next to: the step's cardTarget (e.g. the whole sheet), else the cutout
+    const [spot, setSpot] = React.useState<{ index: number, rect: Rect, anchor: Rect } | null>(null)
     const [targetLost, setTargetLost] = React.useState(false)
     const backAt = React.useRef(0)
 
@@ -101,6 +102,7 @@ export function TourOverlay() {
     React.useEffect(() => {
         if (!active || !target || status !== "idle") return
         const padding = step?.spotlightPadding ?? 8
+        const cardTarget = step?.cardTarget
         let alive = true
         let missingMs = 0
         let centred = false
@@ -127,8 +129,12 @@ export function TourOverlay() {
             }
             centred = true
             const next = padRect(found.rect, padding)
+            const beside = cardTarget ? await findTourTarget(cardTarget) : null
+            if (!alive) return
+            const anchor = beside ? beside.rect : next
             setTargetLost(false)
-            setSpot(prev => prev && prev.index === currentIndex && sameRect(prev.rect, next) ? prev : { index: currentIndex, rect: next })
+            setSpot(prev => prev && prev.index === currentIndex && sameRect(prev.rect, next) && sameRect(prev.anchor, anchor) ? prev
+                : { index: currentIndex, rect: next, anchor })
         }
         void update()
         const watch = setInterval(update, 100)
@@ -141,7 +147,7 @@ export function TourOverlay() {
             clearInterval(watch)
             unsubscribe()
         }
-    }, [active, target, status, currentIndex, step?.spotlightPadding, viewport, insets.top, insets.bottom])
+    }, [active, target, status, currentIndex, step?.spotlightPadding, step?.cardTarget, viewport, insets.top, insets.bottom])
 
     // advanceOnTargetClick / advanceOnSelectorClick: the element reports its tap
     React.useEffect(() => {
@@ -163,10 +169,16 @@ export function TourOverlay() {
         }
     }, [active, status, currentIndex, m.wait])
 
-    // F1: the card's own size, measured invisibly before it is placed
-    const [card, setCard] = React.useState<{ id: string, height: number } | null>(null)
+    // F1: the card's own size, measured invisibly before it is placed; also without its text, for when no side has room
+    const [card, setCard] = React.useState<{ id: string, height?: number, compactHeight?: number } | null>(null)
     const cardId = step ? `${step.id}:${isModal ? "modal" : "spot"}` : ""
-    const measured = card?.id === cardId ? card : null
+    const measured = card?.id === cardId && card.height !== undefined && card.compactHeight !== undefined
+        ? { height: card.height, compactHeight: card.compactHeight } : null
+    const measure = (key: "height" | "compactHeight", height: number) =>
+        setCard(prev => {
+            const base = prev?.id === cardId ? prev : { id: cardId }
+            return key === "height" ? { ...base, height } : { ...base, compactHeight: height }
+        })
 
     // idle: this step's own measured target; getting ready: the last cutout stays where it is (unless its target left)
     const measuredHere = spot?.index === currentIndex
@@ -178,6 +190,8 @@ export function TourOverlay() {
     if (!active || !step) return null
 
     const width = cardWidth(isModal, viewport, step.popoverWidth)
+    // cardHidden: the screen carries the text; a centred fallback card still shows
+    const hideCard = !!step.cardHidden && !isModal
     const passThrough = isSpotlight && status === "idle" && !targetLost && !!hole && !!step.allowTargetInteraction
     const outsideTap = () => {
         if (!step.ignoreOutsideClick) tour.stop()
@@ -185,11 +199,14 @@ export function TourOverlay() {
 
     let cardPosition: { top: number, left: number } | null = null
     let placement: TourStepPlacement | null = null
-    if (status === "idle" && measured) {
+    let compact = false
+    if (status === "idle" && measured && !hideCard) {
         if (isModal) cardPosition = { top: Math.max(16, (viewport.height - measured.height) / 2), left: (viewport.width - width) / 2 }
-        else if (hole && measuredHere) {
-            placement = resolvePlacement(hole, width, measured.height, step.placement ?? "bottom", viewport)
-            cardPosition = computePopoverPosition(hole, width, measured.height, placement, viewport)
+        else if (hole && measuredHere && spot) {
+            const where = cardSpot(spot.anchor, width, measured.height, measured.compactHeight, step.placement ?? "bottom", viewport, insets.top)
+            placement = where.placement
+            compact = where.compact
+            cardPosition = { top: where.top, left: where.left }
         }
     }
 
@@ -218,22 +235,24 @@ export function TourOverlay() {
                 </View>
             )}
 
-            {status === "idle" && !measured && (
+            {status === "idle" && !measured && !hideCard && (["height", "compactHeight"] as const).map(key => (
                 // measured where it is not seen: its height places it (F1)
-                <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width, opacity: 0 }}
-                    onLayout={event => setCard({ id: cardId, height: event.nativeEvent.layout.height })}>
-                    <TourCard step={step} index={currentIndex} total={steps.length} isModal={isModal} moves={null} isTablet={isTablet} />
+                <View key={key} pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, width, opacity: 0 }}
+                    onLayout={event => measure(key, event.nativeEvent.layout.height)}>
+                    <TourCard step={step} index={currentIndex} total={steps.length} isModal={isModal} moves={null} isTablet={isTablet}
+                        compact={key === "compactHeight"} />
                 </View>
-            )}
+            ))}
             {!!cardPosition && (
-                <Animated.View key={cardId} entering={isModal ? moves.modalIn : moves.cardIn} exiting={moves.cardOut}
+                <Animated.View key={`${cardId}:${compact ? "compact" : "full"}`} entering={isModal ? moves.modalIn : moves.cardIn} exiting={moves.cardOut}
                     style={{ position: "absolute", top: cardPosition.top, left: cardPosition.left, width, transformOrigin: moves.origin }}
                     // a card that rewraps after it was shown is placed again by its new height
                     onLayout={event => {
                         const height = event.nativeEvent.layout.height
-                        if (Math.abs(height - (measured?.height ?? 0)) > 0.5) setCard({ id: cardId, height })
+                        const key = compact ? "compactHeight" : "height"
+                        if (Math.abs(height - (measured?.[key] ?? 0)) > 0.5) measure(key, height)
                     }}>
-                    <TourCard step={step} index={currentIndex} total={steps.length} isModal={isModal} moves={moves} isTablet={isTablet} />
+                    <TourCard step={step} index={currentIndex} total={steps.length} isModal={isModal} moves={moves} isTablet={isTablet} compact={compact} />
                 </Animated.View>
             )}
         </Animated.View>
@@ -388,10 +407,12 @@ function rise(m: TourMotion, delay: number) {
     }).duration(m.part).delay(delay)
 }
 
-function TourCard({ step, index, total, isModal, moves, isTablet }: {
+function TourCard({ step, index, total, isModal, moves, isTablet, compact = false }: {
     step: TourStep, index: number, total: number, isModal: boolean, isTablet: boolean
     /** null: the invisible copy the card is measured with (no moves) */
     moves: CardMoves | null
+    /** no room beside the anchor: title and buttons only; the text stays for screen readers, unseen and taking no space */
+    compact?: boolean
 }) {
     const t = useTr()
     const m = isTablet ? TOUR_MOTION.tablet : TOUR_MOTION.phone
@@ -404,12 +425,14 @@ function TourCard({ step, index, total, isModal, moves, isTablet }: {
     return (
         <View accessibilityViewIsModal className="overflow-hidden rounded-xl border border-white/10 bg-paper"
             style={{ boxShadow: "0 25px 50px rgba(0,0,0,0.5)" }}>
-            {!!step.hero && <TourHero kind={step.hero} animate={animate} isTablet={isTablet} delay={moves?.contentDelay ?? 0} />}
+            {!!step.hero && !compact && <TourHero kind={step.hero} animate={animate} isTablet={isTablet} delay={moves?.contentDelay ?? 0} />}
             <View className="gap-3 p-4">
                 {!!step.title && <Animated.View entering={part(first)}>
                     <Text accessibilityRole="header" className="text-base font-semibold leading-snug text-gray-100">{step.title}</Text>
                 </Animated.View>}
-                <Animated.View entering={part(first + 1)}>{step.content}</Animated.View>
+                {compact
+                    ? <View pointerEvents="none" style={{ position: "absolute", top: 16, left: 16, right: 16, opacity: 0 }}>{step.content}</View>
+                    : <Animated.View entering={part(first + 1)}>{step.content}</Animated.View>}
                 {!step.hideControls && (
                     <Animated.View entering={part(first + 2)} className="flex-row flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1">
                         {total > 1 && (
