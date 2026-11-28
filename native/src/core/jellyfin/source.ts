@@ -10,9 +10,13 @@ import { emitCoreEvent } from "../events"
 import { animeWithEpisodes, episodesOut } from "../library/library"
 import { type LocalFileRow, episodeOfFile, libraryDataOf } from "../library/local-files"
 import { animeMetadata } from "../library/metadata"
+import { mediaServerOf } from "../mediaserver/server"
 import type { CoreEnvironment, CoreRequest } from "../registry"
-import { JellyfinFailure, type JellyfinMediaSource, type JellyfinSeries, type JellyfinSession, jellyfinUrl, listEpisodes, listSeasons, listSeries, providerId, serverHeaders } from "./client"
+import { JellyfinFailure, type JellyfinSession, providerId } from "./client"
 import { type AnilistTitle, type EpisodeMatch, type MatchRule, type ServerShow, matchLibrary, matchS1 } from "./match"
+import { REQUESTS_AT_ONCE, atMost } from "./server"
+
+export { REQUESTS_AT_ONCE, type ServerSubtitleTrack, serverStreamAddress, serverSubtitleTracks } from "./server"
 
 /*
  * The media server as a source of the library. Own rules:
@@ -41,10 +45,8 @@ export const MEDIASERVER_TOKEN_SECRET = "seanime-mediaserver-token"
 export const MEDIASERVER_SECTION = "mediaserver"
 export const SERIES_FRESH_MS = 6 * 60 * 60 * 1000
 export const RETRY_PAUSE_MS = 5 * 60 * 1000
-export const REQUESTS_AT_ONCE = 4
 /** The numbers by which rules S2 and S3 find a series (match.ts `showByIds`) */
 const ID_KEYS = ["AniDB", "Tvdb", "Tmdb"] as const
-const PAGE = 200
 const FILE_SCHEME = "mediaserver://"
 
 const TEXT_FIELDS = ["serverId", "serverName", "url", "userId", "username", "device", "deviceId", "version", "kind"] as const
@@ -176,30 +178,6 @@ export async function serverSession(environment: Environment): Promise<JellyfinS
 
 /* ── The server's series ──────────────────────────────────────────────── */
 
-/** A movie as a series of one season with one episode, so that the rules for series fit it */
-function movieShow(series: JellyfinSeries): ServerShow {
-    return { series, seasons: [], episodes: [{ id: series.id, seriesId: series.id, seasonId: "", season: 1, index: 1, name: series.name, providerIds: {}, mediaSources: [] }] }
-}
-
-/** Runs `work` over the items with at most `limit` of them at once; the first failure fails all */
-async function atMost<T>(limit: number, items: T[], work: (item: T) => Promise<void>): Promise<void> {
-    let next = 0
-    let failed = false
-    const worker = async () => {
-        while (!failed && next < items.length) {
-            const item = items[next++]
-            try {
-                await work(item)
-            }
-            catch (error) {
-                failed = true
-                throw error
-            }
-        }
-    }
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
-}
-
 /** The anime of the user's AniList lists with their status */
 async function listedTitles(environment: Environment): Promise<Map<number, Listed>> {
     const database = await environment.database()
@@ -243,22 +221,7 @@ async function metadataNeeded(environment: Environment, shows: ServerShow[]): Pr
 
 /** Reads every series of the server with its seasons and episodes and keeps them in place of the ones kept before */
 export async function refreshServerShows(environment: Environment, session: JellyfinSession): Promise<ServerShow[]> {
-    const all: JellyfinSeries[] = []
-    for (let start = 0; ; start += PAGE) {
-        const page = await listSeries(environment.fetch, session, start, PAGE)
-        all.push(...page.items)
-        if (page.items.length === 0 || start + page.items.length >= page.total) break
-        await environment.pause("mediaserver series")
-    }
-    const series = all.filter(item => item.id)
-    const read = new Map<string, ServerShow>()
-    await atMost(REQUESTS_AT_ONCE, series.filter(item => item.type !== "Movie"), async item => {
-        await environment.pause("mediaserver series")
-        const seasons = await listSeasons(environment.fetch, session, item.id)
-        const episodes = await listEpisodes(environment.fetch, session, item.id)
-        read.set(item.id, { series: item, seasons, episodes })
-    })
-    const shows = series.map(item => (item.type === "Movie" ? movieShow(item) : read.get(item.id) as ServerShow))
+    const shows = await mediaServerOf(await serverSettingsOf(environment), session, environment).listShows()
     await metadataNeeded(environment, shows)
     const database = await environment.database()
     const fetchedAt = environment.now()
@@ -564,49 +527,6 @@ export async function withServerFiles(entry: unknown, environment: Environment):
 
 const MIME: Record<string, string> = { mkv: "video/x-matroska", mp4: "video/mp4", webm: "video/webm", avi: "video/x-msvideo", mov: "video/quicktime", m4v: "video/mp4", ts: "video/mp2t" }
 
-/** A new id for one playing (Jellyfin's `PlaySessionId`): 32 hex digits */
-function newPlaySessionId(now: number): string {
-    let id = now.toString(16)
-    while (id.length < 32) id += Math.floor(Math.random() * 16).toString(16)
-    return id.slice(0, 32)
-}
-
-/**
- * The address of a server episode's original file, played as it is (`static=true`, no conversion). The token is never
- * part of it: it goes in the Authorization line (`requestHeaders`).
- */
-export function serverStreamAddress(session: JellyfinSession, episodeId: string, mediaSourceId: string, playSessionId: string): string {
-    return jellyfinUrl(session.url, `/Videos/${encodeURIComponent(episodeId)}/stream`, { static: true, mediaSourceId, deviceId: session.identity.deviceId, playSessionId }, session.identity.dialect)
-}
-
-/** The file endings the server's subtitle address takes, by the track's codec; any other text subtitle is asked as srt */
-const SUBTITLE_FORMATS: Record<string, string> = { subrip: "srt", srt: "srt", ass: "ass", ssa: "ass", webvtt: "vtt", vtt: "vtt" }
-
-/** A subtitle file of the server in the player's form (`subtitleTracks` of the played file) */
-export interface ServerSubtitleTrack {
-    index: number
-    src: string
-    label: string
-    language: string
-    type: string
-    default: boolean
-}
-
-/**
- * The subtitle files that lie next to a server episode's video (`IsExternal`, text only), each with the address
- * GET /Videos/{itemId}/{mediaSourceId}/Subtitles/{index}/Stream.{format}. The address carries no token: the server
- * hands subtitles out without one (recorded: 200 without the Authorization line), and the player sends the line anyway.
- * The index is the server's and may be 0: an external track stands before the video's own.
- */
-export function serverSubtitleTracks(session: JellyfinSession, episodeId: string, source: JellyfinMediaSource | undefined): ServerSubtitleTrack[] {
-    if (!source) return []
-    return source.streams.filter(stream => stream.type === "Subtitle" && stream.isExternal && stream.isText).map(stream => {
-        const format = SUBTITLE_FORMATS[stream.codec.toLowerCase()] ?? "srt"
-        const path = `/Videos/${encodeURIComponent(episodeId)}/${encodeURIComponent(source.id || episodeId)}/Subtitles/${stream.index}/Stream.${format}`
-        return { index: stream.index, src: jellyfinUrl(session.url, path, {}, session.identity.dialect), label: stream.title || stream.language || "External", language: stream.language, type: format, default: stream.isDefault }
-    })
-}
-
 /**
  * POST /api/v1/mediaserver/play {path, mediaId}: the player opens the server's file straight from the server, with
  * the Authorization line as a header (`requestHeaders`, mpv `http-header-fields`); the progress goes as for any
@@ -618,7 +538,8 @@ export async function playServerFile(request: CoreRequest, environment: Environm
     const mediaId = whole(body.mediaId)
     const file = serverFileOfPath(path)
     if (!file || !mediaId) throw new CoreError("path and mediaId are needed", 400)
-    if (!(await serverSettingsOf(environment)).url) throw new CoreError("The media server's address is missing", 400)
+    const settings = await serverSettingsOf(environment)
+    if (!settings.url) throw new CoreError("The media server's address is missing", 400)
     const session = await serverSession(environment)
     if (!session) throw new CoreError("Not signed in to a media server", 400)
     const { media, episodes } = await animeWithEpisodes(environment, mediaId)
@@ -626,12 +547,7 @@ export async function playServerFile(request: CoreRequest, environment: Environm
     const row = found ? serverRows(found.match, found.shows, environment.now()).find(candidate => candidate.path === path) : undefined
     const episode = found?.shows.flatMap(show => show.episodes).find(candidate => candidate.id === file.episodeId)
     if (!found || !row || !episode) throw new CoreError("The episode is not in the media server's library", 404)
-    // one version: Jellyfin names its source after the item, Silo gives every version its own id (a movie read as one
-    // episode carries none); the source's id wins, else the episode's id
-    const source = episode.mediaSources[0]
-    const mediaSourceId = source?.id || episode.id
-    const container = (source?.container ?? "").split(",")[0].toLowerCase()
-    const playSessionId = newPlaySessionId(environment.now())
+    const served = await mediaServerOf(settings, session, environment).playable(episode)
     const entry = await storedEntry(await environment.database(), "ANIME", mediaId)
     emitCoreEvent("native-player", {
         type: "watch",
@@ -640,18 +556,18 @@ export async function playServerFile(request: CoreRequest, environment: Environm
             // a file of the library: the player's playlist goes on through playMediaFile, which knows server episodes
             streamType: "localfile",
             streamPath: row.path,
-            mimeType: MIME[container] ?? "video/*",
-            streamUrl: serverStreamAddress(session, episode.id, mediaSourceId, playSessionId),
-            requestHeaders: serverHeaders(session.identity, session.token, session.userId),
+            mimeType: MIME[served.container] ?? "video/*",
+            streamUrl: served.streamUrl,
+            requestHeaders: served.requestHeaders,
             contentLength: 0,
             // subtitle files next to the video: the player adds them like those of a torrent or an online stream
-            subtitleTracks: serverSubtitleTracks(session, episode.id, source),
+            subtitleTracks: served.subtitleTracks,
             ...(entry ? { entryListData: listDataOf(entry) } : {}),
             episode: {
                 ...episodeOfFile(row, media, episodes),
                 _isMediaServerEpisode: true,
                 // source and play session: what the player's reports to the server name (playback.ts)
-                mediaServerEpisode: { serverId: found.match.serverId, seriesId: found.match.seriesId, episodeId: episode.id, mediaSourceId, playSessionId },
+                mediaServerEpisode: { serverId: found.match.serverId, seriesId: found.match.seriesId, episodeId: episode.id, mediaSourceId: served.mediaSourceId, playSessionId: served.playSessionId },
             },
             media,
             isNakamaWatchParty: false,
