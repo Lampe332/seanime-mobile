@@ -39,7 +39,7 @@ export const INTRO_VIDEO = {
 export const introVideoSize = (splashLogoWidth: number = SPLASH_LOGO_WIDTH) =>
     INTRO_VIDEO.size * splashLogoWidth / INTRO_VIDEO.logoPx
 
-/** All times in ms from the video's first drawn frame */
+/** All times in ms from the video's first drawn frame, except coverLatest and firstFrameLatest (see there) */
 export const INTRO_TIMELINE = {
     /** the main part ends here (mainEnd): the video fades into the app once it is ready (introStep), else it loops on */
     leaveStart: INTRO_VIDEO.mainEnd * 1000,
@@ -51,8 +51,13 @@ export const INTRO_TIMELINE = {
     readyQuiet: 250,
     /** a tap: picture and sound fade out, from where the video stands */
     skipLeave: 200,
-    /** no first frame by then (a decoder that fails, a slow device): the intro is left out, the app shows at once */
-    firstFrameLatest: 1500,
+    /** from the film's mount: the splash goes by then even if the cover's logo has not loaded (the cover then shows bare) */
+    coverLatest: 1000,
+    /**
+     * from the moment the cover shows (the splash let go): no first frame by then (a decoder that fails, a slow device),
+     * the cover fades onto the app with `leave`, without intro and without sound
+     */
+    firstFrameLatest: 2000,
 } as const
 
 /** The whole intro without a tap, with an app that is ready in time / one that never is */
@@ -79,24 +84,46 @@ export function shouldPlayIntro({ alreadyRan, enabled, reducedMotion }: { alread
     return !alreadyRan && enabled && !reducedMotion
 }
 
-/** Whether the system splash is held until the video's first frame: decided before React runs, so without reduced motion */
+/*
+ * Whether the system splash is held until the cover (the splash's copy in React, start-intro.tsx) is laid out with its
+ * logo: decided before React runs, so without reduced motion. Never until the video's first frame: on Android a held
+ * splash keeps the whole window from drawing (expo-splash-screen's OnPreDrawListener returns false), so the video's
+ * TextureView never gets a surface and no first frame can come.
+ */
 export function shouldHoldSplash({ alreadyRan, enabled }: { alreadyRan: boolean, enabled: boolean }) {
     return !alreadyRan && enabled
 }
 
 export type IntroPhase = "waiting" | "playing" | "leaving" | "done"
-export type IntroEvent = "drawn" | "skip" | "faded"
+export type IntroEvent = "drawn" | "skip" | "noFrame" | "faded"
 
 /**
- * waiting (no frame on screen yet) → playing → done; a tap goes through leaving (the short fade) and counts once.
- * A tap before the first frame ends the intro at once: nothing of it was seen.
+ * waiting (the cover on screen, the video loading below it, paused and silent) → playing → done; a tap goes through
+ * leaving (the short fade) and counts once. A tap before the first frame, or no first frame by firstFrameLatest
+ * ("noFrame"), fades the cover onto the app: nothing of the video is seen or heard.
  */
 export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase {
     if (phase === "done") return "done"
     if (event === "faded") return phase === "waiting" ? "waiting" : "done"
     if (event === "drawn") return phase === "waiting" ? "playing" : phase
-    return phase === "waiting" ? "done" : "leaving"
+    if (event === "noFrame") return phase === "waiting" ? "leaving" : phase
+    return "leaving"
 }
+
+/*
+ * The video's first frame (VideoView onFirstFrameRender): only now the film is shown (the cover goes), plays and has its
+ * sound. Before it the player stays paused and muted, so no sound comes without a picture. A frame after the intro was
+ * left (tap, noFrame) starts nothing.
+ */
+export function firstFrame(phase: IntroPhase, soundEnabled: boolean): { phase: IntroPhase, start: boolean, muted: boolean } {
+    const next = nextIntroPhase(phase, "drawn")
+    const start = phase === "waiting" && next === "playing"
+    return { phase: next, start, muted: !(start && shouldPlaySound({ play: true, soundEnabled })) }
+}
+
+/** The emergency brake: counted from the cover showing (null = splash still held, nothing counts yet) */
+export const firstFrameMissed = (phase: IntroPhase, coverShownAt: number | null, now: number) =>
+    phase === "waiting" && coverShownAt !== null && now - coverShownAt >= INTRO_TIMELINE.firstFrameLatest
 
 /*
  * The video after its first frame (start-intro.tsx, on the JS thread): the main part always plays to its end; a ready
@@ -104,7 +131,7 @@ export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase
  * A tap fades at once and faster, from wherever the video stands.
  */
 export type FilmStage = "main" | "idle" | "leaving" | "skipped"
-export type FilmEvent = "ready" | "mainEnd" | "latest" | "skip"
+export type FilmEvent = "ready" | "mainEnd" | "latest" | "skip" | "noFrame"
 export type FilmState = { stage: FilmStage, ready: boolean }
 /** What the video starts with this step: the loop, the normal fade or the short one */
 export type FilmAction = "idle" | "leave" | "skipLeave" | null
@@ -122,6 +149,11 @@ export function introStep(state: FilmState, event: FilmEvent): { state: FilmStat
         const next = { ...state, ready: true }
         if (stage === "idle") return { state: { ...next, stage: "leaving" }, action: "leave" }
         return { state: next, action: null }
+    }
+    if (event === "noFrame") {
+        // no first frame: the cover fades normally, the film never started
+        if (stage !== "main") return { state, action: null }
+        return { state: { ...state, stage: "leaving" }, action: "leave" }
     }
     if (event === "mainEnd") {
         if (stage !== "main") return { state, action: null }

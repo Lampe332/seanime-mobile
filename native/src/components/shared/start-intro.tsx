@@ -1,12 +1,14 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { haptic } from "@/lib/feedback"
 import {
-    appIsReady, fadedVolume, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introStep, introVideoSize, loopTurn, mainPartOver,
-    markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, shouldPlaySound, SPLASH_BACKGROUND,
-    START_ANIMATION_KEY, START_SOUND_KEY, startAnimationEnabled, FILM_START, type FilmEvent, type FilmState, type IntroPhase, type LoopPlayer,
+    appIsReady, fadedVolume, firstFrame, firstFrameMissed, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introStep, introVideoSize,
+    loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND,
+    SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, START_SOUND_KEY, startAnimationEnabled, FILM_START, type FilmEvent, type FilmState, type IntroPhase,
+    type LoopPlayer,
 } from "@/lib/start-intro/start-intro"
 import { queryClient } from "@/main/client-providers"
 import { readStoredJSON } from "@/lib/storage"
+import { Image } from "expo-image"
 import * as SplashScreen from "expo-splash-screen"
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video"
 import React from "react"
@@ -16,13 +18,16 @@ import { scheduleOnRN } from "react-native-worklets"
 
 /*
  * start-intro.tsx: the intro video after the system splash on a cold start (rules and times: lib/start-intro/start-intro.ts).
- * It lies over the whole app, which loads below it meanwhile, and begins as the splash's own picture (frame 0). The main
+ * It lies over the whole app, which loads below it meanwhile, and begins as a cover that copies the system splash
+ * (background, splash-icon.png at 76 dp, centred), so the splash goes unseen; the video's frame 0 is the same picture. The main
  * part plays to 4.5 s; an app not ready by then gets the seamless loop of 4.5..6.5 s, then a soft fade onto Home.
  * The steps run on the JS thread; the one worklet callback (the fade) only hands over with scheduleOnRN (an imported
  * function called there crashed every cold start once).
  */
 
 const INTRO_SOURCE = require("../../../assets/intro/intro.mp4")
+/** The splash image of app.json (expo-splash-screen "image") */
+const SPLASH_ICON = require("../../../assets/images/splash-icon.png")
 const VIDEO_SIZE = introVideoSize()
 const FADE_STEPS = 6
 
@@ -30,8 +35,10 @@ const storedEnabled = () => startAnimationEnabled(readStoredJSON<unknown>(START_
 const soundSwitch = startAnimationEnabled(readStoredJSON<unknown>(START_SOUND_KEY, true))
 
 /*
- * The system splash stays until the video's first frame is drawn (VideoView onFirstFrameRender): expo-router would let
- * it go on the first layout, before the decoder has a picture, a blink of an empty screen. Asked once per process.
+ * The system splash stays only until the cover's logo has loaded (or coverLatest): expo-router would let it go on the
+ * first layout, a blink of a screen without logo. Never until the video's first frame: a held splash keeps the window
+ * from drawing (expo-splash-screen SplashScreenManager: OnPreDrawListener returns false), the video's TextureView then
+ * never gets its surface and onFirstFrameRender never comes. Asked once per process.
  */
 const holdsSplash = shouldHoldSplash({ alreadyRan: introAlreadyRan(), enabled: storedEnabled() })
 if (holdsSplash) SplashScreen.preventAutoHideAsync().catch(() => {})
@@ -48,6 +55,17 @@ function setupPlayer(player: VideoPlayer, muted: boolean) {
     player.staysActiveInBackground = false
     player.showNowPlayingNotification = false
     player.muted = muted
+}
+
+/** The film begins: sound (or not) and playback together, on the first drawn frame */
+function startPlayer(player: VideoPlayer, muted: boolean) {
+    try {
+        player.muted = muted
+        player.play()
+    }
+    catch {
+        // released already
+    }
 }
 
 /** Last child of the root layout, above the navigator. Renders nothing unless this start plays the intro. */
@@ -114,11 +132,11 @@ const E_ACC = Easing.bezier(0.3, 0, 1, 1)
 const E_STD = Easing.bezier(0.4, 0, 0.2, 1)
 
 function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
-    // a: plays from frame 0 with sound; b: the loop's second player, loaded only once the loop is needed
+    // a: loads paused and muted below the cover, plays from frame 0 (with sound) once that frame is drawn (start);
+    // b: the loop's second player, loaded only once the loop is needed
     const a = useVideoPlayer(INTRO_SOURCE, player => {
-        setupPlayer(player, !shouldPlaySound({ play: true, soundEnabled: soundSwitch }))
+        setupPlayer(player, true)
         player.timeUpdateEventInterval = 0.05
-        player.play()
     })
     const b = useVideoPlayer(null, player => setupPlayer(player, true))
     const phase = React.useRef<IntroPhase>("waiting")
@@ -126,6 +144,8 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
     const mainSent = React.useRef(false)
     const hitDone = React.useRef(false)
     const shown = React.useRef<LoopPlayer>("a")
+    const coverShownAt = React.useRef<number | null>(null)
+    const [covered, setCovered] = React.useState(true)
     const timers = React.useRef<ReturnType<typeof setTimeout>[]>([])
     const leave = useSharedValue(0)
     const front = useSharedValue(0)
@@ -161,22 +181,46 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         }
     }, [b, faded, leave])
 
+    // the first frame is drawn: only now the cover goes and the film plays, with its sound
     const start = React.useCallback(() => {
-        if (phase.current !== "waiting") return
-        phase.current = nextIntroPhase(phase.current, "drawn")
+        const next = firstFrame(phase.current, soundSwitch)
+        phase.current = next.phase
+        if (!next.start) return
         releaseSplash()
+        startPlayer(a, next.muted)
+        setCovered(false)
         later(() => step("latest"), INTRO_TIMELINE.leaveLatest)
-    }, [later, step])
+    }, [a, later, step])
+
+    // no first frame (in time): the cover fades onto the app, the video stays paused and silent
+    const noFrame = React.useCallback(() => {
+        const next = nextIntroPhase(phase.current, "noFrame")
+        if (next === phase.current) return
+        phase.current = next
+        releaseSplash()
+        step("noFrame")
+    }, [step])
+
+    // the cover is on screen: the splash goes, and the emergency brake counts from now
+    const showCover = React.useCallback(() => {
+        if (coverShownAt.current !== null) return
+        const shownAt = Date.now()
+        coverShownAt.current = shownAt
+        releaseSplash()
+        const brake = () => {
+            if (phase.current !== "waiting") return
+            const now = Date.now()
+            if (firstFrameMissed(phase.current, shownAt, now)) noFrame()
+            else later(brake, shownAt + INTRO_TIMELINE.firstFrameLatest - now)
+        }
+        later(brake, INTRO_TIMELINE.firstFrameLatest)
+    }, [later, noFrame])
 
     const skip = React.useCallback(() => {
         const next = nextIntroPhase(phase.current, "skip")
         if (next === phase.current) return
         phase.current = next
-        if (next === "done") {
-            releaseSplash()
-            onEnd()
-            return
-        }
+        releaseSplash()
         // the sound goes down in a few steps on the JS thread while the picture fades
         const volume = a.volume
         for (let k = 1; k <= FADE_STEPS; k++) {
@@ -190,18 +234,16 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
             }, INTRO_TIMELINE.skipLeave * k / FADE_STEPS)
         }
         step("skip")
-    }, [a, later, onEnd, step])
+    }, [a, later, step])
 
     React.useEffect(() => {
         if (ready) step("ready")
     }, [ready, step])
 
-    // No first frame in time: nothing of the intro was seen, the app shows at once
+    // a logo that never reports loading must not keep the splash
     React.useEffect(() => {
-        later(() => {
-            if (phase.current === "waiting") skip()
-        }, INTRO_TIMELINE.firstFrameLatest)
-    }, [later, skip])
+        later(showCover, INTRO_TIMELINE.coverLatest)
+    }, [later, showCover])
 
     React.useEffect(() => {
         const time = a.addListener("timeUpdate", ({ currentTime }) => {
@@ -245,7 +287,9 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         const endA = a.addListener("playToEnd", turn("a"))
         const endB = b.addListener("playToEnd", turn("b"))
         const failed = a.addListener("statusChange", ({ status }) => {
-            if (status === "error") skip()
+            if (status !== "error") return
+            if (phase.current === "waiting") noFrame()
+            else skip()
         })
         return () => {
             time.remove()
@@ -253,12 +297,17 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
             endB.remove()
             failed.remove()
         }
-    }, [a, b, front, skip, step])
+    }, [a, b, front, noFrame, skip, step])
 
     const veilStyle = useAnimatedStyle(() => ({ opacity: 1 - leave.get() }))
     const bStyle = useAnimatedStyle(() => ({ opacity: front.get() }))
 
-    // textureView: a SurfaceView would ignore the fade's opacity and the second player's cover
+    /*
+     * textureView: a SurfaceView would ignore the fade's opacity and the second player's cover. Its first frame is as
+     * reliable once the window draws (it never came only because the held splash kept the window from drawing), and
+     * expo-video's FirstFrameEventGenerator exists for a SurfaceView layout race, not a TextureView one.
+     * The cover (splash-icon.png over the videos' background) lies above both players until a's first frame.
+     */
     return (
         <Animated.View style={[styles.veil, veilStyle]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Pressable style={[styles.fill, styles.center]} onPressIn={skip}>
@@ -270,6 +319,10 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
                         <VideoView player={b} style={styles.fill} nativeControls={false} contentFit="contain" surfaceType="textureView"
                             allowsPictureInPicture={false} />
                     </Animated.View>
+                    {covered
+                        ? <Image source={SPLASH_ICON} style={styles.logo} contentFit="contain" transition={0} accessible={false}
+                            onLoad={showCover} onError={showCover} />
+                        : null}
                 </View>
             </Pressable>
         </Animated.View>
@@ -284,5 +337,8 @@ const styles = StyleSheet.create({
     video: {
         position: "absolute", left: -VIDEO_SIZE / 2, top: -VIDEO_SIZE / 2, width: VIDEO_SIZE, height: VIDEO_SIZE,
         backgroundColor: SPLASH_BACKGROUND,
+    },
+    logo: {
+        position: "absolute", left: -SPLASH_LOGO_WIDTH / 2, top: -SPLASH_LOGO_WIDTH / 2, width: SPLASH_LOGO_WIDTH, height: SPLASH_LOGO_WIDTH,
     },
 })

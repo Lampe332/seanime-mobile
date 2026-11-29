@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
-    appIsReady, fadedVolume, FILM_START, forgetIntroRan, homeQueriesDone, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, INTRO_VIDEO, introAlreadyRan,
+    appIsReady, fadedVolume, FILM_START, firstFrame, firstFrameMissed, forgetIntroRan, homeQueriesDone, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, INTRO_VIDEO, introAlreadyRan,
     introStep, introVideoSize, loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro,
     shouldPlaySound, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
@@ -60,8 +60,16 @@ describe("start animation: phases", () => {
         expect(nextIntroPhase("leaving", "faded")).toBe("done")
     })
 
-    it("a tap before the first frame ends it at once", () => {
-        expect(nextIntroPhase("waiting", "skip")).toBe("done")
+    it("a tap before the first frame fades the cover onto the app", () => {
+        expect(nextIntroPhase("waiting", "skip")).toBe("leaving")
+        expect(nextIntroPhase("leaving", "faded")).toBe("done")
+    })
+
+    it("no first frame in time: the cover fades, only from waiting", () => {
+        expect(nextIntroPhase("waiting", "noFrame")).toBe("leaving")
+        expect(nextIntroPhase("playing", "noFrame")).toBe("playing")
+        expect(nextIntroPhase("leaving", "noFrame")).toBe("leaving")
+        expect(nextIntroPhase("done", "noFrame")).toBe("done")
     })
 
     it("stays done, and a late first frame does not start it again", () => {
@@ -94,9 +102,32 @@ describe("start animation: timeline", () => {
         expect(mainPartOver(6.4)).toBe(true)
     })
 
-    it("lets the first frame decide over the splash, with a limit for a video that never draws", () => {
-        expect(INTRO_TIMELINE.firstFrameLatest).toBeGreaterThanOrEqual(1000)
+    it("waits for the first frame below the cover, with a limit of 2 s for a video that never draws", () => {
+        expect(INTRO_TIMELINE.firstFrameLatest).toBe(2000)
         expect(INTRO_TIMELINE.firstFrameLatest).toBeLessThan(INTRO_TIMELINE.leaveStart)
+        expect(INTRO_TIMELINE.coverLatest).toBeGreaterThan(0)
+        expect(INTRO_TIMELINE.coverLatest).toBeLessThanOrEqual(1000)
+    })
+
+    it("the emergency brake counts only from the cover showing, never while the splash is held", () => {
+        expect(firstFrameMissed("waiting", null, 1e9)).toBe(false)
+        expect(firstFrameMissed("waiting", 1000, 1000 + 1999)).toBe(false)
+        expect(firstFrameMissed("waiting", 1000, 1000 + 2000)).toBe(true)
+        // a frame in time, a tap or a fade already under way: nothing to brake
+        expect(firstFrameMissed("playing", 1000, 1e9)).toBe(false)
+        expect(firstFrameMissed("leaving", 1000, 1e9)).toBe(false)
+        expect(firstFrameMissed("done", 1000, 1e9)).toBe(false)
+    })
+
+    it("plays and sounds only from the first drawn frame on, never before", () => {
+        expect(firstFrame("waiting", true)).toEqual({ phase: "playing", start: true, muted: false })
+        expect(firstFrame("waiting", false)).toEqual({ phase: "playing", start: true, muted: true })
+    })
+
+    it("a first frame after a tap or the brake starts nothing and stays silent", () => {
+        expect(firstFrame("leaving", true)).toEqual({ phase: "leaving", start: false, muted: true })
+        expect(firstFrame("done", true)).toEqual({ phase: "done", start: false, muted: true })
+        expect(firstFrame("playing", true)).toEqual({ phase: "playing", start: false, muted: true })
     })
 
     it("plays the sound only with the film and its switch on", () => {
@@ -117,6 +148,14 @@ describe("start animation: timeline", () => {
         const plugin = config.expo.plugins.find(entry => Array.isArray(entry) && entry[0] === "expo-splash-screen") as [string, { backgroundColor: string, imageWidth: number }]
         expect(plugin[1].backgroundColor).toBe(SPLASH_BACKGROUND)
         expect(plugin[1].imageWidth).toBe(SPLASH_LOGO_WIDTH)
+    })
+
+    it("covers the video with the splash's own image of app.json until its first frame", () => {
+        const config = JSON.parse(fs.readFileSync(path.join(NATIVE, "app.json"), "utf8")) as { expo: { plugins: unknown[] } }
+        const plugin = config.expo.plugins.find(entry => Array.isArray(entry) && entry[0] === "expo-splash-screen") as [string, { image: string }]
+        const component = fs.readFileSync(path.join(NATIVE, "src", "components", "shared", "start-intro.tsx"), "utf8")
+        expect(plugin[1].image).toBe("./assets/images/splash-icon.png")
+        expect(component).toContain("assets/images/splash-icon.png")
     })
 
     it("sizes the video so frame 0's logo (200 of 1440 px) is the splash logo's 76 dp: 547.2 dp", () => {
@@ -189,6 +228,14 @@ describe("start animation: waits for the app", () => {
         expect(playFilm(["mainEnd", "skip", "ready", "latest"])).toEqual({ stage: "skipped", actions: ["idle", "skipLeave"] })
         expect(playFilm(["ready", "mainEnd", "skip", "skip"])).toEqual({ stage: "skipped", actions: ["leave", "skipLeave"] })
         expect(playFilm(["skip", "mainEnd", "ready"]).actions).toEqual(["skipLeave"])
+    })
+
+    it("no first frame: the normal fade, a tap only makes it faster, and the film never starts", () => {
+        expect(playFilm(["noFrame"])).toEqual({ stage: "leaving", actions: ["leave"] })
+        expect(playFilm(["noFrame", "skip"])).toEqual({ stage: "skipped", actions: ["leave", "skipLeave"] })
+        expect(playFilm(["noFrame", "ready", "mainEnd", "latest"]).actions).toEqual(["leave"])
+        expect(playFilm(["skip", "noFrame"]).actions).toEqual(["skipLeave"])
+        expect(playFilm(["mainEnd", "noFrame"]).actions).toEqual(["idle"])
     })
 
     it("the idle part starts once and does not restart the film", () => {
