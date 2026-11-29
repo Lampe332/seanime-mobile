@@ -15,7 +15,7 @@ import { finishMalLogin, keepMalStatus } from "@/api/hooks/mal.hooks"
 import { malFinishFailureText, malLinkWithoutSignIn } from "@/main/settings/_lib/settings-mal"
 import { showIntroPreview } from "@/main/_features/getting-started/intro-preview"
 import { type AppLinkTarget, appLinkTarget, LAUNCHER_SHORTCUTS, sharedTextTarget, shortcutLink } from "@/lib/app-links"
-import { marketplaceFromAppLink } from "@/main/extensions/_lib/marketplace-link"
+import { marketplaceDraftFromAppLink } from "@/main/extensions/_lib/marketplace-link"
 import { __extensions_currentPageAtom, pendingMarketplaceLinkAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import * as Notifications from "expo-notifications"
 import * as QuickActions from "expo-quick-actions"
@@ -57,7 +57,8 @@ export async function resolveTarget(target: AppLinkTarget): Promise<string | nul
         }
     }
     if (target.kind === "add-marketplace") {
-        const link = marketplaceFromAppLink(target.link)
+        // a link that is not a usable address still opens the sheet: it says there why the link cannot be loaded
+        const link = marketplaceDraftFromAppLink(target.link)
         if (!link) {
             toast.error(tr("This link has no marketplace address the app can use", "Dieser Link enthält keine Marktplatz-Adresse, die die App nutzen kann"))
             return null

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { marketplaceDraftFromAppLink } from "@/main/extensions/_lib/marketplace-link"
 import { APP_SCHEME, appLinkTarget, entryLink, LAUNCHER_SHORTCUTS, malAnime, malManga, page, sharedTextTarget, shortcutLink } from "./app-links"
 
 // AppLinksTest.kt, 1:1
@@ -219,6 +220,26 @@ describe("add-marketplace links", () => {
     it("hands a missing or odd address on as it is: the handler refuses it with a hint", () => {
         expect(appLinkTarget("seanimemobile://add-marketplace")).toEqual({ kind: "add-marketplace", link: "" })
         expect(appLinkTarget("seanimemobile://add-marketplace?url=javascript%3Aalert(1)")).toEqual({ kind: "add-marketplace", link: "javascript:alert(1)" })
+    })
+
+    it("fills the sheet with a broken address too, so the sheet can say it cannot be loaded", () => {
+        const draft = (link: string) => {
+            const target = appLinkTarget(link)
+            return target?.kind === "add-marketplace" ? marketplaceDraftFromAppLink(target.link) : undefined
+        }
+        expect(draft(`seanimemobile://add-marketplace?url=${encodeURIComponent(address)}`)).toBe(address)
+        expect(draft(`seanimemobile://add-marketplace?url=${encodeURIComponent("htp://kaputt link")}`)).toBe("htp://kaputt link")
+        expect(draft(`seanimemobile://add-marketplace?url=${encodeURIComponent(" a\tb ")}`)).toBe("a b")
+        expect(draft(`seanimemobile://add-marketplace?url=${"x".repeat(3000)}`)).toHaveLength(2000)
+        // no address at all: the handler refuses it with a hint
+        expect(draft("seanimemobile://add-marketplace")).toBeNull()
+        expect(draft("seanimemobile://add-marketplace?url=%20%20")).toBeNull()
+    })
+
+    it("takes a second link while the first one is still shown", () => {
+        const second = "https://example.org/other/index.json"
+        expect(marketplaceDraftFromAppLink(address)).toBe(address)
+        expect(marketplaceDraftFromAppLink(second)).toBe(second)
     })
 
     it("opens nothing else under the shared scheme", () => {

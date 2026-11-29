@@ -109,3 +109,13 @@ export function marketplaceFromAppLink(raw: string | null | undefined): string |
     if (!value || value.length > 2000 || !isWebUrl(value)) return null
     return marketplaceLink(value)
 }
+
+/**
+ * What the "Add marketplace" sheet shows for a link from outside: the usable address, or else the text as it came (one
+ * line, at most 2000 characters), so the sheet says why it cannot be loaded. Null only when the link holds no address.
+ */
+export function marketplaceDraftFromAppLink(raw: string | null | undefined): string | null {
+    const value = (raw ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").trim().slice(0, 2000)
+    if (!value) return null
+    return marketplaceFromAppLink(value) ?? value
+}

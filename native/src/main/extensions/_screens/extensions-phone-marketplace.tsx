@@ -420,7 +420,9 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
         <Sheet open={open} onOpenChange={onOpenChange} title={t("Add marketplace", "Marktplatz hinzufügen")} tourTarget={TOUR_TARGETS.repoSheet}
             footer={draft.trim()
                 ? <View ref={saveRef} collapsable={false} className="flex-1 flex-row">
-                    <Button size="lg" wrapperClassName="flex-1" disabled={!canAdd} loading={checking} leftIcon={<Plus size={18} color={colors.onBrand} />} onPress={add}>
+                    {/* a link that cannot be added greys Add out instead of leaving it gold */}
+                    <Button size="lg" intent={canAdd || checking ? "primary" : "secondary"} wrapperClassName="flex-1" disabled={!canAdd} loading={checking}
+                        leftIcon={<Plus size={18} color={canAdd || checking ? colors.onBrand : colors.smTextMuted} />} onPress={add}>
                         {t("Add", "Hinzufügen")}</Button>
                 </View>
                 : <Button size="lg" wrapperClassName="flex-1" leftIcon={<ClipboardPaste size={18} color={colors.onBrand} />} onPress={() => void readClipboard()}>
