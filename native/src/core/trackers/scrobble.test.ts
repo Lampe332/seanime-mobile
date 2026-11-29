@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { anilistMedia, trackerAccounts } from "../database/schema"
+import { anilistMedia, episodeMetadata, trackerAccounts } from "../database/schema"
 import { updateProgressOf } from "../anilist/changes"
 import { forgetPlaying, hearPlayer, trackersHeard } from "../playback/playback"
 import type { CoreEnvironment } from "../registry"
@@ -14,6 +14,7 @@ import { forgetScrobbles, scrobbleMarked, sendHeldScrobble } from "./scrobble"
 import { registerSimkl } from "./simkl"
 import invented from "./simkl.invented.json"
 import { keepSession, saveAccount, trackerStatus } from "./store"
+import { registerTrakt } from "./trakt"
 
 /* The player's messages (hearPlayer) reaching SIMKL: live scrobbles, the queue only for a stop that did not get through. */
 
@@ -196,5 +197,74 @@ describe("scrobble", () => {
         await vi.waitFor(() => expect(calls.filter(call => call.path === "/sync/history")).toHaveLength(1))
         const sent = calls.find(call => call.path === "/sync/history")?.body as { anime: { episodes: { number: number }[] }[] }
         expect(sent.anime[0].episodes.map(episode => episode.number)).toEqual([6])
+    })
+})
+
+describe("scrobble to Trakt", () => {
+    const aniZip = (episode: Record<string, unknown>) => ({ episodes: { 4: episode }, mappings: { thetvdbId: 424536, anilistId: 154587 } })
+
+    async function connectTrakt(content: Record<string, unknown>) {
+        await saveAccount("trakt", "tester", environment)
+        await keepSession("trakt", SESSION, environment)
+        const db = await environment.database()
+        await db.update(trackerAccounts).set({ sendAuto: true, sendManual: false })
+        await db.insert(anilistMedia).values({ anilistId: 154587, kind: "ANIME", content: { id: 154587, idMal: 52991, format: "TV" }, changedAt: clock })
+        await db.insert(episodeMetadata).values({ anilistId: 154587, content, fetchedAt: clock })
+    }
+
+    beforeEach(() => {
+        forgetDatabases()
+        database = null
+        secrets.clear()
+        calls = []
+        replies = []
+        logs = []
+        clock = 1_000_000
+        forgetPlaying()
+        forgetScrobbles()
+        forgetTrackerAdapters()
+        forgetTrackerSenders()
+        vi.stubEnv("EXPO_PUBLIC_TRAKT_CLIENT_ID", "test-client")
+        registerTrakt()
+        vi.spyOn(console, "log").mockImplementation((...parts: unknown[]) => {
+            logs.push(parts.map(String).join(" "))
+        })
+    })
+
+    afterEach(() => {
+        expect(logs.join("\n")).not.toContain(SESSION.access)
+        vi.restoreAllMocks()
+        vi.unstubAllEnvs()
+    })
+
+    it("sends start, pause and stop by the episode's TVDB id at once, with no 20 s lock", async () => {
+        await connectTrakt(aniZip({ tvdbId: 9350138, seasonNumber: 1, episodeNumber: 4 }))
+        await load()
+        await play(100, "video-paused", 1000)
+        await play(850, "video-completed", 1000)
+        expect(calls.map(call => call.path)).toEqual(["/scrobble/start", "/scrobble/pause", "/scrobble/stop"])
+        expect(calls[0].body).toEqual({ progress: 0, episode: { ids: { tvdb: 9350138 } } })
+        expect(calls[1].body.progress).toBe(10)
+        expect(calls[2].body.progress).toBe(85)
+        expect((await trackerStatus("trakt", environment)).waiting).toBe(0)
+    })
+
+    it("falls back to the show's TVDB id with season and number and queues a stop that found no network as history", async () => {
+        await connectTrakt(aniZip({ tvdbId: 0, seasonNumber: 1, episodeNumber: 4 }))
+        await load()
+        replies = ["offline", { status: 201, body: {} }]
+        await play(900, "video-completed", 1000)
+        const stoppedAt = clock
+        await vi.waitFor(() => expect(calls.map(call => call.path)).toEqual(["/scrobble/start", "/scrobble/stop", "/sync/history"]))
+        expect(calls[1].body).toEqual({ progress: 90, show: { ids: { tvdb: 424536 } }, episode: { season: 1, number: 4 } })
+        expect(calls[2].body).toEqual({ shows: [{ ids: { tvdb: 424536 }, seasons: [{ number: 1, episodes: [{ number: 4, watched_at: new Date(stoppedAt).toISOString() }] }] }] })
+    })
+
+    it("sends nothing for an episode ani.zip does not place, and says so", async () => {
+        await connectTrakt(aniZip({ tvdbId: 0, seasonNumber: 0, episodeNumber: 0 }))
+        await load()
+        await play(900, "video-completed", 1000)
+        expect(calls).toEqual([])
+        expect(logs.some(line => line.includes("tracker: not mapped 154587 ep 4"))).toBe(true)
     })
 })

@@ -1,6 +1,8 @@
-// geschrieben nach: offizielle Doku developer.trakt.tv / trakt.docs.apiary.io (Device-Flow, Refresh, Users) und Seanime_Tracking_Dienste_Plan.md §2, §4; ohne Client-Secret (Trakt vergibt keins mehr), Antworten erfunden (trakt.invented.json)
+// geschrieben nach: offizielle Doku developer.trakt.tv / trakt.docs.apiary.io (Device-Flow, Refresh, Users, Scrobble, Sync History) und Seanime_Tracking_Dienste_Plan.md §2, §4; ohne Client-Secret (Trakt vergibt keins mehr), Antworten erfunden (trakt.invented.json)
 
 import { registerTrackerAdapter, traktClientId } from "./config"
+import type { TrackerItem } from "./ids"
+import { retryAfterSecondsOf } from "./queue"
 import type { DeviceCheck, DeviceCode, SendAnswer, TrackerAdapter, TrackerEntry, TrackerEnvironment, TrackerSession } from "./types"
 
 /*
@@ -15,6 +17,12 @@ export const TRAKT_REDIRECT = "urn:ietf:wg:oauth:2.0:oob"
 /** Trakt's access token lives 24 hours since March 2025; expires_in wins when given */
 export const TRAKT_ACCESS_MS = 24 * 60 * 60 * 1000
 const TIMEOUT_MS = 15_000
+/** history entries per request */
+export const TRAKT_BATCH = 50
+
+export type TraktScrobbleAction = "start" | "pause" | "stop"
+/** what the queue keeps for a watched episode */
+export type TraktHistoryPayload = { item: TrackerItem, watchedAt: number }
 
 export function traktVersionOf(environment: TrackerEnvironment): string {
     const build = (environment.appBuild?.() ?? "").trim()
@@ -119,12 +127,87 @@ async function username(session: TrackerSession, environment: TrackerEnvironment
     return text(user.username) ?? text(user.name)
 }
 
-/** sending comes with the scrobble step (L4); until then nothing is queued for Trakt, so nothing waits */
-async function send(_entries: TrackerEntry[], _session: TrackerSession, _environment: TrackerEnvironment): Promise<SendAnswer> {
-    return { status: 200 }
+type TvdbIds = { tvdb: number }
+export type TraktEpisodeRef = { episode: { ids: TvdbIds } } | { show: { ids: TvdbIds }, episode: { season: number, number: number } }
+
+/** the episode by its own TVDB id, else the show by its TVDB id with season and number; movies are not sent */
+export function traktEpisodeOf(item: TrackerItem): TraktEpisodeRef | null {
+    if (item.kind !== "show") return null
+    if (item.episode.tvdb) return { episode: { ids: { tvdb: item.episode.tvdb } } }
+    if (item.ids.tvdb && item.episode.season) return { show: { ids: { tvdb: item.ids.tvdb } }, episode: { season: item.episode.season, number: item.episode.number } }
+    return null
 }
 
-export const traktAdapter: TrackerAdapter = { service: "trakt", requestCode, checkCode, refresh, send, username }
+function isPayload(value: unknown): value is TraktHistoryPayload {
+    const payload = value as TraktHistoryPayload | null
+    return !!payload && typeof payload === "object" && !!payload.item && typeof payload.watchedAt === "number"
+}
+
+type Watched = { number: number, watched_at: string }
+export type TraktHistoryBody = {
+    episodes?: { ids: TvdbIds, watched_at: string }[]
+    shows?: { ids: TvdbIds, seasons: { number: number, episodes: Watched[] }[] }[]
+}
+
+/** POST /sync/history: episodes known by their own TVDB id alone, the others under their show and season */
+export function traktHistoryBody(entries: TrackerEntry[]): TraktHistoryBody {
+    const episodes: NonNullable<TraktHistoryBody["episodes"]> = []
+    const shows = new Map<number, NonNullable<TraktHistoryBody["shows"]>[number]>()
+    for (const entry of entries) {
+        if (!isPayload(entry.payload)) continue
+        const ref = traktEpisodeOf(entry.payload.item)
+        if (!ref) continue
+        const watched = new Date(entry.payload.watchedAt).toISOString()
+        if (!("show" in ref)) {
+            episodes.push({ ids: ref.episode.ids, watched_at: watched })
+            continue
+        }
+        const show = shows.get(ref.show.ids.tvdb) ?? { ids: ref.show.ids, seasons: [] }
+        let season = show.seasons.find(one => one.number === ref.episode.season)
+        if (!season) {
+            season = { number: ref.episode.season, episodes: [] }
+            show.seasons.push(season)
+        }
+        season.episodes.push({ number: ref.episode.number, watched_at: watched })
+        shows.set(ref.show.ids.tvdb, show)
+    }
+    const body: TraktHistoryBody = {}
+    if (episodes.length > 0) body.episodes = episodes
+    if (shows.size > 0) body.shows = [...shows.values()]
+    return body
+}
+
+async function send(entries: TrackerEntry[], session: TrackerSession, environment: TrackerEnvironment): Promise<SendAnswer> {
+    const body = traktHistoryBody(entries.slice(0, TRAKT_BATCH))
+    // nothing Trakt could match: counts as done
+    if (!body.episodes && !body.shows) return { status: 200 }
+    const answer = await ask("/sync/history", environment, { session, json: body })
+    if (answer.status >= 300) console.log(`[Core] info tracker: trakt /sync/history answered ${answer.status}`)
+    return { status: answer.status, retryAfterSeconds: retryAfterSecondsOf(answer.retryAfter, environment.now()) }
+}
+
+export function traktScrobbleBody(item: TrackerItem, progress: number): Record<string, unknown> | null {
+    const ref = traktEpisodeOf(item)
+    if (!ref) return null
+    // 0..100 with at most two decimals
+    const rounded = Math.round(Math.min(100, Math.max(0, Number.isFinite(progress) ? progress : 0)) * 100) / 100
+    return { progress: rounded, ...ref }
+}
+
+/** live, never kept for later. A stop at 80 or more marks as watched, below only pauses; 409 is already scrobbled. Status 0 is a network error */
+export async function traktScrobble(action: TraktScrobbleAction, item: TrackerItem, progress: number, session: TrackerSession, environment: TrackerEnvironment): Promise<number> {
+    const body = traktScrobbleBody(item, progress)
+    if (!body) return 400
+    try {
+        const answer = await ask(`/scrobble/${action}`, environment, { session, json: body })
+        if (answer.status >= 300 && answer.status !== 409) console.log(`[Core] info tracker: trakt scrobble ${action} answered ${answer.status}`)
+        return answer.status
+    } catch {
+        return 0
+    }
+}
+
+export const traktAdapter: TrackerAdapter = { service: "trakt", batchSize: TRAKT_BATCH, requestCode, checkCode, refresh, send, username }
 
 export function registerTrakt() {
     registerTrackerAdapter(traktAdapter)

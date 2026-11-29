@@ -8,7 +8,8 @@ import { forgetTrackerAdapters, TRACKER_SECRETS, trackerAvailable } from "./conf
 import { DeviceFlow, runDeviceFlow } from "./device-flow"
 import { forgetTrackerSenders, liveSession } from "./queue"
 import { keepSession, saveAccount } from "./store"
-import { registerTrakt, traktAdapter } from "./trakt"
+import { traktItemOf } from "./ids"
+import { registerTrakt, traktAdapter, traktHistoryBody, traktScrobbleBody } from "./trakt"
 import invented from "./trakt.invented.json"
 
 /* Trakt against a fetch double that answers with the invented answers (no request reaches Trakt), on a real SQLite. */
@@ -159,5 +160,65 @@ describe("trakt", () => {
         replies = [{ status: 401 }]
         expect((await liveSession("trakt", environment))?.access).toBe(SESSION.access)
         expect(logs.some(line => line.includes("trakt refresh answered 401"))).toBe(true)
+    })
+})
+
+describe("trakt ids and bodies", () => {
+    const media = { anilistId: 154587, malId: 52991, thetvdbId: 424536 }
+
+    beforeEach(() => {
+        logs = []
+        vi.spyOn(console, "log").mockImplementation((...parts: unknown[]) => {
+            logs.push(parts.map(String).join(" "))
+        })
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+    })
+
+    it("takes the episode's own TVDB id first, else the show's TVDB id with TVDB's season and number", () => {
+        const own = traktItemOf(media, { number: 30 }, { tvdb: 9350138, season: 2, number: 2 })
+        expect(own).toEqual({ kind: "show", ids: { tvdb: 424536 }, episode: { number: 2, season: 2, tvdb: 9350138 } })
+        expect(traktScrobbleBody(own!, 12.345)).toEqual({ progress: 12.35, episode: { ids: { tvdb: 9350138 } } })
+        const byShow = traktItemOf(media, { number: 30 }, { tvdb: null, season: 2, number: 2 })
+        expect(traktScrobbleBody(byShow!, 80)).toEqual({ progress: 80, show: { ids: { tvdb: 424536 } }, episode: { season: 2, number: 2 } })
+    })
+
+    it("sends nothing for a movie, a special, a recap or an episode ani.zip does not place", () => {
+        expect(traktItemOf({ ...media, movie: true }, null, { tvdb: 1 })).toBeNull()
+        expect(traktItemOf(media, { number: 1 }, { tvdb: null, season: 0, number: 1 })).toBeNull()
+        expect(traktItemOf(media, { number: 1, recap: true }, { tvdb: 5 })).toBeNull()
+        expect(traktItemOf(media, { number: 1 }, null)).toBeNull()
+        expect(traktItemOf({ anilistId: 1 }, { number: 1 }, { tvdb: null, season: 1, number: 1 })).toBeNull()
+        expect(logs.filter(line => line.includes("tracker: not mapped"))).toHaveLength(5)
+    })
+
+    it("puts episodes with their own TVDB id alone and the others under show and season in one history request", async () => {
+        const watchedAt = Date.UTC(2026, 10, 29, 12)
+        const at = new Date(watchedAt).toISOString()
+        const entry = (id: number, item: unknown) => ({ id, kind: "history" as const, item: String(id), payload: { item, watchedAt }, tries: 0 })
+        const entries = [
+            entry(1, { kind: "show", ids: { tvdb: 424536 }, episode: { number: 1, season: 1, tvdb: 9350138 } }),
+            entry(2, { kind: "show", ids: { tvdb: 424536 }, episode: { number: 2, season: 1 } }),
+            entry(3, { kind: "show", ids: { tvdb: 424536 }, episode: { number: 3, season: 1 } }),
+            entry(4, { kind: "show", ids: { tvdb: 424536 }, episode: { number: 1, season: 2 } }),
+            entry(5, { kind: "movie", ids: { tvdb: 7 } }),
+        ]
+        expect(traktHistoryBody(entries)).toEqual({
+            episodes: [{ ids: { tvdb: 9350138 }, watched_at: at }],
+            shows: [{ ids: { tvdb: 424536 }, seasons: [{ number: 1, episodes: [{ number: 2, watched_at: at }, { number: 3, watched_at: at }] }, { number: 2, episodes: [{ number: 1, watched_at: at }] }] }],
+        })
+        vi.stubEnv("EXPO_PUBLIC_TRAKT_CLIENT_ID", "test-client")
+        calls = []
+        replies = [{ status: 201, body: invented.syncHistory }]
+        expect(await traktAdapter.send(entries, SESSION, environment)).toEqual({ status: 201, retryAfterSeconds: undefined })
+        expect(calls[0].url.pathname).toBe("/sync/history")
+        expect(calls[0].headers.Authorization).toBe(`Bearer ${SESSION.access}`)
+        expectRequired(calls[0])
+        replies = [{ status: 429, retryAfter: "2" }]
+        expect((await traktAdapter.send(entries, SESSION, environment)).status).toBe(429)
+        expect(await traktAdapter.send([entries[4]], SESSION, environment)).toEqual({ status: 200 })
+        vi.unstubAllEnvs()
     })
 })

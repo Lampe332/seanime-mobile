@@ -1,15 +1,15 @@
-// geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (scrobble.ts), Lauf L2
+// geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (scrobble.ts), Lauf L2; Trakt Lauf L4
 
 import { eq } from "drizzle-orm"
-import { anilistMedia } from "../database/schema"
+import { anilistMedia, episodeMetadata } from "../database/schema"
 import type { CoreEnvironment } from "../registry"
 import { incognitoOn } from "../settings/incognito"
 import { trackerAvailable } from "./config"
-import { simklItemOf, type TrackerItem, trackerItemKey, type TrackerMedia } from "./ids"
+import { simklItemOf, type TrackerItem, trackerItemKey, type TrackerMedia, type TraktEpisodeMeta, traktItemOf } from "./ids"
 import { liveSession, sendTrackerQueue } from "./queue"
 import { simklScrobble, type SimklHistoryPayload, type SimklScrobbleAction } from "./simkl"
 import { accountOf, enqueueTracker } from "./store"
-import "./trakt"
+import { traktScrobble } from "./trakt"
 import type { TrackerSession } from "./types"
 
 /*
@@ -17,8 +17,13 @@ import type { TrackerSession } from "./types"
  * for later; only a watched episode whose stop did not get through goes into the queue as history with its time. Only
  * with "Send watched episodes automatically" on and never in incognito mode. Offline episodes tell the core nothing.
  * SIMKL takes one scrobble per user every 20 s and wants no heartbeats: a start or pause inside that time waits for
- * its end (only the latest one goes), a stop inside it goes into the queue as history instead.
+ * its end (only the latest one goes), a stop inside it goes into the queue as history instead. Trakt gets the same
+ * events at once (it has no such lock) by the episode's TVDB ids from the kept ani.zip answer.
  */
+
+/** the services the player's events go to */
+const SENT = ["simkl", "trakt"] as const
+type Sent = typeof SENT[number]
 
 export type ScrobbleEvent = "loaded" | "status" | "paused" | "completed" | "closed"
 
@@ -70,12 +75,12 @@ export async function sendHeldScrobble(): Promise<void> {
     if (waiting) await waiting.run()
 }
 
-async function queueWatched(key: string, item: TrackerItem, environment: CoreEnvironment) {
+async function queueWatched(service: Sent, key: string, item: TrackerItem, environment: CoreEnvironment): Promise<boolean> {
     const payload: SimklHistoryPayload = { item, watchedAt: environment.now() }
-    await enqueueTracker("simkl", { kind: "history", item: key, payload, watchedAt: payload.watchedAt }, environment)
+    return enqueueTracker(service, { kind: "history", item: key, payload, watchedAt: payload.watchedAt }, environment)
 }
 
-/** 80 or more marks the episode as watched on SIMKL */
+/** 80 or more marks the episode as watched on SIMKL and Trakt */
 export const WATCHED_PERCENT = 80
 
 async function trackerMediaOf(mediaId: number, environment: CoreEnvironment): Promise<TrackerMedia> {
@@ -86,24 +91,82 @@ async function trackerMediaOf(mediaId: number, environment: CoreEnvironment): Pr
     return { anilistId: mediaId, malId, movie: content.format === "MOVIE" }
 }
 
-async function itemOf(mediaId: number, episodeNumber: number, environment: CoreEnvironment): Promise<{ item: TrackerItem, key: string } | null> {
+function idOf(value: unknown): number | null {
+    const number = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value
+    return typeof number === "number" && Number.isInteger(number) && number > 0 ? number : null
+}
+
+/** the kept ani.zip answer (library/metadata.ts, without TMDB over it): the show's TVDB id and the episode's place on TVDB */
+async function aniZipOf(mediaId: number, episodeNumber: number, environment: CoreEnvironment): Promise<{ thetvdbId: number | null, meta: TraktEpisodeMeta | null }> {
+    const database = await environment.database()
+    const [row] = await database.select({ content: episodeMetadata.content }).from(episodeMetadata).where(eq(episodeMetadata.anilistId, mediaId)).limit(1)
+    const content = row?.content ?? {}
+    const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {})
+    const episode = record(record(content.episodes)[String(episodeNumber)])
+    const meta = Object.keys(episode).length > 0 ? { tvdb: idOf(episode.tvdbId), season: idOf(episode.seasonNumber), number: idOf(episode.episodeNumber) } : null
+    return { thetvdbId: idOf(record(content.mappings).thetvdbId), meta }
+}
+
+async function itemOf(service: Sent, mediaId: number, episodeNumber: number, environment: CoreEnvironment): Promise<{ item: TrackerItem, key: string } | null> {
     const media = await trackerMediaOf(mediaId, environment)
     const episode = media.movie ? null : { number: episodeNumber }
-    const item = simklItemOf(media, episode)
+    let item: TrackerItem | null
+    if (service === "simkl") item = simklItemOf(media, episode)
+    else {
+        const aniZip = await aniZipOf(mediaId, episodeNumber, environment)
+        item = traktItemOf({ ...media, thetvdbId: aniZip.thetvdbId }, episode, aniZip.meta)
+    }
     return item && { item, key: trackerItemKey(media, episode) }
 }
 
 /** the sign-in when this kind of sending is allowed, else null */
-async function allowedSession(manual: boolean, environment: CoreEnvironment): Promise<TrackerSession | null> {
-    if (!trackerAvailable("simkl")) return null
-    const account = await accountOf("simkl", environment)
+async function allowedSession(service: Sent, manual: boolean, environment: CoreEnvironment): Promise<TrackerSession | null> {
+    if (!trackerAvailable(service)) return null
+    const account = await accountOf(service, environment)
     if (!account || !(manual ? account.sendManual : account.sendAuto)) return null
     if (!manual && await incognitoOn(environment)) return null
-    return liveSession("simkl", environment)
+    return liveSession(service, environment)
 }
 
 function percentOf(playback: HeardPlayback): number {
     return playback.duration > 0 ? (playback.currentTime / playback.duration) * 100 : 0
+}
+
+function isSent(status: number): boolean {
+    return (status >= 200 && status < 300) || status === 409
+}
+
+async function heardSimkl(action: SimklScrobbleAction, playback: HeardPlayback, progress: number, environment: CoreEnvironment): Promise<void> {
+    const session = await allowedSession("simkl", false, environment)
+    if (!session) return
+    const found = await itemOf("simkl", playback.mediaId, playback.episodeNumber, environment)
+    if (!found) return
+    const wait = lockLeft(environment)
+    if (action !== "stop") {
+        if (wait > 0) hold(action, found.item, progress, session, wait, environment)
+        else await live(action, found.item, progress, session, environment)
+        return
+    }
+    if (wait > 0) {
+        dropHeld()
+        await queueWatched("simkl", found.key, found.item, environment)
+    } else {
+        const status = await live(action, found.item, progress, session, environment)
+        if (!isSent(status)) await queueWatched("simkl", found.key, found.item, environment)
+    }
+    void sendTrackerQueue("simkl", environment)
+}
+
+/** Trakt has no lock: every event goes at once, a stop that did not get through goes into the queue as history */
+async function heardTrakt(action: SimklScrobbleAction, playback: HeardPlayback, progress: number, environment: CoreEnvironment): Promise<void> {
+    const session = await allowedSession("trakt", false, environment)
+    if (!session) return
+    const found = await itemOf("trakt", playback.mediaId, playback.episodeNumber, environment)
+    if (!found) return
+    const status = await traktScrobble(action, found.item, progress, session, environment)
+    if (action !== "stop") return
+    if (!isSent(status)) await queueWatched("trakt", found.key, found.item, environment)
+    void sendTrackerQueue("trakt", environment)
 }
 
 async function heard(event: ScrobbleEvent, playback: HeardPlayback, environment: CoreEnvironment): Promise<void> {
@@ -116,26 +179,10 @@ async function heard(event: ScrobbleEvent, playback: HeardPlayback, environment:
     if (state === "stopped" && event !== "loaded") return
     if (event === "closed" && state === undefined) return
 
-    const session = await allowedSession(false, environment)
-    if (!session) return
-    const found = await itemOf(playback.mediaId, playback.episodeNumber, environment)
-    if (!found) return
     const progress = action === "stop" ? Math.max(WATCHED_PERCENT, percentOf(playback)) : percentOf(playback)
     if (event !== "closed") states.set(playback.id, action === "start" ? "playing" : action === "pause" ? "paused" : "stopped")
-    const wait = lockLeft(environment)
-    if (action !== "stop") {
-        if (wait > 0) hold(action, found.item, progress, session, wait, environment)
-        else await live(action, found.item, progress, session, environment)
-        return
-    }
-    if (wait > 0) {
-        dropHeld()
-        await queueWatched(found.key, found.item, environment)
-    } else {
-        const status = await live(action, found.item, progress, session, environment)
-        if (!((status >= 200 && status < 300) || status === 409)) await queueWatched(found.key, found.item, environment)
-    }
-    void sendTrackerQueue("simkl", environment)
+    const results = await Promise.allSettled([heardSimkl(action, playback, progress, environment), heardTrakt(action, playback, progress, environment)])
+    for (const result of results) if (result.status === "rejected") throw result.reason
 }
 
 /**
@@ -159,12 +206,16 @@ export function scrobbleHeard(event: ScrobbleEvent, playback: HeardPlayback, env
 
 /** An episode marked by hand (not by the player): queued as history only with "Also send episodes I mark myself" on */
 export async function scrobbleMarked(mediaId: number, episodeNumber: number, environment: CoreEnvironment): Promise<boolean> {
-    const session = await allowedSession(true, environment)
-    if (!session) return false
-    const found = await itemOf(mediaId, episodeNumber, environment)
-    if (!found) return false
-    const payload: SimklHistoryPayload = { item: found.item, watchedAt: environment.now() }
-    const queued = await enqueueTracker("simkl", { kind: "history", item: found.key, payload, watchedAt: payload.watchedAt }, environment)
-    if (queued) void sendTrackerQueue("simkl", environment)
-    return queued
+    let any = false
+    for (const service of SENT) {
+        const session = await allowedSession(service, true, environment)
+        if (!session) continue
+        const found = await itemOf(service, mediaId, episodeNumber, environment)
+        if (!found) continue
+        if (await queueWatched(service, found.key, found.item, environment)) {
+            any = true
+            void sendTrackerQueue(service, environment)
+        }
+    }
+    return any
 }

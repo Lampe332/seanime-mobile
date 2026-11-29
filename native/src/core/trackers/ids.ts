@@ -1,4 +1,4 @@
-// geschrieben nach: Plan Tracking-Dienste (Lauf L1), Kern ohne Trakt
+// geschrieben nach: Plan Tracking-Dienste (Lauf L1), Kern; Trakt nach Plan §2 (L4: TVDB-Folge, sonst TVDB-Serie mit Staffel und Folge, keine Filme)
 
 /* Which ids each service gets for a watched episode. When it is not clear, nothing is sent. */
 
@@ -16,7 +16,8 @@ export type TrackerEpisode = { number: number, recap?: boolean }
 
 export type TrackerIds = { anilist?: number, mal?: number, anidb?: number, tmdb?: number, imdb?: string, tvdb?: number }
 
-export type TrackerItem = { kind: "show", ids: TrackerIds, episode: { number: number } } | { kind: "movie", ids: TrackerIds }
+/** season and tvdb only for Trakt: the episode as TVDB counts it */
+export type TrackerItem = { kind: "show", ids: TrackerIds, episode: { number: number, season?: number, tvdb?: number } } | { kind: "movie", ids: TrackerIds }
 
 function notMapped(media: TrackerMedia, episode: TrackerEpisode | null): null {
     console.log(`[Core] info tracker: not mapped ${media.anilistId} ep ${episode ? episode.number : "-"}`)
@@ -57,6 +58,22 @@ export function mdblistItemOf(media: TrackerMedia, episode: TrackerEpisode | nul
     if (media.movie) return { kind: "movie", ids }
     if (!isClearEpisode(episode)) return notMapped(media, episode)
     return { kind: "show", ids, episode: { number: episode.number } }
+}
+
+/** ani.zip's kept episode: its TVDB id, season and number as TVDB counts them (0 when ani.zip does not know) */
+export type TraktEpisodeMeta = { tvdb?: number | null, season?: number | null, number?: number | null }
+
+/**
+ * Trakt: the episode's own TVDB id first, else the show's TVDB id with season and episode as TVDB counts them. Movies
+ * are not sent, and neither is an episode whose place on TVDB is not clear (season 0 is specials).
+ */
+export function traktItemOf(media: TrackerMedia, episode: TrackerEpisode | null, meta: TraktEpisodeMeta | null): TrackerItem | null {
+    if (media.movie || !isClearEpisode(episode) || !meta) return notMapped(media, episode)
+    const ids: TrackerIds = isId(media.thetvdbId) ? { tvdb: media.thetvdbId } : {}
+    const season = isId(meta.season) ? meta.season : undefined
+    if (isId(meta.tvdb)) return { kind: "show", ids, episode: { number: isId(meta.number) ? meta.number : episode.number, season, tvdb: meta.tvdb } }
+    if (ids.tvdb && season !== undefined && isId(meta.number)) return { kind: "show", ids, episode: { number: meta.number, season } }
+    return notMapped(media, episode)
 }
 
 /** the queue's duplicate key */
