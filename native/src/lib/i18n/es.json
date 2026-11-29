@@ -3147,7 +3147,7 @@
   "The TMDB token is not valid": "El token de TMDB no es válido",
   "TMDB could not be reached. Try again later.": "No se pudo conectar con TMDB. Inténtalo más tarde.",
   "TMDB token": "Token de TMDB",
-  "Optional. With your own TMDB read access token the app shows more pictures and episode titles.": "Opcional. Con tu propio token de lectura de TMDB, la app muestra más imágenes y títulos de episodios.",
+  "Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.": "Opcional. Con tu propio token de lectura de TMDB, la app muestra más imágenes y títulos de episodios en el idioma de la app.",
   "Remove token": "Quitar token",
   "Sync settings and watch history between devices": "Sincroniza ajustes e historial de reproducción entre dispositivos",
   "Tracking services": "Servicios de seguimiento",

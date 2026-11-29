@@ -33,6 +33,8 @@ const SEASON_EN = { season_number: 2, episodes: [
     tmdbEpisode(13, "One EN", "2026-01-05"), tmdbEpisode(14, "Two", "2026-01-12"), tmdbEpisode(15, "Three", "2026-01-19"), tmdbEpisode(16, "Four", null),
 ] }
 const SEASON_DE = { season_number: 2, episodes: [tmdbEpisode(13, "Eins", "2026-01-05"), tmdbEpisode(14, "Folge 14", "2026-01-12"), tmdbEpisode(15, "Drei", "2026-01-19")] }
+const SEASON_JA = { season_number: 2, episodes: [tmdbEpisode(13, "一", "2026-01-05"), tmdbEpisode(14, "第14話", "2026-01-12"), tmdbEpisode(15, "三", "2026-01-19")] }
+const SEASON_ZH = { season_number: 2, episodes: [tmdbEpisode(13, "壹", "2026-01-05"), tmdbEpisode(14, "第14集", "2026-01-12"), tmdbEpisode(15, "叁", "2026-01-19")] }
 const IMAGES = { backdrops: [{ file_path: "/b.jpg", width: 1920, height: 1080, iso_639_1: null, vote_average: 5 }], logos: [], posters: [] }
 
 function phone(options: { token?: boolean, language?: string, aniZip?: unknown, season?: unknown, movie?: unknown } = {}) {
@@ -41,6 +43,8 @@ function phone(options: { token?: boolean, language?: string, aniZip?: unknown, 
         [METADATA_URL + MEDIA_ID]: options.aniZip ?? aniZip(),
         [`${TMDB_URL}/tv/${TMDB_ID}/season/2?language=en-US`]: options.season ?? SEASON_EN,
         [`${TMDB_URL}/tv/${TMDB_ID}/season/2?language=de-DE`]: SEASON_DE,
+        [`${TMDB_URL}/tv/${TMDB_ID}/season/2?language=ja-JP`]: SEASON_JA,
+        [`${TMDB_URL}/tv/${TMDB_ID}/season/2?language=zh-CN`]: SEASON_ZH,
         [`${TMDB_URL}/tv/${TMDB_ID}/images?include_image_language=en,ja,null`]: IMAGES,
         [`${TMDB_URL}/movie/${TMDB_ID}?language=de-DE`]: options.movie,
     }
@@ -73,6 +77,22 @@ describe("TMDB next to ani.zip", () => {
         const episodes = episodesOf(await animeMetadata(environment, MEDIA_ID))
         expect([episodes["1"].title, episodes["2"].title, episodes["3"].title]).toEqual(["Eins", "Two", "Drei"])
         expect(episodes["1"]).toMatchObject({ episodeNumber: 13, seasonNumber: 2, image: "https://a.example/1.jpg" })
+    })
+
+    it("asks TMDB in every app language and skips its stand-in names there too", async () => {
+        const japanese = phone({ language: "ja" })
+        const ja = episodesOf(await animeMetadata(japanese.environment, MEDIA_ID))
+        expect([ja["1"].title, ja["2"].title, ja["3"].title]).toEqual(["一", "Two", "三"])
+        const chinese = phone({ language: "zh-Hans" })
+        const zh = episodesOf(await animeMetadata(chinese.environment, MEDIA_ID))
+        expect([zh["1"].title, zh["2"].title, zh["3"].title]).toEqual(["壹", "Two", "叁"])
+        expect(chinese.tmdbCalls()).toContain(`${TMDB_URL}/tv/${TMDB_ID}/season/2?language=zh-CN`)
+    })
+
+    it("asks TMDB only in English when the app speaks English", async () => {
+        const { environment, tmdbCalls } = phone()
+        await animeMetadata(environment, MEDIA_ID)
+        expect(tmdbCalls().filter(url => url.includes("/season/"))).toEqual([`${TMDB_URL}/tv/${TMDB_ID}/season/2?language=en-US`])
     })
 
     it("the core's environment carries the app's language: with \"de\" the German title arrives", async () => {

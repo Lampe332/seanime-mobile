@@ -5,7 +5,7 @@ import { device } from "../account/__fixtures__/harness"
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { askTmdb, TMDB_TOKEN_INVALID, TMDB_TOKEN_SECRET, TMDB_URL, tmdbRetryWait } from "./client"
-import { saveTmdbToken, TMDB_FRESH_MS, tmdbExternalIds, tmdbImages, tmdbSeason, tmdbStatus } from "./tmdb"
+import { saveTmdbToken, TMDB_FRESH_MS, tmdbExternalIds, tmdbImages, tmdbLanguageOf, tmdbSeason, tmdbStatus } from "./tmdb"
 
 const TOKEN = "eyJ-secret-tmdb-token"
 const driver = (name: string) => sqlDriverFor(openDatabaseSync(name) as never)
@@ -158,5 +158,14 @@ describe("TMDB answers", () => {
         expect(await saveTmdbToken({ token: null }, environment)).toEqual({ enabled: false })
         expect(secrets.has(TMDB_TOKEN_SECRET)).toBe(false)
         expect(tmdb.calls).toHaveLength(2)
+    })
+})
+
+describe("tmdbLanguageOf", () => {
+    it("maps all nine app languages to TMDB locales and anything else to English", () => {
+        const of = ["en", "de", "es", "fr", "ja", "ko", "pt-BR", "ru", "zh-Hans"].map(tmdbLanguageOf)
+        expect(of).toEqual(["en-US", "de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pt-BR", "ru-RU", "zh-CN"])
+        expect(tmdbLanguageOf("pt")).toBe("pt-BR")
+        expect(tmdbLanguageOf("xx")).toBe("en-US")
     })
 })

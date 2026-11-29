@@ -5,7 +5,7 @@ import { type CoreDatabase, inOrder } from "../database/database"
 import { episodeMetadata } from "../database/schema"
 import type { CoreEnvironment } from "../registry"
 import { tmdbToken } from "../tmdb/client"
-import { type TmdbImages, tmdbImages, tmdbImageUrl, tmdbMovie, type TmdbSeason, tmdbSeason } from "../tmdb/tmdb"
+import { type TmdbImages, tmdbImages, tmdbImageUrl, type TmdbLanguage, tmdbLanguageOf, tmdbMovie, type TmdbSeason, tmdbSeason } from "../tmdb/tmdb"
 import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
 
 /*
@@ -152,8 +152,9 @@ type TmdbEnvironment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "
 export type TmdbAdditions = { metadata: Json | null, backdrop: string | null }
 
 const DAY_MS = 24 * 60 * 60 * 1000
-/** TMDB's stand-in names ("Episode 5", "Folge 5") are no title */
-const usableName = (name: string) => name.trim() !== "" && !/^(episode|folge)\s*\d+$/i.test(name.trim())
+/** TMDB's stand-in names ("Episode 5", "Folge 5", "第5話", ...) are no title */
+const STAND_IN = /^(episode|folge|episodio|épisode|episódio|эпизод|серия|에피소드)\s*\d+$|^第\s*\d+\s*[話话集]$|^\d+\s*(화|회)$/i
+const usableName = (name: string) => name.trim() !== "" && !STAND_IN.test(name.trim())
 const sameDay = (ours: unknown, theirs: string | null) => {
     const a = Date.parse(text(ours))
     const b = theirs ? Date.parse(theirs) : Number.NaN
@@ -196,15 +197,15 @@ function agrees(episodes: Json, plan: { season: number, shift: number }, season:
     return compared > 0
 }
 
-type Filling = { name: string, germanName: string, overview: string, image: string | null, airDate: string | null }
+type Filling = { name: string, localName: string, overview: string, image: string | null, airDate: string | null }
 
-/** ani.zip's episode with TMDB's parts where it has none (the German title wins in German); a new one when ani.zip lacks it */
-function filled(ours: Json | undefined, theirs: Filling, german: boolean, numbers: Json): Json {
+/** ani.zip's episode with TMDB's parts where it has none (the title in the app language wins); a new one when ani.zip lacks it */
+function filled(ours: Json | undefined, theirs: Filling, local: boolean, numbers: Json): Json {
     const episode: Json = ours ? { ...ours } : {
         anidbId: 0, tvdbId: 0, title: "", image: "", airDate: "", length: 0, summary: "", overview: "",
         episode: "", absoluteEpisodeNumber: 0, anidbEid: 0, hasImage: false, ...numbers,
     }
-    if (german && usableName(theirs.germanName)) episode.title = theirs.germanName
+    if (local && usableName(theirs.localName)) episode.title = theirs.localName
     else if (!text(episode.title) && usableName(theirs.name)) episode.title = theirs.name
     if (!text(episode.image) && theirs.image) {
         episode.image = theirs.image
@@ -219,45 +220,46 @@ function filled(ours: Json | undefined, theirs: Filling, german: boolean, number
 }
 
 /** `count`: ani.zip's number of episodes; a TMDB episode ani.zip does not have yet is added only up to it */
-async function seasonFilled(environment: TmdbEnvironment, id: number, episodes: Json, german: boolean, count: number): Promise<Json | null> {
+/** `language`: the app language's TMDB locale, null for English */
+async function seasonFilled(environment: TmdbEnvironment, id: number, episodes: Json, language: TmdbLanguage | null, count: number): Promise<Json | null> {
     const plan = tmdbSeasonPlan(episodes)
     if (!plan) return null
     const english = await tmdbSeason(id, plan.season, "en-US", environment)
     if (!english || !agrees(episodes, plan, english)) return null
-    const deutsch = german ? await tmdbSeason(id, plan.season, "de-DE", environment).catch(() => null) : null
-    const germanOf = new Map((deutsch?.episodes ?? []).map(episode => [episode.number, episode]))
+    const translated = language ? await tmdbSeason(id, plan.season, language, environment).catch(() => null) : null
+    const localOf = new Map((translated?.episodes ?? []).map(episode => [episode.number, episode]))
     const result: Json = { ...episodes }
     for (const theirs of english.episodes) {
         const key = theirs.number - plan.shift
         if (key < 1) continue
         const ours = isRecord(episodes[String(key)]) ? episodes[String(key)] as Json : undefined
         if (!ours && key > count) continue
-        const de = germanOf.get(theirs.number)
+        const local = localOf.get(theirs.number)
         result[String(key)] = filled(ours, {
             name: theirs.name,
-            germanName: de?.name ?? "",
-            overview: (german && de?.overview) || theirs.overview,
+            localName: local?.name ?? "",
+            overview: local?.overview || theirs.overview,
             image: theirs.stillPath ? tmdbImageUrl(theirs.stillPath, "w500") : null,
             airDate: theirs.airDate,
-        }, german, { episodeNumber: theirs.number, seasonNumber: plan.season })
+        }, language !== null, { episodeNumber: theirs.number, seasonNumber: plan.season })
     }
     return result
 }
 
-async function movieFilled(environment: TmdbEnvironment, id: number, episodes: Json, german: boolean): Promise<Json | null> {
-    const movie = await tmdbMovie(id, german ? "de-DE" : "en-US", environment)
+async function movieFilled(environment: TmdbEnvironment, id: number, episodes: Json, language: TmdbLanguage | null): Promise<Json | null> {
+    const movie = await tmdbMovie(id, language ?? "en-US", environment)
     if (!movie) return null
     const ours = isRecord(episodes["1"]) ? episodes["1"] : undefined
     return {
         ...episodes,
         "1": filled(ours, {
             name: movie.title,
-            // TMDB gives the original (Japanese) title when it has no German one
-            germanName: german && movie.title !== movie.originalTitle ? movie.title : "",
+            // TMDB gives the original (Japanese) title when it has none in the asked language
+            localName: language && movie.title !== movie.originalTitle ? movie.title : "",
             overview: movie.overview,
             image: movie.backdropPath ? tmdbImageUrl(movie.backdropPath, "w780") : null,
             airDate: movie.releaseDate,
-        }, german, { episodeNumber: 1, seasonNumber: 1 }),
+        }, language !== null, { episodeNumber: 1, seasonNumber: 1 }),
     }
 }
 
@@ -273,11 +275,12 @@ export async function withTmdb(environment: TmdbEnvironment, metadata: Json | nu
     try {
         if (!(await tmdbToken(environment))) return unchanged
         const movie = anime.movie === true || mappings.type === "MOVIE"
-        const german = (environment.language?.() ?? "").toLowerCase().startsWith("de")
+        const tmdbLanguage = tmdbLanguageOf(environment.language?.() ?? "en")
+        const language = tmdbLanguage === "en-US" ? null : tmdbLanguage
         const episodes = isRecord(metadata.episodes) ? metadata.episodes : {}
         const [images, filledEpisodes] = await Promise.all([
             anime.hasBanner ? null : tmdbImages(movie ? "movie" : "tv", id, environment).catch(() => null),
-            (movie ? movieFilled(environment, id, episodes, german) : seasonFilled(environment, id, episodes, german, number(metadata.episodeCount))).catch(() => null),
+            (movie ? movieFilled(environment, id, episodes, language) : seasonFilled(environment, id, episodes, language, number(metadata.episodeCount))).catch(() => null),
         ])
         return { metadata: filledEpisodes ? { ...metadata, episodes: filledEpisodes } : metadata, backdrop: tmdbBackdropOf(images) }
     }

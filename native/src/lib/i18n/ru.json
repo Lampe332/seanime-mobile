@@ -3286,7 +3286,7 @@
   "The TMDB token is not valid": "Токен TMDB недействителен",
   "TMDB could not be reached. Try again later.": "Не удалось подключиться к TMDB. Попробуй позже.",
   "TMDB token": "Токен TMDB",
-  "Optional. With your own TMDB read access token the app shows more pictures and episode titles.": "Необязательно. С твоим собственным токеном чтения TMDB приложение показывает больше изображений и названий серий.",
+  "Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.": "Необязательно. С твоим собственным токеном чтения TMDB приложение показывает больше изображений и названий серий на языке приложения.",
   "Remove token": "Удалить токен",
   "Sync settings and watch history between devices": "Синхронизация настроек и истории просмотра между устройствами",
   "Tracking services": "Сервисы отслеживания",

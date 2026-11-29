@@ -15,7 +15,21 @@ export const TMDB_FRESH_MS = 7 * DAY
 export const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p"
 
 export type TmdbKind = "tv" | "movie"
-export type TmdbLanguage = "en-US" | "de-DE"
+export type TmdbLanguage = "en-US" | "de-DE" | "es-ES" | "fr-FR" | "ja-JP" | "ko-KR" | "pt-BR" | "ru-RU" | "zh-CN"
+
+const TMDB_LANGUAGES: Record<string, TmdbLanguage> = {
+    "en": "en-US", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja-JP", "ko": "ko-KR", "pt-BR": "pt-BR", "ru": "ru-RU", "zh-Hans": "zh-CN",
+}
+
+/** TMDB's locale for an app language ("de", "zh-Hans", ...); English for any other */
+export function tmdbLanguageOf(appLanguage: string): TmdbLanguage {
+    const exact = TMDB_LANGUAGES[appLanguage]
+    if (exact) return exact
+    const base = appLanguage.split(/[-_]/)[0].toLowerCase()
+    if (base === "zh") return "zh-CN"
+    if (base === "pt") return "pt-BR"
+    return TMDB_LANGUAGES[base] ?? "en-US"
+}
 
 export type TmdbImage = { path: string, width: number, height: number, language: string | null, votes: number }
 export type TmdbImages = { backdrops: TmdbImage[], logos: TmdbImage[], posters: TmdbImage[] }

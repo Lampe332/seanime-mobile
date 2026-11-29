@@ -3132,7 +3132,7 @@
   "The TMDB token is not valid": "TMDB トークンが無効です",
   "TMDB could not be reached. Try again later.": "TMDB に接続できませんでした。後でもう一度お試しください。",
   "TMDB token": "TMDB トークン",
-  "Optional. With your own TMDB read access token the app shows more pictures and episode titles.": "任意。自分の TMDB 読み取りアクセストークンがあると、アプリはより多くの画像とエピソードタイトルを表示します。",
+  "Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.": "任意。自分の TMDB 読み取りアクセストークンがあると、アプリはより多くの画像とエピソードタイトルをアプリの言語で表示します。",
   "Remove token": "トークンを削除",
   "Sync settings and watch history between devices": "設定と視聴履歴をデバイス間で同期",
   "Tracking services": "トラッキングサービス",

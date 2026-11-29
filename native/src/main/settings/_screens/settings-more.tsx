@@ -166,8 +166,8 @@ export function TmdbGroup({ t }: { t: Translate }) {
         <TextSettingRow label={t("TMDB token", "TMDB-Token")} value="" secure
             empty={enabled ? "••••••" : t("Not set", "Nicht gesetzt")}
             sheetTitle={t("TMDB token", "TMDB-Token")}
-            note={t("Optional. With your own TMDB read access token the app shows more pictures and episode titles.",
-                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Episodentitel, auch auf Deutsch.")}
+            note={t("Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.",
+                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Episodentitel in der App-Sprache.")}
             onApply={value => {
                 const token = value.trim()
                 if (token) keep(token)
