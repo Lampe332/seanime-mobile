@@ -10,33 +10,32 @@ export const START_ANIMATION_KEY = "sea-ui-settings-start-animation"
 export const SPLASH_BACKGROUND = "#0c0c0c"
 export const SPLASH_LOGO_WIDTH = 76
 
-/** The logo at the end of its growth, in dp. Laid out at this size and scaled down to the splash, so it stays sharp. */
-export const INTRO_LOGO_SIZE = 152
+/** The setting "Start sound" (settings → Appearance → Screen), only on this device. Missing = on. */
+export const START_SOUND_KEY = "sea-ui-settings-start-sound"
 
-/** All times in ms from the first drawn frame of the film. */
+/** The logo laid out at this size (dp) and scaled down to the splash, so it stays sharp */
+export const INTRO_LOGO_SIZE = 136
+
+/**
+ * The hit ("Press Play"): ms from the first drawn frame. = the sound's transient in assets/sounds/intro-sting.mp3
+ * (660 ms) + the audio output latency, matched against a screen recording on the device.
+ */
+export const T_HIT = 720
+
+/** All times in ms from the first drawn frame of the film (storyboard: the logo is pressed, then it springs open on T_HIT) */
 export const INTRO_TIMELINE = {
     /** the splash's picture stands still: the hand-over from the system is not seen */
-    hold: 150,
-    /** the logo grows from the splash size to INTRO_LOGO_SIZE */
-    logoGrow: 700,
-    /** two rings leave the logo, the second a little later */
-    ringStart: 300,
-    ringGap: 180,
-    ringTravel: 900,
-    /** the name below the logo */
-    wordStart: 650,
-    wordIn: 450,
-    /** the main part ends here: the film fades and the app below shows, once it is ready (introStep) */
-    leaveStart: 1500,
-    leave: 400,
-    /** while the app is not ready yet: the rings keep leaving the logo, slower, one every half of this */
-    idleRing: 1800,
+    hold: 120,
+    /** the main part ends here (mainEnd): the film fades into the app once it is ready (introStep), else it breathes on */
+    leaveStart: T_HIT + 1280,
+    /** the camera moves through the logo into the app */
+    leave: 420,
     /** the fade starts here at the latest, ready or not (the app then shows its own loading): a very slow start */
     leaveLatest: 12000,
     /** the app counts as ready when nothing has loaded for this long (nextQuietSince) */
     readyQuiet: 250,
-    /** a tap: the same fade, at once and faster */
-    skipLeave: 180,
+    /** a tap: the same fade, from where it stands and faster */
+    skipLeave: 200,
     /** the splash is let go by itself when the logo's first frame is not reported */
     splashFallback: 400,
 } as const
@@ -57,6 +56,9 @@ export function forgetIntroRan() { ran = false }
 
 /** A stored value other than `false` (never set, damaged) keeps the default: on */
 export const startAnimationEnabled = (stored: unknown) => stored !== false
+
+/** The sound plays with the film only (not on a warm start, with reduced motion or the animation switched off) */
+export const shouldPlaySound = ({ play, soundEnabled }: { play: boolean, soundEnabled: boolean }) => play && soundEnabled
 
 export function shouldPlayIntro({ alreadyRan, enabled, reducedMotion }: { alreadyRan: boolean, enabled: boolean, reducedMotion: boolean }) {
     return !alreadyRan && enabled && !reducedMotion
@@ -83,13 +85,13 @@ export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase
 
 /*
  * The film after its first frame, run on the UI thread (start-intro.tsx): the main part always plays to its end; a ready
- * app then fades in at once, else the rings go on calmly ("idle") until the app is ready or leaveLatest is reached.
+ * app then fades in at once, else the picture breathes on calmly ("idle") until the app is ready or leaveLatest is reached.
  * A tap fades at once and faster, from wherever the film stands.
  */
 export type FilmStage = "main" | "idle" | "leaving" | "skipped"
 export type FilmEvent = "ready" | "mainEnd" | "latest" | "skip"
 export type FilmState = { stage: FilmStage, ready: boolean }
-/** What the film starts with this step: the calm rings, the normal fade or the short one */
+/** What the film starts with this step: the calm idle, the normal fade or the short one */
 export type FilmAction = "idle" | "leave" | "skipLeave" | null
 
 export const FILM_START: FilmState = { stage: "main", ready: false }

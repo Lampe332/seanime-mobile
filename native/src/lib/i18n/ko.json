@@ -3365,6 +3365,8 @@
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "맨 위에 시계와 배터리를 보여 줘요. 플레이어에서는 항상 숨겨져요. 이 기기에만 적용돼요.",
   "Start animation": "시작 애니메이션",
   "A short logo animation when the app opens. Tap to skip it. Only on this device.": "앱을 열 때 짧은 로고 애니메이션을 재생합니다. 탭하면 건너뜁니다. 이 기기에서만 적용됩니다.",
+  "Start sound": "시작 사운드",
+  "A short sound with the start animation. Only on this device.": "시작 애니메이션과 함께 짧은 소리를 재생합니다. 이 기기에서만 적용됩니다.",
   "Person": "인물",
   "{0}{1} anime · most popular first": "애니 {0}{1}편 · 인기순",
   "{0}{1} manga · most popular first": "만화 {0}{1}편 · 인기순",

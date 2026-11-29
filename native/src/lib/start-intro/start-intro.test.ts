@@ -3,8 +3,8 @@ import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
     appIsReady, FILM_START, forgetIntroRan, homeQueriesDone, INTRO_LOGO_SIZE, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, introAlreadyRan, introStep,
-    markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH,
-    startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
+    markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, shouldPlaySound, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH,
+    startAnimationEnabled, T_HIT, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
 
 const NATIVE = path.resolve(__dirname, "..", "..", "..")
@@ -73,13 +73,25 @@ describe("start animation: phases", () => {
 })
 
 describe("start animation: timeline", () => {
-    it("is over within 2.2 s, every part before the fade", () => {
-        expect(INTRO_TOTAL_MS).toBeLessThanOrEqual(2200)
+    it("hits at T_HIT, the main part 1280 ms later, the fade after it: about 2.4 s", () => {
         const t = INTRO_TIMELINE
-        expect(t.hold + t.logoGrow).toBeLessThanOrEqual(t.leaveStart)
-        expect(t.ringStart + t.ringGap + t.ringTravel).toBeLessThanOrEqual(t.leaveStart)
-        expect(t.wordStart + t.wordIn).toBeLessThanOrEqual(t.leaveStart)
-        expect(t.skipLeave).toBeLessThan(t.leave)
+        expect(T_HIT).toBeGreaterThanOrEqual(700)
+        expect(t.leaveStart).toBe(T_HIT + 1280)
+        expect(INTRO_TOTAL_MS).toBe(t.leaveStart + t.leave)
+        expect(t.leave).toBe(420)
+        expect(t.skipLeave).toBe(200)
+        // the press before the hit (580 ms) starts after the splash's still picture
+        expect(T_HIT - 580).toBeGreaterThanOrEqual(t.hold)
+    })
+
+    it("plays the sound only with the film and its switch on", () => {
+        expect(shouldPlaySound({ play: true, soundEnabled: true })).toBe(true)
+        expect(shouldPlaySound({ play: true, soundEnabled: false })).toBe(false)
+        expect(shouldPlaySound({ play: false, soundEnabled: true })).toBe(false)
+    })
+
+    it("has its sound in the app", () => {
+        expect(fs.statSync(path.join(NATIVE, "assets", "sounds", "intro-sting.mp3")).size).toBeGreaterThan(0)
     })
 
     it("starts on the system splash of app.json: same background, same logo width", () => {
@@ -116,7 +128,7 @@ describe("start animation: waits for the app", () => {
         expect(playFilm(["ready", "mainEnd", "latest"])).toEqual({ stage: "leaving", actions: ["leave"] })
     })
 
-    it("an app still loading: calm rings after the main part, the fade once it is ready", () => {
+    it("an app still loading: the calm idle after the main part, the fade once it is ready", () => {
         expect(playFilm(["mainEnd"])).toEqual({ stage: "idle", actions: ["idle"] })
         expect(playFilm(["mainEnd", "ready", "latest"])).toEqual({ stage: "leaving", actions: ["idle", "leave"] })
     })
