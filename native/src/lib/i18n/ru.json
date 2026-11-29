@@ -61,6 +61,8 @@
   "The repo's signing key changed. Trust it again first.": "Ключ подписи репозитория изменился. Сначала снова доверьтесь ему.",
   "This extension cannot be installed.": "Это расширение нельзя установить.",
   "That did not work. Try again.": "Не получилось. Попробуйте ещё раз.",
+  "This is a manga extension, but the repo lists it as anime. It was not installed.": "Это расширение для манги, но в репозитории оно указано как аниме. Оно не было установлено.",
+  "This is an anime extension, but the repo lists it as manga. It was not installed.": "Это расширение для аниме, но в репозитории оно указано как манга. Оно не было установлено.",
   "Not compatible with this app version ({0})": "Несовместимо с этой версией приложения ({0})",
   "Not compatible with this app version": "Несовместимо с этой версией приложения",
   "This APK is not signed with the repo's key. It was not installed.": "Этот APK не подписан ключом репозитория. Он не был установлен.",

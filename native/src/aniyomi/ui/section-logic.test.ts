@@ -129,4 +129,10 @@ describe("installProblemOf", () => {
         expect(installProblemOf(error, t)).toBe("This APK is not signed with the repo's key. It was not installed.")
         expect(installProblemOf({ response: { status: 409, data: { error: "the repo's signing key changed; it is blocked" } } }, t)).toBe("The repo's signing key changed. Trust it again first.")
     })
+    it("explains an extension whose kind does not match the repo entry", () => {
+        const error = { response: { status: 422, data: { error: "com.seanime.testext.manga.wrongkind: incompatible with this app version: Kennzeichen manga, erwartet anime" } } }
+        expect(installProblemOf(error, t)).toBe("This is a manga extension, but the repo lists it as anime. It was not installed.")
+        const other = { response: { status: 422, data: { error: "com.seanime.testextension: incompatible with this app version: Kennzeichen anime, erwartet manga" } } }
+        expect(installProblemOf(other, t)).toBe("This is an anime extension, but the repo lists it as manga. It was not installed.")
+    })
 })

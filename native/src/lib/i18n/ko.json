@@ -61,6 +61,8 @@
   "The repo's signing key changed. Trust it again first.": "저장소의 서명 키가 바뀌었습니다. 먼저 다시 신뢰하세요.",
   "This extension cannot be installed.": "이 확장 프로그램은 설치할 수 없습니다.",
   "That did not work. Try again.": "잘 되지 않았습니다. 다시 시도하세요.",
+  "This is a manga extension, but the repo lists it as anime. It was not installed.": "만화 확장 프로그램이지만 저장소에는 애니메이션으로 등록되어 있습니다. 설치되지 않았습니다.",
+  "This is an anime extension, but the repo lists it as manga. It was not installed.": "애니메이션 확장 프로그램이지만 저장소에는 만화로 등록되어 있습니다. 설치되지 않았습니다.",
   "Not compatible with this app version ({0})": "이 앱 버전과 호환되지 않습니다 ({0})",
   "Not compatible with this app version": "이 앱 버전과 호환되지 않습니다",
   "This APK is not signed with the repo's key. It was not installed.": "이 APK는 저장소의 키로 서명되지 않았습니다. 설치되지 않았습니다.",

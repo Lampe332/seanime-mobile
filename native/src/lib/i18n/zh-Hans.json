@@ -61,6 +61,8 @@
   "The repo's signing key changed. Trust it again first.": "仓库的签名密钥已更改。请先重新信任它。",
   "This extension cannot be installed.": "无法安装此扩展。",
   "That did not work. Try again.": "没有成功。请重试。",
+  "This is a manga extension, but the repo lists it as anime. It was not installed.": "这是漫画扩展，但仓库将其列为动画扩展。未安装。",
+  "This is an anime extension, but the repo lists it as manga. It was not installed.": "这是动画扩展，但仓库将其列为漫画扩展。未安装。",
   "Not compatible with this app version ({0})": "与此应用版本不兼容（{0}）",
   "Not compatible with this app version": "与此应用版本不兼容",
   "This APK is not signed with the repo's key. It was not installed.": "此 APK 未使用该仓库的密钥签名，未安装。",

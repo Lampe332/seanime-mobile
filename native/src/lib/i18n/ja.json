@@ -61,6 +61,8 @@
   "The repo's signing key changed. Trust it again first.": "リポジトリの署名鍵が変わりました。先にもう一度信頼してください。",
   "This extension cannot be installed.": "この拡張機能はインストールできません。",
   "That did not work. Try again.": "うまくいきませんでした。もう一度お試しください。",
+  "This is a manga extension, but the repo lists it as anime. It was not installed.": "これはマンガ用の拡張機能ですが、リポジトリではアニメ用として登録されています。インストールされませんでした。",
+  "This is an anime extension, but the repo lists it as manga. It was not installed.": "これはアニメ用の拡張機能ですが、リポジトリではマンガ用として登録されています。インストールされませんでした。",
   "Not compatible with this app version ({0})": "このアプリのバージョンには対応していません ({0})",
   "Not compatible with this app version": "このアプリのバージョンには対応していません",
   "This APK is not signed with the repo's key. It was not installed.": "このAPKはリポジトリの鍵で署名されていません。インストールされませんでした。",

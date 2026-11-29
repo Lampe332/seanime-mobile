@@ -61,6 +61,8 @@
   "The repo's signing key changed. Trust it again first.": "A chave de assinatura do repo mudou. Confie nele de novo primeiro.",
   "This extension cannot be installed.": "Esta extensão não pode ser instalada.",
   "That did not work. Try again.": "Não deu certo. Tente de novo.",
+  "This is a manga extension, but the repo lists it as anime. It was not installed.": "Esta é uma extensão de mangá, mas o repositório a lista como anime. Ela não foi instalada.",
+  "This is an anime extension, but the repo lists it as manga. It was not installed.": "Esta é uma extensão de anime, mas o repositório a lista como mangá. Ela não foi instalada.",
   "Not compatible with this app version ({0})": "Não é compatível com esta versão do app ({0})",
   "Not compatible with this app version": "Não é compatível com esta versão do app",
   "This APK is not signed with the repo's key. It was not installed.": "Este APK não foi assinado com a chave do repositório. Ele não foi instalado.",

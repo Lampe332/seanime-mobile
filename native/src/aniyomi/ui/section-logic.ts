@@ -188,6 +188,13 @@ export function installProblemOf(error: unknown, t: Translate): string {
     const at = message.indexOf(INCOMPATIBLE_PREFIX)
     if (at >= 0) {
         const name = message.slice(at + INCOMPATIBLE_PREFIX.length).trim()
+        // the host's reason for an extension whose kind does not match its repo entry (ExtensionLoader.kt)
+        const kinds = /^Kennzeichen (\w+), erwartet (\w+)$/.exec(name)
+        if (kinds) {
+            return kinds[1] === "manga"
+                ? t("This is a manga extension, but the repo lists it as anime. It was not installed.", "Das ist eine Manga-Erweiterung, das Repo führt sie aber als Anime. Sie wurde nicht installiert.")
+                : t("This is an anime extension, but the repo lists it as manga. It was not installed.", "Das ist eine Anime-Erweiterung, das Repo führt sie aber als Manga. Sie wurde nicht installiert.")
+        }
         return name ? t(`Not compatible with this app version (${name})`, `Nicht verträglich mit dieser App-Version (${name})`) : t("Not compatible with this app version", "Nicht verträglich mit dieser App-Version")
     }
     if (message.includes("is not signed with the repo's key") || message.includes(": untrusted")) {
