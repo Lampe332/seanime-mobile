@@ -161,13 +161,18 @@ export function TmdbGroup({ t }: { t: Translate }) {
         ? t("The TMDB token is not valid", "Der TMDB-Token ist ungültig")
         : t("TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal.")))
     const keep = (token: string | null) => save.mutate({ token }, { onSuccess: () => toast.success(t("Saved", "Gespeichert")) })
-    return <SettingsGroup title="TMDB">
+    // F9 (4.5.0): the row said nothing about what the token is for or where to get one
+    const where = t("Get one for free at themoviedb.org: Settings, API, API Read Access Token.",
+        "Du bekommst ihn kostenlos auf themoviedb.org: Einstellungen, API, API-Lesezugriffstoken.")
+    return <SettingsGroup title="TMDB"
+        note={t("Optional. Your own TMDB token adds more pictures and episode titles in the app language.",
+            "Optional. Mit deinem eigenen TMDB-Token zeigt die App mehr Bilder und Episodentitel in der App-Sprache.") + " " + where}>
         {/* value stays "": the kept token never comes back into the app */}
         <TextSettingRow label={t("TMDB token", "TMDB-Token")} value="" secure
             empty={enabled ? "••••••" : t("Not set", "Nicht gesetzt")}
             sheetTitle={t("TMDB token", "TMDB-Token")}
             note={t("Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.",
-                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Episodentitel in der App-Sprache.")}
+                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Episodentitel in der App-Sprache.") + " " + where}
             onApply={value => {
                 const token = value.trim()
                 if (token) keep(token)

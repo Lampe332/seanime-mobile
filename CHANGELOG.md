@@ -11,7 +11,7 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
   - Check for updates, source settings, seasons as search results and videos with separate audio are supported. Incompatible extensions are marked
   - APK extensions are programs by third parties and run with the app's permissions. Only add repos you trust
 - 🎉 Source check: A "Does it work?" button tests a source before you install it. It sits in the marketplace sheet, the add-extension preview and the source picker
-- 🎉 Stream addons: Add Stremio addons and use them as online streaming sources and in the torrent list. They stay on this device and are not synced with your account
+- 🎉 Stream addons: Add Stremio addons and use them as online streaming sources. Their torrents show up in the Torrents section on the Online page. They stay on this device and are not synced with your account
 - 🎉 Media server: Emby works like Jellyfin. Pick the server type on the settings screen
 - 🎉 Media server: Silo (beta) and Plex (beta) join the list. Plex signs in with a PIN and plays by direct play
 - 🎉 Skip times: Intro, recap and outro times from IntroDB, for files without chapters. The switch "Skip times from IntroDB" is on by default

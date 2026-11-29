@@ -205,11 +205,11 @@ function CaptionStyleGroup({ t }: { t: Translate }) {
         <SelectRow label={t("Background opacity", "Hintergrunddeckkraft")} value={String(cap.backgroundOpacity)}
             options={numberOptions(CAPTION_BACKGROUND_OPACITIES, t)} defaultValue={String(d.backgroundOpacity)}
             onChange={value => set({ backgroundOpacity: Number(value) })} />
-        <SwatchRow label={t("Background colour", "Hintergrundfarbe")} value={cap.backgroundColor} options={colors} defaultValue={d.backgroundColor}
+        <SwatchRow label={t("Background color", "Hintergrundfarbe")} value={cap.backgroundColor} options={colors} defaultValue={d.backgroundColor}
             onChange={backgroundColor => set({ backgroundColor })} />
         <SelectRow label={t("Text shadow", "Textschatten")} value={String(cap.textShadow)} options={numberOptions(CAPTION_SHADOWS, t)}
             defaultValue={String(d.textShadow)} onChange={value => set({ textShadow: Number(value) })} />
-        <SwatchRow label={t("Shadow colour", "Schattenfarbe")} value={cap.textShadowColor} options={colors} defaultValue={d.textShadowColor}
+        <SwatchRow label={t("Shadow color", "Schattenfarbe")} value={cap.textShadowColor} options={colors} defaultValue={d.textShadowColor}
             onChange={textShadowColor => set({ textShadowColor })} />
         <LocalSwitch label={t("Bold", "Fett")} checked={cap.bold} defaultChecked={d.bold} onCheckedChange={bold => set({ bold })} />
     </SettingsGroup>
@@ -237,14 +237,14 @@ function SubtitleStyleGroup({ t }: { t: Translate }) {
                 onChange={primaryColor => set({ primaryColor })} />
             <SelectRow label={t("Outline width", "Konturbreite")} value={String(sub.outline)} options={numberOptions(SUBTITLE_OUTLINES, t)}
                 defaultValue={String(d.outline)} onChange={value => set({ outline: Number(value) })} />
-            <SwatchRow label={t("Outline colour", "Konturfarbe")} value={sub.outlineColor} options={colors} defaultValue={d.outlineColor}
+            <SwatchRow label={t("Outline color", "Konturfarbe")} value={sub.outlineColor} options={colors} defaultValue={d.outlineColor}
                 onChange={outlineColor => set({ outlineColor })} />
             <SelectRow label={t("Shadow depth", "Schattentiefe")} value={String(sub.shadow)} options={numberOptions(SUBTITLE_SHADOWS, t)}
                 defaultValue={String(d.shadow)} onChange={value => set({ shadow: Number(value) })} />
             <SelectRow label={t("Shadow opacity", "Schattendeckkraft")} value={String(sub.backColorOpacity)}
                 options={numberOptions(SUBTITLE_SHADOW_OPACITIES, t)} defaultValue={String(d.backColorOpacity)}
                 onChange={value => set({ backColorOpacity: Number(value) })} />
-            <SwatchRow label={t("Shadow colour", "Schattenfarbe")} value={sub.backColor} options={colors} defaultValue={d.backColor}
+            <SwatchRow label={t("Shadow color", "Schattenfarbe")} value={sub.backColor} options={colors} defaultValue={d.backColor}
                 onChange={backColor => set({ backColor })} />
             <LocalSwitch label={t("Bold", "Fett")} checked={sub.bold} defaultChecked={d.bold} onCheckedChange={bold => set({ bold })} />
         </>}

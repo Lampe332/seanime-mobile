@@ -469,7 +469,7 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                 <Page title={t("Player appearance", "Player-Darstellung")} onBack={back}>
                     <Rows>
                         <SwitchRow icon={Redo2} label={t("Mark skippable parts on the seek bar", "Überspringbare Teile auf der Leiste markieren")} checked={highlight} onChange={setHighlight} />
-                        <SwitchRow icon={Palette} label={t("Stronger colours", "Kräftigere Farben")} checked={colourful} onChange={setColourful} />
+                        <SwitchRow icon={Palette} label={t("Stronger colors", "Kräftigere Farben")} checked={colourful} onChange={setColourful} />
                     </Rows>
                 </Page>
             )
@@ -637,7 +637,7 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                 <Page title={t("Outline", "Kontur")} onBack={back}>
                     <Para>{t("Outline width", "Konturbreite")}</Para>
                     <Select options={SUBTITLE_OUTLINES} value={sub.outline} onChange={outline => setSub({ outline })} />
-                    <Para className="my-2">{t("Outline colour", "Konturfarbe")}</Para>
+                    <Para className="my-2">{t("Outline color", "Konturfarbe")}</Para>
                     <Select options={STYLE_COLORS} value={sub.outlineColor} onChange={outlineColor => setSub({ outlineColor })} />
                 </Page>
             )
@@ -648,20 +648,20 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                     <Select options={SUBTITLE_SHADOWS} value={sub.shadow} onChange={shadow => setSub({ shadow })} />
                     <Para className="my-2">{t("Shadow opacity", "Schattendeckkraft")}</Para>
                     <Select options={SUBTITLE_SHADOW_OPACITIES} value={sub.backColorOpacity} onChange={backColorOpacity => setSub({ backColorOpacity })} />
-                    <Para className="my-2">{t("Shadow colour", "Schattenfarbe")}</Para>
+                    <Para className="my-2">{t("Shadow color", "Schattenfarbe")}</Para>
                     <Select options={STYLE_COLORS} value={sub.backColor} onChange={backColor => setSub({ backColor })} />
                 </Page>
             )
         case "caption":
             return (
-                <Page title={t("Caption styles", "Untertitel-Stil")} onBack={back}>
+                <Page title={t("Caption style", "Untertitel-Stil")} onBack={back}>
                     <Para>{t("Only for subtitles that are not ASS.", "Nur für Untertitel, die kein ASS sind.")}</Para>
                     <Para className="my-2">{t("Options", "Optionen")}</Para>
                     <SubOptionRow icon={Type} label={t("Font size", "Schriftgröße")} value={optionLabel(CAPTION_FONT_SIZES, cap.fontSize, t)} onPress={() => onPageChange("captionSize")} />
                     <SubOptionRow icon={Palette} label={t("Text color", "Textfarbe")} value={optionLabel(STYLE_COLORS, cap.textColor, t)} onPress={() => onPageChange("captionColor")} />
                     <SubOptionRow icon={Paintbrush} label={t("Background", "Hintergrund")}
                         value={`${Math.round(cap.backgroundOpacity * 100)}%, ${optionLabel(STYLE_COLORS, cap.backgroundColor, t)}`} onPress={() => onPageChange("captionBackground")} />
-                    <SubOptionRow icon={Blend} label={t("Shadow", "Schatten")}
+                    <SubOptionRow icon={Blend} label={t("Text shadow", "Textschatten")}
                         value={`${optionLabel(CAPTION_SHADOWS, cap.textShadow, t)}, ${optionLabel(STYLE_COLORS, cap.textShadowColor, t)}`} onPress={() => onPageChange("captionShadow")} />
                     <SwitchRow icon={Bold} label={t("Bold", "Fett")} checked={cap.bold} onChange={bold => setCap({ bold })} />
                 </Page>
@@ -683,16 +683,16 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                 <Page title={t("Background", "Hintergrund")} onBack={back}>
                     <Para className="my-2">{t("Background opacity", "Hintergrunddeckkraft")}</Para>
                     <Select options={CAPTION_BACKGROUND_OPACITIES} value={cap.backgroundOpacity} onChange={backgroundOpacity => setCap({ backgroundOpacity })} />
-                    <Para>{t("Background colour", "Hintergrundfarbe")}</Para>
+                    <Para>{t("Background color", "Hintergrundfarbe")}</Para>
                     <Select options={STYLE_COLORS} value={cap.backgroundColor} onChange={backgroundColor => setCap({ backgroundColor })} />
                 </Page>
             )
         case "captionShadow":
             return (
-                <Page title={t("Shadow", "Schatten")} onBack={back}>
+                <Page title={t("Text shadow", "Textschatten")} onBack={back}>
                     <Para>{t("Text shadow", "Textschatten")}</Para>
                     <Select options={CAPTION_SHADOWS} value={cap.textShadow} onChange={textShadow => setCap({ textShadow })} />
-                    <Para className="my-2">{t("Shadow colour", "Schattenfarbe")}</Para>
+                    <Para className="my-2">{t("Shadow color", "Schattenfarbe")}</Para>
                     <Select options={STYLE_COLORS} value={cap.textShadowColor} onChange={textShadowColor => setCap({ textShadowColor })} />
                 </Page>
             )

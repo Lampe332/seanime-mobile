@@ -1117,7 +1117,7 @@
   "Subtitle delay": "Задержка субтитров",
   "Plus shows subtitles later, minus earlier.": "Плюс показывает субтитры позже, минус раньше.",
   "Mark skippable parts on the seek bar": "Отмечать пропускаемые части на полосе перемотки",
-  "Stronger colours": "Более насыщенные цвета",
+  "Stronger colors": "Более насыщенные цвета",
   "Skip patterns": "Шаблоны пропуска",
   "Subtitle blacklist": "Чёрный список субтитров",
   "Translate subtitles": "Переводить субтитры",
@@ -1145,14 +1145,13 @@
   "Shadow": "Тень",
   "Bold": "Жирный",
   "Outline width": "Толщина контура",
-  "Outline colour": "Цвет контура",
+  "Outline color": "Цвет контура",
   "Shadow depth": "Глубина тени",
   "Shadow opacity": "Непрозрачность тени",
-  "Shadow colour": "Цвет тени",
-  "Caption styles": "Стили титров",
+  "Shadow color": "Цвет тени",
   "Only for subtitles that are not ASS.": "Только для субтитров не в формате ASS.",
   "Background opacity": "Непрозрачность фона",
-  "Background colour": "Цвет фона",
+  "Background color": "Цвет фона",
   "Text shadow": "Тень текста",
   "Playback here pauses; the other app plays the same stream.": "Здесь воспроизведение встаёт на паузу, а другое приложение играет тот же поток.",
   "Back: {0}": "Назад: {0}",
@@ -3638,5 +3637,8 @@
     "one": "У {0} завершённого тайтла нет даты завершения, он не учитывается.",
     "few": "У {0} завершённых тайтлов нет даты завершения, они не учитываются.",
     "many": "У {0} завершённых тайтлов нет даты завершения, они не учитываются."
-  }
+  },
+  "The source may know this title under another name. Match it by hand or choose another source above.": "Возможно, в источнике этот тайтл называется иначе. Сопоставьте его вручную или выберите другой источник выше.",
+  "Optional. Your own TMDB token adds more pictures and episode titles in the app language.": "Необязательно. С вашим токеном TMDB приложение покажет больше картинок и названий серий на языке приложения.",
+  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "Получить его бесплатно можно на themoviedb.org: Настройки, API, API Read Access Token."
 }
