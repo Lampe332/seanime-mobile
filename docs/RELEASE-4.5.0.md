@@ -16,12 +16,14 @@
 - 🎉 Debrid: Offcloud is the fifth provider, next to TorBox, Real-Debrid, AllDebrid and Premiumize. To remove an Offcloud item, the app sends you to the Offcloud website
 - 🎉 Languages: Korean is the ninth app language
 - 🎉 Subtitles: How subtitles look can now also be set in Settings, Playback. Changes there show in the player and the other way round
+- 🎉 Start animation: A short logo intro with sound plays while the app loads, so you land on a ready Home page. Tap to skip it. Turn the animation or its sound off under Settings, Appearance
 - 🎉 Something small is hidden in the app. Keep your eyes open
 - ⚡️ Player: Going from portrait to fullscreen should stutter less. The video box is measured again after the turn
-- ⚡️ Pictures: Posters load in full resolution, and big cards without an episode picture use sharp series art instead of the stretched banner
+- ⚡️ Pictures: Posters load in full resolution, and big cards without an episode picture use sharp series art instead of the stretched banner. This also covers the Discover spotlight and the episode rows
 - ⚡️ Subtitles: Larger by default on phones, so they read about as easily as on a tablet. A size you chose stays
 - 🦺 Network errors no longer close the app
 - 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue
 - 🦺 Torrent player: An error shows once in the mini player instead of twice
 - 🦺 Subtitles: Text subtitles use the app's own font, so spaces no longer go missing with some sources on some phones
 - 🦺 Languages: The history line under each entry and the episode length on Continue watching cards now follow the app language instead of showing English
+- 🦺 Torrent sheet: Tapping into the search field while the list moves no longer starts a video by accident
