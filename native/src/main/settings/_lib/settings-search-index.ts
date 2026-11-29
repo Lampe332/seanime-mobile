@@ -53,7 +53,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "trackers", group: ["Trakt", "Trakt"], label: ["Also send episodes I mark myself", "Auch selbst markierte Folgen senden"] },
     { section: "trackers", group: ["Trakt", "Trakt"], label: ["Send again", "Erneut senden"] },
     { section: "trackers", group: ["Trakt", "Trakt"], label: ["Tracking by SIMKL", "Tracking über SIMKL"], note: ["simkl.com", "simkl.com"] },
-    { section: "trackers", group: ["SIMKL", "SIMKL"] },
+    { section: "trackers", group: ["SIMKL", "SIMKL"], note: ["Send what you watch to SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an SIMKL und MDBList. AniList bleibt deine Hauptliste."] },
     { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Not available in this build", "In diesem Build nicht verfügbar"] },
     { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Connected", "Verbunden"], note: ["Tracking by SIMKL", "Tracking über SIMKL"] },
     { section: "trackers", group: ["SIMKL", "SIMKL"], label: ["Disconnect", "Trennen"] },

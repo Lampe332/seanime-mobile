@@ -33,11 +33,13 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
     </SettingsGroup>
 
     return <>
-        <SettingsGroup title="Trakt"
+        {/* Trakt only with its client ID in the build (Production access comes after 4.5.0): without it the page looks as before Trakt */}
+        {trakt.available && <SettingsGroup title="Trakt"
             note={t("Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an Trakt, SIMKL und MDBList. AniList bleibt deine Hauptliste.")}>
             <DeviceRows t={t} status={trakt} />
-        </SettingsGroup>
-        <SettingsGroup title="SIMKL">
+        </SettingsGroup>}
+        <SettingsGroup title="SIMKL" note={trakt.available ? undefined
+            : t("Send what you watch to SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an SIMKL und MDBList. AniList bleibt deine Hauptliste.")}>
             <DeviceRows t={t} status={simkl} />
         </SettingsGroup>
         <SettingsGroup title="MDBList">

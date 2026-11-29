@@ -23,6 +23,7 @@ import { SettingsPage, type SettingsPageFocus } from "@/main/settings/_component
 import { SettingsSearch } from "@/main/settings/_components/settings-search"
 import { TmdbAttributionGroup } from "@/main/settings/_components/tmdb-attribution"
 import { TraktAttributionGroup } from "@/main/settings/_components/trakt-attribution"
+import { traktClientId } from "@/core/trackers/config"
 import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, shortLink } from "@/main/settings/_lib/legal"
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
 import { sectionFromTab, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
@@ -77,7 +78,8 @@ type SectionInfo = { icon: LucideIcon, titleEn: string, titleDe: string, summary
 
 const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     account: { icon: CircleUserRound, titleEn: "Account", titleDe: "Konto", summaryEn: "Sync settings and watch history between devices", summaryDe: "Einstellungen und Verlauf zwischen Geräten synchronisieren" },
-    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: "Send what you watch to Trakt, SIMKL and MDBList", summaryDe: "Gesehenes an Trakt, SIMKL und MDBList senden" },
+    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: traktClientId() ? "Send what you watch to Trakt, SIMKL and MDBList" : "Send what you watch to SIMKL and MDBList",
+        summaryDe: traktClientId() ? "Gesehenes an Trakt, SIMKL und MDBList senden" : "Gesehenes an SIMKL und MDBList senden" },
     seanime: { icon: WandSparkles, titleEn: "App", titleDe: "App", summaryEn: "Episodes, language, backup, navigation, AniList", summaryDe: "Folgen, Sprache, Sicherung, Navigation, AniList" },
     ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading pages", summaryDe: "Farben, Banner, Karten, Sortierung, vorab laden",
         // a tablet has no banner (settings-ui.tsx BannerGroup is phone only)
