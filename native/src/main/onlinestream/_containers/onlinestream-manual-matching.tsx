@@ -12,6 +12,7 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { isStremioProvider } from "@/api/hooks/stremio.hooks"
+import { matchedTitle } from "@/main/onlinestream/_lib/onlinestream-source"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -24,15 +25,17 @@ import { ActivityIndicator, Pressable, View } from "react-native"
  * Remove, one search row with the anime's title filled in, "Search dubs", large result rows; a tap asks before the title
  * is used, the ↗ opens the provider's page.
  */
-export function OnlinestreamManualMappingSheet({ entry, provider, open, onOpenChange }: {
+export function OnlinestreamManualMappingSheet({ entry, provider, providerName, open, onOpenChange }: {
     entry: Anime_Entry
     provider: string
+    /** the provider's shown name; the id of an APK source is only a number */
+    providerName: string
     open: boolean
     onOpenChange: (open: boolean) => void
 }) {
     const t = useTr()
     return <Sheet compact open={open} onOpenChange={onOpenChange} title={t("Manual match", "Manuell zuordnen")}
-        description={t(`Pick the matching title on ${provider}.`, `Wähle den passenden Titel bei ${provider}.`)}>
+        description={t(`Pick the matching title on ${providerName}.`, `Wähle den passenden Titel bei ${providerName}.`)}>
         {open && (isStremioProvider(provider)
             ? <Muted className="px-4 pb-4">{t("Not needed for addons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")}</Muted>
             : <MatchContent entry={entry} provider={provider} />)}
@@ -62,7 +65,7 @@ function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: strin
             {mappingLoading ? <ActivityIndicator color={colors.smAccent} /> : <>
                 <View className="min-w-0 flex-1">
                     <Muted className="text-[13px]">{existingMapping?.animeId ? t("Matched to", "Zugeordnet zu") : t("Currently", "Aktuell")}</Muted>
-                    <Text numberOfLines={1} className="text-[15px] font-semibold">{existingMapping?.animeId || t("Automatic match", "Automatische Zuordnung")}</Text>
+                    <Text numberOfLines={1} className="text-[15px] font-semibold">{matchedTitle(existingMapping?.animeId) || t("Automatic match", "Automatische Zuordnung")}</Text>
                 </View>
                 {!!existingMapping?.animeId && <Button intent="text" disabled={unmatching} onPress={() => unmatch({ provider, mediaId: entry.mediaId })}>
                     {t("Remove", "Entfernen")}

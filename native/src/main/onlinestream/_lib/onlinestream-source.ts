@@ -227,3 +227,20 @@ export function animeTorrentOfStremio(torrent: StremioTorrent): HibikeTorrent_An
         link: magnet, downloadUrl: "", magnetLink: magnet, infoHash: torrent.infoHash, isBestRelease: false, confirmed: false,
     }
 }
+
+/**
+ * The shown title of a manual match. Most providers keep a plain id; an APK source keeps a short JSON text with the
+ * title in "t" (aniyomi/core/provider.ts searchResultOf), which is shown instead of the raw text.
+ */
+export function matchedTitle(animeId: string | null | undefined): string {
+    if (!animeId) return ""
+    if (animeId.startsWith("{")) {
+        try {
+            const key = JSON.parse(animeId) as { t?: unknown }
+            if (typeof key.t === "string" && key.t.trim()) return key.t.trim()
+        } catch {
+            // not JSON after all: shown as it is
+        }
+    }
+    return animeId
+}

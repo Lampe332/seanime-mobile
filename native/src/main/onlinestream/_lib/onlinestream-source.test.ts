@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
+    matchedTitle,
     buildOnlineStream,
     chooseVideoSource,
     episodeServers,
@@ -174,5 +175,17 @@ describe("no entry at the provider", () => {
         expect(isNoEntryFound(failed(500, "kaa: findEpisodes failed: the site changed"))).toBe(false)
         expect(isNoEntryFound(new Error("Network Error"))).toBe(false)
         expect(isNoEntryFound(null)).toBe(false)
+    })
+})
+
+describe("matchedTitle", () => {
+    it("shows the title of an APK source's match instead of its JSON id", () => {
+        expect(matchedTitle(JSON.stringify({ u: "/anime/1", t: "Test Title One" }))).toBe("Test Title One")
+    })
+    it("keeps plain ids and broken JSON as they are, empty without a match", () => {
+        expect(matchedTitle("one-piece-100")).toBe("one-piece-100")
+        expect(matchedTitle("{not json")).toBe("{not json")
+        expect(matchedTitle(JSON.stringify({ u: "/anime/1" }))).toBe(JSON.stringify({ u: "/anime/1" }))
+        expect(matchedTitle(null)).toBe("")
     })
 })

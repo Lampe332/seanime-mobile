@@ -715,7 +715,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
         {bottomSection}
 
-        {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} open={matchOpen} onOpenChange={setMatchOpen} />}
+        {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} providerName={extension?.name || provider} open={matchOpen} onOpenChange={setMatchOpen} />}
         <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Stream cache", "Stream-Cache")}
             description={t("Clears the saved sources of this anime. Use it when an episode does not load or stops.",
                 "Leert die gespeicherten Quellen dieses Anime. Hilft, wenn eine Folge nicht lädt oder hängt.")}>
