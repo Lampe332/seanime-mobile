@@ -1,6 +1,6 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI) und §6 (Texte), Plex-Anmeldung in settings-mediaserver.tsx
 
-import { MDBLIST_KEY_INVALID, type TrackerDeviceStart, type TrackerService, type TrackerServiceStatus, useCancelTrackerDevice, useDisconnectTracker, usePollTrackerDevice, useRetryTracker, useSaveTrackerSettings, useMdblistKey, useMdblistLists, useSaveMdblistKey, useStartTrackerDevice, useTrackerOverview } from "@/api/hooks/trackers.hooks"
+import { MDBLIST_KEY_INVALID, type MdblistList, type TrackerDeviceStart, type TrackerService, type TrackerServiceStatus, useCancelTrackerDevice, useDisconnectTracker, usePollTrackerDevice, useRetryTracker, useSaveTrackerSettings, useMdblistKey, useMdblistLists, useSaveMdblistKey, useStartTrackerDevice, useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
@@ -9,6 +9,7 @@ import { plural, type Translate } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { colors } from "@/lib/theme/tokens"
+import { MdblistListSheet } from "@/main/settings/_components/mdblist-list-sheet"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
 import { type DeviceFailure, deviceFailureOf, devicePollMs, disconnectText, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import React from "react"
@@ -68,12 +69,15 @@ function SimklRows({ t, status }: { t: Translate, status: TrackerServiceStatus }
     </>
 }
 
-/** MDBList, read only: the own API key (MDBList checks it before it is kept), today's allowance and the own lists */
+/** MDBList, read only: the own API key (MDBList checks it before it is kept), today's allowance and the own lists; a list opens its titles */
 function MdblistRows({ t, status }: { t: Translate, status: TrackerServiceStatus }) {
     // no adapter: MDBList sends nothing, "available" does not matter here
     const connected = status.connected
     const { data: key } = useMdblistKey(connected)
     const { data: own } = useMdblistLists(connected)
+    // the picked list stays while its sheet slides out
+    const [picked, setPicked] = React.useState<MdblistList | null>(null)
+    const [listOpen, setListOpen] = React.useState(false)
     const save = useSaveMdblistKey(reason => toast.error(reason === MDBLIST_KEY_INVALID
         ? t("This key was not accepted.", "Dieser Schlüssel wurde nicht angenommen.")
         : t("MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal.")))
@@ -88,8 +92,13 @@ function MdblistRows({ t, status }: { t: Translate, status: TrackerServiceStatus
                 if (given) save.mutate({ key: given }, { onSuccess: () => toast.success(t("Saved", "Gespeichert")) })
             }} />
         {connected && <ConnectedRows t={t} status={status} note={mdblistAllowance(t, key)} />}
-        {connected && (own?.lists ?? []).map(list => <InfoRow key={list.id} label={list.name}
-            note={plural(t, list.items, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"])} />)}
+        {connected && (own?.lists ?? []).map(list => <LinkRow key={list.id} label={list.name}
+            note={plural(t, list.items, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"])}
+            onPress={() => {
+                setPicked(list)
+                setListOpen(true)
+            }} />)}
+        {picked && <MdblistListSheet key={picked.id} t={t} list={picked} open={listOpen} onOpenChange={setListOpen} />}
         <LinkRow label={t("Ratings from MDBList", "Bewertungen von MDBList")} note="mdblist.com" onPress={() => openInAppBrowser("https://mdblist.com")} />
     </>
 }

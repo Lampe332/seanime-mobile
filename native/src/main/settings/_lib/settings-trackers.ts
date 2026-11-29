@@ -1,5 +1,5 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI), Lauf L1
-import type { MdblistKeyStatus, MdblistRating, TrackerOverview, TrackerService, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
+import type { MdblistKeyStatus, MdblistListItem, MdblistRating, TrackerOverview, TrackerService, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
 import type { Translate } from "@/lib/app-language"
 
 /*
@@ -83,4 +83,27 @@ export function mdblistAllowance(t: Translate, status: MdblistKeyStatus | undefi
     if (!status?.limits) return undefined
     return t("{0} of {1} requests used today", "{0} von {1} Anfragen heute verbraucht")
         .replace("{0}", String(status.limits.used)).replace("{1}", String(status.limits.requests))
+}
+
+/** "Movie" or "Series" for MDBList's mediatype ("movie", "show"); null for anything else */
+export function mdblistKind(t: Translate, mediatype: string | null): string | null {
+    if (mediatype === "movie") return t("Movie", "Film")
+    if (mediatype === "show") return t("Series", "Serie")
+    return null
+}
+
+/** A list title's line under its name: "2019, Series"; "" without a year or a known type */
+export function mdblistItemNote(t: Translate, item: Pick<MdblistListItem, "year" | "mediatype">): string {
+    const year = item.year !== null && item.year > 0 ? String(item.year) : null
+    return [year, mdblistKind(t, item.mediatype)].filter(Boolean).join(", ")
+}
+
+/** The rank in front of a list title: "12"; "" without one */
+export function mdblistRank(rank: number | null): string {
+    return rank !== null && Number.isFinite(rank) && rank > 0 ? String(Math.round(rank)) : ""
+}
+
+/** The search tab with the title typed in; `at` makes a second tap on the same title search again */
+export function mdblistSearchHref(title: string, at: number): `/search?q=${string}` {
+    return `/search?q=${encodeURIComponent(title.trim())}&at=${at}`
 }

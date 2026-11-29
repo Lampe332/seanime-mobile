@@ -1,5 +1,5 @@
 import type { TrackerOverview, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
-import { devicePollMs, deviceFailureOf, disconnectText, mdblistAllowance, mdblistRatingLine, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { devicePollMs, deviceFailureOf, disconnectText, mdblistAllowance, mdblistItemNote, mdblistKind, mdblistRank, mdblistRatingLine, mdblistSearchHref, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import { describe, expect, it } from "vitest"
 
 const status = (patch: Partial<TrackerServiceStatus>): TrackerServiceStatus => ({
@@ -68,5 +68,35 @@ describe("the Disconnect question", () => {
     it("says MDBList is only read from, SIMKL is sent to", () => {
         expect(disconnectText(german, "mdblist")).toBe("Die App liest keine Bewertungen und Listen mehr von MDBList. Dein Schlüssel wird von diesem Gerät entfernt.")
         expect(disconnectText(german, "simkl")).toBe("Diese App sendet dann nichts mehr an SIMKL. Deine Liste dort bleibt, wie sie ist.")
+    })
+})
+
+describe("MDBList list titles", () => {
+    const t = (en: string) => en
+    const de = (_en: string, german: string) => german
+
+    it("names movies and series and nothing else", () => {
+        expect(mdblistKind(t, "movie")).toBe("Movie")
+        expect(mdblistKind(de, "show")).toBe("Serie")
+        expect(mdblistKind(t, "episode")).toBeNull()
+        expect(mdblistKind(t, null)).toBeNull()
+    })
+
+    it("joins year and type, leaving out what is unknown", () => {
+        expect(mdblistItemNote(t, { year: 2019, mediatype: "show" })).toBe("2019, Series")
+        expect(mdblistItemNote(t, { year: null, mediatype: "movie" })).toBe("Movie")
+        expect(mdblistItemNote(t, { year: 0, mediatype: null })).toBe("")
+    })
+
+    it("shows a rank only when MDBList gave one", () => {
+        expect(mdblistRank(3)).toBe("3")
+        expect(mdblistRank(null)).toBe("")
+        expect(mdblistRank(0)).toBe("")
+        expect(mdblistRank(Number.NaN)).toBe("")
+    })
+
+    it("opens the search with the title typed in", () => {
+        expect(mdblistSearchHref(" Frieren: Beyond Journey's End ", 5)).toBe("/search?q=Frieren%3A%20Beyond%20Journey's%20End&at=5")
+        expect(mdblistSearchHref("A & B", 1)).toBe("/search?q=A%20%26%20B&at=1")
     })
 })
