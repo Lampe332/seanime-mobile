@@ -1,7 +1,7 @@
 import { Text } from "@/components/ui/text/text"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import {
-    appIsReady, FILM_START, INTRO_LOGO_SIZE, INTRO_TIMELINE, introAlreadyRan, introStep, markIntroRan, nextIntroPhase, nextQuietSince,
+    appIsReady, FILM_START, homeQueriesDone, INTRO_LOGO_SIZE, INTRO_TIMELINE, introAlreadyRan, introStep, markIntroRan, nextIntroPhase, nextQuietSince,
     querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, startAnimationEnabled,
     type FilmEvent, type FilmState, type IntroPhase,
 } from "@/lib/start-intro/start-intro"
@@ -67,8 +67,15 @@ export function StartIntro() {
 }
 
 const STATUS_KEY = [API_ENDPOINTS.STATUS.GetStatus.key]
+/** What Home shows its skeleton for (home-screen.tsx: library collection and home items) */
+const HOME_KEYS = [[API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key], [API_ENDPOINTS.STATUS.GetHomeItems.key]]
 
-/** The app below has loaded its first page (lib/start-intro/start-intro.ts nextQuietSince): watched in the query cache */
+function homeQueryState(cache: ReturnType<typeof queryClient.getQueryCache>, key: string[]) {
+    const query = cache.find({ queryKey: key, exact: true })
+    return query && { active: query.isActive(), status: query.state.status, fetchStatus: query.state.fetchStatus }
+}
+
+/** The app below has loaded its first page (lib/start-intro/start-intro.ts nextQuietSince, homeQueriesDone): watched in the query cache */
 function useAppReady(active: boolean) {
     const [ready, setReady] = React.useState(false)
     React.useEffect(() => {
@@ -82,6 +89,7 @@ function useAppReady(active: boolean) {
             quietSince = nextQuietSince(quietSince, {
                 statusSettled: querySettled(queryClient.getQueryState(STATUS_KEY)?.status),
                 fetching: queryClient.isFetching(),
+                home: homeQueriesDone(HOME_KEYS.map(key => homeQueryState(cache, key))),
             }, now)
             clearTimeout(timer)
             if (quietSince === null) return

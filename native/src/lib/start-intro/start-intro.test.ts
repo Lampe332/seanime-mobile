@@ -2,7 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
-    appIsReady, FILM_START, forgetIntroRan, INTRO_LOGO_SIZE, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, introAlreadyRan, introStep,
+    appIsReady, FILM_START, forgetIntroRan, homeQueriesDone, INTRO_LOGO_SIZE, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, introAlreadyRan, introStep,
     markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH,
     startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
@@ -121,10 +121,11 @@ describe("start animation: waits for the app", () => {
         expect(playFilm(["mainEnd", "ready", "latest"])).toEqual({ stage: "leaving", actions: ["idle", "leave"] })
     })
 
-    it("an app that is never ready: the fade at leaveLatest, about 6 s", () => {
+    it("an app that is never ready: the fade at leaveLatest, about 12 s", () => {
         expect(playFilm(["mainEnd", "latest", "ready"])).toEqual({ stage: "leaving", actions: ["idle", "leave"] })
         expect(INTRO_TIMELINE.leaveLatest).toBeGreaterThan(INTRO_TIMELINE.leaveStart)
-        expect(INTRO_LONGEST_MS).toBeLessThanOrEqual(6000)
+        expect(INTRO_TIMELINE.leaveLatest).toBeGreaterThanOrEqual(10000)
+        expect(INTRO_LONGEST_MS).toBeLessThanOrEqual(13000)
     })
 
     it("a tap fades at once and faster, in every stage, and counts once", () => {
@@ -166,5 +167,39 @@ describe("start animation: when the app is ready", () => {
         expect(querySettled("success")).toBe(true)
         // queries waiting for the network are paused, not fetching
         expect(appIsReady(nextQuietSince(null, { statusSettled: querySettled("error"), fetching: 0 }, 0), quiet)).toBe(true)
+    })
+})
+
+describe("start animation: ready when Home has its content", () => {
+    const quiet = INTRO_TIMELINE.readyQuiet
+    const loading = { active: true, status: "pending", fetchStatus: "fetching" }
+    const answered = { active: true, status: "success", fetchStatus: "idle" }
+    const failed = { active: true, status: "error", fetchStatus: "idle" }
+
+    it("Home's queries still loading: not ready, however quiet the rest is", () => {
+        expect(homeQueriesDone([answered, loading])).toBe(false)
+        expect(homeQueriesDone([{ ...answered, status: "pending" }])).toBe(false)
+        const since = nextQuietSince(null, { statusSettled: true, fetching: 0, home: false }, 1000)
+        expect(appIsReady(since, 9000)).toBe(false)
+    })
+
+    it("Home's queries answered or failed: ready, though other queries still load", () => {
+        expect(homeQueriesDone([answered, failed])).toBe(true)
+        expect(homeQueriesDone([answered, { ...loading, fetchStatus: "paused" }])).toBe(true)
+        const since = nextQuietSince(null, { statusSettled: true, fetching: 4, home: true }, 1000)
+        expect(appIsReady(since, 1000 + quiet - 1)).toBe(false)
+        expect(appIsReady(since, 1000 + quiet)).toBe(true)
+        expect(nextQuietSince(since, { statusSettled: false, fetching: 0, home: true }, 1100)).toBeNull()
+    })
+
+    it("first page is not Home (setup, no account, error) or its queries are off: the quiet rule", () => {
+        expect(homeQueriesDone([undefined, undefined])).toBeNull()
+        expect(homeQueriesDone([{ ...loading, active: false }, undefined])).toBeNull()
+        expect(nextQuietSince(null, { statusSettled: true, fetching: 2, home: null }, 100)).toBeNull()
+        expect(appIsReady(nextQuietSince(null, { statusSettled: true, fetching: 0, home: null }, 100), 100 + quiet)).toBe(true)
+    })
+
+    it("a start that never gets ready still leaves at leaveLatest", () => {
+        expect(playFilm(["mainEnd", "latest"])).toEqual({ stage: "leaving", actions: ["idle", "leave"] })
     })
 })

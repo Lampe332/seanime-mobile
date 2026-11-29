@@ -31,8 +31,8 @@ export const INTRO_TIMELINE = {
     leave: 400,
     /** while the app is not ready yet: the rings keep leaving the logo, slower, one every half of this */
     idleRing: 1800,
-    /** the fade starts here at the latest, ready or not (the app then shows its own loading) */
-    leaveLatest: 5600,
+    /** the fade starts here at the latest, ready or not (the app then shows its own loading): a very slow start */
+    leaveLatest: 12000,
     /** the app counts as ready when nothing has loaded for this long (nextQuietSince) */
     readyQuiet: 250,
     /** a tap: the same fade, at once and faster */
@@ -122,11 +122,27 @@ export function introStep(state: FilmState, event: FilmEvent): { state: FilmStat
  * query is loading any more, for readyQuiet in a row (the page below mounts and asks for its data a frame after the
  * status). A failed query (no network, no account, an error) is not loading, nor is one that waits for the network.
  */
-export type ReadyInput = { statusSettled: boolean, fetching: number }
+export type ReadyInput = { statusSettled: boolean, fetching: number, home?: boolean | null }
+
+/*
+ * When the first page is Home, "ready" is Home's own data instead: the library collection and the home items it shows
+ * its skeleton for (home-screen.tsx). Other queries may go on loading below (Home then already shows its content).
+ */
+export type HomeQueryState = { active: boolean, status: string, fetchStatus: string }
+
+/** Home's queries are done (true), still loading (false), or Home is not shown or they are switched off (null) */
+export function homeQueriesDone(queries: readonly (HomeQueryState | undefined)[]): boolean | null {
+    const shown = queries.filter((q): q is HomeQueryState => !!q && q.active)
+    if (shown.length === 0) return null
+    // a query paused for the network shows no skeleton either (isLoading = pending and fetching)
+    return shown.every(q => querySettled(q.status) || q.fetchStatus === "paused")
+}
 
 /** Since when the app has been quiet (ms), null while it is still loading */
 export function nextQuietSince(quietSince: number | null, input: ReadyInput, now: number): number | null {
-    if (!input.statusSettled || input.fetching > 0) return null
+    if (!input.statusSettled) return null
+    if (input.home != null) return input.home ? quietSince ?? now : null
+    if (input.fetching > 0) return null
     return quietSince ?? now
 }
 
