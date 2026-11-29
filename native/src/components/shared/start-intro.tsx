@@ -16,7 +16,7 @@ import Animated, {
     cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
     type SharedValue,
 } from "react-native-reanimated"
-import { scheduleOnRN, scheduleOnUI } from "react-native-worklets"
+import { scheduleOnRN } from "react-native-worklets"
 
 /*
  * start-intro.tsx: the film after the system splash on a cold start (rules and times: lib/start-intro/start-intro.ts).
@@ -119,9 +119,10 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         if (phase.current === "done") onEnd()
     }, [onEnd])
 
-    // On the UI thread, so a busy JS thread neither holds the film nor races the end of its main part
+    // On the JS thread: the UI-thread version called the imported introStep as a plain JS function there and the app
+    // crashed ("Tried to synchronously call a Remote Function") at the end of the main part. The animations it starts
+    // still run on the UI thread; only the decision hops over, so a busy JS thread at most delays the next step a little.
     const step = React.useCallback((event: FilmEvent) => {
-        "worklet"
         const { state, action } = introStep(film.get(), event)
         film.set(state)
         if (action === "idle") {
@@ -133,6 +134,7 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
             // from where the fade stands: a tap during the normal fade only makes it faster
             const leave = action === "leave"
             veil.set(withTiming(0, { duration: leave ? INTRO_TIMELINE.leave : INTRO_TIMELINE.skipLeave, easing: leave ? EASE_IN_OUT : EASE_OUT }, finished => {
+                "worklet"
                 if (finished) scheduleOnRN(faded)
             }))
         }
@@ -147,16 +149,19 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         ringA.set(withDelay(t.ringStart, withTiming(1, { duration: t.ringTravel, easing: EASE_OUT })))
         ringB.set(withDelay(t.ringStart + t.ringGap, withTiming(1, { duration: t.ringTravel, easing: EASE_OUT })))
         word.set(withDelay(t.wordStart, withTiming(1, { duration: t.wordIn, easing: EASE_OUT })))
+        // the clocks end on the UI thread and hand the event to `step` on the JS thread
         mainClock.set(withDelay(t.leaveStart, withTiming(1, { duration: 1 }, finished => {
-            if (finished) step("mainEnd")
+            "worklet"
+            if (finished) scheduleOnRN(step, "mainEnd")
         })))
         latestClock.set(withDelay(t.leaveLatest, withTiming(1, { duration: 1 }, finished => {
-            if (finished) step("latest")
+            "worklet"
+            if (finished) scheduleOnRN(step, "latest")
         })))
     }, [latestClock, logo, mainClock, ringA, ringB, step, word])
 
     React.useEffect(() => {
-        if (ready) scheduleOnUI(step, "ready")
+        if (ready) step("ready")
     }, [ready, step])
 
     // the calm rings repeat without end: stopped with the film
@@ -179,7 +184,7 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
             onEnd()
             return
         }
-        scheduleOnUI(step, "skip")
+        step("skip")
     }, [onEnd, step])
 
     const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }))
