@@ -22,6 +22,7 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
 - 🎉 Something small is hidden in the app. Keep your eyes open
 - ⚡️ Player: Going from portrait to fullscreen should stutter less. The video box is measured again after the turn
 - 🦺 Network errors no longer close the app
+- 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue
 - 🦺 Torrent player: An error shows once in the mini player instead of twice
 
 ## 4.4.0 (versionCode 40400)
