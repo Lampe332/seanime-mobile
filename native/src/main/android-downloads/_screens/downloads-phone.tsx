@@ -159,9 +159,9 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
         {/* 2.0.32 drew the tabs 8dp closer under the facts line (downloads-mobile.css); r16 (Nick 10.11.): the same 24dp as every tab */}
         {overview && <Tabs className={cn(rail && "w-full max-w-[416px]")} value={kind} onValueChange={value => router.replace(value === "anime" ? PATH : `${PATH}?kind=${value}`)}
             items={[
-                { value: "anime", label: "Anime" },
-                ...(showManga ? [{ value: "manga", label: "Manga" }] : []),
-                ...(showTorrents ? [{ value: "torrents", label: "Torrents" }] : []),
+                { value: "anime", label: t("Anime", "Anime") },
+                ...(showManga ? [{ value: "manga", label: t("Manga", "Manga") }] : []),
+                ...(showTorrents ? [{ value: "torrents", label: t("Torrents", "Torrents") }] : []),
             ]} />}
         {/* r16 (Nick 10.11., not in 2.0.33): next to the rail the rows stop at the reading width, so a switch stays near its label */}
         {rail ? <View className="gap-6" style={readingColumn(rail)}>{body}</View> : body}

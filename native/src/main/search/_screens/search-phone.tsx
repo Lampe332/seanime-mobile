@@ -327,7 +327,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
                 <View className={cn(beside && "flex-row items-center gap-3")}>
                     <View className={cn(rail && !beside && "w-full max-w-[416px]", beside && "shrink")} style={beside ? { width: TABLET_SEGMENT_WIDTH } : undefined}>
                         <Tabs variant="segment" value={state.type} onValueChange={type => update(current => switchSearchType(current, type as SearchType))}
-                            items={[{ value: "anime", label: "Anime" }, { value: "manga", label: "Manga" }]} />
+                            items={[{ value: "anime", label: t("Anime", "Anime") }, { value: "manga", label: t("Manga", "Manga") }]} />
                     </View>
                     <View className={cn(!beside && "mt-3")} style={beside ? { flex: 1, maxWidth: TABLET_SEARCH_MAX_WIDTH } : undefined}>
                         <SearchTitleInput title={state.title} onCommit={commitTitle} onEmptyChange={setFieldEmpty} onSubmit={text => {

@@ -165,7 +165,7 @@ function TypeSwitch({ type, onType, children }: { type: ListType, onType: (type:
             {/* a set width (not flex-1) so the switch keeps its size when the search field stands beside it */}
             <View className={cn("min-w-0", rail ? "shrink" : "flex-1")} style={rail ? { width: TABLET_SEGMENT_WIDTH } : undefined}>
                 <Tabs variant="segment" value={type} onValueChange={onType} glideMemory="lists-type"
-                    items={[{ value: "anime", label: "Anime" }, { value: "manga", label: "Manga" }]} />
+                    items={[{ value: "anime", label: t("Anime", "Anime") }, { value: "manga", label: t("Manga", "Manga") }]} />
             </View>
             {children}
         </View>
