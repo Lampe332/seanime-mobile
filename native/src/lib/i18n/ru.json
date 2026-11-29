@@ -84,6 +84,7 @@
   "no file of the torrent fits episode {0}": "Ни один файл торрента не подходит к серии {0}",
   "auto select found no torrent for episode {0} ({1} looked at)": "Автовыбор не нашёл торрент для серии {0} (проверено: {1})",
   "{0}: no matching entry found, choose one by hand": "{0}: подходящая запись не найдена, выбери её вручную",
+  "{0}: this source is behind a Cloudflare check that could not be passed. Try again later.": "{0}: этот источник защищён проверкой Cloudflare, которую не удалось пройти. Попробуй ещё раз позже.",
   "torrent provider not found: {0}": "Провайдер торрентов не найден: {0}",
   "online stream provider not found: {0}": "Провайдер стриминга не найден: {0}",
   "manga provider not found: {0}": "Провайдер манги не найден: {0}",

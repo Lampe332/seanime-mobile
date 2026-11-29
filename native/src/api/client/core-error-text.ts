@@ -25,6 +25,7 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "no file of the torrent fits episode {0}": "Keine Datei des Torrents passt zu Folge {0}",
     "auto select found no torrent for episode {0} ({1} looked at)": "Die automatische Auswahl fand keinen Torrent für Folge {0} ({1} geprüft)",
     "{0}: no matching entry found, choose one by hand": "{0}: Kein passender Eintrag gefunden, wähle einen von Hand",
+    "{0}: this source is behind a Cloudflare check that could not be passed. Try again later.": "{0}: Diese Quelle steckt hinter einer Cloudflare-Prüfung, die nicht bestanden wurde. Versuch es später noch einmal.",
     "torrent provider not found: {0}": "Torrent-Anbieter nicht gefunden: {0}",
     "online stream provider not found: {0}": "Online-Stream-Anbieter nicht gefunden: {0}",
     "manga provider not found: {0}": "Manga-Anbieter nicht gefunden: {0}",

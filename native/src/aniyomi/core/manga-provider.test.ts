@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest"
 import { hostMangaProvider, hostMangaProviders } from "@/aniyomi"
 import { CoreError } from "@/core/errors"
 
-import { type AniyomiSource, type RecordedCall, recordedClient } from "./bridge"
+import { NEEDS_USER_TEXT, failureOf } from "@/core/streams/onlinestream"
+import { type AniyomiSource, CLOUDFLARE_FAILED_TEXT, type RecordedCall, recordedClient } from "./bridge"
 import {
     KEY_HEADER,
     MANGA_PREFIX,
@@ -146,12 +147,19 @@ describe("host manga provider", () => {
             { method: "mangaChapters", sourceId: SOURCE, args: { mangaId: "a" }, failure: { kind: "not-loaded", message: "gone" } },
             { method: "mangaChapters", sourceId: SOURCE, args: { mangaId: "b" }, failure: { kind: "timeout", message: "late" } },
             { method: "mangaChapters", sourceId: SOURCE, args: { mangaId: "c" }, failure: { kind: "source", message: "the site changed" } },
+            { method: "mangaChapters", sourceId: SOURCE, args: { mangaId: "d" }, failure: { kind: "cloudflare", message: "Failed to bypass Cloudflare" } },
             { method: "imageServer", sourceId: "", args: { key: KEY }, answer: { port: PORT, key: "0".repeat(64) } },
         ])
         const provider = manga.provider(ID)!
         await expect(provider.call("findChapters", "a")).rejects.toThrow(`${ID}: the source is not loaded`)
         await expect(provider.call("findChapters", "b")).rejects.toThrow(`${ID}: findChapters took too long`)
         await expect(provider.call("findChapters", "c")).rejects.toThrow("findChapters failed (source): the site changed")
+        // a check the host could not pass: its own sentence, kept as it is by failureOf, never the JS one for the user
+        const cloudflare = await provider.call("findChapters", "d").catch((error: unknown) => error)
+        expect(cloudflare).toBeInstanceOf(CoreError)
+        expect(failureOf(ID, "findChapters", cloudflare)).toBe(cloudflare)
+        expect((cloudflare as CoreError).message).toBe(`${ID}: ${CLOUDFLARE_FAILED_TEXT}`)
+        expect((cloudflare as CoreError).message).not.toContain(NEEDS_USER_TEXT)
         await expect(provider.call("findEpisodes", "c")).rejects.toThrow("is not a method of the source")
         await expect(provider.resolvePages([{ provider: ID, url: "p/1/x/0.jpg", index: 0, headers: {} }])).rejects.toThrow("the host holds another key")
         expect(imageFailureText(403)).toBe("the image server refused the app's key")

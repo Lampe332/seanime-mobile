@@ -14,7 +14,7 @@ import { chooseEntry, cleanTitle, likeness, type Found, type StreamMedia } from 
 import { SandboxError } from "../extensions/sandbox/sandbox"
 import { CoreError } from "../errors"
 import { EPISODES_KEEP_MS, NEEDS_USER_TEXT, failureOf, forgetStreamCache, keptStreamAnswers } from "./onlinestream"
-import { HostCallError } from "@/aniyomi/core/bridge"
+import { CLOUDFLARE_FAILED_TEXT, HostCallError, cloudflareFailure } from "@/aniyomi/core/bridge"
 import recorded from "./onlinestream.recorded.json"
 
 /* A provider after the contract, with made-up values: it logs each call, so that the tests see what the core asked. */
@@ -460,5 +460,14 @@ describe("providers beside the installed extensions", () => {
         expect(failure.message).toBe(`elsewhere-1: ${NEEDS_USER_TEXT}`)
         expect(failure.status).toBe(503)
         expect(failureOf("elsewhere-1", "search", new HostCallError("http", "down")).message).toBe("elsewhere-1: search failed: down")
+    })
+
+    it("a host source's failed check keeps its own sentence; a JS extension's check still asks for the user", () => {
+        const host = cloudflareFailure("elsewhere-1")
+        expect(failureOf("elsewhere-1", "search", host)).toBe(host)
+        expect(host.message).toBe(`elsewhere-1: ${CLOUDFLARE_FAILED_TEXT}`)
+        expect(host.message).not.toContain(NEEDS_USER_TEXT)
+        const js = Object.assign(new Error("fetch: Cloudflare's check needs the user: site.example"), { name: "CloudflareCheckError", needsUser: true })
+        expect(failureOf("js-1", "search", js).message).toBe(`js-1: ${NEEDS_USER_TEXT}`)
     })
 })

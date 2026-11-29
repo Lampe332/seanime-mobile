@@ -84,6 +84,7 @@
   "no file of the torrent fits episode {0}": "Torrent에 {0}화와 맞는 파일이 없어요",
   "auto select found no torrent for episode {0} ({1} looked at)": "자동 선택으로 {0}화의 Torrent를 찾지 못했어요 ({1}개 확인)",
   "{0}: no matching entry found, choose one by hand": "{0}: 일치하는 항목이 없어요. 직접 골라 주세요",
+  "{0}: this source is behind a Cloudflare check that could not be passed. Try again later.": "{0}: 이 소스는 통과하지 못한 Cloudflare 확인 뒤에 있어요. 나중에 다시 시도해 주세요.",
   "torrent provider not found: {0}": "Torrent 제공자를 찾을 수 없어요: {0}",
   "online stream provider not found: {0}": "온라인 스트림 제공자를 찾을 수 없어요: {0}",
   "manga provider not found: {0}": "만화 제공자를 찾을 수 없어요: {0}",

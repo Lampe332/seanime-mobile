@@ -6,7 +6,7 @@ import { inOrder } from "@/core/database/database"
 import { CoreError } from "@/core/errors"
 import type { StreamEnvironment } from "@/core/streams/onlinestream"
 
-import { type AniyomiAnime, type AniyomiEpisode, type AniyomiSource, type AniyomiVideo, type HostBridge, HostCallError } from "./bridge"
+import { type AniyomiAnime, type AniyomiEpisode, type AniyomiSource, type AniyomiVideo, type HostBridge, HostCallError, cloudflareFailure } from "./bridge"
 import { countCrash } from "./store"
 
 export type { AniyomiAnime, AniyomiEpisode, AniyomiVideo } from "./bridge"
@@ -186,11 +186,11 @@ export function serversOf(videos: AniyomiVideo[]): EpisodeServer[] {
 
 // ---- the provider ----
 
-/** A host failure as the error failureOf (onlinestream.ts) knows: cloudflare keeps its name, a timeout says so */
+/** A host failure as the core's error: a Cloudflare check that was not passed and a timeout say so */
 function failureOfHost(id: string, method: string, error: unknown): unknown {
     if (!(error instanceof HostCallError)) return error
     if (error.kind === "timeout") return new CoreError(`${id}: ${method} took too long`)
-    if (error.kind === "cloudflare") return error
+    if (error.kind === "cloudflare") return cloudflareFailure(id)
     return new CoreError(`${id}: ${method} failed (${error.kind}): ${error.message}`)
 }
 

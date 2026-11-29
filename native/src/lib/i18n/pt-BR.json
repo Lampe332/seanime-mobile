@@ -84,6 +84,7 @@
   "no file of the torrent fits episode {0}": "Nenhum arquivo do torrent corresponde ao episódio {0}",
   "auto select found no torrent for episode {0} ({1} looked at)": "A seleção automática não encontrou torrent para o episódio {0} ({1} verificados)",
   "{0}: no matching entry found, choose one by hand": "{0}: nenhuma entrada correspondente encontrada, escolha uma manualmente",
+  "{0}: this source is behind a Cloudflare check that could not be passed. Try again later.": "{0}: esta fonte está atrás de uma verificação do Cloudflare que não pôde ser superada. Tente de novo mais tarde.",
   "torrent provider not found: {0}": "Provedor de torrents não encontrado: {0}",
   "online stream provider not found: {0}": "Provedor de streaming não encontrado: {0}",
   "manga provider not found: {0}": "Provedor de mangá não encontrado: {0}",

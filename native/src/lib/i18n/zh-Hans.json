@@ -84,6 +84,7 @@
   "no file of the torrent fits episode {0}": "种子中没有与第{0}集对应的文件",
   "auto select found no torrent for episode {0} ({1} looked at)": "自动选择未找到第{0}集的种子（已查看 {1} 个）",
   "{0}: no matching entry found, choose one by hand": "{0}：未找到匹配条目，请手动选择",
+  "{0}: this source is behind a Cloudflare check that could not be passed. Try again later.": "{0}：此来源受 Cloudflare 验证保护，未能通过验证。请稍后再试。",
   "torrent provider not found: {0}": "未找到种子提供方：{0}",
   "online stream provider not found: {0}": "未找到在线播放提供方：{0}",
   "manga provider not found: {0}": "未找到漫画提供方：{0}",

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { CoreError } from "@/core/errors"
 import { NEEDS_USER_TEXT, type StreamEnvironment, failureOf } from "@/core/streams/onlinestream"
 
-import { type AniyomiEpisode, type AniyomiVideo, type RecordedCall, hostBridge, recordedClient } from "./bridge"
+import { type AniyomiEpisode, type AniyomiVideo, CLOUDFLARE_FAILED_TEXT, type RecordedCall, hostBridge, recordedClient } from "./bridge"
 import recording from "./provider.invented.json"
 import {
     ANIYOMI_PREFIX,
@@ -190,7 +190,11 @@ describe("the provider over the recorded host", () => {
     it("hands host failures to failureOf in its known forms", async () => {
         const provider = await aniyomiProvider(environment, ID, bridge)
         const cloudflare = await rejection(provider.call("search", { query: "check" }))
-        expect(failureOf(ID, "search", cloudflare).message).toBe(`${ID}: ${NEEDS_USER_TEXT}`)
+        // a host source: its own sentence, not the one that sends a JS extension's check to the user
+        expect(cloudflare).toBeInstanceOf(CoreError)
+        expect(failureOf(ID, "search", cloudflare).message).toBe(`${ID}: ${CLOUDFLARE_FAILED_TEXT}`)
+        expect(failureOf(ID, "search", cloudflare).message).not.toContain(NEEDS_USER_TEXT)
+        expect((cloudflare as CoreError).status).toBe(503)
         const slow = await rejection(provider.call("search", { query: "slow" }))
         expect(failureOf(ID, "search", slow).message).toBe(`${ID}: search took too long`)
         const unknown = await rejection(provider.call("search", { query: "not recorded" }))

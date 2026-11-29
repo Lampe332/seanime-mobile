@@ -5,7 +5,7 @@
 import { CoreError } from "@/core/errors"
 
 import type { HostClient } from "../client"
-import { type AniyomiSource, HostCallError, parsedOf } from "./bridge"
+import { type AniyomiSource, HostCallError, cloudflareFailure, parsedOf } from "./bridge"
 
 export const MANGA_PREFIX = "aniyomi-manga-"
 export const KEY_HEADER = "X-Host-Key"
@@ -171,7 +171,7 @@ function serverOf(answer: unknown, key: string): ImageServer {
 function failureOfHost(id: string, method: string, error: unknown): unknown {
     if (!(error instanceof HostCallError)) return error
     switch (error.kind) {
-        case "cloudflare": return error
+        case "cloudflare": return cloudflareFailure(id)
         case "timeout": return new CoreError(`${id}: ${method} took too long`)
         case "not-loaded": return new CoreError(`${id}: the source is not loaded, open the extensions to load it again`)
         case "crashed": return new CoreError(`${id}: the extension host stopped during ${method}, try again`)

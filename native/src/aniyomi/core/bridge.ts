@@ -1,6 +1,7 @@
 // geschrieben nach: Aniyomi-Plan Phase 1 (Schnittstellen, Zeitlimits) und 10.4; Antwortformen wie SourceCalls.kt/Wire.kt
 // The device side for the stream provider: the host's calls as typed promises. hostBridge talks to the host process
 // through client.ts; recordedClient answers from a recording, so tests run the same path without a device.
+import { CoreError } from "@/core/errors"
 import type { HostClient } from "../client"
 import type { HostErrorKind, HostResult } from "../types"
 
@@ -46,9 +47,20 @@ export class HostCallError extends Error {
     constructor(kind: HostErrorKind, message: string) {
         super(message)
         this.kind = kind
-        // failureOf (onlinestream.ts) maps this name to the text for "needs the user"
+        // failureOf (onlinestream.ts) maps this name to the text for "needs the user"; the providers turn it into
+        // cloudflareFailure first, so it only matters for a caller that passes it on raw
         this.name = kind === "cloudflare" ? "CloudflareCheckError" : "HostCallError"
     }
+}
+
+/**
+ * A source of the host stopped by a Cloudflare check the host's own browser could not pass. Its cookies live in the
+ * host's process, so the app's browser cannot help: no offer to solve it, one plain sentence (core-error-text.ts).
+ */
+export const CLOUDFLARE_FAILED_TEXT = "this source is behind a Cloudflare check that could not be passed. Try again later."
+
+export function cloudflareFailure(id: string): CoreError {
+    return new CoreError(`${id}: ${CLOUDFLARE_FAILED_TEXT}`, 503)
 }
 
 type Json = Record<string, unknown>
