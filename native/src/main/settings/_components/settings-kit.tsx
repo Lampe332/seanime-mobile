@@ -32,7 +32,7 @@ import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import Smartphone from "lucide-react-native/icons/smartphone"
 import React from "react"
 import { Animated, Dimensions, Easing, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native"
-import { ROW_GLOW, rowSettled } from "@/main/settings/_lib/settings-focus"
+import { returnFocusOnClose, ROW_GLOW, rowSettled } from "@/main/settings/_lib/settings-focus"
 import { useReducedMotion } from "react-native-reanimated"
 
 /*
@@ -632,7 +632,9 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
  * keeps its full width and the label wraps instead; a long one (a path) stops at 55 % with an ellipsis (settings audit
  * 98fa4e2: values were cut to "No…" and "De…").
  */
-export function LinkRow({ label, value, note, onPress, disabled, tone, chevron = true, sub, icon: Icon, scope, path }: {
+export function LinkRow({ ref, label, value, note, onPress, disabled, tone, chevron = true, sub, icon: Icon, scope, path }: {
+    /** the row itself, so a sheet it opened can hand the focus back (C-F9) */
+    ref?: React.Ref<React.ComponentRef<typeof View>>
     label: string
     value?: string
     /** The value is a folder's path: shortened in its middle, so the folder's name at its end stays (S22: "/storage/emulated/0/An…") */
@@ -649,7 +651,7 @@ export function LinkRow({ label, value, note, onPress, disabled, tone, chevron =
 }) {
     const t = useTr()
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={spoken(label, value, note, scopeText(t, scope))} accessibilityState={{ disabled: !!disabled }}
+        <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={spoken(label, value, note, scopeText(t, scope))} accessibilityState={{ disabled: !!disabled }}
             disabled={disabled} onPress={onPress}
             className={cn(ROW, rowHeight(note || scope), disabled && "opacity-60", sub && SUB)}>
             <RowHighlight label={label} />
@@ -785,12 +787,15 @@ export function TextSettingRow({ label, value, empty, note, sheetTitle, placehol
 }) {
     const [open, setOpen] = React.useState(false)
     const [opened, setOpened] = React.useState(0)
+    // Enter in the field closes the sheet: the focus goes back to this row, not to the rail's first item (C-F9)
+    const row = React.useRef<React.ComponentRef<typeof View>>(null)
+    const onOpenChange = (next: boolean) => returnFocusOnClose(next, setOpen, row)
     return <>
-        <LinkRow label={label} value={value ? (display ? display(value) : value) : empty} sub={sub} path={path && !!value} onPress={() => {
+        <LinkRow ref={row} label={label} value={value ? (display ? display(value) : value) : empty} sub={sub} path={path && !!value} onPress={() => {
             setOpened(count => count + 1)
             setOpen(true)
         }} />
-        <TextSheet key={opened} open={open} onOpenChange={setOpen} title={sheetTitle ?? label} label={label} note={note} value={value} placeholder={placeholder}
+        <TextSheet key={opened} open={open} onOpenChange={onOpenChange} title={sheetTitle ?? label} label={label} note={note} value={value} placeholder={placeholder}
             secure={secure} multiline={multiline} keyboardType={keyboardType} validate={validate} onApply={onApply} extra={extra} />
     </>
 }

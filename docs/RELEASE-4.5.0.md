@@ -23,6 +23,7 @@
 - ⚡️ Pictures: Posters load in full resolution, and big cards without an episode picture use sharp series art instead of the stretched banner. This also covers the Discover spotlight and the episode rows
 - ⚡️ Subtitles: Larger by default on phones, so they read about as easily as on a tablet. A size you chose stays
 - 🦺 Network errors no longer close the app
+- 🦺 Settings: With a hardware keyboard, Enter in the Debrid key field or a text setting keeps the focus there instead of jumping to Home in the side rail
 - 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue
 - 🦺 Torrent player: An error shows once in the mini player instead of twice
 - 🦺 Subtitles: Text subtitles use the app's own font, so spaces no longer go missing with some sources on some phones

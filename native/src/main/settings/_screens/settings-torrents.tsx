@@ -20,7 +20,8 @@ import { debridProviderPatch, debridSwitchPatch, keyCheckDetail, keyRefused, lim
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useStore } from "jotai"
 import React from "react"
-import { TextInput, type TextInputInstance, View } from "react-native"
+import { Keyboard, TextInput, type TextInputInstance, View } from "react-native"
+import { keepsFocusOnSubmit } from "@/main/settings/_lib/settings-focus"
 
 /*
  * Torrents & debrid (settings-phone-torrents.tsx): the torrent search provider, torrent streaming, auto-select, downloads
@@ -380,7 +381,12 @@ function ApiKeyField({ t, providerName, hasKey, check, onSave }: {
         <View ref={row} className="gap-2 bg-sm-surface-raised py-3 pl-8 pr-4">
             <Text className="text-base">{t("API key", "API-Schlüssel")}</Text>
             <TextInput {...accentInput} ref={field} value={draft} onChangeText={setDraft} secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false}
-                accessibilityLabel={t("API key", "API-Schlüssel")} returnKeyType="done" onSubmitEditing={() => void submit()}
+                accessibilityLabel={t("API key", "API-Schlüssel")} returnKeyType="done" submitBehavior="submit"
+                onSubmitEditing={() => {
+                    // C-F9: Enter of a hardware keyboard keeps the focus in the field; blurred, Android gave it to "Home" in the rail
+                    if (!keepsFocusOnSubmit(Keyboard.isVisible())) field.current?.blur()
+                    void submit()
+                }}
                 placeholder={hasKey ? t("Saved key", "Gespeicherter Schlüssel") : t("Paste your API key", "API-Schlüssel einfügen")}
                 placeholderTextColor={colors.smTextSubtle}
                 className={cn("min-h-[52px] rounded-surface bg-sm-surface-control px-4 font-sans text-base text-sm-text", check.state === "failed" && "border-2 border-sm-danger")} />
