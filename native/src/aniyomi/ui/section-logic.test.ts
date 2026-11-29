@@ -5,7 +5,7 @@ import type { AvailableExtension, HostExtensions, InstalledExtension } from "../
 import {
     alreadyAdded, installProblemOf,
     confirmBody, extensionRows, formatFingerprint, hostLanguageChips, hostOf, incompatibleReason, pickerSources, previewProblem, replacedAfterSave, repoActions,
-    repoAddress, rowActions, rowsFor, saveBody, sectionShown, switchStep,
+    listView, repoAddress, rowActions, rowsFor, saveBody, sectionShown, switchStep,
 } from "./section-logic"
 
 const t = (en: string) => en
@@ -151,5 +151,14 @@ describe("alreadyAdded (B-F8)", () => {
         expect(alreadyAdded(preview, [stored(false)], "r1")).toBe(false)
         expect(alreadyAdded(undefined, [stored(false)])).toBe(false)
         expect(alreadyAdded(preview, undefined)).toBe(false)
+    })
+})
+
+describe("listView", () => {
+    it("keeps the list while a refetch runs or fails, so removing a row does not jump the page to the top", () => {
+        expect(listView({ data: undefined, isLoading: true, isError: false })).toBe("loading")
+        expect(listView({ data: undefined, isLoading: false, isError: true })).toBe("error")
+        expect(listView({ data: { available: [] }, isLoading: false, isError: true })).toBe("list")
+        expect(listView({ data: { available: [] }, isLoading: true, isError: false })).toBe("list")
     })
 })

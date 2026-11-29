@@ -21,7 +21,7 @@ import type { ExtensionKind } from "../core/repos"
 import { useHostExtensions, useInstallHostExtension, useRemoveHostExtension } from "../hooks"
 import { HostPreferencesSheet } from "./preferences-sheet"
 import {
-    defaultHostKind, type ExtensionRow, extensionRows, hostKindChips, hostLanguageChips, iconEntry, incompatibleReason, installProblem, installProblemOf, kindLabel,
+    defaultHostKind, type ExtensionRow, extensionRows, hostKindChips, hostLanguageChips, iconEntry, incompatibleReason, installProblem, installProblemOf, kindLabel, listView,
     rowActions, rowsFor,
 } from "./section-logic"
 
@@ -45,8 +45,9 @@ export function ExtensionList({ t }: { t: Translate }) {
     const shown = rowsFor(rows, kind, language)
     const failures = extensions.data?.failures.length ?? 0
 
-    if (extensions.isLoading) return <LoadingRows label={t("Loading extensions", "Erweiterungen werden geladen")} count={3} />
-    if (extensions.isError) return <Notice text={t("The extensions could not be loaded.", "Die Erweiterungen konnten nicht geladen werden.")} />
+    const view = listView(extensions)
+    if (view === "loading") return <LoadingRows label={t("Loading extensions", "Erweiterungen werden geladen")} count={3} />
+    if (view === "error") return <Notice text={t("The extensions could not be loaded.", "Die Erweiterungen konnten nicht geladen werden.")} />
 
     const ofKind = rows.filter(row => row.kind === kind)
     const installedCount = ofKind.filter(row => row.installed).length

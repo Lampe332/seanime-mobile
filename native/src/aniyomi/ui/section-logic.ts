@@ -24,6 +24,14 @@ export function confirmBody(): StateBody {
 }
 
 /** No host in this build (or not on this device): no section */
+/** What the extension list shows: a refetch (after an install or a removal) keeps the list on screen, even when it fails,
+ * so the page does not shrink and jump to the top */
+export function listView(query: { data?: unknown; isLoading: boolean; isError: boolean }): "loading" | "error" | "list" {
+    if (query.data) return "list"
+    if (query.isError) return "error"
+    return "loading"
+}
+
 export function sectionShown(state: HostState | undefined): boolean {
     return state?.available === true
 }
