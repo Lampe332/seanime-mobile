@@ -5,6 +5,7 @@ import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
+import { backdropImageOf } from "@/lib/helpers/media-images"
 import { getSpoilerFreeAnimeImage, useEpisodeSpoilerState, useMissingEpisodeSpoilers } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -205,8 +206,8 @@ const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActi
     const serverStatus = useServerStatus()
     const anime = item.baseAnime
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: item.mediaId, episodeNumber: item.episodeNumber, spoilerMode: "replace", spoilerActive })
-    const image = item.episodeMetadata?.image || anime?.bannerImage || anime?.coverImage?.large
-    const shown = spoiler.replaceImage ? anime?.bannerImage || anime?.coverImage?.extraLarge || getSpoilerFreeAnimeImage(anime) || image : image
+    const image = item.episodeMetadata?.image || backdropImageOf(anime, item.fanartImage)
+    const shown = spoiler.replaceImage ? getSpoilerFreeAnimeImage(anime, item.fanartImage) || image : image
     const veiled = !!serverStatus?.settings?.anilist?.blurAdultContent && !!anime?.isAdult
     const title = anime?.title?.userPreferred ?? ""
     const when = formatDistanceToNow(addSeconds(new Date(), item.timeUntilAiring ?? 0), { addSuffix: true })

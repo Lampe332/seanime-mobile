@@ -43,9 +43,13 @@ const serviceEpisode = (n: number) => ({
     episodeNumber: n, absoluteEpisodeNumber: n, title: { en: `Made episode ${n}` }, airDate: `2026-10-0${Math.min(n, 9)}`, overview: `Text ${n}`,
     summary: `Other ${n}`, image: `https://img.example/e${n}.jpg`, anidbEid: 500 + n, length: 24, runtime: 24,
 })
+/** The anime whose ani.zip answer has a "Fanart" picture */
+const withFanart = new Set<number>()
+const fanartUrl = (id: number) => `https://artworks.thetvdb.com/banners/fanart/original/${id}-1.jpg`
 const service = (id: number) => ({
     titles: { en: `Made ${id}` }, episodes: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map(n => [String(n), serviceEpisode(n)])),
-    episodeCount: 12, specialCount: 0, images: [], mappings: { anilist_id: id, anidb_id: 77 },
+    episodeCount: 12, specialCount: 0, mappings: { anilist_id: id, anidb_id: 77 },
+    images: withFanart.has(id) ? [{ coverType: "Banner", url: `https://artworks.thetvdb.com/banners/${id}.jpg` }, { coverType: "Fanart", url: fanartUrl(id) }] : [],
 })
 
 let database: CoreDatabase | null = null
@@ -178,6 +182,22 @@ describe("library collection (home)", () => {
         expect(Object.keys(stream.listData as Json).sort()).toEqual(["1", "2", "4"])
         expect((collection.lists as Json[]).every(list => (list.entries as unknown[]).length === 0)).toBe(true)
         expect(serverAsked).toEqual([])
+    })
+
+    it("gives a Continue watching episode ani.zip's Fanart as fanartImage, and none without one", async () => {
+        withFanart.add(1)
+        try {
+            await lists([entry(1, "CURRENT"), entry(4, "CURRENT", { progress: 0, updatedAt: 200 })])
+            const stream = (await call("GET", "/api/v1/library/collection") as Json).stream as Json
+            const byId = new Map((stream.continueWatchingList as Json[]).map(item => [(item.baseAnime as Json).id, item]))
+            expect(byId.get(1)?.fanartImage).toBe(fanartUrl(1))
+            expect(byId.get(4)).not.toHaveProperty("fanartImage")
+            // the episode's own picture stays as it is
+            expect((byId.get(1)?.episodeMetadata as Json).image).toBe(`https://img.example/e${byId.get(1)?.episodeNumber}.jpg`)
+        }
+        finally {
+            withFanart.delete(1)
+        }
     })
 
     it("shows an anime once in Continue watching when its next episode is on the device (AniList away)", async () => {

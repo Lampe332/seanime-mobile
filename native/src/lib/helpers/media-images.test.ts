@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { posterImageOf } from "./media-images"
+import { backdropImageOf, posterImageOf } from "./media-images"
 
 describe("posterImageOf", () => {
     it("takes extraLarge before large and medium", () => {
@@ -13,5 +13,20 @@ describe("posterImageOf", () => {
         expect(posterImageOf(undefined)).toBe("")
         expect(posterImageOf(null)).toBe("")
         expect(posterImageOf({})).toBe("")
+    })
+})
+
+describe("backdropImageOf", () => {
+    const anime = { bannerImage: "banner.jpg", coverImage: { extraLarge: "xl.jpg", large: "l.jpg" } }
+    it("takes ani.zip's Fanart before AniList's banner", () => {
+        expect(backdropImageOf(anime, "fanart.jpg")).toBe("fanart.jpg")
+    })
+    it("falls back to the banner, then the extraLarge cover", () => {
+        expect(backdropImageOf(anime, undefined)).toBe("banner.jpg")
+        expect(backdropImageOf(anime, "")).toBe("banner.jpg")
+        expect(backdropImageOf({ bannerImage: null, coverImage: { large: "l.jpg", extraLarge: "xl.jpg" } })).toBe("xl.jpg")
+    })
+    it("is empty without an anime", () => {
+        expect(backdropImageOf(undefined)).toBe("")
     })
 })

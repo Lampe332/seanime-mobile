@@ -1507,6 +1507,8 @@ export type Anime_Episode = {
     torrentAvailability?: Anime_EpisodeTorrentAvailability
     isMissingGroup?: boolean
     _isNakamaEpisode: boolean
+    /** The app's own core (4.5.0): the anime's landscape picture from ani.zip ("Fanart", TheTVDB), the tile's backdrop before the flat AniList banner */
+    fanartImage?: string
 }
 
 /**
@@ -1778,6 +1780,8 @@ export type Anime_UpcomingEpisode = {
     timeUntilAiring: number
     baseAnime?: AL_BaseAnime
     episodeMetadata?: Anime_EpisodeMetadata
+    /** The app's own core (4.5.0): the anime's landscape picture from ani.zip ("Fanart", TheTVDB), the tile's backdrop before the flat AniList banner */
+    fanartImage?: string
 }
 
 /**
@@ -3333,6 +3337,8 @@ export type Metadata_AnimeMetadata = {
     episodeCount: number
     specialCount: number
     mappings?: Metadata_AnimeMappings
+    /** The app's own core (4.5.0): ani.zip's first "Fanart" picture (TheTVDB, landscape, mostly 1920x1080) */
+    fanart?: string
 }
 
 /**

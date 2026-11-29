@@ -5,7 +5,7 @@ import { device } from "../account/__fixtures__/harness"
 import type { CoreEnvironment } from "../registry"
 import { TMDB_TOKEN_SECRET, TMDB_URL } from "../tmdb/client"
 import { tmdbImageUrl } from "../tmdb/tmdb"
-import { animeMetadata, METADATA_URL, metadataOf, tmdbSeasonPlan, withTmdb } from "./metadata"
+import { animeMetadata, fanartOf, METADATA_URL, metadataOf, tmdbSeasonPlan, withTmdb } from "./metadata"
 
 /* Titles, numbers and dates are made up. */
 
@@ -147,5 +147,32 @@ describe("TMDB next to ani.zip", () => {
         })
         expect(episodesOf(await animeMetadata(film("Der Film").environment, MEDIA_ID))["1"].title).toBe("Der Film")
         expect(episodesOf(await animeMetadata(film("Eiga").environment, MEDIA_ID))["1"].title).toBe("One")
+    })
+})
+
+describe("ani.zip's Fanart", () => {
+    const answer = (images: unknown) => ({ titles: { "x-jat": "Cowboy Bebop" }, episodes: { 1: { episodeNumber: 1, title: { en: "Asteroid Blues" } } }, images })
+    it("keeps the first https Fanart, not the banner, poster or logo", () => {
+        const images = [
+            { coverType: "Banner", url: "https://artworks.thetvdb.com/banners/v4/series/76885/banners/688bfe4e8451b.jpg" },
+            { coverType: "Poster", url: "https://artworks.thetvdb.com/banners/posters/76885-4.jpg" },
+            { coverType: "Fanart", url: "https://artworks.thetvdb.com/banners/fanart/original/76885-20.jpg" },
+            { coverType: "Fanart", url: "https://artworks.thetvdb.com/banners/fanart/original/76885-21.jpg" },
+            { coverType: "Clearlogo", url: "https://artworks.thetvdb.com/banners/v4/series/76885/clearlogo/611b7fa9c4ac2.png" },
+        ]
+        expect(fanartOf(images)).toBe("https://artworks.thetvdb.com/banners/fanart/original/76885-20.jpg")
+        expect(metadataOf(answer(images))?.fanart).toBe("https://artworks.thetvdb.com/banners/fanart/original/76885-20.jpg")
+    })
+    it("skips an empty, plain-http or broken Fanart entry", () => {
+        expect(fanartOf([{ coverType: "Fanart", url: "" }, { coverType: "Fanart", url: "http://example.org/a.jpg" }, null, "x",
+            { coverType: "Fanart", url: "https://artworks.thetvdb.com/banners/v4/series/81797/backgrounds/616009a8bd688.jpg" }]))
+            .toBe("https://artworks.thetvdb.com/banners/v4/series/81797/backgrounds/616009a8bd688.jpg")
+    })
+    it("has no field without images or without a Fanart", () => {
+        for (const images of [undefined, null, {}, [], [{ coverType: "Banner", url: "https://artworks.thetvdb.com/banners/blank/80472.jpg" }]]) {
+            const metadata = metadataOf(answer(images))
+            expect(metadata).not.toBeNull()
+            expect(metadata).not.toHaveProperty("fanart")
+        }
     })
 })

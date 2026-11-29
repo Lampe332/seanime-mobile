@@ -145,6 +145,7 @@ export function useMissingEpisodeSpoilers(settings: AnimeSpoilerSettings) {
     }, [settings.hideAnimeSpoilers])
 }
 
-export function getSpoilerFreeAnimeImage(anime?: Pick<AL_BaseAnime, "bannerImage" | "coverImage"> | null) {
-    return anime?.bannerImage || anime?.coverImage?.extraLarge || anime?.coverImage?.large || anime?.coverImage?.medium
+/** The anime's own picture in place of an episode's: ani.zip's landscape "Fanart" when the caller has it, then AniList's */
+export function getSpoilerFreeAnimeImage(anime?: Pick<AL_BaseAnime, "bannerImage" | "coverImage"> | null, fanart?: string | null) {
+    return fanart || anime?.bannerImage || anime?.coverImage?.extraLarge || anime?.coverImage?.large || anime?.coverImage?.medium
 }

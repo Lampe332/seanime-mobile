@@ -119,6 +119,12 @@ export async function streamingInLists(environment: Environment): Promise<boolea
     return isRecord(debrid) && debrid.enabled === true && typeof debrid.provider === "string" && debrid.provider !== "" && debrid.includeDebridStreamInLibrary === true
 }
 
+/** ani.zip's landscape picture of the anime (metadata.ts `fanart`), or nothing when it has none or the state is older */
+function fanartPart(metadata: Json | null | undefined): { fanartImage?: string } {
+    const fanart = metadata?.fanart
+    return typeof fanart === "string" && fanart !== "" ? { fanartImage: fanart } : {}
+}
+
 /** GET /api/v1/library/collection, built by the core (rules above) */
 export async function ownLibraryCollection(environment: Environment): Promise<Json> {
     const entries = await listEntries(environment)
@@ -139,10 +145,10 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
         if (onDevice.has(item.media.id)) continue
         await environment.pause("home next episodes")
         const progress = whole(item.entry.progress)
-        const { episodes, out } = await animeWithEpisodes(environment, item.media.id as number)
+        const { episodes, out, metadata } = await animeWithEpisodes(environment, item.media.id as number)
         if (progress + 1 > out) continue
         const next = episodes[progress]
-        if (next) continueWatching.push({ ...next, fileMetadata: null, baseAnime: item.media })
+        if (next) continueWatching.push({ ...next, fileMetadata: null, baseAnime: item.media, ...fanartPart(metadata) })
     }
     // anime watched without being on the lists (played online): the episode left unfinished, else the next one that is out
     const listed = new Set(entries.map(item => item.media.id as number))
@@ -159,7 +165,7 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
             continue // AniList away and the anime never kept: it shows once it can be read
         }
         const next = number <= built.out ? built.episodes[number - 1] : undefined
-        if (next) continueWatching.push({ ...next, fileMetadata: null })
+        if (next) continueWatching.push({ ...next, fileMetadata: null, ...fanartPart(built.metadata) })
     }
     return {
         ...own,
@@ -192,10 +198,11 @@ export async function upcomingEpisodes(_request: unknown, environment: Environme
         const airingAt = whole(next.airingAt)
         const metadata = await animeMetadata(environment, item.media.id as number)
         const meta = isRecord(metadata?.episodes) ? metadata.episodes[String(episodeNumber)] : undefined
-        // an episode not yet aired often has no picture: the anime's banner, else its cover (as the server answered on the device)
+        // an episode not yet aired often has no picture: ani.zip's landscape picture of the anime (4.5.0, sharper in the 2:1
+        // card than the flat banner), else the anime's banner, else its cover (as the server answered on the device)
         const cover = isRecord(item.media.coverImage) ? item.media.coverImage.extraLarge : undefined
         const episodeMetadata = isRecord(meta) ? JSON.parse(JSON.stringify({
-            anidbId: meta.anidbId, image: meta.image || item.media.bannerImage || cover, airDate: meta.airDate, length: meta.length, overview: meta.overview, title: meta.title,
+            anidbId: meta.anidbId, image: meta.image || fanartPart(metadata).fanartImage || item.media.bannerImage || cover, airDate: meta.airDate, length: meta.length, overview: meta.overview, title: meta.title,
         })) as Json : undefined
         return {
             mediaId: item.media.id,
@@ -204,6 +211,7 @@ export async function upcomingEpisodes(_request: unknown, environment: Environme
             timeUntilAiring: airingAt - nowSeconds,
             baseAnime: { ...item.media, nextAiringEpisode: { ...next, timeUntilAiring: airingAt - nowSeconds } },
             ...(episodeMetadata ? { episodeMetadata } : {}),
+            ...fanartPart(metadata),
         }
     }))
     return { episodes }
@@ -328,8 +336,8 @@ async function ownFilesPart(environment: Environment, entries: ListEntry[]): Pro
             const next = own.find(file => file.type === "main" && file.episode === progress + 1)
             if (next) {
                 await environment.pause("home local files")
-                const { episodes } = await animeWithEpisodes(environment, id)
-                continueWatching.push(episodeOfFile(next, item.media, episodes))
+                const { episodes, metadata } = await animeWithEpisodes(environment, id)
+                continueWatching.push({ ...episodeOfFile(next, item.media, episodes), ...fanartPart(metadata) })
             }
         }
     }

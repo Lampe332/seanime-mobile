@@ -1,4 +1,4 @@
-// geschrieben nach: öffentliche Doku des Dienstes ani.zip (api.ani.zip/mappings?anilist_id=…, Felder titles, episodes, episodeCount, specialCount, mappings), der Aufzeichnung api vom 13.11.2026 (ANIME.GetAnimeEpisodeCollection: Form von `metadata`), den App-Typen Metadata_AnimeMetadata/Metadata_EpisodeMetadata (src/api/generated/types.ts) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: öffentliche Doku des Dienstes ani.zip (api.ani.zip/mappings?anilist_id=…, Felder titles, episodes, episodeCount, specialCount, images, mappings; images an echten Antworten vom 29.11.2026 geprüft: coverType Banner/Poster/Fanart/Clearlogo, Fanart 1920x1080 von artworks.thetvdb.com), der Aufzeichnung api vom 13.11.2026 (ANIME.GetAnimeEpisodeCollection: Form von `metadata`), den App-Typen Metadata_AnimeMetadata/Metadata_EpisodeMetadata (src/api/generated/types.ts) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
@@ -21,6 +21,9 @@ import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
  * - An episode: title in English, else romanised, else Japanese; `summary` = `overview`; `length` = the runtime;
  *   `anidbId` = the AniDB number of the episode; `hasImage` when a picture is there.
  * - Mappings: the numbers the app's type names, in its spelling (`anidb_id` → `anidbId`).
+ * - Fanart: the first https picture of `images` with `coverType` "Fanart" (TheTVDB's landscape art, mostly 1920x1080) as
+ *   `fanart`, the backdrop of tall tiles in place of AniList's flat banner; none, an empty or another kind of url: no field.
+ *   A state kept before 4.5.0 has none until it is asked again (a day at most).
  */
 
 type Json = Record<string, unknown>
@@ -69,6 +72,17 @@ function episodeOf(raw: Json): Json {
     }
 }
 
+/** The url of ani.zip's first "Fanart" picture, or "" */
+export function fanartOf(images: unknown): string {
+    if (!Array.isArray(images)) return ""
+    for (const image of images) {
+        if (!isRecord(image) || image.coverType !== "Fanart") continue
+        const url = text(image.url).trim()
+        if (url.startsWith("https://")) return url
+    }
+    return ""
+}
+
 /** The service's answer in the app's form, or null when it has no episodes */
 export function metadataOf(raw: unknown): Json | null {
     if (!isRecord(raw) || !isRecord(raw.episodes) || Object.keys(raw.episodes).length === 0) return null
@@ -87,7 +101,8 @@ export function metadataOf(raw: unknown): Json | null {
             if (value !== null && value !== undefined && value !== "") mappings[ours] = value
         }
     }
-    return { titles, episodes, episodeCount: number(raw.episodeCount), specialCount: number(raw.specialCount), mappings }
+    const fanart = fanartOf(raw.images)
+    return { titles, episodes, episodeCount: number(raw.episodeCount), specialCount: number(raw.specialCount), mappings, ...(fanart ? { fanart } : {}) }
 }
 
 async function kept(database: CoreDatabase, anilistId: number): Promise<{ content: Json, fetchedAt: number } | null> {

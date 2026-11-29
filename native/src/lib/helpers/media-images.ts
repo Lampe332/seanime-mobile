@@ -13,3 +13,14 @@ type Cover = Nullish<{ extraLarge?: Nullish<string>, large?: Nullish<string>, me
 export function posterImageOf(cover: Cover): string {
     return cover?.extraLarge || cover?.large || cover?.medium || ""
 }
+
+type Backdropped = Nullish<{ bannerImage?: Nullish<string>, coverImage?: Cover }>
+
+/**
+ * The picture of a tall landscape tile (continue watching, upcoming) when the episode has none: ani.zip's "Fanart"
+ * (1920x1080) first, AniList's banner (1900x400, flat: stretched twice in such a tile) after it, then the cover.
+ * Flat banner strips keep AniList's banner and do not use this.
+ */
+export function backdropImageOf(anime: Backdropped, fanart?: Nullish<string>): string {
+    return fanart || anime?.bannerImage || posterImageOf(anime?.coverImage)
+}

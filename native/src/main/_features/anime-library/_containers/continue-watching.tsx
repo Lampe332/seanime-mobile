@@ -19,6 +19,7 @@ import { useRouter } from "@/lib/navigation"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { resumeHomeEpisode } from "@/main/_features/home/home-playback"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
+import { backdropImageOf } from "@/lib/helpers/media-images"
 
 /*
  * Android Home's resume row (continue-watching.tsx + the home variant of episode-card.tsx, home-mobile.css): the scene
@@ -92,8 +93,8 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActiv
     const serverStatus = useServerStatus()
     const anime = episode.baseAnime
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: anime?.id, episodeNumber: episode.episodeNumber, spoilerMode: "replace", spoilerActive })
-    const image = episode.episodeMetadata?.image || anime?.bannerImage || anime?.coverImage?.extraLarge
-    const shown = spoiler.replaceImage ? getSpoilerFreeAnimeImage(anime) || anime?.coverImage?.medium || image : image
+    const image = episode.episodeMetadata?.image || backdropImageOf(anime, episode.fanartImage)
+    const shown = spoiler.replaceImage ? getSpoilerFreeAnimeImage(anime, episode.fanartImage) || anime?.coverImage?.medium || image : image
     const total = anime?.episodes
     const offset = episode.episodeNumber !== episode.progressNumber ? 1 : 0
     const showTotal = !!total && total > 1
