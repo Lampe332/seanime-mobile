@@ -4,7 +4,7 @@ import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { MEDIASERVER_ACCOUNT_SECRET, plexFailureOf } from "../plex/sign-in"
 import { PlexFailure } from "../plex/client"
-import { JellyfinFailure, authenticateByName, publicServerInfo } from "./client"
+import { JellyfinFailure, type JellyfinIdentity, authenticateByName, publicServerInfo } from "./client"
 import { type ServerKind, type ServerOverview, refreshServerLibrary, removeServerMapping, saveServerMapping, saveServerSettings, serverOverview, serverSettingsOf } from "./source"
 
 /*
@@ -39,6 +39,16 @@ const isJellyfinProduct = (productName: string) => /jellyfin/i.test(productName)
  */
 const looksLikeEmby = (error: unknown, productName: string) => error instanceof JellyfinFailure && !isJellyfinProduct(productName)
     && (error.status === 404 || (error.status === 401 && productName !== ""))
+
+/**
+ * Emby picked, but nothing answered under `/emby` (C-F7, 4.5.0: a Jellyfin server said "No Emby server answered"): the
+ * public info at the plain address names the product, Jellyfin's means the wrong kind was picked
+ */
+async function isJellyfinWithoutEmbyBase(error: unknown, url: string, identity: Omit<JellyfinIdentity, "dialect">, environment: CoreEnvironment) {
+    if (!(error instanceof JellyfinFailure) || error.status === 0) return false
+    const info = await publicServerInfo(environment.fetch, url, { ...identity, dialect: "jellyfin" }).catch(() => null)
+    return !!info && isJellyfinProduct(info.productName)
+}
 
 /** A failure of the server in words the settings page shows; status 422: wrong login, 429: too many tries, 504: no answer, 502: no such server */
 function failureOf(error: unknown, kind: ServerKind): Error {
@@ -91,6 +101,9 @@ export async function signInToServer(body: unknown, environment: CoreEnvironment
     }
     catch (error) {
         if (kind === "jellyfin" && productName !== null && looksLikeEmby(error, productName)) throw new CoreError("This looks like an Emby server. Choose Emby as the server type.", 422)
+        if (kind === "emby" && productName === null && await isJellyfinWithoutEmbyBase(error, url, identity, environment)) {
+            throw new CoreError("This is a Jellyfin server. Choose Jellyfin as the server type.", 422)
+        }
         throw failureOf(error, kind)
     }
     await saveServerSettings(saved, environment)

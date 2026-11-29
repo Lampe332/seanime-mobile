@@ -166,6 +166,14 @@ describe("the wrong kind picked", () => {
         await expect(signIn("emby")).rejects.toMatchObject({ status: 502, message: "No Emby server answered at this address. Use the address with port, 8096 by default." })
     })
 
+    it("Emby picked at a Jellyfin server without /emby: the plain public info says Jellyfin (C-F7)", async () => {
+        missing = true
+        product = "Jellyfin Server"
+        await expect(signIn("emby")).rejects.toMatchObject({ status: 422, message: "This is a Jellyfin server. Choose Jellyfin as the server type." })
+        expect(calls.map(call => call.url)).toEqual([`${BASE}/System/Info/Public`, `${HOST}/System/Info/Public`])
+        expect(secrets.size).toBe(0)
+    })
+
     it("Jellyfin picked at an Emby server that refuses the Jellyfin sign-in: says to pick Emby, no token or password in the words", async () => {
         const failure = await signIn("jellyfin").then(() => null, (error: Error & { status: number }) => error)
         expect(failure).toMatchObject({ status: 422, message: "This looks like an Emby server. Choose Emby as the server type." })
