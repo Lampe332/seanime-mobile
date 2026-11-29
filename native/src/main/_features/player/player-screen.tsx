@@ -409,8 +409,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         }
     }, [optionsKey, headerOptions, sourceOptionValues, anime4k])
     // a stream of one of the extension host's sources may come from the host's own server: the host stays bound while
-    // it plays in full or in the box. Paused or shrunk to the mini player (another tab, Back) it holds nothing, so the
-    // host's idle unbind counts (its image server still answers busy while it serves). Any other stream holds nothing
+    // it plays (full or mini player) or stays open in full. A paused mini player or a closed player holds nothing, so
+    // the host's idle unbind counts (its image server still answers busy while it serves). Any other stream holds nothing
     const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)
     React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])
     // offline episodes do not wait for the watch history; every mode waits for the open options (preroll, E3 device fix)
