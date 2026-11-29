@@ -230,6 +230,8 @@ export function PlayerBoxSlot({ owner, active, style, className, children }: {
         const viewport = host?.viewport()
         if (!host || !content || !slot || !viewport) return
         slot.measureLayout(content, (x, y, width, height) => {
+            // a page held under the fullscreen player can report no size yet (pagesHiddenUnderPlayer)
+            if (!height) return
             const offset = host.contentOffset()
             const geometry: BoxGeometry = { viewport, content: { x: offset.x + x, y: offset.y + y, width, height }, topInset: host.topInset }
             setSlot(old => old && old.owner === owner && old.scroller === host.scroller && sameGeometry(old.geometry, geometry)

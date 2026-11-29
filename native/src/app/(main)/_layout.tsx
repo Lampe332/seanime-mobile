@@ -18,6 +18,8 @@ import { ExternalPlayerWatchedPrompt } from "@/main/_features/external-player/ex
 import { MobileTutorialListener } from "@/main/_features/tour/mobile-tutorial"
 import { __plugin_sidebarItemsAtom, PluginManager } from "@/main/_features/plugin/plugin-manager"
 import { NativePlayer } from "@/main/_features/player/native-player"
+import { pagesHiddenUnderPlayer } from "@/main/_features/player/player-chrome"
+import { player_fullscreenAtom } from "@/main/_features/player/player.atoms"
 import { MangaReader } from "@/main/manga/_containers/chapter-reader/manga-reader"
 import { MangaPreferencesSync, MangaSourceRefreshSync } from "@/main/manga/_lib/manga-preferences-sync"
 import { useAnimeCollectionLoader } from "@/main/_hooks/anilist-collection-loader"
@@ -43,7 +45,7 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
 import React from "react"
-import { useWindowDimensions, View } from "react-native"
+import { type LayoutChangeEvent, useWindowDimensions, View } from "react-native"
 
 /*
  * The app's frame (web app/(main)/layout + the native bar of UIBottomNav.kt): every main screen is a tab of one headless
@@ -82,7 +84,24 @@ function MainFrame() {
     const menuActions: NavMenuAction[] = []
     // A phone head too narrow for the title and all of Home's icons hands "Customize" to More (customizeInHomeHead);
     // it opens Home and its sheet there
-    const { width: windowWidth } = useWindowDimensions()
+    const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+    // the fullscreen player covers the pages: they keep their last size (held, clipped) until the phone is upright again,
+    // so nothing of theirs lays out, mounts or loads anew for the turn; a hold that outlives fullscreen (the window stays
+    // landscape) lets go after a moment
+    const playerFullscreen = useAtomValue(player_fullscreenAtom)
+    const [pagesHidden, setPagesHidden] = React.useState(false)
+    const hidePages = pagesHiddenUnderPlayer(pagesHidden, playerFullscreen, windowWidth, windowHeight)
+    if (hidePages !== pagesHidden) setPagesHidden(hidePages)
+    const [pagesSize, setPagesSize] = React.useState<{ width: number, height: number } | null>(null)
+    const onPagesLayout = React.useCallback((e: LayoutChangeEvent) => {
+        const { width, height } = e.nativeEvent.layout
+        setPagesSize(old => old && old.width === width && old.height === height ? old : { width, height })
+    }, [])
+    React.useEffect(() => {
+        if (playerFullscreen || !pagesHidden) return
+        const timer = setTimeout(() => setPagesHidden(false), 1500)
+        return () => clearTimeout(timer)
+    }, [playerFullscreen, pagesHidden])
     const setCustomizeHome = useSetAtom(__home_settingsModalOpen)
     if (!customizeInHomeHead({ rail, windowWidth })) {
         menuActions.unshift({ id: "customize-home", label: "Customize Home", icon: "grip", onPress: () => {
@@ -136,7 +155,8 @@ function MainFrame() {
         <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
             <View className="flex-1 flex-row bg-background" style={rail && ground ? { backgroundImage: ground } : undefined}>
                 {rail && <NavRail {...navProps} short={shortRail} />}
-                <View className="flex-1">
+                <View className="flex-1" onLayout={hidePages ? undefined : onPagesLayout}
+                    style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : undefined}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}

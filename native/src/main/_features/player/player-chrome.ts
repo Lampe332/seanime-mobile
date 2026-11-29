@@ -138,6 +138,12 @@ export function boxSlotMeasures(live: boolean, playerFullscreen: boolean) {
     return live && !playerFullscreen
 }
 
+/** The pages under the fullscreen player are held at their last size from fullscreen until a phone is upright again:
+ * they never lay out in landscape, no image of theirs loads anew for the turn (E-F5). A tablet lets go at once. */
+export function pagesHiddenUnderPlayer(hidden: boolean, fullscreen: boolean, width: number, height: number) {
+    return fullscreen || (hidden && width > height && Math.min(width, height) < 600)
+}
+
 /** Whether any of the box is visible at this scroll offset (fully scrolled away: the bars need not be drawn). */
 export function boxVisible(g: BoxGeometry, scrollY: number) {
     const { clip, box } = boxFrame(g, scrollY)
