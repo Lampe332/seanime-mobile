@@ -6,9 +6,17 @@ import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } 
 import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/main/_features/player/player-anime4k"
 import { player_anime4kAtom, player_seekBackAtom, player_seekForwardAtom } from "@/main/_features/player/player.atoms"
 import { vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
-import { vc_autoNextAtom } from "@/main/_features/video-core/video-core.atoms"
-import { LocalSwitch, SelectRow, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
+import { vc_autoNextAtom, vc_settings } from "@/main/_features/video-core/video-core.atoms"
+import { deviceScreen } from "@/main/_features/player/device-screen"
+import {
+    CAPTION_BACKGROUND_OPACITIES, CAPTION_FONT_SIZES, CAPTION_LOOK_DEFAULTS, CAPTION_SHADOWS, captionDefaultFontSize, captionLook,
+    type MenuOption, optionText, STYLE_COLORS, SUBTITLE_FONT_SIZES, SUBTITLE_LOOK_DEFAULTS, SUBTITLE_OUTLINES, SUBTITLE_SHADOW_OPACITIES,
+    SUBTITLE_SHADOWS, subtitleLook, withCaptionLook, withSubtitleLook,
+} from "@/main/_features/player/player-menu-logic"
+import { Text } from "@/components/ui/text/text"
+import { LocalSwitch, SelectRow, SettingsGroup, SwatchRow, TextSettingRow } from "@/main/settings/_components/settings-kit"
 import { useAtom } from "jotai"
+import { View } from "react-native"
 
 /** Playback (settings-phone-playback.tsx): the player for files, the next episode, the external player (all on this device). */
 export function SettingsPlaybackSection({ t }: { t: Translate }) {
@@ -87,6 +95,10 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
                     "Wenn AniSkip nichts hat, wird introdb.app gefragt. Es bekommt die IMDb-Nummer der Serie, Staffel und Folge.")} />
         </SettingsGroup>
 
+        <CaptionStyleGroup t={t} />
+
+        <SubtitleStyleGroup t={t} />
+
         <Anime4kGroup t={t} />
 
         <SeekGroup t={t} />
@@ -129,5 +141,112 @@ function SeekGroup({ t }: { t: Translate }) {
         <SelectRow label={t("Forward", "Vor")} value={String(seekStep(forward, SEEK_FORWARD_SECONDS))} options={options}
             note={t("How far one tap jumps ahead.", "Wie weit ein Tipp vorspringt.")}
             defaultValue={String(SEEK_FORWARD_SECONDS)} onChange={value => setForward(Number(value))} />
+    </SettingsGroup>
+}
+
+/** Number options of the player menu as SelectRow options (values as text) */
+function numberOptions(options: MenuOption<number>[], t: Translate) {
+    return options.map(option => ({ value: String(option.value), label: optionText(option, t) }))
+}
+
+function colorOptions(t: Translate) {
+    return STYLE_COLORS.map(option => ({ value: option.value, color: option.value, label: optionText(option, t) }))
+}
+
+/**
+ * One line of subtitle over a dark frame (the video) in the look chosen below. Not to scale: the player sizes subtitles
+ * to the video's height; here the steps only grow alike.
+ */
+function SubtitlePreview({ t, fontSize, color, bold, background, shadow, shadowColor }: {
+    t: Translate
+    fontSize: number
+    color: string
+    bold: boolean
+    background?: { color: string, opacity: number }
+    shadow: number
+    shadowColor: string
+}) {
+    return (
+        <View accessible accessibilityLabel={t("Preview", "Vorschau")} className="h-28 items-center justify-end bg-[#16161a] px-4 pb-4">
+            <View className="rounded px-1.5">
+                {!!background?.opacity && <View pointerEvents="none" className="absolute inset-0 rounded"
+                    style={{ backgroundColor: background.color, opacity: background.opacity }} />}
+                <Text numberOfLines={1} style={{
+                    color, fontSize, fontWeight: bold ? "700" : "400",
+                    textShadowColor: shadowColor, textShadowOffset: { width: shadow, height: shadow }, textShadowRadius: shadow ? 2 : 0,
+                }}>
+                    {t("This is how subtitles look.", "So sehen Untertitel aus.")}
+                </Text>
+            </View>
+        </View>
+    )
+}
+
+/**
+ * The look of plain subtitles (SRT, WebVTT): the player menu's "Caption style" (player-menu-logic captionLook) with the
+ * same stored values, so a change here shows in the player and the other way round. The size follows the screen until
+ * one is chosen (captionDefaultFontSize).
+ */
+function CaptionStyleGroup({ t }: { t: Translate }) {
+    const [settings, setSettings] = useAtom(vc_settings)
+    const cap = captionLook(settings)
+    const set = (patch: Parameters<typeof withCaptionLook>[1]) => setSettings(withCaptionLook(settings, patch))
+    const d = CAPTION_LOOK_DEFAULTS
+    const colors = colorOptions(t)
+    return <SettingsGroup title={t("Subtitles", "Untertitel")}
+        note={t("For plain subtitles like SRT and WebVTT. Same as Caption style in the player menu. Only on this device.",
+            "Für einfache Untertitel wie SRT und WebVTT. Dasselbe wie der Untertitel-Stil im Player-Menü. Nur auf diesem Gerät.")}>
+        <SubtitlePreview t={t} fontSize={Math.round(cap.fontSize * 3)} color={cap.textColor} bold={cap.bold}
+            background={{ color: cap.backgroundColor, opacity: cap.backgroundOpacity }} shadow={cap.textShadow / 4} shadowColor={cap.textShadowColor} />
+        <SelectRow label={t("Font size", "Schriftgröße")} value={String(cap.fontSize)} options={numberOptions(CAPTION_FONT_SIZES, t)}
+            defaultValue={String(captionDefaultFontSize(deviceScreen()))} onChange={value => set({ fontSize: Number(value) })} />
+        <SwatchRow label={t("Text color", "Textfarbe")} value={cap.textColor} options={colors} defaultValue={d.textColor}
+            onChange={textColor => set({ textColor })} />
+        <SelectRow label={t("Background opacity", "Hintergrunddeckkraft")} value={String(cap.backgroundOpacity)}
+            options={numberOptions(CAPTION_BACKGROUND_OPACITIES, t)} defaultValue={String(d.backgroundOpacity)}
+            onChange={value => set({ backgroundOpacity: Number(value) })} />
+        <SwatchRow label={t("Background colour", "Hintergrundfarbe")} value={cap.backgroundColor} options={colors} defaultValue={d.backgroundColor}
+            onChange={backgroundColor => set({ backgroundColor })} />
+        <SelectRow label={t("Text shadow", "Textschatten")} value={String(cap.textShadow)} options={numberOptions(CAPTION_SHADOWS, t)}
+            defaultValue={String(d.textShadow)} onChange={value => set({ textShadow: Number(value) })} />
+        <SwatchRow label={t("Shadow colour", "Schattenfarbe")} value={cap.textShadowColor} options={colors} defaultValue={d.textShadowColor}
+            onChange={textShadowColor => set({ textShadowColor })} />
+        <LocalSwitch label={t("Bold", "Fett")} checked={cap.bold} defaultChecked={d.bold} onCheckedChange={bold => set({ bold })} />
+    </SettingsGroup>
+}
+
+/** The player menu's "Subtitle styles" for ASS/SSA tracks (player-menu-logic subtitleLook), the same stored values */
+function SubtitleStyleGroup({ t }: { t: Translate }) {
+    const [settings, setSettings] = useAtom(vc_settings)
+    const sub = subtitleLook(settings)
+    const set = (patch: Parameters<typeof withSubtitleLook>[1]) => setSettings(withSubtitleLook(settings, patch))
+    const d = SUBTITLE_LOOK_DEFAULTS
+    const colors = colorOptions(t)
+    const enabled = sub.enabled
+    return <SettingsGroup title={t("ASS subtitles", "ASS-Untertitel")}
+        note={t("Same as Subtitle styles in the player menu. Only on this device.", "Dasselbe wie die Untertitel-Stile im Player-Menü. Nur auf diesem Gerät.")}>
+        <LocalSwitch label={t("Own style for ASS subtitles", "Eigener Stil für ASS-Untertitel")} checked={enabled} defaultChecked={d.enabled}
+            note={t("ASS/SSA tracks with several styles keep their own look.", "ASS/SSA-Spuren mit mehreren Stilen behalten ihr eigenes Aussehen.")}
+            onCheckedChange={value => set({ enabled: value })} />
+        {enabled && <>
+            <SubtitlePreview t={t} fontSize={Math.round(sub.fontSize / 3)} color={sub.primaryColor} bold={sub.bold}
+                shadow={sub.outline} shadowColor={sub.outlineColor} />
+            <SelectRow label={t("Font size", "Schriftgröße")} value={String(sub.fontSize)} options={numberOptions(SUBTITLE_FONT_SIZES, t)}
+                defaultValue={String(d.fontSize)} onChange={value => set({ fontSize: Number(value) })} />
+            <SwatchRow label={t("Text color", "Textfarbe")} value={sub.primaryColor} options={colors} defaultValue={d.primaryColor}
+                onChange={primaryColor => set({ primaryColor })} />
+            <SelectRow label={t("Outline width", "Konturbreite")} value={String(sub.outline)} options={numberOptions(SUBTITLE_OUTLINES, t)}
+                defaultValue={String(d.outline)} onChange={value => set({ outline: Number(value) })} />
+            <SwatchRow label={t("Outline colour", "Konturfarbe")} value={sub.outlineColor} options={colors} defaultValue={d.outlineColor}
+                onChange={outlineColor => set({ outlineColor })} />
+            <SelectRow label={t("Shadow depth", "Schattentiefe")} value={String(sub.shadow)} options={numberOptions(SUBTITLE_SHADOWS, t)}
+                defaultValue={String(d.shadow)} onChange={value => set({ shadow: Number(value) })} />
+            <SelectRow label={t("Shadow opacity", "Schattendeckkraft")} value={String(sub.backColorOpacity)}
+                options={numberOptions(SUBTITLE_SHADOW_OPACITIES, t)} defaultValue={String(d.backColorOpacity)}
+                onChange={value => set({ backColorOpacity: Number(value) })} />
+            <SwatchRow label={t("Shadow colour", "Schattenfarbe")} value={sub.backColor} options={colors} defaultValue={d.backColor}
+                onChange={backColor => set({ backColor })} />
+            <LocalSwitch label={t("Bold", "Fett")} checked={sub.bold} defaultChecked={d.bold} onCheckedChange={bold => set({ bold })} />
+        </>}
     </SettingsGroup>
 }

@@ -93,6 +93,8 @@ import {
     translateModelValue,
     translateProviderChanges,
     translateSettings,
+    withCaptionLook,
+    withSubtitleLook,
 } from "./player-menu-logic"
 import { usePatchSetting } from "@/api/hooks/settings.hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -276,11 +278,9 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
     const delay = settings.subtitleDelay ?? 0
     const setDelay = (value: number) => setSettings({ ...settings, subtitleDelay: Math.round(value * 10) / 10 })
     const sub = subtitleLook(settings)
-    const setSub = (patch: Partial<VideoCoreSettings["subtitleCustomization"]>) =>
-        setSettings({ ...settings, subtitleCustomization: { ...sub, ...patch } })
+    const setSub = (patch: Partial<VideoCoreSettings["subtitleCustomization"]>) => setSettings(withSubtitleLook(settings, patch))
     const cap = captionLook(settings)
-    const setCap = (patch: Partial<VideoCoreSettings["captionCustomization"]>) =>
-        setSettings({ ...settings, captionCustomization: { ...cap, ...patch } })
+    const setCap = (patch: Partial<VideoCoreSettings["captionCustomization"]>) => setSettings(withCaptionLook(settings, patch))
 
     const audio = tracks.filter(tr => tr.type === "audio")
     const subs = tracks.filter(tr => tr.type === "sub")

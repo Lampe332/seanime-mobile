@@ -23,6 +23,7 @@ export const SEARCH_CONDITIONS = [
     "StreamingGroup:autoSelect",
     "DebridGroup:enabled",
     "DebridGroup:autoSelect",
+    "SubtitleStyleGroup:enabled",
     "SettingsAboutSection:unlocked",
 ] as const
 export type SearchCondition = typeof SEARCH_CONDITIONS[number]

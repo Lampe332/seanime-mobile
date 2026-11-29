@@ -1,5 +1,7 @@
 import type { Translate } from "@/lib/app-language"
+import { isTabletScreen, type Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { deviceScreen } from "./device-screen"
 import type { SkipSegment } from "./player-logic"
 
 /*
@@ -145,7 +147,9 @@ export const CAPTION_FONT_SIZES: MenuOption<number>[] = [
     { en: "Small", de: "Klein", value: 4 },
     { en: "Medium", de: "Mittel", value: 5 },
     { en: "Large", de: "Groß", value: 5.7 },
-    { en: "Extra large", de: "Sehr groß", value: 6.1 },
+    { en: "Larger", de: "Größer", value: 6.1 },
+    // the phone default (captionDefaultFontSize)
+    { en: "Extra large", de: "Sehr groß", value: 7 },
     // % of the video height: 7.5 ≈ 54 px and 9 ≈ 65 px at mpv's 720p, for viewing from a distance
     { en: "Huge", de: "Riesig", value: 7.5 },
     { en: "Maximum", de: "Maximum", value: 9 },
@@ -172,9 +176,20 @@ type CaptionLook = Required<VideoCoreSettings["captionCustomization"]>
 export const SUBTITLE_LOOK_DEFAULTS: SubtitleLook = {
     enabled: false, fontSize: 62, primaryColor: "#FFFFFF", outlineColor: "#000000", backColor: "#000000", backColorOpacity: 0, outline: 3, shadow: 0, bold: false,
 }
-/** vc_captionsStylesDefaults */
-export const CAPTION_LOOK_DEFAULTS: CaptionLook = {
-    fontSize: 5, textColor: "#FFFFFF", backgroundColor: "#000000", textShadow: 4, textShadowColor: "#000000", backgroundOpacity: 0.7, bold: false,
+/** vc_captionsStylesDefaults; the font size depends on the screen (captionDefaultFontSize) */
+export const CAPTION_LOOK_DEFAULTS: Omit<CaptionLook, "fontSize"> = {
+    textColor: "#FFFFFF", backgroundColor: "#000000", textShadow: 4, textShadowColor: "#000000", backgroundOpacity: 0.7, bold: false,
+}
+export const CAPTION_FONT_SIZE_PHONE = 7
+export const CAPTION_FONT_SIZE_TABLET = 5
+
+/**
+ * The caption size while the user never chose one: 5 (the web's) on a tablet, 7 on a phone (shortest side under 600dp).
+ * In Noto Sans size 5 is only ~1.9 mm high on a phone in full screen; +40 % gives about the visual angle of size 5 on a
+ * tablet at the distance a phone is held. Without a screen (Node) the phone size.
+ */
+export function captionDefaultFontSize(screen: Size | null) {
+    return screen && isTabletScreen(screen) ? CAPTION_FONT_SIZE_TABLET : CAPTION_FONT_SIZE_PHONE
 }
 
 export function subtitleLook(settings: VideoCoreSettings): SubtitleLook {
@@ -182,9 +197,23 @@ export function subtitleLook(settings: VideoCoreSettings): SubtitleLook {
     return { ...SUBTITLE_LOOK_DEFAULTS, ...own }
 }
 
-export function captionLook(settings: VideoCoreSettings): CaptionLook {
+/** The caption look in effect: what the user set, the defaults for the rest (the size for this screen) */
+export function captionLook(settings: VideoCoreSettings, screen: Size | null = deviceScreen()): CaptionLook {
     const own = Object.fromEntries(Object.entries(settings.captionCustomization ?? {}).filter(([, v]) => v !== undefined))
-    return { ...CAPTION_LOOK_DEFAULTS, ...own }
+    return { ...CAPTION_LOOK_DEFAULTS, fontSize: captionDefaultFontSize(screen), ...own }
+}
+
+/**
+ * Settings with a changed caption look, for the player menu and Settings > Playback alike (both write vc_settings).
+ * Only the changed fields are stored, so a size never chosen keeps following the screen.
+ */
+export function withCaptionLook(settings: VideoCoreSettings, patch: Partial<CaptionLook>): VideoCoreSettings {
+    return { ...settings, captionCustomization: { ...settings.captionCustomization, ...patch } }
+}
+
+/** Settings with a changed ASS style override (player menu and Settings > Playback) */
+export function withSubtitleLook(settings: VideoCoreSettings, patch: Partial<SubtitleLook>): VideoCoreSettings {
+    return { ...settings, subtitleCustomization: { ...subtitleLook(settings), ...patch } }
 }
 
 /** The name of a value in one of the option lists (in the app's language), "" for a value the list does not have */
@@ -227,10 +256,11 @@ const round1 = (value: number) => Math.round(value * 10) / 10
  * portrait phone and scaled with the window, S22). marginY lifts them over the box's bottom bar (control-sizes
  * boxSubtitleMarginY); 34 elsewhere.
  */
-export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number, marginY = 34): [string, string][] {
+export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number, marginY = 34,
+    screen: Size | null = deviceScreen()): [string, string][] {
     const base: [string, string][] = [["sub-use-margins", "no"], ["sub-scale-with-window", "no"], ["sub-margin-y", String(Math.round(marginY))]]
     if (kind === "text") {
-        const c = captionLook(settings)
+        const c = captionLook(settings, screen)
         const box = c.backgroundOpacity > 0
         return [
             ...base,

@@ -1,8 +1,13 @@
-import { vc_initialSettings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { vc_initialSettings, vc_settings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {
     assStyleCount,
+    CAPTION_FONT_SIZE_PHONE,
+    CAPTION_FONT_SIZE_TABLET,
     CAPTION_FONT_SIZES,
+    captionDefaultFontSize,
+    captionLook,
     colourProperties,
     landscapeMenuPlacement,
     languageSummary,
@@ -23,10 +28,14 @@ import {
     translateModelValue,
     translateProviderChanges,
     translateSettings,
+    withCaptionLook,
+    withSubtitleLook,
 } from "./player-menu-logic"
 
 const en = (english: string) => english
 const settings = (patch: Partial<VideoCoreSettings> = {}): VideoCoreSettings => ({ ...vc_initialSettings, ...patch })
+const PHONE = { width: 412, height: 915 }
+const TABLET = { width: 800, height: 1280 }
 const props = (list: [string, string][]) => Object.fromEntries(list)
 
 describe("player settings summaries", () => {
@@ -85,7 +94,8 @@ describe("subtitle look", () => {
     })
 
     it("draws plain subtitles like the web captions: a 70 % box by default, none at 0 %", () => {
-        expect(props(subtitleLookProperties(settings(), "text", 0))).toMatchObject({
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, PHONE))["sub-font-size"]).toBe("50.4")
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, TABLET))).toMatchObject({
             "sub-font-size": "36",
             "sub-border-style": "background-box",
             "sub-back-color": "#B3000000",
@@ -109,7 +119,7 @@ describe("subtitle look", () => {
 
     it("offers Huge and Maximum after the old sizes, which keep their values", () => {
         expect(SUBTITLE_FONT_SIZES.map(o => o.value)).toEqual([54, 62, 72, 82, 96, 112])
-        expect(CAPTION_FONT_SIZES.map(o => o.value)).toEqual([4, 5, 5.7, 6.1, 7.5, 9])
+        expect(CAPTION_FONT_SIZES.map(o => o.value)).toEqual([4, 5, 5.7, 6.1, 7, 7.5, 9])
         expect(props(subtitleLookProperties(settings({ captionCustomization: { fontSize: 9 } }), "text", 0))["sub-font-size"]).toBe("64.8")
         const max = settings({ subtitleCustomization: { enabled: true, fontSize: 112 } })
         expect(props(subtitleLookProperties(max, "ass", 1))["sub-font-size"]).toBe("84")
@@ -233,5 +243,48 @@ describe("translate subtitles settings", () => {
     it("shortens long values", () => {
         expect(shortValue("http://localhost:1234/v1")).toBe("http://localhost:12…")
         expect(shortValue("gpt-4o-mini")).toBe("gpt-4o-mini")
+    })
+})
+
+describe("caption size default", () => {
+    it("is 7 on a phone and 5 on a tablet, by the shortest side", () => {
+        expect(CAPTION_FONT_SIZE_PHONE).toBe(7)
+        expect(CAPTION_FONT_SIZE_TABLET).toBe(5)
+        expect(captionDefaultFontSize(PHONE)).toBe(7)
+        expect(captionDefaultFontSize({ width: 915, height: 412 })).toBe(7)
+        expect(captionDefaultFontSize(TABLET)).toBe(5)
+        expect(captionDefaultFontSize({ width: 1280, height: 800 })).toBe(5)
+        expect(captionDefaultFontSize(null)).toBe(7)
+        expect(captionLook(settings(), PHONE).fontSize).toBe(7)
+        expect(captionLook(settings(), TABLET).fontSize).toBe(5)
+    })
+
+    it("gives way to a stored size on every screen", () => {
+        const chosen = settings({ captionCustomization: { fontSize: 5 } })
+        expect(captionLook(chosen, PHONE).fontSize).toBe(5)
+        expect(captionLook(settings({ captionCustomization: { fontSize: 9 } }), TABLET).fontSize).toBe(9)
+    })
+
+    it("stays unset when something else is changed", () => {
+        const next = withCaptionLook(settings(), { bold: true })
+        expect(next.captionCustomization).toEqual({ bold: true })
+        expect(captionLook(next, PHONE)).toMatchObject({ bold: true, fontSize: 7 })
+        expect(captionLook(next, TABLET).fontSize).toBe(5)
+    })
+})
+
+describe("subtitle look in Settings and in the player menu", () => {
+    it("is one stored value: a change on one side reads back on the other", () => {
+        const store = createStore()
+        // Settings > Playback writes (CaptionStyleGroup) ...
+        store.set(vc_settings, withCaptionLook(store.get(vc_settings), { fontSize: 7.5, textColor: "#FFFF00" }))
+        // ... the player menu reads (captionLook in player-menu.tsx) and writes back (setCap) ...
+        expect(captionLook(store.get(vc_settings), TABLET)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00" })
+        store.set(vc_settings, withCaptionLook(store.get(vc_settings), { bold: true }))
+        // ... and Settings sees both changes
+        expect(captionLook(store.get(vc_settings), PHONE)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00", bold: true })
+
+        store.set(vc_settings, withSubtitleLook(store.get(vc_settings), { enabled: true, outline: 2 }))
+        expect(store.get(vc_settings).subtitleCustomization).toMatchObject({ enabled: true, outline: 2, fontSize: 62 })
     })
 })

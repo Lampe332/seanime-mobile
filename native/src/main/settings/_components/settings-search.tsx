@@ -6,6 +6,8 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { BANNER_PRESET_ASSETS } from "@/lib/theme/banner-presets"
 import { resolveBanner } from "@/lib/theme/home-banner"
 import { stardustUnlockedAtom } from "@/lib/theme/stardust"
+import { subtitleLook } from "@/main/_features/player/player-menu-logic"
+import { vc_settings } from "@/main/_features/video-core/video-core.atoms"
 import { useSettingValue, useThemeValue } from "@/main/settings/_components/settings-kit"
 import type { SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import { buildSearchDocs, type SearchConditions, searchSettings, type SettingsSearchDoc, type SettingsSearchSection } from "@/main/settings/_lib/settings-search"
@@ -47,6 +49,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const debrid = useRowValue("debrid", "enabled", false)
     const debridAutoSelect = useRowValue("debrid", "streamAutoSelect", false)
     const stardust = useAtomValue(stardustUnlockedAtom)
+    const subtitleStyle = subtitleLook(useAtomValue(vc_settings)).enabled
     return React.useMemo(() => ({
         "SettingsUISection:!tablet": !tablet,
         "BannerGroup:!!shown": banner,
@@ -58,7 +61,8 @@ function useSearchConditions(tablet: boolean): SearchConditions {
         "DebridGroup:enabled": !!debrid,
         "DebridGroup:autoSelect": !!debridAutoSelect,
         "SettingsAboutSection:unlocked": !!stardust,
-    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust])
+        "SubtitleStyleGroup:enabled": subtitleStyle,
+    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle])
 }
 
 export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, tablet = false, children }: {
