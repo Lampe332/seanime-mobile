@@ -2163,6 +2163,7 @@
   "No extension matches": "Подходящих расширений нет",
   "The search looks at names, descriptions and IDs.": "Поиск идёт по названиям, описаниям и ID.",
   "Clear search": "Очистить поиск",
+  "Page {0}": "Страница {0}",
   "{0} titles": {
     "one": "{0} тайтл",
     "few": "{0} тайтла",
@@ -2384,7 +2385,6 @@
   "Chapter {0} not found in this source": "Главы {0} нет в этом источнике",
   "Resume reading": "Продолжить чтение",
   "Start reading": "Начать чтение",
-  "Page {0}": "Страница {0}",
   "Online reading": "Онлайн-чтение",
   "Downloaded": "Скачано",
   "Source & reading options": "Источник и параметры чтения",
@@ -2824,6 +2824,7 @@
   "In use": "Выбран",
   "Use it": "Выбрать",
   "This product uses the TMDB API but is not endorsed or certified by TMDB.": "Этот продукт использует API TMDB, но не одобрен и не сертифицирован TMDB.",
+  "Seanime Mobile uses Trakt but is not endorsed or certified by Trakt.": "Seanime Mobile использует Trakt, но не одобрен и не сертифицирован Trakt.",
   "This app stops reading ratings and lists from MDBList. Your key is removed from this device.": "Приложение больше не читает оценки и списки из MDBList. Ваш ключ удаляется с этого устройства.",
   "This app stops sending to {0}. Your list there stays as it is.": "Приложение перестанет отправлять данные в {0}. Твой список там останется как есть.",
   "This key was not accepted.": "Этот ключ не принят.",

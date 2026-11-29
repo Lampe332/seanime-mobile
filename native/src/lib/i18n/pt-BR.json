@@ -2170,6 +2170,7 @@
   "No extension matches": "Nenhuma extensão combina",
   "The search looks at names, descriptions and IDs.": "A busca olha nomes, descrições e IDs.",
   "Clear search": "Limpar busca",
+  "Page {0}": "Página {0}",
   "{0} titles": {
     "one": "{0} título",
     "other": "{0} títulos"
@@ -2399,7 +2400,6 @@
   "Chapter {0} not found in this source": "Capítulo {0} não encontrado nesta fonte",
   "Resume reading": "Continuar lendo",
   "Start reading": "Começar a ler",
-  "Page {0}": "Página {0}",
   "Online reading": "Leitura online",
   "Downloaded": "Baixado",
   "Source & reading options": "Opções de fonte e leitura",
@@ -2844,6 +2844,7 @@
   "In use": "Em uso",
   "Use it": "Usar",
   "This product uses the TMDB API but is not endorsed or certified by TMDB.": "Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.",
+  "Seanime Mobile uses Trakt but is not endorsed or certified by Trakt.": "O Seanime Mobile usa o Trakt, mas não é endossado nem certificado pelo Trakt.",
   "This app stops reading ratings and lists from MDBList. Your key is removed from this device.": "O app deixa de ler avaliações e listas do MDBList. Sua chave é removida deste dispositivo.",
   "This app stops sending to {0}. Your list there stays as it is.": "Este app para de enviar para {0}. Sua lista lá fica como está.",
   "This key was not accepted.": "Esta chave não foi aceita.",

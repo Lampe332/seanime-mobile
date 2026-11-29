@@ -250,6 +250,8 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "about", group: ["Community", "Community"], label: ["Support Seanime Mobile", "Seanime Mobile unterstützen"], note: ["Buy me a coffee on Ko-fi", "Spendier mir einen Kaffee auf Ko-fi"] },
     { section: "about", group: ["TMDB", "TMDB"] },
     { section: "about", group: ["TMDB", "TMDB"], label: ["This product uses the TMDB API but is not endorsed or certified by TMDB.", "Dieses Produkt nutzt die TMDB-API, wird aber von TMDB weder unterstützt noch zertifiziert."] },
+    { section: "about", group: ["Trakt", "Trakt"] },
+    { section: "about", group: ["Trakt", "Trakt"], label: ["Seanime Mobile uses Trakt but is not endorsed or certified by Trakt.", "Seanime Mobile nutzt Trakt, wird aber von Trakt weder unterstützt noch zertifiziert."] },
     { section: "about", group: ["Legal", "Rechtliches"], note: ["Unofficial app, built on Seanime by 5rahim. No analytics or tracking. Only an anonymous daily usage count, which you can turn off under App > Privacy.", "Inoffizielle App, gebaut auf Seanime von 5rahim. Keine Analyse, kein Tracking. Nur eine anonyme tägliche Nutzungszählung, die du unter App > Datenschutz abschalten kannst."] },
     { section: "about", group: ["Legal", "Rechtliches"], label: ["Contact", "Kontakt"], note: ["Write an email about the app.", "Eine E-Mail zur App schreiben."] },
     { section: "about", group: ["Legal", "Rechtliches"], label: ["Website", "Website"], note: ["The app's website, opens in the browser.", "Die Website der App, öffnet im Browser."] },
