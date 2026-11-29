@@ -31,7 +31,7 @@ describe("history", () => {
     it("says episode, time left, chapter and page", () => {
         expect(entryLine(anime[0], "en")).toBe("Episode 3 · 14 min left")
         expect(entryLine(anime[1], "de")).toBe("Folge 12")
-        expect(entryLine(manga[0], "en")).toBe("Chapter 12 · page 5")
+        expect(entryLine(manga[0], "en")).toBe("Chapter 12 · Page 5")
         expect(entryLine(manga[1], "de")).toBe("Seite 1")
     })
 
@@ -40,6 +40,9 @@ describe("history", () => {
         expect(entry.number).toBe("")
         expect(entryLine(entry, "de")).toBe("Geschaut")
         expect(entryLine({ ...entry, currentTime: 60, duration: 1440 }, "en")).toBe("23 min left")
+        // the other app languages come from their catalogs, numbers kept
+        expect(entryLine({ ...entry, number: 3, currentTime: 60, duration: 1440 }, "ko")).toBe("3화 · 23분 남음")
+        expect(entryLine({ ...entry, currentTime: 60, duration: 1440 }, "ja")).toBe("残り23分")
     })
 
     it("removes one manga's page only", () => {

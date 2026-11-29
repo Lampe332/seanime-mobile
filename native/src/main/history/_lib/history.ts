@@ -80,20 +80,20 @@ export function timeOfDay(at: number, language: string): string {
     return formatTime(new Date(at), language)
 }
 
-/** "Episode 3 · 12:40 left" / "Chapter 12 · page 5" */
+/** "Episode 3 · 12 min left" / "Chapter 12 · Page 5", in the app language (the catalogs hold these texts with {0}) */
 export function entryLine(entry: HistoryEntry, language: string): string {
-    const de = language === "de"
+    const tr = (en: string, de: string) => translate(language as AppLanguage, en, de)
     if (entry.kind === "anime") {
-        const parts = entry.number ? [`${de ? "Folge" : "Episode"} ${entry.number}`] : []
+        const parts = entry.number ? [tr(`Episode ${entry.number}`, `Folge ${entry.number}`)] : []
         if (entry.currentTime && entry.duration && entry.currentTime / entry.duration < 0.9) {
             const left = Math.max(1, Math.round((entry.duration - entry.currentTime) / 60))
-            parts.push(de ? `noch ${left} Min.` : `${left} min left`)
+            parts.push(tr(`${left} min left`, `noch ${left} Min.`))
         }
-        return parts.join(" · ") || (de ? "Geschaut" : "Watched")
+        return parts.join(" · ") || tr("Watched", "Geschaut")
     }
-    const parts = entry.number ? [`${de ? "Kapitel" : "Chapter"} ${entry.number}`] : []
-    if (entry.pageIndex !== undefined) parts.push(`${de ? "Seite" : "page"} ${entry.pageIndex + 1}`)
-    return parts.join(" · ") || (de ? "Gelesen" : "Read")
+    const parts = entry.number ? [tr(`Chapter ${entry.number}`, `Kapitel ${entry.number}`)] : []
+    if (entry.pageIndex !== undefined) parts.push(tr(`Page ${entry.pageIndex + 1}`, `Seite ${entry.pageIndex + 1}`))
+    return parts.join(" · ") || tr("Read", "Gelesen")
 }
 
 /** The resume pages without this manga */
