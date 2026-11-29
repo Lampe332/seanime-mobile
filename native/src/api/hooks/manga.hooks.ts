@@ -132,6 +132,9 @@ export function useGetMangaEntryPages(variables: Partial<GetMangaEntryPages_Vari
             variables.doublePage],
         data: variables as GetMangaEntryPages_Variables,
         enabled: !!variables.mediaId && !!variables.provider && !!variables.chapterId,
+        // A chapter's pages do not change while it is read (the core keeps them 10 min too). Without this every remount
+        // refetched them, rebuilt the picture addresses and loaded every page a second time.
+        staleTime: 10 * 60_000,
     })
 }
 
