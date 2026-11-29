@@ -75,7 +75,9 @@ export async function saveDebridSettings(request: CoreRequest, environment: Core
     if (saved.provider === "-") saved.provider = ""
     let key = (await environment.secret(DEBRID_KEY_SECRET)) ?? ""
     if (typeof wanted.apiKey === "string") {
-        key = wanted.apiKey.trim()
+        const next = wanted.apiKey.trim()
+        if (next && next !== key) await refuseRejectedKey(saved, next, environment)
+        key = next
         await environment.keepSecret(DEBRID_KEY_SECRET, key || null)
     }
     const database = await environment.database()
@@ -83,6 +85,22 @@ export async function saveDebridSettings(request: CoreRequest, environment: Core
     await inOrder(database, () => database.insert(torrentKept).values(values).onConflictDoUpdate({ target: torrentKept.key, set: values }))
     const answer = { ...saved, apiKey: key }
     return answer
+}
+
+/**
+ * A new key is tried before it is kept (stress test 4.5.0 C-F5: a refused key showed as saved). Only a refusal of the
+ * key stops the save, with nothing changed; a service that cannot be reached or answers otherwise does not.
+ */
+async function refuseRejectedKey(settings: Json, key: string, environment: CoreEnvironment) {
+    const id = typeof settings.provider === "string" ? settings.provider : ""
+    const provider = settings.enabled === true && id ? debridProviderFor(id, environment, key) : null
+    if (!provider) return
+    try {
+        await provider.items()
+    }
+    catch (error) {
+        if (error instanceof CoreError && error.status === 401) throw error
+    }
 }
 
 /** The status with the core's debrid settings in it (and the key, as the server's status carries it), once some were saved with the area on */

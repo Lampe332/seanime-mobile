@@ -3449,5 +3449,6 @@
   "Nothing finished yet": "Aún no has terminado nada",
   "Your year appears once an anime on your list is marked as completed.": "Tu año aparece cuando un anime de tu lista se marca como completado.",
   "1 finished title has no completion date and is not counted.": "1 título terminado no tiene fecha de finalización y no se cuenta.",
-  "{0} finished titles have no completion date and are not counted.": "{0} títulos terminados no tienen fecha de finalización y no se cuentan."
+  "{0} finished titles have no completion date and are not counted.": "{0} títulos terminados no tienen fecha de finalización y no se cuentan.",
+  "The service did not accept the API key, so it was not saved.": "El servicio no aceptó la clave API, así que no se guardó."
 }

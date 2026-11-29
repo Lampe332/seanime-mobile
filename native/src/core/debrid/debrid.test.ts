@@ -230,6 +230,23 @@ describe("debrid settings", () => {
         expect(secrets[DEBRID_KEY_SECRET]).toBeUndefined()
     })
 
+    it("a key the service refuses is not saved: the old key and row stay (C-F5)", async () => {
+        service = offcloudService
+        await useProvider("offcloud")
+        expect(secrets[DEBRID_KEY_SECRET]).toBe(KEY)
+        service = () => json({ error: "NOAUTH" }, 401)
+        await expect(saveSettings({ enabled: true, provider: "offcloud", apiKey: "wrong-key", streamAutoSelect: true }))
+            .rejects.toMatchObject({ status: 401, message: "debrid: Offcloud refused the API key (NOAUTH)" })
+        expect(secrets[DEBRID_KEY_SECRET]).toBe(KEY)
+        const status = await withDebridSettings({}, environment) as Json
+        expect((status.debridSettings as Json).streamAutoSelect).toBe(false)
+    })
+
+    it("a key is still saved when the service cannot be reached to try it", async () => {
+        await saveSettings({ enabled: true, provider: "torbox", apiKey: "new-key" })
+        expect(secrets[DEBRID_KEY_SECRET]).toBe("new-key")
+    })
+
 })
 
 describe("no service or no key", () => {

@@ -15,7 +15,7 @@ import { serverStatusAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { AutoSelectGroup } from "@/main/settings/_screens/settings-auto-select"
 import { enqueue, LocalSwitch, pendingAtom, saveFailed, type SelectOption, SelectRow, SettingsGroup, usePending, useSaveSetting, useSettingValue } from "@/main/settings/_components/settings-kit"
-import { debridProviderPatch, debridSwitchPatch, keyCheckDetail, limitOptions, planRestricted, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
+import { debridProviderPatch, debridSwitchPatch, keyCheckDetail, keyRefused, limitOptions, planRestricted, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useStore } from "jotai"
 import React from "react"
@@ -77,8 +77,11 @@ function useSaveRow<K extends Kind>(kind: K) {
             }
             return (saved ?? null) as Row<K> | null
         }
-        catch {
-            saveFailed(t)
+        catch (error) {
+            if (kind === "debrid" && keyRefused(error)) {
+                toast.error(t("The service did not accept the API key, so it was not saved.", "Der Dienst hat den API-Schlüssel nicht angenommen, er wurde nicht gespeichert."))
+            }
+            else saveFailed(t)
             return null
         }
         finally {

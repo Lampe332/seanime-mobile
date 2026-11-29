@@ -60,6 +60,11 @@ export function keyCheckDetail(failure: unknown, key: string) {
     return (key.length >= 4 ? message.split(key).join("•••") : message).slice(0, 240)
 }
 
+/** Whether a failed debrid save was the service refusing the new key (core/debrid saveDebridSettings keeps nothing then) */
+export function keyRefused(failure: unknown) {
+    return keyCheckDetail(failure, "").includes("refused the API key")
+}
+
 /** What the debrid switch saves: on only with a provider chosen (null: nothing is saved, the page shows a hint instead) */
 export function debridSwitchPatch(checked: boolean, provider: string): { enabled: boolean } | null {
     return checked && !provider ? null : { enabled: checked }

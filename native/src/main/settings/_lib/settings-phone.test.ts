@@ -10,6 +10,7 @@ import {
     debridSwitchPatch,
     formatBytes,
     keyCheckDetail,
+    keyRefused,
     limitOptions,
     opacityOptions,
     planRestricted,
@@ -81,6 +82,12 @@ describe("debrid key check", () => {
         expect(keyCheckDetail(failure, "abcd1234")).toBe("bad key ••• for user")
         expect(keyCheckDetail(null, "abcd1234")).toBe("")
         expect(keyCheckDetail({ response: { data: { error: "x".repeat(300) } } }, "")).toHaveLength(240)
+    })
+
+    it("tells a refused key from other failed saves", () => {
+        expect(keyRefused({ response: { data: { error: "debrid: Offcloud refused the API key (NOAUTH)" } } })).toBe(true)
+        expect(keyRefused({ response: { data: { error: "debrid: Offcloud could not be reached (TypeError)" } } })).toBe(false)
+        expect(keyRefused(new Error("network"))).toBe(false)
     })
 })
 
