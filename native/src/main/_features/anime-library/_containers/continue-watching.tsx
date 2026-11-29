@@ -75,6 +75,11 @@ export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
     )
 }
 
+/** --radius-surface (global.css, 1rem) */
+const TILE_RADIUS = 16
+/** two device pixels: the soft edge of the picture's rounded corners is at most that wide */
+const SCRIM_BLEED = 2 / PixelRatio.get()
+
 const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActive, watchHistory }: {
     episode: Anime_Episode
     width: number
@@ -110,8 +115,9 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActiv
             accessibilityLabel={t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`)}
             // .home-resume-tile: 0 12px 28px -12px black/.7 (an Android elevation shadow drew a light rim the old tile does not have)
             style={{ width, minHeight: 216, boxShadow: "0 12px 28px -12px rgba(0,0,0,0.7)" }}
-            // one clip for picture, scrim and progress line: the dark covers the picture to every edge, no rim or seam
-            className={`justify-end overflow-hidden rounded-surface${shown ? "" : " bg-sm-surface-control"}`}
+            // no shared clip: clipped together, the half-covered edge pixels let the picture shine through the dark scrim, a light
+            // seam along the foot and the lower corners (Nick 29.11.). The picture rounds itself, the scrim reaches past its edge.
+            className={`justify-end rounded-surface${shown ? "" : " bg-sm-surface-control"}`}
         >
             {!!shown && (
                 <Image
@@ -121,15 +127,24 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActiv
                     contentFit="cover"
                     blurRadius={veiled ? 24 : 0}
                     transition={fade}
-                    style={{ position: "absolute", inset: 0 }}
+                    // TILE_RADIUS = rounded-surface
+                    style={{ position: "absolute", inset: 0, borderRadius: TILE_RADIUS }}
                     accessibilityIgnoresInvertColors
                 />
             )}
-            {/* the scrim over the whole tile, eased so the picture fades into the text without a band */}
+            {/* the scrim over the whole tile, eased so the picture fades into the text without a band; SCRIM_BLEED device pixels
+                wider than the picture, so every pixel of the picture's soft edge lies fully under it */}
             <View
                 pointerEvents="none"
-                className="absolute inset-0"
-                style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.14) 28%, rgba(12,12,14,0.55) 52%, rgba(12,12,14,0.84) 72%, rgba(12,12,14,0.95) 88%, rgba(12,12,14,0.97) 100%)" }}
+                style={{
+                    position: "absolute",
+                    top: -SCRIM_BLEED,
+                    left: -SCRIM_BLEED,
+                    right: -SCRIM_BLEED,
+                    bottom: -SCRIM_BLEED,
+                    borderRadius: TILE_RADIUS + SCRIM_BLEED,
+                    backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.14) 28%, rgba(12,12,14,0.55) 52%, rgba(12,12,14,0.84) 72%, rgba(12,12,14,0.95) 88%, rgba(12,12,14,0.97) 100%)",
+                }}
             />
             <View className="px-4 pb-4 pt-14">
                 <Text numberOfLines={2} className="text-[15px] font-semibold leading-[21px]">{title}</Text>
@@ -146,8 +161,11 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActiv
                 </View>
             </View>
             {progressShown && (
-                <View className="absolute bottom-0 left-0 h-1 w-full bg-white/10">
-                    <View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" />
+                // its own rounded clip, so the line follows the tile's lower corners
+                <View pointerEvents="none" className="absolute inset-0 justify-end overflow-hidden" style={{ borderRadius: TILE_RADIUS }}>
+                    <View className="h-1 w-full bg-white/10">
+                        <View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" />
+                    </View>
                 </View>
             )}
         </Pressable>
