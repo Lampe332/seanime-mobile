@@ -257,8 +257,23 @@ function DebridGroup({ t }: { t: Translate }) {
     const providerName = DEBRID_PROVIDERS.find(item => item.value === provider)?.label ?? provider
     const check = useKeyCheck(stored)
     const failed = check.result.state === "failed" ? check.result.detail : null
+    /*
+     * The last group of the page: turned off, its rows went at once, the page at its end was cut short and slid down, and
+     * a quick next tap hit "Downloads at the same time" (stress test 4.5.0 N2). The group keeps the room it had while the
+     * page stays open; turned on again it gives it back to the rows.
+     */
+    const [height, setHeight] = React.useState(0)
+    const [room, setRoom] = React.useState(0)
+    const [wasEnabled, setWasEnabled] = React.useState(!!enabled)
+    if (wasEnabled !== !!enabled) {
+        setWasEnabled(!!enabled)
+        setRoom(enabled ? 0 : height)
+    }
 
-    return <SettingsGroup title={t("Debrid", "Debrid")}
+    return <View style={{ minHeight: room }} onLayout={event => {
+        const next = event.nativeEvent.layout.height
+        setHeight(previous => previous === next ? previous : next)
+    }}><SettingsGroup title={t("Debrid", "Debrid")}
         note={t("A paid service that downloads torrents for you and streams them from its servers.",
             "Ein kostenpflichtiger Dienst, der Torrents für dich lädt und von seinen Servern streamt.")}>
         {/* On only with a provider: without one debrid cannot run, the switch says so instead (choosing None turns it off) */}
@@ -295,7 +310,7 @@ function DebridGroup({ t }: { t: Translate }) {
             <RowSwitch kind="debrid" field="includeDebridStreamInLibrary" label={t("Streaming titles in your anime lists", "Streaming-Titel in deinen Anime-Listen")} defaultChecked={false}
                 note={t("Shows the titles you are streaming in your anime lists.", "Zeigt gestreamte Titel in deinen Anime-Listen.")} sub />
         </>}
-    </SettingsGroup>
+    </SettingsGroup></View>
 }
 
 /** A short fingerprint of the key for the query key, so the key itself never sits in the query cache */
