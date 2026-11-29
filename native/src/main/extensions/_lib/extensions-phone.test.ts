@@ -96,4 +96,10 @@ describe("installed overview with APK sources", () => {
         expect(overview.total).toBe(3)
         expect(keys(overview)).toEqual(["onlinestream-provider"])
     })
+
+    it("keeps a group away that an APK source covered earlier on this visit, so removing it does not move the list (R1)", () => {
+        const overview = getInstalledOverview(one, "", [], ["manga-provider"])
+        expect(overview.total).toBe(1)
+        expect(keys(overview)).toEqual(["onlinestream-provider"])
+    })
 })

@@ -129,9 +129,11 @@ const CORE_EXTENSION_TYPES: string[] = ["onlinestream-provider", "manga-provider
 /**
  * The phone Installed tab: what needs attention, then one group per type and the disabled ones, each sorted by name.
  * Streaming and manga keep their (empty) group unless a search is running or an installed APK source (`hostTypes`, the
- * type of each one) covers it; those count in `total` too.
+ * type of each one) covers it; those count in `total` too. `coveredTypes` are types an APK source covered earlier on this
+ * visit: their empty group stays away, so removing that source does not push the list down (tablet run 4.5.0 R1).
  */
-export function getInstalledOverview(all: ExtensionRepo_AllExtensions | undefined, term: string, hostTypes: readonly string[] = []): InstalledOverview {
+export function getInstalledOverview(all: ExtensionRepo_AllExtensions | undefined, term: string, hostTypes: readonly string[] = [],
+    coveredTypes: readonly string[] = []): InstalledOverview {
     const enabled = (all?.extensions ?? []).filter(isPhoneExtension)
     const disabled = (all?.disabledExtensions ?? []).filter(isPhoneExtension)
     const invalid = (all?.invalidExtensions ?? []).filter(item => !item.extension?.type || isPhoneExtension(item.extension))
@@ -147,7 +149,7 @@ export function getInstalledOverview(all: ExtensionRepo_AllExtensions | undefine
             ...PHONE_EXTENSION_TYPES.map(({ type, en, de }) => ({ key: type, en, de, items: sortExtensions(enabled.filter(extension => extension.type === type)) })),
             { key: "disabled" as const, en: "Disabled", de: "Deaktiviert", items: sortExtensions(disabled) },
         ].map(group => ({ ...group, items: group.items.filter(extension => matchesExtensionSearch(extension, term)) }))
-            .filter(group => group.items.length > 0 || (!term.trim() && CORE_EXTENSION_TYPES.includes(group.key) && !hostTypes.includes(group.key))),
+            .filter(group => group.items.length > 0 || (!term.trim() && CORE_EXTENSION_TYPES.includes(group.key) && !hostTypes.includes(group.key) && !coveredTypes.includes(group.key))),
         total: enabled.length + disabled.length + invalid.length + hostTypes.length,
         updates: updates.length,
         safeUpdates: updates.filter(update => !all?.unsafeExtensions?.[update.extensionID]),

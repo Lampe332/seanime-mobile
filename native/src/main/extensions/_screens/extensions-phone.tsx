@@ -92,7 +92,11 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     // installed APK sources count in the totals and fill the empty streaming or manga group (their rows are below)
     const hostSources = useHostPickerSources()
     const hostTypes = React.useMemo(() => hostSources.map(source => source.type), [hostSources])
-    const overview = React.useMemo(() => getInstalledOverview(all, search, hostTypes), [all, search, hostTypes])
+    // a type an APK source covered on this visit keeps its empty group away, removing the source does not move the list (R1)
+    const [coveredTypes, setCoveredTypes] = React.useState<string[]>(() => [...new Set(hostTypes)])
+    const newlyCovered = hostTypes.filter(type => !coveredTypes.includes(type))
+    if (newlyCovered.length) setCoveredTypes([...coveredTypes, ...new Set(newlyCovered)])
+    const overview = React.useMemo(() => getInstalledOverview(all, search, hostTypes, coveredTypes), [all, search, hostTypes, coveredTypes])
     const selection = React.useMemo(() => findSelection(all, selectedId), [all, selectedId])
     const installedIds = React.useMemo(() => installedExtensionIds(all), [all])
 
