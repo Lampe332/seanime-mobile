@@ -41,7 +41,7 @@ describe("history", () => {
         expect(entryLine(entry, "de")).toBe("Geschaut")
         expect(entryLine({ ...entry, currentTime: 60, duration: 1440 }, "en")).toBe("23 min left")
         // the other app languages come from their catalogs, numbers kept
-        expect(entryLine({ ...entry, number: 3, currentTime: 60, duration: 1440 }, "ko")).toBe("3화 · 23분 남음")
+        expect(entryLine({ ...entry, number: "3", currentTime: 60, duration: 1440 }, "ko")).toBe("3화 · 23분 남음")
         expect(entryLine({ ...entry, currentTime: 60, duration: 1440 }, "ja")).toBe("残り23分")
     })
 
