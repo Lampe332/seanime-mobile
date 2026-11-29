@@ -31,7 +31,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right"
 import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import Smartphone from "lucide-react-native/icons/smartphone"
 import React from "react"
-import { Animated, Dimensions, Easing, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native"
+import { Animated, Dimensions, Easing, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native"
 import { ROW_GLOW, rowSettled } from "@/main/settings/_lib/settings-focus"
 import { useReducedMotion } from "react-native-reanimated"
 
@@ -730,14 +730,20 @@ function TextSheet({ open, onOpenChange, title, label, note, value, placeholder,
     // The row mounts the sheet anew for each opening (key), so the draft starts from the stored value
     const [draft, setDraft] = React.useState(value)
     const error = validate?.(draft) ?? null
+    // The keyboard goes down while the field is still in the sheet: dismissed only once the sheet has closed, it stayed
+    // up on Android over the page (MDBList key, TMDB token), also after the error toast
+    const close = () => {
+        Keyboard.dismiss()
+        onOpenChange(false)
+    }
     const apply = () => {
         if (error) return
-        onOpenChange(false)
+        close()
         if (draft !== value) onApply(draft)
     }
     return <Sheet title={title} open={open} onOpenChange={onOpenChange}
         footer={<>
-            <Button intent="secondary" wrapperClassName="flex-1" onPress={() => onOpenChange(false)}>{t("Cancel", "Abbrechen")}</Button>
+            <Button intent="secondary" wrapperClassName="flex-1" onPress={close}>{t("Cancel", "Abbrechen")}</Button>
             <Button wrapperClassName="flex-1" disabled={!!error} onPress={apply}>{t("Apply", "Übernehmen")}</Button>
         </>}>
         <View className="gap-2">
