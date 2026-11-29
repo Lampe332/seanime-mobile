@@ -3431,5 +3431,7 @@
   "Your year appears once an anime on your list is marked as completed.": "목록의 애니를 완료로 표시하면 한 해가 나타나요.",
   "1 finished title has no completion date and is not counted.": "완료일이 없는 완료 작품 1개는 집계되지 않아요.",
   "{0} finished titles have no completion date and are not counted.": "완료일이 없는 완료 작품 {0}개는 집계되지 않아요.",
-  "The service did not accept the API key, so it was not saved.": "서비스가 API 키를 받아들이지 않아 저장하지 않았습니다."
+  "The service did not accept the API key, so it was not saved.": "서비스가 API 키를 받아들이지 않아 저장하지 않았습니다.",
+  "Remove key": "키 제거",
+  "en-US": "ko-KR"
 }

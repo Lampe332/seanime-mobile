@@ -3611,5 +3611,7 @@
   "Your year appears once an anime on your list is marked as completed.": "Seu ano aparece quando um anime da sua lista é marcado como concluído.",
   "1 finished title has no completion date and is not counted.": "1 título concluído não tem data de conclusão e não é contado.",
   "{0} finished titles have no completion date and are not counted.": "{0} títulos concluídos não têm data de conclusão e não são contados.",
-  "The service did not accept the API key, so it was not saved.": "O serviço não aceitou a chave de API, então ela não foi salva."
+  "The service did not accept the API key, so it was not saved.": "O serviço não aceitou a chave de API, então ela não foi salva.",
+  "Remove key": "Remover chave",
+  "en-US": "pt-BR"
 }

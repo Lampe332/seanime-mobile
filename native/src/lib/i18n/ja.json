@@ -3435,5 +3435,7 @@
   "Your year appears once an anime on your list is marked as completed.": "リストのアニメを完了にすると、あなたの1年が表示されます。",
   "1 finished title has no completion date and is not counted.": "完了済みの1作品は完了日がないため、数えられていません。",
   "{0} finished titles have no completion date and are not counted.": "完了済みの{0}作品は完了日がないため、数えられていません。",
-  "The service did not accept the API key, so it was not saved.": "サービスがAPIキーを受け付けなかったため、保存されませんでした。"
+  "The service did not accept the API key, so it was not saved.": "サービスがAPIキーを受け付けなかったため、保存されませんでした。",
+  "Remove key": "キーを削除",
+  "en-US": "ja-JP"
 }

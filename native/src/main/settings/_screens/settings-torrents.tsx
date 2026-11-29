@@ -14,7 +14,7 @@ import { colors, accentInput } from "@/lib/theme/tokens"
 import { serverStatusAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { AutoSelectGroup } from "@/main/settings/_screens/settings-auto-select"
-import { enqueue, LocalSwitch, pendingAtom, saveFailed, type SelectOption, SelectRow, SettingsGroup, usePending, useSaveSetting, useSettingValue } from "@/main/settings/_components/settings-kit"
+import { enqueue, LinkRow, LocalSwitch, pendingAtom, saveFailed, type SelectOption, SelectRow, SettingsGroup, usePending, useSaveSetting, useSettingValue } from "@/main/settings/_components/settings-kit"
 import { debridProviderPatch, debridSwitchPatch, keyCheckDetail, keyRefused, limitOptions, planRestricted, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue, useStore } from "jotai"
@@ -276,6 +276,9 @@ function DebridGroup({ t }: { t: Translate }) {
         {enabled && <>
             {!!provider && <ApiKeyField t={t} providerName={providerName} hasKey={!!stored?.apiKey} check={check.result}
                 onSave={async key => !!await save({ apiKey: key })} />}
+            {/* like the TMDB token: a saved key goes with its own row (stress test 4.5.0 N1) */}
+            {!!provider && !!stored?.apiKey && <LinkRow label={t("Remove key", "Schlüssel entfernen")} tone="danger" chevron={false} sub
+                onPress={() => void save({ apiKey: "" })} />}
             {failed !== null && <Notice text={planRestricted(failed)
                 ? t(`${providerName} knows the key, but your plan does not include API access, which the app needs.`,
                     `${providerName} kennt den Schlüssel, aber dein Tarif enthält keinen API-Zugang, den die App braucht.`)
