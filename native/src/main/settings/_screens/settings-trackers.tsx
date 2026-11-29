@@ -33,13 +33,17 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
     </SettingsGroup>
 
     return <>
+        {/* The page's sentence above every service, styled as a group's note (under the Trakt heading it read as Trakt's) */}
+        <Text className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
+            {trakt.available
+                ? t("Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an Trakt, SIMKL und MDBList. AniList bleibt deine Hauptliste.")
+                : t("Send what you watch to SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an SIMKL und MDBList. AniList bleibt deine Hauptliste.")}
+        </Text>
         {/* Trakt only with its client ID in the build (Production access comes after 4.5.0): without it the page looks as before Trakt */}
-        {trakt.available && <SettingsGroup title="Trakt"
-            note={t("Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an Trakt, SIMKL und MDBList. AniList bleibt deine Hauptliste.")}>
+        {trakt.available && <SettingsGroup title="Trakt">
             <DeviceRows t={t} status={trakt} />
         </SettingsGroup>}
-        <SettingsGroup title="SIMKL" note={trakt.available ? undefined
-            : t("Send what you watch to SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an SIMKL und MDBList. AniList bleibt deine Hauptliste.")}>
+        <SettingsGroup title="SIMKL">
             <DeviceRows t={t} status={simkl} />
         </SettingsGroup>
         <SettingsGroup title="MDBList">
@@ -65,11 +69,11 @@ function DeviceRows({ t, status }: { t: Translate, status: TrackerServiceStatus 
     if (state === "unavailable") return <InfoRow label={t("Not available in this build", "In diesem Build nicht verfügbar")} />
     return <>
         {state === "connected"
-            ? <ConnectedRows t={t} status={status} note={simkl ? t("Tracking by SIMKL", "Tracking über SIMKL") : undefined} />
+            ? <ConnectedRows t={t} status={status} />
             : <LinkRow label={t("Connect", "Verbinden")} tone="accent"
                 note={state === "signedOut"
                     ? t("{0} signed you out. Connect again to keep sending.", "{0} hat dich abgemeldet. Verbinde neu, damit weiter gesendet wird.").replace("{0}", name)
-                    : simkl ? t("Tracking by SIMKL", "Tracking über SIMKL") : undefined}
+                    : undefined}
                 onPress={connect} />}
         {trackerSwitchesShown(status) && <SendRows t={t} status={status} />}
         {simkl && <LinkRow label={t("Tracking by SIMKL", "Tracking über SIMKL")} note="simkl.com" onPress={() => openInAppBrowser("https://simkl.com")} />}
