@@ -13,8 +13,7 @@ import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jump
 import type { LucideIcon } from "lucide-react-native"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import React from "react"
-import { Pressable, ScrollView, View } from "react-native"
-import { useContentWindow } from "@/lib/content-window"
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -146,7 +145,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     const pageTint = usePhonePageTint()
     const barHeight = useNavBarHeight()
     const { rail, isTablet } = useTabletLayout()
-    const { height, width: windowWidth } = useContentWindow()
+    const { height, width: windowWidth } = useWindowDimensions()
     const mini = useMiniPlayerFrame()
     const [frameBox, setFrameBox] = React.useState({ x: 0, width: 0 })
     const ownBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
