@@ -116,11 +116,14 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const changeRef = useTourTarget(tourOn && !missing ? TOUR_TARGETS.changeRepo : null)
     const addRef = useTourTarget(tourOn && missing ? TOUR_TARGETS.changeRepo : null, "add")
 
-    // The error names a missing connection (web: navigator.onLine)
+    // The error names a missing connection (web: navigator.onLine). A reload that fails over a shown list has no notice,
+    // so a toast says it in plain words (R3)
+    const shown = !!data
     React.useEffect(() => {
         if (!isError) return
         void NetInfo.fetch().then(state => setOffline(state.isConnected === false))
-    }, [isError])
+        if (shown) toast.error(t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden."))
+    }, [isError]) // eslint-disable-line react-hooks/exhaustive-deps -- once per failure, not again when the list changes
 
     const openRepository = () => {
         setRepoStart("")

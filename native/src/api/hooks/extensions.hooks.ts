@@ -317,6 +317,9 @@ export function useGetMarketplaceExtensions(marketplaceUrl?: string, enabled = t
         enabled,
         // a host that does not answer already took the core's whole wait (manage.ts MARKETPLACE_TIMEOUT_MS): no second one
         retry: false,
+        // the screens say in their own words why it failed; the core's "failed to get marketplace extensions, timed out
+        // after 12 s" is no message for a toast (S22 run 4.5.0 R3)
+        muteError: true,
     })
 }
 
