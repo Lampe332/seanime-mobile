@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { getImageUrl } from "@/lib/server/assets"
+import { posterImageOf } from "@/lib/helpers/media-images"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { colors, accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
@@ -199,7 +200,7 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
     const ts = useThemeSettings()
     const serverStatus = useServerStatus()
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: media.id, episodeNumber, watchedProgress })
-    const shown = image || media.coverImage?.large
+    const shown = image || posterImageOf(media.coverImage)
     const playable = !!onPress
     return <View className="flex-row items-center border-b border-sm-line py-[11px] pl-1 pr-1">
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !playable }} disabled={!playable} onPress={onPress}

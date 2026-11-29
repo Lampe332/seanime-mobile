@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
+import { posterImageOf } from "@/lib/helpers/media-images"
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { plainDescription } from "@/main/_features/media/_lib/media-labels"
@@ -178,7 +179,7 @@ function Cover({ media, width, title }: { media?: AL_BaseManga, width: number, t
     const t = useTr()
     const serverStatus = useServerStatus()
     const veiled = !!serverStatus?.settings?.anilist?.blurAdultContent && !!media?.isAdult
-    const cover = media?.coverImage?.large || media?.coverImage?.extraLarge
+    const cover = posterImageOf(media?.coverImage)
     return <View style={{ width }} className="aspect-[2/3] items-center justify-center overflow-hidden rounded-surface-sm bg-sm-surface-control">
         {cover ? <Image source={getImageUrl(cover)} contentFit="cover" cachePolicy="disk" blurRadius={veiled ? 24 : 0} style={{ position: "absolute", inset: 0 }}
             accessibilityLabel={title || t("Manga cover", "Manga-Cover")} accessibilityIgnoresInvertColors /> : <BookOpen size={28} color={colors.smTextSubtle} />}

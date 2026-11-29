@@ -16,6 +16,7 @@ import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useCardSizeFactor } from "@/lib/card-size-setting"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
+import { posterImageOf } from "@/lib/helpers/media-images"
 import { atomWithStorage } from "@/lib/storage"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -249,7 +250,7 @@ function ContinueCard({ item, blurAdult, only, t, onContinue }: {
     const cardWidth = only ? Math.min(width - 32, 512) : Math.min(width * 0.86, 352)
     const coverWidth = Math.round(88 * useCardSizeFactor())
     // the cover flies into the page (cover-flight.tsx); a blurred one does not fly
-    const coverUri = getImageUrl(media?.coverImage?.large || media?.coverImage?.extraLarge || "")
+    const coverUri = getImageUrl(posterImageOf(media?.coverImage))
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(entry.mediaId, veiled ? "" : coverUri, getImageUrl(media?.coverImage?.extraLarge || ""))
     return <Pressable accessibilityRole="button" onPress={() => onContinue(entry.mediaId, open)}
         accessibilityLabel={`${t("Continue reading", "Weiterlesen")}: ${title}, ${chapters}${fresh ? `, ${fresh}` : ""}`}

@@ -4,6 +4,7 @@ import { cn } from "@/components/ui/core/styling"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
+import { posterImageOf } from "@/lib/helpers/media-images"
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -140,7 +141,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     const shownProgress = !!progress && progress.total > 0 && progress.value > 0
     const hasMeta = meta != null && meta !== ""
     // the cover gives way under the finger and flies into the page it opens (cover-flight.tsx); a blurred one does not fly
-    const coverUri = getImageUrl(media.coverImage?.large || media.coverImage?.extraLarge || "")
+    const coverUri = getImageUrl(posterImageOf(media.coverImage))
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""))
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
