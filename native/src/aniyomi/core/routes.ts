@@ -263,6 +263,11 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
             try {
                 answer.push({ sourceId: source.id, name: source.name, preferences: await readPreferences(deps.host!, source.id) })
             } catch (error) {
+                // "unsupported" (400): the source has no settings screen; that is no load error
+                if (error instanceof CoreError && error.status === 400) {
+                    answer.push({ sourceId: source.id, name: source.name, preferences: [] })
+                    continue
+                }
                 const message = error instanceof Error ? error.message : String(error)
                 console.warn(`settings of ${source.id}:`, message)
                 answer.push({ sourceId: source.id, name: source.name, preferences: [], error: message })

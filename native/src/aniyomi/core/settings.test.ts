@@ -100,6 +100,13 @@ describe("settings of an installed source", () => {
         expect(source.error).toContain("incompatible")
     })
 
+    it("treats a source without a settings screen as no settings, not as a load error", async () => {
+        failing = { ok: false, kind: "unsupported", message: "preferences" }
+        const [source] = await getSettings()
+        expect(source.preferences).toEqual([])
+        expect(source.error).toBeUndefined()
+    })
+
     it("sends only what changed in the sheet", async () => {
         const data = await getSettings()
         const values = { ...preferenceValues(data), "5/dub": true, "5/langs": ["en"] }
