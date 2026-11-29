@@ -56,13 +56,16 @@ export function ExtensionList({ t }: { t: Translate }) {
                 <Notice text={t("Add a repo to see its extensions here.", "Füge ein Repo hinzu, dann siehst du hier seine Erweiterungen.")} />
             ) : (
                 <>
-                    <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
-                        {kinds.map(item => <LanguageChipButton key={item} t={t} chip={{ language: item, count: rows.filter(row => row.kind === item).length }}
-                            chosen={item === kind} label={kindLabel(item, t)} onPress={() => setChosenKind(item)} />)}
-                    </View>
-                    <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+                    {/* kind and language chips share one wrapping row, so a single language chip does not sit alone */}
+                    <View className="flex-row flex-wrap gap-2">
+                        <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
+                            {kinds.map(item => <LanguageChipButton key={item} t={t} chip={{ language: item, count: rows.filter(row => row.kind === item).length }}
+                                chosen={item === kind} label={kindLabel(item, t)} onPress={() => setChosenKind(item)} />)}
+                        </View>
+                        <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
                         {chips.map(chip => <LanguageChipButton key={chip.language} t={t} chip={chip} chosen={chip.language === language}
                             onPress={() => setChosenLanguage(chip.language)} />)}
+                        </View>
                     </View>
                     <Text className="text-xs text-sm-text-subtle">
                         {t(`${installedCount} of ${ofKind.length} installed`, `${installedCount} von ${ofKind.length} installiert`)}
