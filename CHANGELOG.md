@@ -2,6 +2,28 @@
 
 Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lampe332/seanime-mobile/releases).
 
+## 4.5.0 (versionCode 40500)
+
+- 🎉 First run: A short tour helps you add a source and sign in to AniList. "Later" skips it, and the setup card stays until you are done
+- 🎉 Marketplaces: "Add to app" links open the app and add the marketplace. If a link can't be loaded, the sheet says so
+- 🎉 APK extensions: Use anime and manga sources from APK extensions. They are off by default. Turn them on in the extension settings and add your own repos
+  - Anime sources work as online streaming providers. Manga sources open in the manga reader
+  - Check for updates, source settings, seasons as search results and videos with separate audio are supported. Incompatible extensions are marked
+  - APK extensions are programs by third parties and run with the app's permissions. Only add repos you trust
+- 🎉 Source check: A "Does it work?" button tests a source before you install it. It sits in the marketplace sheet, the add-extension preview and the source picker
+- 🎉 Stream addons: Add Stremio addons and use them as online streaming sources and in the torrent list. They stay on this device and are not synced with your account
+- 🎉 Media server: Emby works like Jellyfin. Pick the server type on the settings screen
+- 🎉 Media server: Silo (beta) and Plex (beta) join the list. Plex signs in with a PIN and plays by direct play
+- 🎉 Skip times: Intro, recap and outro times from IntroDB, for files without chapters. The switch "Skip times from IntroDB" is on by default
+- 🎉 TMDB: Add your own TMDB read token under Settings, App. TMDB then fills in missing episode titles in the app language and IMDb ids
+- 🎉 Tracking: A new Tracking services section in Settings. Connect SIMKL by device code and the player sends your progress live. Add your own MDBList key for a ratings line and your MDBList lists
+- 🎉 Debrid: Offcloud is the fifth provider, next to TorBox, Real-Debrid, AllDebrid and Premiumize. To remove an Offcloud item, the app sends you to the Offcloud website
+- 🎉 Languages: Korean is the ninth app language
+- 🎉 Something small is hidden in the app. Keep your eyes open
+- ⚡️ Player: Going from portrait to fullscreen should stutter less. The video box is measured again after the turn
+- 🦺 Network errors no longer close the app
+- 🦺 Torrent player: An error shows once in the mini player instead of twice
+
 ## 4.4.0 (versionCode 40400)
 
 - 🎉 Settings: Every page has a new look with grouped cards, a short explanation under each setting and jump chips at the top. The marked tab stays right after a rotation or a sign-in
