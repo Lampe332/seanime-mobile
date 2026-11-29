@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm"
 import { account } from "../database/schema"
 import { CoreError } from "../errors"
+import { listServiceOf, malCollection, malCollectionTags } from "../mal/lists"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
@@ -120,6 +121,14 @@ async function userName(environment: CoreEnvironment): Promise<string> {
 }
 
 async function rawCollection(kind: ListKind, environment: CoreEnvironment): Promise<ListCollection> {
+    // MyAnimeList as the list service (mal/lists.ts): its lists in AniList form; nothing waiting is sent to AniList
+    if ((await listServiceOf(environment)) === "mal") {
+        const read = await malCollection(environment, kind)
+        if (read) return read
+        const kept = (await cacheLayerOff(environment)) ? null : await storedCollection(await environment.database(), kind)
+        if (kept) return kept
+        throw new CoreError(NOTHING_KEPT, 500)
+    }
     // the local account (no AniList account): its lists are the core's own, AniList has none to read
     // (their finished anime get the studios the yearly review counts, asked of AniList without a token: studios.ts)
     if (await withoutAnilistAccount(environment)) {
@@ -169,7 +178,8 @@ export function rawCollectionOf(kind: ListKind) {
 
 /** GET …/collection/raw/tags: the tag names of every title in the user's lists, by AniList number */
 export function collectionTagsOf(kind: ListKind) {
-    return (_request: CoreRequest, environment: CoreEnvironment) => {
+    return async (_request: CoreRequest, environment: CoreEnvironment) => {
+        if ((await listServiceOf(environment)) === "mal") return malCollectionTags(environment, kind)
         const question = `tags/${kind}`
         return readThrough<Json>(
             environment,

@@ -1,10 +1,11 @@
 // geschrieben nach: Bauplan MAL Teil A (Stück S1: Anmeldung mit PKCE, Randfälle, Schnittstellen), RFC 7636 (PKCE, Zeichen des Verifiers), Muster core/anilist/auth.ts (Kontowechsel vergisst Listen); MAL-Angaben aus der öffentlichen API-Doku, bis S6 unbelegt
 
-import { count, eq, isNull, like, notLike } from "drizzle-orm"
+import { count, eq, isNull } from "drizzle-orm"
 import { forgetLists } from "../anilist/auth"
 import { anilistChanges, malIds } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
+import { KEPT_ON_SWITCH, switchListService } from "./service"
 import { askMal, keepMalSession, MalFailure, malSessionOf, malStateOf, tokenRequest, writeMalState } from "./client"
 import { MAL_AUTHORIZE_URL, MAL_LOGIN_MAX_AGE_MS, MAL_LOGIN_SECRET, MAL_REDIRECTS, malAccountOf, malAvailable, malClientId } from "./config"
 
@@ -73,9 +74,6 @@ async function startedLoginOf(environment: CoreEnvironment): Promise<StartedLogi
         return null
     }
 }
-
-/** The changes waiting for the other service: MAL's rows are `mal:<name>`, all others AniList's */
-const waitingOf = (service: ListService) => service === "mal" ? like(anilistChanges.account, "mal:%") : notLike(anilistChanges.account, "mal:%")
 
 /** GET /api/v1/mal/status */
 export async function malStatus(environment: CoreEnvironment): Promise<MalStatus> {
@@ -169,7 +167,7 @@ export async function finishMalLogin(request: CoreRequest, environment: CoreEnvi
         // another MAL account: the numbers in mal_ids hold for all, the old account's lists and waiting changes are forgotten
         const database = await environment.database()
         await database.delete(anilistChanges).where(eq(anilistChanges.account, malAccountOf(before.username)))
-        if (before.listService === "mal") await forgetLists(environment)
+        if (before.listService === "mal") await forgetLists(environment, KEPT_ON_SWITCH)
     }
     await writeMalState(environment, { username: me.name, userId: me.id, picture: typeof me.picture === "string" ? me.picture : null, signedOut: false })
     await keepMalSession(environment, session)
@@ -183,7 +181,8 @@ export async function logoutMal(_request: CoreRequest, environment: CoreEnvironm
     await keepSecret(MAL_LOGIN_SECRET, null)
     await keepMalSession(environment, null)
     const before = await malStateOf(environment)
-    if (before?.listService === "mal") await forgetLists(environment)
+    // back to AniList: MAL's waiting changes cannot be sent any more, the local lists put aside come back (service.ts)
+    if (before?.listService === "mal") await switchListService(environment, "anilist", { discardWaiting: true })
     await writeMalState(environment, { username: null, userId: null, picture: null, signedOut: false, listService: "anilist" })
     return malStatus(environment)
 }
@@ -196,12 +195,6 @@ export async function chooseListService(request: CoreRequest, environment: CoreE
     const status = await malStatus(environment)
     if (service === status.listService) return status
     if (service === "mal" && !status.connected) throw new CoreError("Connect MyAnimeList first", 400)
-    const database = await environment.database()
-    const [waiting] = await database.select({ n: count() }).from(anilistChanges).where(waitingOf(status.listService))
-    const n = waiting?.n ?? 0
-    if (n > 0 && !discard) throw new CoreError(`${n} changes are not sent yet`, 409, { waiting: n })
-    if (n > 0) await database.delete(anilistChanges).where(waitingOf(status.listService))
-    await forgetLists(environment)
-    await writeMalState(environment, { listService: service })
+    await switchListService(environment, service, { discardWaiting: discard })
     return malStatus(environment)
 }

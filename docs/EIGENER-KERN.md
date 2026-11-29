@@ -3107,6 +3107,25 @@ abgemeldet) und `mal_ids` (MAL-ID und Art, eindeutig, zu AniList-ID, Titel, Anza
 AniList-ID). Zu prüfen in S6 (echtes Konto): nur `plain`, neuer Refresh-Token je Erneuerung, Form der Token-Antwort,
 403-Sperrseite, Kopfzeilen bei 429, Felder von `/users/@me`, Form der Fehler-Antworten.
 
+**Stück S3: Listen lesen** (`mal/lists.ts`, `mal/ids.ts`, `mal/service.ts`). Ist MAL der Listen-Dienst, liest
+`rawCollection` (anilist.ts) `/users/@me/animelist|mangalist` (`limit=1000`, `nsfw=true`, `paging.next` nur zu
+`api.myanimelist.net/v2`) und legt die Listen in AniList-Form ab wie AniLists (`keepCollection`): Home, Listen,
+verpasste Fortsetzungen und Weiterschauen lesen unverändert. Wartende Änderungen werden hier nicht gesendet (AniLists
+Sender würde `mal:`-Zeilen als fremdes Konto verwerfen; S4 muss sie dort überspringen). MAL nicht erreichbar: die
+behaltenen Listen, sonst 500 `NOTHING_KEPT`. **Zuordnung**: unbekannte MAL-Nummern fragt `ids.ts` öffentlich bei
+AniList (`idMal_in`, Blöcke zu 50, gemeinsames Rate-Limit), höchstens 10 Blöcke in der Anfrage, der Rest über
+`environment.unasked` und danach das Listen-Ereignis; Ergebnis in `mal_ids` (für alle Konten), Titel in
+`anilist_media`, Tags unter `mal/tags/<Art>` (für `…/raw/tags`). Nicht gefunden: ohne AniList-ID, nach 7 Tagen neu
+gefragt. Zwei AniList-Titel mit derselben MAL-Nummer: die kleinere AniList-ID; zwei MAL-Einträge auf einem
+AniList-Titel: der zuletzt geänderte bleibt. Ausgelassene nennt `GET /api/v1/mal/unmatched` (`[{ malId, kind, title }]`).
+AniList-Fehler beim Zuordnen: was bekannt ist, bleibt. `malIdOf(env, anilistId, kind)` gibt S4 die MAL-Nummer.
+**Sperre**: `changeAnilist` antwortet bei Dienst MAL 403 `ANILIST_LOCKED`, ohne Anfrage an AniList.
+**Wechsel** (`switchListService`, genutzt von list-service, logout und Kontowechsel): von AniList erst senden, dann
+409 `{ waiting }` wie oben. Die Listen des lokalen Kontos (ohne AniList-Konto) gibt es nur auf dem Gerät: vor dem
+Wechsel zu MAL unter `mal-switch-local-lists:<Art>` beiseite gelegt, `forgetLists` behält sie (`KEPT_ON_SWITCH`), beim
+Wechsel zurück (auch Abmelden bei MAL) wieder eingesetzt. Zu prüfen in S6: Feldnamen von `list_status`, Form von
+`paging.next`, Verhalten von `nsfw`, Größe echter Listen (Zeit je Seite).
+
 ## 5. Messwerte
 
 Gemessen wird nur an der Test-App `com.seanime.app.native`. Methode: `native/scripts/measure-android.sh` (kein Beenden, kein Löschen, keine Einstellung wird geändert). Diese Tabelle wird nach jeder Stufe neu gefüllt.

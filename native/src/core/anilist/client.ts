@@ -1,5 +1,7 @@
 // geschrieben nach: öffentliche AniList-Doku (docs.anilist.co: GraphQL über POST https://graphql.anilist.co, Rate-Limit 90/min, bei Störung 30/min, Kopfzeilen X-RateLimit-*, 429 mit Retry-After, Token als „Authorization: Bearer“, Fehler 400 mit „validation“ je Feld) und der Aufzeichnung api-anilist-schreibend vom 13.11.2026 (AniLists Prüf-Texte); kein Server-Quelltext
 
+import { eq } from "drizzle-orm"
+import { malState } from "../database/schema"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { type CacheOnlyState, afterAnilist, anilistStateChanged, mayAskAnilist, sharedCacheOnly } from "./cache-only"
 import type { CoreEnvironment } from "../registry"
@@ -88,6 +90,8 @@ export type AnilistClient = {
     rateLimit?: RateLimit
     /** Cache-only mode (cache-only.ts); left out: the app's one */
     cacheOnly?: CacheOnlyState
+    /** The list service (mal_state); while it is MAL nothing is changed on AniList (mal/lists.ts) */
+    listService?: () => Promise<string>
 }
 
 const sleepFor = (milliseconds: number) => new Promise<void>(resolve => setTimeout(resolve, milliseconds))
@@ -113,8 +117,16 @@ function isMutation(document: string): boolean {
 }
 
 /** The client of an answer of the core: the app's network, the user's token from the secured storage */
-export function clientFor(environment: Pick<CoreEnvironment, "fetch" | "secret" | "now" | "pause" | "sleep">): AnilistClient {
-    return { fetch: environment.fetch, token: () => environment.secret(ACCOUNT_TOKEN_SECRET), now: environment.now, pause: environment.pause, sleep: environment.sleep }
+export function clientFor(environment: Pick<CoreEnvironment, "fetch" | "secret" | "now" | "pause" | "sleep"> & Partial<Pick<CoreEnvironment, "database">>): AnilistClient {
+    const client: AnilistClient = { fetch: environment.fetch, token: () => environment.secret(ACCOUNT_TOKEN_SECRET), now: environment.now, pause: environment.pause, sleep: environment.sleep }
+    if (environment.database) {
+        client.listService = async () => {
+            const database = await environment.database!()
+            const rows = await database.select({ service: malState.listService }).from(malState).where(eq(malState.id, 1))
+            return rows[0]?.service ?? "anilist"
+        }
+    }
+    return client
 }
 
 /** The longest wait for the rate limit when nothing is kept to answer with: AniList's minute and a little */
@@ -138,6 +150,9 @@ export async function askAnilist(client: AnilistClient, document: string, variab
     return send(client, document, variables)
 }
 
+/** While MyAnimeList is the list service nothing is changed on AniList (mal/lists.ts) */
+export const ANILIST_LOCKED = "MyAnimeList is the list service; nothing is changed on AniList"
+
 /**
  * Sends one mutation: the same way, under the same rate limit. Without a token nothing is sent. A failure with a status
  * of 400 to 499 means AniList refused the change itself; anything else means it could not be asked now.
@@ -145,6 +160,7 @@ export async function askAnilist(client: AnilistClient, document: string, variab
 export async function changeAnilist(client: AnilistClient, document: string, variables: Record<string, unknown>): Promise<Record<string, unknown>> {
     if (!isMutation(document)) throw new Error("changeAnilist sends mutations only")
     if (!(await client.token())) throw new AnilistFailure("not logged in to AniList", 401)
+    if ((await client.listService?.()) === "mal") throw new AnilistFailure(ANILIST_LOCKED, 403)
     return send(client, document, variables)
 }
 

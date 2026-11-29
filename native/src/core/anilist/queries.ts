@@ -221,3 +221,9 @@ export const AIRING_SCHEDULES = `query AiringSchedules($ids: [Int], $page: Int) 
 /** Title and cover of anime and manga the History screen shows but the core never kept (playback.ts historyMedia) */
 export const HISTORY_TITLES = `query HistoryTitles($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage }
     media(id_in: $ids) { id type format ${title} ${cover} } } }`
+
+/** Up to 50 titles by their MAL numbers (public, no token), with the fields of the lists and the tag names: MAL as the list service (mal/ids.ts) */
+export function malTitlesQuery(kind: "ANIME" | "MANGA"): string {
+    const media = kind === "ANIME" ? `${animeFields} ${nextEpisode} ${mainStudios}` : mangaFields
+    return `query MalTitles($ids: [Int]) { Page(perPage: 50) { media(idMal_in: $ids, type: ${kind}) { ${media} tags { name } } } }`
+}
