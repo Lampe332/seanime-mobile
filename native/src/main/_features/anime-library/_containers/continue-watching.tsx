@@ -135,7 +135,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActiv
                 <Text numberOfLines={2} className="text-[15px] font-semibold leading-[21px]">{title}</Text>
                 <View className="mt-[3px] flex-row flex-wrap gap-x-2.5 gap-y-1">
                     <Text className="text-[13px] text-sm-text-muted">{t("Episode", "Folge")} {episode.episodeNumber}{showTotal ? ` / ${total! - offset}` : ""}</Text>
-                    {!!length && <Text className="text-[13px] text-sm-text-muted">{length} min</Text>}
+                    {!!length && <Text className="text-[13px] text-sm-text-muted">{t(`${length} min`, `${length} Min.`)}</Text>}
                     {!!minutesLeft && <Text className="text-[13px] text-sm-text-muted">{t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`)}</Text>}
                 </View>
                 <View className={`mt-3 min-h-11 flex-row items-center gap-[7px] self-start rounded-full py-2 pl-[14px] pr-[18px] ${episode.isInvalid ? "bg-sm-surface-control" : "bg-brand-500"}`}>

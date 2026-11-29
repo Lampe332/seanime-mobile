@@ -25,7 +25,7 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
 - 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue
 - 🦺 Torrent player: An error shows once in the mini player instead of twice
 - 🦺 Subtitles: Text subtitles use the app's own font, so spaces no longer go missing with some sources on some phones
-- 🦺 History: The line under each entry (episode, minutes left, chapter, page) now follows the app language instead of showing English
+- 🦺 Languages: The history line under each entry and the episode length on Continue watching cards now follow the app language instead of showing English
 
 ## 4.4.0 (versionCode 40400)
 
