@@ -609,7 +609,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                             accessibilityLabel={dub ? t("Dub", "Synchro") : t("Subtitles", "Untertitel")} onPress={() => changeDubbed(dub)}
                             className="min-h-12 flex-1 p-1">
                             <View className={cn("flex-1 items-center justify-center rounded-surface-sm", on && "bg-sm-surface-control")}>
-                                <Text className={cn("text-sm", on ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{dub ? t("Dub", "Synchro") : "Sub"}</Text>
+                                <Text className={cn("text-sm", on ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{dub ? t("Dub", "Synchro") : t("Sub", "Sub")}</Text>
                             </View>
                         </Pressable>
                     })}

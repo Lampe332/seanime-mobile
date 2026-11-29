@@ -123,7 +123,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const {
         selectedExtension, providerExtensionsLoading, providerOptions, selectedProvider, setSelectedProvider,
         selectedFilters, setSelectedLanguage, setSelectedScanlator, languageOptions, scanlatorOptions,
-        chapterContainer, chapterContainerLoading, chapterContainerError, refetchChapterContainer,
+        chapterContainer, chapterContainerLoading, chapterContainerError, chapterContainerNoMatch, refetchChapterContainer,
     } = useHandleMangaChapters(mediaId)
 
     // chapter numbers as integers, to tell read from unread
@@ -300,6 +300,10 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
         </PhoneEmpty>}
 
         {mobileTab === "online" && !!selectedExtension && (chapterContainerLoading ? <View className="items-center py-8"><ActivityIndicator color={colors.smTextMuted} /></View>
+            : chapterContainerNoMatch ? <PhoneEmpty title={t("No match in this source", "Kein Treffer in dieser Quelle")}
+                text={t("This source has no match for this title. Try Manual match or choose another source.", "Diese Quelle hat keinen Treffer für diesen Titel. Probiere Manuell zuordnen oder wähle eine andere Quelle.")}>
+                <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Manual match", "Manuell zuordnen")}</Button>
+            </PhoneEmpty>
             : chapterContainerError ? <PhoneEmpty title={t("Chapters could not be loaded", "Kapitel konnten nicht geladen werden")}
                 text={t("The source did not answer. Check the connection or try again.", "Die Quelle hat nicht geantwortet. Verbindung prüfen oder erneut versuchen.")}>
                 <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={() => void refetchChapterContainer()}>{t("Try again", "Erneut versuchen")}</Button>

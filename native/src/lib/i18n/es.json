@@ -3497,5 +3497,9 @@
   "{0} finished titles have no completion date and are not counted.": "{0} títulos terminados no tienen fecha de finalización y no se cuentan.",
   "The source may know this title under another name. Match it by hand or choose another source above.": "Puede que la fuente conozca este título con otro nombre. Emparéjalo a mano o elige otra fuente arriba.",
   "Optional. Your own TMDB token adds more pictures and episode titles in the app language.": "Opcional. Con tu propio token de TMDB verás más imágenes y títulos de episodios en el idioma de la app.",
-  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "Consíguelo gratis en themoviedb.org: Ajustes, API, API Read Access Token."
+  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "Consíguelo gratis en themoviedb.org: Ajustes, API, API Read Access Token.",
+  "Online": "En línea",
+  "Sub": "Sub",
+  "No match in this source": "Sin coincidencias en esta fuente",
+  "This source has no match for this title. Try Manual match or choose another source.": "Esta fuente no tiene ninguna coincidencia para este título. Prueba «Asignación manual» o elige otra fuente."
 }

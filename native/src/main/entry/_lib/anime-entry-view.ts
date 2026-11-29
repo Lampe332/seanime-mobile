@@ -114,9 +114,9 @@ export function getAnimeEntryTabs(t: Translate, entry: Pick<Anime_Entry, "media"
     const short = 1 + on.length > 2
     const labels: Record<AnimeEntryView, string> = {
         library: short ? t("Library", "Bibliothek") : t("Local library", "Lokale Bibliothek"),
-        torrentstream: short ? "Torrent" : t("Torrent streaming", "Torrent-Streaming"),
-        debridstream: short ? "Debrid" : t("Debrid streaming", "Debrid-Streaming"),
-        onlinestream: short ? "Online" : t("Online streaming", "Online-Streaming"),
+        torrentstream: short ? t("Torrent", "Torrent") : t("Torrent streaming", "Torrent-Streaming"),
+        debridstream: short ? t("Debrid", "Debrid") : t("Debrid streaming", "Debrid-Streaming"),
+        onlinestream: short ? t("Online", "Online") : t("Online streaming", "Online-Streaming"),
     }
     return (["library", ...on] as AnimeEntryView[]).map(value => ({ value, label: labels[value] }))
 }

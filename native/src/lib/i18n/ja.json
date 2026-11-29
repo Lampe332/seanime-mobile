@@ -3482,5 +3482,9 @@
   "{0} finished titles have no completion date and are not counted.": "完了済みの{0}作品は完了日がないため、数えられていません。",
   "The source may know this title under another name. Match it by hand or choose another source above.": "このソースでは別の名前で登録されている可能性があります。手動でマッチさせるか、上で別のソースを選んでください。",
   "Optional. Your own TMDB token adds more pictures and episode titles in the app language.": "任意。自分のTMDBトークンを使うと、アプリの言語で画像やエピソードタイトルが増えます。",
-  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "themoviedb.org で無料で取得できます：設定、API、API Read Access Token。"
+  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "themoviedb.org で無料で取得できます：設定、API、API Read Access Token。",
+  "Online": "オンライン",
+  "Sub": "字幕",
+  "No match in this source": "このソースに一致なし",
+  "This source has no match for this title. Try Manual match or choose another source.": "このソースにはこのタイトルに一致するものがありません。「手動で紐付け」を試すか、別のソースを選んでください。"
 }

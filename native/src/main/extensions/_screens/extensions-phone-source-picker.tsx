@@ -3,7 +3,7 @@ import { useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { LoadingRows, Notice, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
-import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
+import { Sheet, SheetGroup, useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -187,8 +187,17 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
     const name = extension.name
     const meta = extensionMeta(extension, t)
     const check = useExtensionSourceCheck(extension, t)
+    // the check's result line grows the row; a row just above the footer would keep it under "Skip for now"/"Done"
+    // (S22 29.11.), so once the check ends the sheet scrolls the row into view
+    const sheetScroll = useSheetScroll()
+    const rowRef = React.useRef<React.ComponentRef<typeof View>>(null)
+    const wasBusy = React.useRef(false)
+    React.useEffect(() => {
+        if (wasBusy.current && !check.busy) sheetScroll?.(rowRef)
+        wasBusy.current = check.busy
+    }, [check.busy, sheetScroll])
     return (
-        <View className="min-h-[68px] flex-row items-center bg-sm-surface-raised">
+        <View ref={rowRef} collapsable={false} className="min-h-[68px] flex-row items-center bg-sm-surface-raised">
             <View className="min-w-0 flex-1 flex-row items-center gap-3.5 self-stretch py-3 pl-4">
                 <ExtensionIcon extension={extension} />
                 <View className="min-w-0 flex-1 gap-0.5">

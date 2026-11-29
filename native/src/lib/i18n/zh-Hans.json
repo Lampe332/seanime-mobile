@@ -3482,5 +3482,9 @@
   "{0} finished titles have no completion date and are not counted.": "有 {0} 部已看完的作品没有完成日期，未计入。",
   "The source may know this title under another name. Match it by hand or choose another source above.": "该来源可能用其他名称收录此作品。请手动匹配，或在上方选择其他来源。",
   "Optional. Your own TMDB token adds more pictures and episode titles in the app language.": "可选。使用你自己的 TMDB 令牌后，应用会以应用语言显示更多图片和剧集标题。",
-  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "可在 themoviedb.org 免费获取：设置、API、API Read Access Token。"
+  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "可在 themoviedb.org 免费获取：设置、API、API Read Access Token。",
+  "Online": "在线",
+  "Sub": "字幕",
+  "No match in this source": "此来源中没有匹配项",
+  "This source has no match for this title. Try Manual match or choose another source.": "此来源中没有与该作品匹配的条目。请尝试“手动匹配”或选择其他来源。"
 }

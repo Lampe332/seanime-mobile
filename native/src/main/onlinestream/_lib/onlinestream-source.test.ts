@@ -176,6 +176,14 @@ describe("no entry at the provider", () => {
         expect(isNoEntryFound(new Error("Network Error"))).toBe(false)
         expect(isNoEntryFound(null)).toBe(false)
     })
+
+    it("tells a manga source's empty search (core manga.ts) from a failed request", () => {
+        const failed = (status: number, error: string) => ({ response: { status, data: { error } } })
+        expect(isNoEntryFound(failed(404, "apk-source: no matching entry found, choose one by hand"))).toBe(true)
+        expect(isNoEntryFound(failed(404, "manga provider not found: apk-source"))).toBe(false)
+        expect(isNoEntryFound(failed(503, "The server is not reachable"))).toBe(false)
+        expect(isNoEntryFound({ message: "timeout of 30000ms exceeded" })).toBe(false)
+    })
 })
 
 describe("matchedTitle", () => {

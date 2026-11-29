@@ -9,6 +9,9 @@ import { useTr } from "@/lib/app-language"
 import { colors } from "@/lib/theme/tokens"
 import { useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { useMangaReaderUtils } from "@/main/manga/_lib/handle-manga-utils"
+import { matchedTitleOf, type MatchedTitles, withMatchedTitle } from "@/main/manga/_lib/manga-mapping-title"
+import { atomWithStorage } from "@/lib/storage"
+import { useAtom } from "jotai/react"
 import { Image } from "expo-image"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import React from "react"
@@ -27,6 +30,8 @@ export function MangaManualMappingSheet({ entry, open, onOpenChange }: { entry: 
     </Sheet>
 }
 
+const matchedTitlesAtom = atomWithStorage<MatchedTitles>("sea-manga-matched-titles", {})
+
 function MappingContent({ entry }: { entry: Manga_Entry }) {
     const t = useTr()
     const { selectedProvider } = useSelectedMangaProvider(entry.mediaId)
@@ -41,6 +46,8 @@ function MappingContent({ entry }: { entry: Manga_Entry }) {
     const [query, setQuery] = React.useState((entry.media?.title?.english || entry.media?.title?.romaji || entry.media?.title?.userPreferred || "").split(/[:：]/)[0].trim())
     const [selected, setSelected] = React.useState<HibikeManga_SearchResult | null>(null)
     const [confirming, setConfirming] = React.useState(false)
+    const [matchedTitles, setMatchedTitles] = useAtom(matchedTitlesAtom)
+    const matchedTitle = matchedTitleOf(matchedTitles, selectedProvider, entry.mediaId, existingMapping?.mangaId)
     const image = (item: HibikeManga_SearchResult) => item.image && imageProxyReady ? getChapterPageUrl(item.image, false) : undefined
 
     const runSearch = () => {
@@ -69,6 +76,7 @@ function MappingContent({ entry }: { entry: Manga_Entry }) {
     }
     const confirm = () => {
         if (!selected || !selectedProvider) return
+        setMatchedTitles(titles => withMatchedTitle(titles, selectedProvider, entry.mediaId, selected.id, selected.title))
         match({ provider: selectedProvider, mediaId: entry.mediaId, mangaId: selected.id })
         reset()
         cancel()
@@ -78,8 +86,14 @@ function MappingContent({ entry }: { entry: Manga_Entry }) {
         <View accessibilityLiveRegion="polite" className="min-h-14 flex-row items-center gap-3 rounded-surface bg-sm-surface-raised px-4 py-2.5">
             {mappingLoading ? <ActivityIndicator color={colors.smTextMuted} /> : <>
                 <View className="min-w-0 flex-1 gap-0.5">
-                    <Muted>{existingMapping?.mangaId ? t("Matched to", "Zugeordnet zu") : t("Currently", "Aktuell")}</Muted>
-                    <Text numberOfLines={1} className="text-[15px] font-semibold">{existingMapping?.mangaId || t("Automatic match", "Automatische Zuordnung")}</Text>
+                    {/* the source's id of the entry is often opaque (Base64), so only a kept title is shown */}
+                    {existingMapping?.mangaId ? (matchedTitle ? <>
+                        <Muted>{t("Matched to", "Zugeordnet zu")}</Muted>
+                        <Text numberOfLines={1} className="text-[15px] font-semibold">{matchedTitle}</Text>
+                    </> : <Text numberOfLines={1} className="text-[15px] font-semibold">{t("Matched by hand", "Manuell zugeordnet")}</Text>) : <>
+                        <Muted>{t("Currently", "Aktuell")}</Muted>
+                        <Text numberOfLines={1} className="text-[15px] font-semibold">{t("Automatic match", "Automatische Zuordnung")}</Text>
+                    </>}
                 </View>
                 {!!existingMapping?.mangaId && <Button intent="text" disabled={isUnmatching || !selectedProvider}
                     onPress={() => selectedProvider && unmatch({ provider: selectedProvider, mediaId: entry.mediaId })}>{t("Remove", "Entfernen")}</Button>}

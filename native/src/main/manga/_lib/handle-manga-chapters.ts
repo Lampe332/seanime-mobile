@@ -2,6 +2,7 @@ import { useGetMangaEntryChapters } from "@/api/hooks/manga.hooks"
 import { useHandleMangaProviderExtensions } from "@/main/manga/_lib/handle-manga-providers"
 import { useSelectedMangaFilters, useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
+import { isNoEntryFound } from "@/main/onlinestream/_lib/onlinestream-source"
 import uniq from "lodash/uniq"
 import uniqBy from "lodash/uniqBy"
 import React from "react"
@@ -32,6 +33,7 @@ export function useHandleMangaChapters(
         data: chapterContainer,
         isLoading: chapterContainerLoading,
         isError: chapterContainerError,
+        error: chapterContainerFailure,
         refetch: refetchChapterContainer,
     } = useGetMangaEntryChapters({
         mediaId: Number(mediaId),
@@ -137,6 +139,8 @@ export function useHandleMangaChapters(
         chapterContainer: filteredChapterContainer,
         chapterContainerLoading,
         chapterContainerError,
+        /** the source answered, but its search had no entry for this manga (core manga.ts, 404): not a connection failure */
+        chapterContainerNoMatch: chapterContainerError && isNoEntryFound(chapterContainerFailure),
         refetchChapterContainer,
     }
 }

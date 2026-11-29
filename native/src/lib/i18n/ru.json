@@ -3640,5 +3640,9 @@
   },
   "The source may know this title under another name. Match it by hand or choose another source above.": "Возможно, в источнике этот тайтл называется иначе. Сопоставьте его вручную или выберите другой источник выше.",
   "Optional. Your own TMDB token adds more pictures and episode titles in the app language.": "Необязательно. С вашим токеном TMDB приложение покажет больше картинок и названий серий на языке приложения.",
-  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "Получить его бесплатно можно на themoviedb.org: Настройки, API, API Read Access Token."
+  "Get one for free at themoviedb.org: Settings, API, API Read Access Token.": "Получить его бесплатно можно на themoviedb.org: Настройки, API, API Read Access Token.",
+  "Online": "Онлайн",
+  "Sub": "Субтитры",
+  "No match in this source": "В этом источнике нет совпадения",
+  "This source has no match for this title. Try Manual match or choose another source.": "В этом источнике нет совпадения для этого тайтла. Попробуй «Ручное сопоставление» или выбери другой источник."
 }
