@@ -163,7 +163,7 @@ export function MobileUpdatePanel() {
                 <View accessibilityLabel={t("App update", "App-Update")} className="flex-row items-center gap-2.5 py-0.5 pl-4 pr-1">
                     {check.fetching || check.loading ? <Spinner /> : <MobileIcon name={check.error ? "close" : "check"} size={16} color={check.error ? DANGER : colors.smAccent} />}
                     <Text accessibilityLiveRegion="polite" style={{ color: MUTED, fontVariant: ["tabular-nums"] }} className="min-w-0 flex-1 text-[13px]">
-                        {[`App ${s.data?.current_version || currentVersion()}`, check.fetching || check.loading ? t("checking…", "wird geprüft…") : check.error ? t("check failed", "Prüfung fehlgeschlagen")
+                        {[t(`App ${s.data?.current_version || currentVersion()}`, `App ${s.data?.current_version || currentVersion()}`), check.fetching || check.loading ? t("checking…", "wird geprüft…") : check.error ? t("check failed", "Prüfung fehlgeschlagen")
                             : check.hasData ? t("up to date", "aktuell") : t("check unavailable", "Prüfung nicht verfügbar")].join(" · ")}
                     </Text>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("Check for updates", "Nach Updates suchen")} disabled={check.fetching} onPress={() => void s.checkAgain()}
