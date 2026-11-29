@@ -1,0 +1,50 @@
+{
+    "_note": "Invented answers in the shape of MyAnimeList's official API v2 documentation (myanimelist.net/apiconfig/references/api/v2: GET /users/{user_name}/animelist and /mangalist with fields=list_status, num_episodes, num_chapters, num_volumes); no request was made to MyAnimeList. Replaced by mal.recorded.json in S6.",
+    "animelist": {
+        "data": [
+            {
+                "node": { "id": 5114, "title": "Invented Anime Completed", "main_picture": { "medium": "https://example.invalid/a1.jpg", "large": "https://example.invalid/a1l.jpg" }, "num_episodes": 64 },
+                "list_status": { "status": "completed", "score": 9, "num_episodes_watched": 64, "is_rewatching": false, "num_times_rewatched": 1, "start_date": "2024-01-05", "finish_date": "2024-03-20", "updated_at": "2024-03-20T18:30:00+00:00" }
+            },
+            {
+                "node": { "id": 21, "title": "Invented Anime Watching", "num_episodes": 0 },
+                "list_status": { "status": "watching", "score": 0, "num_episodes_watched": 1100, "is_rewatching": false, "start_date": "2023-07", "updated_at": "2024-05-01T08:00:00Z" }
+            },
+            {
+                "node": { "id": 1535, "title": "Invented Anime Rewatching", "num_episodes": 37 },
+                "list_status": { "status": "completed", "score": 10, "num_episodes_watched": 12, "is_rewatching": true, "num_times_rewatched": 2, "start_date": "2019", "finish_date": "2019-12-01", "updated_at": "2024-04-02T10:15:30+02:00" }
+            },
+            {
+                "node": { "id": 30276, "title": "Invented Anime Planned", "num_episodes": 12 },
+                "list_status": { "status": "plan_to_watch", "num_episodes_watched": 0, "is_rewatching": false, "updated_at": "2024-02-10T12:00:00+00:00" }
+            },
+            {
+                "node": { "id": 11061, "title": "Invented Anime Paused", "num_episodes": 148 },
+                "list_status": { "status": "on_hold", "score": 7, "num_episodes_watched": 40, "is_rewatching": false, "start_date": "2022-11-03", "updated_at": "2023-01-01T00:00:00+00:00" }
+            },
+            {
+                "node": { "id": 16498, "title": "Invented Anime Dropped", "num_episodes": 25 },
+                "list_status": { "status": "dropped", "score": 4, "num_episodes_watched": 3, "is_rewatching": false, "updated_at": "2022-06-15T20:45:00+00:00" }
+            }
+        ],
+        "paging": {}
+    },
+    "mangalist": {
+        "data": [
+            {
+                "node": { "id": 2, "title": "Invented Manga Reading", "num_chapters": 0, "num_volumes": 0 },
+                "list_status": { "status": "reading", "score": 8, "num_volumes_read": 41, "num_chapters_read": 370, "is_rereading": false, "num_times_reread": 0, "start_date": "2020-02-14", "updated_at": "2024-05-02T09:00:00+00:00" }
+            },
+            {
+                "node": { "id": 11, "title": "Invented Manga Rereading", "num_chapters": 700, "num_volumes": 72 },
+                "list_status": { "status": "completed", "score": 9, "num_volumes_read": 10, "num_chapters_read": 90, "is_rereading": true, "num_times_reread": 1, "start_date": "2015-04", "finish_date": "2018-09-30", "updated_at": "2024-01-15T11:11:11+00:00" }
+            },
+            {
+                "node": { "id": 13, "title": "Invented Manga Planned", "num_chapters": 1100, "num_volumes": 107 },
+                "list_status": { "status": "plan_to_read", "num_volumes_read": 0, "num_chapters_read": 0, "is_rereading": false, "updated_at": "2023-08-08T08:08:08+00:00" }
+            }
+        ],
+        "paging": { "next": "https://api.myanimelist.net/v2/users/@me/mangalist?offset=3&limit=3" }
+    },
+    "emptyList": { "data": [], "paging": {} }
+}
