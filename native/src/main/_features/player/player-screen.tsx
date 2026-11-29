@@ -993,15 +993,31 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the controls. Full: both fill the window above everything. Box: the outer frame is the page's scroll area (clip), the
     // body the box, moved with the page's scroll on the UI thread. Mini: the card.
     const boxStatic = box ? boxFrame(box.geometry, 0) : null
-    const outerStyle = mini
-        ? { position: "absolute" as const, right: miniBox.right, bottom: miniBox.bottom, width: miniBox.width, height: miniBox.height, borderRadius: 14, overflow: "hidden" as const, backgroundColor: colors.smSurfaceRaised }
+    // Two frames on the same spot: the picture and the controls. The picture's frame never takes a zIndex: Fabric orders
+    // siblings by zIndex, so a zIndex that comes and goes moves the native view (remove + insert), which takes the mpv
+    // SurfaceView off the window – mpv drops its surface and the UI thread waits (240 ms in one frame per switch).
+    // Full: the picture rises above the bar and the rail by elevation only (Android draws by Z), the controls take the
+    // zIndex (touches go by child order) and the higher elevation, so they stay over the picture.
+    const miniOuter = { position: "absolute" as const, right: miniBox.right, bottom: miniBox.bottom, width: miniBox.width, height: miniBox.height, borderRadius: 14, overflow: "hidden" as const }
+    const fill = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
+    const pictureOuterStyle = mini
+        ? { ...miniOuter, backgroundColor: colors.smSurfaceRaised }
         : boxStatic
             ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
-            : { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0, backgroundColor: "#000", zIndex: 50, elevation: 50 }
+            : { ...fill, backgroundColor: "#000", elevation: 50 }
+    const controlsOuterStyle = mini
+        ? miniOuter
+        : boxStatic
+            ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
+            : { ...fill, zIndex: 50, elevation: 51 }
     const bodyStyle = boxStatic
-        ? { position: "absolute" as const, left: boxStatic.box.left, top: 0, width: boxStatic.box.width, height: boxStatic.box.height, backgroundColor: "#000" }
-        : { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
+        ? { position: "absolute" as const, left: boxStatic.box.left, top: 0, width: boxStatic.box.width, height: boxStatic.box.height }
+        : fill
     const geometry = box?.geometry ?? null
+    const pictureMotion = useAnimatedStyle(() => {
+        if (!geometry) return { transform: [{ translateY: 0 }] }
+        return { transform: [{ translateY: boxFrame(geometry, boxScroll.value).box.top }] }
+    }, [geometry])
     const bodyMotion = useAnimatedStyle(() => {
         if (!geometry) return { transform: [{ translateY: 0 }] }
         return { transform: [{ translateY: boxFrame(geometry, boxScroll.value).box.top }] }
@@ -1009,11 +1025,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the picture keeps square corners (a SurfaceView ignores rounding), so in the mini player it sits inside the card's padding
     const videoStyle = mini
         ? { position: "absolute" as const, left: MINI_BAR.pad, top: MINI_BAR.pad, width: miniBox.video.width, height: miniBox.video.height, backgroundColor: "#000" }
-        : { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
+        : fill
 
     return (<>
-        <View collapsable={false} pointerEvents="box-none" style={outerStyle}>
-        <Animated.View collapsable={false} style={[bodyStyle, bodyMotion]}>
+        <View collapsable={false} pointerEvents="none" style={pictureOuterStyle}>
+        <Animated.View collapsable={false} style={[bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
             {playing && <KeepScreenOn />}
 
             <ExpoMpvView
@@ -1104,7 +1120,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     else setVideoError(nativeEvent.error)
                 }}
             />
+        </Animated.View>
+        </View>
 
+        <View collapsable={false} pointerEvents="box-none" style={controlsOuterStyle}>
+        <Animated.View collapsable={false} style={[bodyStyle, bodyMotion]}>
             {mini && <RouteProbe intoRef={routeRef} />}
             {mini ? (
                 <LiveMiniPlayer
