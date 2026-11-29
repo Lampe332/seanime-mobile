@@ -1,0 +1,11 @@
+{
+    "_note": "Invented answers in the shape of Trakt's official documentation (developer.trakt.tv / trakt.docs.apiary.io: device authentication, refresh, users settings, scrobble, sync history); no request was made to Trakt.",
+    "device": { "device_code": "trakt-device-code-123", "user_code": "5055CC52", "verification_url": "https://trakt.tv/activate", "expires_in": 600, "interval": 5 },
+    "tokenDone": { "access_token": "trakt-access-secret", "token_type": "bearer", "expires_in": 86400, "refresh_token": "trakt-refresh-secret", "scope": "public", "created_at": 1700000000 },
+    "refreshDone": { "access_token": "trakt-access-renewed", "token_type": "bearer", "expires_in": 86400, "refresh_token": "trakt-refresh-rotated", "scope": "public", "created_at": 1700086400 },
+    "userSettings": { "user": { "username": "tester", "private": false, "name": "Test User", "vip": false, "ids": { "slug": "tester" } }, "account": { "timezone": "Europe/Berlin" } },
+    "scrobbleStart": { "id": 0, "action": "start", "progress": 1.25, "sharing": { "twitter": false, "mastodon": false, "tumblr": false }, "episode": { "season": 1, "number": 1, "title": "The Journey's End", "ids": { "trakt": 1, "tvdb": 9350138 } }, "show": { "title": "Frieren", "year": 2023, "ids": { "trakt": 1, "tvdb": 424536 } } },
+    "scrobbleStop": { "id": 3373536620, "action": "scrobble", "progress": 85, "sharing": { "twitter": false, "mastodon": false, "tumblr": false }, "episode": { "season": 1, "number": 1, "title": "The Journey's End", "ids": { "trakt": 1, "tvdb": 9350138 } }, "show": { "title": "Frieren", "year": 2023, "ids": { "trakt": 1, "tvdb": 424536 } } },
+    "scrobbleConflict": { "watched_at": "2026-11-29T12:00:00.000Z", "expires_at": "2026-11-29T13:00:00.000Z" },
+    "syncHistory": { "added": { "movies": 1, "episodes": 3 }, "not_found": { "movies": [], "shows": [], "seasons": [], "episodes": [], "ids": [] } }
+}

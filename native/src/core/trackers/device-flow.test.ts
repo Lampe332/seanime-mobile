@@ -122,6 +122,6 @@ describe("device flow", () => {
         registerTrackerAdapter(serviceChecking([]).adapter)
         await expect(startTrackerDevice("simkl", environment)).rejects.toThrow("not available")
         expect((await trackerStatus("simkl", environment)).available).toBe(false)
-        await expect(startTrackerDevice("trakt", environment)).rejects.toThrow("Unknown")
+        await expect(startTrackerDevice("letterboxd" as never, environment)).rejects.toThrow("Unknown")
     })
 })

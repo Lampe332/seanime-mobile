@@ -7,14 +7,14 @@ const status = (patch: Partial<TrackerServiceStatus>): TrackerServiceStatus => (
 })
 
 describe("settings trackers", () => {
-    it("shows SIMKL and MDBList in that order and never Trakt", () => {
-        const overview = { services: [status({ service: "mdblist" }), { ...status({}), service: "trakt" }, status({})] } as unknown as TrackerOverview
-        expect(shownTrackers(overview).map(row => row.service)).toEqual(["simkl", "mdblist"])
+    it("shows Trakt, SIMKL and MDBList in that order", () => {
+        const overview = { services: [status({ service: "mdblist" }), { ...status({}), service: "letterboxd" }, status({}), status({ service: "trakt" })] } as unknown as TrackerOverview
+        expect(shownTrackers(overview).map(row => row.service)).toEqual(["trakt", "simkl", "mdblist"])
     })
 
     it("calls a service without adapter not available, also before the core answered", () => {
         expect(trackerRowState(status({ available: false }))).toBe("unavailable")
-        expect(shownTrackers(undefined).map(trackerRowState)).toEqual(["unavailable", "unavailable"])
+        expect(shownTrackers(undefined).map(trackerRowState)).toEqual(["unavailable", "unavailable", "unavailable"])
         expect(trackerSwitchesShown(status({ available: false }))).toBe(false)
     })
 

@@ -4,7 +4,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 import { useServerMutation, useServerQuery } from "../client/requests"
 
 /*
- * The tracking services (SIMKL, MDBList) of the settings page. Their routes are the app's own, so they have their own list here
+ * The tracking services (Trakt, SIMKL, MDBList) of the settings page. Their routes are the app's own, so they have their own list here
  * instead of the generated endpoints.ts (core.test.ts reads both).
  */
 
@@ -25,7 +25,7 @@ export const TRACKERS_ENDPOINTS = {
 
 const E = TRACKERS_ENDPOINTS
 
-export type TrackerService = "simkl" | "mdblist"
+export type TrackerService = "trakt" | "simkl" | "mdblist"
 
 export type TrackerServiceStatus = {
     service: TrackerService

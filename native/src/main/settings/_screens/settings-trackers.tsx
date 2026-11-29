@@ -16,15 +16,15 @@ import React from "react"
 import { ActivityIndicator, View } from "react-native"
 
 /*
- * Settings › Tracking services. One group per service (SIMKL, MDBList; Trakt is not shown): its state, Connect or
+ * Settings › Tracking services. One group per service (Trakt, SIMKL, MDBList): its state, Connect or
  * Disconnect, the two sending switches (both off until turned on) and, when entries wait, their count with Send again.
- * Connecting SIMKL opens a sheet with the code to enter on SIMKL's page; it checks by itself until the code is confirmed,
+ * Connecting Trakt or SIMKL opens a sheet with the code to enter on the service's page; it checks by itself until the code is confirmed,
  * declined or expired. A build without the service's client ID shows "Not available in this build" instead.
  */
 
 export function SettingsTrackersSection({ t }: { t: Translate }) {
     const { data: overview, isLoading, isError, refetch } = useTrackerOverview()
-    const [simkl, mdblist] = shownTrackers(overview)
+    const [trakt, simkl, mdblist] = shownTrackers(overview)
 
     if (isLoading || isError || !overview) return <SettingsGroup title={t("Tracking services", "Tracking-Dienste")}>
         {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
@@ -33,9 +33,12 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
     </SettingsGroup>
 
     return <>
-        <SettingsGroup title="SIMKL"
-            note={t("Send what you watch to SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an SIMKL und MDBList. AniList bleibt deine Hauptliste.")}>
-            <SimklRows t={t} status={simkl} />
+        <SettingsGroup title="Trakt"
+            note={t("Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an Trakt, SIMKL und MDBList. AniList bleibt deine Hauptliste.")}>
+            <DeviceRows t={t} status={trakt} />
+        </SettingsGroup>
+        <SettingsGroup title="SIMKL">
+            <DeviceRows t={t} status={simkl} />
         </SettingsGroup>
         <SettingsGroup title="MDBList">
             <MdblistRows t={t} status={mdblist} />
@@ -43,7 +46,10 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
     </>
 }
 
-function SimklRows({ t, status }: { t: Translate, status: TrackerServiceStatus }) {
+/** Trakt and SIMKL: signed in with a code; SIMKL also asks for its attribution line and link */
+function DeviceRows({ t, status }: { t: Translate, status: TrackerServiceStatus }) {
+    const name = TRACKER_NAMES[status.service]
+    const simkl = status.service === "simkl"
     const [connecting, setConnecting] = React.useState(false)
     const [attempt, setAttempt] = React.useState(0)
     const state = trackerRowState(status)
@@ -57,15 +63,15 @@ function SimklRows({ t, status }: { t: Translate, status: TrackerServiceStatus }
     if (state === "unavailable") return <InfoRow label={t("Not available in this build", "In diesem Build nicht verfügbar")} />
     return <>
         {state === "connected"
-            ? <ConnectedRows t={t} status={status} note={t("Tracking by SIMKL", "Tracking über SIMKL")} />
+            ? <ConnectedRows t={t} status={status} note={simkl ? t("Tracking by SIMKL", "Tracking über SIMKL") : undefined} />
             : <LinkRow label={t("Connect", "Verbinden")} tone="accent"
                 note={state === "signedOut"
-                    ? t("{0} signed you out. Connect again to keep sending.", "{0} hat dich abgemeldet. Verbinde neu, damit weiter gesendet wird.").replace("{0}", "SIMKL")
-                    : t("Tracking by SIMKL", "Tracking über SIMKL")}
+                    ? t("{0} signed you out. Connect again to keep sending.", "{0} hat dich abgemeldet. Verbinde neu, damit weiter gesendet wird.").replace("{0}", name)
+                    : simkl ? t("Tracking by SIMKL", "Tracking über SIMKL") : undefined}
                 onPress={connect} />}
         {trackerSwitchesShown(status) && <SendRows t={t} status={status} />}
-        <LinkRow label={t("Tracking by SIMKL", "Tracking über SIMKL")} note="simkl.com" onPress={() => openInAppBrowser("https://simkl.com")} />
-        <SimklConnectSheet key={attempt} t={t} open={connecting} onOpenChange={setConnecting} />
+        {simkl && <LinkRow label={t("Tracking by SIMKL", "Tracking über SIMKL")} note="simkl.com" onPress={() => openInAppBrowser("https://simkl.com")} />}
+        <DeviceConnectSheet key={attempt} t={t} service={status.service} open={connecting} onOpenChange={setConnecting} />
     </>
 }
 
@@ -143,25 +149,25 @@ function SendRows({ t, status }: { t: Translate, status: TrackerServiceStatus })
 
 type Phase = { step: "starting" } | { step: "waiting", code: TrackerDeviceStart } | { step: "failed", failure: DeviceFailure }
 
-function failureText(t: Translate, failure: DeviceFailure): string {
+function failureText(t: Translate, failure: DeviceFailure, name: string): string {
     switch (failure) {
         case "unavailable":
             return t("Not available in this build", "In diesem Build nicht verfügbar")
         case "expired":
             return t("The code expired. Try again.", "Der Code ist abgelaufen. Versuch es nochmal.")
         case "denied":
-            return t("The sign-in was declined on {0}.", "Die Anmeldung wurde bei {0} abgelehnt.").replace("{0}", "SIMKL")
+            return t("The sign-in was declined on {0}.", "Die Anmeldung wurde bei {0} abgelehnt.").replace("{0}", name)
         default:
-            return t("{0} could not be reached. Try again.", "{0} ist gerade nicht erreichbar. Versuch es nochmal.").replace("{0}", "SIMKL")
+            return t("{0} could not be reached. Try again.", "{0} ist gerade nicht erreichbar. Versuch es nochmal.").replace("{0}", name)
     }
 }
 
 /**
- * The code to enter on SIMKL's page, Copy code and Open page, then a check at the service's pace until it is confirmed
+ * The code to enter on the service's page, Copy code and Open page, then a check at the service's pace until it is confirmed
  * (the sheet closes), declined or expired. Cancel or closing the sheet ends the waiting sign-in in the core.
  */
-function SimklConnectSheet({ t, open, onOpenChange }: { t: Translate, open: boolean, onOpenChange: (open: boolean) => void }) {
-    const service: TrackerService = "simkl"
+function DeviceConnectSheet({ t, service, open, onOpenChange }: { t: Translate, service: TrackerService, open: boolean, onOpenChange: (open: boolean) => void }) {
+    const name = TRACKER_NAMES[service]
     const { mutate: start } = useStartTrackerDevice(service)
     const { mutateAsync: poll } = usePollTrackerDevice(service)
     const { mutate: cancel } = useCancelTrackerDevice(service)
@@ -203,7 +209,7 @@ function SimklConnectSheet({ t, open, onOpenChange }: { t: Translate, open: bool
                 if (stopped) return
                 if (answer?.state === "connected") {
                     haptic("confirm")
-                    toast.success(t("Connected to {0}", "Mit {0} verbunden").replace("{0}", "SIMKL"))
+                    toast.success(t("Connected to {0}", "Mit {0} verbunden").replace("{0}", name))
                     onOpenChange(false)
                     return
                 }
@@ -227,7 +233,7 @@ function SimklConnectSheet({ t, open, onOpenChange }: { t: Translate, open: bool
             stopped = true
             clearTimeout(timer)
         }
-    }, [code, open, poll, onOpenChange, t])
+    }, [code, open, poll, onOpenChange, t, name])
 
     function close(next: boolean) {
         if (!next && phase.step !== "failed") cancel(undefined)
@@ -240,7 +246,7 @@ function SimklConnectSheet({ t, open, onOpenChange }: { t: Translate, open: bool
         void copyToClipboard(code.userCode).then(() => toast.success(t("Code copied", "Code kopiert")))
     }
 
-    return <Sheet title={t("Connect {0}", "{0} verbinden").replace("{0}", "SIMKL")} open={open} onOpenChange={close}
+    return <Sheet title={t("Connect {0}", "{0} verbinden").replace("{0}", name)} open={open} onOpenChange={close}
         footer={phase.step === "failed" && phase.failure !== "unavailable"
             ? <>
                 <Button intent="secondary" wrapperClassName="flex-1" onPress={() => close(false)}>{t("Cancel", "Abbrechen")}</Button>
@@ -267,7 +273,7 @@ function SimklConnectSheet({ t, open, onOpenChange }: { t: Translate, open: bool
                 <ActivityIndicator size="small" color={colors.smTextMuted} />
                 <Text className="text-[15px] text-sm-text-muted">{t("Waiting for approval…", "Warte auf Freigabe…")}</Text>
             </View>}
-            {phase.step === "failed" && <Text accessibilityRole="alert" className="text-center text-[15px] leading-[23px] text-sm-danger">{failureText(t, phase.failure)}</Text>}
+            {phase.step === "failed" && <Text accessibilityRole="alert" className="text-center text-[15px] leading-[23px] text-sm-danger">{failureText(t, phase.failure, name)}</Text>}
         </View>
     </Sheet>
 }

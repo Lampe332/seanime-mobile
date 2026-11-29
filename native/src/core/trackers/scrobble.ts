@@ -9,6 +9,7 @@ import { simklItemOf, type TrackerItem, trackerItemKey, type TrackerMedia } from
 import { liveSession, sendTrackerQueue } from "./queue"
 import { simklScrobble, type SimklHistoryPayload, type SimklScrobbleAction } from "./simkl"
 import { accountOf, enqueueTracker } from "./store"
+import "./trakt"
 import type { TrackerSession } from "./types"
 
 /*

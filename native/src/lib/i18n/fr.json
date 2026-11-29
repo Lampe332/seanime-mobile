@@ -3446,7 +3446,7 @@
   "Paste your API key": "Colle ta clé API",
   "Save key": "Enregistrer la clé",
   "Could not load the tracking services": "Impossible de charger les services de suivi",
-  "Send what you watch to SIMKL and MDBList. AniList stays your main list.": "Envoie ce que tu regardes à SIMKL et MDBList. AniList reste ta liste principale.",
+  "Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.": "Envoie ce que tu regardes à Trakt, SIMKL et MDBList. AniList reste ta liste principale.",
   "Not available in this build": "Non disponible dans cette version",
   "Tracking by SIMKL": "Suivi par SIMKL",
   "{0} signed you out. Connect again to keep sending.": "{0} t'a déconnecté. Reconnecte-toi pour continuer l'envoi.",

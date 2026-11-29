@@ -4,7 +4,7 @@ import type { CoreEnvironment } from "../registry"
 
 /* The words shared by every tracking service; the services themselves only fill a TrackerAdapter. */
 
-export const TRACKER_SERVICES = ["simkl", "mdblist"] as const
+export const TRACKER_SERVICES = ["trakt", "simkl", "mdblist"] as const
 
 export type TrackerServiceId = (typeof TRACKER_SERVICES)[number]
 

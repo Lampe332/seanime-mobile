@@ -3247,7 +3247,7 @@
   "Paste your API key": "API 키 붙여넣기",
   "Save key": "키 저장",
   "Could not load the tracking services": "트래킹 서비스를 불러오지 못했습니다",
-  "Send what you watch to SIMKL and MDBList. AniList stays your main list.": "시청한 내용을 SIMKL과 MDBList로 보냅니다. 기본 목록은 계속 AniList입니다.",
+  "Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.": "시청한 내용을 Trakt, SIMKL과 MDBList로 보냅니다. 기본 목록은 계속 AniList입니다.",
   "Not available in this build": "이 빌드에서는 사용할 수 없음",
   "Tracking by SIMKL": "SIMKL 트래킹",
   "{0} signed you out. Connect again to keep sending.": "{0}에서 로그아웃되었습니다. 계속 보내려면 다시 연결하세요.",

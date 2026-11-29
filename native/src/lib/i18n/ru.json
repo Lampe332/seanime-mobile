@@ -3405,7 +3405,7 @@
   "Paste your API key": "Вставь ключ API",
   "Save key": "Сохранить ключ",
   "Could not load the tracking services": "Не удалось загрузить сервисы отслеживания",
-  "Send what you watch to SIMKL and MDBList. AniList stays your main list.": "Отправляй просмотренное в SIMKL и MDBList. AniList остаётся твоим основным списком.",
+  "Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.": "Отправляй просмотренное в Trakt, SIMKL и MDBList. AniList остаётся твоим основным списком.",
   "Not available in this build": "Недоступно в этой сборке",
   "Tracking by SIMKL": "Отслеживание через SIMKL",
   "{0} signed you out. Connect again to keep sending.": "{0} завершил твой сеанс. Подключись снова, чтобы продолжить отправку.",

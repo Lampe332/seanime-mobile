@@ -6,6 +6,7 @@ import type { TrackerAdapter, TrackerServiceId } from "./types"
 /* Names, limits and the registered services. The secrets stay on this device (never in SYNCED_SECRETS). */
 
 export const TRACKER_SECRETS: Record<TrackerServiceId, string> = {
+    trakt: "seanime-core.tracker.trakt",
     simkl: "seanime-core.tracker.simkl",
     mdblist: "seanime-core.tracker.mdblist-key",
 }
@@ -20,6 +21,11 @@ export const SLOW_DOWN_MS = 5000
 /** Read from the build only; never written into the repo */
 export function simklClientId(): string {
     return (process.env.EXPO_PUBLIC_SIMKL_CLIENT_ID ?? "").trim()
+}
+
+/** Read from the build only; never written into the repo. Trakt needs no secret for the device sign-in */
+export function traktClientId(): string {
+    return (process.env.EXPO_PUBLIC_TRAKT_CLIENT_ID ?? "").trim()
 }
 
 const adapters = new Map<TrackerServiceId, TrackerAdapter>()
@@ -38,6 +44,7 @@ export function adapterOf(service: TrackerServiceId): TrackerAdapter | null {
 
 export function trackerAvailable(service: TrackerServiceId): boolean {
     if (service === "simkl" && !simklClientId()) return false
+    if (service === "trakt" && !traktClientId()) return false
     return adapters.has(service)
 }
 

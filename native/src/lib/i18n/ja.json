@@ -3251,7 +3251,7 @@
   "Paste your API key": "APIキーを貼り付け",
   "Save key": "キーを保存",
   "Could not load the tracking services": "トラッキングサービスを読み込めませんでした",
-  "Send what you watch to SIMKL and MDBList. AniList stays your main list.": "視聴した内容を SIMKL と MDBList に送信します。メインのリストは引き続き AniList です。",
+  "Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.": "視聴した内容を Trakt、SIMKL と MDBList に送信します。メインのリストは引き続き AniList です。",
   "Not available in this build": "このビルドでは利用できません",
   "Tracking by SIMKL": "SIMKL によるトラッキング",
   "{0} signed you out. Connect again to keep sending.": "{0} からサインアウトされました。送信を続けるには再接続してください。",

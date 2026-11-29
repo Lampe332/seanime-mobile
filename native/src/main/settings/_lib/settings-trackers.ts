@@ -3,14 +3,13 @@ import type { MdblistKeyStatus, MdblistListItem, MdblistRating, TrackerOverview,
 import type { Translate } from "@/lib/app-language"
 
 /*
- * Logic of Settings › Tracking services without React: which services the page shows and in which order (Trakt is not one
- * of them), what a service's row says, and how often the sign-in is checked.
+ * Logic of Settings › Tracking services without React: which services the page shows and in which order, what a service's row says, and how often the sign-in is checked.
  */
 
 /** The services on the page, in this order; anything else the core reports is left out */
-export const SHOWN_TRACKERS: readonly TrackerService[] = ["simkl", "mdblist"]
+export const SHOWN_TRACKERS: readonly TrackerService[] = ["trakt", "simkl", "mdblist"]
 
-export const TRACKER_NAMES: Record<TrackerService, string> = { simkl: "SIMKL", mdblist: "MDBList" }
+export const TRACKER_NAMES: Record<TrackerService, string> = { trakt: "Trakt", simkl: "SIMKL", mdblist: "MDBList" }
 
 /** A service the core did not report: not usable, nothing sent */
 export function trackerFallback(service: TrackerService): TrackerServiceStatus {
