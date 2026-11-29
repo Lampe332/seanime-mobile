@@ -219,8 +219,9 @@ function SourceRow({ t, extension, installed, onInstalled }: { t: Translate, ext
                         accessibilityHint={check.blocked ? t("Another check is running.", "Eine andere Prüfung läuft.") : undefined}
                         accessibilityState={{ busy: check.busy, disabled: check.busy || check.blocked }} disabled={check.busy || check.blocked}
                         onPress={check.start}
-                        className={cn("ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken", check.blocked && "opacity-55")}>
-                        {check.busy ? <ActivityIndicator size="small" color={colors.smText} /> : <SearchCheck size={20} color={colors.smText} />}
+                        // while another row checks, the button reads as off (55 % alone looked fully active on the tablet, 29.11.)
+                        className={cn("ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken", check.blocked && "opacity-40")}>
+                        {check.busy ? <ActivityIndicator size="small" color={colors.smText} /> : <SearchCheck size={20} color={check.blocked ? colors.smTextMuted : colors.smText} />}
                     </Pressable>
                 )}
                 <Pressable accessibilityRole="button" accessibilityLabel={t(`Install ${name}`, `${name} installieren`)} disabled={isPending}

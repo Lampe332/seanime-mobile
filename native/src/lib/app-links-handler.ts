@@ -263,7 +263,9 @@ export async function redirectAppLink(path: string, initial = false): Promise<st
     try {
         // the router may pass "/open?path=…" without the scheme: the host became the first path segment
         const target = appLinkTarget(/^\/(entry|open|core|add-marketplace)(\?|$)/.test(path) ? `seanime://${path.slice(1)}` : path)
-        if (target) return (await resolveTarget(target)) ?? "/"
+        // a link that only acts (a marketplace link without a usable address, a core switch) leaves a running app on its
+        // page: Expo Router ignores an empty path; only a cold start needs a page to open
+        if (target) return (await resolveTarget(target)) ?? (initial ? "/" : "")
         // a link of the app that is not one of its pages (or an unknown page) opens Home instead of "not found"
         if (/^(seanime|seanime-native|seanime-scratch|seanimemobile|https?):/i.test(path)) return "/"
         return path
