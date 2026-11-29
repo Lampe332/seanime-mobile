@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { CoreError } from "../errors"
-import { type FetchText, fetchExtensionManifest } from "./fetch-manifest"
+import { type FetchText, MANIFEST_TIMEOUT_MS, fetchExtensionManifest } from "./fetch-manifest"
 import recorded from "./fetch-manifest.recorded.json"
 
 /*
@@ -100,7 +100,20 @@ describe("fetchExtensionManifest", () => {
             await vi.advanceTimersByTimeAsync(30_000)
             const error = await pending
             expect(error).toBeInstanceOf(CoreError)
-            expect((error as CoreError).message).toBe("failed to fetch extension manifest, Aborted")
+            expect((error as CoreError).message).toBe("failed to fetch extension manifest, no answer from https://example.com/manifest.json within 30 s")
+        }
+        finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("gives up even when the fetch ignores the abort (A-F5)", async () => {
+        const deaf: FetchText = () => new Promise(() => undefined)
+        vi.useFakeTimers()
+        try {
+            const pending = fetchExtensionManifest("https://example.com/manifest.json", deaf).catch((thrown: unknown) => thrown)
+            await vi.advanceTimersByTimeAsync(MANIFEST_TIMEOUT_MS)
+            expect(((await pending) as CoreError).message).toBe("failed to fetch extension manifest, no answer from https://example.com/manifest.json within 30 s")
         }
         finally {
             vi.useRealTimers()

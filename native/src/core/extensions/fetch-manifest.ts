@@ -72,7 +72,8 @@ const TYPES = ["anime-torrent-provider", "manga-provider", "onlinestream-provide
 const ID_PATTERN = /^[a-zA-Z](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?$/
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/
 /** No answer after this long is a failed download. The recordings do not show the server's own limit. */
-const TIMEOUT_MS = 30_000
+export const MANIFEST_TIMEOUT_MS = 30_000
+const TIMEOUT_MS = MANIFEST_TIMEOUT_MS
 
 type Json = Record<string, unknown>
 
@@ -212,10 +213,17 @@ function readPlugin(source: Json): ExtensionPluginManifest {
 async function download(url: string, fetchText: FetchText): Promise<string> {
     if (!/^https?:\/\//i.test(url)) throw new Error(`"${url}" is not an http or https address`)
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    // the deadline ends the wait itself: RN's fetch does not reliably settle an aborted request (A-F5)
+    const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+            controller.abort()
+            reject(new Error(`no answer from ${url} within ${TIMEOUT_MS / 1000} s`))
+        }, TIMEOUT_MS)
+    })
     try {
         // The answer's status is not looked at: the recordings show the body of a "not found" page being read as the file
-        return await (await fetchText(url, { signal: controller.signal })).text()
+        return await Promise.race([fetchText(url, { signal: controller.signal }).then(answer => answer.text()), deadline])
     }
     finally {
         clearTimeout(timer)
