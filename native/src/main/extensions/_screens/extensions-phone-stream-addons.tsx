@@ -33,6 +33,8 @@ export function StreamAddonsSection({ t }: { t: Translate }) {
 
     return (
         <PhoneSection title={t("Stream addons", "Stream-Addons")} count={list.length}
+            note={t("Addons stay on this device and are not synced with your account.",
+                "Addons bleiben auf diesem Gerät und werden nicht mit deinem Konto synchronisiert.")}
             action={<TextAction label={`+ ${t("Add", "Hinzufügen")}`} onPress={() => setAdding(true)} />}>
             {list.length ? (
                 <RowGroup>
