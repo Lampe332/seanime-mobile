@@ -180,3 +180,14 @@ export function sanitizeDirectoryName(input: string): string {
     const trimmed = sanitized.trim().replace(/^\.+|\.+$/g, "").replace(/\s+/g, " ")
     return trimmed || "Untitled"
 }
+
+/**
+ * How long a row tap is dropped after the sheet's layout moved under the finger: focusing a search field, the keyboard
+ * coming or going, or a new result list. A tap into the search field once started a stream from the row that slid under
+ * it (stress test 4.5.0 C-F4); a tap on resting rows goes through at once.
+ */
+export const ROW_TAP_SETTLE_MS = 350
+
+export function rowTapSettling(lastShiftAt: number, now: number, settleMs = ROW_TAP_SETTLE_MS): boolean {
+    return now >= lastShiftAt && now - lastShiftAt < settleMs
+}

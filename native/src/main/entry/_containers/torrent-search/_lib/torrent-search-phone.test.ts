@@ -13,6 +13,8 @@ import {
     episodeList,
     getDefaultDestination,
     initialTorrentLanguages,
+    ROW_TAP_SETTLE_MS,
+    rowTapSettling,
     sanitizeDirectoryName,
     shouldLookForBatches,
     sizeLabel,
@@ -178,5 +180,19 @@ describe("the folded filters", () => {
         expect(readStoredJSON("sea-torrent-search-phone-filters-open", false)).toBe(true)
         store.set(__torrentSearchPhone_filtersOpenAtom, false)
         expect(readStoredJSON("sea-torrent-search-phone-filters-open", true)).toBe(false)
+    })
+})
+
+describe("rowTapSettling", () => {
+    it("drops a row tap right after the search field took focus or the list moved (C-F4)", () => {
+        expect(rowTapSettling(10_000, 10_000)).toBe(true)
+        expect(rowTapSettling(10_000, 10_000 + ROW_TAP_SETTLE_MS - 1)).toBe(true)
+    })
+    it("lets a tap on resting rows through at once", () => {
+        expect(rowTapSettling(10_000, 10_000 + ROW_TAP_SETTLE_MS)).toBe(false)
+        expect(rowTapSettling(0, 5_000)).toBe(false)
+    })
+    it("does not lock the rows when the clock went back", () => {
+        expect(rowTapSettling(10_000, 9_000)).toBe(false)
     })
 })

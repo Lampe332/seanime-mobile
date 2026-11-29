@@ -53,6 +53,7 @@ import {
     filtersLine,
     getDefaultDestination,
     RESOLUTIONS,
+    rowTapSettling,
     shouldLookForBatches,
     SIZES,
     sizeLabel,
@@ -69,7 +70,7 @@ import { useTorrentSearchSelectedStreamEpisode } from "@/main/entry/_containers/
 import { Paths } from "expo-file-system"
 import { useAtom } from "jotai"
 import React from "react"
-import { TextInput, View } from "react-native"
+import { Keyboard, TextInput, View } from "react-native"
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { accentInput } from "@/lib/theme/tokens"
 
@@ -292,7 +293,23 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
 
     // Streams start in the app's player; until it exists a stream row cannot be chosen (E3)
     const canStream = IN_APP_PLAYER_READY
+    // When the layout last moved under the finger (C-F4): a tap into the search field once landed on a row that slid there
+    const shiftAt = React.useRef(0)
+    const markShift = React.useCallback(() => {
+        shiftAt.current = Date.now()
+    }, [])
+    React.useEffect(() => {
+        const shown = Keyboard.addListener("keyboardDidShow", markShift)
+        const hidden = Keyboard.addListener("keyboardDidHide", markShift)
+        return () => {
+            shown.remove()
+            hidden.remove()
+        }
+    }, [markShift])
+    const rowsKey = torrents.map(torrentKey).join("\n")
+    React.useEffect(markShift, [rowsKey, markShift])
     function choose(torrent: HibikeTorrent_AnimeTorrent) {
+        if (rowTapSettling(shiftAt.current, Date.now())) return
         if (kind === "download") {
             setPicked(prev => prev.some(item => item.infoHash === torrent.infoHash) ? prev.filter(item => item.infoHash !== torrent.infoHash) : [...prev, torrent])
             return
@@ -402,7 +419,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                     <FilterField label={t("Search", "Suche")}>
                         {canSmart && <Tabs value={searchType} onValueChange={value => setSearchType(value as Torrent_SearchType)}
                             items={[{ value: Torrent_SearchType.SMART, label: t("Episode", "Folge") }, { value: Torrent_SearchType.SIMPLE, label: t("Title", "Titel") }]} />}
-                        {!smart && <SearchField value={globalFilter} onChangeText={setGlobalFilter} placeholder={t("Search torrents", "Torrents suchen")} />}
+                        {!smart && <SearchField value={globalFilter} onChangeText={setGlobalFilter} onFocus={markShift} placeholder={t("Search torrents", "Torrents suchen")} />}
                         {smart && kind === "download" && !batchOnly && <EpisodeField label={t("Episode", "Folge")} value={String(smartSearchEpisode)}
                             onChange={value => setSmartSearchEpisode(Number(value) || 1)} />}
                     </FilterField>
@@ -453,7 +470,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
             {/* the note sits under the head (PhoneSheetGroup), above the results */}
             <SheetGroup className={TSP_GROUP} title={resultsTitle} intro={kind === "debrid" && debridOn ? t("Cached torrents start at once.", "Gecachte Torrents starten sofort.") : undefined}>
                 {found.length > 0 && <>
-                    <SearchField value={resultText} onChangeText={setResultText} placeholder={t("Search results: group, HEVC, -720p …", "In Treffern suchen: Gruppe, HEVC, -720p …")} />
+                    <SearchField value={resultText} onChangeText={setResultText} onFocus={markShift} placeholder={t("Search results: group, HEVC, -720p …", "In Treffern suchen: Gruppe, HEVC, -720p …")} />
                     {/* one row that scrolls sideways: five sort chips took two rows before the first card */}
                     <ChipRow label={t("Sort by", "Sortieren nach")} chips={sorts} selected={[sort]} onSelect={value => setSort(value as TorrentSort)} />
                 </>}
