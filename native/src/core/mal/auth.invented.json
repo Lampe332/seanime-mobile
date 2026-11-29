@@ -1,0 +1,10 @@
+{
+    "_note": "Invented answers in the form of MyAnimeList's public API documentation; no real account, token or ID. Form to be checked in S6.",
+    "token": { "token_type": "Bearer", "expires_in": 2678400, "access_token": "invented-access-1", "refresh_token": "invented-refresh-1" },
+    "renewed": { "token_type": "Bearer", "expires_in": 2678400, "access_token": "invented-access-2", "refresh_token": "invented-refresh-2" },
+    "me": { "id": 4242, "name": "invented_user", "picture": "https://example.test/picture.jpg", "joined_at": "2020-01-01T00:00:00+00:00" },
+    "otherMe": { "id": 4343, "name": "other_user" },
+    "invalidGrant": { "error": "invalid_grant", "message": "The refresh token is invalid.", "hint": "invented-refresh-1" },
+    "invalidToken": { "error": "invalid_token" },
+    "notFound": { "error": "not_found", "message": "" }
+}

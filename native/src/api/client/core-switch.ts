@@ -43,6 +43,7 @@ import { APP_VARIANT_NAME } from "@/lib/app-variant"
 import { logger } from "@/lib/helpers/debug"
 import { storage } from "@/lib/storage"
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig, isAxiosError } from "axios"
+import { getRandomBytes } from "expo-crypto"
 import { openDatabaseAsync } from "expo-sqlite"
 
 /*
@@ -299,6 +300,8 @@ function coreEnvironment(): CoreEnvironment {
         // the waits of the database are its statements, wrapped where it is opened
         database: ownDatabase,
         now: Date.now,
+        // the secure random source of the device (MAL's PKCE sign-in, mal/auth.ts)
+        randomBytes: getRandomBytes,
         pause: watch.pause,
         mark: watch.mark,
         onlyAccount,
@@ -345,7 +348,8 @@ function coreEnvironment(): CoreEnvironment {
 function asServerError(error: unknown, config: InternalAxiosRequestConfig): AxiosError<{ error: string }> {
     const status = error instanceof CoreError ? error.status : 500
     const message = error instanceof Error ? error.message : String(error)
-    const response: AxiosResponse<{ error: string }> = { data: { error: message }, status, statusText: "", headers: {}, config }
+    const extra = error instanceof CoreError ? error.extra : undefined
+    const response: AxiosResponse<{ error: string }> = { data: { ...extra, error: message }, status, statusText: "", headers: {}, config }
     return new AxiosError(message, AxiosError.ERR_BAD_RESPONSE, config, undefined, response)
 }
 

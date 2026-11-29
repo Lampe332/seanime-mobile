@@ -6,11 +6,14 @@
  */
 export class CoreError extends Error {
     readonly status: number
+    /** More fields of the error answer next to `error` (e.g. `{ waiting: 2 }` with a 409, mal/auth.ts) */
+    readonly extra: Record<string, unknown> | undefined
 
-    constructor(message: string, status: number = 500) {
+    constructor(message: string, status: number = 500, extra?: Record<string, unknown>) {
         super(message)
         this.name = "CoreError"
         this.status = status
+        this.extra = extra
     }
 }
 

@@ -69,6 +69,7 @@ import { cancelTrackerDevice, pollTrackerDevice, startTrackerDevice } from "./tr
 import { retryTracker, startTrackerQueues } from "./trackers/queue"
 import { mdblistKeyStatus, mdblistListItems, mdblistLists, mdblistRatings, saveMdblistKey } from "./trackers/mdblist"
 import { disconnectTracker, saveTrackerSettings, trackerOverview } from "./trackers/store"
+import { chooseListService, finishMalLogin, logoutMal, malStatus, startMalLogin } from "./mal/auth"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
 import { readServerAgain, removeServerMatch, saveServerMatch, setServerSendProgress, signInToServer, signOutOfServer } from "./jellyfin/server-settings"
@@ -139,6 +140,8 @@ export type CoreEnvironment = {
      * waits only when the work has run long. `part` names the work that follows.
      */
     pause: (part?: string) => Promise<void>
+    /** Bytes of the device's secure random source (MAL's sign-in, mal/auth.ts); left out: `crypto.getRandomValues`, else not available */
+    randomBytes?: (length: number) => Uint8Array
     /** Waits this long (AniList's rate limit, anilist/client.ts); left out: a timer */
     sleep?: (milliseconds: number) => Promise<void>
     /** A named measuring point for the watch of the screens' thread (blocking.ts `mark`); left out where nobody measures */
@@ -464,6 +467,11 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/ratings/{mediaId}", answer: (request, environment) => mdblistRatings(request.path?.mediaId, environment) },
     { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/lists", answer: (_request, environment) => mdblistLists(environment) },
     { area: "settings", method: "GET", endpoint: "/api/v1/trackers/mdblist/lists/{listId}", answer: (request, environment) => mdblistListItems(request.path?.listId, environment) },
+    { area: "settings", method: "GET", endpoint: "/api/v1/mal/status", answer: (_request, environment) => malStatus(environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mal/login/start", answer: (request, environment) => startMalLogin(request, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mal/login/finish", answer: (request, environment) => finishMalLogin(request, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mal/logout", answer: (request, environment) => logoutMal(request, environment) },
+    { area: "settings", method: "POST", endpoint: "/api/v1/mal/list-service", answer: (request, environment) => chooseListService(request, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin", answer: (_request, environment) => startPlexSignIn(environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/pin/check", answer: (request, environment) => checkPlexSignIn(request.body, environment) },
     { area: "settings", method: "POST", endpoint: "/api/v1/mediaserver/plex/server", answer: (request, environment) => choosePlexServer(request.body, environment) },

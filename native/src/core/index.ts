@@ -23,6 +23,8 @@ export { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, backupFileName, backupSummary, ma
 export type { BackupFile, BackupSummary, RestoreMode } from "./backup/backup"
 export { watchAnilistState } from "./anilist/cache-only"
 export { CoreError } from "./errors"
+export { MAL_REDIRECTS, malAvailable, malClientId } from "./mal/config"
+export { MAL_CANCELLED, MAL_UNAVAILABLE, type ListService, type MalStatus } from "./mal/auth"
 export { deviceSandboxEngine } from "./extensions/sandbox/device-engine"
 export type { SandboxHostCall, SandboxNativeBox, SandboxNativeModule } from "./extensions/sandbox/device-engine"
 export { DEFAULT_SANDBOX_LIMITS, SandboxError, openSandbox } from "./extensions/sandbox/sandbox"

@@ -30,7 +30,7 @@ function tokenOf(body: unknown): string {
 }
 
 /** The kept lists and answers gone, but for the questions named in `keep` */
-async function forgetLists(environment: CoreEnvironment, keep: string[] = []) {
+export async function forgetLists(environment: CoreEnvironment, keep: string[] = []) {
     const database = await environment.database()
     await inOrder(database, async () => {
         await database.delete(anilistListEntries)

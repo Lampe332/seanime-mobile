@@ -481,6 +481,32 @@ export const SCHEMA_STEPS: SchemaStep[] = [
             )`,
         ],
     },
+    {
+        step: 25,
+        name: "MyAnimeList: the list service of this device and the numbers of MAL's titles on AniList",
+        statements: [
+            `CREATE TABLE mal_state (
+                id INTEGER PRIMARY KEY NOT NULL,
+                list_service TEXT NOT NULL DEFAULT 'anilist',
+                username TEXT,
+                user_id INTEGER,
+                picture TEXT,
+                signed_out INTEGER NOT NULL DEFAULT 0,
+                changed_at INTEGER NOT NULL
+            )`,
+            `CREATE TABLE mal_ids (
+                mal_id INTEGER NOT NULL,
+                kind TEXT NOT NULL,
+                anilist_id INTEGER,
+                title TEXT,
+                total INTEGER,
+                total_volumes INTEGER,
+                checked_at INTEGER NOT NULL
+            )`,
+            "CREATE INDEX mal_ids_anilist ON mal_ids (anilist_id, kind)",
+            "CREATE UNIQUE INDEX mal_ids_mal ON mal_ids (mal_id, kind)",
+        ],
+    },
 ]
 
 /** Takes every step the database has not taken yet. Returns the numbers of the steps taken now. */

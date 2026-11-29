@@ -3085,6 +3085,28 @@ ihn als `listData` mit „Weiter mit Folge X“, Wiedergabepositionen und Verlau
 Serien“: `GET`/`POST /api/v1/other-sources/my-shows` (Spalte `listed`), eine Reihe auf Home (nur wenn nicht leer)
 und in Meine Listen. Offen: Abgleich von „Meine Serien“ und dem lokalen Fortschritt mit dem Seanime-Konto.
 
+## 4u. MAL als Listen-Dienst (Teil A, Stück S1: Client, Anmeldung, Schema)
+
+Ordner `core/mal/`. **Client-ID** nur aus dem Build (`EXPO_PUBLIC_MAL_CLIENT_ID`, nie im Repo); fehlt sie, sagt
+`GET /api/v1/mal/status` `available: false`, alle anderen MAL-Schnittstellen antworten 503, nichts stürzt ab.
+**Anmeldung** im Browser mit PKCE `plain` (`mal/auth.ts`): `POST /api/v1/mal/login/start { redirectUri }` (nur die
+drei Wege `<scheme>://auth/mal` der Varianten) legt Verifier (64 Zeichen) und state (32) höchstens 10 Minuten als
+Geheimnis `seanime-core.mal-login` ab und gibt `{ url }`; `POST /api/v1/mal/login/finish { code | error, state }`
+prüft state und Alter, verbraucht die Anmeldung einmal (derselbe Link zweimal: Status der ersten), tauscht den Code,
+fragt `/users/@me` und schreibt `mal_state`. `access_denied` heißt „abgebrochen“. Ein anderes MAL-Konto vergisst die
+wartenden Änderungen des alten (`anilist_changes.account = mal:<name>`). `POST /api/v1/mal/logout` geht auf AniList
+zurück. `POST /api/v1/mal/list-service { service, discardWaiting? }` wechselt den Dienst; warten Änderungen des
+alten, antwortet es 409 `{ waiting }` (Feld `CoreError.extra`, in `core-switch.ts` in die Antwort gelegt), mit
+`discardWaiting` werden sie verworfen; die Listen werden vergessen (`forgetLists`). S3 ersetzt das durch den echten
+Wechsel. **Client** (`mal/client.ts`): eine Zeitlinie für alle MAL-Anfragen, 1,1 s Abstand, 15 s Zeitgrenze, 429
+(oder 403 mit Seite statt JSON) wartet Retry-After oder 5 s verdoppelt, höchstens 10 s, sonst Fehler. Erneuerung
+24 h vor Ablauf und einmal bei 401, immer nur eine gleichzeitig; abgelehnt: `mal_state.signed_out`, kein weiterer
+Versuch. Kein Token, Code oder Verifier in Log oder Fehlertext. Zufall: `environment.randomBytes` (Host:
+`expo-crypto`), sonst `crypto.getRandomValues`. **Schema** Schritt 25: `mal_state` (eine Zeile: Dienst, Konto,
+abgemeldet) und `mal_ids` (MAL-ID und Art, eindeutig, zu AniList-ID, Titel, Anzahl; `status.unmatched` zählt die ohne
+AniList-ID). Zu prüfen in S6 (echtes Konto): nur `plain`, neuer Refresh-Token je Erneuerung, Form der Token-Antwort,
+403-Sperrseite, Kopfzeilen bei 429, Felder von `/users/@me`, Form der Fehler-Antworten.
+
 ## 5. Messwerte
 
 Gemessen wird nur an der Test-App `com.seanime.app.native`. Methode: `native/scripts/measure-android.sh` (kein Beenden, kein Löschen, keine Einstellung wird geändert). Diese Tabelle wird nach jeder Stufe neu gefüllt.

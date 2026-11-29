@@ -1,6 +1,6 @@
 // geschrieben nach: Plan „Eigener Kern" Stufe 1b (eigene Datenbank, eigenes Schema) und der Drizzle-Doku (sqlite-core); kein Server-Quelltext
 
-import { integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core"
 import type { ServerShow } from "../jellyfin/match"
 
 /*
@@ -486,3 +486,29 @@ export const trackerQueue = sqliteTable("tracker_queue", {
     account: text("account"),
     sentAt: integer("sent_at"),
 })
+
+/**
+ * MyAnimeList (mal/auth.ts): one row (`id` 1). `list_service` is where the lists come from and go to on this device
+ * (`anilist` or `mal`), not synced with the Seanime account. The account fields are empty while nobody is signed in;
+ * `signed_out` is 1 when MAL turned the sign-in away and the user has to sign in again. The sign-in itself is a secret.
+ */
+export const malState = sqliteTable("mal_state", {
+    id: integer("id").primaryKey(),
+    listService: text("list_service").$type<"anilist" | "mal">().notNull().default("anilist"),
+    username: text("username"),
+    userId: integer("user_id"),
+    picture: text("picture"),
+    signedOut: integer("signed_out", { mode: "boolean" }).notNull().default(false),
+    changedAt: integer("changed_at").notNull(),
+})
+
+/** MAL number to AniList number, per kind (anime and manga share MAL's numbers); `anilist_id` NULL: AniList has no such title */
+export const malIds = sqliteTable("mal_ids", {
+    malId: integer("mal_id").notNull(),
+    kind: text("kind").$type<"ANIME" | "MANGA">().notNull(),
+    anilistId: integer("anilist_id"),
+    title: text("title"),
+    total: integer("total"),
+    totalVolumes: integer("total_volumes"),
+    checkedAt: integer("checked_at").notNull(),
+}, table => [uniqueIndex("mal_ids_mal").on(table.malId, table.kind), index("mal_ids_anilist").on(table.anilistId, table.kind)])
