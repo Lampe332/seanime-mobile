@@ -3367,6 +3367,8 @@
   "Screen": "屏幕",
   "Show status bar": "显示状态栏",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "在顶部显示时钟和电量。在播放器中始终隐藏。仅限此设备。",
+  "Start animation": "启动动画",
+  "A short logo animation when the app opens. Tap to skip it. Only on this device.": "打开应用时播放简短的标志动画。轻触即可跳过。仅限此设备。",
   "Person": "人物",
   "{0}{1} anime · most popular first": "{0}{1} 部动画 · 按人气排序",
   "{0}{1} manga · most popular first": "{0}{1} 部漫画 · 按人气排序",

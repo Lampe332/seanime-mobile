@@ -23,6 +23,7 @@ import { pickBannerPhoto, removeBannerPhotos } from "@/lib/theme/home-banner-pho
 import Ban from "lucide-react-native/icons/ban"
 import ImagePlus from "lucide-react-native/icons/image-plus"
 import { opacityOptions } from "@/main/settings/_lib/settings-phone"
+import { startAnimationAtom } from "@/lib/start-intro/start-intro-setting"
 import { showStatusBarAtom } from "@/lib/status-bar-setting"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import type { CardSize } from "@/components/shared/cover-layout"
@@ -274,9 +275,13 @@ function ColorsGroup({ t }: { t: Translate }) {
 
 function ScreenGroup({ t }: { t: Translate }) {
     const [show, setShow] = useAtom(showStatusBarAtom)
+    const [intro, setIntro] = useAtom(startAnimationAtom)
     return <SettingsGroup title={t("Screen", "Bildschirm")}>
         <LocalSwitch label={t("Show status bar", "Statusleiste anzeigen")} checked={show} onCheckedChange={setShow} defaultChecked={false}
             note={t("Clock and battery at the top. Always hidden in the player. Only on this device.",
                 "Uhr und Akku oben. Im Player immer ausgeblendet. Nur auf diesem Gerät.")} />
+        <LocalSwitch label={t("Start animation", "Startanimation")} checked={intro} onCheckedChange={setIntro} defaultChecked
+            note={t("A short logo animation when the app opens. Tap to skip it. Only on this device.",
+                "Eine kurze Logo-Animation beim Öffnen der App. Tippen überspringt sie. Nur auf diesem Gerät.")} />
     </SettingsGroup>
 }

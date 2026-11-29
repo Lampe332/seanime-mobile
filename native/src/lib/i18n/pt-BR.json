@@ -3540,6 +3540,8 @@
   "Screen": "Tela",
   "Show status bar": "Mostrar barra de status",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "Relógio e bateria no topo. Sempre oculta no player. Só neste dispositivo.",
+  "Start animation": "Animação de abertura",
+  "A short logo animation when the app opens. Tap to skip it. Only on this device.": "Uma breve animação do logotipo ao abrir o app. Toque para pular. Somente neste dispositivo.",
   "Person": "Pessoa",
   "{0}{1} anime · most popular first": "{0}{1} animes · mais populares primeiro",
   "{0}{1} manga · most popular first": "{0}{1} mangás · mais populares primeiro",

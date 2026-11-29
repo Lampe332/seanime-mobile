@@ -5,6 +5,7 @@ import { ClientProviders } from '@/main/client-providers';
 import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { HiddenBrowserHost } from '@/lib/hidden-browser/hidden-browser';
+import { StartIntro } from '@/components/shared/start-intro';
 import { hideSystemBars } from '@/lib/system-bars';
 import { showStatusBarAtom } from '@/lib/status-bar-setting';
 import { player_fullscreenAtom } from '@/main/_features/player/player.atoms';
@@ -59,6 +60,8 @@ export default function RootLayout() {
         <NavigationBar hidden />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }} />
       </ClientProviders>
+      {/* The film after the system splash, on a cold start only (settings → Appearance); the app loads below it */}
+      <StartIntro />
     </GestureHandlerRootView>
   );
 }

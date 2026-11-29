@@ -1,0 +1,75 @@
+/*
+ * The start animation (components/shared/start-intro.tsx): the rules of when it plays and its timeline. Nothing here
+ * touches React or a native module, so the rules run in the logic tests.
+ */
+
+/** The setting (settings → Appearance → Screen), only on this device. Missing = on. */
+export const START_ANIMATION_KEY = "sea-ui-settings-start-animation"
+
+/** The system splash of app.json (expo-splash-screen): the film starts on exactly this picture. */
+export const SPLASH_BACKGROUND = "#0c0c0c"
+export const SPLASH_LOGO_WIDTH = 76
+
+/** The logo at the end of its growth, in dp. Laid out at this size and scaled down to the splash, so it stays sharp. */
+export const INTRO_LOGO_SIZE = 152
+
+/** All times in ms from the first drawn frame of the film. */
+export const INTRO_TIMELINE = {
+    /** the splash's picture stands still: the hand-over from the system is not seen */
+    hold: 150,
+    /** the logo grows from the splash size to INTRO_LOGO_SIZE */
+    logoGrow: 700,
+    /** two rings leave the logo, the second a little later */
+    ringStart: 300,
+    ringGap: 180,
+    ringTravel: 900,
+    /** the name below the logo */
+    wordStart: 650,
+    wordIn: 450,
+    /** the film fades and the app below shows */
+    leaveStart: 1500,
+    leave: 400,
+    /** a tap: the same fade, at once and faster */
+    skipLeave: 180,
+    /** the splash is let go by itself when the logo's first frame is not reported */
+    splashFallback: 400,
+} as const
+
+/** The whole film without a tap */
+export const INTRO_TOTAL_MS = INTRO_TIMELINE.leaveStart + INTRO_TIMELINE.leave
+
+/*
+ * "Cold start" = the first root layout of this JS runtime. The runtime lives as long as the app's process: coming back
+ * from the background, a turn of the device or a new activity on the same process keep it, and with it this flag.
+ */
+let ran = false
+export const introAlreadyRan = () => ran
+export function markIntroRan() { ran = true }
+/** For the tests: a new process */
+export function forgetIntroRan() { ran = false }
+
+/** A stored value other than `false` (never set, damaged) keeps the default: on */
+export const startAnimationEnabled = (stored: unknown) => stored !== false
+
+export function shouldPlayIntro({ alreadyRan, enabled, reducedMotion }: { alreadyRan: boolean, enabled: boolean, reducedMotion: boolean }) {
+    return !alreadyRan && enabled && !reducedMotion
+}
+
+/** Whether the system splash is held until the film's first frame: decided before React runs, so without reduced motion */
+export function shouldHoldSplash({ alreadyRan, enabled }: { alreadyRan: boolean, enabled: boolean }) {
+    return !alreadyRan && enabled
+}
+
+export type IntroPhase = "waiting" | "playing" | "leaving" | "done"
+export type IntroEvent = "drawn" | "skip" | "faded"
+
+/**
+ * waiting (the logo is not on screen yet) → playing → done; a tap goes through leaving (the short fade) and counts once.
+ * A tap before the first frame ends the film at once: nothing of it was seen.
+ */
+export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase {
+    if (phase === "done") return "done"
+    if (event === "faded") return phase === "waiting" ? "waiting" : "done"
+    if (event === "drawn") return phase === "waiting" ? "playing" : phase
+    return phase === "waiting" ? "done" : "leaving"
+}

@@ -3382,6 +3382,8 @@
   "Screen": "Pantalla",
   "Show status bar": "Mostrar barra de estado",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "Reloj y batería arriba. Siempre oculta en el reproductor. Solo en este dispositivo.",
+  "Start animation": "Animación de inicio",
+  "A short logo animation when the app opens. Tap to skip it. Only on this device.": "Una breve animación del logotipo al abrir la app. Toca para omitirla. Solo en este dispositivo.",
   "Person": "Persona",
   "{0}{1} anime · most popular first": "{0}{1} anime · más populares primero",
   "{0}{1} manga · most popular first": "{0}{1} manga · más populares primero",
