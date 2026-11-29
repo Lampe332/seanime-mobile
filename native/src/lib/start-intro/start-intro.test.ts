@@ -2,8 +2,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
-    forgetIntroRan, INTRO_LOGO_SIZE, INTRO_TIMELINE, INTRO_TOTAL_MS, introAlreadyRan, markIntroRan, nextIntroPhase, shouldHoldSplash,
-    shouldPlayIntro, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, startAnimationEnabled,
+    appIsReady, FILM_START, forgetIntroRan, INTRO_LOGO_SIZE, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, introAlreadyRan, introStep,
+    markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH,
+    startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
 
 const NATIVE = path.resolve(__dirname, "..", "..", "..")
@@ -94,5 +95,76 @@ describe("start animation: timeline", () => {
         const component = fs.readFileSync(path.join(NATIVE, "src", "components", "shared", "start-intro.tsx"), "utf8")
         expect(splash.length).toBeGreaterThan(0)
         expect(component).toContain("assets/images/splash-icon.png")
+    })
+})
+
+/** The film's events in order of time (start-intro.tsx sends them): what it started and where it ended */
+function playFilm(events: FilmEvent[]) {
+    let state: FilmState = FILM_START
+    const actions: FilmAction[] = []
+    for (const event of events) {
+        const step = introStep(state, event)
+        state = step.state
+        if (step.action) actions.push(step.action)
+    }
+    return { stage: state.stage, actions }
+}
+
+describe("start animation: waits for the app", () => {
+    it("a ready app before the end of the main part: the main part plays out, then the fade", () => {
+        expect(playFilm(["ready"])).toEqual({ stage: "main", actions: [] })
+        expect(playFilm(["ready", "mainEnd", "latest"])).toEqual({ stage: "leaving", actions: ["leave"] })
+    })
+
+    it("an app still loading: calm rings after the main part, the fade once it is ready", () => {
+        expect(playFilm(["mainEnd"])).toEqual({ stage: "idle", actions: ["idle"] })
+        expect(playFilm(["mainEnd", "ready", "latest"])).toEqual({ stage: "leaving", actions: ["idle", "leave"] })
+    })
+
+    it("an app that is never ready: the fade at leaveLatest, about 6 s", () => {
+        expect(playFilm(["mainEnd", "latest", "ready"])).toEqual({ stage: "leaving", actions: ["idle", "leave"] })
+        expect(INTRO_TIMELINE.leaveLatest).toBeGreaterThan(INTRO_TIMELINE.leaveStart)
+        expect(INTRO_LONGEST_MS).toBeLessThanOrEqual(6000)
+    })
+
+    it("a tap fades at once and faster, in every stage, and counts once", () => {
+        expect(playFilm(["skip"])).toEqual({ stage: "skipped", actions: ["skipLeave"] })
+        expect(playFilm(["mainEnd", "skip", "ready", "latest"])).toEqual({ stage: "skipped", actions: ["idle", "skipLeave"] })
+        expect(playFilm(["ready", "mainEnd", "skip", "skip"])).toEqual({ stage: "skipped", actions: ["leave", "skipLeave"] })
+        expect(playFilm(["skip", "mainEnd", "ready"]).actions).toEqual(["skipLeave"])
+    })
+
+    it("the idle part starts once and does not restart the film", () => {
+        expect(playFilm(["mainEnd", "mainEnd"]).actions).toEqual(["idle"])
+    })
+})
+
+describe("start animation: when the app is ready", () => {
+    const quiet = INTRO_TIMELINE.readyQuiet
+
+    it("not before the core's status is there, and not while a query loads", () => {
+        expect(nextQuietSince(null, { statusSettled: false, fetching: 0 }, 100)).toBeNull()
+        expect(nextQuietSince(50, { statusSettled: true, fetching: 2 }, 100)).toBeNull()
+        expect(querySettled(undefined)).toBe(false)
+        expect(querySettled("pending")).toBe(false)
+    })
+
+    it("after a quiet stretch: the page mounts and asks for its data a moment after the status", () => {
+        const since = nextQuietSince(null, { statusSettled: true, fetching: 0 }, 1000)
+        expect(since).toBe(1000)
+        expect(appIsReady(since, 1000 + quiet - 1)).toBe(false)
+        // Home's queries start: quiet again only once they are done
+        const busy = nextQuietSince(since, { statusSettled: true, fetching: 3 }, 1100)
+        expect(appIsReady(busy, 5000)).toBe(false)
+        const done = nextQuietSince(busy, { statusSettled: true, fetching: 0 }, 1800)
+        expect(nextQuietSince(done, { statusSettled: true, fetching: 0 }, 1900)).toBe(1800)
+        expect(appIsReady(done, 1800 + quiet)).toBe(true)
+    })
+
+    it("offline, without an account or after an error: a failed query counts as done", () => {
+        expect(querySettled("error")).toBe(true)
+        expect(querySettled("success")).toBe(true)
+        // queries waiting for the network are paused, not fetching
+        expect(appIsReady(nextQuietSince(null, { statusSettled: querySettled("error"), fetching: 0 }, 0), quiet)).toBe(true)
     })
 })

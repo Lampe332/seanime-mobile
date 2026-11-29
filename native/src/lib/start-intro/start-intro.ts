@@ -26,17 +26,24 @@ export const INTRO_TIMELINE = {
     /** the name below the logo */
     wordStart: 650,
     wordIn: 450,
-    /** the film fades and the app below shows */
+    /** the main part ends here: the film fades and the app below shows, once it is ready (introStep) */
     leaveStart: 1500,
     leave: 400,
+    /** while the app is not ready yet: the rings keep leaving the logo, slower, one every half of this */
+    idleRing: 1800,
+    /** the fade starts here at the latest, ready or not (the app then shows its own loading) */
+    leaveLatest: 5600,
+    /** the app counts as ready when nothing has loaded for this long (nextQuietSince) */
+    readyQuiet: 250,
     /** a tap: the same fade, at once and faster */
     skipLeave: 180,
     /** the splash is let go by itself when the logo's first frame is not reported */
     splashFallback: 400,
 } as const
 
-/** The whole film without a tap */
+/** The whole film without a tap, with an app that is ready in time / one that never is */
 export const INTRO_TOTAL_MS = INTRO_TIMELINE.leaveStart + INTRO_TIMELINE.leave
+export const INTRO_LONGEST_MS = INTRO_TIMELINE.leaveLatest + INTRO_TIMELINE.leave
 
 /*
  * "Cold start" = the first root layout of this JS runtime. The runtime lives as long as the app's process: coming back
@@ -73,3 +80,58 @@ export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase
     if (event === "drawn") return phase === "waiting" ? "playing" : phase
     return phase === "waiting" ? "done" : "leaving"
 }
+
+/*
+ * The film after its first frame, run on the UI thread (start-intro.tsx): the main part always plays to its end; a ready
+ * app then fades in at once, else the rings go on calmly ("idle") until the app is ready or leaveLatest is reached.
+ * A tap fades at once and faster, from wherever the film stands.
+ */
+export type FilmStage = "main" | "idle" | "leaving" | "skipped"
+export type FilmEvent = "ready" | "mainEnd" | "latest" | "skip"
+export type FilmState = { stage: FilmStage, ready: boolean }
+/** What the film starts with this step: the calm rings, the normal fade or the short one */
+export type FilmAction = "idle" | "leave" | "skipLeave" | null
+
+export const FILM_START: FilmState = { stage: "main", ready: false }
+
+export function introStep(state: FilmState, event: FilmEvent): { state: FilmState, action: FilmAction } {
+    "worklet"
+    const { stage } = state
+    if (event === "skip") {
+        if (stage === "skipped") return { state, action: null }
+        return { state: { ...state, stage: "skipped" }, action: "skipLeave" }
+    }
+    if (event === "ready") {
+        if (state.ready) return { state, action: null }
+        const next = { ...state, ready: true }
+        if (stage === "idle") return { state: { ...next, stage: "leaving" }, action: "leave" }
+        return { state: next, action: null }
+    }
+    if (event === "mainEnd") {
+        if (stage !== "main") return { state, action: null }
+        if (state.ready) return { state: { ...state, stage: "leaving" }, action: "leave" }
+        return { state: { ...state, stage: "idle" }, action: "idle" }
+    }
+    // "latest": only an idle film is still waiting
+    if (stage !== "idle") return { state, action: null }
+    return { state: { ...state, stage: "leaving" }, action: "leave" }
+}
+
+/*
+ * "Ready" = the app has loaded what its first page asked for: the core's status is there (or failed for good) and no
+ * query is loading any more, for readyQuiet in a row (the page below mounts and asks for its data a frame after the
+ * status). A failed query (no network, no account, an error) is not loading, nor is one that waits for the network.
+ */
+export type ReadyInput = { statusSettled: boolean, fetching: number }
+
+/** Since when the app has been quiet (ms), null while it is still loading */
+export function nextQuietSince(quietSince: number | null, input: ReadyInput, now: number): number | null {
+    if (!input.statusSettled || input.fetching > 0) return null
+    return quietSince ?? now
+}
+
+export const appIsReady = (quietSince: number | null, now: number) =>
+    quietSince !== null && now - quietSince >= INTRO_TIMELINE.readyQuiet
+
+/** A query's status settled: answered or failed, not "pending" (missing = not asked yet) */
+export const querySettled = (status: string | undefined) => status === "success" || status === "error"

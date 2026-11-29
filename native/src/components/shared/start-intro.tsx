@@ -1,22 +1,29 @@
 import { Text } from "@/components/ui/text/text"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import {
-    INTRO_LOGO_SIZE, INTRO_TIMELINE, introAlreadyRan, markIntroRan, nextIntroPhase, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND,
-    SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, startAnimationEnabled, type IntroPhase,
+    appIsReady, FILM_START, INTRO_LOGO_SIZE, INTRO_TIMELINE, introAlreadyRan, introStep, markIntroRan, nextIntroPhase, nextQuietSince,
+    querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, startAnimationEnabled,
+    type FilmEvent, type FilmState, type IntroPhase,
 } from "@/lib/start-intro/start-intro"
+import { queryClient } from "@/main/client-providers"
 import { readStoredJSON } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { Image } from "expo-image"
 import * as SplashScreen from "expo-splash-screen"
 import React from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming, type SharedValue } from "react-native-reanimated"
-import { scheduleOnRN } from "react-native-worklets"
+import Animated, {
+    cancelAnimation, Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming,
+    type SharedValue,
+} from "react-native-reanimated"
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets"
 
 /*
  * start-intro.tsx: the film after the system splash on a cold start (rules and times: lib/start-intro/start-intro.ts).
  * It lies over the whole app, which loads below it meanwhile, and begins as the splash's own picture (same background,
  * same logo, same place and size): the logo grows, two rings in the accent colour leave it, the name comes in below,
- * then the film fades with a small push forward and the app is there. A tap ends it at once.
+ * then the film fades with a small push forward and the app is there, already loaded: while it still loads, the rings go
+ * on calmly (at most until INTRO_TIMELINE.leaveLatest). A tap ends it at once.
  * Only opacity and transform move, all of it on the UI thread: the busy JS thread of a starting app does not stutter it.
  */
 
@@ -54,11 +61,48 @@ export function StartIntro() {
         if (!play) releaseSplash()
     }, [play])
     const end = React.useCallback(() => setOver(true), [])
+    const ready = useAppReady(play && !over)
     if (!play || over) return null
-    return <IntroFilm onEnd={end} />
+    return <IntroFilm onEnd={end} ready={ready} />
 }
 
-function IntroFilm({ onEnd }: { onEnd: () => void }) {
+const STATUS_KEY = [API_ENDPOINTS.STATUS.GetStatus.key]
+
+/** The app below has loaded its first page (lib/start-intro/start-intro.ts nextQuietSince): watched in the query cache */
+function useAppReady(active: boolean) {
+    const [ready, setReady] = React.useState(false)
+    React.useEffect(() => {
+        if (!active || ready) return
+        const cache = queryClient.getQueryCache()
+        let quietSince: number | null = null
+        let timer: ReturnType<typeof setTimeout> | undefined
+        let unsubscribe = () => {}
+        const check = () => {
+            const now = Date.now()
+            quietSince = nextQuietSince(quietSince, {
+                statusSettled: querySettled(queryClient.getQueryState(STATUS_KEY)?.status),
+                fetching: queryClient.isFetching(),
+            }, now)
+            clearTimeout(timer)
+            if (quietSince === null) return
+            if (appIsReady(quietSince, now)) {
+                unsubscribe()
+                setReady(true)
+                return
+            }
+            timer = setTimeout(check, quietSince + INTRO_TIMELINE.readyQuiet - now)
+        }
+        unsubscribe = cache.subscribe(check)
+        check()
+        return () => {
+            unsubscribe()
+            clearTimeout(timer)
+        }
+    }, [active, ready])
+    return ready
+}
+
+function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
     const { smAccent } = useThemeColors()
     const phase = React.useRef<IntroPhase>("waiting")
     const logo = useSharedValue(0)
@@ -66,11 +110,33 @@ function IntroFilm({ onEnd }: { onEnd: () => void }) {
     const ringB = useSharedValue(0)
     const word = useSharedValue(0)
     const veil = useSharedValue(1)
+    const film = useSharedValue<FilmState>(FILM_START)
+    const mainClock = useSharedValue(0)
+    const latestClock = useSharedValue(0)
 
     const faded = React.useCallback(() => {
         phase.current = nextIntroPhase(phase.current, "faded")
         if (phase.current === "done") onEnd()
     }, [onEnd])
+
+    // On the UI thread, so a busy JS thread neither holds the film nor races the end of its main part
+    const step = React.useCallback((event: FilmEvent) => {
+        "worklet"
+        const { state, action } = introStep(film.get(), event)
+        film.set(state)
+        if (action === "idle") {
+            const t = INTRO_TIMELINE
+            const travel = () => withSequence(withTiming(0, { duration: 0 }), withTiming(1, { duration: t.idleRing, easing: EASE_OUT }))
+            ringA.set(withRepeat(travel(), -1, false))
+            ringB.set(withDelay(t.idleRing / 2, withRepeat(travel(), -1, false)))
+        } else if (action === "leave" || action === "skipLeave") {
+            // from where the fade stands: a tap during the normal fade only makes it faster
+            const leave = action === "leave"
+            veil.set(withTiming(0, { duration: leave ? INTRO_TIMELINE.leave : INTRO_TIMELINE.skipLeave, easing: leave ? EASE_IN_OUT : EASE_OUT }, finished => {
+                if (finished) scheduleOnRN(faded)
+            }))
+        }
+    }, [faded, film, ringA, ringB, veil])
 
     const start = React.useCallback(() => {
         if (phase.current !== "waiting") return
@@ -81,10 +147,22 @@ function IntroFilm({ onEnd }: { onEnd: () => void }) {
         ringA.set(withDelay(t.ringStart, withTiming(1, { duration: t.ringTravel, easing: EASE_OUT })))
         ringB.set(withDelay(t.ringStart + t.ringGap, withTiming(1, { duration: t.ringTravel, easing: EASE_OUT })))
         word.set(withDelay(t.wordStart, withTiming(1, { duration: t.wordIn, easing: EASE_OUT })))
-        veil.set(withDelay(t.leaveStart, withTiming(0, { duration: t.leave, easing: EASE_IN_OUT }, finished => {
-            if (finished) scheduleOnRN(faded)
+        mainClock.set(withDelay(t.leaveStart, withTiming(1, { duration: 1 }, finished => {
+            if (finished) step("mainEnd")
         })))
-    }, [faded, logo, ringA, ringB, word, veil])
+        latestClock.set(withDelay(t.leaveLatest, withTiming(1, { duration: 1 }, finished => {
+            if (finished) step("latest")
+        })))
+    }, [latestClock, logo, mainClock, ringA, ringB, step, word])
+
+    React.useEffect(() => {
+        if (ready) scheduleOnUI(step, "ready")
+    }, [ready, step])
+
+    // the calm rings repeat without end: stopped with the film
+    React.useEffect(() => () => {
+        for (const value of [ringA, ringB, mainClock, latestClock]) cancelAnimation(value)
+    }, [latestClock, mainClock, ringA, ringB])
 
     // The logo's first frame starts the film (Image onDisplay); without that report the film starts by itself
     React.useEffect(() => {
@@ -101,11 +179,8 @@ function IntroFilm({ onEnd }: { onEnd: () => void }) {
             onEnd()
             return
         }
-        // from where the fade stands: a tap during the normal fade only makes it faster
-        veil.set(withTiming(0, { duration: INTRO_TIMELINE.skipLeave, easing: EASE_OUT }, finished => {
-            if (finished) scheduleOnRN(faded)
-        }))
-    }, [faded, onEnd, veil])
+        scheduleOnUI(step, "skip")
+    }, [onEnd, step])
 
     const veilStyle = useAnimatedStyle(() => ({ opacity: veil.get() }))
     const logoStyle = useAnimatedStyle(() => ({
