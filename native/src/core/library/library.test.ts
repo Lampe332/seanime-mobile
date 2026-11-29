@@ -162,6 +162,18 @@ describe("the core's library against the recorded form", () => {
 })
 
 describe("special cases", () => {
+    it("anime entry: ani.zip's Fanart as fanartImage from the same answer; none without one", async () => {
+        await titleInLists()
+        expect("fanartImage" in await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)).toBe(false)
+        const fanart = "https://artworks.thetvdb.com/banners/fanart/original/9-1.jpg"
+        serviceAnswer = { ...service(), images: [{ coverType: "Banner", url: "https://artworks.thetvdb.com/banners/9.jpg" }, { coverType: "Fanart", url: fanart }] }
+        now += 2 * 24 * 60 * 60 * 1000 // the kept state is older than a day: asked again
+        const asked = serviceAsked
+        const answer = await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)
+        expect(serviceAsked - asked).toBe(1)
+        expect(answer.fanartImage).toBe(fanart)
+    })
+
     it("no list entry: no listData, every episode to watch, batches for all", async () => {
         await titleInLists({}, null)
         const answer = await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)

@@ -78,7 +78,9 @@ import { useLocalSearchParams } from "expo-router"
 import { atom, useAtom } from "jotai"
 import Eye from "lucide-react-native/icons/eye"
 import React from "react"
-import { PixelRatio, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { type NativeScrollEvent, type NativeSyntheticEvent, PixelRatio, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { heroFanartIds } from "@/lib/helpers/media-images"
+import { type HeroFanartMode, useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
 
@@ -574,17 +576,22 @@ function GenreChips({ genre, onChange }: { genre: string | null, onChange: (genr
 function Spotlight({ items, type, loading, stale }: { items: Media[], type: MediaType, loading: boolean, stale: boolean }) {
     const t = useTr()
     const { width } = useWindowDimensions()
+    // the card in view: only it and the next ask ani.zip for their Fanart (heroFanartIds)
+    const [visible, setVisible] = React.useState(0)
     if (loading) return <FeatureBones label={t("Loading the spotlight", "„Im Fokus“ wird geladen")} />
     if (!items.length) return null
     const gutter = 16
     // .ps-feature: min(86vw, 22rem); a single card takes the whole row
     // the step on whole device pixels, so the spotlight snaps without drift (snapRow)
     const { width: cardWidth, snapInterval } = snapRow(items.length === 1 ? Math.min(width - gutter * 2, 1152) : Math.min(Math.round(width * 0.86), 352), PixelRatio.get(), 12)
+    const asking = type === "anime" ? heroFanartIds(items.map(media => media.id), visible) : []
+    const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => setVisible(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, snapInterval)))
     return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Spotlight", "Im Fokus")} accessibilityState={{ busy: stale }}
-            snapToInterval={snapInterval} snapToAlignment="start" decelerationRate="fast"
+            snapToInterval={snapInterval} snapToAlignment="start" decelerationRate="fast" onMomentumScrollEnd={settle} onScrollEndDrag={settle}
             style={{ marginHorizontal: -gutter, opacity: stale ? 0.5 : 1 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 12 }}>
-            {items.map(media => <FeatureCard key={media.id} media={media} type={type} width={cardWidth} />)}
+            {items.map(media => <FeatureCard key={media.id} media={media} type={type} width={cardWidth}
+                fanartMode={type !== "anime" ? "skip" : asking.includes(media.id) ? "ask" : "hold"} />)}
         </ScrollView>
     )
 }
@@ -597,7 +604,7 @@ const FEATURE_COVER_LOOK = { position: { top: "20%" } } as const
 /** `rounded-surface` (1rem) in dp */
 const FEATURE_RADIUS = 16
 
-const FeatureCard = React.memo(function FeatureCard({ media, type, width }: { media: Media, type: MediaType, width: number }) {
+const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanartMode }: { media: Media, type: MediaType, width: number, fanartMode: HeroFanartMode }) {
     const t = useTr()
     const fade = useImageFade()
     const { setPreviewModalMediaId } = useMediaPreviewModal()
@@ -607,8 +614,10 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width }: { me
     const format =media.format && !(type === "manga" && media.format === "MANGA") ? FORMAT_LABELS[media.format] : undefined
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const meta = [seasonYearLabel(t, media), format ? t(...format) : "", scoreLabel(t, media.meanScore, hideScore)].filter(Boolean).join(" · ")
-    const coverFallback = !media.bannerImage
-    const pictureUri = getImageUrl(media.bannerImage || media.coverImage?.extraLarge || media.coverImage?.large || "")
+    // ani.zip's Fanart (anime in view and the next) before the banner; no picture while its answer is still on the way
+    const backdrop = useHeroBackdrop(media, fanartMode)
+    const coverFallback = !backdrop.fanart && !media.bannerImage
+    const pictureUri = getImageUrl(backdrop.uri)
     // the banner narrows into the page's cover and cross-fades into it (cover-flight.tsx)
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(media.id, pictureUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""),
         coverFallback ? FEATURE_COVER_LOOK : undefined)

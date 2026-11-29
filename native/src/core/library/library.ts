@@ -11,7 +11,7 @@ import { anilistMedia, offlineItems } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
-import { animeMetadata } from "./metadata"
+import { animeMetadata, fanartPart } from "./metadata"
 import { asLocalFile, episodeOfFile, filesOf, libraryDataOf } from "./local-files"
 import { ownShowOf } from "../tvmaze/own-shows"
 
@@ -175,5 +175,7 @@ export async function libraryEntry(request: CoreRequest, environment: Environmen
         anidbId: whole(mappings.anidbId),
         currentEpisodeCount: out,
         _isNakamaEntry: false,
+        // 4.5.0: ani.zip's landscape picture from the answer above, for the episode carousel, the online stream page and the discover hero
+        ...fanartPart(metadata),
     }
 }

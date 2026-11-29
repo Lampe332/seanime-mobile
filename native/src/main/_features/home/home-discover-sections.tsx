@@ -5,7 +5,8 @@ import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
-import { backdropImageOf } from "@/lib/helpers/media-images"
+import { backdropImageOf, heroFanartIds } from "@/lib/helpers/media-images"
+import { useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
 import { getSpoilerFreeAnimeImage, useEpisodeSpoilerState, useMissingEpisodeSpoilers } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -40,6 +41,23 @@ export const homeScrollHandlers = {
     onMomentumScrollEnd: () => { homeScroll.moving = false },
 }
 
+type FeatureMedia = { id: number, bannerImage?: string | null, coverImage?: { extraLarge?: string | null, large?: string | null, medium?: string | null } | null }
+
+/** The card's picture: ani.zip's Fanart, else (answer without one, failed or slower than 600 ms) the banner, else the cover */
+function FeatureBackdrop({ media }: { media: FeatureMedia }) {
+    const { uri } = useHeroBackdrop(media, "ask")
+    if (!uri) return null
+    return <Image source={getImageUrl(uri)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
+        transition={{ duration: 320, effect: "cross-dissolve" }}
+        style={{ position: "absolute", inset: 0, borderRadius: 16 }} accessibilityIgnoresInvertColors />
+}
+
+/** Asks for the next title's Fanart while the current one shows; draws nothing */
+function FeatureBackdropAhead({ media }: { media: FeatureMedia }) {
+    useHeroBackdrop(media, "ask")
+    return null
+}
+
 /**
  * Home's "Discover header" when it is the first section (discover-page-header.tsx + home-mobile.css `.home-discover-card`):
  * a trending title's own picture as the card, 16:9 up to 16rem (tablet 21:9 up to 22rem), its name on a neutral scrim and
@@ -64,12 +82,14 @@ export function HomeDiscoverFeature() {
         return () => clearInterval(timer)
     }, [focused, autoScroll, released.length])
     const media = released[index % Math.max(1, released.length)]
+    // ani.zip's Fanart for the title in view; the next one asks ahead so the turn shows its picture at once (heroFanartIds)
+    const nextId = heroFanartIds(released.map(item => item.id), index % Math.max(1, released.length), true)[1]
+    const next = nextId === undefined ? undefined : released.find(item => item.id === nextId)
     // CSS keeps the full width and caps the height (aspect-ratio + max-height); RN's aspectRatio would narrow the card instead
     const [width, setWidth] = React.useState(0)
     const height = Math.min(width / (rail ? 21 / 9 : 16 / 9), rail ? 352 : 256)
 
     if (!media) return <View accessibilityRole="progressbar" accessibilityLabel={t("Featured", "Im Fokus")} className="my-3 h-48 rounded-xl bg-sm-surface-raised" />
-    const image = media.bannerImage || media.coverImage?.extraLarge
     return (
         <Pressable
             accessibilityRole="button"
@@ -80,9 +100,8 @@ export function HomeDiscoverFeature() {
             className="my-3 w-full justify-end rounded-surface bg-sm-surface-control active:opacity-90"
         >
             {/* no clipping frame: the picture and the scrim round themselves (rounded-surface, 16dp) */}
-            {!!image && <Image source={getImageUrl(image)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
-                transition={{ duration: 320, effect: "cross-dissolve" }}
-                style={{ position: "absolute", inset: 0, borderRadius: 16 }} accessibilityIgnoresInvertColors />}
+            <FeatureBackdrop media={media} />
+            {next && next.id !== media.id && <FeatureBackdropAhead media={next} />}
             <View className="items-start gap-1 rounded-b-[16px] px-4 pb-4 pt-12"
                 style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0), rgba(12,12,14,0.82) 45%, rgba(12,12,14,0.94))" }}>
                 <Text className="text-[13px] text-sm-text-muted">{t("Trending now", "Gerade im Trend")}</Text>

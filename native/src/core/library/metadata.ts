@@ -83,6 +83,12 @@ export function fanartOf(images: unknown): string {
     return ""
 }
 
+/** ani.zip's landscape picture of the anime (`fanart` above) as the answer's `fanartImage`, or nothing when it has none or the state is older */
+export function fanartPart(metadata: Json | null | undefined): { fanartImage?: string } {
+    const fanart = metadata?.fanart
+    return typeof fanart === "string" && fanart !== "" ? { fanartImage: fanart } : {}
+}
+
 /** The service's answer in the app's form, or null when it has no episodes */
 export function metadataOf(raw: unknown): Json | null {
     if (!isRecord(raw) || !isRecord(raw.episodes) || Object.keys(raw.episodes).length === 0) return null

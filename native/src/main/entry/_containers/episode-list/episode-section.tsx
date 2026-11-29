@@ -13,7 +13,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { getImageUrl } from "@/lib/server/assets"
-import { posterImageOf } from "@/lib/helpers/media-images"
+import { backdropImageOf, posterImageOf } from "@/lib/helpers/media-images"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { colors, accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
@@ -161,7 +161,8 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
     return <FlashList horizontal data={episodes} keyExtractor={(episode, i) => episode.localFile?.path || String(i)} showsHorizontalScrollIndicator={false}
         ItemSeparatorComponent={() => <View style={{ width: 12 }} />} snapToInterval={snapInterval} snapToAlignment="start" decelerationRate="fast"
         renderItem={({ item: episode }) => {
-            const image = episode.episodeMetadata?.image || episode.baseAnime?.bannerImage || episode.baseAnime?.coverImage?.extraLarge
+            // without the episode's own picture: ani.zip's Fanart (on the entry, no extra question), else the banner, else the cover
+            const image = episode.episodeMetadata?.image || backdropImageOf(episode.baseAnime, entry.fanartImage)
             const percent = getEpisodePercentageComplete(watchHistory, entry.mediaId, episode.episodeNumber)
             const minutes = getEpisodeMinutesRemaining(watchHistory, entry.mediaId, episode.episodeNumber)
             return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !onPlay }} disabled={!onPlay} onPress={() => onPlay?.(episode)}

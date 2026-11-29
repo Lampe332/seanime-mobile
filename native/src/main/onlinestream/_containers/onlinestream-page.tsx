@@ -77,6 +77,7 @@ import Play from "lucide-react-native/icons/play"
 import Puzzle from "lucide-react-native/icons/puzzle"
 import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import Settings from "lucide-react-native/icons/settings"
+import { backdropImageOf } from "@/lib/helpers/media-images"
 import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
 
@@ -650,7 +651,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     </View>
 
     const heading = currentEpisodeNumber !== null ? t(`Episode ${currentEpisodeNumber}`, `Folge ${currentEpisodeNumber}`) : t("Episodes", "Episoden")
-    const card = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : currentEpisode?.image || currentEpisode?.metadata?.episodeMetadata?.image) || media.bannerImage || media.coverImage?.extraLarge || media.coverImage?.large
+    const card = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : currentEpisode?.image || currentEpisode?.metadata?.episodeMetadata?.image) || backdropImageOf(media, entry.fanartImage)
 
     return <View className="min-w-0">
         {sourceOptions}

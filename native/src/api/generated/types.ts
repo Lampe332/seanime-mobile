@@ -1401,6 +1401,8 @@ export type Anime_Entry = {
     anidbId: number
     currentEpisodeCount: number
     _isNakamaEntry: boolean
+    /** The app's own core (4.5.0): the anime's landscape picture from ani.zip ("Fanart", TheTVDB), the backdrop before the flat AniList banner */
+    fanartImage?: string
     nakamaLibraryData?: Anime_NakamaEntryLibraryData
 }
 

@@ -8,7 +8,7 @@ import { inOrder } from "../database/database"
 import { watchPositions } from "../database/schema"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { animeWithEpisodes } from "./library"
-import { animeMetadata } from "./metadata"
+import { animeMetadata, fanartPart } from "./metadata"
 import { type LocalFileRow, allFiles, asLocalFile, episodeOfFile, libraryDataOf } from "./local-files"
 import { listDataOf } from "../anilist/changes"
 import { ownSettingsAndLook } from "../settings/settings"
@@ -117,12 +117,6 @@ export async function streamingInLists(environment: Environment): Promise<boolea
     await environment.pause("library: debrid switch")
     const debrid = (await withDebridSettings({}, environment as CoreEnvironment) as Json).debridSettings
     return isRecord(debrid) && debrid.enabled === true && typeof debrid.provider === "string" && debrid.provider !== "" && debrid.includeDebridStreamInLibrary === true
-}
-
-/** ani.zip's landscape picture of the anime (metadata.ts `fanart`), or nothing when it has none or the state is older */
-function fanartPart(metadata: Json | null | undefined): { fanartImage?: string } {
-    const fanart = metadata?.fanart
-    return typeof fanart === "string" && fanart !== "" ? { fanartImage: fanart } : {}
 }
 
 /** GET /api/v1/library/collection, built by the core (rules above) */

@@ -24,3 +24,35 @@ type Backdropped = Nullish<{ bannerImage?: Nullish<string>, coverImage?: Cover }
 export function backdropImageOf(anime: Backdropped, fanart?: Nullish<string>): string {
     return fanart || anime?.bannerImage || posterImageOf(anime?.coverImage)
 }
+
+/** How long a hero (discover spotlight, Home's discover card) waits for ani.zip's answer before it shows AniList's picture */
+export const HERO_FANART_WAIT_MS = 600
+
+/**
+ * The anime a hero asks ani.zip about: the one in view and the next (wrapping when the hero rotates), never more than
+ * two, never one per list entry.
+ */
+export function heroFanartIds(ids: readonly number[], visible: number, wrap = false): number[] {
+    if (!ids.length) return []
+    const at = Math.min(Math.max(0, Math.round(visible) || 0), ids.length - 1)
+    const next = at + 1 < ids.length ? at + 1 : wrap ? 0 : -1
+    return [...new Set(next >= 0 ? [ids[at], ids[next]] : [ids[at]])]
+}
+
+/**
+ * A hero's picture: ani.zip's Fanart once the answer carries it; the banner (else the cover) once the answer came without
+ * one, failed or the wait ran out; null while it still waits (the card shows no picture rather than a banner that turns
+ * into the Fanart a moment later).
+ */
+export function heroBackdropOf(anime: Backdropped, state: { fanart?: Nullish<string>, answered: boolean, waitedOut: boolean }): string | null {
+    if (state.fanart) return state.fanart
+    return state.answered || state.waitedOut ? backdropImageOf(anime) : null
+}
+
+type Kept = { id: number, uri: string } | null
+
+/** The picture a hero keeps for an anime: the first one chosen stays (no switch banner → Fanart), a new anime starts over */
+export function keptHeroBackdrop(kept: Kept, id: number, candidate: string | null): Kept {
+    if (kept && kept.id === id) return kept
+    return candidate === null ? null : { id, uri: candidate }
+}
