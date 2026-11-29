@@ -285,7 +285,7 @@ Seanime Mobile is free and stays free: no ads, no paywalled features. I build it
 
 The app lives in `native/`: React Native and Expo in TypeScript, the core in `native/src/core/`, the native modules in `native/modules/`. Build instructions are in [docs/BUILD.md](docs/BUILD.md). The optional account server, a Cloudflare Worker, lives in [`account-server/`](account-server/).
 
-If you connect SIMKL or Trakt under *Settings → Tracking services*, the app sends the anime episodes you watch (the show's ids, season, episode and progress) to that service under your account. Its sign-in stays on the phone and is not part of account sync, just like your own TMDB token and MDBList key.
+If you connect SIMKL under *Settings → Tracking services* (Trakt follows in a later update), the app sends the anime episodes you watch (the show's ids, season, episode and progress) to that service under your account. Its sign-in stays on the phone and is not part of account sync, just like your own TMDB token and MDBList key.
 
 ## Credits and license
 
@@ -307,7 +307,7 @@ Nick Schäfer · Kanton Basel-Landschaft, Switzerland · info@seanimemobile.com
 - Privacy policy: [seanimemobile.com/privacy](https://seanimemobile.com/privacy)
 - Imprint: [seanimemobile.com/imprint](https://seanimemobile.com/imprint)
 
-Seanime Mobile uses Trakt but is not endorsed or certified by Trakt. This product uses the TMDB API but is not endorsed or certified by TMDB.
+This product uses the TMDB API but is not endorsed or certified by TMDB.
 
 Unofficial app, built on Seanime by 5rahim. No ads. The only usage data is the anonymous daily count described under [Privacy](#privacy), and you can turn it off. The same details are in the app under *Settings → About → Legal*. The Discord link is in *Settings → About* too.
 
