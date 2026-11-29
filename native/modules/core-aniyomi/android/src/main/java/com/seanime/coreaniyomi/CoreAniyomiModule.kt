@@ -42,6 +42,9 @@ class CoreAniyomiModule : Module() {
 
         AsyncFunction("releaseHost") { client().releaseHost() }
 
+        // a backgrounded app is frozen soon: an unheld host is let go before (no client is made for it)
+        OnActivityEntersBackground { synchronized(this@CoreAniyomiModule) { hostClient }?.backgrounded() }
+
         AsyncFunction("inspect") { path: String ->
             fileAnswer { ExtensionFiles.json(ExtensionFiles.inspect(context, path)).toString() }
         }

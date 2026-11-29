@@ -47,6 +47,7 @@ import {
     sleepTimerRemainingMs,
     playerEpisodeTitle,
     holdHostWhilePlaying,
+    holdsHostNow,
     sourceMpvOptionValues,
     MPV_SOURCE_OPTIONS,
     sourceAudioFiles,
@@ -591,6 +592,14 @@ describe("holding the extension host while a stream plays", () => {
         expect(calls).toEqual(["hold"])
         stop?.()
         expect(calls).toEqual(["hold", "release"])
+    })
+
+    it("holds while a host stream plays or stays open in full; a paused mini player lets the idle unbind count", () => {
+        expect(holdsHostNow(true, true, false)).toBe(true)
+        expect(holdsHostNow(true, false, false)).toBe(true)
+        expect(holdsHostNow(true, true, true)).toBe(true)
+        expect(holdsHostNow(true, false, true)).toBe(false)
+        expect(holdsHostNow(false, true, false)).toBe(false)
     })
 
     it("a stream of any other provider holds nothing (the host's process is not started)", () => {

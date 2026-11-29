@@ -121,6 +121,7 @@ class HostClient(context: Context) {
         holds++
         idleCheck?.cancel(false)
         idleCheck = null
+        Log.i(TAG, "hold holds=$holds")
         holds
     }
 
@@ -129,6 +130,7 @@ class HostClient(context: Context) {
             if (holds > 0) holds--
             holds
         }
+        Log.i(TAG, "release holds=$left")
         touch()
         armIdle()
         return left
@@ -146,29 +148,46 @@ class HostClient(context: Context) {
         }
     }
 
-    private fun idleCheck() {
+    /** The app went to the background: Android freezes its process soon after, and a frozen idle timer never
+     *  unbinds, so an unheld host without open calls is let go now (a later call binds again) */
+    fun backgrounded() {
+        synchronized(lock) {
+            if (host == null || holds > 0) return
+            idleCheck?.cancel(false)
+            idleCheck = idleTimer.schedule({ idleCheck(0L) }, 0L, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** [quietMs]: how long no call may have run; 0 in the background */
+    private fun idleCheck(quietMs: Long = IDLE_MS) {
         val current = synchronized(lock) {
             idleCheck = null
             val bound = host ?: return
-            if (holds > 0) return
+            if (holds > 0) {
+                Log.i(TAG, "idle: held holds=$holds")
+                return
+            }
             val quiet = SystemClock.elapsedRealtime() - lastUse
-            if (pending.isNotEmpty() || quiet < IDLE_MS) {
+            if (pending.isNotEmpty() || quiet < quietMs) {
+                Log.i(TAG, "idle: rearm pending=${pending.size} quietMs=$quiet")
                 armIdle(if (pending.isNotEmpty()) IDLE_MS else IDLE_MS - quiet)
                 return
             }
             bound
         }
         if (serverBusy(current)) {
+            Log.i(TAG, "idle: rearm server busy")
             armIdle()
             return
         }
         synchronized(lock) {
             if (host !== current || holds > 0) return
             // a call that started meanwhile already sits in pending (added before host())
-            if (pending.isNotEmpty() || SystemClock.elapsedRealtime() - lastUse < IDLE_MS) {
+            if (pending.isNotEmpty() || SystemClock.elapsedRealtime() - lastUse < quietMs) {
                 armIdle()
                 return
             }
+            Log.i(TAG, "idle: unbind quietMs=${SystemClock.elapsedRealtime() - lastUse}${if (quietMs == 0L) " background" else ""}")
             unbindLocked()
         }
     }
@@ -240,6 +259,7 @@ class HostClient(context: Context) {
             connection = conn
             binder = bound
             return IAniyomiHost.Stub.asInterface(bound).also {
+                Log.i(TAG, "bound holds=$holds")
                 host = it
                 replay(it)
                 armIdle()
@@ -283,6 +303,7 @@ class HostClient(context: Context) {
     private fun dropped(reason: String, from: Any? = null) {
         synchronized(lock) {
             if (from != null && from !== binder && from !== connection) return
+            Log.w(TAG, "dropped: $reason")
             unbindLocked()
         }
         for (callId in pending.keys.toList()) {
@@ -291,6 +312,7 @@ class HostClient(context: Context) {
     }
 
     private fun unbindLocked() {
+        if (host != null) Log.i(TAG, "unbind holds=$holds")
         idleCheck?.cancel(false)
         idleCheck = null
         val recipient = death

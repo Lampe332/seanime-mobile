@@ -8,7 +8,7 @@ const source = readFileSync(join(__dirname, "player-screen.tsx"), "utf8")
 describe("player screen", () => {
     it("holds the extension host only while a stream of its sources plays, from one effect on a yes/no value; adds a source's audio files", () => {
         expect(source).toContain('import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"')
-        expect(source).toContain("const holdsHost = !!online && isHostProvider(online.params.provider)")
+        expect(source).toContain("const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)")
         expect(source).toContain("React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])")
         expect(source).toContain("React.useMemo(() => JSON.parse(audioFilesKey) as { url: string; language: string }[], [audioFilesKey])")
         expect(source).toMatch(/for \(const \[index, track\] of audioFiles\.entries\(\)\) \{\s+await view\.addAudio\(track\.url, index === 0 \? "select" : "auto"/)

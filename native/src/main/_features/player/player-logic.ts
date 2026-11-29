@@ -465,10 +465,18 @@ export function sourceAudioFiles(info: unknown): { url: string; language: string
 }
 
 /**
- * Holds the extension host while a stream of one of its sources plays (it may serve the video from its own server) and
- * lets it go when the player closes: the effect of the player. Any other stream holds nothing, so the host's process
- * is not started for it. Without the host both calls answer 0 and do nothing.
+ * Holds the extension host while a stream of one of its sources is in use (it may serve the video from its own server)
+ * and lets it go when that ends (holdsHostNow): the effect of the player. Any other stream holds nothing, so the host's
+ * process is not started for it. Without the host both calls answer 0 and do nothing.
  */
+/**
+ * Whether the player holds the extension host now: a stream of one of its sources that plays (full or mini player) or
+ * stays open in full, paused. A paused mini player or a closed player lets it go, so the host can end after its idle time.
+ */
+export function holdsHostNow(hostStream: boolean, playing: boolean, mini: boolean): boolean {
+    return hostStream && (playing || !mini)
+}
+
 export function holdHostWhilePlaying(holds: boolean, hold: () => Promise<number>, release: () => Promise<number>): (() => void) | undefined {
     if (!holds) return undefined
     void hold().catch(() => undefined)

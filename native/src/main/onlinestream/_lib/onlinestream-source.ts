@@ -230,7 +230,7 @@ export function animeTorrentOfStremio(torrent: StremioTorrent): HibikeTorrent_An
 
 /**
  * The shown title of a manual match. Most providers keep a plain id; an APK source keeps a short JSON text with the
- * title in "t" (aniyomi/core/provider.ts searchResultOf), which is shown instead of the raw text.
+ * title in "t" (the host's searchResultOf), which is shown instead of the raw text.
  */
 export function matchedTitle(animeId: string | null | undefined): string {
     if (!animeId) return ""
