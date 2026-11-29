@@ -33,6 +33,7 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
 - 🦺 Subtitles: Text subtitles use the app's own font, so spaces no longer go missing with some sources on some phones
 - 🦺 Languages: The history line under each entry and the episode length on Continue watching cards now follow the app language instead of showing English
 - 🦺 Torrent sheet: Tapping into the search field while the list moves no longer starts a video by accident
+- 🦺 Manga reader: Pages no longer load a second time while you read
 
 ## 4.4.0 (versionCode 40400)
 
