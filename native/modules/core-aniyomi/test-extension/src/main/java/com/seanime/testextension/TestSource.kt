@@ -20,10 +20,10 @@ import okhttp3.Request
 import okhttp3.Response
 import org.jsoup.Jsoup
 
-/** Searches the local test server (modules/core-aniyomi/test-server, reached from the emulator as 10.0.2.2). */
+/** Searches the local test server (modules/core-aniyomi/test-server, reached as 127.0.0.1 via adb reverse tcp:8790 tcp:8790). */
 class TestSource : AnimeHttpSource(), ConfigurableAnimeSource {
     override val name = "Seanime Test Source"
-    override val baseUrl = "http://10.0.2.2:8790"
+    override val baseUrl = "http://127.0.0.1:8790"
     override val lang = "en"
     override val supportsLatest = false
 

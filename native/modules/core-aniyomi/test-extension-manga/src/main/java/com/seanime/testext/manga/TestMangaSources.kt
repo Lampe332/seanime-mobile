@@ -27,7 +27,7 @@ class TestMangaFactory : SourceFactory {
 
 /** Same data for both sources; [mode] picks plain PNGs or XOR-coded images on the server. */
 abstract class TestMangaSource(override val name: String, private val mode: String) : HttpSource() {
-    override val baseUrl = "http://10.0.2.2:8790"
+    override val baseUrl = "http://127.0.0.1:8790"
     override val lang = "en"
     override val supportsLatest = false
 

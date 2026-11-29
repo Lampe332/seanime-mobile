@@ -1,7 +1,7 @@
 // geschrieben nach: Aniyomi-Plan 10.5 Lauf 0.5 (Test-Server, Port 8790, feste Antworten); Node http-Modul
 // Test server for the Aniyomi self test (native/src/aniyomi/selftest.ts). Serves the test extension built by
 // ../test-extension (gradle testExtensionApk), a tampered copy of it, fixed search hits, a cookie round trip and a
-// request that never gets an answer (time limit). The emulator reaches it as http://10.0.2.2:8790.
+// request that never gets an answer (time limit). Devices and the emulator reach it as http://127.0.0.1:8790 after adb reverse tcp:8790 tcp:8790.
 // Manga routes (plan 11.6) for ../test-extension-manga (gradle testExtensionMangaApk): search, chapters (newest first),
 // pages, an HTML page per image for imageUrlParse, and PNGs built at start with zlib (plain, XOR 0x5A coded, slow, missing).
 // Phase 1 (anime): details, episodes (one without number), videos: /video/protected.mp4 only with header X-Test-Video: 1
@@ -310,7 +310,7 @@ function repoEntries(name) {
 }
 const repoFingerprint = name => (name === "flip" && state.flip === "changed" ? changedFingerprint : fingerprint)
 const repoName = name => `Seanime Test Repo ${name}`
-const WEBSITE = "http://10.0.2.2:8790"
+const WEBSITE = "http://127.0.0.1:8790"
 
 function legacyList(name) {
     const list = repoEntries(name).map(e => ({

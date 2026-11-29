@@ -22,14 +22,14 @@ class MangaWireTest {
         val manga = SManga.create().apply {
             url = "/manga/m1?x=ä&y=/+"
             title = "Titel \"mit\" Zeichen"
-            thumbnail_url = "http://10.0.2.2:8790/t.png"
+            thumbnail_url = "http://127.0.0.1:8790/t.png"
         }
         val wire = MangaWire.wire(manga)
         assertFalse(wire.id.contains('=') || wire.id.contains('+') || wire.id.contains('/'))
         val back = MangaWire.manga(wire.id)
         assertEquals(manga.url, back.url)
         assertEquals(manga.title, back.title)
-        assertEquals("http://10.0.2.2:8790/t.png", wire.image)
+        assertEquals("http://127.0.0.1:8790/t.png", wire.image)
         assertEquals("""{"u":"/manga/m1?x=ä&y=/+","t":"Titel \"mit\" Zeichen"}""", MangaWire.decode(wire.id))
     }
 
@@ -57,10 +57,10 @@ class MangaWireTest {
     @Test
     fun chaptersAreReversedOldestFirst() {
         val newestFirst = listOf(chapter("C3", 3f), chapter("C2", 2f), chapter("C1", 1f))
-        val list = MangaWire.chapters(newestFirst, "mid") { "http://10.0.2.2:8790" + it.url }
+        val list = MangaWire.chapters(newestFirst, "mid") { "http://127.0.0.1:8790" + it.url }
         assertEquals(listOf("C1", "C2", "C3"), list.map { it.title })
         assertEquals(listOf(0, 1, 2), list.map { it.index })
-        assertEquals("http://10.0.2.2:8790/c/C1", list[0].url)
+        assertEquals("http://127.0.0.1:8790/c/C1", list[0].url)
         assertEquals("mid", MangaWire.chapterKey(list[2].id).mangaId)
         assertEquals("C3", MangaWire.chapterKey(list[2].id).name)
     }
@@ -88,7 +88,7 @@ class MangaWireTest {
     @Test
     fun pageWire() {
         assertEquals(WirePage(0, "/p/0.html", null), MangaWire.wire(Page(0, "/p/0.html", "")))
-        assertEquals(WirePage(1, "", "http://10.0.2.2:8790/i.png"), MangaWire.wire(Page(1, "", "http://10.0.2.2:8790/i.png")))
+        assertEquals(WirePage(1, "", "http://127.0.0.1:8790/i.png"), MangaWire.wire(Page(1, "", "http://127.0.0.1:8790/i.png")))
         assertEquals("""{"index":0,"url":"/p"}""", HostRuntime.json.encodeToString(WirePage(0, "/p")))
     }
 }
