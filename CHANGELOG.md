@@ -24,6 +24,7 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
 - 🦺 Network errors no longer close the app
 - 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue
 - 🦺 Torrent player: An error shows once in the mini player instead of twice
+- 🦺 Subtitles: Text subtitles use the app's own font, so spaces no longer go missing with some sources on some phones
 
 ## 4.4.0 (versionCode 40400)
 

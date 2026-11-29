@@ -25,7 +25,8 @@ describe("player screen", () => {
         // the source's options are kept by their text: a new info object with the same options sets nothing again
         expect(source).toContain("React.useMemo(() => JSON.parse(sourceOptionsKey) as [string, string][], [sourceOptionsKey])")
         // Anime4K's shaders (settings → Playback) go in with the open options, before the file plays
-        expect(source).toContain("[...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions]")
+        expect(source).toContain("[...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions, ...fontOptions]")
+        expect(source).toContain("Promise.all([anime4kOpenOptions(anime4k), subtitleFontOpenOptions()])")
         expect(source).toContain("const mpvOptionsSet = optionsView === optionsKey")
         const onLoad = source.slice(source.indexOf("onLoad={"), source.indexOf("onPlaybackStateChange={"))
         expect(onLoad).toContain("applySubtitleStyle()")

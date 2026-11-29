@@ -118,6 +118,7 @@ import { useSubtitleTranslation } from "./use-subtitle-translation"
 import { player_anime4kAtom, player_castingAtom, player_fullscreenAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
 import { anime4kModeOf } from "./player-anime4k"
 import { anime4kOpenOptions } from "./player-anime4k-files"
+import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
 import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
@@ -400,8 +401,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         const view = mpv.current
         if (!view) return
         let alive = true
-        void anime4kOpenOptions(anime4k)
-            .then(shaderOptions => Promise.all([...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions]
+        // the bundled subtitle font goes in with them, before any subtitle track loads (player-subtitle-font.ts)
+        void Promise.all([anime4kOpenOptions(anime4k), subtitleFontOpenOptions()])
+            .then(([shaderOptions, fontOptions]) => Promise.all([...MPV_OPEN_OPTIONS, ...headerOptions, ...sourceOptionValues, ...shaderOptions, ...fontOptions]
                 .map(([name, value]) => view.setPropertyString(name, value).catch(() => {}))))
             .then(() => alive && setOptionsView(optionsKey))
         return () => {
