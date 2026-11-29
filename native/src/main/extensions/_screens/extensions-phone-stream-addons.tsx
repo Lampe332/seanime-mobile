@@ -47,7 +47,7 @@ export function StreamAddonsSection({ t }: { t: Translate }) {
                     <Button intent="secondary" onPress={() => setAdding(true)}>{t("Add addon", "Addon hinzufügen")}</Button>
                 </View>
             )}
-            <AddAddonSheet t={t} open={adding} onOpenChange={setAdding} full={list.length >= STREMIO_ADDONS_MAX} />
+            <AddAddonSheet t={t} open={adding} onOpenChange={setAdding} full={list.length >= STREMIO_ADDONS_MAX} explained={list.length === 0} />
             {!!opened && <AddonSheet t={t} addon={opened} onClose={() => setOpenId(null)} />}
         </PhoneSection>
     )
@@ -69,7 +69,10 @@ function AddonRow({ t, addon, onPress }: { t: Translate, addon: StremioAddon, on
     )
 }
 
-function AddAddonSheet({ t, open, onOpenChange, full }: { t: Translate, open: boolean, onOpenChange: (open: boolean) => void, full: boolean }) {
+/** `explained`: the page already shows the sentence about addons (empty list), so the sheet does not repeat it */
+function AddAddonSheet({ t, open, onOpenChange, full, explained }: {
+    t: Translate, open: boolean, onOpenChange: (open: boolean) => void, full: boolean, explained: boolean,
+}) {
     const { mutate: add, isPending } = useAddStremioAddon()
     const [url, setUrl] = React.useState("")
     const [error, setError] = React.useState<string | null>(null)
@@ -101,9 +104,9 @@ function AddAddonSheet({ t, open, onOpenChange, full }: { t: Translate, open: bo
 
     return (
         <Sheet open={open} onOpenChange={close} title={t("Add addon", "Addon hinzufügen")} dense
-            description={t("Add the link of a Stremio addon that gives streams. It is used like an online streaming provider.",
+            description={explained ? undefined : t("Add the link of a Stremio addon that gives streams. It is used like an online streaming provider.",
                 "Füge den Link eines Stremio-Addons hinzu, das Streams liefert. Es wird wie ein Online-Streaming-Anbieter genutzt.")}>
-            <SheetGroup title={t("Stream addons", "Stream-Addons")}>
+            <SheetGroup>
                 {full ? <Notice text={t("You can add up to 10 addons.", "Du kannst bis zu 10 Addons hinzufügen.")} /> : <>
                     <UrlField t={t} label={t("Addon link (manifest.json)", "Addon-Link (manifest.json)")} value={url} onChange={value => {
                         setUrl(value)
