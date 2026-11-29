@@ -3128,7 +3128,7 @@
   "The TMDB token is not valid": "TMDB 토큰이 유효하지 않습니다",
   "TMDB could not be reached. Try again later.": "TMDB에 연결할 수 없습니다. 나중에 다시 시도하세요.",
   "TMDB token": "TMDB 토큰",
-  "Optional. With your own TMDB read access token the app shows more pictures and episode titles, also in German.": "선택 사항. 내 TMDB 읽기 액세스 토큰이 있으면 앱이 더 많은 이미지와 에피소드 제목을 독일어로도 보여 줍니다.",
+  "Optional. With your own TMDB read access token the app shows more pictures and episode titles.": "선택 사항. 내 TMDB 읽기 액세스 토큰이 있으면 앱이 더 많은 이미지와 에피소드 제목을 보여 줍니다.",
   "Remove token": "토큰 제거",
   "Sync settings and watch history between devices": "기기 간 설정과 시청 기록 동기화",
   "Tracking services": "트래킹 서비스",

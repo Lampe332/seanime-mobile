@@ -3327,7 +3327,7 @@
   "The TMDB token is not valid": "Le jeton TMDB n'est pas valide",
   "TMDB could not be reached. Try again later.": "Impossible de joindre TMDB. Réessaie plus tard.",
   "TMDB token": "Jeton TMDB",
-  "Optional. With your own TMDB read access token the app shows more pictures and episode titles, also in German.": "Facultatif. Avec ton propre jeton de lecture TMDB, l'app affiche plus d'images et de titres d'épisodes, aussi en allemand.",
+  "Optional. With your own TMDB read access token the app shows more pictures and episode titles.": "Facultatif. Avec ton propre jeton de lecture TMDB, l'app affiche plus d'images et de titres d'épisodes.",
   "Remove token": "Retirer le jeton",
   "Sync settings and watch history between devices": "Synchronise réglages et historique de visionnage entre appareils",
   "Tracking services": "Services de suivi",
