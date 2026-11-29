@@ -8,7 +8,7 @@ import { SvgXml } from "react-native-svg"
 /** The attribution TMDB asks for (plan "Medienserver und Metadaten" §7): its logo, when the file is there, and the sentence */
 export function TmdbAttributionGroup({ t }: { t: Translate }) {
     return <SettingsGroup title="TMDB">
-        {TMDB_LOGO_SVG && <View className="px-4 pt-3" accessible accessibilityLabel="TMDB">
+        {TMDB_LOGO_SVG && <View className="w-full bg-sm-surface-raised px-4 pb-1 pt-4" accessible accessibilityLabel="TMDB">
             <SvgXml xml={TMDB_LOGO_SVG} width={120} height={16} />
         </View>}
         <InfoRow label={t("This product uses the TMDB API but is not endorsed or certified by TMDB.",
