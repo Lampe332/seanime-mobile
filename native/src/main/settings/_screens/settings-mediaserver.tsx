@@ -176,16 +176,24 @@ function ServerKindChoice({ t, kind, onChange, disabled }: { t: Translate, kind:
     return <RadioRows label={t("Server type", "Serverart")} options={KIND_OPTIONS} value={kind} onChange={onChange} disabled={disabled} />
 }
 
+/** What was typed but not sent yet, kept while the app runs: leaving the page dropped it (stress test 4.5.0 N4). Never the password. */
+const signInDraft: { kind?: MediaServerKind, address: string, username: string } = { address: "", username: "" }
+
 function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServerKind }) {
     const colors = useThemeColors()
     const reloadLibrary = useReloadLibrary()
     const { mutate: login, isPending, error, reset } = useMediaServerLogin()
     // the kind from before stays picked after signing out (server-settings.ts `signOutOfServer`)
-    const [kind, setKind] = React.useState<MediaServerKind>(initialKind)
+    const [kind, setKind] = React.useState<MediaServerKind>(signInDraft.kind ?? initialKind)
     const silo = kind === "silo"
-    const [address, setAddress] = React.useState("")
-    const [username, setUsername] = React.useState("")
+    const [address, setAddress] = React.useState(signInDraft.address)
+    const [username, setUsername] = React.useState(signInDraft.username)
     const [password, setPassword] = React.useState("")
+    React.useEffect(() => {
+        signInDraft.kind = kind
+        signInDraft.address = address
+        signInDraft.username = username
+    }, [kind, address, username])
     const [shown, setShown] = React.useState(false)
     const [addressLeft, setAddressLeft] = React.useState(false)
     // Settings stays mounted under the next page: the field lets go of the keyboard then (page-focus.ts)
@@ -218,6 +226,7 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
         login({ kind, url: checked.url, username: username.trim(), password }, {
             onSuccess: () => {
                 setPassword("")
+                Object.assign(signInDraft, { kind: undefined, address: "", username: "" })
                 reloadLibrary()
             },
         })
