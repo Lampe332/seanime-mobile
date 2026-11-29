@@ -269,14 +269,14 @@ export async function torrentProviders(environment: ManageEnvironment) {
 
 export async function mangaProviders(environment: ManageEnvironment) {
     return (await loadedOfType(environment, "manga-provider")).map(({ manifest, settings }) => ({ id: manifest.id, name: manifest.name, lang: manifest.lang, settings: settings as unknown }))
-        .concat((await hostMangaProviders()).map(({ id, name, lang, settings }) => ({ id, name, lang, settings: settings as unknown })))
+        .concat((await hostMangaProviders(environment.database)).map(({ id, name, lang, settings }) => ({ id, name, lang, settings: settings as unknown })))
 }
 
 export async function onlinestreamProviders(environment: ManageEnvironment) {
     return (await loadedOfType(environment, "onlinestream-provider")).map(({ manifest, settings }) => {
         const { episodeServers, supportsDub } = (settings ?? {}) as { episodeServers?: unknown, supportsDub?: unknown }
         return { id: manifest.id, name: manifest.name, lang: manifest.lang, episodeServers: Array.isArray(episodeServers) ? episodeServers.map(String) : [], supportsDub: supportsDub === true }
-    }).concat((await hostOnlinestreamProviders()).map(({ id, name, lang, episodeServers, supportsDub }) => ({ id, name, lang, episodeServers, supportsDub })))
+    }).concat((await hostOnlinestreamProviders(environment.database)).map(({ id, name, lang, episodeServers, supportsDub }) => ({ id, name, lang, episodeServers, supportsDub })))
 }
 
 /** Custom sources with the number the server gave them; one without a number yet is left out (the server gives it, §4l) */

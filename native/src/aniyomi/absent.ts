@@ -10,11 +10,11 @@ export function runHostSelftest(): Promise<void> {
     return Promise.resolve()
 }
 
-export function hostOnlinestreamProviders(): Promise<never[]> {
+export function hostOnlinestreamProviders(_database?: unknown): Promise<never[]> {
     return Promise.resolve([])
 }
 
-export function hostMangaProviders(): Promise<never[]> {
+export function hostMangaProviders(_database?: unknown): Promise<never[]> {
     return Promise.resolve([])
 }
 

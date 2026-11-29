@@ -11,6 +11,9 @@ export const VIDEOS_MS = 60_000
 
 /** kind: what the source serves (sources answer of the host), anime when the host does not say */
 export type AniyomiSource = { id: string; name: string; lang: string; pkg: string; configurable: boolean; kind?: "anime" | "manga" }
+
+/** A source for the provider lists: what the lists and `connect` need, from the store or from the host */
+export type ListedSource = Omit<AniyomiSource, "configurable">
 /** fetchType "seasons": the source lists seasons instead of episodes (SAnime.fetch_type) */
 export type AniyomiAnime = { url: string; title: string; thumbnail?: string; memo?: string; fetchType?: "episodes" | "seasons" }
 export type AniyomiPage = { animes: AniyomiAnime[]; hasNextPage: boolean }

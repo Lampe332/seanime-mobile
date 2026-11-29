@@ -48,7 +48,7 @@ describe("ids", () => {
         expect(isAniyomiId("some-js-provider")).toBe(false)
         expect(sourceIdOf(ID)).toBe(SOURCE)
         expect(() => sourceIdOf("other")).toThrow(CoreError)
-        expect(listingOf({ id: SOURCE, name: "Test Source", lang: "en", pkg: "p", configurable: false })).toEqual({ id: ID, name: "Test Source", lang: "en", episodeServers: [], supportsDub: false })
+        expect(listingOf({ id: SOURCE, name: "Test Source", lang: "en" })).toEqual({ id: ID, name: "Test Source", lang: "en", episodeServers: [], supportsDub: false })
     })
 
     it("builds the anime again from the search result's id", () => {

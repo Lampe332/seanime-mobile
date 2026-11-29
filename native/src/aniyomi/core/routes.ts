@@ -10,9 +10,10 @@ import { CoreError } from "@/core/errors"
 import type { CoreEnvironment, CoreRequest, CoreRoute } from "@/core/registry"
 
 import type { HostClient } from "../client"
+import type { ListedSource } from "./bridge"
 import { HOST_ENDPOINTS as E } from "../endpoints"
 import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
-import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses, repoCandidates } from "./repos"
+import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, libSupported, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses, repoCandidates } from "./repos"
 import { type HostPreference, readPreferences, writePreference } from "./settings"
 import { type StoredExtension, type StoredRepo, deleteRepo, getExtension, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
 
@@ -58,6 +59,23 @@ async function settingsOf(database: CoreDatabase): Promise<{ enabled: boolean; a
 
 async function stateOf(database: CoreDatabase): Promise<boolean> {
     return (await settingsOf(database)).enabled
+}
+
+/**
+ * The sources of the provider lists from the store alone, without a host call (the host loads the installed
+ * extensions itself on its next bind): extensions turned on, compatible and not broken; none while the switch is off
+ */
+export async function storedSources(database: CoreDatabase): Promise<ListedSource[]> {
+    if (!(await stateOf(database))) return []
+    const installed = await inOrder(database, () => listExtensions(database))
+    return installed.flatMap(extension => {
+        const lib = parseFloat(extension.libVersion)
+        if (!extension.enabled || extension.crashes >= CRASH_LIMIT || !libSupported(lib)) return []
+        const kind = libKind(lib)
+        return extension.sources
+            .map(source => ({ id: String(source.id ?? ""), name: source.name, lang: source.lang, pkg: extension.pkg, kind }))
+            .filter(source => source.id !== "")
+    })
 }
 
 /** The host's call "decodeStore": a protobuf store object (base64) as its JSON text; a failure ("incompatible") throws */

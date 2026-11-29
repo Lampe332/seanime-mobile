@@ -7,15 +7,16 @@ import { type ComponentType, createElement } from "react"
 
 import * as Crypto from "expo-crypto"
 
+import type { CoreDatabase } from "@/core/database/database"
 import type { CoreRoute } from "@/core/registry"
 import type { StreamEnvironment } from "@/core/streams/onlinestream"
 import type { SourceEntry } from "@/main/extensions/_lib/source-picker"
 
 import { type HostClient, createHostClient } from "./client"
 import { deviceApkCache } from "./core/install"
-import { createHostRoutes } from "./core/routes"
+import { createHostRoutes, storedSources } from "./core/routes"
 import { HOST_ENDPOINTS } from "./endpoints"
-import { type HostBridge, hostBridge } from "./core/bridge"
+import { type HostBridge, type ListedSource, hostBridge } from "./core/bridge"
 import { type HostMangaProvider, type MangaListing, hostManga } from "./core/manga-provider"
 import { type Provider, type ProviderListing, aniyomiProvider, isAniyomiId, listingOf } from "./core/provider"
 import { runAniyomiSelftest } from "./selftest"
@@ -37,16 +38,27 @@ export function runHostSelftest(): Promise<void> {
 const bridge: HostBridge | null = hostClient ? hostBridge(hostClient) : null
 
 /**
- * The host's loaded sources as online stream providers: the entry for the provider list, and `connect` for the provider
- * itself (onlinestream.ts providerOf). Without the host, or when it cannot be asked, an empty list: the JS providers
- * stay usable.
+ * The installed sources from the store: no host call, so a list does not bind the host. Without a store (a caller that
+ * uses the source right away, onlinestream.ts providerOf) the host's answer. A failure: an empty list
  */
-export async function hostOnlinestreamProviders(): Promise<(ProviderListing & { connect(environment: StreamEnvironment): Promise<Provider> })[]> {
-    if (!bridge) return []
-    const sources = await bridge.sources().catch((error: unknown) => {
-        console.warn("stream sources of the host:", error instanceof Error ? error.message : String(error))
+async function listedSources(database: (() => Promise<CoreDatabase>) | undefined, what: string): Promise<ListedSource[]> {
+    try {
+        if (!database) return bridge ? await bridge.sources() : []
+        return await storedSources(await database())
+    } catch (error) {
+        console.warn(`${what} sources of the host:`, error instanceof Error ? error.message : String(error))
         return []
-    })
+    }
+}
+
+/**
+ * The host's installed sources as online stream providers: the entry for the provider list, and `connect` for the
+ * provider itself (onlinestream.ts providerOf). With `database` the list comes from the store and only `connect` and
+ * its calls bind the host. Without the host an empty list: the JS providers stay usable.
+ */
+export async function hostOnlinestreamProviders(database?: () => Promise<CoreDatabase>): Promise<(ProviderListing & { connect(environment: StreamEnvironment): Promise<Provider> })[]> {
+    if (!bridge) return []
+    const sources = await listedSources(database, "stream")
     return sources.filter(source => source.kind !== "manga").map(source => {
         const listing = listingOf(source)
         return { ...listing, connect: (environment: StreamEnvironment) => aniyomiProvider(environment, listing.id, bridge, source.pkg) }
@@ -55,14 +67,10 @@ export async function hostOnlinestreamProviders(): Promise<(ProviderListing & { 
 
 const manga = hostClient ? hostManga(hostClient, count => Crypto.getRandomBytes(count)) : null
 
-/** The host's loaded manga sources as manga providers (manage.ts mangaProviders); without the host an empty list */
-export async function hostMangaProviders(): Promise<MangaListing[]> {
+/** The host's installed manga sources as manga providers (manage.ts mangaProviders), from the store; without the host an empty list */
+export async function hostMangaProviders(database: () => Promise<CoreDatabase>): Promise<MangaListing[]> {
     if (!bridge || !manga) return []
-    const sources = await bridge.sources().catch((error: unknown) => {
-        console.warn("manga sources of the host:", error instanceof Error ? error.message : String(error))
-        return []
-    })
-    return manga.providers(sources)
+    return manga.providers(await listedSources(database, "manga"))
 }
 
 /** The manga provider of the host for an id of hostMangaProviders, null for any other id (manga.ts providerOf) */

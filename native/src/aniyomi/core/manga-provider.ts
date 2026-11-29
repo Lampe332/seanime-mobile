@@ -47,7 +47,7 @@ export function mangaSourceIdOf(id: string): string {
     return id.slice(MANGA_PREFIX.length)
 }
 
-export function mangaListingOf(source: AniyomiSource): MangaListing {
+export function mangaListingOf(source: Pick<AniyomiSource, "id" | "name" | "lang">): MangaListing {
     return { id: mangaProviderIdOf(source.id), name: source.name, lang: source.lang, settings: { ...SETTINGS } }
 }
 
@@ -188,7 +188,7 @@ function callIdOf(method: string): string {
 }
 
 export type HostManga = {
-    providers(sources: AniyomiSource[]): MangaListing[]
+    providers(sources: Pick<AniyomiSource, "id" | "name" | "lang" | "kind">[]): MangaListing[]
     provider(id: string): HostMangaProvider | null
     imageServer(): Promise<ImageServer>
 }

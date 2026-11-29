@@ -77,7 +77,7 @@ describe("host manga provider", () => {
     })
 
     it("without the native module the gate has no manga providers", async () => {
-        expect(await hostMangaProviders()).toEqual([])
+        expect(await hostMangaProviders(() => Promise.reject(new Error("no store")))).toEqual([])
         expect(await hostMangaProvider(ID)).toBeNull()
     })
 

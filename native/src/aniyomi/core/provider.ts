@@ -57,7 +57,7 @@ export function sourceIdOf(id: string): string {
     return id.slice(ANIYOMI_PREFIX.length)
 }
 
-export function listingOf(source: AniyomiSource): ProviderListing {
+export function listingOf(source: Pick<AniyomiSource, "id" | "name" | "lang">): ProviderListing {
     return { id: providerIdOf(source.id), name: source.name, lang: source.lang, episodeServers: [], supportsDub: false }
 }
 
