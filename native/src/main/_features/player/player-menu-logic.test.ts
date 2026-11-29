@@ -130,6 +130,13 @@ describe("subtitle look", () => {
             expect(props(subtitleLookProperties(settings(), kind, 0))).toMatchObject({ "sub-use-margins": "no", "sub-scale-with-window": "no" })
         }
     })
+
+    it("sits 34 over the bottom unless the box lifts it over its bar (E-F3)", () => {
+        for (const kind of ["ass", "text", null] as const) {
+            expect(props(subtitleLookProperties(settings(), kind, 0))["sub-margin-y"]).toBe("34")
+            expect(props(subtitleLookProperties(settings(), kind, 0, 180.4))["sub-margin-y"]).toBe("180")
+        }
+    })
 })
 
 describe("player appearance", () => {

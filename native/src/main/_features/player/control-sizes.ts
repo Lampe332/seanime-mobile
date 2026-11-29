@@ -86,6 +86,20 @@ export function boxControlSizes(width: number, height: number): ControlSizes {
 /** The box's bars: 8dp of scrim over the bottom row and under the top row instead of 28/24 (the box is ~214dp high). */
 export const BOX_BAR_FADE = 8
 
+/** mpv's subtitle margin over the bottom of the video, in its 720-line units, outside the box (fullscreen, mini) */
+export const SUB_MARGIN_Y = 34
+
+/**
+ * The box's subtitle margin (E-F3, 4.5.0: at 34 the line sat on the box's time bar): the box's bottom bar (scrim, row, time
+ * bar, room under it, as player-screen's bottomBarHeight) in mpv's 720-line units, at most half the picture. Fixed, not by
+ * the bars' visibility, so the subtitle does not jump when they fade.
+ */
+export function boxSubtitleMarginY(width: number, height: number) {
+    if (height <= 0) return SUB_MARGIN_Y
+    const bar = BOX_BAR_FADE + boxControlSizes(width, height).button + 44 + bottomPad(width, false, 0)
+    return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.5, bar / height) * 720))
+}
+
 /** The smallest bar button: 36dp plus the 4dp hit slop on each side is still a 44dp target. */
 export const MIN_BAR_BUTTON = 36
 

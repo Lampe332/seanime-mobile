@@ -9,7 +9,7 @@ import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-pla
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { showsRail } from "@/lib/tablet-ui"
-import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, controlSizes, fitBarButton, topPad } from "./control-sizes"
+import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, SUB_MARGIN_Y, topPad } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
@@ -606,13 +606,15 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const playingSub = tracks.find(track => track.type === "sub" && track.id === subId)
     const playingSubKind = subtitleKind(playingSub?.codec)
     const playingSubStyles = assStyleCount(mkvSubs?.find(track => track.number === mpvIdToMkvNumber(mkvSubs, subId))?.codecPrivate)
+    // the box lifts the subtitles over its bottom bar (E-F3); applied again on every switch box ↔ fullscreen
+    const subMarginY = box ? boxSubtitleMarginY(box.geometry.content.width, box.geometry.content.height) : SUB_MARGIN_Y
     const applySubtitleStyle = React.useCallback(() => {
-        const look = subtitleLookProperties(settings, playingSubKind, playingSubStyles)
+        const look = subtitleLookProperties(settings, playingSubKind, playingSubStyles, subMarginY)
         for (const [name, value] of [...look, ...pictureFitProperties(videoFit), ["sub-delay", String(subtitleDelay)],
             ...colourProperties(strongerColours, settings.videoEnhancement)]) {
             mpv.current?.setPropertyString(name, value).catch(() => {})
         }
-    }, [settings, playingSubKind, playingSubStyles, videoFit, subtitleDelay, strongerColours])
+    }, [settings, playingSubKind, playingSubStyles, subMarginY, videoFit, subtitleDelay, strongerColours])
     React.useEffect(() => {
         if (loaded) applySubtitleStyle()
     }, [loaded, applySubtitleStyle])

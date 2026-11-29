@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest"
-import { barButtonHitSlop, bottomPad, controlSizes, fitBarButton, MIN_BAR_BUTTON, topPad } from "./control-sizes"
+import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, MIN_BAR_BUTTON, SUB_MARGIN_Y, topPad } from "./control-sizes"
+
+describe("boxSubtitleMarginY", () => {
+    it("lifts the subtitle over the box's whole bottom bar (E-F3)", () => {
+        for (const [width, height] of [[960, 540], [380, 214], [1200, 675]]) {
+            const bar = BOX_BAR_FADE + boxControlSizes(width, height).button + 44 + bottomPad(width, false, 0)
+            const margin = boxSubtitleMarginY(width, height)
+            // the subtitle's bottom edge (in dp) is at or over the bar's top
+            expect(margin / 720 * height).toBeGreaterThanOrEqual(Math.min(bar, height / 2) - 1)
+            expect(margin).toBeGreaterThan(SUB_MARGIN_Y)
+            expect(margin).toBeLessThanOrEqual(360)
+        }
+    })
+
+    it("keeps the fullscreen margin without a size", () => {
+        expect(boxSubtitleMarginY(400, 0)).toBe(SUB_MARGIN_Y)
+    })
+})
 
 describe("fitBarButton", () => {
     it("keeps 44dp while the row fits", () => {

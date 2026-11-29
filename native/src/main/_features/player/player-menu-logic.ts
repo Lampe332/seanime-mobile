@@ -224,10 +224,11 @@ const round1 = (value: number) => Math.round(value * 10) / 10
  *   text  the caption look: size in % of the video height, a box behind the text in the background colour and
  *         opacity (none at 0 %), and the text shadow
  * Every kind keeps the subtitles on the video and scaled with it (plain subtitles otherwise sat in the black bars of a
- * portrait phone and scaled with the window, S22).
+ * portrait phone and scaled with the window, S22). marginY lifts them over the box's bottom bar (control-sizes
+ * boxSubtitleMarginY); 34 elsewhere.
  */
-export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number): [string, string][] {
-    const base: [string, string][] = [["sub-use-margins", "no"], ["sub-scale-with-window", "no"], ["sub-margin-y", "34"]]
+export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number, marginY = 34): [string, string][] {
+    const base: [string, string][] = [["sub-use-margins", "no"], ["sub-scale-with-window", "no"], ["sub-margin-y", String(Math.round(marginY))]]
     if (kind === "text") {
         const c = captionLook(settings)
         const box = c.backgroundOpacity > 0
