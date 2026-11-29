@@ -169,7 +169,13 @@ function MainFrame() {
                 player – both under the bar, menu and sheets that follow */}
             <NativePlayer />
             <LibraryStatus />
-            {!rail && <NavBar {...navProps} />}
+            {/* the fullscreen player's picture lies over the bar by elevation only, yet the S22 drew the bar over the video
+                (4.5.0); under fullscreen the bar is not drawn at all. The holder always exists, so only its opacity changes
+                (no view moves, nothing lays out) */}
+            {!rail && <View collapsable={false} pointerEvents="box-none"
+                style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerFullscreen ? 0 : 1 }}>
+                <NavBar {...navProps} />
+            </View>}
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />
             <NavMenu
