@@ -370,7 +370,9 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     const saveRef = useTourTarget(open && canAdd ? TOUR_TARGETS.repoSave : null)
     // the link is the marketplace already set (e.g. the app ended after "Add"): the tour goes on to its sources
     useMarketplaceLinkStep(open, canAdd, fromOutside, duplicate && currentPickable, onAlreadyAdded)
+    // the link in the field is already offered through Add: it is not listed a second time to switch to
     const known = [...(sameMarketplace(current, "") ? [] : [""]), ...recent.filter(item => !sameMarketplace(item, current))]
+        .filter(item => !link || !sameMarketplace(item, link))
 
     // A link in the clipboard goes into the field while that is empty. Without one the sheet says so until text is entered.
     const readClipboard = React.useCallback(async () => {
