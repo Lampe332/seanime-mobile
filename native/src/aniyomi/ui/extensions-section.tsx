@@ -91,7 +91,7 @@ function WarningDialog({ t, open, busy, onClose, onConfirm }: { t: Translate; op
         <Dialog open={open} onOpenChange={next => !next && onClose()} title={t("Before you turn this on", "Bevor du das einschaltest")}
             footer={<>
                 <Button intent="secondary" wrapperClassName="grow" onPress={onClose}>{t("Cancel", "Abbrechen")}</Button>
-                <Button intent="danger" wrapperClassName="grow" loading={busy} onPress={onConfirm}>{t("Turn on", "Einschalten")}</Button>
+                <Button intent="primary" wrapperClassName="grow" loading={busy} onPress={onConfirm}>{t("Turn on", "Einschalten")}</Button>
             </>}>
             <Text className="text-[15px] leading-[22.5px]">
                 {t("APK extensions are programs by third parties. They run with this app's permissions and can access its data. Only add repos you trust. Seanime does not check or recommend any repos.",
