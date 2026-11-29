@@ -2,7 +2,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { haptic } from "@/lib/feedback"
 import {
     appIsReady, fadedVolume, firstFrame, firstFrameMissed, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introStep, introVideoSize,
-    loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND,
+    loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, revealFrame, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND,
     SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, START_SOUND_KEY, startAnimationEnabled, FILM_START, type FilmEvent, type FilmState, type IntroPhase,
     type LoopPlayer,
 } from "@/lib/start-intro/start-intro"
@@ -13,16 +13,17 @@ import * as SplashScreen from "expo-splash-screen"
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video"
 import React from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, makeMutable, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
 
 /*
  * start-intro.tsx: the intro video after the system splash on a cold start (rules and times: lib/start-intro/start-intro.ts).
  * It lies over the whole app, which loads below it meanwhile, and begins as a cover that copies the system splash
  * (background, splash-icon.png at 76 dp, centred), so the splash goes unseen; the video's frame 0 is the same picture. The main
- * part plays to 4.5 s; an app not ready by then gets the seamless loop of 4.5..6.5 s, then a soft fade onto Home.
- * The steps run on the JS thread; the one worklet callback (the fade) only hands over with scheduleOnRN (an imported
- * function called there crashed every cold start once).
+ * part plays to 3.5 s; an app not ready by then sees the video play on to 4.5 s and loop 4.5..6.5 s. Then the way in
+ * (revealFrame): the film grows towards the viewer and fades while the page below (IntroStage, drawn all along) settles
+ * in from slightly smaller. The steps run on the JS thread; the one worklet callback (the way in) only hands over with
+ * scheduleOnRN (an imported non-worklet function called there crashed every cold start once); revealFrame is a worklet.
  */
 
 const INTRO_SOURCE = require("../../../assets/intro/intro.mp4")
@@ -42,6 +43,8 @@ const soundSwitch = startAnimationEnabled(readStoredJSON<unknown>(START_SOUND_KE
  */
 const holdsSplash = shouldHoldSplash({ alreadyRan: introAlreadyRan(), enabled: storedEnabled() })
 if (holdsSplash) SplashScreen.preventAutoHideAsync().catch(() => {})
+/** The way into the app, 0 = the film, 1 = the app (revealFrame): the page below waits small and unseen under the film */
+const reveal = makeMutable(holdsSplash ? 0 : 1)
 let splashReleased = false
 function releaseSplash() {
     if (!holdsSplash || splashReleased) return
@@ -75,8 +78,11 @@ export function StartIntro() {
     const [over, setOver] = React.useState(false)
     React.useEffect(() => {
         markIntroRan()
-        // held for an intro that reduced motion then ruled out
-        if (!play) releaseSplash()
+        // held for an intro that reduced motion then ruled out: the page below is shown as it is
+        if (!play) {
+            reveal.set(1)
+            releaseSplash()
+        }
     }, [play])
     const end = React.useCallback(() => setOver(true), [])
     const ready = useAppReady(play && !over)
@@ -128,8 +134,21 @@ function useAppReady(active: boolean) {
     return ready
 }
 
-const E_ACC = Easing.bezier(0.3, 0, 1, 1)
-const E_STD = Easing.bezier(0.4, 0, 0.2, 1)
+/** ease-out cubic: the way in moves at once and settles softly */
+const E_REVEAL = Easing.out(Easing.cubic)
+
+/*
+ * The page below the intro (the root layout's navigator, whatever page it starts on): drawn all along under the film,
+ * from slightly smaller and unseen into place on the way in (revealFrame). Without an intro it stands as it is.
+ */
+export function IntroStage({ children }: { children: React.ReactNode }) {
+    const reducedMotion = useReducedMotion()
+    const style = useAnimatedStyle(() => {
+        const f = revealFrame(reveal.get(), reducedMotion)
+        return { opacity: f.appOpacity, transform: [{ scale: f.appScale }] }
+    })
+    return <Animated.View style={[styles.fill, style]}>{children}</Animated.View>
+}
 
 function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
     // a: loads paused and muted below the cover, plays from frame 0 (with sound) once that frame is drawn (start);
@@ -147,8 +166,9 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
     const coverShownAt = React.useRef<number | null>(null)
     const [covered, setCovered] = React.useState(true)
     const timers = React.useRef<ReturnType<typeof setTimeout>[]>([])
-    const leave = useSharedValue(0)
+    const soundFade = React.useRef(0)
     const front = useSharedValue(0)
+    const reducedMotion = useReducedMotion()
 
     const later = React.useCallback((fn: () => void, ms: number) => {
         timers.current.push(setTimeout(fn, ms))
@@ -163,6 +183,29 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         if (phase.current === "done") onEnd()
     }, [onEnd])
 
+    // the sound goes down in a few steps on the JS thread along with the way in; a newer fade (a tap) takes over
+    const fadeSound = React.useCallback((duration: number) => {
+        const run = ++soundFade.current
+        let volume = 1
+        try {
+            volume = a.volume
+        }
+        catch {
+            return
+        }
+        for (let k = 1; k <= FADE_STEPS; k++) {
+            later(() => {
+                if (run !== soundFade.current) return
+                try {
+                    a.volume = fadedVolume(volume, k, FADE_STEPS)
+                }
+                catch {
+                    // released already
+                }
+            }, duration * k / FADE_STEPS)
+        }
+    }, [a, later])
+
     const step = React.useCallback((event: FilmEvent) => {
         const { state, action } = introStep(film.current, event)
         film.current = state
@@ -172,14 +215,15 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
                 b.currentTime = INTRO_VIDEO.loopStart
             }).catch(() => {})
         } else if (action === "leave" || action === "skipLeave") {
-            // from where the fade stands: a tap during the normal fade only makes it faster
-            const normal = action === "leave"
-            leave.set(withTiming(1, { duration: normal ? INTRO_TIMELINE.leave : INTRO_TIMELINE.skipLeave, easing: normal ? E_ACC : E_STD }, finished => {
+            // from where the way in stands: a tap during it only makes it faster
+            const duration = action === "leave" ? INTRO_TIMELINE.leave : INTRO_TIMELINE.skipLeave
+            fadeSound(duration)
+            reveal.set(withTiming(1, { duration, easing: E_REVEAL }, finished => {
                 "worklet"
                 if (finished) scheduleOnRN(faded)
             }))
         }
-    }, [b, faded, leave])
+    }, [b, faded, fadeSound])
 
     // the first frame is drawn: only now the cover goes and the film plays, with its sound
     const start = React.useCallback(() => {
@@ -221,20 +265,8 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         if (next === phase.current) return
         phase.current = next
         releaseSplash()
-        // the sound goes down in a few steps on the JS thread while the picture fades
-        const volume = a.volume
-        for (let k = 1; k <= FADE_STEPS; k++) {
-            later(() => {
-                try {
-                    a.volume = fadedVolume(volume, k, FADE_STEPS)
-                }
-                catch {
-                    // released already
-                }
-            }, INTRO_TIMELINE.skipLeave * k / FADE_STEPS)
-        }
         step("skip")
-    }, [a, later, step])
+    }, [step])
 
     React.useEffect(() => {
         if (ready) step("ready")
@@ -299,7 +331,10 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         }
     }, [a, b, front, noFrame, skip, step])
 
-    const veilStyle = useAnimatedStyle(() => ({ opacity: 1 - leave.get() }))
+    const veilStyle = useAnimatedStyle(() => {
+        const f = revealFrame(reveal.get(), reducedMotion)
+        return { opacity: f.filmOpacity, transform: [{ scale: f.filmScale }] }
+    })
     const bStyle = useAnimatedStyle(() => ({ opacity: front.get() }))
 
     /*

@@ -15,15 +15,16 @@ export const START_SOUND_KEY = "sea-ui-settings-start-sound"
 
 /**
  * The intro video (assets/intro/intro.mp4): 1440 × 1440 px, 60 fps, 390 frames. Frame 0 is the splash: the logo flat
- * and centred, LOGO_PX wide, on SPLASH_BACKGROUND. The hit with its boom at HIT, then logo and wordmark. MAIN_END is the
- * end of the main part; frames 270..389 (LOOP_START..LOOP_END) join without a seam, and the sound is silent there.
+ * and centred, LOGO_PX wide, on SPLASH_BACKGROUND. The hit with its boom at HIT, then logo and wordmark (whole by ~2.3 s,
+ * the sound gone by ~2.8 s). MAIN_END is the end of the main part: a ready app is entered from here. A video that has to
+ * wait plays on to LOOP_START and then loops frames 270..389 (LOOP_START..LOOP_END), which join without a seam, in silence.
  * Times in seconds of the video.
  */
 export const INTRO_VIDEO = {
     size: 1440,
     logoPx: 200,
     hit: 1.8,
-    mainEnd: 4.5,
+    mainEnd: 3.5,
     loopStart: 4.5,
     loopEnd: 6.5,
 } as const
@@ -41,16 +42,16 @@ export const introVideoSize = (splashLogoWidth: number = SPLASH_LOGO_WIDTH) =>
 
 /** All times in ms from the video's first drawn frame, except coverLatest and firstFrameLatest (see there) */
 export const INTRO_TIMELINE = {
-    /** the main part ends here (mainEnd): the video fades into the app once it is ready (introStep), else it loops on */
+    /** the main part ends here (mainEnd): the video goes over into the app once it is ready (introStep), else it plays on and loops */
     leaveStart: INTRO_VIDEO.mainEnd * 1000,
-    /** the soft fade into the app */
-    leave: 300,
+    /** the way into the app (revealFrame): the film opens towards the viewer while the page below settles in */
+    leave: 500,
     /** the fade starts here at the latest, ready or not (the app then shows its own loading): a very slow start */
     leaveLatest: 12000,
     /** the app counts as ready when nothing has loaded for this long (nextQuietSince) */
     readyQuiet: 250,
-    /** a tap: picture and sound fade out, from where the video stands */
-    skipLeave: 200,
+    /** a tap: the same way into the app, faster, from where the video (or the way in) stands */
+    skipLeave: 250,
     /** from the film's mount: the splash goes by then even if the cover's logo has not loaded (the cover then shows bare) */
     coverLatest: 1000,
     /**
@@ -60,7 +61,7 @@ export const INTRO_TIMELINE = {
     firstFrameLatest: 2000,
 } as const
 
-/** The whole intro without a tap, with an app that is ready in time / one that never is */
+/** The whole intro without a tap (first frame to the app, 4 s), with an app that is ready in time / one that never is */
 export const INTRO_TOTAL_MS = INTRO_TIMELINE.leaveStart + INTRO_TIMELINE.leave
 export const INTRO_LONGEST_MS = INTRO_TIMELINE.leaveLatest + INTRO_TIMELINE.leave
 
@@ -180,7 +181,35 @@ export function loopTurn(shown: LoopPlayer, waitingLoaded: boolean): { show: Loo
     return { show: shown === "a" ? "b" : "a", rewind: shown }
 }
 
-/** A tap: the sound goes down in steps, never cut hard. Volume at step k of steps (0 = silent at the end). */
+/*
+ * The way into the app: one progress (0 = the film, 1 = the app) drives both layers, on the UI thread (a worklet, called
+ * from start-intro.tsx's animated styles). The film grows a little towards the viewer and fades; the page below (any
+ * page: Home, a deep link, another start page) comes from slightly smaller and is fully drawn halfway, so the film always
+ * fades over a drawn page and there is no empty frame between. The film's background fades over the app's own
+ * background, which is the colour change. Reduced motion: only the fade, no scale.
+ */
+export const INTRO_REVEAL = {
+    filmScale: 1.06,
+    appScale: 0.97,
+    /** the page below is fully drawn by this share of the progress */
+    appDrawnAt: 0.5,
+} as const
+
+export type RevealFrame = { filmOpacity: number, filmScale: number, appOpacity: number, appScale: number }
+
+export function revealFrame(progress: number, reducedMotion: boolean): RevealFrame {
+    "worklet"
+    const p = Math.min(1, Math.max(0, progress))
+    const motion = reducedMotion ? 0 : 1
+    return {
+        filmOpacity: 1 - p,
+        filmScale: 1 + (INTRO_REVEAL.filmScale - 1) * p * motion,
+        appOpacity: Math.min(1, p / INTRO_REVEAL.appDrawnAt),
+        appScale: 1 - (1 - INTRO_REVEAL.appScale) * (1 - p) * motion,
+    }
+}
+
+/** A tap or the way in: the sound goes down in steps, never cut hard. Volume at step k of steps (0 = silent at the end). */
 export const fadedVolume = (volume: number, k: number, steps: number) => Math.max(0, volume * (1 - Math.min(k, steps) / steps))
 
 /*

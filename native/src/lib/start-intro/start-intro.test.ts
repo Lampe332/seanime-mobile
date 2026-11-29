@@ -3,7 +3,7 @@ import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
     appIsReady, fadedVolume, FILM_START, firstFrame, firstFrameMissed, forgetIntroRan, homeQueriesDone, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, INTRO_VIDEO, introAlreadyRan,
-    introStep, introVideoSize, loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro,
+    INTRO_REVEAL, introStep, introVideoSize, loopTurn, revealFrame, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro,
     shouldPlaySound, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
 
@@ -81,23 +81,30 @@ describe("start animation: phases", () => {
 })
 
 describe("start animation: timeline", () => {
-    it("the main part ends at 4.5 s, then a soft fade of 250..350 ms", () => {
+    it("the main part ends at 3.5 s, then the way in of 450..600 ms: 4 s from the first frame to the app", () => {
         const t = INTRO_TIMELINE
-        expect(t.leaveStart).toBe(4500)
+        expect(INTRO_VIDEO.mainEnd).toBe(3.5)
+        expect(t.leaveStart).toBe(3500)
         expect(INTRO_TOTAL_MS).toBe(t.leaveStart + t.leave)
-        expect(t.leave).toBeGreaterThanOrEqual(250)
-        expect(t.leave).toBeLessThanOrEqual(350)
-        expect(t.skipLeave).toBe(200)
-        // the hit lies within the main part; the loop is frames 270..389 at 60 fps
+        expect(INTRO_TOTAL_MS).toBe(4000)
+        expect(t.leave).toBeGreaterThanOrEqual(450)
+        expect(t.leave).toBeLessThanOrEqual(600)
+        // a tap takes the same way in, faster
+        expect(t.skipLeave).toBe(250)
+        expect(t.skipLeave).toBeLessThan(t.leave)
+        // the hit and the whole wordmark (~2.3 s) lie within the main part; the loop is frames 270..389 at 60 fps
         expect(INTRO_VIDEO.hit).toBeLessThan(INTRO_VIDEO.mainEnd)
+        expect(2.3).toBeLessThan(INTRO_VIDEO.mainEnd)
         expect(INTRO_VIDEO.loopStart * 60).toBe(270)
         expect(INTRO_VIDEO.loopEnd * 60).toBe(390)
-        expect(INTRO_VIDEO.loopStart).toBe(INTRO_VIDEO.mainEnd)
+        // a video that waits plays on from 3.5 s to 4.5 s, then loops
+        expect(INTRO_VIDEO.mainEnd).toBeLessThan(INTRO_VIDEO.loopStart)
     })
 
-    it("sends mainEnd from 4.5 s of the video on, not before", () => {
+    it("sends mainEnd from 3.5 s of the video on, not before", () => {
         expect(mainPartOver(0)).toBe(false)
-        expect(mainPartOver(4.45)).toBe(false)
+        expect(mainPartOver(3.45)).toBe(false)
+        expect(mainPartOver(3.5)).toBe(true)
         expect(mainPartOver(4.5)).toBe(true)
         expect(mainPartOver(6.4)).toBe(true)
     })
@@ -161,6 +168,60 @@ describe("start animation: timeline", () => {
     it("sizes the video so frame 0's logo (200 of 1440 px) is the splash logo's 76 dp: 547.2 dp", () => {
         expect(introVideoSize(76)).toBeCloseTo(547.2, 5)
         expect(introVideoSize() * INTRO_VIDEO.logoPx / INTRO_VIDEO.size).toBeCloseTo(SPLASH_LOGO_WIDTH, 5)
+    })
+})
+
+describe("start animation: the way into the app", () => {
+    it("starts on the film alone: the page below small and unseen", () => {
+        expect(revealFrame(0, false)).toEqual({ filmOpacity: 1, filmScale: 1, appOpacity: 0, appScale: INTRO_REVEAL.appScale })
+    })
+
+    it("ends on the page alone, at its own size, the film grown and gone", () => {
+        expect(revealFrame(1, false)).toEqual({ filmOpacity: 0, filmScale: INTRO_REVEAL.filmScale, appOpacity: 1, appScale: 1 })
+    })
+
+    it("grows the film by 4..8 % and brings the page from about 97 %", () => {
+        expect(INTRO_REVEAL.filmScale).toBeGreaterThanOrEqual(1.04)
+        expect(INTRO_REVEAL.filmScale).toBeLessThanOrEqual(1.08)
+        expect(INTRO_REVEAL.appScale).toBeCloseTo(0.97, 5)
+    })
+
+    it("never shows an empty frame: the page is drawn before the film is gone", () => {
+        for (let i = 0; i <= 100; i++) {
+            const f = revealFrame(i / 100, false)
+            // what is not film is page
+            expect(f.filmOpacity + f.appOpacity).toBeGreaterThanOrEqual(1)
+            expect(f.filmScale).toBeGreaterThanOrEqual(1)
+            expect(f.appScale).toBeLessThanOrEqual(1)
+        }
+        expect(revealFrame(INTRO_REVEAL.appDrawnAt, false).appOpacity).toBe(1)
+        expect(revealFrame(INTRO_REVEAL.appDrawnAt, false).filmOpacity).toBeGreaterThan(0)
+    })
+
+    it("moves in one direction only, both layers together", () => {
+        let last = revealFrame(0, false)
+        for (let i = 1; i <= 50; i++) {
+            const f = revealFrame(i / 50, false)
+            expect(f.filmOpacity).toBeLessThanOrEqual(last.filmOpacity)
+            expect(f.filmScale).toBeGreaterThanOrEqual(last.filmScale)
+            expect(f.appOpacity).toBeGreaterThanOrEqual(last.appOpacity)
+            expect(f.appScale).toBeGreaterThanOrEqual(last.appScale)
+            last = f
+        }
+    })
+
+    it("with reduced motion only fades, nothing scales", () => {
+        for (const p of [0, 0.25, 0.5, 1]) {
+            const f = revealFrame(p, true)
+            expect(f.filmScale).toBe(1)
+            expect(f.appScale).toBe(1)
+            expect(f.filmOpacity).toBeCloseTo(1 - p, 5)
+        }
+    })
+
+    it("holds the ends for a progress outside 0..1", () => {
+        expect(revealFrame(-0.2, false)).toEqual(revealFrame(0, false))
+        expect(revealFrame(1.3, false)).toEqual(revealFrame(1, false))
     })
 })
 
