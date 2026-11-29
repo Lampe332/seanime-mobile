@@ -18,7 +18,7 @@
 - 🎉 Subtitles: How subtitles look can now also be set in Settings, Playback. Changes there show in the player and the other way round
 - 🎉 Start animation: A short logo intro with sound plays while the app loads, so you land on a ready Home page. Tap to skip it. Turn the animation or its sound off under Settings, Appearance
 - 🎉 Something small is hidden in the app. Keep your eyes open
-- ⚡️ Player: Going from portrait to fullscreen should stutter less. The video box is measured again after the turn
+- ⚡️ Player: Leaving fullscreen no longer hangs for a split second
 - ⚡️ Pictures: Posters load in full resolution, and big cards without an episode picture use sharp series art instead of the stretched banner. This also covers the Discover spotlight and the episode rows
 - ⚡️ Subtitles: Larger by default on phones, so they read about as easily as on a tablet. A size you chose stays
 - 🦺 Network errors no longer close the app
