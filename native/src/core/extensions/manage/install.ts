@@ -5,7 +5,7 @@ import { emitCoreEvent } from "../../events"
 import { type ExtensionManifest, fetchExtensionManifest } from "../fetch-manifest"
 import { fileOf, forgetRead, readInstalled, writeDisabled } from "./installed"
 import { PROVIDER } from "./loader"
-import { type ManageEnvironment, loaderOf, preferencesOf, reloadExtension, rememberSettings, savedUserConfig } from "./manage"
+import { type ManageEnvironment, fetchWithin, loaderOf, preferencesOf, reloadExtension, rememberSettings, savedUserConfig } from "./manage"
 
 /*
  * Installing, updating, editing, uninstalling and switching off, in the core (phase 3e-2, `CORE_ROUTES`). An extension
@@ -76,7 +76,7 @@ async function repositoryUrls(environment: ManageEnvironment, repositoryUri: str
     if (!/^https?:\/\//.test(repositoryUri)) throw new CoreError("the repository address must start with http:// or https://")
     let parsed: unknown
     try {
-        const response = await environment.fetch(repositoryUri, { method: "GET", signal: AbortSignal.timeout(30_000) })
+        const response = await fetchWithin(environment.fetch, repositoryUri, 30_000)
         if (response.status >= 400) throw new Error(`the repository answered ${response.status}`)
         parsed = JSON.parse(await response.text())
     }

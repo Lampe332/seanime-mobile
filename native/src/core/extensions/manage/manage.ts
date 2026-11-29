@@ -337,6 +337,30 @@ export async function reloadExtension(environment: ManageEnvironment, body: unkn
     return true
 }
 
+/** How long the marketplace check of a link waits for an answer: a host that does not answer is reported well within 15 s */
+export const MARKETPLACE_TIMEOUT_MS = 12_000
+
+/**
+ * A GET that ends after `ms` with "timed out after N s", whether or not the fetch gives up itself: RN's fetch settles an
+ * aborted request only through the XHR's abort event, and a host that never answers kept the marketplace check waiting.
+ */
+export async function fetchWithin(fetch: HttpFetch, url: string, ms: number): Promise<Awaited<ReturnType<HttpFetch>>> {
+    const controller = new AbortController()
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+            controller.abort()
+            reject(new Error(`timed out after ${Math.round(ms / 1000)} s`))
+        }, ms)
+    })
+    try {
+        return await Promise.race([fetch(url, { method: "GET", signal: controller.signal }), deadline])
+    }
+    finally {
+        clearTimeout(timer)
+    }
+}
+
 const MARKETPLACE_FIELDS = ["id", "name", "version", "manifestURI", "language", "type", "description", "author", "icon", "website", "readme", "lang"] as const
 
 /** The marketplace's list as the server answers it: the fields of the recording, code left out */
@@ -346,7 +370,7 @@ export async function marketplaceExtensions(environment: ManageEnvironment, quer
     if (!/^https?:\/\//.test(url)) throw new CoreError("the marketplace address must start with http:// or https://")
     let parsed: unknown
     try {
-        const response = await environment.fetch(url, { method: "GET", signal: AbortSignal.timeout(30_000) })
+        const response = await fetchWithin(environment.fetch, url, MARKETPLACE_TIMEOUT_MS)
         if (response.status >= 400) throw new Error(`the marketplace answered ${response.status}`)
         parsed = JSON.parse(await response.text())
     }

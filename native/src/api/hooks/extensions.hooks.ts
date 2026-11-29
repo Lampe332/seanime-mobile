@@ -315,6 +315,8 @@ export function useGetMarketplaceExtensions(marketplaceUrl?: string, enabled = t
         method: API_ENDPOINTS.EXTENSIONS.GetMarketplaceExtensions.methods[0],
         queryKey: [API_ENDPOINTS.EXTENSIONS.GetMarketplaceExtensions.key, marketplaceUrl],
         enabled,
+        // a host that does not answer already took the core's whole wait (manage.ts MARKETPLACE_TIMEOUT_MS): no second one
+        retry: false,
     })
 }
 

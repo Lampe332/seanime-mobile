@@ -1,6 +1,8 @@
 import type { Extension_Extension } from "@/api/generated/types"
-import { DEFAULT_MARKETPLACE_URL } from "@/core/extensions/manage/manage"
-import { describe, expect, it } from "vitest"
+import type { HttpFetch } from "@/core/anilist/client"
+import { CoreError } from "@/core/errors"
+import { DEFAULT_MARKETPLACE_URL, MARKETPLACE_TIMEOUT_MS, type ManageEnvironment, marketplaceExtensions } from "@/core/extensions/manage/manage"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { marketplaceFromAppLink, marketplaceLink, marketplaceLoadFailure, marketplacePreview, RECENT_MARKETPLACES, rememberMarketplace, sameMarketplace, storedMarketplace } from "./marketplace-link"
 
 const ext = (id: string, type: string) => ({ id, name: id, type, manifestURI: `https://x/${id}.json` } as unknown as Extension_Extension)
@@ -153,5 +155,35 @@ describe("marketplaceLoadFailure", () => {
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, the marketplace answered 404"))).toBe("notFound")
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, JSON Parse error: Unexpected character: <"))).toBe("notFound")
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, the list is not an array"))).toBe("notFound")
+    })
+})
+
+describe("a marketplace host that does not answer (A-F3)", () => {
+    afterEach(() => { vi.useRealTimers() })
+
+    /** What the hook gets: the core's error in the server's form (core-switch.ts asServerError) */
+    async function failureOf(fetch: HttpFetch) {
+        vi.useFakeTimers()
+        const asked = marketplaceExtensions({ fetch } as unknown as ManageEnvironment, { marketplace: "http://10.255.255.1/marketplace.json" })
+        const settled = asked.then(() => null, (error: unknown) => error)
+        await vi.advanceTimersByTimeAsync(MARKETPLACE_TIMEOUT_MS)
+        const error = await settled
+        expect(error).toBeInstanceOf(CoreError)
+        const message = (error as Error).message
+        return { message, kind: marketplaceLoadFailure({ response: { status: 500, data: { error: message } } }) }
+    }
+
+    it("ends within 15 s as unreachable when the fetch never settles", async () => {
+        expect(MARKETPLACE_TIMEOUT_MS).toBeLessThanOrEqual(15_000)
+        const result = await failureOf(() => new Promise(() => undefined))
+        expect(result.message).toBe("failed to get marketplace extensions, timed out after 12 s")
+        expect(result.kind).toBe("unreachable")
+    })
+
+    it("reads RN's aborted fetch (whatwg-fetch: DOMException \"Aborted\") as unreachable", async () => {
+        const result = await failureOf((_url, init) => new Promise((_, reject) => {
+            init.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")))
+        }))
+        expect(result.kind).toBe("unreachable")
     })
 })
