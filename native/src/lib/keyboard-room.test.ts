@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { bottomClearance, phoneSheetMaxHeight, sheetBodyMaxHeight, sheetFooterTop } from "./keyboard-room"
+import { bottomClearance, FIELD_KEYBOARD_GAP, pageKeyboardRoom, phoneSheetMaxHeight, sheetBodyMaxHeight, sheetFooterTop } from "./keyboard-room"
 
 describe("phone sheet sizes", () => {
     it("is the screen less the bottom clearance and 16dp, without the top (cutout) inset", () => {
@@ -38,5 +38,18 @@ describe("bottomClearance", () => {
 
     it("never goes below the inset, even for a tiny keyboard bar", () => {
         expect(bottomClearance(10, 24)).toBe(24)
+    })
+})
+
+describe("page under the keyboard", () => {
+    it("pads the rows by the part of the frame the keyboard covers", () => {
+        expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800 }).pad).toBe(300)
+        expect(pageKeyboardRoom({ keyboardTop: 900, frameBottom: 800 }).pad).toBe(0)
+    })
+
+    it("lifts a covered field the gap above the keyboard and leaves a visible one", () => {
+        expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800, fieldBottom: 620 }).scrollBy).toBe(120 + FIELD_KEYBOARD_GAP)
+        expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800, fieldBottom: 400 }).scrollBy).toBe(0)
+        expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800 }).scrollBy).toBe(0)
     })
 })

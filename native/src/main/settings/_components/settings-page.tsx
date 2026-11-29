@@ -5,6 +5,7 @@ import { useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
+import { pageKeyboardRoom } from "@/lib/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { type TourScrollHost, TourScrollContext } from "@/main/_features/tour/tour-targets"
@@ -13,7 +14,7 @@ import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jump
 import type { LucideIcon } from "lucide-react-native"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import React from "react"
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native"
 import { useReducedMotion } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -330,6 +331,44 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     }, [focus, scrollToNode, whenLaidOut])
     React.useEffect(() => () => clearTimeout(focusTimer.current), [])
 
+    /*
+     * Edge-to-edge (SDK 54 on): Android no longer shrinks the window for the keyboard, so it covered the fields of the
+     * lower rows (sign-in of Media server, N3). The rows get room under them as far as the keyboard reaches into the
+     * frame, and a covered field of this page (a field in a sheet is no child of the frame) is lifted above it.
+     */
+    const [keyboardPad, setKeyboardPad] = React.useState(0)
+    React.useEffect(() => {
+        let lifting = 0
+        const lift = (keyboardTop: number) => {
+            const frame = frameRef.current
+            if (!frame) return
+            frame.measureInWindow((_frameX, frameY, _frameWidth, frameHeight) => {
+                const frameBottom = frameY + frameHeight
+                setKeyboardPad(pageKeyboardRoom({ keyboardTop, frameBottom }).pad)
+                const field = TextInput.State.currentlyFocusedInput()
+                if (!field) return
+                cancelAnimationFrame(lifting)
+                // two frames: the pad lays out first, a field near the end has no room to come up before it
+                lifting = requestAnimationFrame(() => {
+                    lifting = requestAnimationFrame(() => field.measureLayout(frame, () => field.measureInWindow((_x, y, _width, fieldHeight) => {
+                        const { scrollBy } = pageKeyboardRoom({ keyboardTop, frameBottom, fieldBottom: y + fieldHeight })
+                        if (scrollBy > 0) scrollRef.current?.scrollTo({ y: offset.current + scrollBy, animated: !reducedMotion })
+                    }), () => undefined))
+                })
+            })
+        }
+        const show = Keyboard.addListener("keyboardDidShow", event => lift(event.endCoordinates.screenY))
+        const hide = Keyboard.addListener("keyboardDidHide", () => {
+            cancelAnimationFrame(lifting)
+            setKeyboardPad(0)
+        })
+        return () => {
+            cancelAnimationFrame(lifting)
+            show.remove()
+            hide.remove()
+        }
+    }, [reducedMotion])
+
     // The chip row follows the lit chip so it stays in view
     const chipLayouts = React.useRef<Record<string, { x: number, width: number }>>({})
     const chipRowWidth = React.useRef(0)
@@ -428,7 +467,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                     onScrollEndDrag={event => readScroll(event.nativeEvent)}
                     onMomentumScrollEnd={event => readScroll(event.nativeEvent)}
                     scrollEventThrottle={64}
-                    contentContainerStyle={{ ...column, paddingBottom: bottomPad ?? ownBottom, ...(cardPad > 0 ? { paddingRight: Math.max(pane ? 0 : 16, cardPad) } : null) }}
+                    contentContainerStyle={{ ...column, paddingBottom: (bottomPad ?? ownBottom) + keyboardPad, ...(cardPad > 0 ? { paddingRight: Math.max(pane ? 0 : 16, cardPad) } : null) }}
                     contentContainerClassName={`gap-6 ${side}`}
                 >
                     <View ref={contentTopRef} collapsable={false} pointerEvents="none" className="absolute left-0 top-0 h-px w-px" />
