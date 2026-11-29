@@ -21,7 +21,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import Eye from "lucide-react-native/icons/eye"
 import EyeOff from "lucide-react-native/icons/eye-off"
 import React from "react"
-import { Pressable, TextInput, type TextInputInstance, View } from "react-native"
+import { Keyboard, Pressable, TextInput, type TextInputInstance, View } from "react-native"
 
 /*
  * Settings › Media server. Signed out: address, username and password, then Sign in. Signed in: the server, the user,
@@ -206,6 +206,8 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
 
     // the fields keep what was typed; a shown error belonged to the other kind
     function choose(next: MediaServerKind) {
+        // Plex has no field: the keyboard of the address field would stay open over its button (stress test 4.5.0 C-F6)
+        if (next === "plex") Keyboard.dismiss()
         setKind(next)
         if (error) reset()
     }

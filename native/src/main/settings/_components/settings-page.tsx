@@ -13,7 +13,8 @@ import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jump
 import type { LucideIcon } from "lucide-react-native"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import React from "react"
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { Pressable, ScrollView, View } from "react-native"
+import { useContentWindow } from "@/lib/content-window"
 import { useReducedMotion } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -145,7 +146,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     const pageTint = usePhonePageTint()
     const barHeight = useNavBarHeight()
     const { rail, isTablet } = useTabletLayout()
-    const { height, width: windowWidth } = useWindowDimensions()
+    const { height, width: windowWidth } = useContentWindow()
     const mini = useMiniPlayerFrame()
     const [frameBox, setFrameBox] = React.useState({ x: 0, width: 0 })
     const ownBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
@@ -407,6 +408,8 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 <ScrollView
                     ref={scrollRef}
                     className="flex-1"
+                    // a tap on a button reaches it while the keyboard is open, instead of only closing the keyboard (stress test 4.5.0 C-F6)
+                    keyboardShouldPersistTaps="handled"
                     // A new area starts at its top: Android reuses the native scroll view of the area before, with its offset
                     contentOffset={AT_START}
                     onLayout={event => { viewport.current = event.nativeEvent.layout.height }}
