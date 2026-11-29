@@ -38,6 +38,11 @@ export function trackerSwitchesShown(status: TrackerServiceStatus): boolean {
 }
 
 /** The service's own interval, never faster than every 2 s */
+/** The service's page as one types it on another device: "https://simkl.com/pin/AB12/" → "simkl.com/pin/AB12" */
+export function typedAddress(url: string): string {
+    return url.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "")
+}
+
 export function devicePollMs(intervalSeconds: number): number {
     return Math.max(2, Number.isFinite(intervalSeconds) ? intervalSeconds : 5) * 1000
 }

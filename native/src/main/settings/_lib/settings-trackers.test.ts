@@ -1,5 +1,5 @@
 import type { TrackerOverview, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
-import { devicePollMs, deviceFailureOf, disconnectText, mdblistAllowance, mdblistItemNote, mdblistKind, mdblistRank, mdblistRatingLine, mdblistSearchHref, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { typedAddress, devicePollMs, deviceFailureOf, disconnectText, mdblistAllowance, mdblistItemNote, mdblistKind, mdblistRank, mdblistRatingLine, mdblistSearchHref, shownTrackers, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import { describe, expect, it } from "vitest"
 
 const status = (patch: Partial<TrackerServiceStatus>): TrackerServiceStatus => ({
@@ -98,5 +98,13 @@ describe("MDBList list titles", () => {
     it("opens the search with the title typed in", () => {
         expect(mdblistSearchHref(" Frieren: Beyond Journey's End ", 5)).toBe("/search?q=Frieren%3A%20Beyond%20Journey's%20End&at=5")
         expect(mdblistSearchHref("A & B", 1)).toBe("/search?q=A%20%26%20B&at=1")
+    })
+})
+
+describe("typedAddress", () => {
+    it("drops the scheme, www and the trailing slash, keeps the path with the code", () => {
+        expect(typedAddress("https://simkl.com/pin")).toBe("simkl.com/pin")
+        expect(typedAddress("https://simkl.com/pin/AB12/")).toBe("simkl.com/pin/AB12")
+        expect(typedAddress(" http://www.trakt.tv/activate ")).toBe("trakt.tv/activate")
     })
 })

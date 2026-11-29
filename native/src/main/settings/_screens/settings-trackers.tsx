@@ -11,7 +11,7 @@ import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { colors } from "@/lib/theme/tokens"
 import { MdblistListSheet } from "@/main/settings/_components/mdblist-list-sheet"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
-import { type DeviceFailure, deviceFailureOf, devicePollMs, disconnectText, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
+import { type DeviceFailure, deviceFailureOf, devicePollMs, typedAddress, disconnectText, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
 import React from "react"
 import { ActivityIndicator, View } from "react-native"
 
@@ -263,11 +263,15 @@ function DeviceConnectSheet({ t, service, open, onOpenChange }: { t: Translate, 
             <Text className="text-[15px] leading-[23px] text-sm-text-muted">
                 {t("Open the page and enter this code. This screen continues by itself.", "Öffne die Seite und gib diesen Code ein. Danach geht es hier von selbst weiter.")}
             </Text>
-            <View className="min-h-[96px] items-center justify-center rounded-surface bg-sm-surface-raised px-4 py-5">
+            <View className="min-h-[96px] items-center justify-center gap-2 rounded-surface bg-sm-surface-raised px-4 py-5">
                 {code
-                    ? <Text selectable accessibilityLabel={code.userCode.split("").join(" ")}
-                        style={{ fontFamily: "monospace", fontSize: 36, lineHeight: 44, letterSpacing: 6 }}
-                        className="text-center font-bold text-sm-text">{code.userCode}</Text>
+                    ? <>
+                        <Text selectable accessibilityLabel={code.userCode.split("").join(" ")}
+                            style={{ fontFamily: "monospace", fontSize: 36, lineHeight: 44, letterSpacing: 6 }}
+                            className="text-center font-bold text-sm-text">{code.userCode}</Text>
+                        {/* the page as text too, for typing it on another device */}
+                        <Text selectable className="text-center text-[15px] leading-[23px] text-sm-text-muted">{typedAddress(code.verificationUrl)}</Text>
+                    </>
                     : phase.step === "starting" ? <ActivityIndicator color={colors.smTextMuted} />
                         : <Text className="text-center text-[28px] font-bold text-sm-text-subtle">· · · ·</Text>}
             </View>
