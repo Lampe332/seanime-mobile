@@ -381,7 +381,9 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
     }
 
     return <View className="gap-6">
-        <SettingsGroup title={t("Sign in", "Anmelden")}>
+        <SettingsGroup title={t("Sign in", "Anmelden")}
+            note={t("You sign in on the Plex website in the browser with a PIN. Your Plex password never goes through this app.",
+                "Du meldest dich im Browser auf der Plex-Website mit einer PIN an. Dein Plex-Passwort geht nie durch diese App.")}>
             <ServerKindChoice t={t} kind={kind} onChange={onKindChange} disabled={starting || waiting || choosing} />
             {waiting && <InfoRow label={t("Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Diese Seite macht dann von selbst weiter.")} />}
             {!!servers?.length && <RadioRows label={t("Choose your server", "Wähle deinen Server")}

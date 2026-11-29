@@ -83,7 +83,7 @@ const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
         tabletSummaryEn: "Colors, cards, sorting, loading pages", tabletSummaryDe: "Farben, Karten, Sortierung, vorab laden" },
     playback: { icon: CirclePlay, titleEn: "Playback", titleDe: "Wiedergabe", summaryEn: "Player for your files, external player, next episode", summaryDe: "Player für deine Dateien, externer Player, nächste Folge" },
     library: { icon: Library, titleEn: "Local library", titleDe: "Lokale Bibliothek", summaryEn: "Folders, scanning, matching", summaryDe: "Ordner, Scannen, Zuordnung" },
-    mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin, Emby or Silo sign-in, series, matching", summaryDe: "Jellyfin-, Emby- oder Silo-Anmeldung, Serien, Zuordnung" },
+    mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin, Emby, Silo or Plex sign-in, series, matching", summaryDe: "Jellyfin-, Emby-, Silo- oder Plex-Anmeldung, Serien, Zuordnung" },
     onlinestream: { icon: Globe, titleEn: "Online streaming", titleDe: "Online-Streaming", summaryEn: "Streaming and your anime lists", summaryDe: "Streaming und deine Anime-Listen" },
     torrents: { icon: Magnet, titleEn: "Torrents & debrid", titleDe: "Torrents & Debrid", summaryEn: "Providers, torrent streaming, downloads, debrid", summaryDe: "Anbieter, Torrent-Streaming, Downloads, Debrid" },
     manga: { icon: BookOpen, titleEn: "Manga", titleDe: "Manga", summaryEn: "Reading progress, default source", summaryDe: "Lesefortschritt, Standardquelle" },
