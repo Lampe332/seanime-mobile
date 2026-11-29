@@ -21,7 +21,9 @@ import { changedPreferences, preferenceKey, preferenceValues, summaryOf } from "
 export function HostPreferencesSheet({ t, pkg, name, onClose }: { t: Translate; pkg: string; name: string; onClose: () => void }) {
     const colors = useThemeColors()
     const queryClient = useQueryClient()
-    const { data, isLoading, isError } = useHostSettings(pkg)
+    const { data, isLoading, isError, error } = useHostSettings(pkg)
+    // 400 = the host says this extension has no settings screen; that is no load error
+    const unsupported = (error as { response?: { status?: number } } | null)?.response?.status === 400
     const write = useSetHostSetting(pkg)
     // the form starts from what the host sent for this extension
     const [values, setValues] = React.useState<Record<string, PreferenceValue>>({})
@@ -33,6 +35,7 @@ export function HostPreferencesSheet({ t, pkg, name, onClose }: { t: Translate; 
     const [saving, setSaving] = React.useState(false)
     const [failed, setFailed] = React.useState(false)
     const hasAny = !!data?.some(source => source.preferences.length || source.error)
+    const canSave = !!data?.some(source => source.preferences.length)
 
     const save = async () => {
         if (!data) return
@@ -60,8 +63,9 @@ export function HostPreferencesSheet({ t, pkg, name, onClose }: { t: Translate; 
     return (
         <Sheet dense open onOpenChange={next => !next && onClose()} title={t("Preferences", "Einstellungen")}
             description={`${name} · ${t("You can edit the preferences for this extension here.", "Hier änderst du die Einstellungen dieser Erweiterung.")}`}
-            footer={data && hasAny ? <Button size="lg" wrapperClassName="flex-1" loading={saving} onPress={() => void save()}>{t("Save", "Speichern")}</Button> : undefined}>
+            footer={data && canSave ? <Button size="lg" wrapperClassName="flex-1" loading={saving} onPress={() => void save()}>{t("Save", "Speichern")}</Button> : undefined}>
             {isLoading ? <ActivityIndicator color={colors.smAccent} />
+                : unsupported ? <Notice text={t("This extension has no settings.", "Diese Erweiterung hat keine Einstellungen.")} />
                 : isError || !data ? <Notice text={t("The preferences could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")} />
                     : !hasAny ? <Notice text={t("This extension has no settings.", "Diese Erweiterung hat keine Einstellungen.")} />
                         : <>
