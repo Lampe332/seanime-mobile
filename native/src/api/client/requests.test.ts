@@ -2,7 +2,7 @@ import axios, { type AxiosAdapter, type InternalAxiosRequestConfig, isAxiosError
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import recorded from "@/core/extensions/fetch-manifest.recorded.json"
-import { buildSeaQuery, type SeaError } from "./requests"
+import { buildSeaQuery, type SeaError, TimeLimitError, withTimeLimit } from "./requests"
 
 // The toast store draws on screen; buildSeaQuery itself never shows one (vitest lifts this above the imports)
 vi.mock("@/components/ui/toast/toast-store", () => ({ toast: { error: () => undefined, warning: () => undefined } }))
@@ -111,5 +111,26 @@ describe("buildSeaQuery, area settings", () => {
         expect((error as SeaError).response?.status).toBe(500)
         expect((error as SeaError).response?.data).toEqual({ error: "theme.accentColor must be a text" })
         expect(toServer).toEqual([])
+    })
+})
+
+describe("withTimeLimit (manual match searches, stress test 4.5.0 B-F5)", () => {
+    afterEach(() => {
+        vi.useRealTimers()
+    })
+
+    it("a request that never answers ends in a TimeLimitError with the message", async () => {
+        vi.useFakeTimers()
+        const late = withTimeLimit(new Promise<never>(() => undefined), { ms: 20_000, message: "The source did not answer in time." })
+        const caught = late.catch(error => error as Error)
+        await vi.advanceTimersByTimeAsync(20_000)
+        const error = await caught
+        expect(error).toBeInstanceOf(TimeLimitError)
+        expect(error.message).toBe("The source did not answer in time.")
+    })
+
+    it("an answer in time and a request without a limit pass through", async () => {
+        await expect(withTimeLimit(Promise.resolve(3), { ms: 1000, message: "late" })).resolves.toBe(3)
+        await expect(withTimeLimit(Promise.resolve(4))).resolves.toBe(4)
     })
 })

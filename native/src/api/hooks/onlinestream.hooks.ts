@@ -106,14 +106,16 @@ export function useOnlineStreamEmptyCache() {
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
+/** How long a manual match search waits for the source */
+export const MANUAL_SEARCH_LIMIT_MS = 20_000
+
 export function useOnlinestreamManualSearch(mId: number, provider: Nullish<string>) {
     return useServerMutation<Array<HibikeOnlinestream_SearchResult>, OnlinestreamManualSearch_Variables>({
         endpoint: API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.endpoint,
         method: API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.methods[0],
         mutationKey: [API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.key],
-        onSuccess: async () => {
-
-        },
+        // a source that cannot be reached ends in an error toast instead of a spinner for good (stress test 4.5.0 B-F5)
+        timeLimit: { ms: MANUAL_SEARCH_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
     })
 }
 

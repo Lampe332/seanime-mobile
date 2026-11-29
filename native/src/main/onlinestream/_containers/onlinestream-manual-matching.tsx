@@ -86,7 +86,8 @@ function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: strin
         </RowGroup>
 
         {searching ? <ActivityIndicator color={colors.smAccent} />
-            : searched && !results?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
+            : isError ? <Muted className="text-center">{t("The search failed.", "Die Suche ist fehlgeschlagen.")}</Muted>
+                : searched && !results?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
                 : !!results?.length && <RowGroup>
                     {results.map(item => <View key={item.id} className="min-h-14 flex-row items-center bg-sm-surface-raised">
                         <Pressable accessibilityRole="button" onPress={() => setAnimeId(item.id)}

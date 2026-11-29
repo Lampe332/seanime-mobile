@@ -92,7 +92,8 @@ function MappingContent({ entry }: { entry: Manga_Entry }) {
         </View>
 
         {searchLoading ? <View className="py-6"><ActivityIndicator color={colors.smTextMuted} /></View>
-            : searched && !searchResults?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
+            : isError ? <Muted className="text-center">{t("The search failed.", "Die Suche ist fehlgeschlagen.")}</Muted>
+                : searched && !searchResults?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
                 : !!searchResults?.length && <View accessibilityLabel={t("Search results", "Suchergebnisse")} className="gap-0.5 overflow-hidden rounded-surface">
                     {searchResults.map(item => {
                         const cover = image(item)

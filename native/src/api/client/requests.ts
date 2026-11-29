@@ -102,6 +102,8 @@ export async function buildSeaQuery<T, D extends any = any>(
 type ServerMutationProps<R, V = void> = UseMutationOptions<R | undefined, SeaError, V, unknown> & {
     endpoint: string
     method: "POST" | "GET" | "PATCH" | "DELETE" | "PUT"
+    /** gives up after `ms` with a TimeLimitError carrying `message`, which the default error toast shows */
+    timeLimit?: { ms: number, message: string }
 }
 
 /**
@@ -113,6 +115,7 @@ export function useServerMutation<R = void, V = void>(
     {
         endpoint,
         method,
+        timeLimit,
         ...options
     }: ServerMutationProps<R, V>) {
 
@@ -120,6 +123,10 @@ export function useServerMutation<R = void, V = void>(
 
     return useMutation<R | undefined, SeaError, V>({
         onError: error => {
+            if (error instanceof TimeLimitError) {
+                toast.error(error.message)
+                return
+            }
             checkAuthError(error)
             if (isAuthFailureResponse(error.response?.status, error.response?.data)) {
                 return
@@ -133,12 +140,12 @@ export function useServerMutation<R = void, V = void>(
             toast.error(errorMsg)
         },
         mutationFn: async (variables) => {
-            return buildSeaQuery<R, V>({
+            return withTimeLimit(buildSeaQuery<R, V>({
                 endpoint: endpoint,
                 method: method,
                 data: variables,
                 password: password,
-            })
+            }), timeLimit)
         },
         ...options,
     })
@@ -157,6 +164,22 @@ type ServerQueryProps<R, V> = UseQueryOptions<R | undefined, SeaError, R | undef
 
 /** A query that did not answer within its time limit (ServerQueryProps.timeLimit) */
 export class TimeLimitError extends Error {}
+
+/** The request, or a TimeLimitError once `timeLimit.ms` passed without an answer */
+export async function withTimeLimit<T>(request: Promise<T>, timeLimit?: { ms: number, message: string }): Promise<T> {
+    if (!timeLimit) return request
+    let timer: ReturnType<typeof setTimeout> | undefined
+    try {
+        return await Promise.race([
+            request,
+            new Promise<never>((_, reject) => {
+                timer = setTimeout(() => reject(new TimeLimitError(timeLimit.message)), timeLimit.ms)
+            }),
+        ])
+    } finally {
+        clearTimeout(timer)
+    }
+}
 
 /**
  * Create query hook to the server
@@ -185,18 +208,7 @@ export function useServerQuery<R, V = any>(
                 data: data,
                 password: password,
             })
-            if (!timeLimit) return request
-            let timer: ReturnType<typeof setTimeout> | undefined
-            try {
-                return await Promise.race([
-                    request,
-                    new Promise<never>((_, reject) => {
-                        timer = setTimeout(() => reject(new TimeLimitError(timeLimit.message)), timeLimit.ms)
-                    }),
-                ])
-            } finally {
-                clearTimeout(timer)
-            }
+            return withTimeLimit(request, timeLimit)
         },
         ...options,
     })

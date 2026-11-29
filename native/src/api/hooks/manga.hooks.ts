@@ -5,6 +5,7 @@ import { AL_ListManga, AL_MangaCollection, AL_MangaDetailsById_Media, HibikeMang
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
+import { MANUAL_SEARCH_LIMIT_MS } from "@/api/hooks/onlinestream.hooks"
 import { tr } from "@/lib/app-language"
 
 /** Like the anime collection (anilist.hooks.ts): read by several screens at once, every change invalidates it */
@@ -168,6 +169,8 @@ export function useMangaManualSearch(mediaId: Nullish<number>, provider: Nullish
         method: API_ENDPOINTS.MANGA.MangaManualSearch.methods[0],
         mutationKey: [API_ENDPOINTS.MANGA.MangaManualSearch.key, String(mediaId), provider],
         gcTime: 0,
+        // a source that cannot be reached ends in an error toast instead of a spinner for good (stress test 4.5.0 B-F5)
+        timeLimit: { ms: MANUAL_SEARCH_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
     })
 }
 
