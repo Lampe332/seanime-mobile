@@ -436,7 +436,10 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
                         : preview ? (canAdd ? <Text className="text-[13px] text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Text>
                             : <Text className="text-[13px] text-sm-danger">{t("Nothing here the phone app can use", "Nichts darin, was die Handy-App nutzen kann")}</Text>)
                             : null}
-                {fromOutside && <Muted>{t("Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.", "Über einen Link von außen geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst. Community-Marktplätze prüft niemand, füge nur einen hinzu, dem du vertraust.")}</Muted>}
+                {/* the warning about unchecked marketplaces is for community ones, not the official one (S22 run 4.5.0 R4) */}
+                {fromOutside && <Muted>{!!link && sameMarketplace(link, DEFAULT_MARKETPLACE_URL)
+                    ? t("Opened from a link outside the app. Nothing is added until you tap Add.", "Über einen Link von außen geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst.")
+                    : t("Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.", "Über einen Link von außen geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst. Community-Marktplätze prüft niemand, füge nur einen hinzu, dem du vertraust.")}</Muted>}
             </View>
             <View className="gap-2">
                 {nothingCopied && !draft.trim() && <Muted>{t("Nothing copied yet. Copy a marketplace link first.", "Noch nichts kopiert. Kopiere zuerst einen Marktplatz-Link.")}</Muted>}

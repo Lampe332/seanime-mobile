@@ -1916,6 +1916,7 @@
   "Checking the link…": "リンクを確認中…",
   "Nothing here the phone app can use": "スマートフォンアプリで使えるものがありません",
   "Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.": "アプリ外のリンクから開きました。「追加」をタップするまで何も追加されません。コミュニティのマーケットプレイスは誰も確認していないため、信頼できるものだけを追加してください。",
+  "Opened from a link outside the app. Nothing is added until you tap Add.": "アプリ外のリンクから開きました。「追加」をタップするまで何も追加されません。",
   "Nothing copied yet. Copy a marketplace link first.": "まだ何もコピーされていません。先にマーケットプレイスのリンクをコピーしてください。",
   "Switch to": "切り替え先",
   "Extension has no ID": "拡張機能にIDがありません",

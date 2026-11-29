@@ -1916,6 +1916,7 @@
   "Checking the link…": "正在检查链接…",
   "Nothing here the phone app can use": "这里没有手机应用能用的内容",
   "Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.": "通过应用外的链接打开。点按“添加”之前不会添加任何内容。社区市场无人审核，请只添加你信任的市场。",
+  "Opened from a link outside the app. Nothing is added until you tap Add.": "通过应用外的链接打开。点按“添加”之前不会添加任何内容。",
   "Nothing copied yet. Copy a marketplace link first.": "还没有复制任何内容。请先复制一个市场链接。",
   "Switch to": "切换到",
   "Extension has no ID": "扩展没有 ID",
