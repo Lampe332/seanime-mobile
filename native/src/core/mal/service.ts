@@ -42,8 +42,8 @@ export async function switchListService(environment: CoreEnvironment, service: L
     const from = await listServiceOf(environment)
     if (from === service) return
     const local = from === "anilist" && await withoutAnilistAccount(environment)
-    // MAL's changes are sent by S4's sender; AniList's sender would drop them as another account's
-    if (from === "anilist" && !local) await sendWaitingChanges(environment).catch(() => undefined)
+    // what waits for the service left goes out first (the queue sends only the list service's rows: changes.ts)
+    if (!local) await sendWaitingChanges(environment).catch(() => undefined)
     const n = await waitingCount(environment, from)
     if (n > 0 && !options.discardWaiting) throw new CoreError(`${n} changes are not sent yet`, 409, { waiting: n })
     const database = await environment.database()

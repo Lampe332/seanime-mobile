@@ -3126,6 +3126,18 @@ Wechsel zu MAL unter `mal-switch-local-lists:<Art>` beiseite gelegt, `forgetList
 Wechsel zurück (auch Abmelden bei MAL) wieder eingesetzt. Zu prüfen in S6: Feldnamen von `list_status`, Form von
 `paging.next`, Verhalten von `nsfw`, Größe echter Listen (Zeit je Seite).
 
+**Stück S4: Änderungen senden** (`mal/send.ts`, `anilist/changes.ts`). Ist MAL der Listen-Dienst, gehen list-entry,
+Löschen, update-progress und update-repeat über dieselbe Warteschlange `anilist_changes` mit Konto `mal:<name>`; an
+AniList geht keine Mutation. Gesendet wird `PATCH|DELETE /anime|manga/{malId}/my_list_status` (Formular, Fortschritt
+auf MALs Anzahl gekürzt, neuer Eintrag mit Startdatum wie lokal). MAL-Nummer: `mal_ids`, sonst `idMal` des Titels,
+sonst einmal bei AniList gefragt; keine: 422 `NOT_ON_MAL`, beim automatischen Fortschritt nur eine Meldung je Titel.
+Jeder Sender überspringt die Zeilen des anderen Dienstes. **Fehler**: 401 ohne Erneuerung wartet auf die neue Anmeldung
+(dasselbe Konto sendet danach, ein anderes verwirft); 429, 5xx, kein Netz: Zeile bleibt, Meldung `MAL_KEPT_FOR_LATER`;
+404 beim Löschen gilt als gelöscht, beim Speichern vergisst es Nummer und Eintrag (`GONE_FROM_MAL`); andere 4xx:
+Änderung verworfen, MALs Eintrag neu gelesen. Spät gesendeter Fortschritt liest erst MALs Eintrag und senkt keinen
+Fortschritt, den MAL inzwischen weiter hat. Tests `mal/send.test.ts` (erfundene Antworten `send.invented.json`).
+Zu prüfen in S6: Feldnamen der PATCH-Antwort, leere Antwort von DELETE, 404-Form, Kürzung bei Anzahl 0.
+
 ## 5. Messwerte
 
 Gemessen wird nur an der Test-App `com.seanime.app.native`. Methode: `native/scripts/measure-android.sh` (kein Beenden, kein Löschen, keine Einstellung wird geändert). Diese Tabelle wird nach jeder Stufe neu gefüllt.

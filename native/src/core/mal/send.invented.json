@@ -1,0 +1,9 @@
+{
+    "_note": "Invented answers in the shape of MyAnimeList's official API v2 documentation (myanimelist.net/apiconfig/references/api/v2: PATCH and DELETE /anime|manga/{id}/my_list_status, GET /anime|manga/{id}?fields=my_list_status); no request was made to MyAnimeList. Replaced by recorded answers in S6.",
+    "patchedAnime": { "status": "watching", "score": 8, "num_episodes_watched": 5, "is_rewatching": false, "num_times_rewatched": 0, "start_date": "2026-11-01", "updated_at": "2026-11-20T10:00:00+00:00" },
+    "patchedManga": { "status": "reading", "score": 0, "num_chapters_read": 7, "num_volumes_read": 0, "is_rereading": false, "num_times_reread": 0, "updated_at": "2026-11-20T10:05:00+00:00" },
+    "titleBehind": { "id": 1001, "title": "Invented Anime One", "num_episodes": 12, "my_list_status": { "status": "watching", "score": 0, "num_episodes_watched": 1, "is_rewatching": false, "num_times_rewatched": 0, "updated_at": "2026-11-01T08:00:00+00:00" } },
+    "titleAhead": { "id": 1001, "title": "Invented Anime One", "num_episodes": 12, "my_list_status": { "status": "watching", "score": 0, "num_episodes_watched": 8, "is_rewatching": false, "num_times_rewatched": 0, "updated_at": "2026-11-21T08:00:00+00:00" } },
+    "badRequest": { "error": "bad_request", "message": "invalid parameters" },
+    "notFound": { "error": "not_found", "message": "" }
+}

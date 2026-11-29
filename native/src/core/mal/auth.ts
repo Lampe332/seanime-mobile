@@ -2,6 +2,7 @@
 
 import { count, eq, isNull } from "drizzle-orm"
 import { forgetLists } from "../anilist/auth"
+import { sendWaitingChanges } from "../anilist/changes"
 import { anilistChanges, malIds } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
@@ -172,6 +173,8 @@ export async function finishMalLogin(request: CoreRequest, environment: CoreEnvi
     await writeMalState(environment, { username: me.name, userId: me.id, picture: typeof me.picture === "string" ? me.picture : null, signedOut: false })
     await keepMalSession(environment, session)
     console.log("[Core] info mal: signed in")
+    // the same account again (an expired sign-in): what waited for it goes out now (changes.ts)
+    if (before?.username === me.name && before.listService === "mal") await sendWaitingChanges(environment).catch(() => undefined)
     return malStatus(environment)
 }
 
