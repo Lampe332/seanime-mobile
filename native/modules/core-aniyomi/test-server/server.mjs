@@ -11,9 +11,13 @@
 // Phase 2 / 11.6 (repos): /repo/<name>/ in the legacy format (index.min.json, repo.json, apk/, icon/) and the store format
 // (store.pb.gz: protobuf as StoreDecoder.kt reads it, gzip, signingKey). Names: test (anime + manga, also lib 1.3 and a
 // manga APK listed with an anime lib), update (anime v2), badsig (anime signed with another key), flip (fingerprint
-// switchable). /repo/control?anime=v1|v2|otherkey&flip=same|changed switches the test repo's anime entry and flip.
-// Extra APKs: gradle -PtestVariant=v2|otherkey testExtensionApk, -PtestVariant=old|wrongkind testExtensionMangaApk.
-import { createHash } from "node:crypto"
+// switchable). /repo/control?anime=v1|v2|otherkey&manga=v1|v2&flip=same|changed switches the test repo's anime and
+// manga entries and flip.
+// Extra APKs: gradle -PtestVariant=v2|otherkey testExtensionApk, -PtestVariant=v2|old|wrongkind testExtensionMangaApk.
+// Cloudflare probe (plan 3.2): /search?q=cf answers like a Cloudflare challenge (503, Server: cloudflare, a script sets
+// cf_clearance and reloads) until the request carries an issued cf_clearance, then the normal hits; /search?q=cfnever
+// answers 403 the same way but never sets the cookie, so the host's CloudflareInterceptor has to give up.
+import { createHash, randomBytes } from "node:crypto"
 import { existsSync, readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { dirname, join } from "node:path"
@@ -35,6 +39,27 @@ tampered[at] = tampered[at] ^ 0xff
 const HITS = ["Test Title One", "Test Title Two", "Test Title Three"]
 const hanging = new Set()
 const timers = new Set()
+const cfIssued = new Set()
+
+// Cloudflare-style challenge as CloudflareInterceptor detects it: 403/503 with Server: cloudflare. The script sets
+// cf_clearance synchronously (the interceptor checks the cookie in onPageFinished) and then reloads.
+function cfChallenge(req, res, release) {
+    const cookie = (req.headers.cookie ?? "").split(";").map(part => part.trim()).find(part => part.startsWith("cf_clearance="))
+    if (release && cookie && cfIssued.has(cookie.slice("cf_clearance=".length))) return false
+    let script = ""
+    if (release) {
+        const token = randomBytes(12).toString("hex")
+        cfIssued.add(token)
+        script = `<script>document.cookie = "cf_clearance=${token}; path=/"; setTimeout(function () { location.reload() }, 1000)</script>`
+    }
+    send(res, release ? 503 : 403, "text/html; charset=utf-8",
+        `<!doctype html><html><head><title>Just a moment...</title></head><body>
+<p>Checking your browser.</p>
+${script}
+</body></html>`,
+        { Server: "cloudflare", "Cache-Control": "no-store" })
+    return true
+}
 
 // test manga extension: optional, so the anime self test runs without it
 const mangaDist = join(dirname(fileURLToPath(import.meta.url)), "..", "test-extension-manga", "build", "dist")
@@ -241,6 +266,7 @@ const APK_PATHS = {
     "test-extension-v2.apk": join(dist, "test-extension-v2.apk"),
     "test-extension-otherkey.apk": join(dist, "test-extension-otherkey.apk"),
     "test-extension-manga.apk": join(mangaDist, "test-extension-manga.apk"),
+    "test-extension-manga-v2.apk": join(mangaDist, "test-extension-manga-v2.apk"),
     "test-extension-manga-old.apk": join(mangaDist, "test-extension-manga-old.apk"),
     "test-extension-manga-wrongkind.apk": join(mangaDist, "test-extension-manga-wrongkind.apk"),
 }
@@ -249,7 +275,7 @@ const otherKeyFile = join(dist, "test-extension-otherkey.sha256")
 const changedFingerprint = existsSync(otherKeyFile)
     ? readFileSync(otherKeyFile, "utf8").trim()
     : createHash("sha256").update("seanime-test-changed-key").digest("hex")
-const state = { anime: "v1", flip: "same" }
+const state = { anime: "v1", manga: "v1", flip: "same" }
 
 // source id as Aniyomi computes it: md5("name/lang/versionId"), first 8 bytes, sign bit cleared
 function sourceId(name, lang, versionId = 1) {
@@ -268,13 +294,14 @@ function animeEntry(build) {
     return { name: "Seanime Test Extension", pkg: PKG, apk, code, version: `14.${code}`, lib: "14", sources: ANIME_SOURCES }
 }
 const MANGA_MAIN = { name: "Seanime Test Manga Extension", pkg: mangaPkg, apk: "test-extension-manga.apk", code: 1, version: "1.5.1", lib: "1.5", sources: MANGA_SOURCES }
+const MANGA_BUILDS = { v1: MANGA_MAIN, v2: { ...MANGA_MAIN, apk: "test-extension-manga-v2.apk", code: 2, version: "1.5.2" } }
 const MANGA_OLD = { ...MANGA_MAIN, name: "Seanime Test Manga Old", pkg: `${mangaPkg}.old`, apk: "test-extension-manga-old.apk", version: "1.3.0", lib: "1.3" }
 // a manga APK whose entry claims an anime lib: the kind from inspect does not match the listing
 const MANGA_WRONG = { ...MANGA_MAIN, name: "Seanime Test Manga Wrong Kind", pkg: `${mangaPkg}.wrongkind`, apk: "test-extension-manga-wrongkind.apk", version: "14.1", lib: "14" }
 
 function repoEntries(name) {
     switch (name) {
-        case "test": return [animeEntry(state.anime), MANGA_MAIN, MANGA_OLD, MANGA_WRONG]
+        case "test": return [animeEntry(state.anime), MANGA_BUILDS[state.manga], MANGA_OLD, MANGA_WRONG]
         case "update": return [animeEntry("v2"), MANGA_MAIN]
         case "badsig": return [animeEntry("otherkey")]
         case "flip": return [animeEntry("v1")]
@@ -337,10 +364,13 @@ function repo(req, res, url) {
     const path = url.pathname
     if (path === "/repo/control") {
         const anime = url.searchParams.get("anime")
+        const manga = url.searchParams.get("manga")
         const flip = url.searchParams.get("flip")
         if (anime !== null && !(anime in ANIME_BUILDS)) return send(res, 400, "text/plain", "anime must be v1, v2 or otherkey")
+        if (manga !== null && !(manga in MANGA_BUILDS)) return send(res, 400, "text/plain", "manga must be v1 or v2")
         if (flip !== null && flip !== "same" && flip !== "changed") return send(res, 400, "text/plain", "flip must be same or changed")
         if (anime !== null) state.anime = anime
+        if (manga !== null) state.manga = manga
         if (flip !== null) state.flip = flip
         return send(res, 200, "application/json", JSON.stringify({ ...state, flipFingerprint: repoFingerprint("flip") }))
     }
@@ -394,6 +424,8 @@ const server = createServer((req, res) => {
                 res.on("close", () => hanging.delete(res))
                 return
             }
+            const q = url.searchParams.get("q")
+            if ((q === "cf" || q === "cfnever") && cfChallenge(req, res, q === "cf")) return
             const items = HITS.map((title, i) => `<a class="item" href="/anime/${i + 1}">${title}</a>`).join("\n")
             // the protected test video needs this cookie (through the host's cookie jar)
             return send(res, 200, "text/html; charset=utf-8", `<!doctype html><html><body>\n${items}\n</body></html>`,

@@ -152,7 +152,9 @@ For testing without a real source:
 
 - `native/modules/core-aniyomi/test-server/server.mjs` is a small Node server on port 8790 (`TEST_SERVER_PORT` changes it). The emulator reaches it at `http://10.0.2.2:8790`. Start it with `node native/modules/core-aniyomi/test-server/server.mjs`.
 - `native/modules/core-aniyomi/test-extension` is the anime test extension. `testExtensionApk` builds it. `-PtestVariant=v2` is an update with the same key, `-PtestVariant=otherkey` is signed with another key.
-- `native/modules/core-aniyomi/test-extension-manga` is the manga one. `testExtensionMangaApk` builds it. `-PtestVariant=old` uses a too old library version, `-PtestVariant=wrongkind` has the wrong kind.
+- `native/modules/core-aniyomi/test-extension-manga` is the manga one. `testExtensionMangaApk` builds it. `-PtestVariant=old` uses a too old library version, `-PtestVariant=wrongkind` has the wrong kind. `-PtestVariant=v2` is an update with the same key (version 1.5.2).
+- Searching `cf` in the anime test source gets a Cloudflare style challenge that the host's WebView passes, searching `cfnever` gets one that never clears, so the error shows.
+- `/repo/control?manga=v1|v2` switches which manga version the `test` repo lists, like `anime=v1|v2|otherkey` does for anime.
 - The server needs the built test extension. The test video (`test-server/media/test-video.mp4`) is made locally with the ffmpeg command in the header of `server.mjs`.
 - The signing keys for the test extensions are generated locally and are gitignored. Do not commit them.
 

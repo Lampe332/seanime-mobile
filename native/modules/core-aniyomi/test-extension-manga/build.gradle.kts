@@ -10,10 +10,10 @@ plugins {
     id("org.jetbrains.kotlin.android") version "2.4.0"
 }
 
-// -PtestVariant=old builds com.seanime.testext.manga.old with lib 1.3 (too old); -PtestVariant=wrongkind builds
+// -PtestVariant=v2 builds versionCode 2 / 1.5.2 (same package and key, update case); -PtestVariant=old builds com.seanime.testext.manga.old with lib 1.3 (too old); -PtestVariant=wrongkind builds
 // com.seanime.testext.manga.wrongkind (lib 1.5, listed with an anime lib in the test repo). Output: test-extension-manga[-variant].apk
 val variant = (findProperty("testVariant") as String?) ?: "main"
-require(variant in setOf("main", "old", "wrongkind")) { "testVariant must be main, old or wrongkind" }
+require(variant in setOf("main", "v2", "old", "wrongkind")) { "testVariant must be main, v2, old or wrongkind" }
 val outName = if (variant == "main") "test-extension-manga" else "test-extension-manga-$variant"
 val keystoreFile = file("../test-extension/signing/test-extension.jks")
 val keystorePassword = "test-extension"
@@ -36,12 +36,12 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = if (variant == "main") "com.seanime.testext.manga" else "com.seanime.testext.manga.$variant"
+        applicationId = if (variant == "main" || variant == "v2") "com.seanime.testext.manga" else "com.seanime.testext.manga.$variant"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
+        versionCode = if (variant == "v2") 2 else 1
         // Lib version 1.5 from the versionName prefix, as MangaExtensionLoader reads it
-        versionName = if (variant == "old") "1.3.0" else "1.5.1"
+        versionName = when (variant) { "old" -> "1.3.0"; "v2" -> "1.5.2"; else -> "1.5.1" }
     }
 
     signingConfigs {
