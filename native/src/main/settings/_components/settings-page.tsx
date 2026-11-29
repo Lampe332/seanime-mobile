@@ -5,7 +5,7 @@ import { useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
-import { pageKeyboardRoom } from "@/lib/keyboard-room"
+import { fieldBlockOf, pageKeyboardRoom } from "@/lib/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { type TourScrollHost, TourScrollContext } from "@/main/_features/tour/tour-targets"
@@ -351,8 +351,14 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 // two frames: the pad lays out first, a field near the end has no room to come up before it
                 lifting = requestAnimationFrame(() => {
                     lifting = requestAnimationFrame(() => field.measureLayout(frame, () => field.measureInWindow((_x, y, _width, fieldHeight) => {
-                        const { scrollBy } = pageKeyboardRoom({ keyboardTop, frameBottom, fieldBottom: y + fieldHeight })
-                        if (scrollBy > 0) scrollRef.current?.scrollTo({ y: offset.current + scrollBy, animated: !reducedMotion })
+                        const scroll = (block?: { top: number, bottom: number }) => {
+                            const { scrollBy } = pageKeyboardRoom({ keyboardTop, frameBottom, fieldBottom: y + fieldHeight, frameTop: frameY, block })
+                            if (scrollBy > 0) scrollRef.current?.scrollTo({ y: offset.current + scrollBy, animated: !reducedMotion })
+                        }
+                        // a field's row with its hint comes up whole, not only the text box (tablet run 4.5.0 R2)
+                        const block = fieldBlockOf(field) as ViewRef | null
+                        if (block) block.measureInWindow((_bx, blockY, _bw, blockHeight) => scroll({ top: blockY, bottom: blockY + blockHeight }))
+                        else scroll()
                     }), () => undefined))
                 })
             })

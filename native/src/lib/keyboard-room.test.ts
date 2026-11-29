@@ -52,4 +52,13 @@ describe("page under the keyboard", () => {
         expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800, fieldBottom: 400 }).scrollBy).toBe(0)
         expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800 }).scrollBy).toBe(0)
     })
+
+    it("keeps a field's whole row with the hint under it above the keyboard (R2: Debrid key field)", () => {
+        // the field itself shows, the hint and the row's bottom padding are covered
+        expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800, fieldBottom: 470, frameTop: 80, block: { top: 380, bottom: 560 } }).scrollBy)
+            .toBe(60 + FIELD_KEYBOARD_GAP)
+        // a row taller than the room keeps its top in the frame, the field still comes up
+        expect(pageKeyboardRoom({ keyboardTop: 500, frameBottom: 800, fieldBottom: 520, frameTop: 80, block: { top: 100, bottom: 700 } }).scrollBy)
+            .toBe(36)
+    })
 })

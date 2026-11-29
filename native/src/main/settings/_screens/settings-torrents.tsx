@@ -10,6 +10,7 @@ import { cn } from "@/components/ui/core/styling"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
+import { setFieldBlock } from "@/lib/keyboard-room"
 import { colors, accentInput } from "@/lib/theme/tokens"
 import { serverStatusAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -356,6 +357,13 @@ function ApiKeyField({ t, providerName, hasKey, check, onSave }: {
     const [saving, setSaving] = React.useState(false)
     const field = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(field)
+    // the whole row (field, hint, save button) stays above the keyboard, not only the text box (tablet run 4.5.0 R2)
+    const row = React.useRef<React.ComponentRef<typeof View>>(null)
+    React.useEffect(() => {
+        const input = field.current
+        setFieldBlock(input, row)
+        return () => setFieldBlock(input, null)
+    }, [])
     const note = check.state === "checking" ? t("Checking the key…", "Schlüssel wird geprüft …")
         : check.state === "ok" ? t(`Connected to ${providerName}.`, `Mit ${providerName} verbunden.`)
             : hasKey ? t("A key is saved. Enter a new one to replace it.", "Ein Schlüssel ist gespeichert. Gib einen neuen ein, um ihn zu ersetzen.")
@@ -369,7 +377,7 @@ function ApiKeyField({ t, providerName, hasKey, check, onSave }: {
         if (ok) setDraft("")
     }
     return (
-        <View className="gap-2 bg-sm-surface-raised py-3 pl-8 pr-4">
+        <View ref={row} className="gap-2 bg-sm-surface-raised py-3 pl-8 pr-4">
             <Text className="text-base">{t("API key", "API-Schlüssel")}</Text>
             <TextInput {...accentInput} ref={field} value={draft} onChangeText={setDraft} secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false}
                 accessibilityLabel={t("API key", "API-Schlüssel")} returnKeyType="done" onSubmitEditing={() => void submit()}

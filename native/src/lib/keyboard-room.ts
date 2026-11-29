@@ -42,14 +42,32 @@ export const FIELD_KEYBOARD_GAP = 16
 /**
  * A page scroll under an open keyboard (edge-to-edge: Android no longer shrinks the window for it, N3). `pad` is how far
  * the keyboard reaches into the scroll frame, added under the rows so the last field can still come up; `scrollBy`
- * lifts the focused field (window coordinates) the gap above the keyboard, 0 while it already shows.
+ * lifts the focused field (window coordinates) the gap above the keyboard, 0 while it already shows. A field with a
+ * `block` (its row with the hint under it) lifts that block's bottom instead, but never its top out of the frame.
  */
-export function pageKeyboardRoom({ keyboardTop, frameBottom, fieldBottom }: {
+export function pageKeyboardRoom({ keyboardTop, frameBottom, fieldBottom, frameTop, block }: {
     keyboardTop: number
     frameBottom: number
     fieldBottom?: number
+    frameTop?: number
+    block?: { top: number, bottom: number }
 }): { pad: number, scrollBy: number } {
     const pad = Math.max(0, Math.round(frameBottom - keyboardTop))
-    const scrollBy = fieldBottom === undefined ? 0 : Math.max(0, Math.ceil(fieldBottom + FIELD_KEYBOARD_GAP - keyboardTop))
-    return { pad, scrollBy }
+    const need = (bottom: number) => Math.max(0, Math.ceil(bottom + FIELD_KEYBOARD_GAP - keyboardTop))
+    const own = fieldBottom === undefined ? 0 : need(fieldBottom)
+    const whole = block ? Math.min(need(block.bottom), Math.max(0, Math.floor(block.top - (frameTop ?? 0)))) : 0
+    return { pad, scrollBy: Math.max(own, whole) }
+}
+
+/** The row a text field keeps in sight above the keyboard (label, field, hint), keyed by the field's host instance */
+const fieldBlocks = new WeakMap<object, { current: unknown }>()
+
+export function setFieldBlock(field: object | null, block: { current: unknown } | null) {
+    if (!field) return
+    if (block) fieldBlocks.set(field, block)
+    else fieldBlocks.delete(field)
+}
+
+export function fieldBlockOf(field: object): unknown {
+    return fieldBlocks.get(field)?.current ?? null
 }
