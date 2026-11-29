@@ -61,6 +61,8 @@ export function usePreviewHostRepo() {
         endpoint: E.PreviewHostRepo.endpoint,
         method: E.PreviewHostRepo.methods[0],
         mutationKey: [E.PreviewHostRepo.key],
+        // the sheet names every failed preview under the address field (previewProblem): no second, technical toast
+        onError: () => undefined,
     })
 }
 
