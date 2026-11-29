@@ -51,6 +51,18 @@ describe("normalizeAddonUrl", () => {
         }
     })
 
+    it("takes http from loopback, link-local, private IPv6 and .local hosts too", () => {
+        for (const url of ["http://127.0.0.1:7000/abc", "http://127.1.2.3/abc", "http://169.254.10.20/abc", "http://[::1]:7000/abc",
+            "http://[0:0:0:0:0:0:0:1]/abc", "http://[fd12:3456::7]:7000/abc", "http://[fc00::1]/abc", "http://nas.local:7000/abc", "http://aio.home.local/abc"]) {
+            expect(normalizeAddonUrl(url)).toBe(url)
+        }
+        expect(normalizeAddonUrl("https://8.8.8.8/abc")).toBe("https://8.8.8.8/abc")
+        for (const url of ["http://128.0.0.1/abc", "http://169.255.0.1/abc", "http://[2001:db8::1]/abc", "http://[::2]/abc",
+            "http://local/abc", "http://addon.local.test/abc", "http://192.169.0.1/abc", "http://127.0.0.256/abc"]) {
+            expect(() => normalizeAddonUrl(url)).toThrow(INVALID_ADDON_URL)
+        }
+    })
+
     it("refuses what is no addon link", () => {
         for (const url of ["", "addon.test/manifest.json", "ftp://addon.test/x", "https://", "https://addon.test/" + "a".repeat(4100), "https://addon .test/x"]) {
             const error = (() => {

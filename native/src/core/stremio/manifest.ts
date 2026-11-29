@@ -6,7 +6,8 @@ import { askAddon, isRecord } from "./client"
 
 /*
  * An addon is known by its base address (the manifest's address without "/manifest.json"). Plain http is taken only for
- * addresses in the home network (10/8, 172.16/12, 192.168/16, localhost); everything else has to be https.
+ * addresses in the home network (localhost, *.local, 127/8, 10/8, 172.16/12, 192.168/16, 169.254/16, ::1, fc00::/7,
+ * fe80::/10); everything else has to be https.
  */
 
 export const ADDON_URL_MAX_CHARS = 4096
@@ -38,13 +39,26 @@ export function hostOf(url: string): string {
     return host.replace(/:\d*$/, "").toLowerCase()
 }
 
-/** localhost or a private IPv4 address of the home network */
+/** Loopback, link-local or private IPv6 (::1, fe80::/10, fc00::/7), host given with its brackets */
+function isHomeIpv6(host: string): boolean {
+    const address = host.slice(1, -1)
+    if (!/^[0-9a-f:.]+$/.test(address) || !address.includes(":")) return false
+    if (/^(0{0,4}:){2,7}0{0,3}1$/.test(address) || address === "::1") return true
+    const first = /^([0-9a-f]{1,4}):/.exec(address)?.[1]
+    if (!first) return false
+    const value = parseInt(first, 16)
+    return (value & 0xfe00) === 0xfc00 || (value & 0xffc0) === 0xfe80
+}
+
+/** localhost, *.local or a loopback, link-local or private address of the home network */
 function isHomeNetwork(host: string): boolean {
-    if (host === "localhost") return true
+    if (host === "localhost" || host.endsWith(".localhost")) return true
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)*\.local$/.test(host)) return true
+    if (host.startsWith("[") && host.endsWith("]")) return isHomeIpv6(host)
     const parts = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host)?.slice(1).map(Number)
     if (!parts || parts.some(part => part > 255)) return false
     const [a, b] = parts
-    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168)
+    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254)
 }
 
 /** The addon's base address from what the user pasted; throws a CoreError (400) when it cannot be one */
