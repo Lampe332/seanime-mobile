@@ -1479,6 +1479,9 @@
   "Download chapters on a manga page. They show up here with cover and offline reader.": "Télécharge des chapitres depuis la page d'un manga. Ils apparaissent ici avec la jaquette et le lecteur hors ligne.",
   "Search manga": "Rechercher un manga",
   "No downloads are stored for this manga.": "Aucun téléchargement n'est stocké pour ce manga.",
+  "{0} pending": "{0} en attente",
+  "{0} failed": "{0} en échec",
+  " · {0} failed": " · {0} échecs",
   "Queue": "File d'attente",
   "1 chapter · {0} loading": "1 chapitre · {0} en chargement",
   "{0} chapters · {1} loading": {
@@ -1495,7 +1498,6 @@
     "one": "{0} chapitre prêt",
     "other": "{0} chapitres prêts"
   },
-  "{0} pending": "{0} en attente",
   "Chapter is being prepared. Please open it again in a moment.": "Le chapitre est en préparation. Rouvre-le dans un instant.",
   "Downloading …": "Téléchargement …",
   "Failed · try again": "Échec · réessaie",
@@ -2411,7 +2413,6 @@
     "other": "{0} changés"
   },
   "{0} not found": "{0} introuvables",
-  "{0} failed": "{0} en échec",
   "Enter a chapter number": "Saisis un numéro de chapitre",
   "Chapter {0} not found in this source": "Chapitre {0} introuvable dans cette source",
   "Resume reading": "Reprendre la lecture",

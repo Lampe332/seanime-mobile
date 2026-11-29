@@ -5,6 +5,29 @@ import type { AL_BaseManga, Manga_DownloadListItem, Manga_MediaDownloadData, Man
  * the server downloads the chapters itself (/api/v1/manga/download-chapters, its own queue); the app lists them.
  */
 
+/** The download data with the core's own `errored` field: failed chapters, also listed under `queued`; a Go server leaves it out */
+export type MangaDownloadData = Manga_MediaDownloadData & { errored?: Manga_ProviderDownloadMap }
+
+export type ChapterDownloadState = "downloaded" | "errored" | "queued" | "none"
+
+const listed = (map: Manga_ProviderDownloadMap | undefined, provider: string, chapterId: string) => !!map?.[provider]?.some(ch => ch.chapterId === chapterId)
+
+/** One chapter's download state: a failed chapter is not shown as queued */
+export function chapterDownloadState(data: MangaDownloadData | null | undefined, provider: string, chapterId: string): ChapterDownloadState {
+    if (!data) return "none"
+    if (listed(data.downloaded, provider, chapterId)) return "downloaded"
+    if (listed(data.errored, provider, chapterId)) return "errored"
+    if (listed(data.queued, provider, chapterId)) return "queued"
+    return "none"
+}
+
+/** The queue's chapters by state: failed ones are neither loading nor pending */
+export function mangaQueueCounts(queue: { status: string }[]) {
+    const loading = queue.filter(item => item.status === "downloading").length
+    const failed = queue.filter(item => item.status === "errored").length
+    return { total: queue.length, loading, failed, pending: queue.length - failed }
+}
+
 export type MangaDownloadChapterItem = { provider: string, chapterId: string, chapterNumber: string, queued: boolean, downloaded: boolean }
 
 /** A manga's saved and queued chapters as one list (the web's __manga_entryDownloadedChaptersAtom). */

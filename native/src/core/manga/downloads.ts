@@ -395,11 +395,13 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
     return true
 }
 
-/** POST /api/v1/manga/download-data { mediaId, cached }: saved and queued chapters of one manga, by provider */
+/** POST /api/v1/manga/download-data { mediaId, cached }: saved and queued chapters of one manga, by provider; `errored` (own field) the failed ones among the queued */
 export async function mangaDownloadData(environment: MangaDownloadEnvironment, body: unknown): Promise<Json> {
     const mediaId = mediaIdOf(isRecord(body) ? body.mediaId : undefined)
     const rows = [...(await serviceOf(environment)).rows.values()].filter(row => row.mediaId === mediaId)
-    return { downloaded: providerMap(rows.filter(row => row.status === "ready")), queued: providerMap(rows.filter(row => row.status !== "ready")) }
+    const errored = rows.filter(row => row.status === "errored")
+    return { downloaded: providerMap(rows.filter(row => row.status === "ready")), queued: providerMap(rows.filter(row => row.status !== "ready")),
+        ...(errored.length ? { errored: providerMap(errored) } : {}) }
 }
 
 /** GET /api/v1/manga/download-queue: the chapters not saved yet, in their order */

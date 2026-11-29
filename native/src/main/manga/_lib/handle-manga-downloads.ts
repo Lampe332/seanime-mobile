@@ -1,5 +1,5 @@
 import type { HibikeManga_ChapterDetails, Manga_MediaDownloadData, Nullish } from "@/api/generated/types"
-import { useDownloadMangaChapters, useGetMangaDownloadData } from "@/api/hooks/manga_download.hooks"
+import { useDownloadMangaChapters, useGetMangaDownloadData, useResetErroredChapterDownloadQueue, useStartMangaDownloadQueue } from "@/api/hooks/manga_download.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
@@ -32,6 +32,13 @@ export function useHandleMangaDownloadData(mediaId: Nullish<string | number>) {
         setDownloadData(data)
     }, [data, setDownloadData])
     return { downloadData: data, downloadDataLoading: isLoading, downloadDataError: isError }
+}
+
+/** Failed chapters wait again and the queue starts (the Downloads page's Try again). */
+export function useRetryFailedMangaDownloads() {
+    const { mutate: resetErrored, isPending: resetting } = useResetErroredChapterDownloadQueue()
+    const { mutate: start, isPending: starting } = useStartMangaDownloadQueue()
+    return { retryFailed: () => resetErrored(undefined, { onSuccess: () => start() }), isRetrying: resetting || starting }
 }
 
 /** Queues chapters of the selected source on the server and starts its queue. */

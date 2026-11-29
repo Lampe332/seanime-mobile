@@ -28,7 +28,7 @@ import {
 } from "@/main/manga/_lib/chapter-list-order"
 import { __manga_selectedChapterAtom, useMangaReaderSource } from "@/main/manga/_lib/handle-chapter-reader"
 import { useHandleMangaChapters } from "@/main/manga/_lib/handle-manga-chapters"
-import { useHandleDownloadMangaChapter, useMangaEntryDownloadedChapters } from "@/main/manga/_lib/handle-manga-downloads"
+import { useHandleDownloadMangaChapter, useMangaEntryDownloadedChapters, useRetryFailedMangaDownloads } from "@/main/manga/_lib/handle-manga-downloads"
 import { __manga_preferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { getChapterNumberFromChapter, useMangaDownloadDataUtils } from "@/main/manga/_lib/handle-manga-utils"
 import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
@@ -140,7 +140,8 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const sourceRefreshRunning = sourceRefreshJob?.status === "running" || sourceRefreshJob?.status === "stopping"
     const sourceRefreshEligible = entry.listData?.status === "CURRENT" || entry.listData?.status === "REPEATING"
     const { downloadChapters, isSendingDownloadRequest } = useHandleDownloadMangaChapter(mediaId)
-    const { isChapterQueued, isChapterDownloaded, isChapterLocal } = useMangaDownloadDataUtils(downloadData, downloadDataLoading)
+    const { isChapterQueued, isChapterErrored, isChapterDownloaded, isChapterLocal } = useMangaDownloadDataUtils(downloadData, downloadDataLoading)
+    const { retryFailed, isRetrying } = useRetryFailedMangaDownloads()
 
     const [mobileVisible, setMobileVisible] = React.useState(MOBILE_PAGE_SIZE)
     // the first screen of rows comes with the page, the rest of the step once it has come in (S22: 97 ms frame on opening)
@@ -180,8 +181,8 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const chapters = React.useMemo(() => showUnreadChapter ? orderChapters(unreadChapters, chapterOrder) : allChapters,
         [showUnreadChapter, unreadChapters, allChapters, chapterOrder])
     const shownRows = useStagedRows(Math.min(rowCount, chapters.length), mediaId)
-    const downloadableUnreadChapters = React.useMemo(() => unreadChapters.filter(chapter => !isChapterLocal(chapter) && !isChapterDownloaded(chapter) && !isChapterQueued(chapter)),
-        [unreadChapters, isChapterDownloaded, isChapterLocal, isChapterQueued])
+    const downloadableUnreadChapters = React.useMemo(() => unreadChapters.filter(chapter => !isChapterLocal(chapter) && !isChapterDownloaded(chapter) && !isChapterQueued(chapter) && !isChapterErrored(chapter)),
+        [unreadChapters, isChapterDownloaded, isChapterLocal, isChapterQueued, isChapterErrored])
     const [confirmUnread, setConfirmUnread] = React.useState(false)
 
     const open = React.useCallback((chapter: { id: string, chapter: string, provider: string }) => setSelectedChapter({
@@ -353,7 +354,8 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                             {chapters.slice(0, shownRows).map(chapter => {
                                 const downloaded = isChapterDownloaded(chapter)
                                 const queued = isChapterQueued(chapter)
-                                const canDownload = !isChapterLocal(chapter) && !downloaded && !queued
+                                const failed = isChapterErrored(chapter)
+                                const canDownload = !isChapterLocal(chapter) && !downloaded && !queued && !failed
                                 const language = chapter.language ? LANGUAGES_LIST[chapter.language]?.nativeName || chapter.language : null
                                 // titles that only repeat the number ("Chapter 2") do not get the number again underneath
                                 const repeatsNumber = !chapter.title || chapter.title.trim().toLowerCase().replace(/^(chapter|ch\.?|kapitel)\s*/, "") === String(chapter.chapter).toLowerCase()
@@ -372,6 +374,12 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                                         <RowDownloadIcon color={colors.smTextMuted} />
                                     </Pressable>}
                                     {queued && <Text className="px-3 text-xs text-sm-text-subtle">{t("Queued", "Eingeplant")}</Text>}
+                                    {failed && <View className="flex-row items-center">
+                                        <Text className="pl-2 text-xs text-sm-danger">{t("Download failed", "Download fehlgeschlagen")}</Text>
+                                        <Pressable accessibilityRole="button" disabled={isRetrying} onPress={retryFailed} className="min-h-12 justify-center px-3 active:opacity-70">
+                                            <Text className="text-xs font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
+                                        </Pressable>
+                                    </View>}
                                     {downloaded && <View accessibilityLabel={t("Downloaded", "Geladen")} className="h-12 w-12 items-center justify-center">
                                         <RowCheckIcon color={colors.smAccent} />
                                     </View>}

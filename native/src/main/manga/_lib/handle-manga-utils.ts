@@ -1,5 +1,6 @@
-import { HibikeManga_ChapterDetails, Manga_MediaDownloadData } from "@/api/generated/types"
+import { HibikeManga_ChapterDetails } from "@/api/generated/types"
 import { useServerHMACAuth, useServerStatus } from "@/main/_hooks/use-server-status"
+import { chapterDownloadState, type MangaDownloadData } from "@/main/manga/_lib/manga-downloads"
 import React from "react"
 
 export function getChapterNumberFromChapter(chapter: string): number {
@@ -57,7 +58,7 @@ export function useMangaReaderUtils() {
 
 }
 
-export function useMangaDownloadDataUtils(data: Manga_MediaDownloadData | undefined, loading: boolean) {
+export function useMangaDownloadDataUtils(data: MangaDownloadData | undefined, loading: boolean) {
 
     const isChapterLocal = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
         if (!chapter) return false
@@ -69,9 +70,15 @@ export function useMangaDownloadDataUtils(data: Manga_MediaDownloadData | undefi
         return (data?.downloaded[chapter.provider]?.findIndex(n => n.chapterId === chapter.id) ?? -1) !== -1
     }, [data])
 
+    // a failed chapter stays under `queued` on the server; it counts as errored, not as queued
     const isChapterQueued = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
         if (!data || !chapter) return false
-        return (data?.queued[chapter.provider]?.findIndex(n => n.chapterId === chapter.id) ?? -1) !== -1
+        return chapterDownloadState(data, chapter.provider, chapter.id) === "queued"
+    }, [data])
+
+    const isChapterErrored = React.useCallback((chapter: HibikeManga_ChapterDetails | undefined) => {
+        if (!data || !chapter) return false
+        return chapterDownloadState(data, chapter.provider, chapter.id) === "errored"
     }, [data])
 
     const getProviderNumberOfDownloadedChapters = React.useCallback((provider: string) => {
@@ -81,6 +88,7 @@ export function useMangaDownloadDataUtils(data: Manga_MediaDownloadData | undefi
     return {
         isChapterDownloaded,
         isChapterQueued,
+        isChapterErrored,
         getProviderNumberOfDownloadedChapters,
         showActionButtons: !loading,
         isChapterLocal,

@@ -212,6 +212,8 @@ describe("manga downloads in the core", () => {
         loaderSays({ type: "done", id: requests[1].id, bytes: 10, resumedFrom: 0 })
         await settle()
         expect((await data()).downloaded).toEqual({ manga: [{ chapterId: "c-2", chapterNumber: "3" }] })
+        expect((await data() as Manga_MediaDownloadData & { errored?: unknown }).errored)
+            .toEqual({ manga: [{ chapterId: "c-1", chapterNumber: "2" }, { chapterId: "c-0", chapterNumber: "1" }] })
         expect(await call("POST", "/api/v1/manga/download-queue/reset-errored")).toBe(true)
         expect((await queue()).map(item => item.status)).toEqual(["errored", "downloading"])
         expect(requests).toHaveLength(3)

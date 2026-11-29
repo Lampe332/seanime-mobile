@@ -19,7 +19,7 @@ import { plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { __manga_selectedChapterAtom, useMangaReaderSource } from "@/main/manga/_lib/handle-chapter-reader"
 import { useHandleMangaDownloadData } from "@/main/manga/_lib/handle-manga-downloads"
-import { groupMangaDownloads, type MangaDownloadGroup, mangaDownloadRows, mangaNextDelay, mangaTitle, readyChapters } from "@/main/manga/_lib/manga-downloads"
+import { groupMangaDownloads, type MangaDownloadGroup, mangaDownloadRows, mangaNextDelay, mangaQueueCounts, type MangaQueueItem, mangaTitle, readyChapters } from "@/main/manga/_lib/manga-downloads"
 import { FlashList } from "@shopify/flash-list"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
@@ -115,6 +115,15 @@ export function MangaDownloads({ selectedId }: { selectedId: number }) {
     </View>
 }
 
+/** A manga's waiting chapters and, apart from them, its failed ones */
+function GroupQueueText({ queued, t, size }: { queued: MangaQueueItem[], t: Translate, size: string }) {
+    const { pending, failed } = mangaQueueCounts(queued)
+    return <>
+        {pending > 0 && <Text className={cn(size, "font-semibold text-sm-accent")}>{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
+        {failed > 0 && <Text className={cn(size, "font-semibold text-sm-danger")}>{t(`${failed} failed`, `${failed} fehlgeschlagen`)}</Text>}
+    </>
+}
+
 function QueueBlock({ queue, t }: { queue: Models_ChapterDownloadQueueItem[], t: Translate }) {
     const { mutate: start, isPending: starting } = useStartMangaDownloadQueue()
     const { mutate: stop, isPending: stopping } = useStopMangaDownloadQueue()
@@ -122,10 +131,11 @@ function QueueBlock({ queue, t }: { queue: Models_ChapterDownloadQueueItem[], t:
     const { mutate: clearQueue, isPending: clearing } = useClearAllChapterDownloadQueue()
     const [confirmClear, setConfirmClear] = React.useState(false)
     const busy = starting || stopping || resetting || clearing
-    const loading = queue.filter(q => q.status === "downloading").length
+    const { total, loading, failed } = mangaQueueCounts(queue)
+    const failedText = failed > 0 ? t(` · ${failed} failed`, ` · ${failed} fehlgeschlagen`) : ""
     // a failure is told once, by the mutation itself (useServerMutation, requests.ts)
     return <PhoneSection title={t("Queue", "Warteschlange")}
-        count={queue.length === 1 ? t(`1 chapter · ${loading} loading`, `1 Kapitel · ${loading} werden geladen`) : t(`${queue.length} chapters · ${loading} loading`, `${queue.length} Kapitel · ${loading} werden geladen`)}>
+        count={(total === 1 ? t(`1 chapter · ${loading} loading`, `1 Kapitel · ${loading} werden geladen`) : t(`${total} chapters · ${loading} loading`, `${total} Kapitel · ${loading} werden geladen`)) + failedText}>
         <View className="flex-row flex-wrap gap-2">
             <Button intent="secondary" disabled={busy} leftIcon={<Play size={18} color={colors.smText} />} onPress={() => start()}>{t("Start / resume", "Starten / Fortsetzen")}</Button>
             <Button intent="secondary" disabled={busy} leftIcon={<Pause size={18} color={colors.smText} />} onPress={() => stop()}>{t("Pause", "Pausieren")}</Button>
@@ -183,7 +193,7 @@ function MangaCard({ group, width, t, onOpen }: { group: MangaDownloadGroup, wid
         <View className="mb-1"><Cover media={media} width={width} title={title} /></View>
         <Text numberOfLines={2} className="text-[13px] font-medium leading-[18px]">{title}</Text>
         <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{plural(t, ready, ["1 chapter ready", "{0} chapters ready"], ["1 Kapitel bereit", "{0} Kapitel bereit"])}</Text>
-        {group.queued.length > 0 && <Text className="text-xs font-semibold text-sm-accent">{t(`${group.queued.length} pending`, `${group.queued.length} ausstehend`)}</Text>}
+        <GroupQueueText queued={group.queued} t={t} size="text-xs" />
     </Pressable>
 }
 
@@ -239,7 +249,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
             </View>
             <View className="flex-row flex-wrap gap-x-4">
                 <Text className="text-sm text-sm-text-muted">{plural(t, ready, ["1 chapter available offline", "{0} chapters available offline"], ["1 Kapitel offline verfügbar", "{0} Kapitel offline verfügbar"])}</Text>
-                {group.queued.length > 0 && <Text className="text-sm font-semibold text-sm-accent">{t(`${group.queued.length} pending`, `${group.queued.length} ausstehend`)}</Text>}
+                <GroupQueueText queued={group.queued} t={t} size="text-sm" />
             </View>
             {!!description && <View className="border-b border-sm-line">
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3">
