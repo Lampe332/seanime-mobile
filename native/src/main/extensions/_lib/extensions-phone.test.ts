@@ -1,6 +1,6 @@
 import type { Extension_Extension } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { filterMarketplace, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
+import { filterMarketplace, getInstalledOverview, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
 
 const source = (id: string, lang: string, name = id) => ({
     id, name, type: "onlinestream-provider", version: "1.0.0", manifestURI: "https://example.com/" + id + ".json", language: "javascript", lang,
@@ -78,5 +78,22 @@ describe("hasPlainHost", () => {
     it("keeps an extension icon only on a plain host", () => {
         expect(isExtensionIconUrl("https://raw.githubusercontent.com/a/b/main/icon.png")).toBe(true)
         expect(isExtensionIconUrl("https://​raw.githubusercontent.com/a/b/main/icon.png")).toBe(false)
+    })
+})
+
+describe("installed overview with APK sources", () => {
+    const one = { extensions: [source("stream", "en")] } as unknown as Parameters<typeof getInstalledOverview>[0]
+    const keys = (overview: ReturnType<typeof getInstalledOverview>) => overview.groups.map(group => group.key)
+
+    it("keeps the empty streaming and manga groups without APK sources", () => {
+        const overview = getInstalledOverview(one, "")
+        expect(overview.total).toBe(1)
+        expect(keys(overview)).toEqual(["onlinestream-provider", "manga-provider"])
+    })
+
+    it("counts APK sources and drops the empty group they cover", () => {
+        const overview = getInstalledOverview(one, "", ["manga-provider", "onlinestream-provider"])
+        expect(overview.total).toBe(3)
+        expect(keys(overview)).toEqual(["onlinestream-provider"])
     })
 })

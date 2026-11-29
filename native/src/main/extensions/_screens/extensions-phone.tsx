@@ -1,4 +1,4 @@
-import { HostExtensionsSection, useCheckHostUpdates } from "@/aniyomi"
+import { HostExtensionsSection, useCheckHostUpdates, useHostPickerSources } from "@/aniyomi"
 import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/generated/types"
 import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
@@ -89,7 +89,10 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     const [addOpen, setAddOpen] = React.useState(false)
     const [addKey, setAddKey] = React.useState(0)
 
-    const overview = React.useMemo(() => getInstalledOverview(all, search), [all, search])
+    // installed APK sources count in the totals and fill the empty streaming or manga group (their rows are below)
+    const hostSources = useHostPickerSources()
+    const hostTypes = React.useMemo(() => hostSources.map(source => source.type), [hostSources])
+    const overview = React.useMemo(() => getInstalledOverview(all, search, hostTypes), [all, search, hostTypes])
     const selection = React.useMemo(() => findSelection(all, selectedId), [all, selectedId])
     const installedIds = React.useMemo(() => installedExtensionIds(all), [all])
 
