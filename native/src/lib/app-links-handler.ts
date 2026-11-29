@@ -11,6 +11,8 @@ import { takeAppReloadMark } from "@/lib/reload-mark"
 import { anilistIdFromMal } from "@/lib/airing/anilist-public"
 import { checkChaptersForTest } from "@/lib/updates/chapter-check"
 import { queryClient } from "@/main/client-providers"
+import { finishMalLogin, keepMalStatus } from "@/api/hooks/mal.hooks"
+import { malFinishFailureText, malLinkWithoutSignIn } from "@/main/settings/_lib/settings-mal"
 import { showIntroPreview } from "@/main/_features/getting-started/intro-preview"
 import { type AppLinkTarget, appLinkTarget, LAUNCHER_SHORTCUTS, sharedTextTarget, shortcutLink } from "@/lib/app-links"
 import { marketplaceFromAppLink } from "@/main/extensions/_lib/marketplace-link"
@@ -41,6 +43,19 @@ function routeFor(path: string): string {
 /** The app path for a target; MyAnimeList ids open once AniList knows them. */
 export async function resolveTarget(target: AppLinkTarget): Promise<string | null> {
     if (target.kind === "page") return routeFor(target.path)
+    if (target.kind === "mal-auth") {
+        // code and state go only to the core, never into a log
+        try {
+            const status = await finishMalLogin(target)
+            keepMalStatus(queryClient, status)
+            void queryClient.invalidateQueries()
+            toast.success(tr("Connected as {0}", "Verbunden als {0}").replace("{0}", status?.username ?? "MyAnimeList"))
+            return "/settings?tab=trackers"
+        } catch (error) {
+            toast.error(malFinishFailureText(tr, error))
+            return malLinkWithoutSignIn(error) ? null : "/settings?tab=trackers"
+        }
+    }
     if (target.kind === "add-marketplace") {
         const link = marketplaceFromAppLink(target.link)
         if (!link) {
@@ -262,7 +277,7 @@ export async function redirectAppLink(path: string, initial = false): Promise<st
     if (initial && startedByReload) return "/"
     try {
         // the router may pass "/open?path=…" without the scheme: the host became the first path segment
-        const target = appLinkTarget(/^\/(entry|open|core|add-marketplace)(\?|$)/.test(path) ? `seanime://${path.slice(1)}` : path)
+        const target = appLinkTarget(/^\/(entry|open|core|add-marketplace|auth\/mal)(\?|$)/.test(path) ? `seanime://${path.slice(1)}` : path)
         // a link that only acts (a marketplace link without a usable address, a core switch) leaves a running app on its
         // page: Expo Router ignores an empty path; only a cold start needs a page to open
         if (target) return (await resolveTarget(target)) ?? (initial ? "/" : "")

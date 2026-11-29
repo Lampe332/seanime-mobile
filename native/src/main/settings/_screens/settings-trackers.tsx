@@ -9,6 +9,7 @@ import { plural, type Translate } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { colors } from "@/lib/theme/tokens"
+import { MalSection } from "@/main/settings/_components/mal-section"
 import { MdblistListSheet } from "@/main/settings/_components/mdblist-list-sheet"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
 import { type DeviceFailure, deviceFailureOf, devicePollMs, typedAddress, disconnectText, mdblistAllowance, shownTrackers, TRACKER_NAMES, trackerRowState, trackerSwitchesShown } from "@/main/settings/_lib/settings-trackers"
@@ -26,13 +27,18 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
     const { data: overview, isLoading, isError, refetch } = useTrackerOverview()
     const [trakt, simkl, mdblist] = shownTrackers(overview)
 
-    if (isLoading || isError || !overview) return <SettingsGroup title={t("Tracking services", "Tracking-Dienste")}>
-        {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
-            : isError || !overview ? <LinkRow label={t("Could not load the tracking services", "Tracking-Dienste konnten nicht geladen werden")} chevron={false}
-                note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} /> : null}
-    </SettingsGroup>
+    // MyAnimeList first: it answers from the app's own core, whatever the trackers do
+    if (isLoading || isError || !overview) return <>
+        <MalSection t={t} />
+        <SettingsGroup title={t("Tracking services", "Tracking-Dienste")}>
+            {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
+                : isError || !overview ? <LinkRow label={t("Could not load the tracking services", "Tracking-Dienste konnten nicht geladen werden")} chevron={false}
+                    note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} /> : null}
+        </SettingsGroup>
+    </>
 
     return <>
+        <MalSection t={t} />
         {/* The page's sentence above every service, styled as a group's note (under the Trakt heading it read as Trakt's) */}
         <Text className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
             {trakt.available

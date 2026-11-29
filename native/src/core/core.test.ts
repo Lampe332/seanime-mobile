@@ -5,6 +5,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { HOST_ENDPOINTS } from "@/aniyomi"
 import { MEDIASERVER_ENDPOINTS } from "@/api/hooks/mediaserver.hooks"
 import { TRACKERS_ENDPOINTS } from "@/api/hooks/trackers.hooks"
+import { MAL_ENDPOINTS } from "@/api/hooks/mal.hooks"
 import { STREMIO_ENDPOINTS } from "@/api/hooks/stremio.hooks"
 import { TMDB_ENDPOINTS } from "@/api/hooks/tmdb.hooks"
 import { INTRODB_ENDPOINTS } from "@/main/_features/video-core/_lib/introdb"
@@ -38,7 +39,7 @@ describe("core routes", () => {
 
     it("are interfaces the app really has, with the method its hook uses", () => {
         // the media server's, the host's, IntroDB's and the stream addons' routes have their own lists next to the generated one (mediaserver.hooks.ts, the host's hooks, video-core/_lib/introdb.ts, stremio.hooks.ts, tmdb.hooks.ts)
-        const known = [...Object.values(API_ENDPOINTS).flatMap(group => Object.values(group)), ...Object.values(MEDIASERVER_ENDPOINTS), ...Object.values(HOST_ENDPOINTS), ...Object.values(TRACKERS_ENDPOINTS), ...Object.values(INTRODB_ENDPOINTS), ...Object.values(STREMIO_ENDPOINTS), ...Object.values(TMDB_ENDPOINTS)]
+        const known = [...Object.values(API_ENDPOINTS).flatMap(group => Object.values(group)), ...Object.values(MEDIASERVER_ENDPOINTS), ...Object.values(HOST_ENDPOINTS), ...Object.values(TRACKERS_ENDPOINTS), ...Object.values(MAL_ENDPOINTS), ...Object.values(INTRODB_ENDPOINTS), ...Object.values(STREMIO_ENDPOINTS), ...Object.values(TMDB_ENDPOINTS)]
         for (const route of CORE_ROUTES) {
             // one address can be two interfaces (reading and writing the home items)
             const methods = known.filter(candidate => candidate.endpoint === route.endpoint).flatMap(candidate => candidate.methods as readonly string[])

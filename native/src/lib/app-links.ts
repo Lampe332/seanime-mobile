@@ -64,6 +64,8 @@ export type AppLinkTarget =
     | { kind: "dev-check-updates" }
     /** "Add to app" on a website: the "Add marketplace" sheet opens with this address filled in; adding stays the user's tap */
     | { kind: "add-marketplace", link: string }
+    /** MyAnimeList's way back after signing in (`<scheme>://auth/mal?code&state` or `?error&state`); the core finishes it */
+    | { kind: "mal-auth", code: string | null, state: string, error: string | null }
 
 export const page = (path: string): AppLinkTarget => ({ kind: "page", path })
 export const malAnime = (malId: number): AppLinkTarget => ({ kind: "mal", malId })
@@ -286,6 +288,10 @@ export function appLinkTarget(link: string | null | undefined, variant: string =
         if (host === "open") {
             const path = query(uri.query, "path")
             return path && SHORTCUT_PAGES.has(path) ? page(path) : null
+        }
+        if (host === "auth" && segments.length === 1 && segments[0] === "mal") {
+            const state = query(uri.query, "state")
+            return state ? { kind: "mal-auth", code: query(uri.query, "code"), state, error: query(uri.query, "error") } : null
         }
         return null
     }

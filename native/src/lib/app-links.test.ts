@@ -67,6 +67,24 @@ describe("launcher shortcuts", () => {
 })
 
 // docs/EIGENER-KERN.md: the core's test links have no screen; only the test and scratch apps take them
+describe("MyAnimeList sign-in", () => {
+    it("reads the way back of every build's scheme", () => {
+        for (const scheme of ["seanime", "seanime-native", "seanime-scratch"]) {
+            expect(appLinkTarget(`${scheme}://auth/mal?code=abc&state=xyz`)).toEqual({ kind: "mal-auth", code: "abc", state: "xyz", error: null })
+        }
+    })
+
+    it("passes MyAnimeList's refusal on", () => {
+        expect(appLinkTarget(`${APP_SCHEME}://auth/mal?error=access_denied&state=xyz`)).toEqual({ kind: "mal-auth", code: null, state: "xyz", error: "access_denied" })
+    })
+
+    it("ignores an answer without state and other paths", () => {
+        expect(appLinkTarget(`${APP_SCHEME}://auth/mal?code=abc`)).toBeNull()
+        expect(appLinkTarget(`${APP_SCHEME}://auth/anilist?code=abc&state=xyz`)).toBeNull()
+        expect(appLinkTarget("https://example.com/auth/mal?code=abc&state=xyz")).toBeNull()
+    })
+})
+
 describe("core links", () => {
     it("takes the core's links in the test and scratch apps, under their own schemes", () => {
         expect(appLinkTarget("seanime-scratch://core?move=again", "scratch")).toEqual({ kind: "core-move" })
