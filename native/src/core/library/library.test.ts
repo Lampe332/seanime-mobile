@@ -174,6 +174,20 @@ describe("special cases", () => {
         expect(answer.fanartImage).toBe(fanart)
     })
 
+    it("anime entry: ani.zip's Clearlogo as clearlogoImage from the same answer, no further question; none without one", async () => {
+        await titleInLists()
+        expect("clearlogoImage" in await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)).toBe(false)
+        const logo = "https://artworks.thetvdb.com/banners/v4/series/9/clearlogo/1.png"
+        const fanart = "https://artworks.thetvdb.com/banners/fanart/original/9-1.jpg"
+        serviceAnswer = { ...service(), images: [{ coverType: "Fanart", url: fanart }, { coverType: "Clearlogo", url: logo }] }
+        now += 2 * 24 * 60 * 60 * 1000
+        const asked = serviceAsked
+        const answer = await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)
+        expect(serviceAsked - asked).toBe(1)
+        expect(answer.clearlogoImage).toBe(logo)
+        expect(answer.fanartImage).toBe(fanart)
+    })
+
     it("no list entry: no listData, every episode to watch, batches for all", async () => {
         await titleInLists({}, null)
         const answer = await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)

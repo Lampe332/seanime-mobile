@@ -13,6 +13,8 @@ import { userScoreColor } from "@/main/_features/media/_lib/media-card"
 import { useNakamaStatus } from "@/main/_features/nakama/nakama-manager"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
+import { keptTitleLogo } from "@/lib/helpers/media-images"
+import { TitleLogo } from "@/components/shared/title-logo"
 import { isCustomSource } from "@/lib/server/utils"
 import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
 import { colors } from "@/lib/theme/tokens"
@@ -430,6 +432,10 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     // the tapped cover flies into this one (cover-flight.tsx); hidden until it lands
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
     const fade = useImageFade()
+    // ani.zip's Clearlogo as the title: what the entry carried at its first render stays (no switch text → logo in view)
+    const [keptLogo, setKeptLogo] = React.useState<{ id: number, logo: string } | null>(null)
+    const titleLogo = keptTitleLogo(keptLogo, media.id, entry.clearlogoImage)
+    if (titleLogo !== keptLogo) setKeptLogo(titleLogo)
 
     // wide: the parts sit in tablet.css's page grid (no gap); the phone and a narrow tablet keep the header's 1rem gap
     const gaps = wide ? entryColumnGaps("anime") : null
@@ -443,7 +449,9 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
                     : <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>}
             </View>
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
-                <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
+                <TitleLogo logo={titleLogo.logo} title={title} role="header" width={wide ? 320 : "100%"} height={tablet ? 96 : 72}>
+                    <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
+                </TitleLogo>
                 <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" · ")}</Muted>
                 <MdblistRatingLine mediaId={media.id} />
             </View>

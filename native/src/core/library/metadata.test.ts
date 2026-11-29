@@ -5,7 +5,7 @@ import { device } from "../account/__fixtures__/harness"
 import type { CoreEnvironment } from "../registry"
 import { TMDB_TOKEN_SECRET, TMDB_URL } from "../tmdb/client"
 import { tmdbImageUrl } from "../tmdb/tmdb"
-import { animeMetadata, fanartOf, METADATA_URL, metadataOf, tmdbSeasonPlan, withTmdb } from "./metadata"
+import { animeMetadata, clearlogoOf, clearlogoPart, fanartOf, fanartPart, METADATA_URL, metadataOf, tmdbSeasonPlan, withTmdb } from "./metadata"
 
 /* Titles, numbers and dates are made up. */
 
@@ -174,5 +174,34 @@ describe("ani.zip's Fanart", () => {
             expect(metadata).not.toBeNull()
             expect(metadata).not.toHaveProperty("fanart")
         }
+    })
+})
+
+describe("ani.zip's Clearlogo", () => {
+    const answer = (images: unknown) => ({ titles: { "x-jat": "Cowboy Bebop" }, episodes: { 1: { episodeNumber: 1, title: { en: "Asteroid Blues" } } }, images })
+    const logo = "https://artworks.thetvdb.com/banners/v4/series/76885/clearlogo/611b7fa9c4ac2.png"
+    it("keeps the first https Clearlogo of the same answer, not the Fanart, banner or poster", () => {
+        const images = [
+            { coverType: "Banner", url: "https://artworks.thetvdb.com/banners/v4/series/76885/banners/688bfe4e8451b.jpg" },
+            { coverType: "Fanart", url: "https://artworks.thetvdb.com/banners/fanart/original/76885-20.jpg" },
+            { coverType: "Clearlogo", url: "http://example.org/logo.png" },
+            { coverType: "Clearlogo", url: ` ${logo} ` },
+            { coverType: "Clearlogo", url: "https://artworks.thetvdb.com/banners/v4/series/76885/clearlogo/other.png" },
+        ]
+        expect(clearlogoOf(images)).toBe(logo)
+        const metadata = metadataOf(answer(images))
+        expect(metadata?.clearlogo).toBe(logo)
+        expect(metadata?.fanart).toBe("https://artworks.thetvdb.com/banners/fanart/original/76885-20.jpg")
+        expect(clearlogoPart(metadata)).toEqual({ clearlogoImage: logo })
+        expect(fanartPart(metadata)).toEqual({ fanartImage: "https://artworks.thetvdb.com/banners/fanart/original/76885-20.jpg" })
+    })
+    it("has no field without a Clearlogo, and an older state gives none", () => {
+        for (const images of [undefined, null, {}, [], [{ coverType: "Fanart", url: "https://artworks.thetvdb.com/banners/fanart/original/1.jpg" }], [{ coverType: "Clearlogo", url: "" }]]) {
+            const metadata = metadataOf(answer(images))
+            expect(metadata).not.toHaveProperty("clearlogo")
+            expect(clearlogoPart(metadata)).toEqual({})
+        }
+        expect(clearlogoPart(null)).toEqual({})
+        expect(clearlogoPart({ titles: {} })).toEqual({})
     })
 })

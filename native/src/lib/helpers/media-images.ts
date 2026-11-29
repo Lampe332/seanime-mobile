@@ -49,10 +49,29 @@ export function heroBackdropOf(anime: Backdropped, state: { fanart?: Nullish<str
     return state.answered || state.waitedOut ? backdropImageOf(anime) : null
 }
 
-type Kept = { id: number, uri: string } | null
+/** `logo`: ani.zip's Clearlogo when the answer carried one as the picture was chosen, else "" (the title stays text) */
+type Kept = { id: number, uri: string, logo: string } | null
 
-/** The picture a hero keeps for an anime: the first one chosen stays (no switch banner → Fanart), a new anime starts over */
-export function keptHeroBackdrop(kept: Kept, id: number, candidate: string | null): Kept {
+/**
+ * The picture a hero keeps for an anime: the first one chosen stays (no switch banner → Fanart), a new anime starts over.
+ * The title logo is chosen in the same moment and stays with it: a hero shows its title (text or logo) only once its
+ * picture is chosen, so a logo that arrives later never replaces text already in view.
+ */
+export function keptHeroBackdrop(kept: Kept, id: number, candidate: string | null, logo?: Nullish<string>): Kept {
     if (kept && kept.id === id) return kept
-    return candidate === null ? null : { id, uri: candidate }
+    return candidate === null ? null : { id, uri: candidate, logo: logo || "" }
+}
+
+/**
+ * The title logo a page keeps for an anime (the anime page's header): what the entry carried at its first render stays,
+ * so a later answer with a logo does not swap the title text in view; a new anime starts over. "" = text.
+ */
+export function keptTitleLogo(kept: { id: number, logo: string } | null, id: number, logo?: Nullish<string>): { id: number, logo: string } {
+    if (kept && kept.id === id) return kept
+    return { id, logo: logo || "" }
+}
+
+/** Logo or text: the logo only when one was kept and its picture did not fail to load */
+export function titleLogoShown(logo: Nullish<string>, failed: boolean): boolean {
+    return !!logo && !failed
 }

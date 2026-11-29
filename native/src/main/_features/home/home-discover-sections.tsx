@@ -2,6 +2,7 @@ import type { Anime_UpcomingEpisode } from "@/api/generated/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
+import { TitleLogo } from "@/components/shared/title-logo"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
@@ -41,15 +42,33 @@ export const homeScrollHandlers = {
     onMomentumScrollEnd: () => { homeScroll.moving = false },
 }
 
-type FeatureMedia = { id: number, bannerImage?: string | null, coverImage?: { extraLarge?: string | null, large?: string | null, medium?: string | null } | null }
+type FeatureMedia = { id: number, title?: { userPreferred?: string | null } | null, bannerImage?: string | null, coverImage?: { extraLarge?: string | null, large?: string | null, medium?: string | null } | null }
 
-/** The card's picture: ani.zip's Fanart, else (answer without one, failed or slower than 600 ms) the banner, else the cover */
-function FeatureBackdrop({ media }: { media: FeatureMedia }) {
-    const { uri } = useHeroBackdrop(media, "ask")
-    if (!uri) return null
-    return <Image source={getImageUrl(uri)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
-        transition={{ duration: 320, effect: "cross-dissolve" }}
-        style={{ position: "absolute", inset: 0, borderRadius: 16 }} accessibilityIgnoresInvertColors />
+/**
+ * The card's picture (ani.zip's Fanart, else, with an answer without one, failed or slower than 600 ms, the banner, else
+ * the cover) and its words on the scrim; the title (Clearlogo, else the text) once the picture is chosen.
+ */
+function FeatureBody({ media }: { media: FeatureMedia }) {
+    const t = useTr()
+    const { uri, logo } = useHeroBackdrop(media, "ask")
+    const title = media.title?.userPreferred ?? ""
+    return <>
+        {!!uri && <Image source={getImageUrl(uri)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
+            transition={{ duration: 320, effect: "cross-dissolve" }}
+            style={{ position: "absolute", inset: 0, borderRadius: 16 }} accessibilityIgnoresInvertColors />}
+        <View className="items-start gap-1 rounded-b-[16px] px-4 pb-4 pt-12"
+            style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0), rgba(12,12,14,0.82) 45%, rgba(12,12,14,0.94))" }}>
+            <Text className="text-[13px] text-sm-text-muted">{t("Trending now", "Gerade im Trend")}</Text>
+            <View className="w-full" style={{ opacity: uri ? 1 : 0 }}>
+                <TitleLogo logo={logo} title={title} height={64}>
+                    <Text numberOfLines={2} className="text-lg font-bold leading-[23px]">{title}</Text>
+                </TitleLogo>
+            </View>
+            <View className="mt-2 min-h-11 justify-center rounded-full bg-brand-500 px-4">
+                <Text className="text-[13px] font-semibold text-white">{t("Preview", "Vorschau")}</Text>
+            </View>
+        </View>
+    </>
 }
 
 /** Asks for the next title's Fanart while the current one shows; draws nothing */
@@ -100,16 +119,8 @@ export function HomeDiscoverFeature() {
             className="my-3 w-full justify-end rounded-surface bg-sm-surface-control active:opacity-90"
         >
             {/* no clipping frame: the picture and the scrim round themselves (rounded-surface, 16dp) */}
-            <FeatureBackdrop media={media} />
+            <FeatureBody media={media} />
             {next && next.id !== media.id && <FeatureBackdropAhead media={next} />}
-            <View className="items-start gap-1 rounded-b-[16px] px-4 pb-4 pt-12"
-                style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0), rgba(12,12,14,0.82) 45%, rgba(12,12,14,0.94))" }}>
-                <Text className="text-[13px] text-sm-text-muted">{t("Trending now", "Gerade im Trend")}</Text>
-                <Text numberOfLines={2} className="text-lg font-bold leading-[23px]">{media.title?.userPreferred}</Text>
-                <View className="mt-2 min-h-11 justify-center rounded-full bg-brand-500 px-4">
-                    <Text className="text-[13px] font-semibold text-white">{t("Preview", "Vorschau")}</Text>
-                </View>
-            </View>
         </Pressable>
     )
 }

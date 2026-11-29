@@ -8,7 +8,7 @@ import React from "react"
  * ani.zip's Fanart for a hero (discover spotlight, Home's discover card). The own core carries it on the anime's entry
  * (library.ts `fanartImage`), so the hero asks the entry page's own query (same endpoint and key): a later tap on the
  * title opens from that cache. Only the card in view and the next one ask (heroFanartIds); a failed or slow answer falls
- * back to AniList's banner without a message.
+ * back to AniList's banner without a message. The title logo (Clearlogo) comes from the same answer: no further question.
  */
 
 /** The entry kept that long: the Fanart of an anime does not change within a session */
@@ -24,8 +24,11 @@ type HeroAnime = { id: number, bannerImage?: Nullish<string>, coverImage?: Nulli
  */
 export type HeroFanartMode = "ask" | "hold" | "skip"
 
-/** The hero's picture ("" while it still waits) and whether it is ani.zip's Fanart */
-export function useHeroBackdrop(anime: HeroAnime, mode: HeroFanartMode): { uri: string, fanart: boolean } {
+/**
+ * The hero's picture ("" while it still waits), whether it is ani.zip's Fanart, and the title logo (ani.zip's Clearlogo
+ * from the same answer, "" for text) kept with the picture: the hero shows its title once `uri` is there.
+ */
+export function useHeroBackdrop(anime: HeroAnime, mode: HeroFanartMode): { uri: string, fanart: boolean, logo: string } {
     const skip = mode === "skip"
     const query = useServerQuery<Anime_Entry>({
         endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.endpoint.replace("{id}", String(anime.id)),
@@ -46,9 +49,9 @@ export function useHeroBackdrop(anime: HeroAnime, mode: HeroFanartMode): { uri: 
     const fanart = skip ? undefined : query.data?.fanartImage
     const candidate = heroBackdropOf(anime, { fanart, answered: skip || query.isSuccess || query.isError, waitedOut: waitedFor === anime.id })
     // the first picture chosen for this anime stays (state from the previous render, set while rendering as React allows)
-    const [kept, setKept] = React.useState<{ id: number, uri: string } | null>(null)
-    const now = keptHeroBackdrop(kept, anime.id, candidate)
+    const [kept, setKept] = React.useState<{ id: number, uri: string, logo: string } | null>(null)
+    const now = keptHeroBackdrop(kept, anime.id, candidate, skip ? undefined : query.data?.clearlogoImage)
     if (now !== kept) setKept(now)
     const uri = now?.uri ?? ""
-    return { uri, fanart: !!uri && uri === fanart }
+    return { uri, fanart: !!uri && uri === fanart, logo: now?.logo ?? "" }
 }
