@@ -21,6 +21,7 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
 - 🎉 Languages: Korean is the ninth app language
 - 🎉 Something small is hidden in the app. Keep your eyes open
 - ⚡️ Player: Going from portrait to fullscreen should stutter less. The video box is measured again after the turn
+- ⚡️ Pictures: Posters load in full resolution, and big cards without an episode picture use sharp series art instead of the stretched banner
 - 🦺 Network errors no longer close the app
 - 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue
 - 🦺 Torrent player: An error shows once in the mini player instead of twice
