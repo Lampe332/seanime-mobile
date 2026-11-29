@@ -6,41 +6,56 @@
 /** The setting (settings → Appearance → Screen), only on this device. Missing = on. */
 export const START_ANIMATION_KEY = "sea-ui-settings-start-animation"
 
-/** The system splash of app.json (expo-splash-screen): the film starts on exactly this picture. */
+/** The system splash of app.json (expo-splash-screen): the video starts on exactly this picture. */
 export const SPLASH_BACKGROUND = "#0c0c0c"
 export const SPLASH_LOGO_WIDTH = 76
 
 /** The setting "Start sound" (settings → Appearance → Screen), only on this device. Missing = on. */
 export const START_SOUND_KEY = "sea-ui-settings-start-sound"
 
-/** The logo laid out at this size (dp) and scaled down to the splash, so it stays sharp */
-export const INTRO_LOGO_SIZE = 136
-
 /**
- * The hit ("Press Play"): ms from the first drawn frame. = the sound's transient in assets/sounds/intro-sting.mp3
- * (660 ms) + the audio output latency, matched against a screen recording on the device.
+ * The intro video (assets/intro/intro.mp4): 1440 × 1440 px, 60 fps, 390 frames. Frame 0 is the splash: the logo flat
+ * and centred, LOGO_PX wide, on SPLASH_BACKGROUND. The hit with its boom at HIT, then logo and wordmark. MAIN_END is the
+ * end of the main part; frames 270..389 (LOOP_START..LOOP_END) join without a seam, and the sound is silent there.
+ * Times in seconds of the video.
  */
-export const T_HIT = 720
+export const INTRO_VIDEO = {
+    size: 1440,
+    logoPx: 200,
+    hit: 1.8,
+    mainEnd: 4.5,
+    loopStart: 4.5,
+    loopEnd: 6.5,
+} as const
 
-/** All times in ms from the first drawn frame of the film (storyboard: the logo is pressed, then it springs open on T_HIT) */
+/*
+ * The video's size on screen (dp), so that frame 0's logo stands where the splash's logo stands, at its size:
+ * expo-splash-screen draws splash-icon.png (439 × 439, the logo fills it edge to edge) imageWidth = 76 dp wide, centred
+ * on the screen. In the video the logo is 200 px of 1440 px: 1 px = 76 / 200 = 0.38 dp, the video 1440 × 0.38 =
+ * 547.2 dp square, centred, the rest of the screen SPLASH_BACKGROUND. Logo and wordmark stay within 256 px (97 dp) of the
+ * centre, the bright part of the hit within 470 px (179 dp): both fit a phone upright (≥ 360 dp) and across. Only faint
+ * sparks of the hit reach up to 648 px (246 dp) and fly off the screen's edge on a narrow phone; a tablet shows all.
+ */
+export const introVideoSize = (splashLogoWidth: number = SPLASH_LOGO_WIDTH) =>
+    INTRO_VIDEO.size * splashLogoWidth / INTRO_VIDEO.logoPx
+
+/** All times in ms from the video's first drawn frame */
 export const INTRO_TIMELINE = {
-    /** the splash's picture stands still: the hand-over from the system is not seen */
-    hold: 120,
-    /** the main part ends here (mainEnd): the film fades into the app once it is ready (introStep), else it breathes on */
-    leaveStart: T_HIT + 1280,
-    /** the camera moves through the logo into the app */
-    leave: 420,
+    /** the main part ends here (mainEnd): the video fades into the app once it is ready (introStep), else it loops on */
+    leaveStart: INTRO_VIDEO.mainEnd * 1000,
+    /** the soft fade into the app */
+    leave: 300,
     /** the fade starts here at the latest, ready or not (the app then shows its own loading): a very slow start */
     leaveLatest: 12000,
     /** the app counts as ready when nothing has loaded for this long (nextQuietSince) */
     readyQuiet: 250,
-    /** a tap: the same fade, from where it stands and faster */
+    /** a tap: picture and sound fade out, from where the video stands */
     skipLeave: 200,
-    /** the splash is let go by itself when the logo's first frame is not reported */
-    splashFallback: 400,
+    /** no first frame by then (a decoder that fails, a slow device): the intro is left out, the app shows at once */
+    firstFrameLatest: 1500,
 } as const
 
-/** The whole film without a tap, with an app that is ready in time / one that never is */
+/** The whole intro without a tap, with an app that is ready in time / one that never is */
 export const INTRO_TOTAL_MS = INTRO_TIMELINE.leaveStart + INTRO_TIMELINE.leave
 export const INTRO_LONGEST_MS = INTRO_TIMELINE.leaveLatest + INTRO_TIMELINE.leave
 
@@ -57,14 +72,14 @@ export function forgetIntroRan() { ran = false }
 /** A stored value other than `false` (never set, damaged) keeps the default: on */
 export const startAnimationEnabled = (stored: unknown) => stored !== false
 
-/** The sound plays with the film only (not on a warm start, with reduced motion or the animation switched off) */
+/** The video has sound only with its switch on (and only on the cold start that plays it) */
 export const shouldPlaySound = ({ play, soundEnabled }: { play: boolean, soundEnabled: boolean }) => play && soundEnabled
 
 export function shouldPlayIntro({ alreadyRan, enabled, reducedMotion }: { alreadyRan: boolean, enabled: boolean, reducedMotion: boolean }) {
     return !alreadyRan && enabled && !reducedMotion
 }
 
-/** Whether the system splash is held until the film's first frame: decided before React runs, so without reduced motion */
+/** Whether the system splash is held until the video's first frame: decided before React runs, so without reduced motion */
 export function shouldHoldSplash({ alreadyRan, enabled }: { alreadyRan: boolean, enabled: boolean }) {
     return !alreadyRan && enabled
 }
@@ -73,8 +88,8 @@ export type IntroPhase = "waiting" | "playing" | "leaving" | "done"
 export type IntroEvent = "drawn" | "skip" | "faded"
 
 /**
- * waiting (the logo is not on screen yet) → playing → done; a tap goes through leaving (the short fade) and counts once.
- * A tap before the first frame ends the film at once: nothing of it was seen.
+ * waiting (no frame on screen yet) → playing → done; a tap goes through leaving (the short fade) and counts once.
+ * A tap before the first frame ends the intro at once: nothing of it was seen.
  */
 export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase {
     if (phase === "done") return "done"
@@ -84,20 +99,19 @@ export function nextIntroPhase(phase: IntroPhase, event: IntroEvent): IntroPhase
 }
 
 /*
- * The film after its first frame, run on the UI thread (start-intro.tsx): the main part always plays to its end; a ready
- * app then fades in at once, else the picture breathes on calmly ("idle") until the app is ready or leaveLatest is reached.
- * A tap fades at once and faster, from wherever the film stands.
+ * The video after its first frame (start-intro.tsx, on the JS thread): the main part always plays to its end; a ready
+ * app then fades in at once, else the loop runs ("idle") until the app is ready or leaveLatest is reached.
+ * A tap fades at once and faster, from wherever the video stands.
  */
 export type FilmStage = "main" | "idle" | "leaving" | "skipped"
 export type FilmEvent = "ready" | "mainEnd" | "latest" | "skip"
 export type FilmState = { stage: FilmStage, ready: boolean }
-/** What the film starts with this step: the calm idle, the normal fade or the short one */
+/** What the video starts with this step: the loop, the normal fade or the short one */
 export type FilmAction = "idle" | "leave" | "skipLeave" | null
 
 export const FILM_START: FilmState = { stage: "main", ready: false }
 
 export function introStep(state: FilmState, event: FilmEvent): { state: FilmState, action: FilmAction } {
-    "worklet"
     const { stage } = state
     if (event === "skip") {
         if (stage === "skipped") return { state, action: null }
@@ -114,10 +128,28 @@ export function introStep(state: FilmState, event: FilmEvent): { state: FilmStat
         if (state.ready) return { state: { ...state, stage: "leaving" }, action: "leave" }
         return { state: { ...state, stage: "idle" }, action: "idle" }
     }
-    // "latest": only an idle film is still waiting
+    // "latest": only a looping video is still waiting
     if (stage !== "idle") return { state, action: null }
     return { state: { ...state, stage: "leaving" }, action: "leave" }
 }
+
+/** The main part is over at this video time (s): sent once as "mainEnd" */
+export const mainPartOver = (videoTime: number) => videoTime >= INTRO_VIDEO.mainEnd - 0.001
+
+/*
+ * The loop runs on two players of the same video that take turns (start-intro.tsx): one is shown and plays, the other
+ * waits paused on frame 270 (loopStart), already decoded. When the shown one reaches the end (frame 389), the waiting one
+ * is shown and plays on from frame 270, and the one that ended goes back to loopStart to wait: no seek is ever seen.
+ * A waiting player that is not loaded yet: the shown one goes back itself (a short stop instead of a jump).
+ */
+export type LoopPlayer = "a" | "b"
+export function loopTurn(shown: LoopPlayer, waitingLoaded: boolean): { show: LoopPlayer, rewind: LoopPlayer } {
+    if (!waitingLoaded) return { show: shown, rewind: shown }
+    return { show: shown === "a" ? "b" : "a", rewind: shown }
+}
+
+/** A tap: the sound goes down in steps, never cut hard. Volume at step k of steps (0 = silent at the end). */
+export const fadedVolume = (volume: number, k: number, steps: number) => Math.max(0, volume * (1 - Math.min(k, steps) / steps))
 
 /*
  * "Ready" = the app has loaded what its first page asked for: the core's status is there (or failed for good) and no

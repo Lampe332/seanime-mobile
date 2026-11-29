@@ -2,9 +2,9 @@ import fs from "node:fs"
 import path from "node:path"
 import { beforeEach, describe, expect, it } from "vitest"
 import {
-    appIsReady, FILM_START, forgetIntroRan, homeQueriesDone, INTRO_LOGO_SIZE, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, introAlreadyRan, introStep,
-    markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro, shouldPlaySound, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH,
-    startAnimationEnabled, T_HIT, type FilmAction, type FilmEvent, type FilmState,
+    appIsReady, fadedVolume, FILM_START, forgetIntroRan, homeQueriesDone, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, INTRO_VIDEO, introAlreadyRan,
+    introStep, introVideoSize, loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro,
+    shouldPlaySound, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
 
 const NATIVE = path.resolve(__dirname, "..", "..", "..")
@@ -73,15 +73,30 @@ describe("start animation: phases", () => {
 })
 
 describe("start animation: timeline", () => {
-    it("hits at T_HIT, the main part 1280 ms later, the fade after it: about 2.4 s", () => {
+    it("the main part ends at 4.5 s, then a soft fade of 250..350 ms", () => {
         const t = INTRO_TIMELINE
-        expect(T_HIT).toBeGreaterThanOrEqual(700)
-        expect(t.leaveStart).toBe(T_HIT + 1280)
+        expect(t.leaveStart).toBe(4500)
         expect(INTRO_TOTAL_MS).toBe(t.leaveStart + t.leave)
-        expect(t.leave).toBe(420)
+        expect(t.leave).toBeGreaterThanOrEqual(250)
+        expect(t.leave).toBeLessThanOrEqual(350)
         expect(t.skipLeave).toBe(200)
-        // the press before the hit (580 ms) starts after the splash's still picture
-        expect(T_HIT - 580).toBeGreaterThanOrEqual(t.hold)
+        // the hit lies within the main part; the loop is frames 270..389 at 60 fps
+        expect(INTRO_VIDEO.hit).toBeLessThan(INTRO_VIDEO.mainEnd)
+        expect(INTRO_VIDEO.loopStart * 60).toBe(270)
+        expect(INTRO_VIDEO.loopEnd * 60).toBe(390)
+        expect(INTRO_VIDEO.loopStart).toBe(INTRO_VIDEO.mainEnd)
+    })
+
+    it("sends mainEnd from 4.5 s of the video on, not before", () => {
+        expect(mainPartOver(0)).toBe(false)
+        expect(mainPartOver(4.45)).toBe(false)
+        expect(mainPartOver(4.5)).toBe(true)
+        expect(mainPartOver(6.4)).toBe(true)
+    })
+
+    it("lets the first frame decide over the splash, with a limit for a video that never draws", () => {
+        expect(INTRO_TIMELINE.firstFrameLatest).toBeGreaterThanOrEqual(1000)
+        expect(INTRO_TIMELINE.firstFrameLatest).toBeLessThan(INTRO_TIMELINE.leaveStart)
     })
 
     it("plays the sound only with the film and its switch on", () => {
@@ -90,8 +105,11 @@ describe("start animation: timeline", () => {
         expect(shouldPlaySound({ play: false, soundEnabled: true })).toBe(false)
     })
 
-    it("has its sound in the app", () => {
-        expect(fs.statSync(path.join(NATIVE, "assets", "sounds", "intro-sting.mp3")).size).toBeGreaterThan(0)
+    it("has its video in the app, and the old sound is gone", () => {
+        const component = fs.readFileSync(path.join(NATIVE, "src", "components", "shared", "start-intro.tsx"), "utf8")
+        expect(fs.statSync(path.join(NATIVE, "assets", "intro", "intro.mp4")).size).toBeGreaterThan(0)
+        expect(component).toContain("assets/intro/intro.mp4")
+        expect(fs.existsSync(path.join(NATIVE, "assets", "sounds", "intro-sting.mp3"))).toBe(false)
     })
 
     it("starts on the system splash of app.json: same background, same logo width", () => {
@@ -99,14 +117,40 @@ describe("start animation: timeline", () => {
         const plugin = config.expo.plugins.find(entry => Array.isArray(entry) && entry[0] === "expo-splash-screen") as [string, { backgroundColor: string, imageWidth: number }]
         expect(plugin[1].backgroundColor).toBe(SPLASH_BACKGROUND)
         expect(plugin[1].imageWidth).toBe(SPLASH_LOGO_WIDTH)
-        expect(INTRO_LOGO_SIZE).toBeGreaterThan(SPLASH_LOGO_WIDTH)
     })
 
-    it("shows the splash's own picture", () => {
-        const splash = fs.readFileSync(path.join(NATIVE, "assets", "images", "splash-icon.png"))
-        const component = fs.readFileSync(path.join(NATIVE, "src", "components", "shared", "start-intro.tsx"), "utf8")
-        expect(splash.length).toBeGreaterThan(0)
-        expect(component).toContain("assets/images/splash-icon.png")
+    it("sizes the video so frame 0's logo (200 of 1440 px) is the splash logo's 76 dp: 547.2 dp", () => {
+        expect(introVideoSize(76)).toBeCloseTo(547.2, 5)
+        expect(introVideoSize() * INTRO_VIDEO.logoPx / INTRO_VIDEO.size).toBeCloseTo(SPLASH_LOGO_WIDTH, 5)
+    })
+})
+
+describe("start animation: the loop", () => {
+    it("the waiting player takes over at the end, the one that ended goes back to 4.5 s", () => {
+        expect(loopTurn("a", true)).toEqual({ show: "b", rewind: "a" })
+        expect(loopTurn("b", true)).toEqual({ show: "a", rewind: "b" })
+    })
+
+    it("a waiting player not loaded yet: the shown one goes back itself", () => {
+        expect(loopTurn("a", false)).toEqual({ show: "a", rewind: "a" })
+        expect(loopTurn("b", false)).toEqual({ show: "b", rewind: "b" })
+    })
+
+    it("takes turns without end: a → b → a", () => {
+        let shown: "a" | "b" = "a"
+        const seen: string[] = []
+        for (let i = 0; i < 4; i++) {
+            shown = loopTurn(shown, true).show
+            seen.push(shown)
+        }
+        expect(seen).toEqual(["b", "a", "b", "a"])
+    })
+
+    it("a tap fades the sound in steps to silence, never louder", () => {
+        expect(fadedVolume(1, 0, 6)).toBe(1)
+        expect(fadedVolume(1, 3, 6)).toBeCloseTo(0.5, 5)
+        expect(fadedVolume(0.8, 6, 6)).toBe(0)
+        expect(fadedVolume(0.8, 9, 6)).toBe(0)
     })
 })
 
