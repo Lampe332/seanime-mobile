@@ -14,7 +14,7 @@ import { View } from "react-native"
 
 import { type HostRepo, useDeleteHostRepo, useHostRepos, useHostState, usePreviewHostRepo, useSaveHostRepo, useSetHostState } from "../hooks"
 import { ExtensionList } from "./extension-list"
-import { confirmBody, formatFingerprint, hostOf, previewProblem, replacedAfterSave, repoActions, repoAddress, saveBody, sectionShown, switchStep } from "./section-logic"
+import { alreadyAdded, confirmBody, formatFingerprint, hostOf, previewProblem, replacedAfterSave, repoActions, repoAddress, saveBody, sectionShown, switchStep } from "./section-logic"
 
 type Adding = { url: string; replaceId?: string }
 
@@ -122,6 +122,8 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
     const shown = preview.data
     const replaced = shown ? replacedAfterSave(shown, adding.replaceId) : undefined
     const removeOld = useDeleteHostRepo(replaced ?? "")
+    const { data: saved } = useHostRepos()
+    const known = alreadyAdded(shown, saved, adding.replaceId)
 
     const show = React.useCallback((address: string) => {
         if (address.trim()) runPreview({ url: address.trim() })
@@ -142,14 +144,14 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
     return (
         <Sheet open onOpenChange={next => !next && onClose()} title={adding.replaceId ? t("Trust a repo again", "Repo neu vertrauen") : t("Add a repo", "Repo hinzufügen")}
             footer={shown
-                ? <Button loading={busy} onPress={trust}>{t("Trust and add", "Vertrauen und hinzufügen")}</Button>
+                ? <Button loading={busy} disabled={known} onPress={trust}>{t("Trust and add", "Vertrauen und hinzufügen")}</Button>
                 : <Button intent="secondary" loading={preview.isPending} disabled={!url.trim()} onPress={() => show(url)}>{t("Show repo", "Repo anzeigen")}</Button>}>
             <UrlField t={t} label={t("Repo address", "Repo-Adresse")} value={url} placeholder="https://"
                 onChange={next => {
                     setUrl(next)
                     if (preview.data || preview.error) preview.reset()
                 }}
-                onSubmit={() => show(url)} error={preview.error ? previewProblem(statusOf(preview.error), t) ?? t("The repo could not be loaded from this address. Check the link.", "Von dieser Adresse ließ sich kein Repo laden. Prüf den Link.") : undefined} />
+                onSubmit={() => show(url)} error={known ? previewProblem(409, t) : preview.error ? previewProblem(statusOf(preview.error), t) ?? t("The repo could not be loaded from this address. Check the link.", "Von dieser Adresse ließ sich kein Repo laden. Prüf den Link.") : undefined} />
             {shown && (
                 <View className="gap-3">
                     <Text className="text-[17px] font-semibold leading-[24px]">{shown.name}</Text>

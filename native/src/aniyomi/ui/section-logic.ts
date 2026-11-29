@@ -35,6 +35,12 @@ export function saveBody(preview: RepoPreview, replaceId?: string): { url: strin
 }
 
 /** The old repo to remove once the save went through: only when it now lives under another address (another id) */
+/** The preview is a repo that is saved already (and not blocked): adding it again would change nothing */
+export function alreadyAdded(preview: RepoPreview | undefined, saved: StoredRepo[] | undefined, replaceId?: string): boolean {
+    if (!preview || replaceId) return false
+    return (saved ?? []).some(repo => repo.id === preview.id && !repo.blocked)
+}
+
 export function replacedAfterSave(preview: RepoPreview, replaceId?: string): string | undefined {
     return replaceId && replaceId !== preview.id ? replaceId : undefined
 }

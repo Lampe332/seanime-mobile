@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { HostExtensionsSection } from "../absent"
 import type { AvailableExtension, HostExtensions, InstalledExtension } from "../core/routes"
 import {
-    installProblemOf,
+    alreadyAdded, installProblemOf,
     confirmBody, extensionRows, formatFingerprint, hostLanguageChips, hostOf, incompatibleReason, pickerSources, previewProblem, replacedAfterSave, repoActions,
     repoAddress, rowActions, rowsFor, saveBody, sectionShown, switchStep,
 } from "./section-logic"
@@ -134,5 +134,22 @@ describe("installProblemOf", () => {
         expect(installProblemOf(error, t)).toBe("This is a manga extension, but the repo lists it as anime. It was not installed.")
         const other = { response: { status: 422, data: { error: "com.seanime.testextension: incompatible with this app version: Kennzeichen anime, erwartet manga" } } }
         expect(installProblemOf(other, t)).toBe("This is an anime extension, but the repo lists it as manga. It was not installed.")
+    })
+})
+
+describe("alreadyAdded (B-F8)", () => {
+    const preview = { id: "r1", url: "https://example.com/index.min.json", format: "legacy" as const, name: "Repo", fingerprint: "ab", count: 1 }
+    const stored = (blocked: boolean) => ({ ...preview, baseUrl: "https://example.com", addedAt: 1, checkedAt: 1, blocked })
+
+    it("says yes when the same repo is saved and trusted", () => {
+        expect(alreadyAdded(preview, [stored(false)])).toBe(true)
+    })
+
+    it("says no for a blocked repo, a new repo, or when trusting again", () => {
+        expect(alreadyAdded(preview, [stored(true)])).toBe(false)
+        expect(alreadyAdded(preview, [{ ...stored(false), id: "r2" }])).toBe(false)
+        expect(alreadyAdded(preview, [stored(false)], "r1")).toBe(false)
+        expect(alreadyAdded(undefined, [stored(false)])).toBe(false)
+        expect(alreadyAdded(preview, undefined)).toBe(false)
     })
 })
