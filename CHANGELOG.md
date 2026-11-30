@@ -26,6 +26,8 @@ Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lamp
 - ⚡️ Player: Leaving fullscreen no longer hangs for a split second
 - ⚡️ Pictures: Posters load in full resolution, and big cards without an episode picture use sharp series art instead of the stretched banner. This also covers the Discover spotlight and the episode rows
 - ⚡️ Subtitles: Larger by default on phones, so they read about as easily as on a tablet. A size you chose stays
+- ⚡️ Setup tour: Clearer steps for adding a marketplace and picking a source, plus a new step that shows how to start watching
+- ⚡️ Online streaming: The source and server pickers now have labels
 - 🦺 Network errors no longer close the app
 - 🦺 Settings: With a hardware keyboard, Enter in the Debrid key field or a text setting keeps the focus there instead of jumping to Home in the side rail
 - 🦺 Manga downloads: A chapter that could not be downloaded now shows as failed with Try again, instead of staying in the queue

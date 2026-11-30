@@ -141,7 +141,7 @@ export function SettingsAppSection({ t }: { t: Translate }) {
 
         <SettingsGroup title={t("Extensions", "Erweiterungen")}>
             <LinkRow label={t("Show the setup tutorial", "Einrichtungs-Tutorial zeigen")}
-                note={t("How to add a repository and install a streaming source.", "Wie du ein Repository hinzufügst und eine Streaming-Quelle installierst.")}
+                note={t("How to add a marketplace and install a source.", "Wie du einen Marktplatz hinzufügst und eine Quelle installierst.")}
                 onPress={() => startTutorial()} />
         </SettingsGroup>
 

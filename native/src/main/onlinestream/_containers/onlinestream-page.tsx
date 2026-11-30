@@ -83,8 +83,8 @@ import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
 
 /*
- * The online streaming source of an anime page (web onlinestream-page.tsx, Android layout of mobile-anime.css): provider +
- * server as one joined pair, Sub/Dub and Download on one line, "Try all providers", Manual match, Cache and the list/grid
+ * The online streaming source of an anime page (web onlinestream-page.tsx, Android layout of mobile-anime.css): source and
+ * server as two captioned fields, Sub/Dub and Download on one line, "Try all providers", Manual match, Cache and the list/grid
  * switch as quiet actions; the current episode with previous/next, then the provider's episodes.
  * The web page had an inline player; here the 16:9 card is the box the app's player (E3, one over every page) plays in
  * (r22, player-box.tsx): a tap on the card, an episode or previous/next plays in the box, its bottom-right button makes
@@ -524,7 +524,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         [currentEpisode, videoSource, media, dubbed])
     const hasPrevious = previousNumber !== null
     const hasNext = nextNumber !== null
-    const loadingState = url ? null : cycler.isTrying ? t("Trying providers …", "Provider werden probiert …") : t("Loading stream", "Stream wird geladen")
+    const loadingState = url ? null : cycler.isTrying ? t("Trying sources …", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")
 
     const setOnline = useSetAtom(player_onlineAtom)
     React.useEffect(() => {
@@ -586,14 +586,17 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const playing =useAtomValue(player_onlineAtom)?.events === eventsRef && active
 
     const sourceOptions = <View accessibilityLabel={t("Sources & playback options", "Quellen & Wiedergabeoptionen")} className="gap-2 pb-3 pt-4">
-            <View accessibilityLabel={t("Source", "Quelle")} className="flex-row flex-wrap overflow-hidden rounded-surface-sm" style={{ gap: 2 }}>
-                <View className="min-w-[136px] flex-1">
-                    <Select accessibilityLabel={t("Provider", "Provider")} value={provider || ""} placeholder={t("Select provider", "Provider wählen")}
-                        options={[...providerExtensionOptions, { value: "add-provider", label: t("Find other providers", "Weitere Provider finden") }]}
-                        onValueChange={changeProvider} className="rounded-none" />
+            <View className="flex-row flex-wrap gap-2">
+                {/* a small caption over each field, as the manga page's SourceField (`.mobile-source-field`) */}
+                <View className="min-w-[136px] flex-1 gap-1">
+                    <Text className="px-1 text-xs font-semibold leading-[15.6px] text-sm-text-muted">{t("Source", "Quelle")}</Text>
+                    <Select accessibilityLabel={t("Source", "Quelle")} value={provider || ""} placeholder={t("Select source", "Quelle auswählen")}
+                        options={[...providerExtensionOptions, { value: "add-provider", label: t("Find more sources", "Weitere Quellen finden") }]}
+                        onValueChange={changeProvider} triggerClassName="rounded-surface-sm" />
                 </View>
-                {!!servers.length && <View className="min-w-[136px] flex-1">
-                    <Select accessibilityLabel={t("Server", "Server")} value={server} placeholder={t("Server", "Server")} disabled={servers.length <= 1}
+                {!!servers.length && <View className="min-w-[136px] flex-1 gap-1">
+                    <Text className="px-1 text-xs font-semibold leading-[15.6px] text-sm-text-muted">{t("Server", "Server")}</Text>
+                    <Select accessibilityLabel={t("Server", "Server")} value={server} placeholder={t("Server", "Server")} disabled={servers.length <= 1} triggerClassName="rounded-surface-sm"
                         options={servers.map(name => {
                             const status = serverStatuses.find(item => item.server === name)
                             return { value: name, label: status?.status === "unavailable" ? t(`${name} (not directly playable)`, `${name} (nicht direkt abspielbar)`) : name }
@@ -619,7 +622,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             </View>
             <View className="-mx-2 flex-row flex-wrap items-center">
                 {cycler.showButton && <QuietAction icon={RefreshCw} tone="warning" disabled={false}
-                    label={cycler.isTrying ? t("Cancel trying", "Abbrechen") : t("Try all available providers", "Alle verfügbaren Provider probieren")}
+                    label={cycler.isTrying ? t("Cancel trying", "Abbrechen") : t("Try all available sources", "Alle verfügbaren Quellen probieren")}
                     onPress={() => {
                         if (cycler.isTrying) {
                             cycler.cancel()
@@ -669,15 +672,15 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             </View>
         </View>
 
-        {!provider ? <PhoneEmpty title={t("No streaming provider", "Kein Streaming-Anbieter")}
-            text={t("Install a streaming provider under Extensions to watch here.", "Installiere unter Erweiterungen einen Streaming-Anbieter, um hier zu schauen.")}>
+        {!provider ? <PhoneEmpty title={t("No streaming source", "Keine Streaming-Quelle")}
+            text={t("Install a streaming source under Extensions to watch here.", "Installiere unter Erweiterungen eine Streaming-Quelle, um hier zu schauen.")}>
             <Button leftIcon={<Puzzle size={18} color="#fff" />} onPress={() => router.push(EXTENSIONS_MARKETPLACE)}>{t("Open Extensions", "Erweiterungen öffnen")}</Button>
-        </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Provider error", "Anbieter-Fehler")}
+        </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Quellen-Fehler")}
             text={listTimedOut
                 ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es erneut oder wähle oben eine andere Quelle.")
-                : t("Could not fetch the episode list from the provider.", "Die Folgenliste konnte nicht vom Anbieter geladen werden.")}>
+                : t("Could not fetch the episode list from the source.", "Die Folgenliste konnte nicht von der Quelle geladen werden.")}>
             <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={retryList}>{t("Try again", "Erneut versuchen")}</Button>
-        </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this provider", "Keine Folgen bei diesem Anbieter")}
+        </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this source", "Keine Folgen bei dieser Quelle")}
             text={isStremioProvider(provider) ? t("Choose another source above.", "Wähle oben eine andere Quelle.")
                 : t("The source may know this title under another name. Match it by hand or choose another source above.", "Die Quelle kennt den Titel vielleicht unter einem anderen Namen. Ordne ihn manuell zu oder wähle oben eine andere Quelle.")}>
             {!isStremioProvider(provider) && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setMatchOpen(true)}>
@@ -693,7 +696,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 <View className="flex-1 items-center justify-center gap-3 px-6">
                     {episodeLoading || (playing && !url && !shownError) ? <>
                         <ActivityIndicator color="#fff" size="large" />
-                        <Text className="text-center text-[15px] text-white/80">{cycler.isTrying ? t("Trying providers …", "Provider werden probiert …") : t("Loading stream", "Stream wird geladen")}</Text>
+                        <Text className="text-center text-[15px] text-white/80">{cycler.isTrying ? t("Trying sources …", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")}</Text>
                     </> : <View className="h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-black/45">
                         <Play size={28} color="#fff" fill="#fff" />
                     </View>}

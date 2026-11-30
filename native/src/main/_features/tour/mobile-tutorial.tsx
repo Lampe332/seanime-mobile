@@ -8,6 +8,7 @@ import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { anilistPromptPendingAtom, isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { __extensions_currentPageAtom } from "@/main/extensions/_lib/marketplace.atoms"
+import { __anime_hiddenEntryViewsAtom, getAnimeEntryTabs, NOT_READY_VIEWS } from "@/main/entry/_lib/anime-entry-view"
 import { accountAtom } from "@/lib/account/account-app"
 import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
@@ -58,13 +59,50 @@ function Line({ text, names, small }: { text: string, names: React.ReactNode[], 
     return <P small={small}>{fillParts(text, ...names.map((name, i) => <B key={i}>{name}</B>))}</P>
 }
 
-/** The "Pick your sources" step (the tablet's card, a line in the phone's sheet): what to do there, and how to go on once a source is installed */
+/** Numbered lines of a step, in the order the screen shows them */
+function Steps({ lines }: { lines: { text: string, names?: React.ReactNode[] }[] }) {
+    return <View className="gap-1.5">
+        {lines.map((line, i) => <View key={i} className="flex-row gap-1.5">
+            <P>{`${i + 1}.`}</P>
+            <View className="min-w-0 flex-1"><Line text={line.text} names={line.names ?? []} /></View>
+        </View>)}
+    </View>
+}
+
+/** The "Pick your sources" step (the tablet's card, a box in the phone's sheet): what to do there, and how to go on once a source is installed */
 export function PickSourceStepText() {
     const installed = useAtomValue(pickSourceInstalledAtom)
+    const done = tr("Done", "Fertig")
     return installed
-        ? <Line text={tr("Installed. Add more if you like, or tap {0}.", "Installiert. Füge weitere hinzu, wenn du magst, oder tippe auf {0}.")} names={[tr("Done", "Fertig")]} />
-        : <P>{tr("Choose your language and what you want to do. Then tap the download button next to a source.",
-            "Wähle deine Sprache und was du machen willst. Tippe dann auf den Download-Knopf neben einer Quelle.")}</P>
+        ? <Line text={tr("Installed. Sources can stop working, so a second one is a good backup. Otherwise tap {0} at the bottom.",
+            "Installiert. Quellen können ausfallen, eine zweite ist ein guter Ersatz. Sonst tippe unten auf {0}.")} names={[done]} />
+        : <Steps lines={[
+            { text: tr("What you want to do and your language are already set. Change them only if you like.",
+                "Was du machen willst und deine Sprache sind schon eingestellt. Ändere sie nur, wenn du willst.") },
+            // the install button of a source row is the download arrow (extensions-phone-source-picker.tsx)
+            { text: tr("Tap the down arrow next to any source. Any one is fine to start.", "Tippe neben einer Quelle auf den Pfeil nach unten. Für den Anfang passt jede.") },
+            { text: tr("Then tap {0} at the bottom.", "Tippe danach unten auf {0}."), names: [done] },
+        ]} />
+}
+
+/**
+ * How to start watching: the bar's Home or Search, an anime's "Episodes & playback", its online tab (named as the page
+ * names it: "Online" next to other streaming tabs, otherwise "Online streaming") and the source and server fields.
+ */
+function WatchStepText() {
+    const serverStatus = useServerStatus()
+    const storedHidden = useAtomValue(__anime_hiddenEntryViewsAtom)
+    const onlineTab = getAnimeEntryTabs(tr, {}, serverStatus, [...storedHidden, ...NOT_READY_VIEWS])
+        .find(tab => tab.value === "onlinestream")?.label ?? tr("Online", "Online")
+    return <Steps lines={[
+        { text: tr("Open an anime, for example from {0} or {1}.", "Öffne einen Anime, zum Beispiel über {0} oder {1}."),
+            names: [tr("[tab] Home", "Start"), tr("Search", "Suche")] },
+        { text: tr("Tap {0}, then the {1} tab.", "Tippe auf {0}, dann auf den Reiter {1}."), names: [tr("Episodes & playback", "Folgen & Wiedergabe"), onlineTab] },
+        // "Auto" is the server name the sources give, not an app text
+        { text: tr("Pick your source in the {0} field. Leave {1} on {2}.", "Wähle im Feld {0} deine Quelle. {1} bleibt auf {2}."),
+            names: [tr("Source", "Quelle"), tr("Server", "Server"), "Auto"] },
+        { text: tr("Tap an episode. If it doesn't play, pick another source.", "Tippe auf eine Folge. Spielt sie nicht, wähle eine andere Quelle.") },
+    ]} />
 }
 
 /** The optional account (Settings › Account): what it syncs, that it is end-to-end encrypted and where to find it */
@@ -158,9 +196,16 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             id: "get-link",
             target: TOUR_TARGETS.linkHelp,
             title: tr("Get a marketplace link", "Marktplatz-Link holen"),
-            content: <Line text={tr("Have a marketplace link? Type it in or tap {1}. No link yet? Tap {0}, copy one there and come back.",
-                "Hast du einen Marktplatz-Link? Tippe ihn ein oder tippe auf {1}. Noch keinen? Tippe auf {0}, kopiere dort einen und komm zurück.")}
-                names={[tr("Where do I get a link?", "Woher bekomme ich einen Link?"), tr("Paste link", "Link einfügen")]} />,
+            // "Where do I get a link?" opens seanimemobile.com/#start in the in-app browser, its marketplace link has a Copy button
+            content: <View className="gap-2">
+                <Steps lines={[
+                    { text: tr("Tap {0}. A page with marketplace links opens.", "Tippe auf {0}. Eine Seite mit Marktplatz-Links öffnet sich."),
+                        names: [tr("Where do I get a link?", "Woher bekomme ich einen Link?")] },
+                    { text: tr("Copy a link there and go back.", "Kopiere dort einen Link und geh zurück.") },
+                    { text: tr("Tap {0}.", "Tippe auf {0}."), names: [tr("Paste link", "Link einfügen")] },
+                ]} />
+                <Line small text={tr("Already have a link? Just tap {0}.", "Du hast schon einen Link? Tippe einfach auf {0}.")} names={[tr("Paste link", "Link einfügen")]} />
+            </View>,
             // the card stands above the sheet, not on its title and field
             cardTarget: TOUR_TARGETS.repoSheet,
             // the whole sheet takes taps (field, Paste link, Add); the ring stays on "Where do I get a link?"
@@ -210,13 +255,17 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
         },
         accountStep(),
         {
+            id: "watch",
+            title: tr("How to watch", "So schaust du"),
+            content: <WatchStepText />,
+            disableBack: true,
+            ignoreOutsideClick: true,
+        },
+        {
             id: "done",
             title: tr("All set", "Alles bereit"),
-            content: <View className="gap-2">
-                <Line text={tr("Open any anime and tap {0} to watch.", "Öffne einen Anime und tippe auf {0}, um zu schauen.")} names={[tr("Online streaming", "Online-Streaming")]} />
-                <Line text={tr("You can restart this tour any time: {0}, {1}, menu with the three dots.",
-                    "Du kannst diese Tour jederzeit neu starten: {0}, {1}, Menü mit den drei Punkten.")} names={[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")]} />
-            </View>,
+            content: <Line text={tr("You can restart this tour any time: {0}, {1}, menu with the three dots.",
+                "Du kannst diese Tour jederzeit neu starten: {0}, {1}, Menü mit den drei Punkten.")} names={[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")]} />,
             nextLabel: tr("Done", "Fertig"),
             hero: "celebrate",
             disableBack: true,
