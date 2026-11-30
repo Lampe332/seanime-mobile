@@ -78,7 +78,7 @@
   <tr><td><b>Media server</b></td><td>Sign in to your own Jellyfin or Emby server. Silo and Plex (both beta) work too, and Plex signs in with a PIN. Its series get matched to AniList titles, show up in your library and play in the app's player, with text subtitles from the server. A wrong match can be fixed by hand.</td></tr>
 </table>
 
-The [website](https://seanimemobile.com) lists all 61 features and has a tap-through tour of the app.
+The [website](https://seanimemobile.com) lists all 60 features and has a tap-through tour of the app.
 
 <details>
 <summary>The smaller things</summary>
@@ -114,7 +114,6 @@ The [website](https://seanimemobile.com) lists all 61 features and has a tap-thr
 - Appearance: six accent colors or your own, AMOLED black, a banner from six pictures or your own photo, and three card sizes.
 - A search field above the settings finds any setting by name and jumps to its row.
 - Start animation: A short logo intro with sound while the app loads. Tap to skip it, or turn it off in Settings, Appearance.
-- Title logos: The Discover spotlight, the Home discover card and the anime page show the logo from TheTVDB. Without one, you see the title.
 - Subtitle settings: Set how subtitles look in Settings, Playback, same as in the player. Bigger by default on phones.
 - First-run tour: A short tour helps you add a source and sign in to AniList. Later skips it.
 - Source check: A *Does it work?* button tests a source before you install it, in the marketplace sheet, the add-extension preview and the source picker.
