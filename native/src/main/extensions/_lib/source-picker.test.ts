@@ -66,17 +66,23 @@ describe("what to do", () => {
 })
 
 describe("the list", () => {
-    it("shows the chosen language first, then several languages, in the marketplace's order", () => {
+    it("lists the chosen language, its several-language sources apart, in the marketplace's order", () => {
         // "zeta" stays before "alpha": no sorting by name
-        expect(ids(pickSources(market, "onlinestream-provider", "en").items)).toEqual(["zeta", "alpha", "many", "plain"])
-        expect(ids(pickSources(market, "onlinestream-provider", "pt").items)).toEqual(["brasil", "lisboa", "many", "plain"])
+        const en = pickSources(market, "onlinestream-provider", "en")
+        expect(ids(en.items)).toEqual(["zeta", "alpha"])
+        expect(ids(en.multi)).toEqual(["many", "plain"])
+        // the list matches the chip: as many items as the language counts
+        expect(en.items).toHaveLength(languageChips(market, "onlinestream-provider", "en").find(chip => chip.language === "en")!.count)
+        expect(ids(pickSources(market, "onlinestream-provider", "pt").items)).toEqual(["brasil", "lisboa"])
+        expect(pickSources(market, "onlinestream-provider", "multi")).toEqual(expect.objectContaining({ multi: [] }))
         expect(ids(pickSources(market, "onlinestream-provider", "multi").items)).toEqual(["many", "plain"])
         expect(ids(pickSources(market, "manga-provider", "en").items)).toEqual(["reader"])
     })
 
     it("moves what the marketplace marks as not working to the end", () => {
         const marked = [source("down", "en", "onlinestream-provider", true), source("up", "en"), source("any", "multi")]
-        expect(ids(pickSources(marked, "onlinestream-provider", "en").items)).toEqual(["up", "any", "down"])
+        expect(ids(pickSources(marked, "onlinestream-provider", "en").items)).toEqual(["up", "down"])
+        expect(ids(pickSources(marked, "onlinestream-provider", "en").multi)).toEqual(["any"])
     })
 
     it("offers sources in several languages and English ones when the language has none", () => {
@@ -124,6 +130,8 @@ describe("installed APK sources", () => {
     it("count the language all as several languages", () => {
         expect(sourceLanguage("all")).toBe("multi")
         expect(languageChips([apk("apk:x", "all")], "onlinestream-provider", "en")).toEqual([{ language: "en", count: 0 }, { language: "multi", count: 1 }])
-        expect(pickSources([apk("apk:x", "all"), apk("apk:y", "de")], "onlinestream-provider", "de").items.map(entry => entry.id)).toEqual(["apk:y", "apk:x"])
+        const pick = pickSources([apk("apk:x", "all"), apk("apk:y", "de")], "onlinestream-provider", "de")
+        expect(pick.items.map(entry => entry.id)).toEqual(["apk:y"])
+        expect(pick.multi.map(entry => entry.id)).toEqual(["apk:x"])
     })
 })

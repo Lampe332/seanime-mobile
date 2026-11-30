@@ -131,11 +131,17 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
                                     {otherMarketplace}
                                 </View>
                             ) : (
-                                <View className="gap-2">
-                                    <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
-                                        {pick.items.length === 1 ? t("1 source matches", "1 Quelle passt") : t(`${pick.items.length} sources match`, `${pick.items.length} Quellen passen`)}
-                                    </Text>
-                                    {rows(pick.items)}
+                                // the chosen language as its chip counts it, the several-language sources under their own title
+                                <View className="gap-4">
+                                    <View className="gap-2">
+                                        <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
+                                            {pick.items.length === 1 ? t("1 source matches", "1 Quelle passt") : t(`${pick.items.length} sources match`, `${pick.items.length} Quellen passen`)}
+                                        </Text>
+                                        {rows(pick.items)}
+                                    </View>
+                                    {pick.multi.length > 0 && (
+                                        <SheetGroup title={t("These work in several languages", "Diese gibt es in mehreren Sprachen")}>{rows(pick.multi)}</SheetGroup>
+                                    )}
                                 </View>
                             ))}
 

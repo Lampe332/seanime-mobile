@@ -81,10 +81,11 @@ export function defaultLanguage(appLanguage: string) {
 }
 
 export type SourcePick = {
-    /** Sources in the chosen language, then those in several languages */
+    /** Sources in the chosen language only, as many as its chip counts */
     items: SourceEntry[]
     /** The marketplace has nothing in the chosen language: `multi` and `english` stand in for the list */
     empty: boolean
+    /** Sources in several languages: a group of their own below `items`, or a stand-in when `empty` */
     multi: SourceEntry[]
     english: SourceEntry[]
 }
@@ -103,7 +104,8 @@ export function pickSources(extensions: SourceEntry[] | undefined, kind: SourceK
     const inLanguage = (wanted: string) => ofKind.filter(extension => sourceLanguage(extension.lang) === wanted)
     const exact = inLanguage(language)
     const multi = language === "multi" ? [] : inLanguage("multi")
-    if (exact.length) return { items: brokenLast([...exact, ...multi]), empty: false, multi: [], english: [] }
+    // kept apart: "Deutsch 2" on the chip lists two sources, the several-language ones follow under their own title
+    if (exact.length) return { items: brokenLast(exact), empty: false, multi: brokenLast(multi), english: [] }
     return { items: [], empty: true, multi: brokenLast(multi), english: language === "en" ? [] : brokenLast(inLanguage("en")) }
 }
 
