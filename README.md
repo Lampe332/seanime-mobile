@@ -64,7 +64,7 @@
 
 <p align="center">
   <img src="docs/images/readme/info-02.webp" alt="Watch it your way: online streaming with Sub or Dub, torrents built in, debrid, and offline downloads" width="49%">
-  <img src="docs/images/readme/info-05.webp" alt="A graphic from version 4.3.1: it starts empty, and you add your own sources." width="49%">
+  <img src="docs/images/readme/info-05.webp" alt="60 features in version 4.5.0, from online streaming, torrents and APK extensions to Stremio addons, media servers, IntroDB skip times and SIMKL tracking, in nine languages. It starts empty, and you add your own sources." width="49%">
 </p>
 
 <table>
