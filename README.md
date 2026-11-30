@@ -58,7 +58,7 @@
   <img src="docs/images/readme/phone-manga.webp" alt="The manga reader in long strip mode on the first page of a chapter" width="24%">
 </p>
 
-<p align="center"><sub>Version 4.3.1 on a Galaxy S22 Ultra.</sub></p>
+<p align="center"><sub>Versions 4.3.1 and 4.5.0 (anime page) on a Galaxy S22 Ultra.</sub></p>
 
 ## What it does
 
