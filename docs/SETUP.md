@@ -9,7 +9,7 @@ Stuck? Ask in the [Discord](https://discord.gg/dxJdj5Dqt9) (channel `#help`) wit
 ## Step 1: Download and install
 
 1. On your phone, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest).
-2. Under **Assets**, tap the **Seanime-Mobile** file that ends in **.apk** (about 75 MB).
+2. Under **Assets**, tap the **Seanime-Mobile** file that ends in **.apk** (about 80 MB).
 3. When the download is done, open it from your notifications or your Downloads folder.
 4. The first time, Android asks if your browser or file manager may install unknown apps. Allow it and go back.
 5. Tap **Install**.

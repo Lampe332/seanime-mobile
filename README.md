@@ -143,7 +143,7 @@ Tablets get a navigation rail, settings in two panes, and anime pages where the 
 
 The easiest way is the [website](https://seanimemobile.com). It guides you step by step and has an Obtainium button if you want updates through Obtainium. You can also install by hand from GitHub:
 
-1. On your phone or tablet, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest) and download the `Seanime-Mobile` APK under *Assets*. It's about 75 MB.
+1. On your phone or tablet, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest) and download the `Seanime-Mobile` APK under *Assets*. It's about 80 MB.
 2. Open the file. The first time, Android asks you to allow *Install unknown apps* for your browser or file manager. Allow it and go back.
 3. Tap *Install*. Play Protect may warn you because the app doesn't come from the Play Store. Choose *More details → Install anyway*.
 
