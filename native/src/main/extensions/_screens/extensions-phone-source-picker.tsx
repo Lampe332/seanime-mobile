@@ -59,7 +59,8 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
     const pick = React.useMemo(() => pickSources(sources, kind, language), [sources, kind, language])
     const installed = React.useMemo(() => new Set([...installedIds, ...added, ...apkSources.map(source => source.id)]), [installedIds, added, apkSources])
     const hasSource = installedSourceCount(sources, installed) > 0
-    const { showsText, leave } = usePickSourceStep(open, hasSource)
+    // the installed line points at "Read manga" while manga sources are offered and another kind is shown
+    const { showsText, leave } = usePickSourceStep(open, hasSource, kinds.includes("manga-provider") && kind !== "manga-provider")
 
     const close = (how: PickSheetExit) => {
         leave(how)

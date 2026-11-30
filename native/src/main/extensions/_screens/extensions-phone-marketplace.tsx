@@ -340,7 +340,7 @@ const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpe
  * fallback. A GitHub page or repository link becomes the file the core reads (marketplaceLink).
  */
 /** The app's own page that explains where marketplace links come from */
-const MARKETPLACE_HELP_URL = "https://seanimemobile.com/#start"
+const MARKETPLACE_HELP_URL = "https://seanimemobile.com/#start-market"
 
 function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installedIds, onUse, initialLink, currentPickable, onAlreadyAdded }: {
     t: Translate

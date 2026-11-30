@@ -678,7 +678,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Quellen-Fehler")}
             text={listTimedOut
                 ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es erneut oder wähle oben eine andere Quelle.")
-                : t("Could not fetch the episode list from the source.", "Die Folgenliste konnte nicht von der Quelle geladen werden.")}>
+                : t("This source could not load the episodes. Try again or choose another source above.", "Diese Quelle konnte die Folgen nicht laden. Versuch es erneut oder wähle oben eine andere Quelle.")}>
             <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={retryList}>{t("Try again", "Erneut versuchen")}</Button>
         </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this source", "Keine Folgen bei dieser Quelle")}
             text={isStremioProvider(provider) ? t("Choose another source above.", "Wähle oben eine andere Quelle.")

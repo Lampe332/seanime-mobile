@@ -31,13 +31,16 @@ const TUTORIAL_ID = "mobile-tutorial"
 const tutorialPutOffAtom = atomWithStorage<boolean>("sea-mobile-tutorial-put-off", false)
 /** A source of the marketplace is installed while the "Pick your sources" sheet is open: the tour's card names Done */
 const pickSourceInstalledAtom = atom(false)
+/** The open "Pick your sources" sheet offers manga sources and shows another kind: the installed line points at "Read manga" */
+const pickSourceMangaAtom = atom(false)
 
 function P({ children, small }: { children: React.ReactNode, small?: boolean }) {
     return <Text className={cn(small ? "text-xs leading-[18px]" : "text-sm leading-[22px]", "text-sm-text-muted")}>{children}</Text>
 }
 
-function B({ children }: { children: React.ReactNode }) {
-    return <Text className="font-bold">{children}</Text>
+/** A bold button name; `small` keeps the size of a small line (the Text default would make it larger) */
+function B({ children, small }: { children: React.ReactNode, small?: boolean }) {
+    return <Text className={cn("font-bold", small && "text-xs leading-[18px]")}>{children}</Text>
 }
 
 /**
@@ -56,7 +59,7 @@ function MarketplaceStepText() {
 
 /** One sentence of a step, its {0}, {1}, … filled by bold button names. */
 function Line({ text, names, small }: { text: string, names: React.ReactNode[], small?: boolean }) {
-    return <P small={small}>{fillParts(text, ...names.map((name, i) => <B key={i}>{name}</B>))}</P>
+    return <P small={small}>{fillParts(text, ...names.map((name, i) => <B key={i} small={small}>{name}</B>))}</P>
 }
 
 /** Numbered lines of a step, in the order the screen shows them */
@@ -72,15 +75,19 @@ function Steps({ lines }: { lines: { text: string, names?: React.ReactNode[] }[]
 /** The "Pick your sources" step (the tablet's card, a box in the phone's sheet): what to do there, and how to go on once a source is installed */
 export function PickSourceStepText() {
     const installed = useAtomValue(pickSourceInstalledAtom)
+    const manga = useAtomValue(pickSourceMangaAtom)
     const done = tr("Done", "Fertig")
-    return installed
-        ? <Line text={tr("Installed. Sources can stop working, so a second one is a good backup. Otherwise tap {0} at the bottom.",
-            "Installiert. Quellen können ausfallen, eine zweite ist ein guter Ersatz. Sonst tippe unten auf {0}.")} names={[done]} />
-        : <Steps lines={[
+    if (installed) return manga
+        ? <Line text={tr("Installed. For manga, pick {0} above and install one there too. Otherwise tap {1} at the bottom.",
+            "Installiert. Für Manga wähle oben {0} und installiere dort auch eine. Sonst tippe unten auf {1}.")}
+            names={[tr("Read manga", "Manga lesen"), done]} />
+        : <Line text={tr("Installed. Tap {0} at the bottom.", "Installiert. Tippe unten auf {0}.")} names={[done]} />
+    return <Steps lines={[
             { text: tr("What you want to do and your language are already set. Change them only if you like.",
                 "Was du machen willst und deine Sprache sind schon eingestellt. Ändere sie nur, wenn du willst.") },
-            // the install button of a source row is the download arrow (extensions-phone-source-picker.tsx)
-            { text: tr("Tap the down arrow next to any source. Any one is fine to start.", "Tippe neben einer Quelle auf den Pfeil nach unten. Für den Anfang passt jede.") },
+            // the sources start below the fold on a phone; a row's install button is the download icon on its right (extensions-phone-source-picker.tsx)
+            { text: tr("Scroll down to the sources and tap the download button on the right of one. Any one is fine to start.",
+                "Scrolle nach unten zu den Quellen und tippe bei einer rechts auf den Download-Knopf. Für den Anfang passt jede.") },
             { text: tr("Then tap {0} at the bottom.", "Tippe danach unten auf {0}."), names: [done] },
         ]} />
 }
@@ -95,8 +102,9 @@ function WatchStepText() {
     const onlineTab = getAnimeEntryTabs(tr, {}, serverStatus, [...storedHidden, ...NOT_READY_VIEWS])
         .find(tab => tab.value === "onlinestream")?.label ?? tr("Online", "Online")
     return <Steps lines={[
-        { text: tr("Open an anime, for example from {0} or {1}.", "Öffne einen Anime, zum Beispiel über {0} oder {1}."),
-            names: [tr("[tab] Home", "Start"), tr("Search", "Suche")] },
+        // Search is not always in the bar (the phone's Home has it as a magnifier at the top)
+        { text: tr("Open an anime: tap one under {0}, or use the search (the magnifier).", "Öffne einen Anime: Tippe unter {0} auf einen oder nutze die Suche (Lupe)."),
+            names: [tr("[tab] Home", "Start")] },
         { text: tr("Tap {0}, then the {1} tab.", "Tippe auf {0}, dann auf den Reiter {1}."), names: [tr("Episodes & playback", "Folgen & Wiedergabe"), onlineTab] },
         // "Auto" is the server name the sources give, not an app text
         { text: tr("Pick your source in the {0} field. Leave {1} on {2}.", "Wähle im Feld {0} deine Quelle. {1} bleibt auf {2}."),
@@ -196,12 +204,13 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             id: "get-link",
             target: TOUR_TARGETS.linkHelp,
             title: tr("Get a marketplace link", "Marktplatz-Link holen"),
-            // "Where do I get a link?" opens seanimemobile.com/#start in the in-app browser, its marketplace link has a Copy button
+            // "Where do I get a link?" opens seanimemobile.com/#start-market in the in-app browser: the site's setup step with
+            // the marketplace link and its "Copy link" button (the site is English only, so the button keeps its English name)
             content: <View className="gap-2">
                 <Steps lines={[
-                    { text: tr("Tap {0}. A page with marketplace links opens.", "Tippe auf {0}. Eine Seite mit Marktplatz-Links öffnet sich."),
+                    { text: tr("Tap {0}. A page with a marketplace link opens.", "Tippe auf {0}. Eine Seite mit einem Marktplatz-Link öffnet sich."),
                         names: [tr("Where do I get a link?", "Woher bekomme ich einen Link?")] },
-                    { text: tr("Copy a link there and go back.", "Kopiere dort einen Link und geh zurück.") },
+                    { text: tr("Tap {0} there and go back.", "Tippe dort auf {0} und geh zurück."), names: ["Copy link"] },
                     { text: tr("Tap {0}.", "Tippe auf {0}."), names: [tr("Paste link", "Link einfügen")] },
                 ]} />
                 <Line small text={tr("Already have a link? Just tap {0}.", "Du hast schon einen Link? Tippe einfach auf {0}.")} names={[tr("Paste link", "Link einfügen")]} />
@@ -335,15 +344,17 @@ export function useMarketplaceDoneStep(ownMarketplace: boolean, pickable: boolea
  * The "Pick your sources" sheet on the tour's card for it: the card learns whether a source is installed, and `leave`
  * moves the tour when the sheet is left (pickSheetExit). Outside that card nothing happens.
  */
-export function usePickSourceStep(open: boolean, installed: boolean) {
+export function usePickSourceStep(open: boolean, installed: boolean, offersManga = false) {
     const { active, tourId, steps, currentIndex } = useTourState()
     const onStep = open && active && tourId === TUTORIAL_ID && steps[currentIndex]?.id === "pick-source"
     // the phone's step has no card: the sheet shows its text in a line of its own
     const showsText = onStep && !!steps[currentIndex]?.cardHidden
     const setInstalled = useSetAtom(pickSourceInstalledAtom)
+    const setManga = useSetAtom(pickSourceMangaAtom)
     React.useEffect(() => {
         setInstalled(open && installed)
-    }, [open, installed, setInstalled])
+        setManga(open && offersManga)
+    }, [open, installed, offersManga, setInstalled, setManga])
     const leave = React.useCallback((how: PickSheetExit) => {
         if (!onStep) return
         const to = pickSheetExit(how, installed)
