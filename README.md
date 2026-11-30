@@ -64,7 +64,7 @@
 
 <p align="center">
   <img src="docs/images/readme/info-02.webp" alt="Watch it your way: online streaming with Sub or Dub, torrents built in, debrid, and offline downloads" width="49%">
-  <img src="docs/images/readme/info-05.webp" alt="The 45 features of version 4.3.1, each one listed on seanimemobile.com. It starts empty, and you add your own sources." width="49%">
+  <img src="docs/images/readme/info-05.webp" alt="A graphic from version 4.3.1: it starts empty, and you add your own sources." width="49%">
 </p>
 
 <table>
@@ -117,6 +117,9 @@ The [website](https://seanimemobile.com) lists all 61 features and has a tap-thr
 - Title logos: The Discover spotlight, the Home discover card and the anime page show the logo from TheTVDB. Without one, you see the title.
 - Subtitle settings: Set how subtitles look in Settings, Playback, same as in the player. Bigger by default on phones.
 - First-run tour: A short tour helps you add a source and sign in to AniList. Later skips it.
+- Source check: A *Does it work?* button tests a source before you install it, in the marketplace sheet, the add-extension preview and the source picker.
+- *Add to app* links to a marketplace open the app and add it.
+- *Settings → Tracking services* connects SIMKL, which receives your watch progress, and takes an MDBList key for ratings. A TMDB token of your own fills in missing episode titles. Trakt and MyAnimeList follow later.
 
 </details>
 
@@ -140,7 +143,7 @@ Tablets get a navigation rail, settings in two panes, and anime pages where the 
 
 The easiest way is the [website](https://seanimemobile.com). It guides you step by step and has an Obtainium button if you want updates through Obtainium. You can also install by hand from GitHub:
 
-1. On your phone or tablet, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest) and download the `Seanime-Mobile` APK under *Assets*. It's about 80 MB.
+1. On your phone or tablet, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest) and download the `Seanime-Mobile` APK under *Assets*. It's about 75 MB.
 2. Open the file. The first time, Android asks you to allow *Install unknown apps* for your browser or file manager. Allow it and go back.
 3. Tap *Install*. Play Protect may warn you because the app doesn't come from the Play Store. Choose *More details → Install anyway*.
 
@@ -155,7 +158,7 @@ From then on the app offers updates itself. It checks this repository for a new 
 
 1. Pick your language and tap *Get started*. The app follows the phone's language, and you can change it later under *Settings → App → Language*, or on Android 13 and newer in Android's own app language settings.
 2. Log in with AniList. Allow access there and copy the code it shows. Back in the app, it finds the code and offers *Connect*. You can make an AniList account for free at [anilist.co](https://anilist.co), or tap *Not now* and use the local account.
-3. Add sources. None are installed at first. A short tour shows the way: *More → Extensions → Marketplace*. The official Seanime marketplace by 5rahim is set by default, but right now it has no streaming or manga sources. For those, add a community marketplace: paste its link, check the preview, add it. The [setup guide on the website](https://seanimemobile.com/#start) has one ready to copy. Then install a streaming source and a manga source.
+3. Add sources. None are installed at first. A short tour shows the way: *More → Extensions → Marketplace*. *Later* skips it, and a setup card on Home starts it again. The official Seanime marketplace by 5rahim is set by default, but right now it has no streaming or manga sources. For those, add a community marketplace: paste its link, check the preview, add it. The [setup guide on the website](https://seanimemobile.com/#start) has one ready to copy. Then install a streaming source and a manga source.
 
 Want every tap with screenshots? The [setup guide](docs/SETUP.md) goes from download to the first episode.
 
@@ -210,6 +213,8 @@ What this does not protect against, and the rest of the design, is written down 
 Once a day the app sends a random install ID and its version to `api.seanimemobile.com/v1/ping`, so we can count how many people use it. The server keeps only a hash of that ID with the day and the version for 400 days, never your IP address, email or account. You can turn it off under *Settings → App → Privacy → Send anonymous usage count*. The [privacy page](https://seanimemobile.com/privacy) explains what else the app sends where and which permissions it uses for what.
 
 If you add a Jellyfin server, the app talks only to the address you enter. Your password is used to sign in and not saved, and *Report progress to the server* is off by default. The app lock only learns whether you unlocked your phone's lock, never a fingerprint or face.
+
+If you connect SIMKL under *Settings → Tracking services* (Trakt follows in a later update), the app sends the anime episodes you watch (the show's ids, season, episode and progress) to that service under your account. Its sign-in stays on the phone and is not part of account sync, just like your own TMDB token and MDBList key.
 
 ## If you know Seanime
 
@@ -288,8 +293,6 @@ Seanime Mobile is free and stays free: no ads, no paywalled features. I build it
 ## Build it yourself
 
 The app lives in `native/`: React Native and Expo in TypeScript, the core in `native/src/core/`, the native modules in `native/modules/`. Build instructions are in [docs/BUILD.md](docs/BUILD.md). The optional account server, a Cloudflare Worker, lives in [`account-server/`](account-server/).
-
-If you connect SIMKL under *Settings → Tracking services* (Trakt follows in a later update), the app sends the anime episodes you watch (the show's ids, season, episode and progress) to that service under your account. Its sign-in stays on the phone and is not part of account sync, just like your own TMDB token and MDBList key.
 
 ## Credits and license
 

@@ -9,7 +9,7 @@ Stuck? Ask in the [Discord](https://discord.gg/dxJdj5Dqt9) (channel `#help`) wit
 ## Step 1: Download and install
 
 1. On your phone, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest).
-2. Under **Assets**, tap the **Seanime-Mobile** file that ends in **.apk** (about 74 MB).
+2. Under **Assets**, tap the **Seanime-Mobile** file that ends in **.apk** (about 75 MB).
 3. When the download is done, open it from your notifications or your Downloads folder.
 4. The first time, Android asks if your browser or file manager may install unknown apps. Allow it and go back.
 5. Tap **Install**.
@@ -24,9 +24,9 @@ Something went wrong here? [seanimemobile.com/help](https://seanimemobile.com/he
 2. The app asks you to connect AniList.
    - Got an account? Tap **Log in with AniList**, allow access on AniList and copy the code it shows. Back in the app it finds the code and offers **Connect**. Tap it and your lists show up. No account yet? It's free at [anilist.co](https://anilist.co).
    - Don't want AniList? Tap **Not now**. You get a local account and your lists stay on the phone. You can sign in later and upload them.
-3. Home looks empty. That's normal. The app ships without any sources and you add them next.
+3. Home looks empty. That's normal. The app ships without any sources and you add them next. A short tour walks you through steps 3 and 4. **Later** skips it, and a setup card on Home starts it again.
 
-The tabs at the bottom are **Home**, **My Lists**, **Discover**, **Search**, **More** and **Downloads**.
+The tabs at the bottom are **Home**, **My Lists**, **Discover**, **Downloads** and **More**. Search is the magnifier at the top of Home and Discover.
 
 ## Step 3: Add the community marketplace
 
@@ -53,7 +53,7 @@ Community extensions get scanned automatically, but nobody checks them by hand. 
 
    <img src="images/setup/03-extensions-marketplace.png" width="270" alt="The Marketplace tab with the Streaming and Manga chips">
 
-2. Tap a source, then **Install**.
+2. Tap a source. **Does it work?** tests it first. Then tap **Install**.
 
    <img src="images/setup/05-source-install.png" width="270" alt="Source details with the Install button">
 
@@ -64,11 +64,11 @@ Community extensions get scanned automatically, but nobody checks them by hand. 
 
 ## Step 5: Watch your first episode
 
-1. Open **Discover** or **Search** and tap a show.
+1. Open **Discover**, or use the magnifier to search, and tap a show.
 
    <img src="images/setup/06-discover.png" width="270" alt="Discover">
 
-2. Above the episode list, switch to **Online**. The left dropdown picks the source, the right one picks the server. **Sub** and **Dub** sit right below.
+2. Above the episode list, switch to **Online** (or **Online streaming**). The **Source** field picks the source. Leave **Server** as it is. **Sub** and **Dub** sit right below.
 3. Tap an episode. It starts playing.
 
    <img src="images/setup/07-anime-page-online.png" width="270" alt="An anime page with the Online tab">

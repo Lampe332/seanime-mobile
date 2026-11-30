@@ -1,6 +1,6 @@
 # Changelog
 
-Alle Versionen von Seanime Mobile. Downloads: [Releases](https://github.com/Lampe332/seanime-mobile/releases).
+All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe332/seanime-mobile/releases).
 
 ## 4.5.0 (versionCode 40500)
 
