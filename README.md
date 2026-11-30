@@ -46,10 +46,10 @@
 
 - **Everything runs on the device.** The app has its own core, so there is no PC or home server to keep alive.
 - **The account is optional.** Log in with AniList, or use a local account that keeps your lists on the phone. A Seanime account only adds sync between your devices, and its data is end-to-end encrypted.
-- **You pick the sources.** The app starts empty. You add streaming, torrent and manga sources yourself as extensions.
+- **You pick the sources.** The app starts empty. You add streaming, torrent and manga sources yourself as extensions or stream addons.
 - **No ads, no price tag.** It's free software under the GPL-3.0, and the code is right here.
 - **One APK for phones and tablets.** Tablets get a layout of their own.
-- **Eight languages.** English, German, Spanish, Russian, Simplified Chinese, Brazilian Portuguese, French and Japanese.
+- **Nine languages.** English, German, Spanish, Russian, Simplified Chinese, Brazilian Portuguese, French, Japanese and Korean.
 
 <p align="center">
   <img src="docs/images/readme/phone-discover.webp" alt="Discover with the season spotlight, genre chips and Trending now" width="24%">
@@ -68,17 +68,17 @@
 </p>
 
 <table>
-  <tr><td><b>Watch</b></td><td>Stream from the sources you install, online with Sub or Dub, or by torrent. A debrid service can be connected too. The player is mpv, so AC3, DTS, ASS subtitles and every track of an MKV just play. Torrent results are cards with group, resolution, seeders and codec, and <i>Best match</i> marks the one auto select would pick.</td></tr>
+  <tr><td><b>Watch</b></td><td>Stream from the sources you install, online with Sub or Dub, or by torrent. A debrid service (TorBox, Real-Debrid, AllDebrid, Premiumize or Offcloud) can be connected too. APK extensions and Stremio stream addons add more sources, and IntroDB gives skip times for files without chapters. The player is mpv, so AC3, DTS, ASS subtitles and every track of an MKV just play. Torrent results are cards with group, resolution, seeders and codec, and <i>Best match</i> marks the one auto select would pick.</td></tr>
   <tr><td><b>Download</b></td><td>Keep episodes and chapters on the device for when there's no connection. Streams protected by DRM can't be downloaded. Torrents download too, with speed limits, a queue and a choice of single files from a batch.</td></tr>
   <tr><td><b>Read</b></td><td>Manga, online or offline, as a long strip, page by page, or two pages side by side. The Manga tab picks up where you stopped.</td></tr>
   <tr><td><b>Track</b></td><td>Your AniList lists and progress stay in sync. If AniList is down, or stops accepting your sign-in, your changes wait on the phone and go out later.</td></tr>
   <tr><td><b>Schedule</b></td><td>See what airs in the next two weeks, and get a notification when a new episode is out.</td></tr>
   <tr><td><b>Sync</b></td><td>An optional Seanime account keeps settings, watch positions, history, playlists, extensions and your profile picture the same on all your devices. Your devices encrypt everything before it is uploaded. <a href="#account-and-sync">How it works</a>.</td></tr>
   <tr><td><b>Cast</b></td><td>Send an episode to your TV over DLNA, or play your PC's Seanime library through Nakama.</td></tr>
-  <tr><td><b>Media server</b></td><td>Sign in to your own Jellyfin server. Its series get matched to AniList titles, show up in your library and play in the app's player, with text subtitles from the server. A wrong match can be fixed by hand.</td></tr>
+  <tr><td><b>Media server</b></td><td>Sign in to your own Jellyfin or Emby server. Silo and Plex (both beta) work too, and Plex signs in with a PIN. Its series get matched to AniList titles, show up in your library and play in the app's player, with text subtitles from the server. A wrong match can be fixed by hand.</td></tr>
 </table>
 
-The [website](https://seanimemobile.com) lists all 51 features and has a tap-through tour of the app.
+The [website](https://seanimemobile.com) lists all 61 features and has a tap-through tour of the app.
 
 <details>
 <summary>The smaller things</summary>
@@ -113,6 +113,10 @@ The [website](https://seanimemobile.com) lists all 51 features and has a tap-thr
 - *Settings → App* has an app lock. It uses your phone's own fingerprint, face or screen lock, and the recent apps screen shows no preview while it's on.
 - Appearance: six accent colors or your own, AMOLED black, a banner from six pictures or your own photo, and three card sizes.
 - A search field above the settings finds any setting by name and jumps to its row.
+- Start animation: A short logo intro with sound while the app loads. Tap to skip it, or turn it off in Settings, Appearance.
+- Title logos: The Discover spotlight, the Home discover card and the anime page show the logo from TheTVDB. Without one, you see the title.
+- Subtitle settings: Set how subtitles look in Settings, Playback, same as in the player. Bigger by default on phones.
+- First-run tour: A short tour helps you add a source and sign in to AniList. Later skips it.
 
 </details>
 
@@ -136,7 +140,7 @@ Tablets get a navigation rail, settings in two panes, and anime pages where the 
 
 The easiest way is the [website](https://seanimemobile.com). It guides you step by step and has an Obtainium button if you want updates through Obtainium. You can also install by hand from GitHub:
 
-1. On your phone or tablet, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest) and download the `Seanime-Mobile` APK under *Assets*. It's about 74 MB.
+1. On your phone or tablet, open the [latest release](https://github.com/Lampe332/seanime-mobile/releases/latest) and download the `Seanime-Mobile` APK under *Assets*. It's about 80 MB.
 2. Open the file. The first time, Android asks you to allow *Install unknown apps* for your browser or file manager. Allow it and go back.
 3. Tap *Install*. Play Protect may warn you because the app doesn't come from the Play Store. Choose *More details → Install anyway*.
 
@@ -155,7 +159,7 @@ From then on the app offers updates itself. It checks this repository for a new 
 
 Want every tap with screenshots? The [setup guide](docs/SETUP.md) goes from download to the first episode.
 
-This project has nothing to do with the content of extensions. Community extensions get scanned automatically, but nobody checks them by hand, so only install what you trust.
+This project has nothing to do with the content of extensions. Community extensions get scanned automatically, but nobody checks them by hand, so only install what you trust. APK extensions are programs by third parties and run with the app's permissions, so they are off by default. Only add repos you trust.
 
 ## Good to know
 
