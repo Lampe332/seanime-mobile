@@ -342,9 +342,14 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
      * reliable once the window draws (it never came only because the held splash kept the window from drawing), and
      * expo-video's FirstFrameEventGenerator exists for a SurfaceView layout race, not a TextureView one.
      * The cover (splash-icon.png over the videos' background) lies above both players until a's first frame.
+     * needsOffscreenAlphaCompositing: without it Android hands the fade's opacity down to each child, and the opaque
+     * TextureView then replaces what lies below instead of blending: on the way in the 547 dp square stood black over the
+     * page, darkening with the film's alpha, until the last frames (4.5.0 S22 recording). With it the film is composed
+     * once and faded as a whole; the offscreen layer exists only while the opacity is below 1 (the way in).
      */
     return (
-        <Animated.View style={[styles.veil, veilStyle]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Animated.View style={[styles.veil, veilStyle]} needsOffscreenAlphaCompositing accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants">
             <Pressable style={[styles.fill, styles.center]} onPressIn={skip}>
                 {/* the screen's centre = the video's centre = the splash logo's centre (size: introVideoSize) */}
                 <View style={styles.anchor} pointerEvents="none">
