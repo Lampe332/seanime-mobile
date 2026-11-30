@@ -122,6 +122,20 @@ describe("searchSettings", () => {
         expect(find({ ...all, "SettingsUISection:!tablet": false })).toEqual(["Banner style"])
     })
 
+    it("finds MyAnimeList and Trakt only in a build that has them", () => {
+        const docs = buildSearchDocs(SETTINGS_SEARCH_INDEX, [
+            { id: "trackers", title: ["Tracking services", "Tracking-Dienste"], summary: ["Lists", "Listen"] },
+            { id: "about", title: ["About", "Über"], summary: ["Version", "Version"] },
+        ], english => english)
+        const all = Object.fromEntries(SEARCH_CONDITIONS.map(condition => [condition, true])) as Record<SearchCondition, boolean>
+        const without: SearchConditions = { ...all, "MalSection:choiceShown": false, "MalSection:status.available": false, "SettingsTrackersSection:trakt.available": false, "TraktAttributionGroup:shown": false }
+        for (const query of ["MyAnimeList", "Trakt"]) {
+            expect(searchSettings(docs, query, undefined, all).length).toBeGreaterThan(0)
+            expect(searchSettings(docs, query, undefined, without)).toEqual([])
+        }
+        expect(searchSettings(docs, "Trakt", undefined, all).map(doc => doc.section)).toEqual(expect.arrayContaining(["trackers", "about"]))
+    })
+
     it("puts areas before groups before rows on the same score, then keeps the settings' order", () => {
         expect(titles("sort")).toEqual(["Sortierung", "Nach Fortschritt sortieren", "Café-Modus"])
         expect(titles("darstellung")).toEqual(["Darstellung", "Sortierung", "Nach Fortschritt sortieren", "Café-Modus"])

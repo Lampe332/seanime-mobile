@@ -1,4 +1,9 @@
+import { useMalStatus } from "@/api/hooks/mal.hooks"
+import { useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
+import { traktClientId } from "@/core/trackers/config"
+import { malFallback } from "@/main/settings/_lib/settings-mal"
+import { shownTrackers } from "@/main/settings/_lib/settings-trackers"
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type AppLanguage, getAppLanguage, translate, type Translate } from "@/lib/app-language"
@@ -50,6 +55,11 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const debridAutoSelect = useRowValue("debrid", "streamAutoSelect", false)
     const stardust = useAtomValue(stardustUnlockedAtom)
     const subtitleStyle = subtitleLook(useAtomValue(vc_settings)).enabled
+    const mal = useMalStatus().data ?? malFallback()
+    const malAvailable = mal.available
+    const malChoice = mal.available || mal.listService === "mal"
+    const traktAvailable = shownTrackers(useTrackerOverview().data)[0].available
+    const traktNotice = !!traktClientId()
     return React.useMemo(() => ({
         "SettingsUISection:!tablet": !tablet,
         "BannerGroup:!!shown": banner,
@@ -62,7 +72,11 @@ function useSearchConditions(tablet: boolean): SearchConditions {
         "DebridGroup:autoSelect": !!debridAutoSelect,
         "SettingsAboutSection:unlocked": !!stardust,
         "SubtitleStyleGroup:enabled": subtitleStyle,
-    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle])
+        "MalSection:choiceShown": malChoice,
+        "MalSection:status.available": malAvailable,
+        "SettingsTrackersSection:trakt.available": traktAvailable,
+        "TraktAttributionGroup:shown": traktNotice,
+    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice])
 }
 
 export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, tablet = false, children }: {

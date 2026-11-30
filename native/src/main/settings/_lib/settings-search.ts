@@ -25,6 +25,10 @@ export const SEARCH_CONDITIONS = [
     "DebridGroup:autoSelect",
     "SubtitleStyleGroup:enabled",
     "SettingsAboutSection:unlocked",
+    "MalSection:choiceShown",
+    "MalSection:status.available",
+    "SettingsTrackersSection:trakt.available",
+    "TraktAttributionGroup:shown",
 ] as const
 export type SearchCondition = typeof SEARCH_CONDITIONS[number]
 export type SearchConditions = Readonly<Record<SearchCondition, boolean>>

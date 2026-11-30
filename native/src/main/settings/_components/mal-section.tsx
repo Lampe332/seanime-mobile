@@ -16,7 +16,7 @@ import { ScrollView, View } from "react-native"
 /*
  * Settings › Tracking services, above the trackers: which service the lists come from and the MyAnimeList account.
  * Connect opens MyAnimeList in the browser; the way back (`<scheme>://auth/mal`) finishes in app-links-handler.ts. Closing
- * the browser without an answer leaves everything as it was. A build without MAL's client ID shows "Not available".
+ * the browser without an answer leaves everything as it was. A build without MAL's client ID shows neither group (the choice only while MAL is still chosen).
  */
 
 export function MalSection({ t }: { t: Translate }) {
@@ -52,13 +52,12 @@ export function MalSection({ t }: { t: Translate }) {
                     if (to !== status.listService) setSwitchTo(to)
                 }} />
         </SettingsGroup>}
-        <SettingsGroup title="MyAnimeList">
-            {state === "unavailable"
-                ? <InfoRow label={t("Not available in this build", "In diesem Build nicht verfügbar")} />
-                : state === "connected"
-                    ? <ConnectedMalRows t={t} status={status} />
-                    : <ConnectMalRow t={t} signedOut={state === "signedOut"} />}
-        </SettingsGroup>
+        {/* the account only with MAL in the build; without it the choice above is the way back to AniList */}
+        {status.available && <SettingsGroup title="MyAnimeList">
+            {state === "connected"
+                ? <ConnectedMalRows t={t} status={status} />
+                : <ConnectMalRow t={t} signedOut={state === "signedOut"} />}
+        </SettingsGroup>}
 
         <ConfirmSheet open={switchTo !== null} onOpenChange={open => !open && setSwitchTo(null)}
             title={switchTo ? switchTitle(t, switchTo) : ""} text={switchTo ? switchText(t, switchTo) : ""}
