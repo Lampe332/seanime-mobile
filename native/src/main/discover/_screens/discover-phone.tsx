@@ -19,7 +19,6 @@ import {
     useRowCoverWidth,
 } from "@/components/shared/phone-cards"
 import { PhoneScreen } from "@/components/shared/phone-screen"
-import { TitleLogo } from "@/components/shared/title-logo"
 import { Button } from "@/components/ui/button/button"
 import { PageFocusContext } from "@/components/ui/core/page-focus"
 import { whenPagesQuiet } from "@/components/ui/core/page-transition"
@@ -655,12 +654,7 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanart
                 2.0.32/2.0.33): dark sooner, in the resume tile's near-black, so the title also reads on bright, busy pictures */}
             <View pointerEvents="none" className="absolute inset-0 rounded-surface"
                 style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 20%, rgba(12,12,14,0.65) 55%, rgba(12,12,14,0.9) 100%)" }} />
-            {/* the title (ani.zip's Clearlogo, else the text) once the picture is chosen: a logo never replaces text in view */}
-            <View style={{ opacity: backdrop.uri ? 1 : 0 }}>
-                <TitleLogo logo={backdrop.logo} title={title}>
-                    <Text numberOfLines={4} className="text-[17px] font-bold leading-[22px] text-white">{title}</Text>
-                </TitleLogo>
-            </View>
+            <Text numberOfLines={4} className="text-[17px] font-bold leading-[22px] text-white">{title}</Text>
             {!!meta && <Text className="text-[13px] text-white/80" style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>}
         </Pressable>
     )

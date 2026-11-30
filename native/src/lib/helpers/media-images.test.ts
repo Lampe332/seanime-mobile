@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { backdropImageOf, heroBackdropOf, heroFanartIds, keptHeroBackdrop, keptTitleLogo, posterImageOf, titleLogoShown } from "./media-images"
+import { backdropImageOf, heroBackdropOf, heroFanartIds, keptHeroBackdrop, posterImageOf } from "./media-images"
 
 describe("posterImageOf", () => {
     it("takes extraLarge before large and medium", () => {
@@ -85,44 +85,11 @@ describe("heroBackdropOf", () => {
 describe("keptHeroBackdrop", () => {
     it("keeps the first picture of an anime: a late Fanart does not replace the banner already shown", () => {
         const banner = keptHeroBackdrop(null, 1, "banner.jpg")
-        expect(keptHeroBackdrop(banner, 1, "fanart.jpg")).toEqual({ id: 1, uri: "banner.jpg", logo: "" })
+        expect(keptHeroBackdrop(banner, 1, "fanart.jpg")).toEqual({ id: 1, uri: "banner.jpg" })
     })
     it("waits without a picture and starts over for another anime", () => {
         expect(keptHeroBackdrop(null, 1, null)).toBeNull()
-        expect(keptHeroBackdrop({ id: 1, uri: "banner.jpg", logo: "" }, 2, null)).toBeNull()
-        expect(keptHeroBackdrop({ id: 1, uri: "banner.jpg", logo: "" }, 2, "fanart2.jpg")).toEqual({ id: 2, uri: "fanart2.jpg", logo: "" })
-    })
-    it("chooses the title logo with the picture: there then, the logo stays; later, the text stays", () => {
-        const withLogo = keptHeroBackdrop(null, 1, "fanart.jpg", "logo.png")
-        expect(withLogo).toEqual({ id: 1, uri: "fanart.jpg", logo: "logo.png" })
-        expect(keptHeroBackdrop(withLogo, 1, "fanart.jpg", null)?.logo).toBe("logo.png")
-        // the wait ran out (banner, no answer yet): text, and the answer with a logo a moment later changes nothing
-        const text = keptHeroBackdrop(null, 2, "banner.jpg", undefined)
-        expect(text?.logo).toBe("")
-        expect(keptHeroBackdrop(text, 2, "fanart.jpg", "logo2.png")).toBe(text)
-        // still waiting: no title chosen either, so an answer with a logo is taken
-        expect(keptHeroBackdrop(null, 3, null, "logo3.png")).toBeNull()
-    })
-})
-
-describe("keptTitleLogo", () => {
-    it("keeps what the first render had: a logo arriving later does not replace the text", () => {
-        const text = keptTitleLogo(null, 1, undefined)
-        expect(text).toEqual({ id: 1, logo: "" })
-        expect(keptTitleLogo(text, 1, "logo.png")).toBe(text)
-        const logo = keptTitleLogo(null, 1, "logo.png")
-        expect(keptTitleLogo(logo, 1, null)).toBe(logo)
-    })
-    it("starts over for another anime", () => {
-        expect(keptTitleLogo({ id: 1, logo: "" }, 2, "logo2.png")).toEqual({ id: 2, logo: "logo2.png" })
-    })
-})
-
-describe("titleLogoShown", () => {
-    it("logo only when one is kept and it did not fail to load, else the text", () => {
-        expect(titleLogoShown("logo.png", false)).toBe(true)
-        expect(titleLogoShown("logo.png", true)).toBe(false)
-        expect(titleLogoShown("", false)).toBe(false)
-        expect(titleLogoShown(null, false)).toBe(false)
+        expect(keptHeroBackdrop({ id: 1, uri: "banner.jpg" }, 2, null)).toBeNull()
+        expect(keptHeroBackdrop({ id: 1, uri: "banner.jpg" }, 2, "fanart2.jpg")).toEqual({ id: 2, uri: "fanart2.jpg" })
     })
 })

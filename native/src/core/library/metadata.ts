@@ -24,8 +24,6 @@ import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
  * - Fanart: the first https picture of `images` with `coverType` "Fanart" (TheTVDB's landscape art, mostly 1920x1080) as
  *   `fanart`, the backdrop of tall tiles in place of AniList's flat banner; none, an empty or another kind of url: no field.
  *   A state kept before 4.5.0 has none until it is asked again (a day at most).
- * - Clearlogo: the same for `coverType` "Clearlogo" (TheTVDB's title logo, a PNG with transparency) as `clearlogo`, drawn
- *   in place of the title text of the heroes and the anime page; none: no field, the title stays text.
  */
 
 type Json = Record<string, unknown>
@@ -74,37 +72,21 @@ function episodeOf(raw: Json): Json {
     }
 }
 
-/** The url of ani.zip's first https picture of one `coverType`, or "" */
-function imageOf(images: unknown, coverType: "Fanart" | "Clearlogo"): string {
+/** The url of ani.zip's first "Fanart" picture, or "" */
+export function fanartOf(images: unknown): string {
     if (!Array.isArray(images)) return ""
     for (const image of images) {
-        if (!isRecord(image) || image.coverType !== coverType) continue
+        if (!isRecord(image) || image.coverType !== "Fanart") continue
         const url = text(image.url).trim()
         if (url.startsWith("https://")) return url
     }
     return ""
 }
 
-/** The url of ani.zip's first "Fanart" picture, or "" */
-export function fanartOf(images: unknown): string {
-    return imageOf(images, "Fanart")
-}
-
-/** The url of ani.zip's first "Clearlogo" (the title as a transparent PNG), or "" */
-export function clearlogoOf(images: unknown): string {
-    return imageOf(images, "Clearlogo")
-}
-
 /** ani.zip's landscape picture of the anime (`fanart` above) as the answer's `fanartImage`, or nothing when it has none or the state is older */
 export function fanartPart(metadata: Json | null | undefined): { fanartImage?: string } {
     const fanart = metadata?.fanart
     return typeof fanart === "string" && fanart !== "" ? { fanartImage: fanart } : {}
-}
-
-/** ani.zip's title logo of the anime (`clearlogo` above) as the answer's `clearlogoImage`, or nothing when it has none or the state is older */
-export function clearlogoPart(metadata: Json | null | undefined): { clearlogoImage?: string } {
-    const clearlogo = metadata?.clearlogo
-    return typeof clearlogo === "string" && clearlogo !== "" ? { clearlogoImage: clearlogo } : {}
 }
 
 /** The service's answer in the app's form, or null when it has no episodes */
@@ -126,11 +108,7 @@ export function metadataOf(raw: unknown): Json | null {
         }
     }
     const fanart = fanartOf(raw.images)
-    const clearlogo = clearlogoOf(raw.images)
-    return {
-        titles, episodes, episodeCount: number(raw.episodeCount), specialCount: number(raw.specialCount), mappings,
-        ...(fanart ? { fanart } : {}), ...(clearlogo ? { clearlogo } : {}),
-    }
+    return { titles, episodes, episodeCount: number(raw.episodeCount), specialCount: number(raw.specialCount), mappings, ...(fanart ? { fanart } : {}) }
 }
 
 async function kept(database: CoreDatabase, anilistId: number): Promise<{ content: Json, fetchedAt: number } | null> {

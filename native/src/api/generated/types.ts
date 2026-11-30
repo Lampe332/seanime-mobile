@@ -1403,8 +1403,6 @@ export type Anime_Entry = {
     _isNakamaEntry: boolean
     /** The app's own core (4.5.0): the anime's landscape picture from ani.zip ("Fanart", TheTVDB), the backdrop before the flat AniList banner */
     fanartImage?: string
-    /** The app's own core (4.5.0): the anime's title logo from ani.zip ("Clearlogo", TheTVDB, a transparent PNG), drawn in place of the title text */
-    clearlogoImage?: string
     nakamaLibraryData?: Anime_NakamaEntryLibraryData
 }
 
