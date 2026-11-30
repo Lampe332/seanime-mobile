@@ -1333,7 +1333,7 @@
   "Open an anime: tap one under {0}, or use the search (the magnifier).": "Открой аниме: нажми на любое в разделе {0} или воспользуйся поиском (лупа).",
   "Tap {0}, then the {1} tab.": "Нажми {0}, затем вкладку {1}.",
   "Episodes & playback": "Серии и воспроизведение",
-  "Pick your source in the {0} field. Leave {1} on {2}.": "Выбери источник в поле {0}. {1} оставь на {2}.",
+  "Pick your source in the {0} field. Leave {1} as it is.": "Выбери источник в поле {0}. {1} оставь как есть.",
   "Source": "Источник",
   "Server": "Сервер",
   "Tap an episode. If it doesn't play, pick another source.": "Нажми на серию. Если она не запускается, выбери другой источник.",

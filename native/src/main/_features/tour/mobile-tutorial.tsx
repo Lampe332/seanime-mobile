@@ -106,9 +106,9 @@ function WatchStepText() {
         { text: tr("Open an anime: tap one under {0}, or use the search (the magnifier).", "Öffne einen Anime: Tippe unter {0} auf einen oder nutze die Suche (Lupe)."),
             names: [tr("[tab] Home", "Start")] },
         { text: tr("Tap {0}, then the {1} tab.", "Tippe auf {0}, dann auf den Reiter {1}."), names: [tr("Episodes & playback", "Folgen & Wiedergabe"), onlineTab] },
-        // "Auto" is the server name the sources give, not an app text
-        { text: tr("Pick your source in the {0} field. Leave {1} on {2}.", "Wähle im Feld {0} deine Quelle. {1} bleibt auf {2}."),
-            names: [tr("Source", "Quelle"), tr("Server", "Server"), "Auto"] },
+        // the server names come from the source ("Auto", "GG-SUB", …), so the step names none
+        { text: tr("Pick your source in the {0} field. Leave {1} as it is.", "Wähle im Feld {0} deine Quelle. {1} lässt du, wie er ist."),
+            names: [tr("Source", "Quelle"), tr("Server", "Server")] },
         { text: tr("Tap an episode. If it doesn't play, pick another source.", "Tippe auf eine Folge. Spielt sie nicht, wähle eine andere Quelle.") },
     ]} />
 }

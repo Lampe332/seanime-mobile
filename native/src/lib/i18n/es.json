@@ -1280,7 +1280,7 @@
   "Open an anime: tap one under {0}, or use the search (the magnifier).": "Abre un anime: toca uno en {0} o usa la búsqueda (la lupa).",
   "Tap {0}, then the {1} tab.": "Toca {0} y luego la pestaña {1}.",
   "Episodes & playback": "Episodios y reproducción",
-  "Pick your source in the {0} field. Leave {1} on {2}.": "Elige tu fuente en el campo {0}. Deja {1} en {2}.",
+  "Pick your source in the {0} field. Leave {1} as it is.": "Elige tu fuente en el campo {0}. Deja {1} como está.",
   "Source": "Fuente",
   "Server": "Servidor",
   "Tap an episode. If it doesn't play, pick another source.": "Toca un episodio. Si no se reproduce, elige otra fuente.",

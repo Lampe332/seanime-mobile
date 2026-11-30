@@ -1334,7 +1334,7 @@
   "Open an anime: tap one under {0}, or use the search (the magnifier).": "Ouvre un anime : appuie sur l'un d'eux dans {0} ou utilise la recherche (la loupe).",
   "Tap {0}, then the {1} tab.": "Appuie sur {0}, puis sur l'onglet {1}.",
   "Episodes & playback": "Épisodes et lecture",
-  "Pick your source in the {0} field. Leave {1} on {2}.": "Choisis ta source dans le champ {0}. Laisse {1} sur {2}.",
+  "Pick your source in the {0} field. Leave {1} as it is.": "Choisis ta source dans le champ {0}. Laisse {1} tel quel.",
   "Source": "Source",
   "Server": "Serveur",
   "Tap an episode. If it doesn't play, pick another source.": "Appuie sur un épisode. S'il ne se lance pas, choisis une autre source.",

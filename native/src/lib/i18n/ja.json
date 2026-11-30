@@ -1277,7 +1277,7 @@
   "Open an anime: tap one under {0}, or use the search (the magnifier).": "アニメを開きます。{0}から選ぶか、検索（虫眼鏡）を使います。",
   "Tap {0}, then the {1} tab.": "{0}をタップし、次に{1}タブをタップします。",
   "Episodes & playback": "エピソードと再生",
-  "Pick your source in the {0} field. Leave {1} on {2}.": "{0}欄でソースを選びます。{1}は{2}のままにします。",
+  "Pick your source in the {0} field. Leave {1} as it is.": "{0}欄でソースを選びます。{1}はそのままにします。",
   "Source": "ソース",
   "Server": "サーバー",
   "Tap an episode. If it doesn't play, pick another source.": "エピソードをタップします。再生されないときは別のソースを選びます。",

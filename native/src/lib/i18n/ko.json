@@ -1277,7 +1277,7 @@
   "Open an anime: tap one under {0}, or use the search (the magnifier).": "애니를 여세요. {0}에서 하나를 누르거나 검색(돋보기)을 쓰세요.",
   "Tap {0}, then the {1} tab.": "{0} 버튼을 누른 다음 {1} 탭을 누르세요.",
   "Episodes & playback": "에피소드 및 재생",
-  "Pick your source in the {0} field. Leave {1} on {2}.": "{0} 칸에서 소스를 고르세요. {1}는 {2} 그대로 두세요.",
+  "Pick your source in the {0} field. Leave {1} as it is.": "{0} 칸에서 소스를 고르세요. {1}는 그대로 두세요.",
   "Source": "소스",
   "Server": "서버",
   "Tap an episode. If it doesn't play, pick another source.": "에피소드를 누르세요. 재생되지 않으면 다른 소스를 고르세요.",

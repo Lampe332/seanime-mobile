@@ -1277,7 +1277,7 @@
   "Open an anime: tap one under {0}, or use the search (the magnifier).": "打开一部动画：在{0}里点一部，或者用搜索（放大镜）。",
   "Tap {0}, then the {1} tab.": "点按{0}，再点{1}标签。",
   "Episodes & playback": "剧集与播放",
-  "Pick your source in the {0} field. Leave {1} on {2}.": "在{0}栏选择来源。{1}保持{2}。",
+  "Pick your source in the {0} field. Leave {1} as it is.": "在{0}栏选择来源。{1}保持不变。",
   "Source": "来源",
   "Server": "服务器",
   "Tap an episode. If it doesn't play, pick another source.": "点按一集。如果播放不了，就换一个来源。",
