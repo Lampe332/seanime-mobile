@@ -53,7 +53,7 @@
 
 <p align="center">
   <img src="docs/images/readme/phone-discover.webp" alt="Discover with the season spotlight, genre chips and Trending now" width="24%">
-  <img src="docs/images/readme/phone-anime.webp" alt="An anime page with Sub and Dub, Download, the episode playing in the page and the episode list; the source name is blurred" width="24%">
+  <img src="docs/images/readme/phone-anime.webp" alt="An anime page with title, progress, Add to list, the Online streaming tab and its Source and Server pickers" width="24%">
   <img src="docs/images/readme/phone-schedule.webp" alt="The schedule with 154 episodes in the next two weeks and tomorrow's airing times" width="24%">
   <img src="docs/images/readme/phone-manga.webp" alt="The manga reader in long strip mode on the first page of a chapter" width="24%">
 </p>
