@@ -188,10 +188,12 @@ export function byMeanScore<T extends { meanScore?: number | null }>(media: T[] 
     return [...(media ?? [])].filter(Boolean).sort((a, b) => (b.meanScore ?? 0) - (a.meanScore ?? 0))
 }
 
-/** AniList's mean score as a percentage: "82%" / "82 %". */
+/** AniList's mean score as 0–10 like the cover tabs (4.5.1, Nick: no percent): "★ 8.2" / "★ 8,2" */
 export function scoreLabel(t: Translate, score: number | null | undefined, hidden = false) {
     // "Hide audience score" (anilist.hideAudienceScore) leaves it out
-    return score && !hidden ? t(`${score}%`, `${score} %`) : ""
+    if (!score || hidden) return ""
+    const tenth = (Math.round(score) / 10).toFixed(1)
+    return t(`★ ${tenth}`, `★ ${tenth.replace(".", ",")}`)
 }
 
 const LIST_STATUS_LABELS: Record<AL_MediaListStatus, { anime: [string, string], manga: [string, string] }> = {

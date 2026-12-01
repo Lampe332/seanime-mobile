@@ -179,8 +179,8 @@ describe("phone discover cards", () => {
     })
 
     it("labels scores, list statuses and genres", () => {
-        expect(scoreLabel(en, 82)).toBe("82%")
-        expect(scoreLabel(de, 82)).toBe("82 %")
+        expect(scoreLabel(en, 82)).toBe("★ 8.2")
+        expect(scoreLabel(de, 82)).toBe("★ 8,2")
         expect(scoreLabel(en, undefined)).toBe("")
         expect(scoreLabel(en, 82, true)).toBe("")
         expect(listStatusLabel(en, "anime", "CURRENT")).toBe("Watching")
