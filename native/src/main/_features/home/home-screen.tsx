@@ -102,11 +102,12 @@ export function HomeScreen() {
     // lists Customize in More instead (customizeInHomeHead)
     const actions = (
         <>
-            <SearchHeadAction href="/search" />
             <PluginTrayButton variant="home" />
             {library.hasEntries && <PlaylistsAction />}
             {!library.isNakamaLibrary && hasLibraryPath && <LibraryPhoneAction />}
             {customizeInHomeHead({ rail, windowWidth: window.width }) && <CustomizeAction />}
+            {/* the framed Search button stands at the far right (4.5.1) */}
+            <SearchHeadAction href="/search" />
         </>
     )
 
