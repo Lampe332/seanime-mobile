@@ -221,8 +221,13 @@ export function MobileUpdateModal() {
     return (
         <Dialog open={open && !!version} onOpenChange={close} title={t("App update", "App-Update")} className="max-h-[92%]">
             <ScrollView showsVerticalScrollIndicator={false} contentContainerClassName="gap-4 pb-1">
-                <UpdateSummary s={s} inDialog />
-                <ReleaseNotes t={t} body={s.data?.release?.body} />
+                {/* The dialog's Content takes every touch that starts outside a button, and on Android that responder
+                    blocks the native scroll below it: the notes only scrolled when the finger started on a button.
+                    A responder inside the ScrollView lets it take over the drag, and a tap still doesn't close the dialog. */}
+                <View onStartShouldSetResponder={() => true} className="gap-4">
+                    <UpdateSummary s={s} inDialog />
+                    <ReleaseNotes t={t} body={s.data?.release?.body} />
+                </View>
             </ScrollView>
         </Dialog>
     )

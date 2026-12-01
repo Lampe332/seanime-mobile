@@ -63,7 +63,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     return React.useMemo(() => ({
         "SettingsUISection:!tablet": !tablet,
         "BannerGroup:!!shown": banner,
-        "SettingsAppSection:hideSpoilers": !!hideSpoilers,
+        "SpoilerGroup:hideSpoilers": !!hideSpoilers,
         "SettingsAppSection:adult": !!adult,
         "SettingsAppSection:!cacheDisabled": !cacheDisabled,
         "StreamingGroup:enabled": !!stream,
