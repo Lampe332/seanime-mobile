@@ -15,14 +15,12 @@ import Eye from "lucide-react-native/icons/eye"
 import FolderOpen from "lucide-react-native/icons/folder-open"
 import Library from "lucide-react-native/icons/library"
 import Star from "lucide-react-native/icons/star"
-import { SignalTowerIcon } from "@/components/shared/legacy-icons"
 import React from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
-import { breakableTitle, CoverBadges, YearEndText } from "@/components/shared/phone-cards"
-import { coverSeason } from "../_lib/cover-badges"
+import { breakableTitle, CoverBadges, CoverCornerTag, MEDIA_STATUS_LABELS, YearEndText } from "@/components/shared/phone-cards"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
 import { SCALE } from "@/lib/motion"
@@ -133,13 +131,12 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                         <Library size={16} color="#451a03" />
                     </View>
                 )}
-                {releasing && (
-                    <View style={{ top: coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) && type === "anime" ? 30 : 8 }} className={`absolute right-1 h-7 items-center justify-center rounded-full px-2.5 ${media.status === "RELEASING" ? "bg-brand-500" : "bg-[#3f3f46]"}`}>
-                        <SignalTowerIcon size={16} color="#ffffff" />
-                    </View>
-                )}
                 <CoverBadges media={media} type={type} leftInset={showLibraryBadge && libraryData ? 32 : 0} bottomInset={score ? 28 : 0} />
                 {overlay}
+                {/* releasing or upcoming as the corner tab bottom left (4.5.1: the round blue mark top right is gone), where no
+                    progress pill sits */}
+                {releasing && !(!!label || unwatched > 0 || type === "manga") && media.status && MEDIA_STATUS_LABELS[media.status] &&
+                    <CoverCornerTag text={t(...MEDIA_STATUS_LABELS[media.status])} />}
                 {(!!label || unwatched > 0 || type === "manga") && (
                     <CardPill type={type} mediaId={media.id} label={label} unwatched={unwatched} progress={listData?.progress} width={width} badgeWidth={scoreWidth} />
                 )}

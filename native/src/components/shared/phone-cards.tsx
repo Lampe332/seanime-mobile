@@ -17,6 +17,7 @@ import { usePluginCardMenuItems } from "@/main/_features/plugin/plugin-actions"
 import { useCardListItems } from "@/main/_features/media/_containers/use-card-list-items"
 import type { CardListState } from "@/main/_features/media/_lib/card-list-actions"
 import { useAtomValue } from "jotai"
+import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { cardSizeFactor, gridLayout, rowCoverWidth } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import { useRowFit } from "@/main/_features/media/_components/media-card-row"
@@ -189,7 +190,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                     </View>
                 )}
                 <CoverBadges media={media} type={type} badge={badge} foreign={foreign} />
-                {!!tag && <CardMark text={tag} className="bottom-1.5 left-1.5" textClassName="text-sm-text" />}
+                {!!tag && <CoverCornerTag text={tag} />}
                 {inLibrary && (
                     <View style={{ top: media.meanScore ? 30 : 6 }} className="absolute left-1.5 h-6 w-6 items-center justify-center rounded-full bg-[rgba(12,12,14,0.82)]">
                         <Library size={14} color={colors.smText} strokeWidth={2.5} />
@@ -285,7 +286,9 @@ export function CoverBadges({ media, type, badge, leftInset = 0, bottomInset = 0
     foreign?: boolean
 }) {
     const t = useTr()
-    const score = coverScore(media.meanScore, t("en", "de") === "de")
+    // "Hide audience score" (Settings › App › Content) hides the score tab too
+    const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
+    const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
     const anime = type === "anime" && !foreign
     const season = anime ? coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) : null
     const counts = useAtomValue(__onlinestream_subDubCountsAtom)
@@ -318,10 +321,15 @@ export function CoverBadges({ media, type, badge, leftInset = 0, bottomInset = 0
     </>
 }
 
-function CardMark({ text, className, textClassName }: { text: string, className: string, textClassName: string }) {
+/**
+ * The plain mark in the lower left corner ("Releasing", the progress, an episode) as a tab out of the cover's corner, the
+ * height of SUB/DUB on the right (4.5.1, Nick: it floated and ran into SUB/DUB)
+ */
+export function CoverCornerTag({ text }: { text: string }) {
     return (
-        <View style={{ maxWidth: "88%" }} className={cn("absolute rounded-full bg-[rgba(12,12,14,0.82)] px-[7px] py-[3px]", className)}>
-            <Text numberOfLines={1} textBreakStrategy="simple" className={cn("text-[11px] font-semibold leading-[14px]", textClassName)} style={{ fontVariant: ["tabular-nums"] }}>{text}</Text>
+        <View pointerEvents="none" style={{ maxWidth: "58%", backgroundColor: TAB_GROUND, borderBottomLeftRadius: TAB_OUTER, borderTopRightRadius: TAB_INNER }}
+            className="absolute bottom-0 left-0 h-[22px] justify-center pl-[8px] pr-[9px]">
+            <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-text" style={TABULAR}>{text}</Text>
         </View>
     )
 }

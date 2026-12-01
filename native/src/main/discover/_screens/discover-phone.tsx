@@ -684,7 +684,8 @@ const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, ta
     const { listData, libraryData } = useDiscoverEntry(type, media.id)
     const status = listStatusLabel(t, type, listData?.status)
     const title = media.title?.userPreferred || media.title?.romaji || media.title?.english || ""
-    const fallback = line === "score" ? scoreLabel(t, media.meanScore, !!serverStatus?.settings?.anilist?.hideAudienceScore) : type === "manga" ? String(media.startDate?.year ?? "") : seasonYearLabel(t, media)
+    // the score stands on the cover as 0–10 (CoverBadges, 4.5.1), so the line names the season, not "88%"
+    const fallback = type === "manga" ? String(media.startDate?.year ?? "") : seasonYearLabel(t, media)
     const total = type === "anime" ? (media as AL_BaseAnime).episodes : (media as AL_BaseManga).chapters
     const watching = listData?.status === "CURRENT" || listData?.status === "REPEATING"
     // As MediaEntryCard's unwatched badge: the library's count when the files are there, else the aired episodes not seen.
