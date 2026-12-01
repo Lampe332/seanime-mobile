@@ -1412,6 +1412,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 onSpeed={setSpeed}
                 qualities={online?.qualities}
                 quality={online?.quality}
+                qualityTexts={online?.qualityTexts}
                 onQuality={value => onlineEvents?.current?.quality(value)}
                 onSave={online?.download ? saveEpisode : undefined}
                 saving={saving}

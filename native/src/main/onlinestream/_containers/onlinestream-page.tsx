@@ -41,7 +41,6 @@ import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode } from
 import { detachedOnline, type OnlinePlayerEvents, player_onlineAtom, useKeptEpisodeList } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import {
     buildOnlineStream,
-    chooseVideoSource,
     episodeServers,
     errorOfSource,
     isNoEntryFound,
@@ -49,8 +48,11 @@ import {
     onlineSourceFailure,
     onlineSourceKey,
     type OnlineStream,
+    pickedVideoSource,
     playableVideoSources,
+    streamChoices,
 } from "@/main/onlinestream/_lib/onlinestream-source"
+import { OnlinestreamStreamPicker } from "@/main/onlinestream/_containers/onlinestream-stream-picker"
 import {
     __onlinestream_dubbedPreferenceByMediaAtom,
     __onlinestream_qualityAtom,
@@ -259,7 +261,15 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // an addon's answer also carries the torrents it found (core/stremio/provider.ts)
     const torrents = React.useMemo(() => (episodeSource as { torrents?: StremioTorrent[] } | undefined)?.torrents ?? [], [episodeSource])
     const servers = React.useMemo(() => episodeServers(episodeSource), [episodeSource])
-    const videoSource = React.useMemo(() => episodeSource ? chooseVideoSource(videoSources, server, quality) : undefined, [episodeSource, videoSources, server, quality])
+    // A stream addon lists its streams (full texts) and plays the one picked for this episode, never just the first
+    const stremio = isStremioProvider(provider)
+    const pickKey = `${provider}|${dubbed}|${currentEpisodeNumber}`
+    const [streamPick, setStreamPick] = React.useState<{ key: string, quality: string } | null>(null)
+    const picked = stremio && streamPick?.key === pickKey ? streamPick.quality : undefined
+    const [picker, setPicker] = React.useState<"box" | "full" | null>(null)
+    const choices = React.useMemo(() => stremio ? streamChoices(videoSources) : [], [stremio, videoSources])
+    const videoSource = React.useMemo(() => episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined,
+        [episodeSource, videoSources, server, quality, picked])
 
     // A server the sources do not have gives way to the first one
     if (servers.length && (!server || !servers.includes(server))) setServer(servers[0])
@@ -367,6 +377,17 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         lastTimeRef.current = 0
         setActive(true)
     })
+    // a stream addon first shows its streams; the pick starts the player (pickStream)
+    const play = useLatestFunction((size: "box" | "full" = "box") => {
+        if (isStremioProvider(provider)) setPicker(size)
+        else start(undefined, size)
+    })
+    const pickStream = (value: string) => {
+        setStreamPick({ key: pickKey, quality: value })
+        const size = picker ?? "box"
+        setPicker(null)
+        start(undefined, size)
+    }
 
 
     // Home "Continue" opened this anime: play once the episode is picked
@@ -374,22 +395,22 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     React.useEffect(() => {
         if (!mediaId || playNext !== mediaId || initializedMedia !== mediaId) return
         resetPlayNext()
-        start(undefined, "full")
-    }, [playNext, mediaId, initializedMedia, resetPlayNext, start])
+        play("full")
+    }, [playNext, mediaId, initializedMedia, resetPlayNext, play])
 
     // set while a playlist's next episode waits for the player to close (below the player's events)
     const [startWhenClosed, setStartWhenClosed] = React.useState(false)
 
     const selectEpisode = (number: number) => {
         if (number === currentEpisodeNumber) {
-            start()
+            play()
             return
         }
         if (episodeLoading || selectionLock.current === number) return
         selectionLock.current = number
         rememberMobileEpisode(mediaId, number)
         setSelectedEpisodeNumber(number)
-        start()
+        play()
     }
 
     const handlePlayEpisode = useLatestFunction((which: "next" | "previous", fromPage = true) => {
@@ -453,7 +474,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             playEpisode: which => handlePlayEpisode(which, false),
             quality: value => {
                 setStartSeconds(lastTimeRef.current)
-                setQuality(value)
+                if (stremio) setStreamPick({ key: pickKey, quality: value })
+                else setQuality(value)
             },
             subtitle: choice => setSubtitlePreferences(previous => ({
                 ...previous,
@@ -544,12 +566,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             hasPrevious,
             qualities,
             quality: videoSource?.quality,
+            ...(choices.length ? { qualityTexts: choices } : {}),
             subtitlePreference: subtitlePreferences[String(mediaId)],
             download,
             events: eventsRef,
         })
     }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, dubbed, streamReload, streamHeaders, startSeconds, loadingState, shownError, hasNext,
-        hasPrevious, qualities, videoSource?.quality, subtitlePreferences, download, setOnline])
+        hasPrevious, qualities, videoSource?.quality, choices, subtitlePreferences, download, setOnline])
 
     // Another anime opened on this page: the stream of the one before keeps playing, without this page's controls
     const attachedMedia = React.useRef(mediaId)
@@ -720,6 +743,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
         {bottomSection}
 
+        {stremio && <OnlinestreamStreamPicker open={picker !== null} onOpenChange={next => !next && setPicker(null)} episodeTitle={heading}
+            choices={choices} current={active ? videoSource?.quality : undefined} loading={episodeLoading || (!episodeSource && !episodeSourceError)} onPick={pickStream} />}
         {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} providerName={extension?.name || provider} open={matchOpen} onOpenChange={setMatchOpen} />}
         <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Stream cache", "Stream-Cache")}
             description={t("Clears the saved sources of this anime. Use it when an episode does not load or stops.",

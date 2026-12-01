@@ -7,6 +7,7 @@ import { colors, accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { getSkipPatternError } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
+import type { StreamChoice } from "@/main/onlinestream/_lib/onlinestream-source"
 import {
     vc_autoNextAtom,
     vc_autoPlayVideoAtom,
@@ -180,6 +181,8 @@ export function PlayerMenu(props: {
     onExternal: (packageName: string) => void
     qualities?: string[]
     quality?: string
+    /** a stream addon's streams: the page lists them with the addon's full name and description */
+    qualityTexts?: StreamChoice[]
     onQuality?: (quality: string) => void
     onSave?: () => void
     saving?: boolean
@@ -256,7 +259,7 @@ export function PlayerMenu(props: {
     )
 }
 
-function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, onAudio, onSubtitle, speed, onSpeed, onExternal, qualities, quality, onQuality,
+function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, onAudio, onSubtitle, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality,
     onSave, saving, onKeep, keepState, onTranslateSettings, open, back, close, landscape, width }: React.ComponentProps<typeof PlayerMenu> & {
     back: () => void
     close: () => void
@@ -387,6 +390,14 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                 </MenuScroll>
             )
         case "quality":
+            if (qualityTexts?.length) return (
+                <MenuScroll head={<MenuTitle>{t("Streams", "Streams")}</MenuTitle>}>
+                    {qualityTexts.map(choice => <StreamOptionRow key={choice.quality} checked={choice.quality === quality} choice={choice} onPress={() => {
+                        onQuality?.(choice.quality)
+                        close()
+                    }} />)}
+                </MenuScroll>
+            )
             return (
                 <MenuScroll head={<MenuTitle>{t("Quality", "Qualität")}</MenuTitle>}>
                     {(qualities ?? []).map(q => <OptionRow key={q} checked={q === quality} label={q} onPress={() => {
@@ -862,6 +873,21 @@ function OptionRow({ checked, label, onPress }: { checked: boolean, label: strin
             className="min-h-12 flex-row items-center rounded-surface-sm px-3 py-2 active:bg-white/10">
             <View className="w-8 flex-none">{checked && <Check size={18} color={colors.smAccent} />}</View>
             <Text numberOfLines={2} className="min-w-0 flex-1 font-medium">{label}</Text>
+        </Pressable>
+    )
+}
+
+/** A stream addon's stream: every line of its name and description, as the addon writes them */
+function StreamOptionRow({ checked, choice, onPress }: { checked: boolean, choice: StreamChoice, onPress: () => void }) {
+    const colors = useThemeColors()
+    return (
+        <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress}
+            className="min-h-12 flex-row rounded-surface-sm px-3 py-2.5 active:bg-white/10">
+            <View className="w-8 flex-none pt-0.5">{checked && <Check size={18} color={colors.smAccent} />}</View>
+            <View className="min-w-0 flex-1 gap-1">
+                <Text className="font-medium">{choice.name}</Text>
+                {!!choice.description && <Text className="text-[13px] leading-[18px] text-sm-text-muted">{choice.description}</Text>}
+            </View>
         </Pressable>
     )
 }
