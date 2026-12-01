@@ -272,10 +272,10 @@ const TAB_TEXT = "text-[11px] font-bold leading-[14px] text-white"
 const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
 
 /** The tab's words; a count ("8/10", "Ep 9/12") with the part after the slash quieter */
-function TabLabel({ text }: { text: string }) {
+function TabLabel({ text, small = false }: { text: string, small?: boolean }) {
     const at = text.lastIndexOf("/")
-    return <Text numberOfLines={1} textBreakStrategy="simple" className={TAB_TEXT} style={TABULAR}>
-        {at > 0 ? <>{text.slice(0, at)}<Text className="text-[11px] font-semibold leading-[14px]" style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
+    return <Text numberOfLines={1} textBreakStrategy="simple" className={cn(TAB_TEXT, small && "text-[10px]")} style={TABULAR}>
+        {at > 0 ? <>{text.slice(0, at)}<Text className={cn("font-semibold leading-[14px]", small ? "text-[10px]" : "text-[11px]")} style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
     </Text>
 }
 
@@ -298,12 +298,14 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: ful
     /** the title has local files (the library mark, in the score's tab) */
     inLibrary?: boolean
     foreign?: boolean
-    /** a card about three across: tighter tabs, and a long progress keeps only its own count ("112/1100" → "112") */
+    /** a card about three across: tighter tabs, "44/170" a size smaller, and a longer progress keeps only its own count ("112/1100" → "112") */
     narrow?: boolean
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
-    const tag = narrow && fullTag && fullTag.length > 6 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
+    const tag = narrow && fullTag && fullTag.length > 7 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
+    // three across, "44/170" fits beside SUB DUB only a size smaller (S22)
+    const smallTag = narrow && !!tag && tag.length >= 6
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
@@ -338,7 +340,7 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: ful
                     <Text numberOfLines={1} textBreakStrategy="simple" className="shrink text-[11px] font-bold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
                 </View>}
                 {!!badge && !!tag && <View className="h-2.5 w-px" style={{ backgroundColor: "rgba(255,255,255,0.4)" }} />}
-                {!!tag && <View style={{ flexShrink: 0 }}><TabLabel text={tag} /></View>}
+                {!!tag && <View style={{ flexShrink: 0 }}><TabLabel text={tag} small={smallTag} /></View>}
             </View> : <View />}
             {!!corners.bottomRight && <View style={{ flexShrink: 0, height: TAB_HEIGHT, borderTopLeftRadius: TAB_INNER, borderBottomRightRadius: TAB_OUTER }}
                 className="flex-row overflow-hidden">
