@@ -240,7 +240,7 @@ describe("settings search index", () => {
 
     it("notes the state a row shows under", () => {
         expect([...conditions].sort()).toEqual([...SEARCH_CONDITIONS].sort())
-        expect(row("Show the next episode")?.when).toEqual(["SettingsAppSection:hideSpoilers"])
+        expect(row("Show the next episode")?.when).toEqual(["SpoilerGroup:hideSpoilers"])
         expect(row("Preload the next episode")?.when).toEqual(["StreamingGroup:enabled"])
         expect(row("Banner image")?.when).toEqual(["SettingsUISection:!tablet"])
         expect(row("Banner position")?.when).toEqual(["SettingsUISection:!tablet", "BannerGroup:!!shown"])
