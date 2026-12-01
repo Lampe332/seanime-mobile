@@ -34,11 +34,16 @@ export function cardProgressBar(type: "anime" | "manga", media: Nullish<AL_BaseA
     return { percent: Math.min(100, Math.ceil((listData.progress / total) * 100)), current: listData.status === "CURRENT" }
 }
 
-/** The dark pill at the cover's foot: "6/12", manga always with a total ("7/-"); nothing without progress. */
-export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<number>, total: Nullish<number>) {
+/**
+ * The progress tab at the cover's foot: "6/12", manga always with a total ("7/-"); nothing without progress. A running
+ * anime counts against the episodes out so far (`nextEpisode` − 1: "8/10"), else its episodes; without either only "8".
+ */
+export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<number>, total: Nullish<number>, nextEpisode?: Nullish<number>) {
     if (!progress) return null
-    if (!total && type !== "manga") return String(progress)
-    return `${progress}/${total || "-"}`
+    if (type === "manga") return `${progress}/${total || "-"}`
+    const aired = nextEpisode && nextEpisode > 1 ? nextEpisode - 1 : 0
+    if (aired) return `${progress}/${aired}`
+    return total ? `${progress}/${total}` : String(progress)
 }
 
 /** The pill's measures (media-entry-card.tsx CardPill), dp at font scale 1: 11dp tabular digits, a 14dp icon, a hairline. */

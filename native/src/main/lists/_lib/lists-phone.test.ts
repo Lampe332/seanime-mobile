@@ -133,12 +133,12 @@ describe("phone list cards", () => {
     })
 
     it("watching anime: bar, progress tag, new episodes of a running show and the next airing", () => {
-        expect(getCardInfo("anime", overgeared, NOW)).toMatchObject({ progress: { value: 4, total: 12 }, tag: "4/12", fresh: 2, unwatched: 2,
+        expect(getCardInfo("anime", overgeared, NOW)).toMatchObject({ progress: { value: 4, total: 12 }, tag: "4/6", fresh: 2, unwatched: 2,
             meta: { kind: "airing", episode: 7 }, canContinue: true })
         expect(getCardInfo("anime", mushoku, NOW)).toMatchObject({ tag: "14/14", fresh: 0, unwatched: 0, meta: { kind: "season" } })
         // A rewatch has episodes left, not new ones.
         const unknownTotal = entry(anime(8, "Long", { status: "RELEASING", nextAiringEpisode: { episode: 1101, airingAt: (NOW + DAY) / 1000 } }), "REPEATING", 1000)
-        expect(getCardInfo("anime", unknownTotal, NOW)).toMatchObject({ progress: { value: 1000, total: 1100 }, tag: "1000/–", fresh: 0, unwatched: 100 })
+        expect(getCardInfo("anime", unknownTotal, NOW)).toMatchObject({ progress: { value: 1000, total: 1100 }, tag: "1000/1100", fresh: 0, unwatched: 100 })
     })
 
     it("new episodes only for running shows: a finished or never started show has episodes left", () => {
@@ -154,10 +154,10 @@ describe("phone list cards", () => {
         expect(getCardInfo("anime", lists[2].entries[0], NOW).tag).toBeUndefined()
         expect(getCardInfo("anime", lists[1].entries[0], NOW).meta).toEqual({ kind: "upcoming" })
         const paused = getCardInfo("anime", entry(anime(6, "Paused"), "PAUSED", 3, { score: 70 }), NOW)
-        expect(paused).toMatchObject({ tag: "3/–", canContinue: true, score: 7 })
+        expect(paused).toMatchObject({ tag: "3", canContinue: true, score: 7 })
         expect(paused.progress).toBeUndefined()
         expect(getCardInfo("anime", entry(overgeared.media, "PLANNING"), NOW).meta).toMatchObject({ kind: "airing", episode: 7 })
-        expect(getCardInfo("anime", entry(anime(11, "Airing", { status: "RELEASING" }), "DROPPED", 2), NOW)).toMatchObject({ meta: { kind: "releasing" }, tag: "2/–" })
+        expect(getCardInfo("anime", entry(anime(11, "Airing", { status: "RELEASING" }), "DROPPED", 2), NOW)).toMatchObject({ meta: { kind: "releasing" }, tag: "2" })
         const manga = { id: 7, title: { userPreferred: "Overgeared" }, chapters: 344, status: "RELEASING" } as any
         const reading = getCardInfo("manga", entry(manga, "CURRENT", 12), NOW)
         expect(reading).toMatchObject({ progress: { value: 12, total: 344 }, meta: { kind: "chapters", progress: 12, total: 344 }, canContinue: false })

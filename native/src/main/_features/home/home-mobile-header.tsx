@@ -4,7 +4,7 @@ import { useTr } from "@/lib/app-language"
 import { colors } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 
-import { glowGround } from "@/lib/theme/palette"
+import { accentRgba, glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useHomeBanner } from "@/lib/theme/banner-presets"
 import type { BannerSource } from "@/lib/theme/home-banner"
@@ -95,6 +95,7 @@ export function SearchHeadAction({ href }: { href: string }) {
     // each tap lands in the search field; a link with params replaces the open search once per tap (searchHeadLink)
     const { rail } = useTabletLayout()
     const palette = useThemeColors()
+    const ground = usePalette()
     // 4.5.1 (Nick): a real button, framed like the bottom bar (its line and ground), at the far right of the head; the bare
     // magnifier was hard to see over the banner
     return (
@@ -104,11 +105,12 @@ export function SearchHeadAction({ href }: { href: string }) {
             onPress={() => router.push(searchHeadLink(href, Date.now()))}
             // the pressed colour and the round shape in the style, not as an active: class: a background switched on by a
             // class lost the rounding on Android and stayed on after the tap opened Search (S22, 4.5.1)
-            // 4.6.0 (Nick): a rounded square framed in the app's accent colour (Settings > Appearance), not a black circle
-            style={({ pressed }) => ({ borderRadius: 14, borderWidth: 1.5, borderColor: palette.smAccent, backgroundColor: pressed ? palette.smSurfaceControl : palette.navBar })}
+            // 4.6.0 (Nick): a rounded square framed in the app's accent colour (Settings > Appearance), its ground lightly
+            // tinted with it and the magnifier in it, as tall as the neighbours (48dp)
+            style={({ pressed }) => ({ borderRadius: 14, borderWidth: 1.5, borderColor: palette.smAccent, backgroundColor: accentRgba(pressed ? 0.26 : 0.14, ground) })}
             className={cn("ml-1 h-12 min-w-12 flex-row items-center justify-center", rail && "gap-2 pl-3.5 pr-[18px]")}
         >
-            <Search size={rail ? 18 : 21} color={colors.smText} />
+            <Search size={rail ? 18 : 22} color={palette.smAccent} strokeWidth={2.25} />
             {rail && <Text className="text-sm font-semibold text-sm-text">{t("Search", "Suche")}</Text>}
         </Pressable>
     )

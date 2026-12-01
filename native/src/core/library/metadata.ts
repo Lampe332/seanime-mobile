@@ -145,7 +145,7 @@ export async function animeMetadata(environment: Environment, anilistId: number)
     return (await withTmdb(environment as TmdbEnvironment, metadata, { hasBanner: true })).metadata
 }
 
-async function aniZipMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
+export async function aniZipMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
     const database = await environment.database()
     const last = await kept(database, anilistId)
     if (last && environment.now() - last.fetchedAt < METADATA_FRESH_MS) return last.content

@@ -103,3 +103,59 @@ export function useEnglishDub(idMal: number | null | undefined): boolean {
     }, [])
     return React.useSyncExternalStore(subscribe, () => !!idMal && !!dubIds?.has(idMal))
 }
+
+/*
+ * Which mark takes which corner of a cover (4.6.0, Nick): every corner holds at most one tab, so nothing on the cover
+ * overlaps. Top left the score (the library mark in the same tab), top right the season, lower left the card's own mark
+ * (new episodes, unread) in one tab with the progress, the aired episode or "Releasing" (only without progress), lower
+ * right SUB/DUB. The user's own score goes to the line under the cover.
+ */
+export type CoverCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
+export type CoverMark = "library" | "score" | "season" | "badge" | "episode" | "progress" | "status" | "audio" | "userScore"
+export type CoverMarks = Partial<Record<CoverMark, boolean>>
+export type CoverLayout = {
+    /** each corner's one tab, as the marks it shows side by side */
+    corners: Partial<Record<CoverCorner, CoverMark[]>>
+    /** marks in the line under the cover */
+    below: CoverMark[]
+    /** marks that give way to a more telling one of the same corner ("Releasing" behind the progress) */
+    dropped: CoverMark[]
+}
+
+export function coverCorners(marks: CoverMarks): CoverLayout {
+    const corners: CoverLayout["corners"] = {}
+    const below: CoverMark[] = []
+    const dropped: CoverMark[] = []
+    const topLeft = (["library", "score"] as const).filter(mark => marks[mark])
+    if (topLeft.length) corners.topLeft = [...topLeft]
+    if (marks.season) corners.topRight = ["season"]
+    const main = (["episode", "progress", "status"] as const).find(mark => marks[mark])
+    for (const mark of ["episode", "progress", "status"] as const) if (marks[mark] && mark !== main) dropped.push(mark)
+    const bottomLeft: CoverMark[] = [...(marks.badge ? ["badge" as const] : []), ...(main ? [main] : [])]
+    if (bottomLeft.length) corners.bottomLeft = bottomLeft
+    if (marks.audio) corners.bottomRight = ["audio"]
+    if (marks.userScore) below.push("userScore")
+    return { corners, below, dropped }
+}
+
+/**
+ * The season ani.zip's episodes name (TVDB's numbering) when the title names none: only when every regular episode names
+ * the same season above 0. A film, a music video and a single OVA or special have no season.
+ */
+export function metadataSeason(metadata: unknown, format: string | null | undefined): number | null {
+    if (format === "MOVIE" || format === "MUSIC") return null
+    const episodes = metadata && typeof metadata === "object" ? (metadata as { episodes?: unknown }).episodes : null
+    if (!episodes || typeof episodes !== "object") return null
+    const seasons = new Set<number>()
+    let regular = 0
+    for (const [key, episode] of Object.entries(episodes as Record<string, unknown>)) {
+        if (!/^\d+$/.test(key)) continue
+        regular++
+        const season = episode && typeof episode === "object" ? (episode as { seasonNumber?: unknown }).seasonNumber : null
+        seasons.add(typeof season === "number" && Number.isInteger(season) ? season : 0)
+    }
+    if (seasons.size !== 1) return null
+    if ((format === "OVA" || format === "SPECIAL") && regular < 2) return null
+    const [season] = [...seasons]
+    return season! > 0 && season! <= 40 ? season! : null
+}

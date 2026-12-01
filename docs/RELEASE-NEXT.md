@@ -1,5 +1,11 @@
 ## What's new?
 
-- ⚡️ Home: The Search button is a rounded square with a frame in your accent colour
+- ⚡️ Covers: Every mark sits as a tab in its own corner, so nothing overlaps any more
+- 🎉 Covers: Every series shows its season, also when the title does not name it
+- ⚡️ Covers: A running series shows your progress against the episodes out so far, like 8/10
+- ⚡️ Covers: The progress line sits under the cover instead of on it
+- ⚡️ Home: Aired recently shows the episode as a tab and when it aired under the title
+- ⚡️ Covers: Your own score stands under the cover next to the season
+- ⚡️ Home: The Search button is a rounded square as tall as its neighbours, tinted and framed in your accent colour
 - 🦺 App update: The release notes scroll wherever your finger starts, not only on the Download button
 - 🦺 Settings search: With spoiler protection on, its options such as "Show the next episode" show up in search again

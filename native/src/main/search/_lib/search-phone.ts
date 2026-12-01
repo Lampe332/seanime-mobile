@@ -15,6 +15,7 @@ import { ADVANCED_SEARCH_MEDIA_TAGS } from "@/main/search/_lib/advanced-search-c
 import type { Translate } from "@/lib/app-language"
 import { formatLabel, seasonWithYear } from "@/main/_features/media/_lib/media-labels"
 import { anilist_getCurrentEpisodes } from "@/lib/helpers/media"
+import { cardProgressLabel } from "@/main/_features/media/_lib/media-card"
 
 /**
  * The phone search (Android phones): URL params → state, state → AniList variables, the results title and the active
@@ -515,7 +516,7 @@ export function resultCardFacts(t: Translate, type: SearchType, media: AL_BaseAn
     return {
         meta: status ? [status, year].filter(Boolean).join(" · ") : when,
         onList: !!status,
-        tag: progress > 0 ? `${progress}/${total || "–"}` : release || undefined,
+        tag: progress > 0 ? (type === "anime" ? cardProgressLabel("anime", progress, total, anime.nextAiringEpisode?.episode) ?? undefined : `${progress}/${total || "–"}`) : release || undefined,
         badge: unseen > 0 ? t(`${unseen} new`, `${unseen} neu`) : score > 0 ? `★ ${scoreText}` : undefined,
         label: [media.title?.userPreferred || media.title?.romaji || media.title?.english, status, done, fresh,
             score > 0 && t(`your score ${scoreText}`, `deine Wertung ${scoreText}`), local && t("in your library", "in deiner Bibliothek"),

@@ -100,10 +100,7 @@ export function Heading({ children }: { children: string }) {
 export function RelatedCard({ card, width }: { card: RelatedCardData, width: number }) {
     const { listData, libraryData } = useDiscoverEntry(card.type, card.media.id)
     return <MediaEntryCard media={card.media} type={card.type} width={width} listData={listData} libraryData={libraryData} showLibraryBadge={card.type === "anime"}
-        // the relation label takes the corner of the airing mark (2.0.33 shows only the label there)
+        // the relation as an accent line under the title (4.6.0): the cover's corners keep one tab each
         hideReleasingBadge={!!card.label} seasonTop={5} withFormat={!!card.label}
-        overlay={card.label ? <View className="absolute right-1.5 top-1.5 max-w-[85%] rounded-full bg-[rgba(12,12,14,0.82)] px-2.5 py-1">
-            {/* "Side story" on a narrow card (four columns): smaller instead of "Side sto…" */}
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} className="text-[13px] font-semibold text-white">{card.label}</Text>
-        </View> : undefined} />
+        note={card.label || undefined} />
 }

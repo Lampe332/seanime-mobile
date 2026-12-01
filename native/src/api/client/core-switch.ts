@@ -1,5 +1,6 @@
 // geschrieben nach: docs/EIGENER-KERN.md §3 (der Schalter) und dem App-Code in src/api/client/ (buildSeaQuery, requests.ts); kein Server-Quelltext
 import type { PackageEnvironment } from "@/core/account/package"
+import { aniZipMetadata } from "@/core/library/metadata"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { NEEDS_THE_SERVER } from "@/lib/server/without-server"
 import { openOldData, secretStore } from "@/api/client/core-move"
@@ -126,6 +127,11 @@ export async function coreRestoreBackup(file: BackupFile, mode: RestoreMode, cur
 /** The core's side of the account sync (core/account/package.ts): the same database, secrets and extensions as the backup */
 export function corePackageEnvironment(): PackageEnvironment {
     return coreEnvironment()
+}
+
+/** ani.zip's episode metadata of an anime as the anime page keeps it, without TMDB (the cover cards' season, cover-season.ts) */
+export function coreAniZipMetadata(anilistId: number) {
+    return aniZipMetadata(coreEnvironment(), anilistId)
 }
 
 /**

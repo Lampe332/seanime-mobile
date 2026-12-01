@@ -10,6 +10,7 @@ import {
 } from "@/api/generated/types"
 import { ADVANCED_SEARCH_MEDIA_TAGS } from "@/main/search/_lib/advanced-search-constants"
 import type { Translate } from "@/lib/app-language"
+import { cardProgressLabel } from "@/main/_features/media/_lib/media-card"
 import { COLLECTION_SORTING_OPTIONS, CollectionParams, filterEntriesByTitle, filterListEntries } from "@/lib/helpers/filtering"
 
 /** Pure helpers of the phone "My lists" tab: lists in display order, filters, card facts, new-episode math, stats. */
@@ -228,7 +229,7 @@ export function getCardInfo(type: ListType, entry: ListEntry, now: number): Card
         // A running show says when its next episode comes, in every list (the desktop's releasing badge).
         const next = nextAiring(anime, now)
         if (next) info.meta = { kind: "airing", ...next }
-        if (progress > 0 && (watching || status === "PAUSED" || status === "DROPPED")) info.tag = `${progress}/${known || "–"}`
+        if (progress > 0 && (watching || status === "PAUSED" || status === "DROPPED")) info.tag = cardProgressLabel("anime", progress, known, anime.nextAiringEpisode?.episode) ?? undefined
         info.canContinue = progress > 0 && (watching || status === "PAUSED")
     } else {
         if (watching) {

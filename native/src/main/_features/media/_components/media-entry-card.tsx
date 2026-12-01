@@ -1,7 +1,6 @@
 import type { AL_BaseAnime, AL_BaseManga, Anime_EntryLibraryData, Anime_EntryListData, Anime_NakamaEntryLibraryData, Manga_EntryListData } from "@/api/generated/types"
 import { Text } from "@/components/ui/text/text"
 import { getImageUrl } from "@/lib/server/assets"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -13,7 +12,6 @@ import BookOpen from "lucide-react-native/icons/book-open"
 import CirclePlay from "lucide-react-native/icons/circle-play"
 import Eye from "lucide-react-native/icons/eye"
 import FolderOpen from "lucide-react-native/icons/folder-open"
-import Library from "lucide-react-native/icons/library"
 import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
@@ -29,7 +27,7 @@ import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-p
 import { useLibraryExplorer } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
 import { usePluginCardMenuItems } from "@/main/_features/plugin/plugin-actions"
-import { cardPillFit, cardScoreWidth, cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref } from "../_lib/media-card"
+import { cardPillFit, cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref } from "../_lib/media-card"
 
 /*
  * A cover card as on Android Home (media-entry-card.tsx + home-mobile.css): the 3:4 cover with 12dp corners, a faint
@@ -41,7 +39,7 @@ import { cardPillFit, cardScoreWidth, cardProgressBar, cardProgressLabel, cardPr
  * for a title with local files "Open in library explorer" and "Add to playlist" (CardMenu, 2.14). Not yet here: the
  * plugins' badges (Dub, 2.17).
  */
-export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, width, listData, libraryData, nakamaLibraryData, showLibraryBadge, hideReleasingBadge, withScore = true, overlay, seasonTop, withFormat }: {
+export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, width, listData, libraryData, nakamaLibraryData, showLibraryBadge, hideReleasingBadge, withScore = true, episodeTag, subline, note, seasonTop, withFormat }: {
     media: AL_BaseAnime | AL_BaseManga
     type: "anime" | "manga"
     width: number
@@ -51,8 +49,12 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     showLibraryBadge?: boolean
     hideReleasingBadge?: boolean
     withScore?: boolean
-    /** drawn over the cover's right edge (Aired recently: the episode and when it aired) */
-    overlay?: React.ReactNode
+    /** the aired episode in the lower left tab ("Ep 9/12", Aired recently) instead of the progress */
+    episodeTag?: string
+    /** the line under the title instead of the season ("19h ago", Aired recently) */
+    subline?: string
+    /** a word in the accent over the season line (the relation of a related title) */
+    note?: string
     /**
      * Extra room over the year line. On the anime page 2.0.32's year is an `inline-flex` <p> in a block <div>, so it sits on
      * the div's 24px line box (S22: 5dp lower than a plain 16dp line).
@@ -66,18 +68,24 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const ts = useThemeSettings()
     const total = cardProgressTotal(type, media)
     const bar = cardProgressBar(type, media, listData)
-    const label = cardProgressLabel(type, listData?.progress, total)
+    const label = cardProgressLabel(type, listData?.progress, total, (media as AL_BaseAnime).nextAiringEpisode?.episode)
     const watching = listData?.status === "CURRENT" || listData?.status === "REPEATING"
     const unwatched = type === "anime" && watching && ts.showAnimeUnwatchedCount
         ? cardUnwatchedCount(media as AL_BaseAnime, listData?.progress, libraryData, nakamaLibraryData) : 0
     const veiled = !!serverStatus?.settings?.anilist?.blurAdultContent && !!media.isAdult
     const title = media.title?.userPreferred || ""
     const t = useTr()
-    const season = cardSeasonLine(t, media, withFormat)
+    const season = subline || cardSeasonLine(t, media, withFormat)
     const releasing = (media.status === "RELEASING" || media.status === "NOT_YET_RELEASED") && !hideReleasingBadge
     const score = withScore ? listData?.score : undefined
     const fontScale = useWindowDimensions().fontScale
-    const scoreWidth = score ? cardScoreWidth(score, fontScale) : 0
+    const count = useUnreadCount(type, media.id, listData?.progress, unwatched)
+    // a narrow card lets the count go, then the total, so the lower left tab keeps clear of SUB/DUB (cardPillFit)
+    const fit = cardPillFit(width, count ? String(count) : null, label, fontScale, type === "anime" ? AUDIO_TAB : 0)
+    const shownCount = fit.top && count ? count : 0
+    const shownLabel = fit.label ?? (count ? null : label)
+    const status = releasing && !label && !count && type === "anime" && media.status && MEDIA_STATUS_LABELS[media.status]
+        ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined
     const { setPreviewModalMediaId } = useMediaPreviewModal()
     const { openDirInLibraryExplorer } = useLibraryExplorer()
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
@@ -93,7 +101,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     return (
         <Animated.View style={[{ width }, press.animatedStyle]}>
         <Pressable accessibilityRole="link"
-            accessibilityLabel={[title, season, label ? `${label}` : ""].filter(Boolean).join(", ")}
+            accessibilityLabel={[title, note, season, episodeTag || label || "", score ? t(`Your score ${score / 10}`, `Deine Bewertung ${score / 10}`) : ""].filter(Boolean).join(", ")}
             accessibilityHint={t("Long press for more", "Lange drücken für mehr")}
             onPress={() => openEntry(mediaEntryHref(type, media.id))}
             onPressIn={press.pressIn}
@@ -106,6 +114,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                     ...(libraryData?.sharedPath ? [{ id: "explorer", label: t("Open in library explorer", "Im Bibliotheks-Explorer öffnen"), icon: FolderOpen,
                         onPress: () => openDirInLibraryExplorer(libraryData.sharedPath) }] : []),
                     ...(playlistItem ? [playlistItem] : []), ...pluginItems]} />
+            <View>
             <View ref={coverRef} collapsable={false} className="aspect-[3/4] w-full overflow-hidden rounded-surface-sm bg-sm-surface-raised">
                 <Image cachePolicy="memory-disk"
                     source={coverUri}
@@ -121,37 +130,28 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 <View pointerEvents="none" className="absolute inset-x-0 -bottom-1 h-[40%]"
                     style={{ opacity: 0.8, backgroundImage:"linear-gradient(0deg, #0c0c0c, rgba(12,12,12,0))" }} />
                 {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" />}
-                {!!bar && (
-                    <View className="absolute left-0 top-0 h-1 w-full bg-[#374151]">
-                        <View style={{ width: `${bar.percent}%`, backgroundColor: bar.current ? colors.brand400 : "#9ca3af" }} className="h-full" />
-                    </View>
-                )}
-                {showLibraryBadge && !!libraryData && (
-                    <View className="absolute left-0 top-0 rounded-br-ui bg-[rgba(217,119,6,0.8)] px-2 py-1.5">
-                        <Library size={16} color="#451a03" />
-                    </View>
-                )}
-                {/* releasing or upcoming as the tab of the lower left corner where no progress pill sits (4.5.1: the round blue mark
-                    top right is gone) */}
-                <CoverBadges media={media} type={type} leftInset={showLibraryBadge && libraryData ? 32 : 0} bottomInset={score ? 28 : 0}
-                    tag={releasing && !(!!label || unwatched > 0 || type === "manga") && media.status && MEDIA_STATUS_LABELS[media.status]
-                        ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined} />
-                {overlay}
-                {(!!label || unwatched > 0 || type === "manga") && (
-                    <CardPill type={type} mediaId={media.id} label={label} unwatched={unwatched} progress={listData?.progress} width={width} badgeWidth={scoreWidth} />
-                )}
-                {!!score && (
-                    // the dark mark of My lists (phone-cards CardMark) with the score in the accent, not a colour of its own
-                    <View style={{ width: scoreWidth }} className="absolute bottom-0 right-0 h-7 flex-row items-center justify-center gap-1 rounded-tl-ui bg-[rgba(12,12,14,0.82)]">
-                        <Star size={13} color={colors.smAccent} fill={score >= 90 ? colors.smAccent : "transparent"} />
-                        <Text className="text-sm font-bold text-sm-accent">{score / 10}</Text>
-                    </View>
-                )}
+                {/* one tab per corner (coverCorners): score and library, season, the progress or episode, SUB/DUB */}
+                <CoverBadges media={media} type={type} inLibrary={!!showLibraryBadge && !!libraryData}
+                    badge={shownCount ? String(shownCount) : undefined} badgeIcon={shownCount ? (type === "anime" ? CirclePlay : BookOpen) : undefined}
+                    tag={episodeTag ?? shownLabel ?? status} tagKind={episodeTag ? "episode" : shownLabel ? "progress" : "status"} />
+            </View>
+            {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
+            {!!bar && (
+                <View pointerEvents="none" style={{ top: "100%", marginTop: 3 }} className="absolute left-0 right-0 h-[3px] overflow-hidden rounded-full bg-sm-surface-control">
+                    <View style={{ width: `${bar.percent}%`, backgroundColor: bar.current ? colors.smAccentStrong : colors.smTextSubtle }} className="h-full rounded-full" />
+                </View>
+            )}
             </View>
             <View className="gap-1 pt-2">
                 <Text numberOfLines={2} textBreakStrategy="simple" className="text-[13px] font-medium leading-[18px]">{breakableTitle(title)}</Text>
-                {!!season && <View className="flex-row" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
-                    <YearEndText text={season} className="text-xs text-sm-text-subtle" />
+                {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
+                {(!!season || !!score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
+                    <View className="min-w-0 shrink flex-row">{!!season && <YearEndText text={season} className="text-xs text-sm-text-subtle" />}</View>
+                    {/* the own score (4.6.0): under the cover, so the cover's corners keep one tab each */}
+                    {!!score && <View className="ml-auto flex-row items-center gap-0.5">
+                        <Star size={11} color={colors.smAccent} fill={colors.smAccent} />
+                        <Text className="text-xs font-bold text-sm-accent" style={{ fontVariant: ["tabular-nums"] }}>{score / 10}</Text>
+                    </View>}
                 </View>}
             </View>
         </Pressable>
@@ -159,34 +159,16 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     )
 })
 
-/** The dark pill bottom left: the unwatched / unread count, then the progress, on one line (never broken into "1" over "3"). */
-function CardPill({ type, mediaId, label, unwatched, progress, width, badgeWidth }: { type: "anime" | "manga", mediaId: number, label: string | null, unwatched: number, progress?: number, width: number, badgeWidth: number }) {
+/** Width of the SUB tab (DUB may join it) the lower left tab keeps clear of */
+const AUDIO_TAB = 64
+
+/** The unwatched episodes, else the unread chapters of a manga (Settings: show unread count) */
+function useUnreadCount(type: "anime" | "manga", mediaId: number, progress: number | undefined, unwatched: number) {
     const ts = useThemeSettings()
     const mangaData = useAtomValue(__mangaLibrary_latestChapterNumbersAtom)
+    if (unwatched > 0) return unwatched
     const unread = type === "manga" && ts.showMangaUnreadCount
         ? getMangaEntryUnreadState(mediaId, progress || 0, mangaData.latestChapterNumbers, mangaData.storedProviders, mangaData.storedFilters)
         : null
-    const count = unwatched > 0 ? unwatched : unread?.known && unread.unread > 0 ? unread.unread : 0
-    // a narrow card (small card size) or the score badge beside it tightens the pill, then lets the count go, then the total (cardPillFit)
-    const fit = cardPillFit(width, count ? String(count) : null, label, useWindowDimensions().fontScale, badgeWidth)
-    const top = fit.top && count
-        ? <View className="flex-row items-center gap-1">{unwatched > 0 ? <CirclePlay size={14} color={colors.smText} /> : <BookOpen size={12} color={colors.smText} />}<Text numberOfLines={1} className="text-[11px] font-normal leading-[14px]" style={{ fontVariant: ["tabular-nums"] }}>{count}</Text></View>
-        : null
-    if (!top && !fit.label) return null
-    return (
-        <View style={{ paddingHorizontal: fit.pad, columnGap: fit.gap }} className="absolute bottom-1.5 left-1.5 flex-row items-center rounded-full bg-[rgba(12,12,14,0.82)] py-[3px]">
-            {top}
-            {!!top && !!fit.label && <View className="h-2.5 w-px bg-sm-text-muted opacity-60" />}
-            {!!fit.label && <PillLabel label={fit.label} />}
-        </View>
-    )
-}
-
-function PillLabel({ label }: { label: string }) {
-    const [done, rest] = label.split("/")
-    return (
-        <Text numberOfLines={1} className="text-[11px] font-semibold leading-[14px]" style={{ fontVariant: ["tabular-nums"] }}>
-            {done}{rest !== undefined && <Text className="text-[11px] font-semibold leading-[14px] text-sm-text-muted">/{rest}</Text>}
-        </Text>
-    )
+    return unread?.known && unread.unread > 0 ? unread.unread : 0
 }

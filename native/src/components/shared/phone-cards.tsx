@@ -27,7 +27,8 @@ import Check from "lucide-react-native/icons/check"
 import Eye from "lucide-react-native/icons/eye"
 import Library from "lucide-react-native/icons/library"
 import Star from "lucide-react-native/icons/star"
-import { coverScore, coverSeason, useEnglishDub } from "@/main/_features/media/_lib/cover-badges"
+import { coverCorners, coverScore, useEnglishDub } from "@/main/_features/media/_lib/cover-badges"
+import { useCoverSeason } from "@/main/_features/media/_lib/cover-season"
 import { __onlinestream_subDubCountsAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import React from "react"
 import { PixelRatio, Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native"
@@ -168,7 +169,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
             {!foreign && !!menuAt && <CoverCardMenu anchor={menuAt} title={title} onClose={closeMenu} media={media} type={type}
                 menuItems={menuItems} onList={onList} listEntry={listEntry} openEntry={openEntry} />}
             {/* only the progress line needs the clip; the picture and the veil carry the radius themselves */}
-            <View ref={coverRef} collapsable={false} className={cn("mb-1 aspect-[2/3] w-full rounded-surface-sm bg-sm-surface-control", shownProgress && "overflow-hidden")}>
+            <View ref={coverRef} collapsable={false} className="mb-1 aspect-[2/3] w-full rounded-surface-sm bg-sm-surface-control">
                 <Image
                     source={coverUri}
                     recyclingKey={String(media.id)}
@@ -184,17 +185,9 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                     <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>
                 </View>}
                 {veiled && <View pointerEvents="none" className="absolute inset-0 rounded-surface-sm bg-black/30" />}
-                {shownProgress && (
-                    <View className="absolute left-0 right-0 top-0 h-[3px] bg-black/55">
-                        <View style={{ width: `${Math.min(100, (100 * progress!.value) / progress!.total)}%` }} className="h-full bg-sm-accent-strong" />
-                    </View>
-                )}
-                <CoverBadges media={media} type={type} badge={badge} tag={tag} foreign={foreign} />
-                {inLibrary && (
-                    <View style={{ top: media.meanScore ? 30 : 6 }} className="absolute left-1.5 h-6 w-6 items-center justify-center rounded-full bg-[rgba(12,12,14,0.82)]">
-                        <Library size={14} color={colors.smText} strokeWidth={2.5} />
-                    </View>
-                )}
+                <CoverBadges media={media} type={type} badge={badge} tag={tag} inLibrary={inLibrary} foreign={foreign} />
+                {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
+                {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
             <Text numberOfLines={2} textBreakStrategy="simple" className="text-[13px] font-medium leading-[18px]">{breakableTitle(title)}</Text>
             {hasMeta && (
@@ -266,66 +259,84 @@ export function YearEndText({ text, className, style }: { text: string, classNam
 /** The cover's corner radius (rounded-surface-sm): a tab's outer corner follows it, its inner corner is rounded */
 const TAB_OUTER = 12
 const TAB_INNER = 10
-const TAB_GROUND = "rgba(12,12,14,0.86)"
-/** the score and season tabs let the cover show through a little (4.5.1, Nick) */
-const TAB_GLASS = "rgba(12,12,14,0.58)"
+/** every tab alike (4.6.0, Nick): dark, the cover showing through a little, white text that reads on any picture */
+const TAB_GROUND = "rgba(12,12,14,0.72)"
+const TAB_HEIGHT = 24
+const TAB_TEXT = "text-[11px] font-bold leading-[14px] text-white"
+const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
+
+/** The tab's words; a count ("8/10", "Ep 9/12") with the part after the slash quieter */
+function TabLabel({ text }: { text: string }) {
+    const at = text.lastIndexOf("/")
+    return <Text numberOfLines={1} textBreakStrategy="simple" className={TAB_TEXT} style={TABULAR}>
+        {at > 0 ? <>{text.slice(0, at)}<Text className="text-[11px] font-semibold leading-[14px]" style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
+    </Text>
+}
 
 /**
- * The cover's marks (4.5.1, Nick): tabs that grow out of the cover's edges, not floating pills. Top left the AniList score
- * as 0–10; top right the season ("S4") the title names; lower right SUB (and DUB where a dub is known: the counts seen on
- * the anime's page, else MAL-Dubs' English list). The card's own mark (a caller's badge) floats under the season.
+ * The cover's marks (4.5.1, 4.6.0, Nick): tabs that grow out of the cover's corners, one per corner (coverCorners). Top
+ * left the AniList score as 0-10 (with the library mark), top right the season ("S4", from the title or ani.zip), lower
+ * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
+ * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
-export function CoverBadges({ media, type, badge, tag, leftInset = 0, bottomInset = 0, foreign = false }: {
+export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag, tagKind, inLibrary = false, foreign = false }: {
     media: Media
     type: "anime" | "manga"
-    /** the card's own mark (a caller's badge), under the season tab */
+    /** the card's own mark in the accent (new episodes, unread chapters), in the lower left tab before the tag */
     badge?: string
-    /** the plain mark of the lower left corner ("Releasing", the progress, an episode), in one row with SUB/DUB */
+    badgeIcon?: React.ComponentType<{ size?: number, color?: string }>
+    /** the lower left tab: the progress ("8/10"), the aired episode or "Releasing" */
     tag?: string
-    /** a corner mark the card keeps top left (MediaEntryCard's library tab): the score tab sits beside it */
-    leftInset?: number
-    /** a tab the card keeps in its lower right corner (the user's score): SUB/DUB sits on top of it */
-    bottomInset?: number
+    /** what `tag` is; by default a count is the progress, any other word a status */
+    tagKind?: "progress" | "episode" | "status"
+    /** the title has local files (the library mark, in the score's tab) */
+    inLibrary?: boolean
     foreign?: boolean
 }) {
     const t = useTr()
-    // "Hide audience score" (Settings › App › Content) hides the score tab too
+    const accent = useThemeColors().smAccent
+    // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
     const anime = type === "anime" && !foreign
-    const season = anime ? coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) : null
+    const season = useCoverSeason(media, anime)
     const counts = useAtomValue(__onlinestream_subDubCountsAtom)
     const englishDub = useEnglishDub(anime ? media.idMal : null)
     const dub = anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
+    const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
+    const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
+    const tab = { height: TAB_HEIGHT, backgroundColor: TAB_GROUND }
     return <>
-        {!!score && <View pointerEvents="none" accessibilityLabel={t(`Score ${score}`, `Bewertung ${score}`)}
-            style={{ left: leftInset, backgroundColor: TAB_GLASS, borderTopLeftRadius: leftInset ? 0 : TAB_OUTER, borderBottomRightRadius: TAB_INNER }}
-            className="absolute top-0 h-[24px] flex-row items-center gap-1 pl-[8px] pr-[9px]">
-            <Star size={11} color="#f5c518" fill="#f5c518" />
-            <Text className="text-[11px] font-bold leading-[14px] text-white" style={TABULAR}>{score}</Text>
-        </View>}
-        {!!season && <View pointerEvents="none" style={{ backgroundColor: TAB_GLASS, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: TAB_INNER }}
-            className="absolute right-0 top-0 h-[24px] justify-center pl-[9px] pr-[8px]">
-            <Text className="text-[11px] font-bold leading-[14px] text-white" style={TABULAR}>S{season}</Text>
-        </View>}
-        {!!badge && <View pointerEvents="none" style={{ top: season ? 30 : 6, maxWidth: "70%" }} className="absolute right-1.5 rounded-full bg-[rgba(12,12,14,0.82)] px-[7px] py-[3px]">
-            <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
-        </View>}
-        {/* the lower edge as one row: the plain mark (Releasing, progress) out of the left corner, SUB/DUB out of the right one;
-            the mark gives way (shrinks, ends in …) so the two never overlap on a narrow card (4.5.1, Nick) */}
-        {(anime || !!tag) && <View pointerEvents="none" style={{ bottom: bottomInset }} className="absolute left-0 right-0 h-[22px] flex-row items-end justify-between">
-            {tag ? <View style={{ flexShrink: 1, minWidth: 0, marginRight: 2, backgroundColor: TAB_GROUND, borderBottomLeftRadius: bottomInset ? 0 : TAB_OUTER,
-                borderTopRightRadius: TAB_INNER, borderBottomRightRadius: bottomInset ? TAB_INNER : 0 }}
-                className="h-[22px] justify-center pl-[6px] pr-[7px]">
-                <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-text" style={TABULAR}>{tag}</Text>
+        {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height: TAB_HEIGHT }} className="absolute left-0 right-0 top-0 flex-row justify-between">
+            {corners.topLeft ? <View accessibilityLabel={[inLibrary ? t("In library", "In Bibliothek") : "", score ? t(`Score ${score}`, `Bewertung ${score}`) : ""].filter(Boolean).join(", ")}
+                style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderTopLeftRadius: TAB_OUTER, borderBottomRightRadius: TAB_INNER }}
+                className="flex-row items-center gap-1 pl-[8px] pr-[9px]">
+                {inLibrary && <Library size={12} color="#ffffff" strokeWidth={2.5} />}
+                {inLibrary && !!score && <View className="w-0.5" />}
+                {!!score && <Star size={11} color="#f5c518" fill="#f5c518" />}
+                {!!score && <Text className={TAB_TEXT} style={TABULAR}>{score}</Text>}
             </View> : <View />}
-            {anime && <View style={{ flexShrink: 0, borderTopLeftRadius: TAB_INNER, borderBottomLeftRadius: bottomInset ? TAB_INNER : 0,
-                borderBottomRightRadius: bottomInset ? 0 : TAB_OUTER }}
-                className="h-[22px] flex-row overflow-hidden">
-                <View className="justify-center pl-[6px] pr-[4px]" style={{ backgroundColor: "#4f6bed" }}>
+            {!!corners.topRight && <View style={{ ...tab, flexShrink: 0, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: TAB_INNER }}
+                className="justify-center pl-[9px] pr-[8px]">
+                <Text className={TAB_TEXT} style={TABULAR}>S{season}</Text>
+            </View>}
+        </View>}
+        {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ height: TAB_HEIGHT }} className="absolute bottom-0 left-0 right-0 flex-row items-end justify-between">
+            {corners.bottomLeft ? <View style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderBottomLeftRadius: TAB_OUTER, borderTopRightRadius: TAB_INNER }}
+                className="flex-row items-center gap-1.5 pl-[8px] pr-[9px]">
+                {!!badge && <View style={{ flexShrink: 1, minWidth: 0 }} className="flex-row items-center gap-1">
+                    {!!BadgeIcon && <BadgeIcon size={12} color={accent} />}
+                    <Text numberOfLines={1} textBreakStrategy="simple" className="shrink text-[11px] font-bold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
+                </View>}
+                {!!badge && !!tag && <View className="h-2.5 w-px" style={{ backgroundColor: "rgba(255,255,255,0.4)" }} />}
+                {!!tag && <View style={{ flexShrink: 0 }}><TabLabel text={tag} /></View>}
+            </View> : <View />}
+            {!!corners.bottomRight && <View style={{ flexShrink: 0, height: TAB_HEIGHT, borderTopLeftRadius: TAB_INNER, borderBottomRightRadius: TAB_OUTER }}
+                className="flex-row overflow-hidden">
+                <View className="justify-center pl-[7px] pr-[4px]" style={{ backgroundColor: "#4f6bed" }}>
                     <Text className="text-[10px] font-bold text-white">SUB</Text>
                 </View>
-                {dub && <View className="justify-center pl-[4px] pr-[6px]" style={{ backgroundColor: "#8b55e0" }}>
+                {dub && <View className="justify-center pl-[4px] pr-[7px]" style={{ backgroundColor: "#8b55e0" }}>
                     <Text className="text-[10px] font-bold text-white">DUB</Text>
                 </View>}
             </View>}
@@ -333,6 +344,12 @@ export function CoverBadges({ media, type, badge, tag, leftInset = 0, bottomInse
     </>
 }
 
+/** The progress as a thin line just under the cover, in the gap over the title: nothing on the cover runs into it */
+export function CoverProgressLine({ percent }: { percent: number }) {
+    return <View pointerEvents="none" style={{ top: "100%", marginTop: 2 }} className="absolute left-0 right-0 h-[3px] overflow-hidden rounded-full bg-sm-surface-control">
+        <View style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} className="h-full rounded-full bg-sm-accent-strong" />
+    </View>
+}
 
 /** `.ps-section`: heading with a quiet count, one text action on the right, a note under it. */
 export function PhoneSection({ title, count, action, note, titleClassName, children, className }: {

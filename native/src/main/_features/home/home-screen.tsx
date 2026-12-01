@@ -35,11 +35,10 @@ import {
 import { __scanner_modalIsOpen } from "@/main/_features/anime-library/library-phone.atoms"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
 import { MediaEntryCard } from "@/main/_features/media/_components/media-entry-card"
+import { airedAgoLabel, episodeTag } from "@/main/discover/_lib/discover-phone"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleUserAnilistLists } from "@/main/lists/_lib/handle-user-anilist-lists"
 import { __mangaLibrary_paramsAtom, useHandleMangaCollection } from "@/main/manga/_lib/handle-manga-collection"
-import { addSeconds } from "date-fns/addSeconds"
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
 import { subDays } from "date-fns/subDays"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import { usePlaylistEditorManager } from "@/main/_features/playlists/lib/playlist-editor-manager"
@@ -400,29 +399,9 @@ function AiredRecently() {
                 <MediaCardRow data={aired} keyOf={item => String(item.id)}
                     renderCard={(item, width) => (
                         <MediaEntryCard media={item.media as AL_BaseAnime} type="anime" width={width} showLibraryBadge hideReleasingBadge
-                            overlay={<AiredOverlay episode={item.episode} total={item.media?.episodes} movie={item.media?.format === "MOVIE"} timeUntilAiring={item.timeUntilAiring} />} />
+                            episodeTag={episodeTag(t, item)} subline={airedAgoLabel(t, item.airingAt, Date.now())} />
                     )} />
             )}
-        </View>
-    )
-}
-
-/** The aired episode ("3/12") and how long ago ("2d ago") in the cover's top right corner */
-function AiredOverlay({ episode, total, movie, timeUntilAiring }: { episode: number, total?: number, movie: boolean, timeUntilAiring: number }) {
-    const ago = formatDistanceToNow(addSeconds(new Date(), timeUntilAiring), { addSuffix: true })
-        .replace("less than a", "1").replace("about ", "").replace(" minutes", "m").replace(" minute", "m")
-        .replace(" hours", "h").replace(" hour", "h").replace(" days", "d")
-    return (
-        <View className="absolute right-0 top-0 items-end">
-            <View className="rounded-bl-[8px] bg-[rgba(3,7,18,0.8)] py-1.5 pl-3 pr-1">
-                {movie ? <Text className="font-semibold tracking-wider text-white">Movie</Text> : (
-                    <Text className="font-semibold tracking-wider text-white"><Text className="text-lg font-semibold text-white">{episode}</Text>
-                        <Text className="text-[15px] text-sm-text-muted">/{total ?? "-"}</Text></Text>
-                )}
-            </View>
-            <View className="ml-2 rounded-bl-[8px] bg-[rgba(55,65,81,0.7)] py-1 pl-2 pr-[5px]">
-                <Text className="text-xs font-semibold text-white">{ago}</Text>
-            </View>
         </View>
     )
 }
