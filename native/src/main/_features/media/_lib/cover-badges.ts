@@ -159,3 +159,17 @@ export function metadataSeason(metadata: unknown, format: string | null | undefi
     const [season] = [...seasons]
     return season! > 0 && season! <= 40 ? season! : null
 }
+
+type RelationEdge = { relationType?: string | null, node?: { type?: string | null } | null } | null
+
+/**
+ * A first season by AniList's relations, when neither the title nor ani.zip names one: a series (TV, TV short or ONA)
+ * with no earlier anime it follows (no PREQUEL or PARENT anime) is season 1 (Black Clover, Devils' Crest). Anything else
+ * stays unknown.
+ */
+export function relationsSeason(format: string | null | undefined, edges: readonly RelationEdge[] | null | undefined): number | null {
+    if (format !== "TV" && format !== "TV_SHORT" && format !== "ONA") return null
+    if (!edges) return null
+    const follows = edges.some(edge => (edge?.relationType === "PREQUEL" || edge?.relationType === "PARENT") && edge.node?.type === "ANIME")
+    return follows ? null : 1
+}

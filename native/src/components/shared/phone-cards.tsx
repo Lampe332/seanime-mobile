@@ -187,7 +187,8 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {veiled && <View pointerEvents="none" className="absolute inset-0 rounded-surface-sm bg-black/30" />}
                 {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
                     progress wins ("3/8" already says five are waiting) */}
-                <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign} />
+                <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign}
+                    narrow={width < NARROW_CARD} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
@@ -284,7 +285,7 @@ function TabLabel({ text }: { text: string }) {
  * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
  * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
-export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag, tagKind, inLibrary = false, foreign = false }: {
+export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow = false }: {
     media: Media
     type: "anime" | "manga"
     /** the card's own mark in the accent (new episodes, unread chapters), in the lower left tab before the tag */
@@ -297,9 +298,12 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag, tag
     /** the title has local files (the library mark, in the score's tab) */
     inLibrary?: boolean
     foreign?: boolean
+    /** a card about three across: tighter tabs, and a long progress keeps only its own count ("112/1100" → "112") */
+    narrow?: boolean
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
+    const tag = narrow && fullTag && fullTag.length > 6 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
@@ -328,7 +332,7 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag, tag
         </View>}
         {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ height: TAB_HEIGHT }} className="absolute bottom-0 left-0 right-0 flex-row items-end justify-between">
             {corners.bottomLeft ? <View style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderBottomLeftRadius: TAB_OUTER, borderTopRightRadius: TAB_INNER }}
-                className="flex-row items-center gap-1.5 pl-[8px] pr-[9px]">
+                className={cn("flex-row items-center gap-1.5", narrow ? "pl-[6px] pr-[6px]" : "pl-[8px] pr-[9px]")}>
                 {!!badge && <View style={{ flexShrink: 1, minWidth: 0 }} className="flex-row items-center gap-1">
                     {!!BadgeIcon && <BadgeIcon size={12} color={accent} />}
                     <Text numberOfLines={1} textBreakStrategy="simple" className="shrink text-[11px] font-bold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
@@ -338,10 +342,10 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag, tag
             </View> : <View />}
             {!!corners.bottomRight && <View style={{ flexShrink: 0, height: TAB_HEIGHT, borderTopLeftRadius: TAB_INNER, borderBottomRightRadius: TAB_OUTER }}
                 className="flex-row overflow-hidden">
-                <View className="justify-center pl-[7px] pr-[4px]" style={{ backgroundColor: "#4f6bed" }}>
+                <View className={cn("justify-center", narrow ? "pl-[5px] pr-[3px]" : "pl-[7px] pr-[4px]")} style={{ backgroundColor: "#4f6bed" }}>
                     <Text className="text-[10px] font-bold text-white">SUB</Text>
                 </View>
-                {dub && <View className="justify-center pl-[4px] pr-[7px]" style={{ backgroundColor: "#8b55e0" }}>
+                {dub && <View className={cn("justify-center", narrow ? "pl-[3px] pr-[5px]" : "pl-[4px] pr-[7px]")} style={{ backgroundColor: "#8b55e0" }}>
                     <Text className="text-[10px] font-bold text-white">DUB</Text>
                 </View>}
             </View>}
