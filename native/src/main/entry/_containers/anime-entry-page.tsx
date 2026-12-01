@@ -62,6 +62,7 @@ import {
     shownAnimeEntryView,
     VIEW_BOTTOM_GAP,
 } from "@/main/entry/_lib/anime-entry-view"
+import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
 import { OnlinestreamPage } from "@/main/onlinestream/_containers/onlinestream-page"
 import { player_onlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { addSeconds } from "date-fns/addSeconds"
@@ -446,6 +447,8 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
                 <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" · ")}</Muted>
                 <MdblistRatingLine mediaId={media.id} />
+                {/* episodes with subtitles and dubbed at the chosen online provider (4.5.1) */}
+                {!foreign && <SubDubCounts mediaId={media.id} />}
             </View>
         </View>
 

@@ -38,3 +38,10 @@ export const __onlinestream_selectedServerAtom = atomWithStorage<string | undefi
     undefined)
 
 export const __onlinestream_qualityAtom = atomWithStorage<string | undefined>("sea-onlinestream-quality", undefined)
+
+/**
+ * Sub and dub episode counts seen on an anime's page (4.5.1), by media id: from the provider that was chosen there. The cards
+ * show "DUB" for an anime whose dub is known this way.
+ */
+export type SubDubCount = { provider: string, sub: number, dub: number | null }
+export const __onlinestream_subDubCountsAtom = atomWithStorage<Record<string, SubDubCount>>("sea-onlinestream-subdub-counts", {})
