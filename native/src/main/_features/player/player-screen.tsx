@@ -998,18 +998,20 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // SurfaceView off the window – mpv drops its surface and the UI thread waits (240 ms in one frame per switch).
     // Full: the picture rises above the bar and the rail by elevation only (Android draws by Z), the controls take the
     // zIndex (touches go by child order) and the higher elevation, so they stay over the picture.
+    // Elevation also casts a shadow (Android spot shadow, ~19 % black): the controls frame is drawn after the picture, so its
+    // shadow lay on the video as grey bars at the top and bottom (4.5.1, S22). Both frames rise by Z only, without a shadow.
     const miniOuter = { position: "absolute" as const, right: miniBox.right, bottom: miniBox.bottom, width: miniBox.width, height: miniBox.height, borderRadius: 14, overflow: "hidden" as const }
     const fill = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
     const pictureOuterStyle = mini
         ? { ...miniOuter, backgroundColor: colors.smSurfaceRaised }
         : boxStatic
             ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
-            : { ...fill, backgroundColor: "#000", elevation: 50 }
+            : { ...fill, backgroundColor: "#000", elevation: 50, shadowColor: "transparent" }
     const controlsOuterStyle = mini
         ? miniOuter
         : boxStatic
             ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
-            : { ...fill, zIndex: 50, elevation: 51 }
+            : { ...fill, zIndex: 50, elevation: 51, shadowColor: "transparent" }
     const bodyStyle = boxStatic
         ? { position: "absolute" as const, left: boxStatic.box.left, top: 0, width: boxStatic.box.width, height: boxStatic.box.height }
         : fill
