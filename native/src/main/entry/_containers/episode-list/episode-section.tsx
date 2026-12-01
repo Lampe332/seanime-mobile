@@ -399,7 +399,7 @@ function SeasonDownloadButton() {
         setTorrentSearchEpisode(undefined)
         React.startTransition(() => openTorrentSearch("download"))
     }} leftIcon={<Download size={14} color={colors.smText} />}
-        className="ml-auto rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control" labelClassName="text-sm">
+        wrapperClassName="ml-auto" className="rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control" labelClassName="text-sm">
         {t("Download", "Download")}
     </Button>
 }
