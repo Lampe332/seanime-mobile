@@ -123,10 +123,11 @@ describe("seen by the 3.0.0 updater (native app)", () => {
     })
 })
 
-describe("4.5.0, seen by the 4.x updater (same updater as 3.0.0)", () => {
-    it("is offered over 4.4.0, 4.3.2, 4.3.1, 4.3.0, 4.2.0, 4.1.0, 4.0.1 and 4.0.0 and installs over versionCode 40400", () => {
-        expect(version).toBe("4.5.0")
-        expect(release.versionCode).toBe(40500)
+describe("4.5.1, seen by the 4.x updater (same updater as 3.0.0)", () => {
+    it("is offered over 4.5.0, 4.4.0, 4.3.2, 4.3.1, 4.3.0, 4.2.0, 4.1.0, 4.0.1 and 4.0.0 and installs over versionCode 40500", () => {
+        expect(version).toBe("4.5.1")
+        expect(release.versionCode).toBe(40501)
+        const v450Release = githubRelease("Seanime-Mobile-4.5.0.apk", {}, "v4.5.0")
         const v440Release = githubRelease("Seanime-Mobile-4.4.0.apk", {}, "v4.4.0")
         const v432Release = githubRelease("Seanime-Mobile-4.3.2.apk", {}, "v4.3.2")
         const v431Release = githubRelease("Seanime-Mobile-4.3.1.apk", {}, "v4.3.1")
@@ -135,29 +136,30 @@ describe("4.5.0, seen by the 4.x updater (same updater as 3.0.0)", () => {
         const v410Release = githubRelease("Seanime-Mobile-4.1.0.apk", {}, "v4.1.0")
         const v401Release = githubRelease("Seanime-Mobile-4.0.1.apk", {}, "v4.0.1")
         const v4Release = githubRelease("Seanime-Mobile-4.0.0.apk", {}, "v4.0.0")
-        const all = parseReleases([githubRelease(assetName), v440Release, v432Release, v431Release, v430Release, v420Release, v410Release, v401Release, v4Release, v3Release])
-        expect(selectUpdate("4.4.0", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.3.2", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.3.1", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.3.0", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.2.0", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.1.0", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.0.1", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("4.0.0", all)?.version).toBe("4.5.0")
-        expect(selectUpdate("3.0.0", all)?.version).toBe("4.5.0")
-        expect(androidInstalls(releaseApk, 40400)).toBe(true)
+        const all = parseReleases([githubRelease(assetName), v450Release, v440Release, v432Release, v431Release, v430Release, v420Release, v410Release, v401Release, v4Release, v3Release])
+        expect(selectUpdate("4.5.0", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.4.0", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.3.2", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.3.1", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.3.0", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.2.0", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.1.0", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.0.1", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("4.0.0", all)?.version).toBe("4.5.1")
+        expect(selectUpdate("3.0.0", all)?.version).toBe("4.5.1")
+        expect(androidInstalls(releaseApk, 40500)).toBe(true)
     })
 })
 
 describe("releases after it, seen by the native updater", () => {
     it("the next one is offered, the installed one and older are not", () => {
-        const next = githubRelease("Seanime-Mobile-4.5.1.apk", {}, "v4.5.1")
-        expect(selectUpdate(version, parseReleases([next, githubRelease(assetName)]))?.version).toBe("4.5.1")
+        const next = githubRelease("Seanime-Mobile-4.5.2.apk", {}, "v4.5.2")
+        expect(selectUpdate(version, parseReleases([next, githubRelease(assetName)]))?.version).toBe("4.5.2")
         expect(selectUpdate(version, parseReleases([githubRelease(assetName), v3Release]))).toBeNull()
     })
     it("the newest of several later releases wins", () => {
         const releases = parseReleases([
-            githubRelease("Seanime-Mobile-4.5.1.apk", {}, "v4.5.1"),
+            githubRelease("Seanime-Mobile-4.5.2.apk", {}, "v4.5.2"),
             githubRelease("Seanime-Mobile-4.6.0.apk", {}, "v4.6.0"),
             githubRelease("Seanime-Mobile-4.5.10.apk", {}, "v4.5.10"),
         ])
