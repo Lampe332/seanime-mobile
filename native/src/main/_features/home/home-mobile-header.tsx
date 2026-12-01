@@ -104,8 +104,9 @@ export function SearchHeadAction({ href }: { href: string }) {
             onPress={() => router.push(searchHeadLink(href, Date.now()))}
             // the pressed colour and the round shape in the style, not as an active: class: a background switched on by a
             // class lost the rounding on Android and stayed on after the tap opened Search (S22, 4.5.1)
-            style={({ pressed }) => ({ borderRadius: 999, backgroundColor: pressed ? palette.smSurfaceControl : palette.navBar })}
-            className={cn("ml-1 h-12 min-w-12 flex-row items-center justify-center border border-nav-line", rail && "gap-2 pl-3.5 pr-[18px]")}
+            // 4.6.0 (Nick): a rounded square framed in the app's accent colour (Settings > Appearance), not a black circle
+            style={({ pressed }) => ({ borderRadius: 14, borderWidth: 1.5, borderColor: palette.smAccent, backgroundColor: pressed ? palette.smSurfaceControl : palette.navBar })}
+            className={cn("ml-1 h-12 min-w-12 flex-row items-center justify-center", rail && "gap-2 pl-3.5 pr-[18px]")}
         >
             <Search size={rail ? 18 : 21} color={colors.smText} />
             {rail && <Text className="text-sm font-semibold text-sm-text">{t("Search", "Suche")}</Text>}
