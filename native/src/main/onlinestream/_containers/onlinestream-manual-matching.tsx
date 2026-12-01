@@ -81,7 +81,7 @@ function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: strin
         </View>
 
         <RowGroup>
-            <SwitchRow label={t("Search dubs", "Nach Synchro suchen")} description={t("Only if the provider lists dubs separately", "Nur wenn der Anbieter Synchro getrennt führt")}
+            <SwitchRow label={t("Search dubs", "Nach Dub suchen")} description={t("Only if the provider lists dubs separately", "Nur wenn der Anbieter Dub getrennt führt")}
                 checked={dubbed} onCheckedChange={setDubbed} />
         </RowGroup>
 

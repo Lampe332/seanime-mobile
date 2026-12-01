@@ -47,7 +47,7 @@ export function noWorkingProviderText(t: Translate): string {
 
 /** The toast when "Try all providers" has nothing to try. */
 export function noProvidersText(dubbed: boolean, t: Translate): string {
-    return dubbed ? t("No dubbed providers available", "Keine Provider mit Synchro verfügbar") : t("No providers available", "Keine Provider verfügbar")
+    return dubbed ? t("No dubbed providers available", "Keine Provider mit Dub verfügbar") : t("No providers available", "Keine Provider verfügbar")
 }
 
 export function shouldRecoverStartup(currentTime: number) {

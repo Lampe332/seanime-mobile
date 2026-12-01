@@ -319,18 +319,15 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                         {/* `.mobile-chapter-filters`: the Unread/All segment (`.mobile-source-segment`, flex 1 1 12rem up to 22rem), the order
                             button (radius sm, 600) and "Go to chapter" on a line of its own (flex-basis 100%) */}
                         <View className="flex-row flex-wrap items-center gap-2">
-                            <View accessibilityLabel={t("Show chapters", "Kapitel anzeigen")} className="min-w-0 max-w-[352px] flex-row rounded-surface-sm bg-sm-surface-sunken"
+                            {/* the app's one switch (Tabs, the anime page's Library | Torrent | Online): round gliding bubble,
+                                the count inside its option (4.5.1: the hand-made one turned square after a switch, "394" stood outside) */}
+                            <View accessibilityLabel={t("Show chapters", "Kapitel anzeigen")} className="min-w-0 max-w-[352px]"
                                 style={{ flexGrow: 1, flexShrink: 1, flexBasis: 192 }}>
-                                {([true, false] as const).map(unread => {
-                                    const pressed = showUnreadChapter === unread
-                                    return <Pressable key={String(unread)} accessibilityRole="button" accessibilityState={{ selected: pressed }}
-                                        onPress={() => { setShowUnreadChapter(unread); setMobileVisible(MOBILE_PAGE_SIZE) }} className="min-h-12 flex-1 p-1">
-                                        <View className={cn("flex-1 flex-row items-center justify-center gap-1 rounded-surface-sm", pressed && "bg-sm-surface-control")}>
-                                            <Text className={cn("text-sm", pressed ? "font-[650] text-sm-text" : "font-medium text-sm-text-muted")}>{unread ? t("Unread", "Ungelesen") : t("All", "Alle")}</Text>
-                                            <Text className="text-sm font-medium text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{unread ? unreadChapters.length : chapterContainer.chapters!.length}</Text>
-                                        </View>
-                                    </Pressable>
-                                })}
+                                <Tabs value={showUnreadChapter ? "unread" : "all"} onValueChange={value => { setShowUnreadChapter(value === "unread"); setMobileVisible(MOBILE_PAGE_SIZE) }}
+                                    items={[
+                                        { value: "unread", label: t("Unread", "Ungelesen"), count: unreadChapters.length },
+                                        { value: "all", label: t("All", "Alle"), count: chapterContainer.chapters!.length },
+                                    ]} />
                             </View>
                             {/* one button flips the order; it names the order that is shown */}
                             <Pressable accessibilityRole="button" onPress={() => { setChapterOrder(chapterOrder === "newest" ? "oldest" : "newest"); setMobileVisible(MOBILE_PAGE_SIZE) }}

@@ -81,6 +81,7 @@ import Settings from "lucide-react-native/icons/settings"
 import { backdropImageOf } from "@/lib/helpers/media-images"
 import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
+import { Tabs } from "@/components/ui/tabs/tabs"
 
 /*
  * The online streaming source of an anime page (web onlinestream-page.tsx, Android layout of mobile-anime.css): source and
@@ -276,6 +277,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const audioTracks = stream?.audioTracks
     const mpvOptions = stream?.mpvOptions
     // the cycler clears the URL to show "Loading stream" until the next candidate is built
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- stable setter on purpose (the cycler keeps it); the compiler then leaves this page plain React
     const setUrl = React.useCallback((value: string | null) => {
         if (value === null) setBuilt(null)
     }, [])
@@ -287,6 +289,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         sourceKeyRef.current = sourceKey
     })
     const [errorState, setErrorState] = React.useState<{ key: string, message: string } | null>(null)
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- stable setter on purpose (the player keeps it); the compiler then leaves this page plain React
     const setPlaybackError = React.useCallback((message: string | null) => {
         setErrorState(message ? { key: sourceKeyRef.current, message } : null)
     }, [])
@@ -605,17 +608,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 </View>}
             </View>
             <View className="flex-row flex-wrap gap-2">
-                <View accessibilityRole="radiogroup" accessibilityLabel={t("Audio", "Audio")} className="min-w-[176px] flex-1 flex-row rounded-surface-sm bg-sm-surface-sunken">
-                    {([false, true] as const).map(dub => {
-                        const on = dub === dubbed
-                        return <Pressable key={String(dub)} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                            accessibilityLabel={dub ? t("Dub", "Synchro") : t("Subtitles", "Untertitel")} onPress={() => changeDubbed(dub)}
-                            className="min-h-12 flex-1 p-1">
-                            <View className={cn("flex-1 items-center justify-center rounded-surface-sm", on && "bg-sm-surface-control")}>
-                                <Text className={cn("text-sm", on ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{dub ? t("Dub", "Synchro") : t("Sub", "Sub")}</Text>
-                            </View>
-                        </Pressable>
-                    })}
+                {/* the app's one switch (Tabs): round gliding bubble; "Sub" and "Dub" in every language (4.5.1, Nick) */}
+                <View accessibilityLabel={t("Audio", "Audio")} className="min-w-[176px] flex-1">
+                    <Tabs value={dubbed ? "dub" : "sub"} onValueChange={value => changeDubbed(value === "dub")}
+                        items={[{ value: "sub", label: "Sub" }, { value: "dub", label: "Dub" }]} />
                 </View>
                 <EpisodeDownloadButton media={media} episodes={episodes} provider={provider} server={server} quality={quality} dubbed={dubbed}
                     currentEpisode={currentEpisodeNumber} />

@@ -90,7 +90,7 @@ export function MobileGettingStarted({ status, onPreviewStart }: { status: Statu
                                 accessibilityRole="radio"
                                 accessibilityState={{ checked }}
                                 onPress={() => chooseLanguage(value)}
-                                className={cn("min-h-12 grow basis-[45%] items-center justify-center rounded-[8px] px-2", checked && "bg-sm-surface-control")}
+                                className={cn("min-h-12 grow basis-[45%] items-center justify-center rounded-[8px] px-2", checked ? "bg-sm-surface-control" : "bg-transparent")}
                             >
                                 <Text className={cn("text-[15px]", checked ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{label}</Text>
                             </Pressable>

@@ -208,7 +208,7 @@ function ReaderSegment({ label, value, onChange, options, note }: { label: strin
                 const pressed = value === option.value
                 return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={() => onChange(option.value)}
                     style={{ width: `${100 / columns - 2}%`, flexGrow: 1 }}
-                    className={cn("min-h-12 items-center justify-center rounded-[8px] px-2 py-1", pressed && "bg-sm-surface-control")}>
+                    className={cn("min-h-12 items-center justify-center rounded-[8px] px-2 py-1", pressed ? "bg-sm-surface-control" : "bg-transparent")}>
                     <Text numberOfLines={2} className={cn("text-center text-sm leading-[17px]", pressed ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{option.label}</Text>
                 </Pressable>
             })}

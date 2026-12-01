@@ -32,6 +32,7 @@ import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import Smartphone from "lucide-react-native/icons/smartphone"
 import React from "react"
 import { Animated, Dimensions, Easing, Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native"
+import { Tabs } from "@/components/ui/tabs/tabs"
 import { returnFocusOnClose, ROW_GLOW, rowSettled } from "@/main/settings/_lib/settings-focus"
 import { useReducedMotion } from "react-native-reanimated"
 
@@ -562,21 +563,15 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
             <View className={cn("gap-2.5 bg-sm-surface-raised px-4 py-3", disabled && "opacity-60", sub && SUB)}>
                 <RowHighlight label={label} />
                 <RowText label={label} note={note} scope={scope} changed={changed} className="" />
-                <View accessibilityRole="radiogroup" accessibilityLabel={spoken(label, note, changedText(t, changed))} className="flex-row gap-0.5 rounded-[10px] p-0.5"
-                    style={{ backgroundColor: colors.smSurfaceSunken }}>
-                    {options.map(option => {
-                        const selected = option.value === value
-                        return <Pressable key={option.value} accessibilityRole="radio" accessibilityLabel={option.label}
-                            accessibilityState={{ checked: selected, disabled: !!disabled }} disabled={disabled}
-                            onPress={() => {
-                                if (selected) return
-                                haptic("tick")
-                                onChange(option.value)
-                            }}
-                            className={cn("min-h-11 flex-1 items-center justify-center rounded-lg px-2", selected && "bg-sm-surface-control")}>
-                            <Text numberOfLines={1} className={cn("text-sm", selected ? "font-semibold" : "text-sm-text-muted")}>{option.label}</Text>
-                        </Pressable>
-                    })}
+                {/* the app's one switch (Tabs, the anime page's Library | Torrent | Online): round gliding bubble (4.5.1: the
+                    hand-made one turned square after a switch) */}
+                <View accessibilityLabel={spoken(label, note, changedText(t, changed))} pointerEvents={disabled ? "none" : "auto"}>
+                    <Tabs value={value} items={options.map(option => ({ value: option.value, label: option.label }))}
+                        onValueChange={next => {
+                            if (next === value) return
+                            haptic("tick")
+                            onChange(next)
+                        }} />
                 </View>
             </View>
         )

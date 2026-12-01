@@ -40,7 +40,7 @@ function TabTrigger({ item, selected, variant, onLayout, glide }: {
             accessibilityState={{ selected }}
             // the chosen option's background is the gliding bubble (GlidePill in Tabs)
             className={variant === "segment"
-                ? "min-h-12 flex-1 items-center justify-center rounded-[8px] px-2 py-1"
+                ? "min-h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-[8px] px-2 py-1"
                 : cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
                     !selected && "bg-sm-surface-raised active:bg-sm-surface-control")}
         >
@@ -53,8 +53,10 @@ function TabTrigger({ item, selected, variant, onLayout, glide }: {
             >
                 {item.label}
             </Text>
-            {variant === "pills" && item.count !== undefined && (
-                <Text className={cn("text-sm", selected ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}>{item.count}</Text>
+            {item.count !== undefined && (
+                <Text style={{ fontVariant: ["tabular-nums"] }} className={variant === "segment"
+                    ? "text-sm font-medium text-sm-text-subtle"
+                    : cn("text-sm", selected ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}>{item.count}</Text>
             )}
         </TabsPrimitive.Trigger>
     )
