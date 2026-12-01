@@ -189,8 +189,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                         <View style={{ width: `${Math.min(100, (100 * progress!.value) / progress!.total)}%` }} className="h-full bg-sm-accent-strong" />
                     </View>
                 )}
-                <CoverBadges media={media} type={type} badge={badge} foreign={foreign} />
-                {!!tag && <CoverCornerTag text={tag} />}
+                <CoverBadges media={media} type={type} badge={badge} tag={tag} foreign={foreign} />
                 {inLibrary && (
                     <View style={{ top: media.meanScore ? 30 : 6 }} className="absolute left-1.5 h-6 w-6 items-center justify-center rounded-full bg-[rgba(12,12,14,0.82)]">
                         <Library size={14} color={colors.smText} strokeWidth={2.5} />
@@ -268,17 +267,21 @@ export function YearEndText({ text, className, style }: { text: string, classNam
 const TAB_OUTER = 12
 const TAB_INNER = 10
 const TAB_GROUND = "rgba(12,12,14,0.86)"
+/** the score and season tabs let the cover show through a little (4.5.1, Nick) */
+const TAB_GLASS = "rgba(12,12,14,0.58)"
 
 /**
  * The cover's marks (4.5.1, Nick): tabs that grow out of the cover's edges, not floating pills. Top left the AniList score
  * as 0–10; top right the season ("S4") the title names; lower right SUB (and DUB where a dub is known: the counts seen on
  * the anime's page, else MAL-Dubs' English list). The card's own mark (a caller's badge) floats under the season.
  */
-export function CoverBadges({ media, type, badge, leftInset = 0, bottomInset = 0, foreign = false }: {
+export function CoverBadges({ media, type, badge, tag, leftInset = 0, bottomInset = 0, foreign = false }: {
     media: Media
     type: "anime" | "manga"
     /** the card's own mark (a caller's badge), under the season tab */
     badge?: string
+    /** the plain mark of the lower left corner ("Releasing", the progress, an episode), in one row with SUB/DUB */
+    tag?: string
     /** a corner mark the card keeps top left (MediaEntryCard's library tab): the score tab sits beside it */
     leftInset?: number
     /** a tab the card keeps in its lower right corner (the user's score): SUB/DUB sits on top of it */
@@ -296,43 +299,40 @@ export function CoverBadges({ media, type, badge, leftInset = 0, bottomInset = 0
     const dub = anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
     return <>
         {!!score && <View pointerEvents="none" accessibilityLabel={t(`Score ${score}`, `Bewertung ${score}`)}
-            style={{ left: leftInset, backgroundColor: TAB_GROUND, borderTopLeftRadius: leftInset ? 0 : TAB_OUTER, borderBottomRightRadius: TAB_INNER }}
+            style={{ left: leftInset, backgroundColor: TAB_GLASS, borderTopLeftRadius: leftInset ? 0 : TAB_OUTER, borderBottomRightRadius: TAB_INNER }}
             className="absolute top-0 h-[24px] flex-row items-center gap-1 pl-[8px] pr-[9px]">
             <Star size={11} color="#f5c518" fill="#f5c518" />
             <Text className="text-[11px] font-bold leading-[14px] text-white" style={TABULAR}>{score}</Text>
         </View>}
-        {!!season && <View pointerEvents="none" style={{ backgroundColor: TAB_GROUND, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: TAB_INNER }}
+        {!!season && <View pointerEvents="none" style={{ backgroundColor: TAB_GLASS, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: TAB_INNER }}
             className="absolute right-0 top-0 h-[24px] justify-center pl-[9px] pr-[8px]">
             <Text className="text-[11px] font-bold leading-[14px] text-white" style={TABULAR}>S{season}</Text>
         </View>}
         {!!badge && <View pointerEvents="none" style={{ top: season ? 30 : 6, maxWidth: "70%" }} className="absolute right-1.5 rounded-full bg-[rgba(12,12,14,0.82)] px-[7px] py-[3px]">
             <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
         </View>}
-        {anime && <View pointerEvents="none" style={{ bottom: bottomInset, borderTopLeftRadius: TAB_INNER, borderBottomLeftRadius: bottomInset ? TAB_INNER : 0,
-            borderBottomRightRadius: bottomInset ? 0 : TAB_OUTER }}
-            className="absolute right-0 h-[22px] flex-row overflow-hidden">
-            <View className="justify-center pl-[8px] pr-[6px]" style={{ backgroundColor: "#4f6bed" }}>
-                <Text className="text-[10px] font-bold tracking-[0.4px] text-white">SUB</Text>
-            </View>
-            {dub && <View className="justify-center pl-[6px] pr-[8px]" style={{ backgroundColor: "#8b55e0" }}>
-                <Text className="text-[10px] font-bold tracking-[0.4px] text-white">DUB</Text>
+        {/* the lower edge as one row: the plain mark (Releasing, progress) out of the left corner, SUB/DUB out of the right one;
+            the mark gives way (shrinks, ends in …) so the two never overlap on a narrow card (4.5.1, Nick) */}
+        {(anime || !!tag) && <View pointerEvents="none" style={{ bottom: bottomInset }} className="absolute left-0 right-0 h-[22px] flex-row items-end justify-between">
+            {tag ? <View style={{ flexShrink: 1, minWidth: 0, marginRight: 3, backgroundColor: TAB_GROUND, borderBottomLeftRadius: bottomInset ? 0 : TAB_OUTER,
+                borderTopRightRadius: TAB_INNER, borderBottomRightRadius: bottomInset ? TAB_INNER : 0 }}
+                className="h-[22px] justify-center pl-[8px] pr-[9px]">
+                <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-text" style={TABULAR}>{tag}</Text>
+            </View> : <View />}
+            {anime && <View style={{ flexShrink: 0, borderTopLeftRadius: TAB_INNER, borderBottomLeftRadius: bottomInset ? TAB_INNER : 0,
+                borderBottomRightRadius: bottomInset ? 0 : TAB_OUTER }}
+                className="h-[22px] flex-row overflow-hidden">
+                <View className="justify-center pl-[8px] pr-[6px]" style={{ backgroundColor: "#4f6bed" }}>
+                    <Text className="text-[10px] font-bold tracking-[0.4px] text-white">SUB</Text>
+                </View>
+                {dub && <View className="justify-center pl-[6px] pr-[8px]" style={{ backgroundColor: "#8b55e0" }}>
+                    <Text className="text-[10px] font-bold tracking-[0.4px] text-white">DUB</Text>
+                </View>}
             </View>}
         </View>}
     </>
 }
 
-/**
- * The plain mark in the lower left corner ("Releasing", the progress, an episode) as a tab out of the cover's corner, the
- * height of SUB/DUB on the right (4.5.1, Nick: it floated and ran into SUB/DUB)
- */
-export function CoverCornerTag({ text }: { text: string }) {
-    return (
-        <View pointerEvents="none" style={{ maxWidth: "58%", backgroundColor: TAB_GROUND, borderBottomLeftRadius: TAB_OUTER, borderTopRightRadius: TAB_INNER }}
-            className="absolute bottom-0 left-0 h-[22px] justify-center pl-[8px] pr-[9px]">
-            <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-text" style={TABULAR}>{text}</Text>
-        </View>
-    )
-}
 
 /** `.ps-section`: heading with a quiet count, one text action on the right, a note under it. */
 export function PhoneSection({ title, count, action, note, titleClassName, children, className }: {

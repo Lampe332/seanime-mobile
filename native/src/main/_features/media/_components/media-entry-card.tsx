@@ -20,7 +20,7 @@ import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
-import { breakableTitle, CoverBadges, CoverCornerTag, MEDIA_STATUS_LABELS, YearEndText } from "@/components/shared/phone-cards"
+import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, YearEndText } from "@/components/shared/phone-cards"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
 import { SCALE } from "@/lib/motion"
@@ -131,12 +131,12 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                         <Library size={16} color="#451a03" />
                     </View>
                 )}
-                <CoverBadges media={media} type={type} leftInset={showLibraryBadge && libraryData ? 32 : 0} bottomInset={score ? 28 : 0} />
+                {/* releasing or upcoming as the tab of the lower left corner where no progress pill sits (4.5.1: the round blue mark
+                    top right is gone) */}
+                <CoverBadges media={media} type={type} leftInset={showLibraryBadge && libraryData ? 32 : 0} bottomInset={score ? 28 : 0}
+                    tag={releasing && !(!!label || unwatched > 0 || type === "manga") && media.status && MEDIA_STATUS_LABELS[media.status]
+                        ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined} />
                 {overlay}
-                {/* releasing or upcoming as the corner tab bottom left (4.5.1: the round blue mark top right is gone), where no
-                    progress pill sits */}
-                {releasing && !(!!label || unwatched > 0 || type === "manga") && media.status && MEDIA_STATUS_LABELS[media.status] &&
-                    <CoverCornerTag text={t(...MEDIA_STATUS_LABELS[media.status])} />}
                 {(!!label || unwatched > 0 || type === "manga") && (
                     <CardPill type={type} mediaId={media.id} label={label} unwatched={unwatched} progress={listData?.progress} width={width} badgeWidth={scoreWidth} />
                 )}
