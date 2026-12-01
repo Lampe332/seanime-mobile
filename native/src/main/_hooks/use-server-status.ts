@@ -3,6 +3,7 @@ import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-stat
 import { createServerPasswordHMACAuth } from "@/lib/server/hmac-auth"
 import { tr } from "@/lib/app-language"
 import { TORRENT_PROVIDER } from "@/lib/server/settings"
+import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useAtomValue } from "jotai"
 import { useAtom } from "jotai"
 import { useSetAtom } from "jotai/react"
@@ -29,9 +30,12 @@ export function useIsSimulatedUser() {
 
 export function useHasTorrentProvider() {
     const serverStatus = useServerStatus()
+    const stored = serverStatus?.settings?.library?.torrentProvider
+    // nothing stored searches with the first installed provider (settings-torrents.tsx ProvidersGroup), so an installed one
+    // counts too (4.5.1: the download arrows were missing although the search worked)
+    const { data: extensions } = useAnimeListTorrentProviderExtensions(!stored)
     return {
-        hasTorrentProvider: React.useMemo(() => !!serverStatus?.settings?.library?.torrentProvider && serverStatus?.settings?.library?.torrentProvider !== TORRENT_PROVIDER.NONE,
-            [serverStatus?.settings?.library?.torrentProvider]),
+        hasTorrentProvider: stored === TORRENT_PROVIDER.NONE ? false : !!stored || !!extensions?.some(extension => extension?.settings?.type === "main"),
     }
 }
 

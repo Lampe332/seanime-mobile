@@ -62,6 +62,8 @@ import { formatDate } from "@/lib/i18n/format"
  */
 
 const PAGE = 24
+/** A spoiler title as a blur (4.5.1, Nick: only the episode number readable): no ink, only its soft glow; was opacity .15, still readable */
+const BLURRED_TITLE = { color: "transparent", textShadowColor: "rgba(255,255,255,0.6)", textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }
 const libraryEpisodeItems = forEpisodeType("library")
 const PAGINATE_FROM = 29
 const UNDOWNLOADED_MAX = 28
@@ -91,11 +93,12 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
             <PhoneDownloadedEpisodes mediaId={entry.mediaId} />
             <View className="gap-4">
                 {media.status !== "NOT_YET_RELEASED"
-                    ? <View className="flex-row items-center gap-2">
+                    ? <View className="flex-row flex-wrap items-center gap-2">
                         <LibraryBig size={20} color="#fefce8" />
-                        <Text className="text-xl font-semibold tracking-[-0.5px] text-[#fefce8]">{entry._isNakamaEntry
+                        <Text className="shrink text-xl font-semibold tracking-[-0.5px] text-[#fefce8]">{entry._isNakamaEntry
                             ? t("Not in the Nakama's library", "Nicht in der Nakama-Bibliothek")
                             : t("Not in your library", "Nicht in deiner Bibliothek")}</Text>
+                        {!entry._isNakamaEntry && <SeasonDownloadButton />}
                     </View>
                     : <Text className="text-lg font-semibold tracking-[-0.45px] text-[#fefce8]">{t("Not yet released", "Noch nicht erschienen")}</Text>}
                 {!entry._isNakamaEntry && <UndownloadedEpisodeList downloadInfo={entry.downloadInfo} media={media} underHeading rows={rows} />}
@@ -220,7 +223,7 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
                 <Text numberOfLines={2} className={cn(episodeTitle ? "text-xs leading-[17px] text-sm-text-subtle" : "text-[15px] font-semibold")}>
                     {title.replaceAll("`", "'")}{!!episodeTitle && !!length && `   ${length}m`}
                 </Text>
-                {!!episodeTitle && episodeTitle !== title && <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]" style={spoiler.blurTitle ? { opacity: 0.15 } : undefined}>
+                {!!episodeTitle && episodeTitle !== title && <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]" style={spoiler.blurTitle ? BLURRED_TITLE : undefined}>
                     {episodeTitle.replaceAll("`", "'")}
                 </Text>}
                 {children}
@@ -380,6 +383,25 @@ function MetadataSheet({ episode, onClose }: { episode: Anime_Episode, onClose: 
             </RowGroup>
         </SheetGroup>
     </Sheet>
+}
+
+/**
+ * The big Download of the local library (4.5.1, Nick: as Online streaming has one): the torrent search for the whole
+ * season, where a batch is picked; the arrow of each row stays for one episode. Only with a torrent provider.
+ */
+function SeasonDownloadButton() {
+    const t = useTr()
+    const { hasTorrentProvider } = useHasTorrentProvider()
+    const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
+    const openTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
+    if (!hasTorrentProvider) return null
+    return <Button intent="secondary" onPress={() => {
+        setTorrentSearchEpisode(undefined)
+        React.startTransition(() => openTorrentSearch("download"))
+    }} leftIcon={<Download size={14} color={colors.smText} />}
+        className="ml-auto rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control" labelClassName="text-sm">
+        {t("Download", "Download")}
+    </Button>
 }
 
 /** Episodes neither in the library nor (with a torrent provider) watched; at most 28. `underHeading`: under "Not in your library" */
