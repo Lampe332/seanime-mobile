@@ -314,19 +314,19 @@ export function CoverBadges({ media, type, badge, tag, leftInset = 0, bottomInse
         {/* the lower edge as one row: the plain mark (Releasing, progress) out of the left corner, SUB/DUB out of the right one;
             the mark gives way (shrinks, ends in …) so the two never overlap on a narrow card (4.5.1, Nick) */}
         {(anime || !!tag) && <View pointerEvents="none" style={{ bottom: bottomInset }} className="absolute left-0 right-0 h-[22px] flex-row items-end justify-between">
-            {tag ? <View style={{ flexShrink: 1, minWidth: 0, marginRight: 3, backgroundColor: TAB_GROUND, borderBottomLeftRadius: bottomInset ? 0 : TAB_OUTER,
+            {tag ? <View style={{ flexShrink: 1, minWidth: 0, marginRight: 2, backgroundColor: TAB_GROUND, borderBottomLeftRadius: bottomInset ? 0 : TAB_OUTER,
                 borderTopRightRadius: TAB_INNER, borderBottomRightRadius: bottomInset ? TAB_INNER : 0 }}
-                className="h-[22px] justify-center pl-[8px] pr-[9px]">
+                className="h-[22px] justify-center pl-[6px] pr-[7px]">
                 <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-text" style={TABULAR}>{tag}</Text>
             </View> : <View />}
             {anime && <View style={{ flexShrink: 0, borderTopLeftRadius: TAB_INNER, borderBottomLeftRadius: bottomInset ? TAB_INNER : 0,
                 borderBottomRightRadius: bottomInset ? 0 : TAB_OUTER }}
                 className="h-[22px] flex-row overflow-hidden">
-                <View className="justify-center pl-[8px] pr-[6px]" style={{ backgroundColor: "#4f6bed" }}>
-                    <Text className="text-[10px] font-bold tracking-[0.4px] text-white">SUB</Text>
+                <View className="justify-center pl-[6px] pr-[4px]" style={{ backgroundColor: "#4f6bed" }}>
+                    <Text className="text-[10px] font-bold text-white">SUB</Text>
                 </View>
-                {dub && <View className="justify-center pl-[6px] pr-[8px]" style={{ backgroundColor: "#8b55e0" }}>
-                    <Text className="text-[10px] font-bold tracking-[0.4px] text-white">DUB</Text>
+                {dub && <View className="justify-center pl-[4px] pr-[6px]" style={{ backgroundColor: "#8b55e0" }}>
+                    <Text className="text-[10px] font-bold text-white">DUB</Text>
                 </View>}
             </View>}
         </View>}
