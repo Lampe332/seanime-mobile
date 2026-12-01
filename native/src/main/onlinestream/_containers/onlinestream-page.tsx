@@ -49,6 +49,8 @@ import {
     onlineSourceKey,
     type OnlineStream,
     pickedVideoSource,
+    carriedStreamPick,
+    type StreamPick,
     playableVideoSources,
     streamChoices,
 } from "@/main/onlinestream/_lib/onlinestream-source"
@@ -261,13 +263,16 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // an addon's answer also carries the torrents it found (core/stremio/provider.ts)
     const torrents = React.useMemo(() => (episodeSource as { torrents?: StremioTorrent[] } | undefined)?.torrents ?? [], [episodeSource])
     const servers = React.useMemo(() => episodeServers(episodeSource), [episodeSource])
-    // A stream addon lists its streams (full texts) and plays the one picked for this episode, never just the first
+    // A stream addon lists its streams (full texts) and plays the one picked, never just the first; the next episode keeps
+    // the stream of the same name (carriedStreamPick)
     const stremio = isStremioProvider(provider)
-    const pickKey = `${provider}|${dubbed}|${currentEpisodeNumber}`
-    const [streamPick, setStreamPick] = React.useState<{ key: string, quality: string } | null>(null)
-    const picked = stremio && streamPick?.key === pickKey ? streamPick.quality : undefined
+    const pickKey = `${provider}|${dubbed}`
+    const [streamPick, setStreamPick] = React.useState<{ key: string } & StreamPick | null>(null)
     const [picker, setPicker] = React.useState<"box" | "full" | null>(null)
     const choices = React.useMemo(() => stremio ? streamChoices(videoSources) : [], [stremio, videoSources])
+    const picked = stremio && streamPick?.key === pickKey ? carriedStreamPick(choices, streamPick, currentEpisodeNumber ?? -1) : undefined
+    const rememberPick = (value: string) => setStreamPick({ key: pickKey, episode: currentEpisodeNumber ?? -1, quality: value,
+        name: choices.find(choice => choice.quality === value)?.name ?? value })
     const videoSource = React.useMemo(() => episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined,
         [episodeSource, videoSources, server, quality, picked])
 
@@ -383,7 +388,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         else start(undefined, size)
     })
     const pickStream = (value: string) => {
-        setStreamPick({ key: pickKey, quality: value })
+        rememberPick(value)
         const size = picker ?? "box"
         setPicker(null)
         start(undefined, size)
@@ -474,7 +479,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             playEpisode: which => handlePlayEpisode(which, false),
             quality: value => {
                 setStartSeconds(lastTimeRef.current)
-                if (stremio) setStreamPick({ key: pickKey, quality: value })
+                if (stremio) rememberPick(value)
                 else setQuality(value)
             },
             subtitle: choice => setSubtitlePreferences(previous => ({

@@ -89,6 +89,19 @@ export function streamChoices(sources: (Onlinestream_VideoSource & { streamName?
     }))
 }
 
+/** A stream picked from an addon's list: for which episode, its key there, and its name (the addon's first lines) */
+export type StreamPick = { episode: number, quality: string, name: string }
+
+/**
+ * The key of the picked stream for `episode`: the pick itself on its own episode; on another one (the next episode, auto
+ * next) the stream with the same name, so "720p" stays 720p. Nothing when no stream there has that name.
+ */
+export function carriedStreamPick(choices: StreamChoice[], pick: StreamPick | null | undefined, episode: number): string | undefined {
+    if (!pick) return undefined
+    if (pick.episode === episode) return pick.quality
+    return choices.find(choice => choice.name === pick.name)?.quality
+}
+
 /** The source to play: the stream picked from an addon's list (by its unique quality), else chooseVideoSource */
 export function pickedVideoSource(sources: Onlinestream_VideoSource[], server: string | undefined, quality: string | undefined, picked: string | undefined) {
     const hit = picked ? sources.find(source => source.quality === picked && (!server || source.server === server)) : undefined

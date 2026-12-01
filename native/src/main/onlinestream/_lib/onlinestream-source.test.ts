@@ -17,6 +17,7 @@ import {
     isNoEntryFound,
     onlineSourceFailure,
     onlineSourceKey,
+    carriedStreamPick,
 } from "./onlinestream-source"
 
 describe("why the chosen episode does not play", () => {
@@ -230,5 +231,21 @@ describe("stream addon choices", () => {
         expect(streamChoices(plain)).toEqual([])
         for (const quality of [undefined, "720p", "1080p", "auto"])
             expect(pickedVideoSource(plain, "hd-1", quality, undefined)).toBe(chooseVideoSource(plain, "hd-1", quality))
+    })
+})
+
+describe("carriedStreamPick", () => {
+    const choices = [
+        { quality: "a2", name: "Addon\n1080p", description: "E02 1080p" },
+        { quality: "b2", name: "Addon\n720p", description: "E02 720p" },
+    ]
+    it("keeps the pick on its own episode and the stream of the same name on the next one", () => {
+        const pick = { episode: 1, quality: "b1", name: "Addon\n720p" }
+        expect(carriedStreamPick(choices, pick, 1)).toBe("b1")
+        expect(carriedStreamPick(choices, pick, 2)).toBe("b2")
+    })
+    it("gives nothing when no stream has that name, or nothing was picked", () => {
+        expect(carriedStreamPick(choices, { episode: 1, quality: "c1", name: "Other\n4K" }, 2)).toBeUndefined()
+        expect(carriedStreamPick(choices, null, 2)).toBeUndefined()
     })
 })
