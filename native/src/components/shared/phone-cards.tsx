@@ -25,6 +25,9 @@ import { Image } from "expo-image"
 import Check from "lucide-react-native/icons/check"
 import Eye from "lucide-react-native/icons/eye"
 import Library from "lucide-react-native/icons/library"
+import Star from "lucide-react-native/icons/star"
+import { coverScore, coverSeason, useEnglishDub } from "@/main/_features/media/_lib/cover-badges"
+import { __onlinestream_subDubCountsAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import React from "react"
 import { PixelRatio, Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
@@ -185,7 +188,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                         <View style={{ width: `${Math.min(100, (100 * progress!.value) / progress!.total)}%` }} className="h-full bg-sm-accent-strong" />
                     </View>
                 )}
-                {!!badge && <CardMark text={badge} className="right-1.5 top-1.5" textClassName="text-sm-accent" />}
+                <CoverBadges media={media} type={type} badge={badge} leftInset={inLibrary ? 28 : 0} foreign={foreign} />
                 {!!tag && <CardMark text={tag} className="bottom-1.5 left-1.5" textClassName="text-sm-text" />}
                 {inLibrary && (
                     <View className="absolute left-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full bg-[rgba(12,12,14,0.82)]">
@@ -257,6 +260,56 @@ export function YearEndText({ text, className, style }: { text: string, classNam
     return <>
         <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink", className)} style={style}>{match[1]}</Text>
         <Text numberOfLines={1} className={className} style={style}>{" " + match[2]}</Text>
+    </>
+}
+
+/**
+ * The cover's marks (4.5.1, Nick): the AniList score as 0–10 top left; top right the card's own mark and the season ("S4") the
+ * title names; lower right SUB (and DUB where a dub is known: the counts seen on the anime's page, else MAL-Dubs' English list).
+ * Long titles are cut, so the season stays readable on the picture.
+ */
+export function CoverBadges({ media, type, badge, leftInset = 0, rightTop = 0, bottomInset = 0, foreign = false }: {
+    media: Media
+    type: "anime" | "manga"
+    /** the card's own mark (a caller's badge), first in the right column */
+    badge?: string
+    leftInset?: number
+    rightTop?: number
+    /** room under SUB/DUB (a mark the card keeps in its lower right corner) */
+    bottomInset?: number
+    foreign?: boolean
+}) {
+    const t = useTr()
+    const score = coverScore(media.meanScore, t("en", "de") === "de")
+    const anime = type === "anime" && !foreign
+    const season = anime ? coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) : null
+    const counts = useAtomValue(__onlinestream_subDubCountsAtom)
+    const englishDub = useEnglishDub(anime ? media.idMal : null)
+    const dub = anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
+    return <>
+        {!!score && <View pointerEvents="none" style={{ left: 6 + leftInset }} accessibilityLabel={t(`Score ${score}`, `Bewertung ${score}`)}
+            className="absolute top-1.5 h-[22px] flex-row items-center gap-1 rounded-full bg-[rgba(12,12,14,0.82)] px-[7px]">
+            <Star size={11} color="#f5c518" fill="#f5c518" />
+            <Text className="text-[11px] font-bold leading-[14px] text-white" style={TABULAR}>{score}</Text>
+        </View>}
+        <View pointerEvents="none" style={{ top: 6 + rightTop, maxWidth: "70%" }} className="absolute right-1.5 items-end gap-1">
+            {!!badge && <View className="rounded-full bg-[rgba(12,12,14,0.82)] px-[7px] py-[3px]">
+                <Text numberOfLines={1} textBreakStrategy="simple" className="text-[11px] font-semibold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
+            </View>}
+            {!!season && <View className="h-[22px] justify-center rounded-full bg-[rgba(12,12,14,0.82)] px-[7px]">
+                <Text className="text-[11px] font-bold leading-[14px] text-white" style={TABULAR}>S{season}</Text>
+            </View>}
+        </View>
+        {/* SUB and DUB as one capsule in the lower right corner: on a narrow grid card the top has room for the score and
+            the season only */}
+        {anime && <View pointerEvents="none" style={{ bottom: 6 + bottomInset }} className="absolute right-1.5 h-[20px] flex-row overflow-hidden rounded-full">
+            <View className="justify-center px-[6px]" style={{ backgroundColor: "#4f6bed" }}>
+                <Text className="text-[10px] font-bold tracking-[0.4px] text-white">SUB</Text>
+            </View>
+            {dub && <View className="justify-center px-[6px]" style={{ backgroundColor: "#8b55e0" }}>
+                <Text className="text-[10px] font-bold tracking-[0.4px] text-white">DUB</Text>
+            </View>}
+        </View>}
     </>
 }
 

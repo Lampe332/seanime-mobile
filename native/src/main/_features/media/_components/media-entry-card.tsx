@@ -21,7 +21,7 @@ import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
-import { breakableTitle, YearEndText } from "@/components/shared/phone-cards"
+import { breakableTitle, CoverBadges, YearEndText } from "@/components/shared/phone-cards"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
 import { SCALE } from "@/lib/motion"
@@ -137,6 +137,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                         <SignalTowerIcon size={16} color="#ffffff" />
                     </View>
                 )}
+                <CoverBadges media={media} type={type} leftInset={showLibraryBadge && libraryData ? 30 : 0} rightTop={releasing ? 34 : 0} bottomInset={score ? 30 : 0} />
                 {overlay}
                 {(!!label || unwatched > 0 || type === "manga") && (
                     <CardPill type={type} mediaId={media.id} label={label} unwatched={unwatched} progress={listData?.progress} width={width} badgeWidth={scoreWidth} />
