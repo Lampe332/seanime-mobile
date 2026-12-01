@@ -1,7 +1,7 @@
 ## What's new?
 
 - ⚡️ Covers: Every mark sits as a tab in its own corner, so nothing overlaps any more
-- 🎉 Covers: Every series shows its season, also when the title does not name it
+- 🎉 Covers: The season shows up even when the title does not name it
 - ⚡️ Covers: A running series shows your progress against the episodes out so far, like 8/10
 - ⚡️ Covers: The progress line sits under the cover instead of on it
 - ⚡️ Home: Aired recently shows the episode as a tab and when it aired under the title
