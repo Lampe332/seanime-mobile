@@ -62,8 +62,6 @@ import { formatDate } from "@/lib/i18n/format"
  */
 
 const PAGE = 24
-/** A spoiler title as a blur (4.5.1, Nick: only the episode number readable): no ink, only its soft glow; was opacity .15, still readable */
-const BLURRED_TITLE = { color: "transparent", textShadowColor: "rgba(255,255,255,0.6)", textShadowRadius: 14, textShadowOffset: { width: 0, height: 0 } }
 const libraryEpisodeItems = forEpisodeType("library")
 const PAGINATE_FROM = 29
 const UNDOWNLOADED_MAX = 28
@@ -208,7 +206,7 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
     const playable = !!onPress
     return <View className="flex-row items-center border-b border-sm-line py-[11px] pl-1 pr-1">
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !playable }} disabled={!playable} onPress={onPress}
-            accessibilityLabel={`${t("Play", "Abspielen")}: ${title}${episodeTitle ? ` · ${episodeTitle}` : ""}`}
+            accessibilityLabel={`${t("Play", "Abspielen")}: ${title}${episodeTitle && !spoiler.blurTitle ? ` · ${episodeTitle}` : ""}`}
             className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
             <View className={cn("h-14 w-24 overflow-hidden rounded-[8px] bg-sm-surface-control", isInvalid && "border-2 border-sm-danger", isFiller && "border-2 border-sm-warning")}>
                 {/* memory-disk (r19): a row drawn again keeps its decoded thumbnail instead of reading the disk cache again */}
@@ -223,9 +221,15 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
                 <Text numberOfLines={2} className={cn(episodeTitle ? "text-xs leading-[17px] text-sm-text-subtle" : "text-[15px] font-semibold")}>
                     {title.replaceAll("`", "'")}{!!episodeTitle && !!length && `   ${length}m`}
                 </Text>
-                {!!episodeTitle && episodeTitle !== title && <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]" style={spoiler.blurTitle ? BLURRED_TITLE : undefined}>
-                    {episodeTitle.replaceAll("`", "'")}
-                </Text>}
+                {!!episodeTitle && episodeTitle !== title && (spoiler.blurTitle
+                    // a spoiler title as grey bars of about its length: only the episode number stays readable (4.5.1, Nick)
+                    ? <View accessibilityLabel={t("Title hidden", "Titel verborgen")} className="gap-1.5 py-1">
+                        <View className="h-3 rounded-full bg-white/10" style={{ width: `${Math.min(92, 34 + episodeTitle.length * 2)}%` }} />
+                        {episodeTitle.length > 26 && <View className="h-3 rounded-full bg-white/10" style={{ width: `${Math.min(70, (episodeTitle.length - 26) * 3 + 20)}%` }} />}
+                    </View>
+                    : <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]">
+                        {episodeTitle.replaceAll("`", "'")}
+                    </Text>)}
                 {children}
                 {mobileEntry && <Text className="mt-[3px] text-xs text-sm-accent">{isWatched ? t("Watched", "Gesehen") : t("Available", "Verfügbar")}</Text>}
             </View>
