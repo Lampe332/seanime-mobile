@@ -6,6 +6,7 @@ import { isRecord } from "./client"
  * An addon's streams in the form of an online-streaming answer. An http(s) `url` is a video source, a `infoHash` (or a
  * magnet link in `url`) is a torrent, kept apart for debrid or the torrent stream. `ytId`, `externalUrl`, `nzbUrl` and
  * archives are left out. The addon's order stays (it sorts by the user's settings); at most STREAMS_MAX are read.
+ * A video source keeps the addon's whole name and description (all lines): the page lists them for the user to choose.
  */
 
 type Json = Record<string, unknown>
@@ -22,11 +23,17 @@ export type StremioVideoSource = {
     quality: string
     type: "m3u8" | "mp4" | "unknown"
     subtitles: StremioSubtitle[]
+    /** the addon's full name, every line (quality, source, flags as the addon writes them) */
+    streamName: string
+    /** the addon's full description (or title), every line: size, release, languages */
+    streamDescription: string
 }
 export type StremioTorrent = { infoHash: string, fileIndex: number | null, name: string, title: string, trackers: string[] }
 
 const text = (value: unknown) => (typeof value === "string" ? value : "")
 const firstLine = (value: string) => value.split(/\r?\n/).map(line => line.trim()).find(line => line !== "") ?? ""
+/** Every line of an addon text, each trimmed at its end, without empty lines around it */
+const allLines = (value: string) => value.split(/\r?\n/).map(line => line.trimEnd()).join("\n").replace(/^\n+|\n+$/g, "")
 const isHttp = (url: string) => /^https?:\/\//i.test(url)
 
 function qualityOf(name: string): string {
@@ -119,6 +126,8 @@ export function sourcesOfStreams(streams: unknown[], addonName: string): { video
             quality: uniqueQuality(qualityOf(name), qualities),
             type: typeOf(url, text(hints.filename)),
             subtitles: subtitlesOf(stream),
+            streamName: allLines(name),
+            streamDescription: allLines(title),
         })
     }
     return { videoSources, torrents }

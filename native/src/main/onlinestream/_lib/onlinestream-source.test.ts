@@ -10,6 +10,8 @@ import {
     needsProxy,
     onlineDownloadRequest,
     playableVideoSources,
+    pickedVideoSource,
+    streamChoices,
     preferredOnlineSubtitle,
     errorOfSource,
     isNoEntryFound,
@@ -195,5 +197,38 @@ describe("matchedTitle", () => {
         expect(matchedTitle("{not json")).toBe("{not json")
         expect(matchedTitle(JSON.stringify({ u: "/anime/1" }))).toBe(JSON.stringify({ u: "/anime/1" }))
         expect(matchedTitle(null)).toBe("")
+    })
+})
+
+describe("stream addon choices", () => {
+    const addon = (quality: string, url: string, name: string, description: string) =>
+        ({ server: "Addon", url, quality, type: "mp4" as const, headers: {}, subtitles: [], streamName: name, streamDescription: description })
+    const streams = [
+        addon("1080p", "https://cdn.test/a.mkv", "Addon\n1080p", "Show\n1.4 GB"),
+        addon("1080p (2)", "https://cdn.test/b.mkv", "Addon\n1080p", "Show WEB\n900 MB"),
+        addon("720p", "https://cdn.test/c.mkv", "Addon\n720p", ""),
+    ]
+
+    it("lists every stream in the addon's order with its full texts", () => {
+        expect(streamChoices(streams)).toEqual([
+            { quality: "1080p", name: "Addon\n1080p", description: "Show\n1.4 GB" },
+            { quality: "1080p (2)", name: "Addon\n1080p", description: "Show WEB\n900 MB" },
+            { quality: "720p", name: "Addon\n720p", description: "" },
+        ])
+    })
+
+    it("plays the picked stream, not the first one", () => {
+        expect(pickedVideoSource(streams, "Addon", undefined, "1080p (2)")?.url).toBe("https://cdn.test/b.mkv")
+        expect(pickedVideoSource(streams, "Addon", "1080p", "720p")?.url).toBe("https://cdn.test/c.mkv")
+    })
+
+    it("leaves the sources of other providers as they were", () => {
+        const plain: Onlinestream_VideoSource[] = [
+            { server: "hd-1", url: "https://p.test/720.m3u8", quality: "720p", type: "m3u8" },
+            { server: "hd-1", url: "https://p.test/1080.m3u8", quality: "1080p", type: "m3u8" },
+        ]
+        expect(streamChoices(plain)).toEqual([])
+        for (const quality of [undefined, "720p", "1080p", "auto"])
+            expect(pickedVideoSource(plain, "hd-1", quality, undefined)).toBe(chooseVideoSource(plain, "hd-1", quality))
     })
 })

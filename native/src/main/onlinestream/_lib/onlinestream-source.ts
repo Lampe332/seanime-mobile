@@ -74,6 +74,27 @@ export function chooseVideoSource(sources: Onlinestream_VideoSource[], server: s
     return filtered[0]
 }
 
+/** A stream of an addon as the page and the player list it: its key (`quality`) and the addon's full texts */
+export type StreamChoice = { quality: string, name: string, description: string }
+
+/**
+ * The streams of a stream addon to choose from (core/stremio/streams.ts streamName/streamDescription), in the addon's
+ * order and with every line of its texts. Sources of other providers carry no such texts and give [].
+ */
+export function streamChoices(sources: (Onlinestream_VideoSource & { streamName?: unknown, streamDescription?: unknown })[]): StreamChoice[] {
+    return sources.filter(source => typeof source.streamName === "string").map(source => ({
+        quality: source.quality,
+        name: (source.streamName as string) || source.quality,
+        description: typeof source.streamDescription === "string" ? source.streamDescription : "",
+    }))
+}
+
+/** The source to play: the stream picked from an addon's list (by its unique quality), else chooseVideoSource */
+export function pickedVideoSource(sources: Onlinestream_VideoSource[], server: string | undefined, quality: string | undefined, picked: string | undefined) {
+    const hit = picked ? sources.find(source => source.quality === picked && (!server || source.server === server)) : undefined
+    return hit ?? chooseVideoSource(sources, server, quality)
+}
+
 /** The server's proxy URL for a source that needs headers (web onlinestream-proxy.ts); tokenQuery starts with "&". */
 export function proxyUrl(baseUrl: string, url: string, headers: Record<string, string>, tokenQuery: string) {
     return `${baseUrl}/api/v1/proxy?url=${encodeURIComponent(url)}&headers=${encodeURIComponent(JSON.stringify(headers))}${tokenQuery}`

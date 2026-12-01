@@ -63,3 +63,25 @@ describe("sourcesOfStreams", () => {
         expect(videoSources[199].quality).toBe("S199")
     })
 })
+
+describe("sourcesOfStreams full texts", () => {
+    it("keeps every line of name and description and the addon's order", () => {
+        const { videoSources } = sourcesOfStreams([
+            { name: "[RD+] Addon\n1080p ", description: "Show S01E05\n💾 1.4 GB 👤 12\n🌐 Japanese | English\n", url: "https://cdn.test/a.mkv" },
+            { name: "[RD+] Addon\n1080p", title: "Show S01E05 WEB\r\n💾 900 MB", url: "https://cdn.test/b.mp4" },
+            { name: "Addon\n720p", url: "https://cdn.test/c.m3u8" },
+        ], "Addon")
+        expect(videoSources.map(source => source.url)).toEqual(["https://cdn.test/a.mkv", "https://cdn.test/b.mp4", "https://cdn.test/c.m3u8"])
+        expect(videoSources.map(source => [source.streamName, source.streamDescription])).toEqual([
+            ["[RD+] Addon\n1080p", "Show S01E05\n💾 1.4 GB 👤 12\n🌐 Japanese | English"],
+            ["[RD+] Addon\n1080p", "Show S01E05 WEB\n💾 900 MB"],
+            ["Addon\n720p", ""],
+        ])
+        expect(videoSources.map(source => source.quality)).toEqual(["1080p", "1080p (2)", "720p"])
+    })
+
+    it("keeps the torrents' short name", () => {
+        const { torrents } = sourcesOfStreams([{ name: "Addon\n1080p", description: "Show\n1 GB", infoHash: HASH }], "Addon")
+        expect(torrents[0]).toMatchObject({ name: "Addon", title: "Show\n1 GB" })
+    })
+})

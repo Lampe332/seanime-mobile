@@ -4,6 +4,7 @@ import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { atom } from "jotai"
 import type React from "react"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
+import type { StreamChoice } from "./onlinestream-source"
 
 /** VideoCore's onlinestreamParams (backend videocore OnlinestreamParams): the server keeps continuity as "onlinestream". */
 export type OnlinestreamParams = {
@@ -45,6 +46,8 @@ export type OnlinePlayback = {
     hasPrevious: boolean
     qualities: string[]
     quality: string | undefined
+    /** a stream addon's full texts per quality, for the player's source menu */
+    qualityTexts?: StreamChoice[]
     subtitlePreference: OnlinestreamSubtitlePreference | undefined
     download: MobileOfflineDownload_Variables | null
     events: React.RefObject<OnlinePlayerEvents | null>
