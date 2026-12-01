@@ -185,7 +185,9 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                     <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>
                 </View>}
                 {veiled && <View pointerEvents="none" className="absolute inset-0 rounded-surface-sm bg-black/30" />}
-                <CoverBadges media={media} type={type} badge={badge} tag={tag} inLibrary={inLibrary} foreign={foreign} />
+                {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
+                    progress wins ("3/8" already says five are waiting) */}
+                <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
@@ -234,6 +236,9 @@ function CoverCardMenu({ anchor, title, onClose, media, type, menuItems, onList,
         items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) },
             ...(menuItems ?? []), ...listItems, ...(playlistItem ? [playlistItem] : []), ...pluginItems]} />
 }
+
+/** Below this width (dp) a card is too narrow for the new-episodes count and the progress side by side (S22, 3 across ~117dp) */
+const NARROW_CARD = 150
 
 /** `.ps-badge` / `.ps-tag`: a dark pill on the cover, so it reads on any picture. */
 const TABULAR = { fontVariant: ["tabular-nums" as const] }
