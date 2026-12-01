@@ -41,6 +41,7 @@ import SkipBack from "lucide-react-native/icons/skip-back"
 import SkipForward from "lucide-react-native/icons/skip-forward"
 import X from "lucide-react-native/icons/x"
 import React from "react"
+import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { Pressable, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { playlistEpisodeKey, samePlaylistEpisode } from "../lib/mobile-playlist-state"
@@ -291,13 +292,16 @@ function PlayingEpisode({ episode }: { episode: Anime_PlaylistEpisode }) {
     const current = useAtomValue(pm_currentPlaylistEpisode)
     const playing = samePlaylistEpisode(current, episode)
     const image = episode.episode?.episodeMetadata?.image
+    // spoiler protection with pictures hidden: an episode not watched yet shows its picture blurred (4.5.1)
+    const ts = useThemeSettings()
+    const blurred = !episode.isCompleted && !!ts.hideAnimeSpoilers && !!ts.hideAnimeSpoilerThumbnails
     const source = episode.watchType === "torrent" ? t("Torrent streaming", "Torrent-Streaming") : episode.watchType === "debrid" ? t("Debrid streaming", "Debrid-Streaming")
         : episode.watchType === "online" ? t("Online streaming", "Online-Streaming") : episode.episode?.localFile?.name
     return (
         <View accessibilityState={{ selected: playing }} style={{ opacity: playing ? 1 : 0.5 }}
             className={cn("flex-row gap-3 rounded-surface-sm bg-sm-surface-raised px-2.5 py-2", playing && "border border-[rgba(255,255,255,0.5)]")}>
             <View className="h-12 w-12 overflow-hidden rounded-md bg-sm-surface-control">
-                {!!image && <Image source={{ uri: image }} style={{ width: 48, height: 48, opacity: episode.isCompleted ? 0.1 : 1 }} contentFit="cover" />}
+                {!!image && <Image source={{ uri: image }} blurRadius={blurred ? 12 : 0} style={{ width: 48, height: 48, opacity: episode.isCompleted ? 0.1 : 1 }} contentFit="cover" />}
             </View>
             <View className="min-w-0 flex-1 gap-0.5">
                 <Text numberOfLines={2} className="text-sm text-sm-text-muted">{episode.episode?.baseAnime?.title?.userPreferred}</Text>

@@ -46,8 +46,11 @@ type FeatureMedia = { id: number, bannerImage?: string | null, coverImage?: { ex
 /** The card's picture: ani.zip's Fanart, else (answer without one, failed or slower than 600 ms) the banner, else the cover */
 function FeatureBackdrop({ media }: { media: FeatureMedia }) {
     const { uri } = useHeroBackdrop(media, "ask")
+    const ts = useThemeSettings()
     if (!uri) return null
+    // spoiler protection with pictures hidden: the big scene picture is blurred too (4.5.1, Nick)
     return <Image source={getImageUrl(uri)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
+        blurRadius={ts.hideAnimeSpoilers && ts.hideAnimeSpoilerThumbnails ? 22 : 0}
         transition={{ duration: 320, effect: "cross-dissolve" }}
         style={{ position: "absolute", inset: 0, borderRadius: 16 }} accessibilityIgnoresInvertColors />
 }

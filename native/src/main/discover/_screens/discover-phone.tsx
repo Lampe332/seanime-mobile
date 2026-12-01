@@ -616,6 +616,8 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanart
     const meta = [seasonYearLabel(t, media), format ? t(...format) : "", scoreLabel(t, media.meanScore, hideScore)].filter(Boolean).join(" · ")
     // ani.zip's Fanart (anime in view and the next) before the banner; no picture while its answer is still on the way
     const backdrop = useHeroBackdrop(media, fanartMode)
+    const spoilerTheme = useThemeSettings()
+    const spoilerBlur = type === "anime" && !!spoilerTheme.hideAnimeSpoilers && !!spoilerTheme.hideAnimeSpoilerThumbnails
     const coverFallback = !backdrop.fanart && !media.bannerImage
     const pictureUri = getImageUrl(backdrop.uri)
     // the banner narrows into the page's cover and cross-fades into it (cover-flight.tsx)
@@ -646,6 +648,8 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanart
                 contentPosition={coverFallback ? FEATURE_COVER_LOOK.position : "center"}
                 transition={fade}
                 onLoad={onLoad}
+                // spoiler protection with pictures hidden: the big scene picture of an anime is blurred too (4.5.1, Nick)
+                blurRadius={spoilerBlur ? 22 : 0}
                 // the card has no clipping frame (a clip per card costs every frame of a scroll): the picture and the scrim round themselves
                 style={{ position: "absolute", inset: 0, borderRadius: FEATURE_RADIUS, opacity: hidden ? 0 : 1 }}
                 accessibilityIgnoresInvertColors
