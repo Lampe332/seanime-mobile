@@ -97,9 +97,11 @@ describe("signing in to AniList from More", () => {
         const layout = read("app/(main)/_layout.tsx")
         expect(layout).not.toMatch(/id: "sign-in"/)
         expect(layout).toMatch(/onSignIn=\{\(\) => setLoginModal\(true\)\}/)
+        // 4.6.0: the head opens the AniList accounts sheet, whose sign-in row starts AniList's sign-in
         const head = read("components/navigation/more-profile-head.tsx")
-        expect(head).toMatch(/onPress=\{signIn \? onSignIn : onPress\}/)
-        expect(read("components/navigation/app-navigation.tsx")).toMatch(/<MoreProfileHead onPress=\{[^}]*\}\s*onSignIn=/)
+        expect(head).toMatch(/onPress=\{onPress\}/)
+        expect(read("components/navigation/app-navigation.tsx")).toMatch(/<MoreProfileHead onPress=\{\(\) => \{\s*onClose\(\)\s*openAccounts\(true\)/)
+        expect(read("main/_features/anilist-accounts/anilist-accounts-sheet.tsx")).toMatch(/<MobileAnilistLogin open=\{signIn\}/)
     })
 })
 

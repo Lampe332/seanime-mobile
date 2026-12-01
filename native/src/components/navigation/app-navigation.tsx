@@ -13,7 +13,6 @@ import { useAllNavItems } from "@/lib/nav/nav-store"
 import { openTab } from "@/lib/helpers/browser"
 import Heart from "lucide-react-native/icons/heart"
 import { MoreProfileHead } from "@/components/navigation/more-profile-head"
-import { settingsHref } from "@/main/settings/_lib/settings-phone"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { updateDotOn } from "@/main/extensions/_lib/extension-updates"
 import { useExtensionUpdateCount } from "@/main/extensions/_lib/use-extension-updates"
@@ -23,7 +22,8 @@ import { sizes } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentShiftHex, menuPanelBackground, menuRowHighlight } from "@/lib/theme/palette"
 import { Image } from "expo-image"
-import { useAtomValue } from "jotai"
+import { useAtomValue, useSetAtom } from "jotai"
+import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
@@ -363,12 +363,12 @@ function useMenuPanelMotion(open: boolean, rail: boolean) {
     return { scrollRef, panelMotion, built, layer: !open || open !== settled }
 }
 
-export function NavMenu({ open, onClose, pathname, onOpen, onSignIn, rail, barItems, actions = [], header }: {
+export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actions = [], header }: {
     open: boolean
     onClose: () => void
     pathname: string
     onOpen: (href: string) => void
-    /** AniList's sign-in, opened by the profile head while there is no AniList (MoreProfileHead) */
+    /** AniList's sign-in; since 4.6.0 the profile head opens the AniList accounts sheet instead, which has its own sign-in */
     onSignIn: () => void
     rail: boolean
     barItems: NavItem[]
@@ -389,6 +389,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, onSignIn, rail, barIt
     // Scan summaries only once a library folder is set, as in the web sidebar
     const hasLibrary = !!librarySettings?.libraryPath
     const incognito = useIncognito()
+    const openAccounts = useSetAtom(anilistAccountsOpenAtom)
     const { mutate: setSwitches } = useSetAppSwitches()
     useCloseOnBack(open, onClose)
     const panelBackground = menuPanelBackground(usePalette())
@@ -441,9 +442,10 @@ export function NavMenu({ open, onClose, pathname, onOpen, onSignIn, rail, barIt
             >
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
-                    <MoreProfileHead onPress={() => onOpen(settingsHref("account"))} onSignIn={() => {
+                    {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}
+                    <MoreProfileHead onPress={() => {
                         onClose()
-                        onSignIn()
+                        openAccounts(true)
                     }} />
                     {header}
                     {/* the quick switch: stays open on a tap, so the change is seen */}

@@ -5,6 +5,7 @@ import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { anilistLoginStep, extractAnilistToken, manualAnilistToken } from "@/main/_features/navigation/anilist-login-steps"
 import { ANILIST_PIN_URL } from "@/lib/server/config"
+import { rememberAnilistAccount } from "@/lib/anilist/anilist-accounts-app"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import * as Clipboard from "expo-clipboard"
@@ -89,7 +90,8 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
 
     const connect = (token: string) => {
         if (!token) return
-        if (!preview) login({ token })
+        // saved for the account switch (anilist-accounts-sheet.tsx) once AniList took it
+        if (!preview) login({ token }, { onSuccess: status => void rememberAnilistAccount(status?.user?.viewer, token) })
         setOpen(false)
     }
 

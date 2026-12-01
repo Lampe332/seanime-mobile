@@ -14,6 +14,7 @@ import { PageWarmData } from "@/main/_hooks/page-warm-data"
 import { MediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
 import { MobileAnilistLogin } from "@/main/_features/navigation/anilist-login-mobile"
 import { AnilistSignInAgain } from "@/main/_features/anilist-sync/anilist-sync"
+import { AnilistAccountsSheet } from "@/main/_features/anilist-accounts/anilist-accounts-sheet"
 import { ExternalPlayerWatchedPrompt } from "@/main/_features/external-player/external-player-watched-prompt"
 import { MobileTutorialListener } from "@/main/_features/tour/mobile-tutorial"
 import { __plugin_sidebarItemsAtom, PluginManager } from "@/main/_features/plugin/plugin-manager"
@@ -204,6 +205,7 @@ function MainFrame() {
             <MobileAnilistLogin open={!!(loginModal && user?.isSimulated)} onOpenChange={setLoginModal} />
             {/* "Sign in again" after AniList turned the sign-in away (toast and sync hint) */}
             <AnilistSignInAgain />
+            <AnilistAccountsSheet />
             {/* "Mark episode N as watched?" after another player app */}
             <ExternalPlayerWatchedPrompt />
             {/* the setup tour on the first start (2.16) */}

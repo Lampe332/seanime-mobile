@@ -25,6 +25,7 @@ import { copySecretToClipboard, openTab } from "@/lib/helpers/browser"
 import { colors, accentInput } from "@/lib/theme/tokens"
 import { NoScreenshots } from "@/main/_features/account/account-prompts"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { AnilistAccountsLink } from "@/main/_features/anilist-accounts/anilist-accounts-sheet"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useHasProfilePicture, useProfileAvatar } from "@/lib/account/profile-picture"
 import { pickProfilePicture, removeProfilePicture } from "@/lib/account/profile-picture-photo"
@@ -56,6 +57,7 @@ export function SettingsAccountSection({ t }: { t: Translate }) {
     // the own picture needs no account: without one it stays on this device (profile-picture.ts)
     return <View className="gap-6">
         <ProfilePicture t={t} />
+        <AnilistAccountsLink />
         {phase === "loading" && loadFailed ? <LoadFailed t={t} />
             : phase === "loading" ? <Muted className="px-1 text-[15px]">{t("Loading…", "Wird geladen …")}</Muted>
                 : phase === "signed-out" ? <SignedOut t={t} />

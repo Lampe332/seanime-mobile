@@ -19,11 +19,9 @@ import { Pressable, View } from "react-native"
  * devices"). The whole row opens Settings › Account, or AniList's sign-in while there is no AniList (the panel's only
  * way there, 4.2.0 E). The same row on the phone panel and beside the tablet rail.
  */
-export function MoreProfileHead({ onPress, onSignIn }: {
-    /** opens Settings › Account */
+export function MoreProfileHead({ onPress }: {
+    /** opens the AniList accounts sheet (4.6.0: switch, add, sign out; Settings › Account is linked from there) */
     onPress: () => void
-    /** opens AniList's sign-in: the head's way while the app runs on the local account (profileHeadOpens) */
-    onSignIn: () => void
 }) {
     const t = useTr()
     const user = useCurrentUser()
@@ -48,8 +46,8 @@ export function MoreProfileHead({ onPress, onSignIn }: {
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={[profile.title, profile.line].filter(Boolean).join(", ")}
-                accessibilityHint={signIn ? t("Opens the AniList sign-in", "Öffnet die AniList-Anmeldung") : t("Opens your account settings", "Öffnet deine Kontoeinstellungen")}
-                onPress={signIn ? onSignIn : onPress}
+                accessibilityHint={signIn ? t("Opens the AniList sign-in", "Öffnet die AniList-Anmeldung") : t("Opens your AniList accounts", "Öffnet deine AniList-Konten")}
+                onPress={onPress}
                 className="min-h-16 flex-row items-center gap-3 rounded-[16px] py-2 pl-2 pr-2.5 active:bg-white/8"
             >
                 {avatar
