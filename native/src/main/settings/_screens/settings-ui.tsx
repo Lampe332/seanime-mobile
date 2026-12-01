@@ -90,6 +90,8 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
                 note={t("A small number on the cover shows how many chapters you have not read yet.",
                     "Eine kleine Zahl auf dem Cover zeigt, wie viele Kapitel du noch nicht gelesen hast.")} />
         </SettingsGroup>
+        {/* 4.5.1 (Nick): the spoiler protection lives with the look of the episodes (was under App, where it was not found) */}
+        <SpoilerGroup t={t} />
         <CarouselGroup t={t} />
         <PreloadGroup t={t} />
         <ScreenGroup t={t} />
@@ -288,4 +290,26 @@ function ScreenGroup({ t }: { t: Translate }) {
             note={t("A short sound with the start animation. Only on this device.",
                 "Ein kurzer Ton zur Startanimation. Nur auf diesem Gerät.")} />
     </SettingsGroup>
+}
+
+/** Spoilers (moved from App in 4.5.1): what stays hidden of the episodes after your progress */
+function SpoilerGroup({ t }: { t: Translate }) {
+    const hideSpoilers = useThemeValue("hideAnimeSpoilers")
+    return (
+        <SettingsGroup title={t("Spoilers", "Spoiler")}
+            note={t("Applies to the episodes you have not watched yet.", "Gilt für die Folgen, die du noch nicht gesehen hast.")}>
+            <ThemeSwitch field="hideAnimeSpoilers" label={t("Hide spoilers", "Spoiler verbergen")}
+                note={t("Episode pictures and texts stay hidden until you get there.", "Bilder und Texte von Folgen bleiben verborgen, bis du dort bist.")} />
+            {hideSpoilers && <>
+                <ThemeSwitch field="hideAnimeSpoilerThumbnails" label={t("Hide pictures", "Bilder verbergen")} sub
+                    note={t("Episode pictures stay covered.", "Folgenbilder bleiben verdeckt.")} />
+                <ThemeSwitch field="hideAnimeSpoilerTitles" label={t("Hide titles", "Titel verbergen")} sub
+                    note={t("Episode titles stay hidden.", "Folgentitel bleiben verborgen.")} />
+                <ThemeSwitch field="hideAnimeSpoilerDescriptions" label={t("Hide descriptions", "Beschreibungen verbergen")} sub
+                    note={t("Episode summaries stay hidden.", "Inhaltsangaben der Folgen bleiben verborgen.")} />
+                <ThemeSwitch field="hideAnimeSpoilerSkipNextEpisode" label={t("Show the next episode", "Nächste Folge zeigen")}
+                    note={t("Starts hiding from the episode after the next one.", "Verbirgt erst ab der übernächsten Folge.")} sub />
+            </>}
+        </SettingsGroup>
+    )
 }

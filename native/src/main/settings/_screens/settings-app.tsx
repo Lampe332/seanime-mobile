@@ -25,10 +25,8 @@ import {
     SelectRow,
     SettingsGroup,
     SettingSwitch,
-    ThemeSwitch,
     useSaveSetting,
     useSettingValue,
-    useThemeValue,
 } from "@/main/settings/_components/settings-kit"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtom } from "jotai"
@@ -80,7 +78,6 @@ export function SettingsAppSection({ t }: { t: Translate }) {
     const status = useServerStatus()
     const startTutorial = useStartMobileTutorial()
     const isSimulated = !!status?.user?.isSimulated
-    const hideSpoilers = useThemeValue("hideAnimeSpoilers")
     const adult = useSettingValue("anilist.enableAdultContent", false)
     const cacheDisabled = useSettingValue("anilist.disableCacheLayer", false)
     const incognito = useIncognito()
@@ -108,22 +105,6 @@ export function SettingsAppSection({ t }: { t: Translate }) {
         </SettingsGroup>
 
         <NotificationsGroup t={t} />
-
-        <SettingsGroup title={t("Spoilers", "Spoiler")}
-            note={t("Applies to the episodes you have not watched yet.", "Gilt für die Folgen, die du noch nicht gesehen hast.")}>
-            <ThemeSwitch field="hideAnimeSpoilers" label={t("Hide spoilers", "Spoiler verbergen")}
-                note={t("Episode pictures and texts stay hidden until you get there.", "Bilder und Texte von Folgen bleiben verborgen, bis du dort bist.")} />
-            {hideSpoilers && <>
-                <ThemeSwitch field="hideAnimeSpoilerThumbnails" label={t("Hide pictures", "Bilder verbergen")} sub
-                    note={t("Episode pictures stay covered.", "Folgenbilder bleiben verdeckt.")} />
-                <ThemeSwitch field="hideAnimeSpoilerTitles" label={t("Hide titles", "Titel verbergen")} sub
-                    note={t("Episode titles stay hidden.", "Folgentitel bleiben verborgen.")} />
-                <ThemeSwitch field="hideAnimeSpoilerDescriptions" label={t("Hide descriptions", "Beschreibungen verbergen")} sub
-                    note={t("Episode summaries stay hidden.", "Inhaltsangaben der Folgen bleiben verborgen.")} />
-                <ThemeSwitch field="hideAnimeSpoilerSkipNextEpisode" label={t("Show the next episode", "Nächste Folge zeigen")}
-                    note={t("Starts hiding from the episode after the next one.", "Verbirgt erst ab der übernächsten Folge.")} sub />
-            </>}
-        </SettingsGroup>
 
         <SettingsGroup title={t("Content", "Inhalte")}>
             <SettingSwitch path="anilist.hideAudienceScore" label={t("Hide audience score", "Publikumswertung verbergen")} defaultChecked={false}
