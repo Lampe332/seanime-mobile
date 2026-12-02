@@ -24,7 +24,7 @@ import Ban from "lucide-react-native/icons/ban"
 import ImagePlus from "lucide-react-native/icons/image-plus"
 import { opacityOptions } from "@/main/settings/_lib/settings-phone"
 import { startAnimationAtom, startSoundAtom } from "@/lib/start-intro/start-intro-setting"
-import { showStatusBarAtom } from "@/lib/status-bar-setting"
+import { showNavigationBarAtom, showStatusBarAtom } from "@/lib/status-bar-setting"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import type { CardSize } from "@/components/shared/cover-layout"
 import { useAtom, useAtomValue } from "jotai"
@@ -280,12 +280,17 @@ function ColorsGroup({ t }: { t: Translate }) {
 
 function ScreenGroup({ t }: { t: Translate }) {
     const [show, setShow] = useAtom(showStatusBarAtom)
+    const [showNavigation, setShowNavigation] = useAtom(showNavigationBarAtom)
     const [intro, setIntro] = useAtom(startAnimationAtom)
     const [sound, setSound] = useAtom(startSoundAtom)
     return <SettingsGroup title={t("Screen", "Bildschirm")}>
         <LocalSwitch label={t("Show status bar", "Statusleiste anzeigen")} checked={show} onCheckedChange={setShow} defaultChecked={false}
             note={t("Clock and battery at the top. Always hidden in the player. Only on this device.",
                 "Uhr und Akku oben. Im Player immer ausgeblendet. Nur auf diesem Gerät.")} />
+        <LocalSwitch label={t("Show navigation bar", "Navigationsleiste anzeigen")} checked={showNavigation} onCheckedChange={setShowNavigation}
+            defaultChecked={false}
+            note={t("Android's gesture bar or buttons at the bottom. Always hidden in the player. Only on this device.",
+                "Gestenleiste oder Tasten von Android unten. Im Player immer ausgeblendet. Nur auf diesem Gerät.")} />
         <LocalSwitch label={t("Start animation", "Startanimation")} checked={intro} onCheckedChange={setIntro} defaultChecked
             note={t("A short logo animation when the app opens. Tap to skip it. Only on this device.",
                 "Eine kurze Logo-Animation beim Öffnen der App. Tippen überspringt sie. Nur auf diesem Gerät.")} />
