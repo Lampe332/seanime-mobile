@@ -287,7 +287,8 @@ export function AnimeEntryPage() {
     if (built !== storedBuilt) setBuilt(built)
 
     if (isLoading) return <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.smAccent} size="large" /></View>
-    if (!entry && isError) return <View className="flex-1 items-center justify-center gap-4 px-6">
+    // also an answer without the anime: an error with retry instead of an empty page
+    if (!entry?.media && (isError || entry)) return <View className="flex-1 items-center justify-center gap-4 px-6">
         <Text className="text-center text-lg font-semibold">{t("This anime could not be loaded.", "Dieser Anime konnte nicht geladen werden.")}</Text>
         <Button intent="secondary" loading={isFetching} onPress={() => refetch()}>{t("Try again", "Erneut versuchen")}</Button>
     </View>

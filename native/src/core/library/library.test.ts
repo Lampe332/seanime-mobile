@@ -48,8 +48,15 @@ let serviceAnswer: unknown = service()
 let serviceUp = true
 let serviceAsked = 0
 let pauses = 0
+let anilistAnswer: Json | null = null
+let anilistAsked = 0
 
 const httpFetch: HttpFetch = async url => {
+    if (url.startsWith("https://graphql.anilist.co")) {
+        anilistAsked++
+        if (!anilistAnswer) throw new TypeError("no network")
+        return { status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ data: { Media: anilistAnswer } }) }
+    }
     if (url === METADATA_URL + MEDIA_ID) {
         serviceAsked++
         if (!serviceUp) throw new TypeError("no network")
@@ -117,6 +124,8 @@ beforeEach(() => {
     serviceUp = true
     serviceAsked = 0
     pauses = 0
+    anilistAnswer = null
+    anilistAsked = 0
     now = Date.UTC(2026, 10, 14)
 })
 
@@ -215,7 +224,7 @@ describe("special cases", () => {
     })
 
     it("a running anime: the episodes before the next to air; without it, the ones aired; a schedule without next episode is inaccurate", async () => {
-        expect(episodesOut(media({ status: "RELEASING", episodes: 12, nextAiringEpisode: { episode: 6, airingAt: 1, timeUntilAiring: 1 } }), null, now)).toBe(5)
+        expect(episodesOut(media({ status: "RELEASING", episodes: 12, nextAiringEpisode: { episode: 6, airingAt: (now + DAY) / 1000, timeUntilAiring: 1 } }), null, now)).toBe(5)
         const aired = { episodes: { 1: { airDate: "2026-11-01" }, 2: { airDate: "2026-11-08" }, 3: { airDate: "2026-11-15" }, S1: { airDate: "2026-01-01" } } }
         expect(episodesOut(media({ status: "RELEASING", episodes: 12 }), aired, now)).toBe(2)
         expect(episodesOut(media({ status: "NOT_YET_RELEASED" }), aired, now)).toBe(0)
@@ -223,6 +232,31 @@ describe("special cases", () => {
         await titleInLists({ status: "RELEASING", episodes: 12 })
         const answer = await ask(`/api/v1/library/anime-entry/${MEDIA_ID}`)
         expect(answer.downloadInfo).toMatchObject({ hasInaccurateSchedule: true, canBatch: false })
+    })
+
+    it("the lists' copy older than its next episode: offline that episode counts as out; online AniList is asked and the copy renewed", async () => {
+        const hour = 60 * 60 * 1000
+        await titleInLists({ status: "RELEASING", episodes: 12, nextAiringEpisode: { episode: 3, airingAt: (now - hour) / 1000, timeUntilAiring: 0 } })
+        serviceAnswer = service([])
+        const episodes = async () => ((await ask(`/api/v1/anime/episode-collection/${MEDIA_ID}`)).episodes as Json[]).length
+        expect(await episodes()).toBe(3)
+        expect(anilistAsked).toBe(1)
+
+        anilistAnswer = media({ status: "RELEASING", episodes: 10, nextAiringEpisode: { episode: 4, airingAt: (now + 6 * DAY) / 1000, timeUntilAiring: 1 } })
+        expect(await episodes()).toBe(3)
+        expect(anilistAsked).toBe(2)
+        const [row] = await (await environment.database()).select({ content: anilistMedia.content }).from(anilistMedia)
+        expect(row.content).toMatchObject({ episodes: 10, nextAiringEpisode: { episode: 4 } })
+        // the renewed copy is not older than its next episode: AniList is not asked again
+        expect(await episodes()).toBe(3)
+        expect(anilistAsked).toBe(2)
+
+        // finished since: the copy loses its next episode
+        now += 7 * DAY
+        anilistAnswer = media({ status: "FINISHED", episodes: 10, nextAiringEpisode: null })
+        expect(await episodes()).toBe(10)
+        const [finished] = await (await environment.database()).select({ content: anilistMedia.content }).from(anilistMedia)
+        expect("nextAiringEpisode" in (finished.content as Json)).toBe(false)
     })
 
     it("a long-running anime gives the screens' thread its turn between its episodes", async () => {

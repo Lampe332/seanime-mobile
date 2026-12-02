@@ -26,6 +26,8 @@ import { isStremioProvider, stremioEpisodeList, stremioEpisodeSource, stremioMap
 
 /** How long the provider's episode list of an anime is kept: new episodes show up within this time */
 export const EPISODES_KEEP_MS = 60 * 60_000
+/** How long the list is kept while the provider has fewer episodes than AniList says are out (it uploads them late) */
+export const EPISODES_BEHIND_KEEP_MS = 10 * 60_000
 /** How long an episode's sources are kept: the addresses of providers stop working after a while */
 export const SOURCES_KEEP_MS = 10 * 60_000
 
@@ -72,7 +74,8 @@ function mediaIdOf(body: Json): number {
 
 // ---- what the core keeps ----
 
-type Kept = { value: Promise<unknown>, until: number, mediaId: number }
+/** `until`: endless while the work runs (`started`), then the answer's time plus its lifetime */
+type Kept = { value: Promise<unknown>, until: number, mediaId: number, started: number, settled: boolean }
 
 const kept = new Map<string, Kept>()
 
@@ -91,20 +94,46 @@ export function dropKeptAnswer(key: string): void {
     kept.delete(key)
 }
 
-export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId: number, lifetime: number, work: () => Promise<T>): Promise<T> {
+/**
+ * How long a request joins the same work still running: the screens give up after 15 s (provider trial) or 30 s
+ * (episode list), and their retry must start anew instead of waiting on work that may hang
+ */
+export const PENDING_JOIN_MS = 15_000
+/** The longest the extension's work for one answer may take; after it the answer fails and is not kept */
+export const WORK_LIMIT_MS = 60_000
+
+/** The work, or a CoreError (504) once `ms` passed without its answer */
+function withinLimit<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const limit = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new CoreError(`${what}: no answer within ${Math.round(ms / 1000)} s`, 504)), ms)
+    })
+    return Promise.race([work, limit]).finally(() => clearTimeout(timer))
+}
+
+/**
+ * The kept answer under `key`, else `work`'s. `lifetime` counts from the answer, and may depend on it. A failure and an
+ * empty list are not kept; work still running is joined only while it is younger than PENDING_JOIN_MS.
+ */
+export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId: number, lifetime: number | ((result: T) => number), work: () => Promise<T>): Promise<T> {
     const now = environment.core.now()
     const known = kept.get(key)
     // another request asking the same: waiting for it is a wait for the watch of the app's thread (§4l)
     const join = environment.manage.place.join
-    if (known && known.until > now) return (join ? join(known.value) : known.value) as Promise<T>
-    const value = work()
-    kept.set(key, { value, until: now + lifetime, mediaId })
+    if (known && known.until > now && (known.settled || now - known.started < PENDING_JOIN_MS)) {
+        return (join ? join(known.value) : known.value) as Promise<T>
+    }
+    const value = withinLimit(work(), WORK_LIMIT_MS, key)
+    const entry: Kept = { value, until: Number.POSITIVE_INFINITY, mediaId, started: now, settled: false }
+    kept.set(key, entry)
     // a failure and an empty list are not kept: a provider that answered nothing once is asked again next time
     const forget = () => {
-        if (kept.get(key)?.value === value) kept.delete(key)
+        if (kept.get(key) === entry) kept.delete(key)
     }
     value.then(result => {
-        if (Array.isArray(result) && result.length === 0) forget()
+        if (Array.isArray(result) && result.length === 0) return forget()
+        entry.settled = true
+        entry.until = environment.core.now() + (typeof lifetime === "function" ? lifetime(result) : lifetime)
     }, forget)
     return value
 }
@@ -171,14 +200,15 @@ async function providerOf(environment: StreamEnvironment, id: string): Promise<P
 
 // ---- the anime ----
 
-type Anime = { media: Json, episodes: Json[] }
+/** `out`: how many main episodes are out by AniList (library/library.ts episodesOut) */
+type Anime = { media: Json, episodes: Json[], out: number }
 
 /**
  * The anime and its episodes' metadata, the core's own (library/library.ts)
  */
 async function animeOf(environment: StreamEnvironment, mediaId: number): Promise<Anime> {
-    const { media, episodes } = await animeWithEpisodes(environment.core, mediaId)
-    return { media, episodes }
+    const { media, episodes, out } = await animeWithEpisodes(environment.core, mediaId)
+    return { media, episodes, out }
 }
 
 /** The anime as the contract's `Media` declares it */
@@ -238,10 +268,14 @@ function episodesOf(value: unknown): ProviderEpisode[] {
     return episodes.sort((a, b) => a.number - b.number)
 }
 
-/** The provider's episodes of the anime, kept for EPISODES_KEEP_MS */
-function providerEpisodes(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean, anime: () => Promise<Anime>): Promise<ProviderEpisode[]> {
-    return keptFor(environment, `${provider.id}|${mediaId}|${dub}|episodes`, mediaId, EPISODES_KEEP_MS, async () => {
-        const media = streamMediaOf((await anime()).media)
+/**
+ * The provider's episodes of the anime, kept for EPISODES_KEEP_MS; for EPISODES_BEHIND_KEEP_MS while the provider has
+ * fewer than AniList says are out. Kept under AniList's count of the episodes out: an episode out since asks anew.
+ */
+function providerEpisodes(environment: StreamEnvironment, provider: Provider, mediaId: number, dub: boolean, anime: Anime): Promise<ProviderEpisode[]> {
+    const lifetime = (episodes: ProviderEpisode[]) => ((episodes.at(-1)?.number ?? 0) < anime.out ? EPISODES_BEHIND_KEEP_MS : EPISODES_KEEP_MS)
+    return keptFor(environment, `${provider.id}|${mediaId}|${dub}|episodes|${anime.out}`, mediaId, lifetime, async () => {
+        const media = streamMediaOf(anime.media)
         const entry = await entryOf(environment, provider, mediaId, media, dub)
         return episodesOf(await provider.call<unknown>("findEpisodes", entry))
     })
@@ -270,10 +304,9 @@ export async function episodeList(environment: StreamEnvironment, body: unknown)
     const mediaId = mediaIdOf(request)
     const provider = await providerOf(environment, textOf(request, "provider"))
     const dub = request.dubbed === true
-    let anime: Promise<Anime> | null = null
-    const animeOnce = () => anime ??= animeOf(environment, mediaId)
-    const episodes = await providerEpisodes(environment, provider, mediaId, dub, animeOnce)
-    const { media, episodes: metadata } = await animeOnce()
+    const anime = await animeOf(environment, mediaId)
+    const episodes = await providerEpisodes(environment, provider, mediaId, dub, anime)
+    const { media, episodes: metadata } = anime
     const byNumber = new Map<number, Json>()
     for (const episode of metadata) {
         if (episode.type === "main" && typeof episode.progressNumber === "number" && !byNumber.has(episode.progressNumber)) byNumber.set(episode.progressNumber, episode)
@@ -332,7 +365,7 @@ export async function episodeSource(environment: StreamEnvironment, body: unknow
     const key = `${provider.id}|${mediaId}|${dub}|source|${number}`
     if (request.refresh === true) kept.delete(key)
     return keptFor(environment, key, mediaId, SOURCES_KEEP_MS, async () => {
-        const episodes = await providerEpisodes(environment, provider, mediaId, dub, () => animeOf(environment, mediaId))
+        const episodes = await providerEpisodes(environment, provider, mediaId, dub, await animeOf(environment, mediaId))
         const episode = episodes.find(item => item.number === number)
         if (!episode) throw new CoreError(`${provider.id}: episode ${number} not found`, 404)
         const settings = (await onlinestreamProviders(environment.manage)).find(item => item.id === provider.id)

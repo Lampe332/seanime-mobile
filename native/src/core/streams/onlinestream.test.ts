@@ -1,6 +1,6 @@
 // geschrieben nach: Aufzeichnungen ONLINESTREAM.* vom 13.11.2026 (nur die Form, onlinestream.recorded.json), dem Vertrag onlinestream-provider.d.ts und docs/EIGENER-KERN.md §4m; kein Server-Quelltext
 
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
@@ -13,7 +13,7 @@ import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { chooseEntry, cleanTitle, likeness, type Found, type StreamMedia } from "./choose"
 import { SandboxError } from "../extensions/sandbox/sandbox"
 import { CoreError } from "../errors"
-import { EPISODES_KEEP_MS, NEEDS_USER_TEXT, failureOf, forgetStreamCache, keptStreamAnswers } from "./onlinestream"
+import { EPISODES_KEEP_MS, NEEDS_USER_TEXT, PENDING_JOIN_MS, type StreamEnvironment, WORK_LIMIT_MS, failureOf, forgetStreamCache, keptFor, keptStreamAnswers } from "./onlinestream"
 import { CLOUDFLARE_FAILED_TEXT, HostCallError, cloudflareFailure } from "@/aniyomi/core/bridge"
 import recorded from "./onlinestream.recorded.json"
 
@@ -308,6 +308,57 @@ describe("what the core keeps", () => {
     it("two requests at once share one run of the provider", async () => {
         await Promise.all([ask("POST", "/api/v1/onlinestream/episode-list", LIST), ask("POST", "/api/v1/onlinestream/episode-list", LIST)])
         expect(calls.filter(call => call.startsWith("findEpisodes"))).toHaveLength(1)
+    })
+
+    it("a run older than the screens' wait is not joined: the retry starts anew; the run fails after WORK_LIMIT_MS", async () => {
+        vi.useFakeTimers()
+        try {
+            const stream = { manage: { place }, core: environment } as unknown as StreamEnvironment
+            let runs = 0
+            const hanging = () => {
+                runs++
+                return new Promise<string[]>(() => undefined)
+            }
+            const first = keptFor(stream, "k", 1, EPISODES_KEEP_MS, hanging)
+            const firstFailed = expect(first).rejects.toThrow(/no answer within 60 s/)
+            now += PENDING_JOIN_MS - 1
+            void keptFor(stream, "k", 1, EPISODES_KEEP_MS, hanging).catch(() => undefined)
+            expect(runs).toBe(1)
+            now += 2
+            const retry = keptFor(stream, "k", 1, EPISODES_KEEP_MS, async () => {
+                runs++
+                return ["fresh"]
+            })
+            expect(runs).toBe(2)
+            expect(await retry).toEqual(["fresh"])
+            // the answer is kept for its lifetime, counted from the answer; the old run failing does not drop it
+            await vi.advanceTimersByTimeAsync(WORK_LIMIT_MS)
+            await firstFailed
+            now += EPISODES_KEEP_MS - 1
+            expect(await keptFor(stream, "k", 1, EPISODES_KEEP_MS, hanging)).toEqual(["fresh"])
+            expect(runs).toBe(2)
+
+            const hung = keptFor(stream, "other", 1, EPISODES_KEEP_MS, hanging)
+            const hungFailed = expect(hung).rejects.toThrow(CoreError)
+            await vi.advanceTimersByTimeAsync(WORK_LIMIT_MS)
+            await hungFailed
+            expect(keptStreamAnswers()).toBe(1)
+        }
+        finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it("an episode out on AniList since the list was kept asks the provider anew", async () => {
+        const airing = (episode: number, inSeconds: number) => ({ ...madeUpMedia(), status: "RELEASING", nextAiringEpisode: { episode, airingAt: now / 1000 + inSeconds, timeUntilAiring: inSeconds } })
+        anilist = { Media: airing(5, 3600) }
+        await ask("POST", "/api/v1/onlinestream/episode-list", LIST)
+        await ask("POST", "/api/v1/onlinestream/episode-list", LIST)
+        expect(calls.filter(call => call.startsWith("findEpisodes"))).toHaveLength(1)
+        now += 3600_000
+        anilist = { Media: airing(6, 7 * 86_400) }
+        await ask("POST", "/api/v1/onlinestream/episode-list", LIST)
+        expect(calls.filter(call => call.startsWith("findEpisodes"))).toHaveLength(2)
     })
 
     it("a failed run is not kept", async () => {

@@ -54,19 +54,43 @@ function mediaIdOf(request: CoreRequest): number {
 async function mediaOf(environment: Environment, database: CoreDatabase, id: number): Promise<Json> {
     const rows = await inOrder(database, () => database.select({ content: anilistMedia.content }).from(anilistMedia)
         .where(and(eq(anilistMedia.anilistId, id), eq(anilistMedia.kind, "ANIME"))))
-    if (isRecord(rows[0]?.content)) return rows[0].content
+    if (isRecord(rows[0]?.content)) {
+        const stored = rows[0].content
+        // the lists' copy is older than its next episode: asked anew, so that the episodes out are right (offline: the copy)
+        if (!nextEpisodeAired(stored, environment.now())) return stored
+        return await freshListMedia(environment, database, id, stored).catch(() => stored)
+    }
     if (isTvmazeId(id)) return tvmazeMedia(environment as CoreEnvironment, id)
     const question = `library-media:${id}`
     return readThrough<Json>(
         environment as CoreEnvironment,
-        async () => {
-            const media = (await askAnilist(clientFor(environment as CoreEnvironment), ENTRY_MEDIA, { id })).Media
-            if (!isRecord(media)) throw new CoreError("anime not found", 404)
-            return withoutEmpty(media) as Json
-        },
+        () => askMedia(environment, id),
         answer => keepAnswer(database, question, answer, environment.now()),
         async () => (await storedAnswer(database, question)) as Json | null,
     )
+}
+
+async function askMedia(environment: Environment, id: number): Promise<Json> {
+    const media = (await askAnilist(clientFor(environment as CoreEnvironment), ENTRY_MEDIA, { id })).Media
+    if (!isRecord(media)) throw new CoreError("anime not found", 404)
+    return withoutEmpty(media) as Json
+}
+
+/** The next episode of the copy has its air time behind it: the copy is older than that episode */
+export function nextEpisodeAired(media: Json, now: number): boolean {
+    const next = isRecord(media.nextAiringEpisode) ? media.nextAiringEpisode : null
+    return !!next && typeof next.airingAt === "number" && next.airingAt * 1000 <= now
+}
+
+/** The title fresh from AniList over the lists' copy, kept in its place (also for the lists' "x/y") */
+async function freshListMedia(environment: Environment, database: CoreDatabase, id: number, stored: Json): Promise<Json> {
+    const fresh = await askMedia(environment, id)
+    const content: Json = { ...stored, ...fresh }
+    // a finished anime has no next episode any more: withoutEmpty left the field out, the copy's must go too
+    if (!isRecord(fresh.nextAiringEpisode)) delete content.nextAiringEpisode
+    await inOrder(database, () => database.update(anilistMedia).set({ content })
+        .where(and(eq(anilistMedia.anilistId, id), eq(anilistMedia.kind, "ANIME"))))
+    return content
 }
 
 /** How many main episodes are out (rule above) */
@@ -74,13 +98,17 @@ export function episodesOut(media: Json, metadata: Json | null, now: number): nu
     const total = whole(media.episodes)
     if (media.status === "NOT_YET_RELEASED") return 0
     const next = isRecord(media.nextAiringEpisode) ? whole(media.nextAiringEpisode.episode) : 0
-    if (next > 0) return next - 1
+    // an old copy whose next episode aired already (AniList not reachable): that one is out too
+    const atLeast = next > 0 && nextEpisodeAired(media, now) ? next : 0
+    if (next > 0 && atLeast === 0) return next - 1
+    const capped = (count: number) => (total > 0 ? Math.min(total, count) : count)
     if (media.status === "RELEASING" && isRecord(metadata?.episodes)) {
         const today = new Date(now).toISOString().slice(0, 10)
         const aired = Object.entries(metadata.episodes).filter(([key, episode]) => /^\d+$/.test(key) && isRecord(episode)
             && typeof episode.airDate === "string" && episode.airDate !== "" && episode.airDate <= today).length
-        if (aired > 0) return total > 0 ? Math.min(total, aired) : aired
+        if (aired > 0 || atLeast > 0) return capped(Math.max(aired, atLeast))
     }
+    if (atLeast > 0) return capped(atLeast)
     return total || whole(metadata?.episodeCount)
 }
 
