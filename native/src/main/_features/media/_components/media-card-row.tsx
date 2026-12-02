@@ -1,5 +1,6 @@
-import { fitRowWidth, ROW_GAP, ROW_GUTTER, rowCardWidth, rowEndPad, rowRestoreOffset, snapRow } from "@/components/shared/cover-layout"
+import { fitRowWidth, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, rowCardWidth, rowEndPad, rowRestoreOffset, snapRow } from "@/components/shared/cover-layout"
 import { useCardSizeFactor } from "@/lib/card-size-setting"
+import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import React from "react"
 import { type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent, PixelRatio, useWindowDimensions, View } from "react-native"
@@ -16,7 +17,8 @@ export const CARD_GAP = ROW_GAP
 
 export function useCardWidth() {
     const { width } = useWindowDimensions()
-    return snapRow(fitRowWidth(rowCardWidth(width, useCardSizeFactor()), width), PixelRatio.get()).width
+    const minShown = useTabletLayout().isTablet ? 0 : PHONE_ROW_MIN_SHOWN
+    return snapRow(fitRowWidth(rowCardWidth(width, useCardSizeFactor()), width, ROW_GUTTER, ROW_GAP, minShown), PixelRatio.get()).width
 }
 
 /**
@@ -27,7 +29,10 @@ export function useRowFit(desired: number, inset = ROW_GUTTER) {
     const { width: screen } = useWindowDimensions()
     const [viewport, setViewport] = React.useState(0)
     const onLayout = React.useCallback((e: LayoutChangeEvent) => setViewport(Math.round(e.nativeEvent.layout.width)), [])
-    return { ...snapRow(fitRowWidth(desired, viewport || screen, inset), PixelRatio.get()), viewport: viewport || screen, onLayout }
+    // a phone row never shows a lone card (large cards on Home); the tablet fits as before
+    const minShown = useTabletLayout().isTablet ? 0 : PHONE_ROW_MIN_SHOWN
+    const fitted = fitRowWidth(desired, viewport || screen, inset, ROW_GAP, minShown)
+    return { ...snapRow(fitted, PixelRatio.get()), viewport: viewport || screen, onLayout }
 }
 
 export function MediaCardRow<T>({ data, keyOf, renderCard, inset = ROW_GUTTER, desired, restartKey, bottom = 12 }: {

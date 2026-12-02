@@ -17,7 +17,7 @@ import { useCardListItems } from "@/main/_features/media/_containers/use-card-li
 import type { CardListState } from "@/main/_features/media/_lib/card-list-actions"
 import { useAtomValue } from "jotai"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { cardSizeFactor, featureCardWidth, featureGap, gridLayout, rowCoverWidth } from "@/components/shared/cover-layout"
+import { cardSizeFactor, compactCard, featureCardWidth, featureGap, gridLayout, rowCoverWidth } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import { useRowFit } from "@/main/_features/media/_components/media-card-row"
 import { useNetInfo } from "@react-native-community/netinfo"
@@ -147,6 +147,8 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     // the cover gives way under the finger and flies into the page it opens (cover-flight.tsx); a blurred one does not fly
     const coverUri = getImageUrl(posterImageOf(media.coverImage))
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""))
+    // a phone's small cards (four across): lower tabs and a smaller title, the tablet as before
+    const compact = compactCard(width, useTabletLayout().isTablet)
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
     // a title of TVmaze (negative id) has no AniList list, library or preview: a tap opens it, nothing more
@@ -187,11 +189,11 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
                     progress wins ("3/8" already says five are waiting) */}
                 <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign}
-                    narrow={width < NARROW_CARD} />
+                    narrow={width < NARROW_CARD} compact={compact} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
-            <Text numberOfLines={2} textBreakStrategy="simple" className="text-[13px] font-medium leading-[18px]">{breakableTitle(title)}</Text>
+            <Text numberOfLines={2} textBreakStrategy="simple" className={cn("font-medium", compact ? "text-[12px] leading-[16px]" : "text-[13px] leading-[18px]")}>{breakableTitle(title)}</Text>
             {hasMeta && (
                 <View className="flex-row items-center">
                     {metaIcon}
@@ -268,13 +270,17 @@ const TAB_INNER = 10
 const TAB_GROUND = "rgba(12,12,14,0.72)"
 const TAB_HEIGHT = 24
 const TAB_TEXT = "text-[11px] font-bold leading-[14px] text-white"
+/** A compact card (compactCard: a phone's small cards, four across): lower tabs a size smaller, so the cover stays the picture */
+const TAB_HEIGHT_COMPACT = 20
+const TAB_INNER_COMPACT = 8
+const TAB_TEXT_COMPACT = "text-[10px] font-bold leading-[12px] text-white"
 const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
 
 /** The tab's words; a count ("8/10", "Ep 9/12") with the part after the slash quieter */
-function TabLabel({ text, small = false }: { text: string, small?: boolean }) {
+function TabLabel({ text, small = false, compact = false }: { text: string, small?: boolean, compact?: boolean }) {
     const at = text.lastIndexOf("/")
-    return <Text numberOfLines={1} textBreakStrategy="simple" className={cn(TAB_TEXT, small && "text-[10px]")} style={TABULAR}>
-        {at > 0 ? <>{text.slice(0, at)}<Text className={cn("font-semibold leading-[14px]", small ? "text-[10px]" : "text-[11px]")} style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
+    return <Text numberOfLines={1} textBreakStrategy="simple" className={cn(compact ? TAB_TEXT_COMPACT : TAB_TEXT, small && !compact && "text-[10px]")} style={TABULAR}>
+        {at > 0 ? <>{text.slice(0, at)}<Text className={cn("font-semibold", compact ? "text-[9px] leading-[12px]" : small ? "text-[10px] leading-[14px]" : "text-[11px] leading-[14px]")} style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
     </Text>
 }
 
@@ -284,7 +290,7 @@ function TabLabel({ text, small = false }: { text: string, small?: boolean }) {
  * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
  * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
-export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow = false }: {
+export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false }: {
     media: Media
     type: "anime" | "manga"
     /** the card's own mark in the accent (new episodes, unread chapters), in the lower left tab before the tag */
@@ -299,9 +305,12 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: ful
     foreign?: boolean
     /** a card about three across: tighter tabs, "44/170" a size smaller, and a longer progress keeps only its own count ("112/1100" → "112") */
     narrow?: boolean
+    /** a compact card (compactCard): lower tabs, smaller type and tighter padding; implies `narrow` */
+    compact?: boolean
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
+    const narrow = narrowProp || compact
     const tag = narrow && fullTag && fullTag.length > 7 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
     // three across, "44/170" fits beside SUB DUB only a size smaller (S22)
     const smallTag = narrow && !!tag && tag.length >= 6
@@ -315,39 +324,41 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: ful
     const dub = anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
     const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
     const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
-    const tab = { height: TAB_HEIGHT, backgroundColor: TAB_GROUND }
+    const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
+    const tabText = compact ? TAB_TEXT_COMPACT : TAB_TEXT
+    const tab = { height, backgroundColor: TAB_GROUND }
     return <>
-        {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height: TAB_HEIGHT }} className="absolute left-0 right-0 top-0 flex-row justify-between">
+        {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height }} className="absolute left-0 right-0 top-0 flex-row justify-between">
             {corners.topLeft ? <View accessibilityLabel={[inLibrary ? t("In library", "In Bibliothek") : "", score ? t(`Score ${score}`, `Bewertung ${score}`) : ""].filter(Boolean).join(", ")}
-                style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderTopLeftRadius: TAB_OUTER, borderBottomRightRadius: TAB_INNER }}
-                className="flex-row items-center gap-1 pl-[8px] pr-[9px]">
-                {inLibrary && <Library size={12} color="#ffffff" strokeWidth={2.5} />}
+                style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderTopLeftRadius: TAB_OUTER, borderBottomRightRadius: inner }}
+                className={cn("flex-row items-center", compact ? "gap-0.5 pl-[6px] pr-[6px]" : "gap-1 pl-[8px] pr-[9px]")}>
+                {inLibrary && <Library size={compact ? 10 : 12} color="#ffffff" strokeWidth={2.5} />}
                 {inLibrary && !!score && <View className="w-0.5" />}
-                {!!score && <Star size={11} color="#f5c518" fill="#f5c518" />}
-                {!!score && <Text className={TAB_TEXT} style={TABULAR}>{score}</Text>}
+                {!!score && <Star size={compact ? 9 : 11} color="#f5c518" fill="#f5c518" />}
+                {!!score && <Text className={tabText} style={TABULAR}>{score}</Text>}
             </View> : <View />}
-            {!!corners.topRight && <View style={{ ...tab, flexShrink: 0, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: TAB_INNER }}
-                className="justify-center pl-[9px] pr-[8px]">
-                <Text className={TAB_TEXT} style={TABULAR}>S{season}</Text>
+            {!!corners.topRight && <View style={{ ...tab, flexShrink: 0, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: inner }}
+                className={cn("justify-center", compact ? "pl-[6px] pr-[6px]" : "pl-[9px] pr-[8px]")}>
+                <Text className={tabText} style={TABULAR}>S{season}</Text>
             </View>}
         </View>}
-        {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ height: TAB_HEIGHT }} className="absolute bottom-0 left-0 right-0 flex-row items-end justify-between">
-            {corners.bottomLeft ? <View style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderBottomLeftRadius: TAB_OUTER, borderTopRightRadius: TAB_INNER }}
-                className={cn("flex-row items-center gap-1.5", narrow ? "pl-[6px] pr-[6px]" : "pl-[8px] pr-[9px]")}>
+        {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ height }} className="absolute bottom-0 left-0 right-0 flex-row items-end justify-between">
+            {corners.bottomLeft ? <View style={{ ...tab, flexShrink: 1, minWidth: 0, marginRight: 2, borderBottomLeftRadius: TAB_OUTER, borderTopRightRadius: inner }}
+                className={cn("flex-row items-center", compact ? "gap-1 pl-[5px] pr-[5px]" : narrow ? "gap-1.5 pl-[6px] pr-[6px]" : "gap-1.5 pl-[8px] pr-[9px]")}>
                 {!!badge && <View style={{ flexShrink: 1, minWidth: 0 }} className="flex-row items-center gap-1">
-                    {!!BadgeIcon && <BadgeIcon size={12} color={accent} />}
-                    <Text numberOfLines={1} textBreakStrategy="simple" className="shrink text-[11px] font-bold leading-[14px] text-sm-accent" style={TABULAR}>{badge}</Text>
+                    {!!BadgeIcon && <BadgeIcon size={compact ? 10 : 12} color={accent} />}
+                    <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink font-bold text-sm-accent", compact ? "text-[10px] leading-[12px]" : "text-[11px] leading-[14px]")} style={TABULAR}>{badge}</Text>
                 </View>}
                 {!!badge && !!tag && <View className="h-2.5 w-px" style={{ backgroundColor: "rgba(255,255,255,0.4)" }} />}
-                {!!tag && <View style={{ flexShrink: 0 }}><TabLabel text={tag} small={smallTag} /></View>}
+                {!!tag && <View style={{ flexShrink: 0 }}><TabLabel text={tag} small={smallTag} compact={compact} /></View>}
             </View> : <View />}
-            {!!corners.bottomRight && <View style={{ flexShrink: 0, height: TAB_HEIGHT, borderTopLeftRadius: TAB_INNER, borderBottomRightRadius: TAB_OUTER }}
+            {!!corners.bottomRight && <View style={{ flexShrink: 0, height, borderTopLeftRadius: inner, borderBottomRightRadius: TAB_OUTER }}
                 className="flex-row overflow-hidden">
-                <View className={cn("justify-center", narrow ? "pl-[5px] pr-[3px]" : "pl-[7px] pr-[4px]")} style={{ backgroundColor: "#4f6bed" }}>
-                    <Text className="text-[10px] font-bold text-white">SUB</Text>
+                <View className={cn("justify-center", compact ? "pl-[4px] pr-[2px]" : narrow ? "pl-[5px] pr-[3px]" : "pl-[7px] pr-[4px]")} style={{ backgroundColor: "#4f6bed" }}>
+                    <Text className={cn("font-bold text-white", compact ? "text-[9px]" : "text-[10px]")}>SUB</Text>
                 </View>
-                {dub && <View className={cn("justify-center", narrow ? "pl-[3px] pr-[5px]" : "pl-[4px] pr-[7px]")} style={{ backgroundColor: "#8b55e0" }}>
-                    <Text className="text-[10px] font-bold text-white">DUB</Text>
+                {dub && <View className={cn("justify-center", compact ? "pl-[2px] pr-[4px]" : narrow ? "pl-[3px] pr-[5px]" : "pl-[4px] pr-[7px]")} style={{ backgroundColor: "#8b55e0" }}>
+                    <Text className={cn("font-bold text-white", compact ? "text-[9px]" : "text-[10px]")}>DUB</Text>
                 </View>}
             </View>}
         </View>}

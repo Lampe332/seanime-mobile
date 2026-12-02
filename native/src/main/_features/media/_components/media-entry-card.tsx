@@ -18,6 +18,8 @@ import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
+import { compactCard } from "@/components/shared/cover-layout"
+import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, YearEndText } from "@/components/shared/phone-cards"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
@@ -95,6 +97,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     // the cover gives way under the finger and flies into the page it opens (cover-flight.tsx); a blurred one does not fly
     const coverUri = getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || "")
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri)
+    const compact = compactCard(width, useTabletLayout().isTablet)
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
 
@@ -133,7 +136,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 {/* one tab per corner (coverCorners): score and library, season, the progress or episode, SUB/DUB */}
                 <CoverBadges media={media} type={type} inLibrary={!!showLibraryBadge && !!libraryData}
                     badge={shownCount ? String(shownCount) : undefined} badgeIcon={shownCount ? (type === "anime" ? CirclePlay : BookOpen) : undefined}
-                    tag={episodeTag ?? shownLabel ?? status} tagKind={episodeTag ? "episode" : shownLabel ? "progress" : "status"} />
+                    tag={episodeTag ?? shownLabel ?? status} tagKind={episodeTag ? "episode" : shownLabel ? "progress" : "status"} compact={compact} />
             </View>
             {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
             {!!bar && (
@@ -143,7 +146,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
             )}
             </View>
             <View className="gap-1 pt-2">
-                <Text numberOfLines={2} textBreakStrategy="simple" className="text-[13px] font-medium leading-[18px]">{breakableTitle(title)}</Text>
+                <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}>{breakableTitle(title)}</Text>
                 {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
                 {(!!season || !!score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
                     <View className="min-w-0 shrink flex-row">{!!season && <YearEndText text={season} className="text-xs text-sm-text-subtle" />}</View>

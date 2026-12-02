@@ -73,13 +73,19 @@ export const ROW_GAP = 16
 /** How much of the next card a row shows, as a share of a card: always a clear hint, never a half-cut card. */
 export const ROW_PEEK_MIN = 0.25
 export const ROW_PEEK_MAX = 0.5
+/**
+ * A phone row never shows a lone card (P18, Nick: large cards on Home were one per screen): whole cards and peek add up
+ * to at least this many, so one whole card comes with 0.6–0.85 of the next. The tablet passes nothing (0).
+ */
+export const PHONE_ROW_MIN_SHOWN = 1.6
 
 /**
  * A row card's width in a row `viewport` wide (gutter left, cards to the right edge): whole cards plus a peek of the next
  * one between ROW_PEEK_MIN and ROW_PEEK_MAX of a card. Of every count of whole cards, the one whose width comes closest
- * to `desired` (the card size's width) wins; an unmeasured row keeps `desired`.
+ * to `desired` (the card size's width) wins; an unmeasured row keeps `desired`. `minShown` (PHONE_ROW_MIN_SHOWN) raises
+ * the peek of a count of whole cards that would show fewer.
  */
-export function fitRowWidth(desired: number, viewport: number, gutter = ROW_GUTTER, gap = ROW_GAP) {
+export function fitRowWidth(desired: number, viewport: number, gutter = ROW_GUTTER, gap = ROW_GAP, minShown = 0) {
     const room = viewport - gutter
     if (desired <= 0 || room <= gap) return Math.max(0, Math.round(desired))
     const want = Math.round(desired)
@@ -87,7 +93,8 @@ export function fitRowWidth(desired: number, viewport: number, gutter = ROW_GUTT
     for (let whole = 1; whole <= 12; whole++) {
         const cards = room - whole * gap
         // whole dp only: the widest that still peeks ROW_PEEK_MIN, the narrowest that peeks at most ROW_PEEK_MAX
-        const lo = Math.ceil(cards / (whole + ROW_PEEK_MAX)), hi = Math.floor(cards / (whole + ROW_PEEK_MIN))
+        const peekMin = Math.max(ROW_PEEK_MIN, minShown - whole), peekMax = Math.max(ROW_PEEK_MAX, peekMin + 0.25)
+        const lo = Math.ceil(cards / (whole + peekMax)), hi = Math.floor(cards / (whole + peekMin))
         if (hi <= 0) break
         if (lo > hi) continue
         const width = Math.min(Math.max(want, lo), hi)
@@ -157,3 +164,8 @@ export function listColumns(contentWidth: number, rail: boolean) {
     if (!rail) return 1
     return Math.max(1, Math.min(2, Math.floor((contentWidth + LIST_COLUMN_GAP) / (LIST_COLUMN_MIN + LIST_COLUMN_GAP))))
 }
+
+/** Below this width (dp) a phone's cover card is compact (P18: small cards, four across, ~79dp on an S22). */
+export const COMPACT_CARD = 100
+/** A compact card has lower corner tabs and a smaller title, so four across stay pictures, not tabs. Never on a tablet. */
+export const compactCard = (width: number, tablet: boolean) => !tablet && width > 0 && width < COMPACT_CARD

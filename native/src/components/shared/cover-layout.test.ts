@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CARD_SIZE_FACTORS, cardSizeFactor, coverColumns, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
+import { CARD_SIZE_FACTORS, cardSizeFactor, compactCard, coverColumns, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
 
 const CARD_GAP = 12
 
@@ -269,5 +269,67 @@ describe("feature rows (Home's resume row, Discover's spotlight)", () => {
         // Samsung S22 (384dp): 149dp a gutter apart, was 330dp 12dp apart (min(86vw, 22rem))
         expect(featureCardWidth(384, false)).toBe(149)
         expect(featureGap(false)).toBe(ROW_GUTTER)
+    })
+})
+
+describe("card size on a phone (P18)", () => {
+    const F = CARD_SIZE_FACTORS
+    const phoneRow = (viewport: number, factor: number) => fitRowWidth(rowCardWidth(viewport, factor), viewport, ROW_GUTTER, ROW_GAP, PHONE_ROW_MIN_SHOWN)
+    const shown = (viewport: number, width: number) => (viewport - ROW_GUTTER) / (width + ROW_GAP)
+
+    it("never shows a lone large card on Home: one and most of the next", () => {
+        // S22 384dp: 235dp before (one and a half), now 195dp (1.74 across)
+        expect(phoneRow(384, F.large)).toBe(195)
+        for (const viewport of [360, 384, 411]) {
+            expect(shown(viewport, phoneRow(viewport, F.large))).toBeGreaterThanOrEqual(PHONE_ROW_MIN_SHOWN)
+            expect(shown(viewport, phoneRow(viewport, F.large))).toBeLessThan(2)
+            expect(phoneRow(viewport, F.large)).toBeGreaterThan(phoneRow(viewport, F.normal))
+        }
+    })
+
+    it("keeps small and normal rows on a phone as they were", () => {
+        // the widths before P18 (fitRowWidth without minShown)
+        const before: Record<number, number[]> = { 360: [91, 138], 384: [98, 149], 411: [106, 160] }
+        for (const [viewport, [small, normal]] of Object.entries(before)) {
+            expect(phoneRow(Number(viewport), F.small)).toBe(small)
+            expect(phoneRow(Number(viewport), F.normal)).toBe(normal)
+        }
+        // Discover's small and normal covers as before; large ones were no larger than normal (149dp), now 1.79 across
+        for (const factor of [F.small, F.normal]) {
+            const desired = rowCoverWidth(384, false, 1, factor)
+            expect(fitRowWidth(desired, 384, ROW_GUTTER, ROW_GAP, PHONE_ROW_MIN_SHOWN)).toBe(fitRowWidth(desired, 384))
+        }
+        expect(fitRowWidth(rowCoverWidth(384, false, 1, F.large), 384)).toBe(149)
+        expect(fitRowWidth(rowCoverWidth(384, false, 1, F.large), 384, ROW_GUTTER, ROW_GAP, PHONE_ROW_MIN_SHOWN)).toBe(191)
+    })
+
+    it("leaves every tablet row width exactly as before P18", () => {
+        // computed with the cover-layout.ts before P18: [small, normal, large] rows and covers, [normal, smaller] feature cards
+        const before: Record<number, { row: number[], cover: number[], feat: number[] }> = {
+            600: { row: [116, 160, 221], cover: [116, 154, 221], feat: [382, 248] },
+            744: { row: [118, 156, 208], cover: [101, 152, 198], feat: [312, 282] },
+            900: { row: [106, 153, 192], cover: [106, 152, 192], feat: [352, 253] },
+            1144: { row: [118, 160, 199], cover: [106, 159, 198], feat: [336, 253] },
+        }
+        for (const [key, widths] of Object.entries(before)) {
+            const v = Number(key)
+            expect([F.small, F.normal, F.large].map(f => fitRowWidth(rowCardWidth(v, f), v))).toEqual(widths.row)
+            expect([F.small, F.normal, F.large].map(f => fitRowWidth(rowCoverWidth(v, true, 1, f), v))).toEqual(widths.cover)
+            expect([false, true].map(s => fitRowWidth(featureCardWidth(v, true, s), v, 16, 12))).toEqual(widths.feat)
+        }
+        // and the tablet grid's cards never turn compact
+        expect(compactCard(98, true)).toBe(false)
+    })
+
+    it("makes only a phone's small grid and row cards compact", () => {
+        // S22 grid (352dp content): small 4 across 79dp, normal 3 across 109dp; Home's small row card 98dp
+        const small = gridLayout(352, false, 1, F.small), normal = gridLayout(352, false, 1)
+        expect(small.columns).toBe(4)
+        expect(compactCard(small.width, false)).toBe(true)
+        expect(compactCard(phoneRow(384, F.small), false)).toBe(true)
+        expect(compactCard(normal.width, false)).toBe(false)
+        // a 360dp phone's normal grid (101dp) stays as it was
+        expect(compactCard(gridLayout(328, false, 1).width, false)).toBe(false)
+        expect(compactCard(0, false)).toBe(false)
     })
 })
