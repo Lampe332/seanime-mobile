@@ -6,10 +6,13 @@ import {
     introDbSegmentsOf,
     mergeSkipSegments,
     AUTO_NEXT_SECONDS,
+    BOOST_RATE,
     canEnterPip,
+    canHold,
     classifyTap,
     countdownTick,
     doubleTapSeekSeconds,
+    heldRate,
     seekBase,
     SEEK_SETTLE_MS,
     SEEK_STREAK_MS,
@@ -105,6 +108,29 @@ describe("time bar", () => {
         expect(playAfterBarSeek(false, 720)).toBe(false)
         // no seek (vertical swipe, cancel): nothing changes
         expect(playAfterBarSeek(true, null)).toBe(false)
+    })
+})
+
+describe("long press = 2x", () => {
+    it("only starts while the video plays", () => {
+        expect(canHold(false)).toBe(true)
+        expect(canHold(true)).toBe(false)
+    })
+
+    it("holding plays 2x, letting go returns to the rate chosen before", () => {
+        for (const chosen of [1, 0.75, 1.5, 2.5]) {
+            let holding = false
+            expect(heldRate(holding, chosen)).toBe(chosen)
+            holding = canHold(false)
+            expect(heldRate(holding, chosen)).toBe(BOOST_RATE)
+            holding = false
+            expect(heldRate(holding, chosen)).toBe(chosen)
+        }
+        expect(BOOST_RATE).toBe(2)
+    })
+
+    it("a paused video keeps its rate under a held finger", () => {
+        expect(heldRate(canHold(true), 1.25)).toBe(1.25)
     })
 })
 

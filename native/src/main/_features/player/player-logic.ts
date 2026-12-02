@@ -37,6 +37,20 @@ export function sideOf(x: number, width: number): Side {
     return x < width / 2 ? "left" : "right"
 }
 
+/* ── Long press = 2x ────────────────────────────────────────────────────── */
+
+/** A long press only speeds up a playing video. Worklet: runs on the UI thread, a busy JS thread does not delay it. */
+export function canHold(paused: boolean) {
+    "worklet"
+    return !paused
+}
+
+/** The rate mpv plays: BOOST_RATE while held, otherwise the chosen rate, so letting go returns to it (also 1.5x etc.). */
+export function heldRate(holding: boolean, chosen: number) {
+    "worklet"
+    return holding ? BOOST_RATE : chosen
+}
+
 /* ── Double tap ─────────────────────────────────────────────────────────── */
 
 /** After a double tap, each further tap on the same side within this time seeks again (like YouTube / MX Player). */

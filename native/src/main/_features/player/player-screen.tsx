@@ -29,7 +29,9 @@ import {
     vc_storedVolumeBoostAtom,
     vc_videoFitAtom,
 } from "@/main/_features/video-core/video-core.atoms"
-import { ExpoMpvView, type ExpoMpvViewRef } from "expo-mpv"
+import { ExpoMpvView, type ExpoMpvViewProps, type ExpoMpvViewRef } from "expo-mpv"
+import { GestureDetector, useLongPressGesture } from "react-native-gesture-handler"
+import { scheduleOnRN } from "react-native-worklets"
 import { useKeepAwake } from "expo-keep-awake"
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
@@ -47,7 +49,7 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { createPlayerTimeStore, type PlayerTimeStore, usePlayerTime } from "./player-time"
 import { ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedStyle, useReducedMotion, withTiming } from "react-native-reanimated"
+import Animated, { Easing, FadeIn, FadeOut, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
@@ -63,11 +65,13 @@ import {
     AUTO_NEXT_SECONDS,
     BOOST_RATE,
     canEnterPip,
+    canHold,
     classifyTap,
     clampTime,
     countdownTick,
     DOUBLE_TAP_MS,
     doubleTapSeekSeconds,
+    heldRate,
     seekBase,
     seekStep,
     endAction,
@@ -175,6 +179,18 @@ type SurfaceGesture = {
 
 /** the 2x text while a long press speeds the video up */
 type Hud = { text: string }
+
+/**
+ * The mpv view whose speed the UI thread sets (useAnimatedProps), so a held finger gets 2x on time even while JS is busy.
+ * A class: Reanimated finds the native view through it (ExpoMpvView's own ref is only its command object).
+ */
+class MpvHost extends React.Component<ExpoMpvViewProps & { player: React.Ref<ExpoMpvViewRef> }> {
+    render() {
+        const { player, ...props } = this.props
+        return <ExpoMpvView ref={player} {...props} />
+    }
+}
+const AnimatedMpvView = Animated.createAnimatedComponent(MpvHost)
 
 /** An episode of the offline library (android-downloads/_lib/offline-playback.ts): own position, no server channel. */
 export type PlayerOffline = {
@@ -331,7 +347,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             setMenuOpen(true)
         }))
     }
-    const [boosting, setBoosting] = React.useState(false)
+    // long press = 2x on the UI thread: the held flag, the chosen rate and the pause flag the gesture reads there
+    const holding = useSharedValue(false)
+    const chosenRate = useSharedValue(speed)
+    const pausedOnUi = useSharedValue(true)
+    React.useEffect(() => {
+        chosenRate.set(speed)
+    }, [speed, chosenRate])
+    const mpvRate = useAnimatedProps(() => ({ speed: heldRate(holding.get(), chosenRate.get()) }))
     const [hud, setHud] = React.useState<Hud | null>(null)
     const [ripple, setRipple] = React.useState<{ side: Side, text: string, key: number } | null>(null)
     const [message, setMessage] = React.useState<string | null>(null)
@@ -786,25 +809,39 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     // ── Gestures on the video (VideoControlInjector.kt) ──
     const gesture = React.useRef<SurfaceGesture | null>(null)
-    const longPress = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     const tapMemory = React.useRef<TapMemory>(null)
     const singleTap = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     const surface = React.useRef({ width: 0, height: 0 })
-    const speedBeforeBoost = React.useRef(1)
+
+    // the HUD and the tap logic hear of a hold afterwards; the speed itself changed on the UI thread already
+    const onHoldStart = () => {
+        if (gesture.current) gesture.current.kind = "boost"
+        setHud({ text: `${BOOST_RATE}x` })
+    }
+    const onHoldEnd = () => setHud(null)
+    // react-native-gesture-handler recognises it natively (450 ms, 10 px like the old timer and slop)
+    const hold = useLongPressGesture({
+        minDuration: LONG_PRESS_MS,
+        maxDistance: 10,
+        onActivate: () => {
+            "worklet"
+            if (!canHold(pausedOnUi.get())) return
+            holding.set(true)
+            scheduleOnRN(onHoldStart)
+        },
+        onFinalize: () => {
+            "worklet"
+            if (!holding.get()) return
+            holding.set(false)
+            scheduleOnRN(onHoldEnd)
+        },
+    })
 
     const onGrant = (e: GestureResponderEvent) => {
         const { locationX: x, locationY: y, pageX, pageY, timestamp } = e.nativeEvent
         const g: SurfaceGesture = { x, y, side: sideOf(x, surface.current.width), kind: null, moved: false,
             pageX, pageY, last: { y: pageY, t: timestamp }, previous: { y: pageY, t: timestamp } }
         gesture.current = g
-        if (longPress.current) clearTimeout(longPress.current)
-        longPress.current = setTimeout(() => {
-            if (gesture.current !== g || g.kind || !timeRef.current || timeRef.current.paused) return
-            g.kind = "boost"
-            speedBeforeBoost.current = speed
-            setBoosting(true)
-            setHud({ text: `${BOOST_RATE}x` })
-        }, LONG_PRESS_MS)
     }
 
     const onMove = (e: GestureResponderEvent) => {
@@ -818,36 +855,25 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (!g.kind && isScrollDrag(pageX - g.pageX, pageY - g.pageY)) {
                 g.kind = "scroll"
                 g.moved = true
-                if (longPress.current) clearTimeout(longPress.current)
                 g.pageY = pageY
                 box.scroller.begin()
             }
             if (g.kind === "scroll") box.scroller.move(pageY - g.pageY)
-            else if (Math.abs(pageX - g.pageX) > 10) {
-                g.moved = true
-                if (longPress.current) clearTimeout(longPress.current)
-            }
+            else if (Math.abs(pageX - g.pageX) > 10) g.moved = true
             return
         }
         const dx = x - g.x
         const dyUp = g.y - y
         // a moved finger is no tap and no long press; it changes nothing else
-        if (Math.abs(dx) > 10 || Math.abs(dyUp) > 10) {
-            g.moved = true
-            if (longPress.current) clearTimeout(longPress.current)
-        }
+        if (Math.abs(dx) > 10 || Math.abs(dyUp) > 10) g.moved = true
     }
 
     const onEnd = (e: GestureResponderEvent, cancelled: boolean) => {
-        if (longPress.current) clearTimeout(longPress.current)
         const g = gesture.current
         gesture.current = null
         if (!g) return
-        if (g.kind === "boost") {
-            setBoosting(false)
-            setHud(null)
-            return
-        }
+        // a hold is no tap; its end (HUD, rate) is the long press gesture's onFinalize
+        if (g.kind === "boost") return
         if (g.kind === "scroll") {
             const ms = g.last.t - g.previous.t
             box?.scroller.end(!cancelled && ms > 0 ? (g.last.y - g.previous.y) / ms * 1000 : 0)
@@ -892,6 +918,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         playingRef.current = isPlaying
         setPlaying(isPlaying)
         timeRef.current = { ...timeRef.current, paused: !isPlaying }
+        pausedOnUi.set(!isPlaying)
         onlineEvents?.current?.playing(isPlaying)
         if (isPlaying) {
             setCountdown(null)
@@ -908,7 +935,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         mpv.current?.getPlaybackInfo().then(i => applyPlaying(i.isPlaying)).catch(() => {})
     }
 
-    const effectiveSpeed = boosting ? BOOST_RATE : speed
     // an open volume pill keeps the bars, like an open player menu did
     const barsShown = visible || volumeOpen
     // the frame the controls fill: the window, or the box (r22) with no system insets inside it
@@ -1050,14 +1076,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         <Animated.View collapsable={false} style={[bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
             {playing && <KeepScreenOn />}
 
-            <ExpoMpvView
-                ref={mpv}
+            <AnimatedMpvView
+                player={mpv}
                 // an online stream whose source was refreshed can come back with the same URL: a new view loads it again
                 key={viewKey}
                 style={videoStyle}
                 source={source}
                 startPosition={startPosition}
-                speed={effectiveSpeed}
+                animatedProps={mpvRate}
                 volume={mpvVolume(volume, volumeBoost)}
                 muted={muted}
                 showNotificationControls={!!source}
@@ -1170,17 +1196,20 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 />
             ) : pip ? null : (
                 <>
-                    {/* The video surface: taps, double taps, swipes, long press; in the box a vertical drag scrolls the page */}
-                    <View
-                        style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
-                        onLayout={e => (surface.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-                        onStartShouldSetResponder={() => true}
-                        onResponderTerminationRequest={() => true}
-                        onResponderGrant={onGrant}
-                        onResponderMove={onMove}
-                        onResponderRelease={e => onEnd(e, false)}
-                        onResponderTerminate={e => onEnd(e, true)}
-                    />
+                    {/* The video surface: taps, double taps, swipes; in the box a vertical drag scrolls the page. The long
+                        press is the native gesture around it (hold) */}
+                    <GestureDetector gesture={hold}>
+                        <View
+                            style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
+                            onLayout={e => (surface.current = { width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+                            onStartShouldSetResponder={() => true}
+                            onResponderTerminationRequest={() => true}
+                            onResponderGrant={onGrant}
+                            onResponderMove={onMove}
+                            onResponderRelease={e => onEnd(e, false)}
+                            onResponderTerminate={e => onEnd(e, true)}
+                        />
+                    </GestureDetector>
 
                     {(buffering || !source) && !errorText && (
                         <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={loaded && !!source} />
