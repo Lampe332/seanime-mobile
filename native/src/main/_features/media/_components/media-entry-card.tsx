@@ -20,7 +20,7 @@ import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { compactCard } from "@/components/shared/cover-layout"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, YearEndText } from "@/components/shared/phone-cards"
+import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCoverDub, YearEndText } from "@/components/shared/phone-cards"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
 import { SCALE } from "@/lib/motion"
@@ -29,7 +29,7 @@ import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-p
 import { useLibraryExplorer } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
 import { usePluginCardMenuItems } from "@/main/_features/plugin/plugin-actions"
-import { cardPillFit, cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref } from "../_lib/media-card"
+import { cardAudioTabWidth, cardPillFit, cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref } from "../_lib/media-card"
 
 /*
  * A cover card as on Android Home (media-entry-card.tsx + home-mobile.css): the 3:4 cover with 12dp corners, a faint
@@ -83,7 +83,11 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const fontScale = useWindowDimensions().fontScale
     const count = useUnreadCount(type, media.id, listData?.progress, unwatched)
     // a narrow card lets the count go, then the total, so the lower left tab keeps clear of SUB/DUB (cardPillFit)
-    const fit = cardPillFit(width, count ? String(count) : null, label, fontScale, type === "anime" ? AUDIO_TAB : 0)
+    // a compact card measures its smaller tabs and the audio tab as shown: SUB alone or SUB DUB
+    const compact = compactCard(width, useTabletLayout().isTablet)
+    const dub = useCoverDub(media, type === "anime")
+    const audio = type !== "anime" ? 0 : compact ? cardAudioTabWidth(dub, fontScale) : AUDIO_TAB
+    const fit = cardPillFit(width, count ? String(count) : null, label, fontScale, audio, compact)
     const shownCount = fit.top && count ? count : 0
     const shownLabel = fit.label ?? (count ? null : label)
     const status = releasing && !label && !count && type === "anime" && media.status && MEDIA_STATUS_LABELS[media.status]
@@ -97,7 +101,6 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     // the cover gives way under the finger and flies into the page it opens (cover-flight.tsx); a blurred one does not fly
     const coverUri = getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || "")
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri)
-    const compact = compactCard(width, useTabletLayout().isTablet)
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
 

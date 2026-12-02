@@ -50,10 +50,23 @@ export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<num
 export const CARD_PILL = { inset: 6, font: 11, charEm: 0.6, icon: 14, iconGap: 4, divider: 1 } as const
 export type CardPillFit = { top: boolean, label: string | null, pad: number, gap: number }
 
+/**
+ * The lower tabs of a compact card (phone-cards.tsx CoverBadges, compactCard), dp at font scale 1: the progress tab 10dp
+ * digits, a 10dp icon, 5dp padding, 4dp gaps; SUB and DUB each 9dp bold caps with 6dp padding. The left tab keeps 2dp clear.
+ */
+export const CARD_PILL_COMPACT = { font: 10, icon: 10, pad: 5, gap: 4, margin: 2, audioFont: 9, audioEm: 0.75, audioPad: 6 } as const
+
+/** Width of a compact card's SUB tab, with `dub` SUB and DUB, at `fontScale` */
+export function cardAudioTabWidth(dub: boolean, fontScale = 1) {
+    const one = CARD_PILL_COMPACT.audioPad + 3 * CARD_PILL_COMPACT.audioFont * CARD_PILL_COMPACT.audioEm * Math.max(1, fontScale)
+    return Math.ceil((dub ? 2 : 1) * one)
+}
+
 /** Width of a pill (`top` the unwatched / unread count beside its icon, `label` the progress) at `fontScale`. */
-export function cardPillWidth(top: string | null, label: string | null, fontScale = 1, pad = 7, gap = 6) {
-    const char = CARD_PILL.font * CARD_PILL.charEm * Math.max(1, fontScale)
-    const topWidth = top ? CARD_PILL.icon + CARD_PILL.iconGap + top.length * char : 0
+export function cardPillWidth(top: string | null, label: string | null, fontScale = 1, pad = 7, gap = 6, compact = false) {
+    const font = compact ? CARD_PILL_COMPACT.font : CARD_PILL.font
+    const char = font * CARD_PILL.charEm * Math.max(1, fontScale)
+    const topWidth = top ? (compact ? CARD_PILL_COMPACT.icon : CARD_PILL.icon) + CARD_PILL.iconGap + top.length * char : 0
     const labelWidth = label ? label.length * char : 0
     return 2 * pad + topWidth + (top && label ? 2 * gap + CARD_PILL.divider : 0) + labelWidth
 }
@@ -72,18 +85,25 @@ export function cardScoreWidth(score: number, fontScale = 1) {
  * What of the pill a card `cardWidth` wide shows, on one line and inside the card: all of it; all of it with tighter
  * spacing; the progress alone ("31/170", the count goes); the episodes done alone ("31"). Never a cut digit. With a score
  * badge `badgeWidth` wide in the right corner the pill keeps a visible gap to it and shows nothing rather than run under it.
+ * A `compact` card (compactCard) measures its own smaller tab, flush in the corner beside the audio tab (cardAudioTabWidth).
  */
-export function cardPillFit(cardWidth: number, top: string | null, label: string | null, fontScale = 1, badgeWidth = 0): CardPillFit {
-    const room = cardWidth - CARD_PILL.inset - (badgeWidth > 0 ? badgeWidth + CARD_SCORE.space : CARD_PILL.inset)
+export function cardPillFit(cardWidth: number, top: string | null, label: string | null, fontScale = 1, badgeWidth = 0, compact = false): CardPillFit {
+    const room = compact
+        ? cardWidth - (badgeWidth > 0 ? badgeWidth + CARD_PILL_COMPACT.margin : 0)
+        : cardWidth - CARD_PILL.inset - (badgeWidth > 0 ? badgeWidth + CARD_SCORE.space : CARD_PILL.inset)
     const done = label?.split("/")[0] ?? null
-    const tries: CardPillFit[] = [
+    const { pad, gap } = CARD_PILL_COMPACT
+    const tries: CardPillFit[] = compact ? [
+        { top: !!top, label, pad, gap },
+        ...(label ? [{ top: false, label, pad, gap }, { top: false, label: done, pad, gap }] : []),
+    ] : [
         { top: !!top, label, pad: 7, gap: 6 },
         { top: !!top, label, pad: 5, gap: 4 },
         ...(label ? [{ top: false, label, pad: 7, gap: 6 }, { top: false, label, pad: 5, gap: 4 }, { top: false, label: done, pad: 5, gap: 4 }] : []),
     ]
-    const fit = tries.find(fit => cardPillWidth(fit.top ? top : null, fit.label, fontScale, fit.pad, fit.gap) <= room)
+    const fit = tries.find(fit => cardPillWidth(fit.top ? top : null, fit.label, fontScale, fit.pad, fit.gap, compact) <= room)
     if (fit) return fit
-    return badgeWidth > 0 ? { top: false, label: null, pad: 5, gap: 4 } : tries[tries.length - 1]!
+    return badgeWidth > 0 && !compact ? { top: false, label: null, pad: 5, gap: 4 } : tries[tries.length - 1]!
 }
 
 /** Unwatched episodes of a series being watched: from the local files when it is in the library, else from AniList. */

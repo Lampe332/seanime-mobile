@@ -1,7 +1,7 @@
 import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
 import { CARD_SIZE_FACTORS, fitRowWidth, gridLayout, rowCardWidth } from "@/components/shared/cover-layout"
-import { CARD_PILL, cardPillFit, cardPillWidth, cardScoreWidth, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
+import { CARD_PILL, cardAudioTabWidth, cardPillFit, cardPillWidth, cardScoreWidth, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
 
 describe("card link", () => {
     it("opens the anime page or the manga page at the web paths", () => {
@@ -78,6 +78,31 @@ describe("progress pill", () => {
         // without a badge nothing changes
         expect(cardPillFit(105, "4", "3")).toEqual(cardPillFit(105, "4", "3", 1, 0))
         expect(cardPillFit(rowCardWidth(411), "139", "31/170", 1, cardScoreWidth(90))).toMatchObject({ label: "31/170" })
+    })
+
+    it("measures a compact card's smaller tabs beside SUB or SUB DUB (S22, Small: 98dp row, 79dp grid)", () => {
+        expect(cardAudioTabWidth(false)).toBe(27)
+        expect(cardAudioTabWidth(true)).toBe(53)
+        // the device finding: a 98dp Home row card showed "8" beside SUB DUB though "8/10" fits
+        expect(cardPillFit(98, null, "8/10", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "8/10" })
+        expect(cardPillFit(98, null, "8/10", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "8/10" })
+        expect(cardPillFit(79, null, "12/24", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "12" })
+        expect(cardPillFit(79, null, "8/10", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "8/10" })
+        expect(cardPillFit(79, "3", "8/10", 1, cardAudioTabWidth(true), true)).toMatchObject({ top: false, label: "8" })
+        // what is shown always fits beside the audio tab, every digit kept
+        for (const width of [79, 98])
+            for (const dub of [false, true])
+                for (const [top, label] of [["4", "3"], ["139", "31/170"], [null, "12/24"]] as const) {
+                    const audio = cardAudioTabWidth(dub)
+                    const fit = cardPillFit(width, top, label, 1, audio, true)
+                    expect(cardPillWidth(fit.top ? top : null, fit.label, 1, fit.pad, fit.gap, true)).toBeLessThanOrEqual(width - audio - 2)
+                    expect(label.startsWith(fit.label ?? "-")).toBe(true)
+                }
+        // a progress too long for the corner keeps its own count rather than vanish (the left tab gives way)
+        expect(cardPillFit(79, "12", "1234/1500", 1.3, cardAudioTabWidth(true, 1.3), true)).toMatchObject({ top: false, label: "1234" })
+        // the normal size measures as before: 64dp for SUB DUB keeps a 98dp card at "8"
+        expect(cardPillFit(98, null, "8/10", 1, 64)).toEqual(cardPillFit(98, null, "8/10", 1, 64, false))
+        expect(cardPillFit(98, null, "8/10", 1, 64)).toMatchObject({ label: "8" })
     })
 })
 

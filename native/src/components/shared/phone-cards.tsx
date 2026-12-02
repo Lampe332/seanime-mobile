@@ -276,6 +276,13 @@ const TAB_INNER_COMPACT = 8
 const TAB_TEXT_COMPACT = "text-[10px] font-bold leading-[12px] text-white"
 const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
 
+/** Whether the cover's audio tab shows DUB beside SUB: a dub streamed online or listed by MAL-Dubs */
+export function useCoverDub(media: Pick<Media, "id" | "idMal">, anime: boolean) {
+    const counts = useAtomValue(__onlinestream_subDubCountsAtom)
+    const englishDub = useEnglishDub(anime ? media.idMal : null)
+    return anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
+}
+
 /** The tab's words; a count ("8/10", "Ep 9/12") with the part after the slash quieter */
 function TabLabel({ text, small = false, compact = false }: { text: string, small?: boolean, compact?: boolean }) {
     const at = text.lastIndexOf("/")
@@ -319,9 +326,7 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: ful
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
     const anime = type === "anime" && !foreign
     const season = useCoverSeason(media, anime)
-    const counts = useAtomValue(__onlinestream_subDubCountsAtom)
-    const englishDub = useEnglishDub(anime ? media.idMal : null)
-    const dub = anime && ((counts[String(media.id)]?.dub ?? 0) > 0 || englishDub)
+    const dub = useCoverDub(media, anime)
     const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
     const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
