@@ -615,6 +615,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     // ── Page ──
     const playing =useAtomValue(player_onlineAtom)?.events === eventsRef && active
+    // the player lies over the box (its stream is there); before, the box shows the episode and what the source does
+    const playerOver = playing && !!url
 
     const sourceOptions = <View accessibilityLabel={t("Sources & playback options", "Quellen & Wiedergabeoptionen")} className="gap-2 pb-3 pt-4">
             <View className="flex-row flex-wrap gap-2">
@@ -712,11 +714,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         </PhoneEmpty></View> : <>
             {/* The web's inline player (r22): the box the player lies over while this page's stream plays; before that the
                 episode with a play button and what the source is doing */}
-            <PlayerBoxSlot owner="online" active={playing} className="aspect-video w-full overflow-hidden rounded-surface bg-sm-surface-raised">
+            {/* While the player lies over the box it is black under it: the player is never drawn under the status bar, so a
+                box scrolled up under it showed the episode picture over the video there (P15, 4.6.0) */}
+            <PlayerBoxSlot owner="online" active={playing} className={`aspect-video w-full overflow-hidden rounded-surface ${playerOver ? "bg-black" : "bg-sm-surface-raised"}`}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${t("Play", "Abspielen")}: ${heading}`} disabled={currentEpisodeNumber === null}
                 onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
                 className="flex-1 active:opacity-90">
-                {!!card && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0, opacity: 0.55 }} accessibilityIgnoresInvertColors />}
+                {!!card && !playerOver && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0, opacity: 0.55 }} accessibilityIgnoresInvertColors />}
                 <View className="flex-1 items-center justify-center gap-3 px-6">
                     {episodeLoading || (playing && !url && !shownError) ? <>
                         <ActivityIndicator color="#fff" size="large" />

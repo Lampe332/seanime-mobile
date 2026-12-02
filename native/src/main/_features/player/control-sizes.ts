@@ -86,6 +86,9 @@ export function boxControlSizes(width: number, height: number): ControlSizes {
 /** The box's bars: 8dp of scrim over the bottom row and under the top row instead of 28/24 (the box is ~214dp high). */
 export const BOX_BAR_FADE = 8
 
+/** The time bar's row under the bar buttons (player-screen bottomBarHeight's 44) */
+export const TIME_BAR_ROW = 44
+
 /** mpv's subtitle margin over the bottom of the video, in its 720-line units, outside the box (fullscreen, mini) */
 export const SUB_MARGIN_Y = 34
 
@@ -93,10 +96,13 @@ export const SUB_MARGIN_Y = 34
  * The box's subtitle margin (E-F3, 4.5.0: at 34 the line sat on the box's time bar): the box's bottom bar (scrim, row, time
  * bar, room under it, as player-screen's bottomBarHeight) in mpv's 720-line units, at most half the picture. Fixed, not by
  * the bars' visibility, so the subtitle does not jump when they fade.
+ * A phone's compact box (P10, 4.6.0: over the whole bar the line sat in the middle, on the play and seek buttons): only
+ * over the time bar's row, low in the picture between the time text and the fullscreen button.
  */
 export function boxSubtitleMarginY(width: number, height: number) {
     if (height <= 0) return SUB_MARGIN_Y
-    const bar = BOX_BAR_FADE + boxControlSizes(width, height).button + 44 + bottomPad(width, false, 0)
+    const timeBar = TIME_BAR_ROW + bottomPad(width, false, 0)
+    const bar = height < BOX_COMPACT_HEIGHT ? timeBar : BOX_BAR_FADE + boxControlSizes(width, height).button + timeBar
     return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.5, bar / height) * 720))
 }
 

@@ -453,9 +453,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const keepStream = useKeepStream(info, !!offline, !!online)
 
     // ── Helpers ──
+    // an open menu, sheet, cast panel or volume pill keeps the bars (set below, read by the timer)
+    const overlayOpenRef = React.useRef(false)
+    // the bars go 5 s after the last touch, playing or paused (P12, 4.6.0: paused they stayed for good)
     const scheduleHide = React.useCallback(() => {
         if (hideTimer.current) clearTimeout(hideTimer.current)
-        hideTimer.current = setTimeout(() => setVisible(false), HIDE_DELAY_MS)
+        hideTimer.current = setTimeout(() => {
+            if (!overlayOpenRef.current) setVisible(false)
+        }, HIDE_DELAY_MS)
     }, [])
     const showBars = React.useCallback(() => {
         setVisible(true)
@@ -893,6 +898,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             events.resumed()
         } else {
             playOnLoad.current = false
+            showBars()
             events.paused()
             if (!ended) saveOffline(timeRef.current.currentTime, false)
         }
@@ -903,7 +909,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     const effectiveSpeed = boosting ? BOOST_RATE : speed
     // an open volume pill keeps the bars, like an open player menu did
-    const barsShown = visible || !playing || volumeOpen
+    const barsShown = visible || volumeOpen
     // the frame the controls fill: the window, or the box (r22) with no system insets inside it
     const frameWidth = box ? box.geometry.content.width : window.width
     const edge = box ? { top: 0, bottom: 0, left: 0, right: 0 } : insets
@@ -939,6 +945,15 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // listener registers after everything of the commit that turned it (and again on each turn); menus and sheets opened
     // later still answer first, and an open one is passed on here.
     const onBack = React.useEffectEvent(() => movePlace({ kind: "back", overlayOpen: menuOpen || playerCast.open }))
+    // while a menu, sheet or panel is open the bars stay; once it closes their 5 s start again
+    const overlayOpen = menuOpen || playerCast.open || volumeOpen
+    const hideAfterOverlay = React.useEffectEvent(() => {
+        if (visible) scheduleHide()
+    })
+    React.useEffect(() => {
+        overlayOpenRef.current = overlayOpen
+        if (!overlayOpen) hideAfterOverlay()
+    }, [overlayOpen])
     React.useEffect(() => {
         if (!fullscreen) return
         let sub: { remove: () => void } | null = null
@@ -1210,7 +1225,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     )}
 
                     {/* Top bar */}
-                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} style={[fadeStyle, {
+                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[fadeStyle, {
                         position: "absolute", left: 0, right: 0, top: 0,
                         paddingTop: topPad(frameWidth, fillsScreen, edge.top), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX, paddingBottom: barFadeTop,
                         backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.62), rgba(0,0,0,0.26) 62%, transparent)",
@@ -1281,7 +1296,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Centre: −5, play/pause, +10 */}
                     {!!source && !errorText && (
-                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} style={[barStyle, {
+                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[barStyle, {
                             // the box: between its bars (the 214dp box has no room for them to overlap the centre)
                             position: "absolute", left: 0, right: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
                             alignItems: "center", justifyContent: "center",
@@ -1327,7 +1342,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Bottom bar: full fills the screen ([data-vc-inline="false"]), upright too: the 1.25rem room under it; the box
                         ([data-vc-inline="true"]) only its own padding */}
-                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} style={[fadeStyle, {
+                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[fadeStyle, {
                         position: "absolute", left: 0, right: 0, bottom: 0,
                         paddingTop: barFadeBottom, paddingBottom: bottomPad(frameWidth, !mini && !box, edge.bottom), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX,
                         backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0.3) 62%, transparent)",

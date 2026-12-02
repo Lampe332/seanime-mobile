@@ -1,15 +1,32 @@
 import { describe, expect, it } from "vitest"
-import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, MIN_BAR_BUTTON, SUB_MARGIN_Y, topPad } from "./control-sizes"
+import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, MIN_BAR_BUTTON, SUB_MARGIN_Y, TIME_BAR_ROW, topPad } from "./control-sizes"
 
 describe("boxSubtitleMarginY", () => {
     it("lifts the subtitle over the box's whole bottom bar (E-F3)", () => {
-        for (const [width, height] of [[960, 540], [380, 214], [1200, 675]]) {
+        for (const [width, height] of [[960, 540], [1200, 675]]) {
             const bar = BOX_BAR_FADE + boxControlSizes(width, height).button + 44 + bottomPad(width, false, 0)
             const margin = boxSubtitleMarginY(width, height)
             // the subtitle's bottom edge (in dp) is at or over the bar's top
             expect(margin / 720 * height).toBeGreaterThanOrEqual(Math.min(bar, height / 2) - 1)
             expect(margin).toBeGreaterThan(SUB_MARGIN_Y)
             expect(margin).toBeLessThanOrEqual(360)
+        }
+    })
+
+    it("keeps a phone's subtitle low, over the time bar and under the centre buttons (P10)", () => {
+        for (const [width, height] of [[328, 184], [380, 214]]) {
+            const margin = boxSubtitleMarginY(width, height)
+            const bottom = margin / 720 * height
+            const timeBar = TIME_BAR_ROW + bottomPad(width, false, 0)
+            expect(bottom).toBeGreaterThanOrEqual(timeBar - 1)
+            expect(bottom).toBeLessThanOrEqual(timeBar + 1)
+            // the centre buttons end over the bottom bar (player-screen: centre area ends bottomBarHeight - BOX_BAR_FADE up)
+            const bottomBar = boxControlSizes(width, height).button + timeBar
+            const sizes = boxControlSizes(width, height)
+            const topBar = sizes.padTop + sizes.button + BOX_BAR_FADE
+            const centreBottom = (topBar + height - bottomBar) / 2 + sizes.play / 2
+            // room under the play button for two lines of mpv's default 55/720 font
+            expect(height - bottom - centreBottom).toBeGreaterThanOrEqual(2 * 55 / 720 * height - 2)
         }
     })
 
