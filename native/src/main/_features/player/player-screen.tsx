@@ -30,7 +30,7 @@ import {
     vc_videoFitAtom,
 } from "@/main/_features/video-core/video-core.atoms"
 import { ExpoMpvView, type ExpoMpvViewProps, type ExpoMpvViewRef } from "expo-mpv"
-import { GestureDetector, useLongPressGesture } from "react-native-gesture-handler"
+import { GestureDetector, usePanGesture } from "react-native-gesture-handler"
 import { scheduleOnRN } from "react-native-worklets"
 import { useKeepAwake } from "expo-keep-awake"
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router"
@@ -819,10 +819,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         setHud({ text: `${BOOST_RATE}x` })
     }
     const onHoldEnd = () => setHud(null)
-    // react-native-gesture-handler recognises it natively (450 ms, 10 px like the old timer and slop)
-    const hold = useLongPressGesture({
-        minDuration: LONG_PRESS_MS,
-        maxDistance: 10,
+    // recognised natively: a pan that activates after 450 ms still (it fails on movement before, like the old slop),
+    // then stays active while the finger moves; a long press would cancel past 10 px and drop 2x mid-hold
+    const hold = usePanGesture({
+        activateAfterLongPress: LONG_PRESS_MS,
         onActivate: () => {
             "worklet"
             if (!canHold(pausedOnUi.get())) return
