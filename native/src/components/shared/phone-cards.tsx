@@ -339,8 +339,10 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     const fit = compact && width > 0 && (counted || !!fullBadge)
         ? cardPillFit(width, fullBadge ?? null, counted ? fullTag! : null, fontScale, anime ? cardAudioTabWidth(dub, fontScale) : 0, true) : null
     const badge = fit && !fit.top && counted ? undefined : fullBadge
-    const tag = fit && counted ? fit.label ?? fullTag
+    const fittedTag = fit && counted ? fit.label ?? fullTag
         : narrow && fullTag && fullTag.length > 7 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
+    // a compact anime card: a status word ("Releasing") beside SUB DUB ends in "…", so it stays off the cover (S22, Small)
+    const tag = compact && anime && !counted && !!fittedTag && fittedTag.length > 6 ? undefined : fittedTag
     // three across, "44/170" fits beside SUB DUB only a size smaller (S22)
     const smallTag = narrow && !!tag && tag.length >= 6
     // "Hide audience score" (Settings > App > Content) hides the score tab too
