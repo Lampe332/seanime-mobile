@@ -50,6 +50,7 @@ import Timer from "lucide-react-native/icons/timer"
 import TvMinimalPlay from "lucide-react-native/icons/tv-minimal-play"
 import Type from "lucide-react-native/icons/type"
 import Volume2 from "lucide-react-native/icons/volume-2"
+import XIcon from "lucide-react-native/icons/x"
 import React from "react"
 import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, Keyframe, ReduceMotion, useAnimatedStyle, withTiming } from "react-native-reanimated"
@@ -160,7 +161,7 @@ const pageFromRight = new Keyframe({ 0: { opacity: 0, transform: [{ translateX: 
  * "Player settings" as in 2.0.32 (video-core-settings-menu.tsx PhoneSettingsHome + video-core-phone-settings.css): a
  * popover, no backdrop; a tap beside it or Back closes it (Back first steps one page up). Portrait docks it to the bottom
  * edge across the width (the player sits high there), landscape hangs it under the tapped button, up to 50rem wide, with
- * the groups side by side and without the title. The bar's audio, subtitle and quality buttons open their own menu in
+ * the groups side by side; the title row with its X shows in both. The bar's audio, subtitle and quality buttons open their own menu in
  * the same surface. Native extras without a 2.0.32 template (another player, saving an online episode) sit in "More".
  */
 export function PlayerMenu(props: {
@@ -195,7 +196,11 @@ export function PlayerMenu(props: {
     const colors = useThemeColors()
     const { open, onOpenChange, page, onPageChange, anchor } = props
     const t = useTr()
-    const window = useWindowDimensions()
+    const windowSize = useWindowDimensions()
+    // the size the menu really has: the window's dimensions can still be the portrait ones right after the turn into
+    // landscape fullscreen, which docked a portrait sheet taller than the screen (title and Playback above the top, S22 4.5.1)
+    const [measured, setMeasured] = React.useState<{ width: number, height: number } | null>(null)
+    const window = measured ?? windowSize
     const insets = useSafeAreaInsets()
     // a text page (skip patterns, blacklist) lifts the menu onto the open keyboard
     const keyboard = useKeyboardHeight()
@@ -227,11 +232,14 @@ export function PlayerMenu(props: {
     const { top } = placed
     const left = landscape ? placed.left : 0
     const padBottom = landscape ? 8 : keyboard ? 12 : Math.max(12, insets.bottom)
-    const room = landscape ? placed.maxHeight - keyboard : window.height - 48 - keyboard
+    const room = landscape ? placed.maxHeight - keyboard : window.height - Math.max(48, insets.top + 8) - keyboard
     const originX = anchor ? anchor.x + anchor.width / 2 - left : width / 2
 
     return (
-        <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+        <View pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={e => {
+            const { width: w, height: h } = e.nativeEvent.layout
+            if (w > 0 && h > 0 && (w !== measured?.width || h !== measured?.height)) setMeasured({ width: w, height: h })
+        }}>
             {open && (
                 <Pressable accessibilityLabel={t("Close", "Schließen")} onPress={close} style={StyleSheet.absoluteFill} />
             )}
@@ -353,7 +361,15 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
             </MenuGroup>,
         ]
         return (
-            <MenuScroll head={!landscape && <Text className="mx-2 mb-3 mt-1.5 text-base font-semibold leading-[21px]">{t("Player settings", "Player-Einstellungen")}</Text>}>
+            <MenuScroll head={
+                <View className="mb-1 flex-row items-center">
+                    <Text className="mx-2 flex-1 text-base font-semibold leading-[21px]">{t("Player settings", "Player-Einstellungen")}</Text>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={close} hitSlop={4}
+                        className="size-11 items-center justify-center rounded-full active:bg-white/10">
+                        <XIcon size={20} color={colors.smText} />
+                    </Pressable>
+                </View>
+            }>
                 <View className={landscape ? "flex-row flex-wrap items-start" : ""} style={{ rowGap: 14, columnGap: 8 }}>{groups}</View>
             </MenuScroll>
         )

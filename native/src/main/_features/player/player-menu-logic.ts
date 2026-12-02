@@ -44,7 +44,11 @@ export function narrowRows(groupWidth: number | undefined) {
  * tapped button 4dp below it, shifted back inside the screen; a tablet keeps 16dp to the edges (`collisionPadding`), which
  * also comes off the height it may take (Radix's available height), never more than the screen less 1rem.
  */
-export function landscapeMenuPlacement(screen: { width: number, height: number }, anchor: { x: number, y: number, width: number, height: number } | null, isTablet: boolean) {
+export function landscapeMenuPlacement(screen: { width: number, height: number }, givenAnchor: { x: number, y: number, width: number, height: number } | null, isTablet: boolean) {
+    // a gear measured before a turn (opened in portrait, then landscape) can lie below or right of the screen: the sheet
+    // then went off screen; such an anchor is dropped and the sheet hangs from the top
+    const anchor = givenAnchor && givenAnchor.x + givenAnchor.width <= screen.width && givenAnchor.y + givenAnchor.height <= screen.height / 2
+        ? givenAnchor : null
     const edge = isTablet ? 16 : 0
     const width = Math.min(800, screen.width - 16)
     const top = anchor ? anchor.y + anchor.height + 4 : 8

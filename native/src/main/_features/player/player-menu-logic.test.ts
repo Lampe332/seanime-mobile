@@ -195,6 +195,14 @@ describe("landscapeMenuPlacement", () => {
         expect(landscapeMenuPlacement({ width: 823, height: 384 }, { x: 0, y: 4, width: 44, height: 44 }, false).left).toBe(0)
     })
 
+    it("drops a gear measured in portrait before the turn and hangs the sheet from the top (S22: sheet went off screen)", () => {
+        // portrait gear at y 300 / x 340 of a 384×823 window, menu now in landscape 823×384
+        const placed = landscapeMenuPlacement({ width: 823, height: 384 }, { x: 340, y: 300, width: 44, height: 44 }, false)
+        expect(placed.top).toBe(8)
+        expect(placed.maxHeight).toBe(368)
+        expect(landscapeMenuPlacement({ width: 823, height: 384 }, { x: 900, y: 4, width: 44, height: 44 }, false).top).toBe(8)
+    })
+
     it("lets long values take 62 % only on a tablet", () => {
         expect(rowValueMaxWidth(true)).toBe("62%")
         expect(rowValueMaxWidth(false)).toBe("45%")
