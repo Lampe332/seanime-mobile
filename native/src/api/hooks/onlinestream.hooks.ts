@@ -1,4 +1,5 @@
-import { useServerMutation, useServerQuery } from "@/api/client/requests"
+import { buildSeaQuery, useServerMutation, useServerQuery, withTimeLimit } from "@/api/client/requests"
+import React from "react"
 import {
     GetOnlineStreamEpisodeList_Variables,
     GetOnlineStreamEpisodeSource_Variables,
@@ -21,8 +22,8 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { EPISODE_LIST_LIMIT_MS } from "@/main/onlinestream/_lib/onlinestream-episode-wait"
 
-export function useGetOnlineStreamEpisodeList(id: Nullish<string | number>, provider: Nullish<string>, dubbed: boolean) {
-    return useServerQuery<Onlinestream_EpisodeListResponse, GetOnlineStreamEpisodeList_Variables>({
+function episodeListRequest(id: Nullish<string | number>, provider: Nullish<string>, dubbed: boolean) {
+    return {
         endpoint: API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeList.endpoint,
         method: API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeList.methods[0],
         queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeList.key, String(id), provider, dubbed],
@@ -30,13 +31,36 @@ export function useGetOnlineStreamEpisodeList(id: Nullish<string | number>, prov
             mediaId: Number(id),
             provider: provider!,
             dubbed,
-        },
+        } satisfies GetOnlineStreamEpisodeList_Variables,
+        // a hanging source ends in the page's "Provider error" instead of a skeleton for good
+        timeLimit: { ms: EPISODE_LIST_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
+    }
+}
+
+export function useGetOnlineStreamEpisodeList(id: Nullish<string | number>, provider: Nullish<string>, dubbed: boolean) {
+    return useServerQuery<Onlinestream_EpisodeListResponse, GetOnlineStreamEpisodeList_Variables>({
+        ...episodeListRequest(id, provider, dubbed),
         enabled: !!id,
         muteError: true,
         gcTime: 0,
-        // a hanging source ends in the page's "Provider error" instead of a skeleton for good
-        timeLimit: { ms: EPISODE_LIST_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
     })
+}
+
+/**
+ * Fetches the episode list of useGetOnlineStreamEpisodeList (same key, same request, same time limit) without showing it:
+ * the Sub/Dub switch checks the other audio's list first. The answer stays in the cache for a moment, so the page's
+ * list query takes it over when the switch happens instead of loading it again.
+ */
+export function useFetchOnlineStreamEpisodeList() {
+    const queryClient = useQueryClient()
+    return React.useCallback((id: Nullish<string | number>, provider: Nullish<string>, dubbed: boolean) => {
+        const { endpoint, method, queryKey, data, timeLimit } = episodeListRequest(id, provider, dubbed)
+        return queryClient.fetchQuery<Onlinestream_EpisodeListResponse | undefined>({
+            queryKey,
+            queryFn: () => withTimeLimit(buildSeaQuery<Onlinestream_EpisodeListResponse, GetOnlineStreamEpisodeList_Variables>({ endpoint, method, data }), timeLimit),
+            gcTime: 10_000,
+        })
+    }, [queryClient])
 }
 
 export function useGetOnlineStreamEpisodeSource(id: Nullish<string | number>,
@@ -110,7 +134,7 @@ export function useOnlineStreamEmptyCache() {
 export const MANUAL_SEARCH_LIMIT_MS = 20_000
 
 export function useOnlinestreamManualSearch(mId: number, provider: Nullish<string>) {
-    return useServerMutation<Array<HibikeOnlinestream_SearchResult>, OnlinestreamManualSearch_Variables>({
+    return useServerMutation<HibikeOnlinestream_SearchResult[], OnlinestreamManualSearch_Variables>({
         endpoint: API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.endpoint,
         method: API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.methods[0],
         mutationKey: [API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.key],

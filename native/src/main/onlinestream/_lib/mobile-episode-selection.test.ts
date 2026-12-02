@@ -36,3 +36,16 @@ describe("Mobile series continuation", () => {
         expect(getMobileInitialEpisode(4, [1, 2], 1, 88)).toBe(2)
     })
 })
+
+describe("a list that lost the episode on screen", () => {
+    it("keeps the nearest episode instead of the first", () => {
+        rememberMobileEpisode(30, 9)
+        expect(getMobileInitialEpisode(30, [1, 2, 3, 4, 5, 6, 7, 8], 0, undefined, 9)).toBe(8)
+        expect(getMobileInitialEpisode(30, [10, 11, 12], 0, undefined, 9)).toBe(10)
+        expect(getMobileInitialEpisode(30, [1, 2, 3], 0, 1, 9)).toBe(3)
+    })
+    it("opening the page without an episode on screen still picks as before", () => {
+        expect(getMobileInitialEpisode(31, [1, 2, 3], 1, undefined, null)).toBe(2)
+        expect(getMobileInitialEpisode(31, [], 1, undefined, 9)).toBeUndefined()
+    })
+})

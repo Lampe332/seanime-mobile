@@ -2,6 +2,7 @@ import type { Anime_Entry, NativePlayer_PlaybackInfo, Onlinestream_Episode } fro
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { forEpisodeType, usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import {
+    useFetchOnlineStreamEpisodeList,
     useGetOnlineStreamEpisodeList,
     useGetOnlineStreamEpisodeSource,
     useOnlineStreamEmptyCache,
@@ -38,6 +39,8 @@ import { isStremioProvider, serverErrorOf, sourceErrorInAppLanguage, type Stremi
 import { useHandleOnlinestreamProviderExtensions } from "@/main/onlinestream/_lib/handle-onlinestream-providers"
 import { providerForMedia, withMediaProvider } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
 import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode } from "@/main/onlinestream/_lib/mobile-episode-selection"
+import { audioSwitchDecision, audioSwitchMessage } from "@/main/onlinestream/_lib/onlinestream-audio-switch"
+import { toast } from "@/components/ui/toast/toast-store"
 import { detachedOnline, type OnlinePlayerEvents, player_onlineAtom, useKeptEpisodeList } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import {
     buildOnlineStream,
@@ -210,9 +213,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const previousNumber = neighbourEpisode(episodeNumbers, currentEpisodeNumber, "previous")
     const nextNumber = neighbourEpisode(episodeNumbers, currentEpisodeNumber, "next")
     // Opening the page (or a list without the chosen episode) picks the episode only: the one in the link, the one chosen
-    // this session, the next to watch, the first (getMobileInitialEpisode)
+    // this session, the next to watch, the first; a list that lost the episode on screen keeps the nearest (getMobileInitialEpisode)
     if (episodes?.length && (initializedMedia !== mediaId || !currentEpisode)) {
-        setSelection({ mediaId, episode: getMobileInitialEpisode(mediaId, episodes.map(e => e.number), progress, urlEpisode) ?? null })
+        setSelection({
+            mediaId,
+            episode: getMobileInitialEpisode(mediaId, episodes.map(e => e.number), progress, urlEpisode,
+                initializedMedia === mediaId ? currentEpisodeNumber : null) ?? null,
+        })
     }
 
     const {
@@ -452,10 +459,29 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         setPreferredServer(value)
         setServer(value)
     }
-    const changeDubbed = (next: boolean) => {
-        if (next === dubbed) return
+    // Sub/Dub: the other audio's list is fetched first (onlinestream-audio-switch). Without the episode on screen, or
+    // without a list, the audio and the running stream stay as they are and a toast says why; the episode never changes.
+    const fetchEpisodeList = useFetchOnlineStreamEpisodeList()
+    const audioSwitchRef = React.useRef(0)
+    const finishAudioSwitch = useLatestFunction((request: number, from: string, next: boolean, numbers: number[] | null) => {
+        // a later tap, another anime, provider or episode meanwhile: this answer is out of date
+        if (request !== audioSwitchRef.current || from !== `${mediaId}|${provider}|${currentEpisodeNumber}` || next === dubbed) return
+        const decision = audioSwitchDecision(currentEpisodeNumber, numbers)
+        if (decision !== "switch") {
+            toast.warning(audioSwitchMessage(decision, currentEpisodeNumber, next, t))
+            return
+        }
         setStartSeconds(resumeIfPlaying())
         setDubbed(next)
+    })
+    const changeDubbed = (next: boolean) => {
+        if (next === dubbed) return
+        const request = ++audioSwitchRef.current
+        const from = `${mediaId}|${provider}|${currentEpisodeNumber}`
+        fetchEpisodeList(mediaId, provider, next)
+            .then(response => (response?.episodes ?? []).filter(Boolean).map(e => e.number))
+            .catch((error: unknown) => isNoEntryFound(error) ? [] : null)
+            .then(numbers => finishAudioSwitch(request, from, next, numbers))
     }
 
     // ── What the player reports back ──
