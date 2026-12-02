@@ -4,8 +4,8 @@ import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { CoreError } from "../errors"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
-import recorded from "./settings.recorded.json"
-import { APPEARANCE_FIRST_START } from "./shape"
+import recording from "./settings.recorded.json"
+import { APPEARANCE_APP_ONLY, APPEARANCE_FIRST_START } from "./shape"
 import { SERVER_PART_WITHOUT_SERVER, USER_WITHOUT_ACCOUNT } from "../start/without-server"
 
 /*
@@ -19,6 +19,15 @@ type Json = Record<string, unknown>
 type OwnPart = { settings: Json | null, themeSettings: Json }
 type RecordedStep = { name: string, recordedAt: string, method: string, endpoint: string, body: unknown, status: number, answer: unknown, after: OwnPart }
 
+/** The recording with the look's fields only this app has (APPEARANCE_APP_ONLY) after the server's last field */
+function withAppOnlyLook<T>(value: T): T {
+    if (Array.isArray(value)) return value.map(withAppOnlyLook) as T
+    if (typeof value !== "object" || value === null) return value
+    const copy = Object.fromEntries(Object.entries(value).map(([name, inner]) => [name, withAppOnlyLook(inner)]))
+    return ("hideAnimeSpoilerSkipNextEpisode" in copy ? { ...copy, ...APPEARANCE_APP_ONLY } : copy) as T
+}
+
+const recorded = withAppOnlyLook(recording)
 const steps = recorded.steps as RecordedStep[]
 /** The status without the server (start/without-server.ts): the part of a server never set up, no account */
 const serverStatus: Json = { ...SERVER_PART_WITHOUT_SERVER, user: USER_WITHOUT_ACCOUNT, updating: false, serverReady: true }

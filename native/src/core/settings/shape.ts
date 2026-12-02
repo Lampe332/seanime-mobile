@@ -205,6 +205,7 @@ export const APPEARANCE_SHAPE: Fields = {
     hideAnimeSpoilerTitles: false,
     hideAnimeSpoilerDescriptions: false,
     hideAnimeSpoilerSkipNextEpisode: false,
+    groupSeriesInLists: false,
 }
 
 /**
@@ -217,6 +218,14 @@ export const APPEARANCE_FIRST_START: Fields = {
     hideAnimeSpoilerThumbnails: true,
     hideAnimeSpoilerTitles: true,
     hideAnimeSpoilerDescriptions: true,
+}
+
+/**
+ * Fields of the look only this app has, at their default: Seanime's server has no column for them (a move from it leaves
+ * them at the default) and its recorded answers end before them.
+ */
+export const APPEARANCE_APP_ONLY: Fields = {
+    groupSeriesInLists: false,
 }
 
 /** The fields of the look that stand before `unpinnedMenuItems` and `homeItems` in the answer */

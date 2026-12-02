@@ -5,7 +5,7 @@ import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { settingsSections } from "../database/schema"
 import { readHomeItems, statusWithOwnSettings } from "../settings/settings"
-import { APPEARANCE_SHAPE, type FieldValue, SETTINGS_SECTIONS, SETTINGS_SHAPE } from "../settings/shape"
+import { APPEARANCE_APP_ONLY, APPEARANCE_SHAPE, type FieldValue, SETTINGS_SECTIONS, SETTINGS_SHAPE } from "../settings/shape"
 import observed from "./move.observed.json"
 import { ACCOUNT_TOKEN_SECRET, MOVE_PARTS, type MoveEnvironment, type OldData, columnOf, moveFromServer, moveFromServerOnce, moveSummary, settingsColumnOf, timeOf } from "./move"
 
@@ -142,7 +142,7 @@ describe("which column holds which field", () => {
 
     it("names a column of the observed table for every field of the look", () => {
         const columns = columnNames("themes")
-        const used = Object.keys(APPEARANCE_SHAPE).map(columnOf)
+        const used = Object.keys(APPEARANCE_SHAPE).filter(field => !(field in APPEARANCE_APP_ONLY)).map(columnOf)
         expect(used.filter(name => !columns.includes(name))).toEqual([])
         expect(columns.filter(name => !used.includes(name))).toEqual(["id", "created_at", "updated_at", "unpinned_menu_items", "home_items"])
     })

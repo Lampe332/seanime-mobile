@@ -138,6 +138,7 @@ const settingsSchema = z.object({
     hideAnimeSpoilerTitles: z.boolean().optional().default(true),
     hideAnimeSpoilerDescriptions: z.boolean().optional().default(true),
     hideAnimeSpoilerSkipNextEpisode: z.boolean().optional().default(false),
+    groupSeriesInLists: z.boolean().optional().default(false),
 })
 
 export const gettingStartedSchema = _gettingStartedSchema.extend(settingsSchema.shape)

@@ -69,6 +69,7 @@ export const THEME_DEFAULT_VALUES: ThemeSettings = {
     hideAnimeSpoilerTitles: true,
     hideAnimeSpoilerDescriptions: true,
     hideAnimeSpoilerSkipNextEpisode: false,
+    groupSeriesInLists: false,
 }
 
 export type ThemeSettingsHook = {
@@ -127,6 +128,7 @@ export function useThemeSettings(): ThemeSettingsHook {
         hideAnimeSpoilerTitles: getThemeValue("hideAnimeSpoilerTitles", serverStatus?.themeSettings),
         hideAnimeSpoilerDescriptions: getThemeValue("hideAnimeSpoilerDescriptions", serverStatus?.themeSettings),
         hideAnimeSpoilerSkipNextEpisode: getThemeValue("hideAnimeSpoilerSkipNextEpisode", serverStatus?.themeSettings),
+        groupSeriesInLists: getThemeValue("groupSeriesInLists", serverStatus?.themeSettings),
     }
 }
 

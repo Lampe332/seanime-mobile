@@ -1,0 +1,134 @@
+import { describe, expect, it } from "vitest"
+import { groupAverage, groupProgress, groupSeries, type SeriesEntry, type SeriesGroup, seriesLinks, statusRank } from "./series-groups"
+
+type Part = SeriesEntry & { media: NonNullable<SeriesEntry["media"]> }
+
+function part(id: number, status: string, extra: { format?: string, year?: number, month?: number, score?: number, progress?: number, episodes?: number | null, next?: number } = {}): Part {
+    return {
+        status,
+        score: extra.score ?? 0,
+        progress: extra.progress ?? 0,
+        media: {
+            id,
+            format: extra.format ?? "TV",
+            episodes: extra.episodes === undefined ? 12 : extra.episodes,
+            startDate: extra.year ? { year: extra.year, month: extra.month ?? 1, day: 1 } : null,
+            nextAiringEpisode: extra.next ? { episode: extra.next } : null,
+        },
+    }
+}
+
+const rel = (pairs: Record<number, number[]>) => new Map(Object.entries(pairs).map(([id, links]) => [Number(id), links]))
+const groups = <E extends SeriesEntry>(items: ReturnType<typeof groupSeries<E>>) => items.filter((item): item is SeriesGroup<E> => item.kind === "group")
+
+describe("seriesLinks", () => {
+    it("keeps sequel, prequel, parent and side story; drops spin-off, alternative, character and other", () => {
+        expect(seriesLinks([
+            { relationType: "SEQUEL", node: { id: 2 } },
+            { relationType: "PREQUEL", node: { id: 3 } },
+            { relationType: "PARENT", node: { id: 4 } },
+            { relationType: "SIDE_STORY", node: { id: 5 } },
+            { relationType: "SPIN_OFF", node: { id: 6 } },
+            { relationType: "ALTERNATIVE", node: { id: 7 } },
+            { relationType: "CHARACTER", node: { id: 8 } },
+            { relationType: "OTHER", node: { id: 9 } },
+            { relationType: "SEQUEL", node: { id: 2 } },
+            null,
+        ])).toEqual([2, 3, 4, 5])
+        expect(seriesLinks(null)).toEqual([])
+    })
+})
+
+describe("groupSeries", () => {
+    it("joins a chain S1-S2-S3, parts by start date, named by the first TV part", () => {
+        const s3 = part(3, "PLANNING", { year: 2022 }), s1 = part(1, "COMPLETED", { year: 2018 }), s2 = part(2, "COMPLETED", { year: 2020 })
+        // each season names only its sequel: the chain still joins
+        const items = groupSeries([s3, s1, s2], rel({ 1: [2], 2: [3] }))
+        expect(items).toHaveLength(1)
+        const group = items[0] as SeriesGroup<Part>
+        expect(group.parts.map(p => p.media.id)).toEqual([1, 2, 3])
+        expect(group.head.media.id).toBe(1)
+        expect(group.key).toBe("series-1")
+        expect(group.status).toBe("PLANNING")
+    })
+
+    it("joins a film as side story; the head stays the TV part even when the film came first", () => {
+        const film = part(10, "COMPLETED", { format: "MOVIE", year: 2015 }), tv = part(11, "COMPLETED", { year: 2017 })
+        const [group] = groups(groupSeries([film, tv], rel({ 10: [], 11: [10] })))
+        expect(group.parts.map(p => p.media.id)).toEqual([10, 11])
+        expect(group.head.media.id).toBe(11)
+    })
+
+    it("a series without a TV part is named by its earliest part", () => {
+        const [group] = groups(groupSeries([part(21, "COMPLETED", { format: "OVA", year: 2012 }), part(20, "COMPLETED", { format: "MOVIE", year: 2010 })], rel({ 20: [21] })))
+        expect(group.head.media.id).toBe(20)
+    })
+
+    it("keeps a spin-off apart (its relation never reaches the map)", () => {
+        const main = part(30, "COMPLETED"), spin = part(31, "COMPLETED")
+        const relations = rel({ 30: seriesLinks([{ relationType: "SPIN_OFF", node: { id: 31 } }]), 31: seriesLinks([{ relationType: "SPIN_OFF", node: { id: 30 } }]) })
+        expect(groupSeries([main, spin], relations).map(item => item.kind)).toEqual(["single", "single"])
+    })
+
+    it("a title not in the lists does not bridge: S1 and S3 without S2 stay apart, unless AniList relates them directly", () => {
+        const s1 = part(1, "COMPLETED", { year: 2018 }), s3 = part(3, "CURRENT", { year: 2022 })
+        expect(groupSeries([s1, s3], rel({ 1: [2], 3: [2] })).map(item => item.kind)).toEqual(["single", "single"])
+        expect(groups(groupSeries([s1, s3], rel({ 1: [2, 3] })))).toHaveLength(1)
+    })
+
+    it("stands under the most active status: CURRENT > REPEATING > PAUSED > PLANNING > COMPLETED > DROPPED", () => {
+        const order = ["CURRENT", "REPEATING", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"]
+        expect([...order].reverse().sort((a, b) => statusRank(a) - statusRank(b))).toEqual(order)
+        for (let at = 0; at < order.length; at++) {
+            const parts = order.slice(at).map((status, i) => part(100 + i, status, { year: 2000 + i }))
+            const chain = rel(Object.fromEntries(parts.slice(1).map((p, i) => [100 + i, [p.media.id]])))
+            const [group] = groups(groupSeries([...parts].reverse(), chain))
+            if (parts.length > 1) expect(group.status).toBe(order[at])
+        }
+        const [group] = groups(groupSeries([part(1, "DROPPED"), part(2, "PAUSED"), part(3, "REPEATING")], rel({ 1: [2], 2: [3] })))
+        expect(group.status).toBe("REPEATING")
+    })
+
+    it("places a group where its most active part stood and keeps the other entries in order", () => {
+        const a = part(1, "COMPLETED"), b = part(2, "CURRENT"), lone = part(9, "CURRENT"), c = part(3, "CURRENT")
+        const items = groupSeries([a, lone, c, b], rel({ 1: [3], 3: [2] }))
+        expect(items.map(item => item.key)).toEqual(["entry-9", "series-1"])
+    })
+
+    it("leaves single entries single and counts a title in two lists once", () => {
+        const items = groupSeries([part(1, "CURRENT"), part(2, "COMPLETED"), part(1, "CURRENT")], rel({}))
+        expect(items.map(item => item.key)).toEqual(["entry-1", "entry-2"])
+        expect(groups(groupSeries([part(1, "CURRENT"), part(2, "COMPLETED"), part(1, "CURRENT")], rel({ 1: [2] })))[0].parts).toHaveLength(2)
+    })
+})
+
+describe("groupAverage", () => {
+    const parts = [part(1, "COMPLETED", { score: 80 }), part(2, "COMPLETED", { score: 60 }), part(3, "COMPLETED", { score: 90 })]
+
+    it("averages the scored parts", () => {
+        expect(groupAverage(parts)).toBeCloseTo(76.667, 2)
+    })
+
+    it("leaves out the parts the user took out", () => {
+        expect(groupAverage(parts, new Set([3]))).toBe(70)
+        expect(groupAverage(parts, [2, 3])).toBe(80)
+        expect(groupAverage(parts, [1, 2, 3])).toBeNull()
+    })
+
+    it("ignores parts without a score", () => {
+        expect(groupAverage([...parts, part(4, "PLANNING"), { ...part(5, "CURRENT"), score: null }])).toBeCloseTo(76.667, 2)
+        expect(groupAverage([part(4, "PLANNING"), part(5, "CURRENT")])).toBeNull()
+    })
+})
+
+describe("groupProgress", () => {
+    it("sums seen, released and total episodes", () => {
+        expect(groupProgress([part(1, "COMPLETED", { progress: 12 }), part(2, "CURRENT", { progress: 5, episodes: 24, next: 8 })]))
+            .toEqual({ watched: 17, released: 19, total: 36 })
+    })
+
+    it("has no total while a part's count is unknown and counts what was seen as out", () => {
+        expect(groupProgress([part(1, "COMPLETED", { progress: 12 }), part(2, "CURRENT", { progress: 30, episodes: null })]))
+            .toEqual({ watched: 42, released: 42, total: null })
+    })
+})

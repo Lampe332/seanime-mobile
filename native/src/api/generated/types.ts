@@ -4177,6 +4177,7 @@ export type Models_Theme = {
     hideAnimeSpoilerTitles: boolean
     hideAnimeSpoilerDescriptions: boolean
     hideAnimeSpoilerSkipNextEpisode: boolean
+    groupSeriesInLists: boolean
     id: number
     createdAt?: string
     updatedAt?: string
