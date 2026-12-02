@@ -36,7 +36,7 @@ try {
         }
         foreach ($entry in $zip.Entries) {
             if ($entry.FullName -like 'assets/aniyomi-host*') { $failures.Add("entry $($entry.FullName): host asset") }
-            if ($entry.FullName -match '^lib/[^/]+/libquickjs\.so$') { $failures.Add("entry $($entry.FullName): host native library") }
+            if ($entry.FullName -match '^lib/[^/]+/lib(quickjs|zstd-kmp)\.so$') { $failures.Add("entry $($entry.FullName): host native library") }
             $text = $latin1.GetString((Read-EntryBytes $entry))
             foreach ($p in $patterns) {
                 $at = $text.IndexOf($p.text, [StringComparison]::OrdinalIgnoreCase)
@@ -70,6 +70,7 @@ try {
             $so = $byName["lib/$abi/libquickjs.so"]
             if (-not $so) { $failures.Add("missing lib/$abi/libquickjs.so") }
             elseif ($abi -eq 'arm64-v8a') { $soKb = [Math]::Round($so.Length / 1KB) }
+            if (-not $byName["lib/$abi/libzstd-kmp.so"]) { $failures.Add("missing lib/$abi/libzstd-kmp.so") }
         }
         $manifest = (& (Join-Path $BuildTools 'aapt2.exe') dump xmltree --file AndroidManifest.xml $Apk) -join "`n"
         if ($LASTEXITCODE -ne 0) { $failures.Add('aapt2 dump xmltree failed') }

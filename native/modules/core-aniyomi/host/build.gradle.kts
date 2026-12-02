@@ -63,6 +63,8 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:5.4.0")
     implementation("com.squareup.okhttp3:okhttp-brotli:5.4.0")
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:5.4.0")
+    // Lib 1.6 extensions (keiyoushi) reference okhttp3.zstd.Zstd directly.
+    implementation("com.squareup.okhttp3:okhttp-zstd:5.4.0")
     implementation("com.squareup.okio:okio:3.10.2")
     implementation("org.jsoup:jsoup:1.22.2")
     implementation("io.reactivex:rxjava:1.3.8")
