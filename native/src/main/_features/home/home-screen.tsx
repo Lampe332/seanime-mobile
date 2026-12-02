@@ -1,6 +1,7 @@
 import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime, AL_BaseManga, Anime_LibraryCollectionList, Manga_CollectionList, Models_HomeItem } from "@/api/generated/types"
 import { useAnilistListAnime, useAnilistListMissedSequels, useAnilistListRecentAiringAnime, useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useAnilistListManga, useGetMangaSourceRefresh, useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
 import { MangaSourceRefreshSheet } from "@/main/manga/_components/manga-source-refresh-sheet"
 import { useGetHomeItems, useUpdateHomeItems } from "@/api/hooks/status.hooks"
@@ -84,7 +85,9 @@ export function HomeScreen() {
     const window = useWindowDimensions()
     const barHeight = useNavBarHeight()
     const { rail } = useTabletLayout()
-    const pageBottom = usePageBottomPad(rail ? 32 : barHeight + 32)
+    // like every other page: a 3-button navigation bar would otherwise cover the end of Home
+    const insets = useSafeAreaInsets()
+    const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
     const { data: savedItems, isLoading: loadingItems, isError: itemsError, refetch: retryItems } = useGetHomeItems()
     const { isError: collectionError, refetch: retryCollection } = useGetLibraryCollection()
     const library = useHandleLibraryCollection()
