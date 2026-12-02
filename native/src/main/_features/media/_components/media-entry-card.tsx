@@ -139,7 +139,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 {/* one tab per corner (coverCorners): score and library, season, the progress or episode, SUB/DUB */}
                 <CoverBadges media={media} type={type} inLibrary={!!showLibraryBadge && !!libraryData}
                     badge={shownCount ? String(shownCount) : undefined} badgeIcon={shownCount ? (type === "anime" ? CirclePlay : BookOpen) : undefined}
-                    tag={episodeTag ?? shownLabel ?? status} tagKind={episodeTag ? "episode" : shownLabel ? "progress" : "status"} compact={compact} />
+                    tag={episodeTag ?? shownLabel ?? status} tagKind={episodeTag ? "episode" : shownLabel ? "progress" : "status"} compact={compact} width={width} />
             </View>
             {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
             {!!bar && (

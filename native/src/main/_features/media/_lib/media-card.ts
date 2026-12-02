@@ -52,9 +52,11 @@ export type CardPillFit = { top: boolean, label: string | null, pad: number, gap
 
 /**
  * The lower tabs of a compact card (phone-cards.tsx CoverBadges, compactCard), dp at font scale 1: the progress tab 10dp
- * digits, a 10dp icon, 5dp padding, 4dp gaps; SUB and DUB each 9dp bold caps with 6dp padding. The left tab keeps 2dp clear.
+ * digits, a 10dp icon, 5dp padding (pl/pr-[5px]), 4dp gaps (gap-1); SUB and DUB each 9dp bold caps with 6dp padding
+ * (pl-[4px] pr-[2px], pl-[2px] pr-[4px]). The left tab keeps 2dp clear (marginRight). SUB DUB measured 43dp on an S22
+ * (P18); 0.65em per cap keeps a few dp in hand, so the left tab never comes out short and cut.
  */
-export const CARD_PILL_COMPACT = { font: 10, icon: 10, pad: 5, gap: 4, margin: 2, audioFont: 9, audioEm: 0.75, audioPad: 6 } as const
+export const CARD_PILL_COMPACT = { font: 10, icon: 10, pad: 5, gap: 4, margin: 2, audioFont: 9, audioEm: 0.65, audioPad: 6 } as const
 
 /** Width of a compact card's SUB tab, with `dub` SUB and DUB, at `fontScale` */
 export function cardAudioTabWidth(dub: boolean, fontScale = 1) {

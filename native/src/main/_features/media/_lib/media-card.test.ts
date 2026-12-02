@@ -81,14 +81,18 @@ describe("progress pill", () => {
     })
 
     it("measures a compact card's smaller tabs beside SUB or SUB DUB (S22, Small: 98dp row, 79dp grid)", () => {
-        expect(cardAudioTabWidth(false)).toBe(27)
-        expect(cardAudioTabWidth(true)).toBe(53)
+        expect(cardAudioTabWidth(false)).toBe(24)
+        expect(cardAudioTabWidth(true)).toBe(48)
         // the device finding: a 98dp Home row card showed "8" beside SUB DUB though "8/10" fits
         expect(cardPillFit(98, null, "8/10", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "8/10" })
         expect(cardPillFit(98, null, "8/10", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "8/10" })
         expect(cardPillFit(79, null, "12/24", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "12" })
         expect(cardPillFit(79, null, "8/10", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "8/10" })
         expect(cardPillFit(79, "3", "8/10", 1, cardAudioTabWidth(true), true)).toMatchObject({ top: false, label: "8" })
+        // P18: My lists, Small, 79dp beside SUB DUB showed "1…" and "4…"; now the count alone, beside SUB the whole progress
+        expect(cardPillFit(79, null, "11/12", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "11" })
+        expect(cardPillFit(79, null, "44/170", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "44" })
+        expect(cardPillFit(79, null, "3/8", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "3/8" })
         // what is shown always fits beside the audio tab, every digit kept
         for (const width of [79, 98])
             for (const dub of [false, true])

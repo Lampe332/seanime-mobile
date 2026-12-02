@@ -8,7 +8,7 @@ import { posterImageOf } from "@/lib/helpers/media-images"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
-import { mediaEntryHref } from "@/main/_features/media/_lib/media-card"
+import { cardAudioTabWidth, cardPillFit, mediaEntryHref } from "@/main/_features/media/_lib/media-card"
 import { seasonYearLabel as mediaSeasonYearLabel } from "@/main/_features/media/_lib/media-labels"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
@@ -189,7 +189,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
                     progress wins ("3/8" already says five are waiting) */}
                 <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign}
-                    narrow={width < NARROW_CARD} compact={compact} />
+                    narrow={width < NARROW_CARD} compact={compact} width={width} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
@@ -297,7 +297,7 @@ function TabLabel({ text, small = false, compact = false }: { text: string, smal
  * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
  * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
-export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false }: {
+export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false, width = 0 }: {
     media: Media
     type: "anime" | "manga"
     /** the card's own mark in the accent (new episodes, unread chapters), in the lower left tab before the tag */
@@ -314,19 +314,28 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, tag: ful
     narrow?: boolean
     /** a compact card (compactCard): lower tabs, smaller type and tighter padding; implies `narrow` */
     compact?: boolean
+    /** the card's width (dp): a compact card measures its lower left tab against it beside SUB or SUB DUB (cardPillFit) */
+    width?: number
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
     const narrow = narrowProp || compact
-    const tag = narrow && fullTag && fullTag.length > 7 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
+    const anime = type === "anime" && !foreign
+    const dub = useCoverDub(media, anime)
+    const fontScale = useWindowDimensions().fontScale
+    // a compact card shows the longest form beside SUB / SUB DUB ("11/12" or "11"), measured, never a cut "1…" (P18)
+    const counted = !!fullTag && (tagKind ? tagKind !== "status" : /^\d+(\/\S*)?$/.test(fullTag))
+    const fit = compact && width > 0 && (counted || !!fullBadge)
+        ? cardPillFit(width, fullBadge ?? null, counted ? fullTag! : null, fontScale, anime ? cardAudioTabWidth(dub, fontScale) : 0, true) : null
+    const badge = fit && !fit.top && counted ? undefined : fullBadge
+    const tag = fit && counted ? fit.label ?? fullTag
+        : narrow && fullTag && fullTag.length > 7 && /^\d+\//.test(fullTag) ? fullTag.split("/")[0] : fullTag
     // three across, "44/170" fits beside SUB DUB only a size smaller (S22)
     const smallTag = narrow && !!tag && tag.length >= 6
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
-    const anime = type === "anime" && !foreign
     const season = useCoverSeason(media, anime)
-    const dub = useCoverDub(media, anime)
     const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
     const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
