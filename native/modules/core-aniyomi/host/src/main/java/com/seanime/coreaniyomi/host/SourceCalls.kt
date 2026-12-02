@@ -74,6 +74,21 @@ object SourceCalls {
         HostRuntime.json.encodeToString(WireAnimePage(page.animes.map(::wire), page.hasNextPage))
     }
 
+    /** popular {page} -> WireAnimePage, the source's popular list */
+    suspend fun popular(source: AnimeSource, argsJson: String): String = limited(SEARCH_MS, "Beliebt-Liste") {
+        val args = HostRuntime.json.decodeFromString<WireBrowseArgs>(argsJson.ifBlank { "{}" })
+        val page = source.getPopularAnime(args.page)
+        HostRuntime.json.encodeToString(WireAnimePage(page.animes.map(::wire), page.hasNextPage))
+    }
+
+    /** latest {page} -> WireAnimePage; a source without supportsLatest is unsupported */
+    suspend fun latest(source: AnimeSource, argsJson: String): String = limited(SEARCH_MS, "Neu-Liste") {
+        if (!source.supportsLatest) throw HostFailure("unsupported", "Quelle ${source.id} hat keine neuesten Eintraege")
+        val args = HostRuntime.json.decodeFromString<WireBrowseArgs>(argsJson.ifBlank { "{}" })
+        val page = source.getLatestUpdates(args.page)
+        HostRuntime.json.encodeToString(WireAnimePage(page.animes.map(::wire), page.hasNextPage))
+    }
+
     suspend fun episodes(source: AnimeSource, argsJson: String): String = limited(EPISODES_MS, "Folgenliste") {
         val args = HostRuntime.json.decodeFromString<WireEpisodesArgs>(argsJson)
         HostRuntime.json.encodeToString(source.getEpisodeList(anime(args.anime)).map(::wire))

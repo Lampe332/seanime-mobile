@@ -19,6 +19,10 @@ data class WireMangaSearchArgs(val query: String = "", val page: Int = 1)
 @Serializable
 data class WireManga(val id: String, val title: String, val image: String? = null)
 
+/** mangaPopular / mangaLatest: the search hits of one page */
+@Serializable
+data class WireMangaPage(val mangas: List<WireManga>, val hasNextPage: Boolean)
+
 @Serializable
 data class WireMangaChaptersArgs(val mangaId: String)
 

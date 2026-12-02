@@ -25,6 +25,25 @@ object MangaCalls {
         HostRuntime.json.encodeToString(page.mangas.map(MangaWire::wire))
     }
 
+    /** mangaPopular {page} -> WireMangaPage, the source's popular list */
+    suspend fun popular(source: MangaSource, argsJson: String): String = limited(SEARCH_MS, "Beliebt-Liste") {
+        val catalogue = source as? CatalogueSource
+            ?: throw HostFailure("unsupported", "Quelle ${source.id} hat keine Listen")
+        val args = HostRuntime.json.decodeFromString<WireBrowseArgs>(argsJson.ifBlank { "{}" })
+        val page = catalogue.getPopularManga(args.page)
+        HostRuntime.json.encodeToString(WireMangaPage(page.mangas.map(MangaWire::wire), page.hasNextPage))
+    }
+
+    /** mangaLatest {page} -> WireMangaPage; a source without supportsLatest is unsupported */
+    suspend fun latest(source: MangaSource, argsJson: String): String = limited(SEARCH_MS, "Neu-Liste") {
+        val catalogue = source as? CatalogueSource
+            ?: throw HostFailure("unsupported", "Quelle ${source.id} hat keine Listen")
+        if (!catalogue.supportsLatest) throw HostFailure("unsupported", "Quelle ${source.id} hat keine neuesten Eintraege")
+        val args = HostRuntime.json.decodeFromString<WireBrowseArgs>(argsJson.ifBlank { "{}" })
+        val page = catalogue.getLatestUpdates(args.page)
+        HostRuntime.json.encodeToString(WireMangaPage(page.mangas.map(MangaWire::wire), page.hasNextPage))
+    }
+
     /** getChapterList, prepareNewChapter for each chapter, oldest first */
     suspend fun chapters(source: MangaSource, argsJson: String): String = limited(CHAPTERS_MS, "Kapitelliste") {
         val args = HostRuntime.json.decodeFromString<WireMangaChaptersArgs>(argsJson)

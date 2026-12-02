@@ -27,6 +27,8 @@ export type HostMangaProvider = {
     resolvePages: (pages: MangaPage[]) => Promise<MangaPage[]>
 }
 export type MangaSearchResult = { id: string; title: string; image?: string; imageHeaders?: Record<string, string> }
+/** One page of a source's popular or latest list, hits like search */
+export type MangaBrowsePage = { results: MangaSearchResult[]; hasNextPage: boolean }
 export type MangaChapter = { id: string; url: string; title: string; chapter: string; index: number; scanlator?: string; updatedAt?: string }
 
 const SETTINGS: MangaSettings = { supportsMultiLanguage: false, supportsMultiScanlator: false }
@@ -191,6 +193,10 @@ export type HostManga = {
     providers(sources: Pick<AniyomiSource, "id" | "name" | "lang" | "kind">[]): MangaListing[]
     provider(id: string): HostMangaProvider | null
     imageServer(): Promise<ImageServer>
+    /** the popular list of the host source `sourceId` (the id without MANGA_PREFIX) */
+    popular(sourceId: string, page: number): Promise<MangaBrowsePage>
+    /** the latest updates; a source without them fails with HostCallError kind "unsupported" */
+    latest(sourceId: string, page: number): Promise<MangaBrowsePage>
 }
 
 /** `randomBytes(32)` from a secure source; the key is made on first need and kept for the life of the process */
@@ -210,6 +216,25 @@ export function hostManga(client: HostClient, randomBytes: (count: number) => Ui
         return serverOf(await ask("", "imageServer", { key: own }, IMAGE_SERVER_MS), own)
     }
     const headersOf = (server: ImageServer) => ({ [KEY_HEADER]: server.key })
+    /** search hits from the host's WireManga list; covers go through the image server */
+    const resultsOf = async (sourceId: string, list: unknown): Promise<MangaSearchResult[]> => {
+        const found = records(list).filter(item => text(item.id) !== "")
+        const covers = found.some(item => coverKeyOf(sourceId, text(item.image)) !== null) ? await imageServer() : null
+        return found.map(item => {
+            const result: MangaSearchResult = { id: text(item.id), title: text(item.title) }
+            const cover = coverKeyOf(sourceId, text(item.image))
+            if (cover && covers) {
+                result.image = addressOf(covers, cover)
+                result.imageHeaders = headersOf(covers)
+            }
+            return result
+        })
+    }
+    const browse = async (sourceId: string, method: "mangaPopular" | "mangaLatest", page: number): Promise<MangaBrowsePage> => {
+        const answer = await ask(sourceId, method, { page }, MANGA_SEARCH_MS)
+        if (!isRecord(answer)) throw new HostCallError("host", `${method}: the host's answer is no page`)
+        return { results: await resultsOf(sourceId, answer.mangas), hasNextPage: answer.hasNextPage === true }
+    }
 
     const provider = (id: string): HostMangaProvider | null => {
         if (!isMangaId(id)) return null
@@ -217,17 +242,7 @@ export function hostManga(client: HostClient, randomBytes: (count: number) => Ui
         const methods: Record<string, (...args: unknown[]) => Promise<unknown>> = {
             search: async options => {
                 const query = isRecord(options) ? text(options.query) : ""
-                const found = records(await ask(sourceId, "mangaSearch", { query, page: 1 }, MANGA_SEARCH_MS)).filter(item => text(item.id) !== "")
-                const covers = found.some(item => coverKeyOf(sourceId, text(item.image)) !== null) ? await imageServer() : null
-                return found.map(item => {
-                    const result: MangaSearchResult = { id: text(item.id), title: text(item.title) }
-                    const cover = coverKeyOf(sourceId, text(item.image))
-                    if (cover && covers) {
-                        result.image = addressOf(covers, cover)
-                        result.imageHeaders = headersOf(covers)
-                    }
-                    return result
-                })
+                return resultsOf(sourceId, await ask(sourceId, "mangaSearch", { query, page: 1 }, MANGA_SEARCH_MS))
             },
             findChapters: async mangaId => {
                 const list = records(await ask(sourceId, "mangaChapters", { mangaId: String(mangaId) }, MANGA_CHAPTERS_MS))
@@ -270,5 +285,7 @@ export function hostManga(client: HostClient, randomBytes: (count: number) => Ui
         providers: sources => sources.filter(source => source.kind === "manga").map(mangaListingOf),
         provider,
         imageServer,
+        popular: (sourceId, page) => browse(sourceId, "mangaPopular", page),
+        latest: (sourceId, page) => browse(sourceId, "mangaLatest", page),
     }
 }

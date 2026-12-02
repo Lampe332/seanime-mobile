@@ -58,6 +58,8 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                 val json = when (method) {
                     "sources" -> SourceCalls.sources(extensions.values, argsJson)
                     "search" -> SourceCalls.search(source(sourceId), argsJson)
+                    "popular" -> SourceCalls.popular(source(sourceId), argsJson)
+                    "latest" -> SourceCalls.latest(source(sourceId), argsJson)
                     "episodes" -> SourceCalls.episodes(source(sourceId), argsJson)
                     "videos" -> source(sourceId).let { SourceCalls.videos(it, argsJson, SourceCalls.cookieJarOf(it)) }
                     "probe" -> Probes.run(source(sourceId), argsJson)
@@ -65,6 +67,8 @@ class HostBinder(private val context: Context) : IAniyomiHost.Stub() {
                     "preferences" -> PreferenceCalls.list(preferences(sourceId).second)
                     "setPreference" -> preferences(sourceId).let { (id, list) -> PreferenceCalls.set(id, list, argsJson, ::store) }
                     "mangaSearch" -> MangaCalls.search(mangaSource(sourceId), argsJson)
+                    "mangaPopular" -> MangaCalls.popular(mangaSource(sourceId), argsJson)
+                    "mangaLatest" -> MangaCalls.latest(mangaSource(sourceId), argsJson)
                     "mangaChapters" -> MangaCalls.chapters(mangaSource(sourceId), argsJson)
                     "mangaPages" -> MangaCalls.pages(mangaSource(sourceId), argsJson)
                     "mangaImageUrl" -> MangaCalls.imageUrl(mangaSource(sourceId), argsJson)

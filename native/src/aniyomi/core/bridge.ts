@@ -34,6 +34,10 @@ export type AniyomiVideo = {
 export type HostBridge = {
     sources(): Promise<AniyomiSource[]>
     search(sourceId: string, query: string, page: number): Promise<AniyomiPage>
+    /** the source's popular list, hits like search */
+    popular(sourceId: string, page: number): Promise<AniyomiPage>
+    /** the source's latest updates; a source without them fails with HostCallError kind "unsupported" */
+    latest(sourceId: string, page: number): Promise<AniyomiPage>
     episodes(sourceId: string, anime: AniyomiAnime): Promise<AniyomiEpisode[]>
     /** the seasons of an anime with fetchType "seasons", each an anime of its own */
     seasons(sourceId: string, anime: AniyomiAnime): Promise<AniyomiAnime[]>
@@ -132,6 +136,12 @@ export function videoOfWire(value: Json): AniyomiVideo {
     return video
 }
 
+/** The page a search, popular or latest call answers; `method` names the call in the error */
+export function animePageOf(answer: unknown, method: string): AniyomiPage {
+    if (!isRecord(answer)) throw new HostCallError("host", `${method}: the host's answer is no page`)
+    return { animes: records(answer.animes).map(animeOfWire).filter(anime => anime.url !== ""), hasNextPage: answer.hasNextPage === true }
+}
+
 export function parsedOf(result: HostResult): unknown {
     if (!result.ok) throw new HostCallError(result.kind, result.message)
     try {
@@ -153,11 +163,9 @@ export function hostBridge(client: HostClient): HostBridge {
         parsedOf(await client.call(callIdOf(method), sourceId, method, JSON.stringify(args), timeoutMs))
     return {
         sources: async () => records(await ask("", "sources", {}, SEARCH_MS)).map(sourceOfWire).filter(source => source.id !== ""),
-        search: async (sourceId, query, page) => {
-            const answer = await ask(sourceId, "search", { query, page }, SEARCH_MS)
-            if (!isRecord(answer)) throw new HostCallError("host", "search: the host's answer is no page")
-            return { animes: records(answer.animes).map(animeOfWire).filter(anime => anime.url !== ""), hasNextPage: answer.hasNextPage === true }
-        },
+        search: async (sourceId, query, page) => animePageOf(await ask(sourceId, "search", { query, page }, SEARCH_MS), "search"),
+        popular: async (sourceId, page) => animePageOf(await ask(sourceId, "popular", { page }, SEARCH_MS), "popular"),
+        latest: async (sourceId, page) => animePageOf(await ask(sourceId, "latest", { page }, SEARCH_MS), "latest"),
         episodes: async (sourceId, anime) => records(await ask(sourceId, "episodes", { anime }, EPISODES_MS)).map(episodeOfWire).filter(episode => episode.url !== ""),
         seasons: async (sourceId, anime) => records(await ask(sourceId, "seasons", { anime }, EPISODES_MS)).map(animeOfWire).filter(season => season.url !== ""),
         videos: async (sourceId, episode) => records(await ask(sourceId, "videos", { episode }, VIDEOS_MS)).map(videoOfWire).filter(video => video.url !== ""),

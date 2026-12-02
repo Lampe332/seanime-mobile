@@ -42,6 +42,10 @@ data class WireAnimePage(val animes: List<WireAnime>, val hasNextPage: Boolean)
 @Serializable
 data class WireSearchArgs(val query: String = "", val page: Int = 1)
 
+/** popular / latest and mangaPopular / mangaLatest: the page of the source's own list */
+@Serializable
+data class WireBrowseArgs(val page: Int = 1)
+
 @Serializable
 data class WireSourcesArgs(val pkg: String? = null)
 
