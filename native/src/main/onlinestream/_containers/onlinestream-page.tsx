@@ -41,7 +41,7 @@ import { providerForMedia, withMediaProvider } from "@/main/onlinestream/_lib/on
 import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode } from "@/main/onlinestream/_lib/mobile-episode-selection"
 import { audioSwitchDecision, audioSwitchMessage } from "@/main/onlinestream/_lib/onlinestream-audio-switch"
 import { toast } from "@/components/ui/toast/toast-store"
-import { detachedOnline, type OnlinePlayerEvents, player_onlineAtom, useKeptEpisodeList } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { detachedOnline, type OnlinePlayerEvents, player_onlineAtom, switchedStreamStart, useKeptEpisodeList } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import {
     buildOnlineStream,
     episodeServers,
@@ -184,6 +184,9 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // bumped to build the stream URL again from an unchanged source (after a source refresh)
     const [streamReload, setStreamReload] = React.useState(0)
     const [startSeconds, setStartSeconds] = React.useState<number | undefined>(undefined)
+    // a stream switched while paused loads paused (switchedStreamStart); pausedRef follows what the player reports
+    const [startPaused, setStartPaused] = React.useState(false)
+    const pausedRef = React.useRef(false)
     const lastTimeRef = React.useRef(0)
 
     const {
@@ -385,6 +388,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         setNativePlayerState(nativePlayer_initialState)
         if (size !== "keep") setSmall(size === "box")
         setStartSeconds(resumeAt)
+        setStartPaused(false)
+        pausedRef.current = false
         setErrorState(null)
         lastTimeRef.current = 0
         setActive(true)
@@ -441,21 +446,26 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         start(undefined, fromPage ? "box" : "keep")
     })
 
-    // A change of provider/server/audio while it plays carries on at the same place (web savePreviousStateThen)
-    const resumeIfPlaying = () => (active ? lastTimeRef.current : undefined)
+    // A change of provider/server/audio/quality in the player carries on at the same place (web savePreviousStateThen),
+    // paused if it was paused (S22: Dub paused at 0:40, Sub then played on from 0:43)
+    const startWhereItIs = () => {
+        const next = switchedStreamStart(active, lastTimeRef.current, pausedRef.current)
+        setStartSeconds(next.startSeconds)
+        setStartPaused(next.startPaused)
+    }
     const changeProvider = (value: string) => {
         if (value === "add-provider") {
             router.push(EXTENSIONS_MARKETPLACE)
             return
         }
-        setStartSeconds(resumeIfPlaying())
+        startWhereItIs()
         // kept for this anime; the global choice becomes the default for anime without their own
         setProviderByMedia(previous => withMediaProvider(previous, mediaId, value))
         setPreferredProvider(value)
         setProvider(value)
     }
     const changeServer = (value: string) => {
-        setStartSeconds(resumeIfPlaying())
+        startWhereItIs()
         setPreferredServer(value)
         setServer(value)
     }
@@ -471,7 +481,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             toast.warning(audioSwitchMessage(decision, currentEpisodeNumber, next, t))
             return
         }
-        setStartSeconds(resumeIfPlaying())
+        startWhereItIs()
         setDubbed(next)
     })
     const changeDubbed = (next: boolean) => {
@@ -493,6 +503,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 setStartWhenClosed(false)
                 cycler.onLoadedMetadata()
             },
+            playing: isPlaying => {
+                pausedRef.current = !isPlaying
+                if (isPlaying) setStartPaused(false)
+            },
             time: seconds => {
                 lastTimeRef.current = seconds
                 cycler.onTimeUpdate(seconds)
@@ -504,7 +518,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             },
             playEpisode: which => handlePlayEpisode(which, false),
             quality: value => {
-                setStartSeconds(lastTimeRef.current)
+                startWhereItIs()
                 if (stremio) rememberPick(value)
                 else setQuality(value)
             },
@@ -516,6 +530,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 setActive(false)
                 setUrl(null)
                 setStartSeconds(undefined)
+                setStartPaused(false)
                 if (cycler.isTrying) cycler.cancel()
             },
         }
@@ -591,6 +606,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             reload: streamReload,
             headers: streamHeaders,
             startSeconds,
+            startPaused,
             loadingState,
             playbackError: shownError,
             hasNext,
@@ -602,7 +618,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             download,
             events: eventsRef,
         })
-    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, dubbed, streamReload, streamHeaders, startSeconds, loadingState, shownError, hasNext,
+    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, dubbed, streamReload, streamHeaders, startSeconds, startPaused, loadingState, shownError, hasNext,
         hasPrevious, qualities, videoSource?.quality, choices, subtitlePreferences, download, setOnline])
 
     // Another anime opened on this page: the stream of the one before keeps playing, without this page's controls

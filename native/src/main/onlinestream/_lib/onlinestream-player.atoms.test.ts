@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { detachedOnline, shownEpisodeList, type OnlinePlayback, type OnlinePlayerEvents } from "./onlinestream-player.atoms"
+import { detachedOnline, shownEpisodeList, switchedStreamStart, type OnlinePlayback, type OnlinePlayerEvents } from "./onlinestream-player.atoms"
+
+describe("switchedStreamStart (Sub/Dub, provider, server, quality while it plays or is paused)", () => {
+    it("paused at 0:40: the new stream starts paused at 0:40", () => {
+        expect(switchedStreamStart(true, 40, true)).toEqual({ startSeconds: 40, startPaused: true })
+    })
+
+    it("playing at 0:40: the new stream plays on from 0:40", () => {
+        expect(switchedStreamStart(true, 40, false)).toEqual({ startSeconds: 40, startPaused: false })
+    })
+
+    it("nothing in the player: no start position, not paused", () => {
+        expect(switchedStreamStart(false, 40, true)).toEqual({ startSeconds: undefined, startPaused: false })
+    })
+})
 
 describe("detachedOnline (the stream of a hidden or left page plays on without that page)", () => {
     const events = { current: {} as OnlinePlayerEvents }

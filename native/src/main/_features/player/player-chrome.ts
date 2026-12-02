@@ -224,8 +224,9 @@ export function pageBottomPad(base: number, mini: MiniFrame | null): number {
  * loaded paused (r21 test); with "Auto play" a new episode starts (old `<video autoplay>`) unless a pause came in while it
  * loaded (`playOnLoad` false); without it the file waits paused (2.0.x "Auto play" off).
  */
-export function loadStart(autoPlay: boolean, playOnLoad: boolean): "pause" | "play" | "keep" {
-    if (!autoPlay) return "pause"
+export function loadStart(autoPlay: boolean, playOnLoad: boolean, startPaused = false): "pause" | "play" | "keep" {
+    // a stream switched while paused (audio, provider, server, quality) stays paused at the same place
+    if (!autoPlay || startPaused) return "pause"
     return playOnLoad ? "play" : "keep"
 }
 

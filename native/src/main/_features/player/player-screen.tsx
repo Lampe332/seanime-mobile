@@ -892,6 +892,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         playingRef.current = isPlaying
         setPlaying(isPlaying)
         timeRef.current = { ...timeRef.current, paused: !isPlaying }
+        onlineEvents?.current?.playing(isPlaying)
         if (isPlaying) {
             setCountdown(null)
             scheduleHide()
@@ -1083,7 +1084,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 onLoad={({ nativeEvent }) => {
                     setLoaded(true)
                     setBuffering(false)
-                    const start = loadStart(autoPlay, playOnLoad.current)
+                    const start = loadStart(autoPlay, playOnLoad.current, !!online?.startPaused)
                     playOnLoad.current = false
                     if (start === "pause") void mpv.current?.pause().then(syncPlaying).catch(() => {})
                     else if (start === "play") void mpv.current?.play().then(syncPlaying).catch(() => {})

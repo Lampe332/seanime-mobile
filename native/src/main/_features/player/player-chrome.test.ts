@@ -217,6 +217,12 @@ describe("player frame (r21)", () => {
         expect(loadStart(false, false)).toBe("pause")
     })
 
+    it("a stream switched while paused loads paused, one switched while playing plays on", () => {
+        expect(loadStart(true, true, true)).toBe("pause")
+        expect(loadStart(true, false, true)).toBe("pause")
+        expect(loadStart(true, true, false)).toBe("play")
+    })
+
     it("progress line stays within 0…1", () => {
         expect(progressFraction(10, 40)).toBe(0.25)
         expect(progressFraction(50, 40)).toBe(1)

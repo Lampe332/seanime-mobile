@@ -20,6 +20,8 @@ export type OnlinestreamParams = {
 export type OnlinePlayerEvents = {
     loaded: () => void
     time: (seconds: number) => void
+    /** mpv started or paused */
+    playing: (isPlaying: boolean) => void
     error: (reason: string) => void
     playEpisode: (which: "previous" | "next") => void
     quality: (quality: string) => void
@@ -40,6 +42,8 @@ export type OnlinePlayback = {
     /** Set when the stream plays without the server's proxy: the headers mpv has to send itself (player-logic mpvHeaderOptions). */
     headers?: Record<string, string>
     startSeconds?: number
+    /** the stream was switched while paused: the new one loads paused at startSeconds (player-chrome loadStart) */
+    startPaused?: boolean
     loadingState: string | null
     playbackError: string | null
     hasNext: boolean
@@ -61,6 +65,14 @@ export const player_onlineAtom = atom<OnlinePlayback | null>(null)
  */
 export function detachedOnline(current: OnlinePlayback | null, events: OnlinePlayback["events"]): OnlinePlayback | null {
     return current?.events === events ? { ...current, hasNext: false, hasPrevious: false, events: { current: null } } : current
+}
+
+/**
+ * Where a stream switched in the running player (audio, provider, server, quality) starts: the same place, paused if it
+ * was paused. Nothing in the player: the new stream starts as usual.
+ */
+export function switchedStreamStart(active: boolean, position: number, paused: boolean): { startSeconds?: number, startPaused: boolean } {
+    return active ? { startSeconds: position, startPaused: paused } : { startSeconds: undefined, startPaused: false }
 }
 
 /** The episode list the page shows: the fetched one, else the one kept for the same anime, provider and audio (`key`). */
