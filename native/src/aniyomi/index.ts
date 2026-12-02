@@ -138,3 +138,34 @@ export function HostExtensionsSection(props: { className?: string }) {
     const { ExtensionsSection } = require("./ui/extensions-section") as { ExtensionsSection: ComponentType<{ className?: string }> }
     return createElement(ExtensionsSection, props)
 }
+
+import { HostCallError as BrowseCallError } from "./core/bridge"
+import { mangaSourceIdOf as browseMangaSourceIdOf } from "./core/manga-provider"
+import { searchResultOf as browseResultOf, sourceIdOf as browseSourceIdOf } from "./core/provider"
+
+export type HostBrowseHit = { id: string; title: string; image?: string; imageHeaders?: Record<string, string> }
+
+/** One page of an Aniyomi source's popular or latest list as grid hits (Extensions > source > Browse) */
+export async function hostBrowse(providerId: string, kind: "anime" | "manga", list: "popular" | "latest", page: number): Promise<{ hits: HostBrowseHit[]; hasNextPage: boolean }> {
+    if (kind === "manga") {
+        const host = manga
+        if (!host) throw new Error("The Aniyomi host is not available")
+        const sourceId = browseMangaSourceIdOf(providerId)
+        const result = list === "popular" ? await host.popular(sourceId, page) : await host.latest(sourceId, page)
+        return { hits: result.results.map(hit => ({ id: hit.id, title: hit.title, image: hit.image, imageHeaders: hit.imageHeaders })), hasNextPage: result.hasNextPage }
+    }
+    const host = bridge
+    if (!host) throw new Error("The Aniyomi host is not available")
+    const sourceId = browseSourceIdOf(providerId)
+    const result = list === "popular" ? await host.popular(sourceId, page) : await host.latest(sourceId, page)
+    // a source that lists seasons answers with the show; its seasons are what search and streaming use
+    const animes = (await Promise.all(result.animes.map(anime => anime.fetchType === "seasons"
+        ? host.seasons(sourceId, anime).then(seasons => seasons.length ? seasons : [anime], () => [anime])
+        : Promise.resolve([anime])))).flat()
+    return { hits: animes.map(anime => ({ id: browseResultOf(anime).id, title: anime.title, image: anime.thumbnail })), hasNextPage: result.hasNextPage }
+}
+
+/** True for a host call the source does not offer, e.g. Latest on a source without it */
+export function isHostUnsupported(error: unknown): boolean {
+    return error instanceof BrowseCallError && error.kind === "unsupported"
+}

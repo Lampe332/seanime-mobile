@@ -55,3 +55,14 @@ export function useCheckHostUpdates(): () => Promise<number> {
 export function useHostPickerSources(): never[] {
     return NO_SOURCES
 }
+
+export type HostBrowseHit = { id: string; title: string; image?: string; imageHeaders?: Record<string, string> }
+
+/** Without the host there is no source list to browse */
+export async function hostBrowse(_providerId: string, _kind: "anime" | "manga", _list: "popular" | "latest", _page: number): Promise<{ hits: HostBrowseHit[]; hasNextPage: boolean }> {
+    throw new Error("The extension host is not part of this build")
+}
+
+export function isHostUnsupported(_error: unknown): boolean {
+    return false
+}

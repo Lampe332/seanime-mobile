@@ -230,6 +230,7 @@ function MainFrame() {
                 <TabTrigger name="extensions" href="/extensions" />
                 <TabTrigger name="scan-summaries" href="/scan-summaries" />
                 <TabTrigger name="custom-sources" href="/custom-sources" />
+                <TabTrigger name="source-browse" href="/source-browse" />
                 <TabTrigger name="studio" href="/studio" />
                 <TabTrigger name="staff" href="/staff" />
                 <TabTrigger name="medialinks" href="/medialinks" />

@@ -1,3 +1,9 @@
+import { useRouter } from "@/lib/navigation"
+import { browseHref } from "@/main/extensions/_lib/source-browse"
+import Search from "lucide-react-native/icons/search"
+import { mangaProviderIdOf } from "../core/manga-provider"
+import { providerIdOf } from "../core/provider"
+import type { InstalledExtension } from "../core/routes"
 // geschrieben nach: src/main/extensions/_screens/extensions-phone-source-picker.tsx (LanguageChipButton, SourceRow)
 // The extension list of the APK section: what the trusted repos offer and what is installed, by kind and language.
 import { LoadingRows, Notice, RowGroup } from "@/components/shared/phone-kit"
@@ -94,6 +100,8 @@ function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: Extensio
     const install = useInstallHostExtension()
     const name = row.name
     const actions = rowActions(row)
+    const router = useRouter()
+    const browse = browseTargets(useHostExtensions(true).data?.installed?.find(extension => extension.pkg === row.pkg))
     const canInstall = actions.includes("install") || actions.includes("update")
     const updating = row.installed
     const reason = incompatibleReason(row, t)
@@ -132,6 +140,13 @@ function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: Extensio
                         : actions.includes("update") ? <RefreshCw size={20} color={colors.smAccent} /> : <Download size={20} color={colors.smAccent} />}
                 </Pressable>
             )}
+            {row.installed && !row.broken && browse.length > 0 && (
+                <Pressable accessibilityRole="button" accessibilityLabel={t(`Browse ${name}`, `${name} durchstöbern`)}
+                    onPress={() => router.push(browseHref({ ...browse[0], apk: true, name: browse.length > 1 ? name : browse[0].name, options: browse }))}
+                    className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken">
+                    <Search size={20} color={colors.smText} />
+                </Pressable>
+            )}
             {row.installed && !row.broken && (
                 <Pressable accessibilityRole="button" accessibilityLabel={t(`Settings of ${name}`, `Einstellungen von ${name}`)} disabled={install.isPending} onPress={onSettings}
                     className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken">
@@ -166,4 +181,16 @@ function RemoveExtensionDialog({ t, row, onClose }: { t: Translate; row: Extensi
                 : t("Its sources leave the sources sheet. You can install it again from its repo.", "Ihre Quellen verschwinden aus der Quellenauswahl. Du kannst sie aus ihrem Repo wieder installieren.")}</BlockText>
         </Dialog>
     )
+}
+
+/** The browsable sources of an installed APK package, as provider ids of the matching kind */
+function browseTargets(extension: InstalledExtension | undefined): { provider: string; name: string; kind: "anime" | "manga" }[] {
+    if (!extension || !extension.enabled) return []
+    const kind = extension.kind === "manga" ? "manga" : "anime"
+    const many = extension.sources.length > 1
+    return extension.sources.map(source => ({
+        provider: kind === "manga" ? mangaProviderIdOf(source.id) : providerIdOf(source.id),
+        name: many ? `${source.name} (${source.lang})` : source.name,
+        kind,
+    }))
 }

@@ -1,3 +1,4 @@
+import { browseHref } from "@/main/extensions/_lib/source-browse"
 import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_UpdateData } from "@/api/generated/types"
 import {
     useFetchExternalExtensionData,
@@ -307,10 +308,10 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
             <RowGroup>
                 {!!extension.userConfig && !invalid && <SheetAction icon={Settings2} label={t("Preferences", "Einstellungen")} onPress={() => onSubSheet({ kind: "preferences" })}
                     note={userConfigError ? t("Needs setup before it can be used", "Muss eingerichtet werden") : undefined} tone={userConfigError ? "warning" : undefined} />}
-                {false && <SheetAction icon={Search} label={t("Browse this source", "Quelle durchsuchen")}
+                {(extension.type === "onlinestream-provider" || extension.type === "manga-provider") && <SheetAction icon={Search} label={t("Browse", "Durchstöbern")}
                     onPress={() => {
                         props.onOpenChange(false)
-                        router.push(`/custom-sources?provider=${encodeURIComponent(extension.id)}`)
+                        router.push(browseHref({ provider: extension.id, kind: extension.type === "manga-provider" ? "manga" : "anime", apk: false, name: extension.name }))
                     }} />}
                 {manageable && !!extension.manifestURI && <SheetAction icon={RefreshCcw} label={t("Check for updates", "Nach Updates suchen")} busy={checking}
                     onPress={() => {
