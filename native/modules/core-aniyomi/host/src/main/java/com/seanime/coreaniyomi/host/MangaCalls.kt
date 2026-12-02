@@ -44,12 +44,12 @@ object MangaCalls {
         HostRuntime.json.encodeToString(WireMangaPage(page.mangas.map(MangaWire::wire), page.hasNextPage))
     }
 
-    /** getChapterList, prepareNewChapter for each chapter, oldest first */
+    /** getMangaUpdate for the chapters alone (lib 1.4/1.5: getChapterList behind it), prepareNewChapter for each, oldest first */
     suspend fun chapters(source: MangaSource, argsJson: String): String = limited(CHAPTERS_MS, "Kapitelliste") {
         val args = HostRuntime.json.decodeFromString<WireMangaChaptersArgs>(argsJson)
         val manga = MangaWire.manga(args.mangaId)
         val http = source as? HttpSource
-        val list = source.getChapterList(manga)
+        val list = source.getMangaUpdate(manga, emptyList(), fetchDetails = false, fetchChapters = true).chapters
         if (http != null) list.forEach { http.prepareNewChapter(it, manga) }
         val answer = MangaWire.chapters(list, args.mangaId) { chapter -> chapterUrl(http, chapter) }
         HostRuntime.json.encodeToString(answer)

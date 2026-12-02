@@ -101,6 +101,10 @@ Liste per `find source-api/src -path '*eu/kanade/tachiyomi/source/*'`; commonMai
 - `PreferenceScreen.kt` (beide Pakete), `RxExtension.kt`: androidMain-Fassung, Schlüsselwort `actual` entfernt (kein KMP).
 - `ToastExtensions.kt`: Überladung mit `StringResource` (moko) entfernt.
 - `CloudflareInterceptor.kt`, `WebViewInterceptor.kt`: `MR.strings` durch die englischen Texte ersetzt.
+- `eu/kanade/tachiyomi/source/Source.kt, model/SMangaUpdate.kt`: neu aus Mihon source-api, Commit 824efae44a98910e7000b860d79bba7617068da3 (extensions-lib 1.6); Source erbt von MangaSource
+- `eu/kanade/tachiyomi/source/MangaSource.kt, CatalogueSource.kt`: getMangaUpdate (Vorgabe über getMangaDetails/getChapterList); CatalogueSource erbt von Source
+- `eu/kanade/tachiyomi/source/model/SManga.kt, SMangaImpl.kt, SChapter.kt, SChapterImpl.kt`: memo (extensions-lib 1.6)
+- `eu/kanade/tachiyomi/source/online/HttpSource.kt`: getHomeUrl; die elf Request-/Parse-Helfer offen statt abstrakt, wie in Mihon
 
 ## Eigene Dateien (`com/seanime/coreaniyomi/host/`)
 

@@ -61,7 +61,8 @@ class ExtensionKindTest {
         mangaLib("1.4.0")
         mangaLib("1.4.27")
         mangaLib("1.5.3")
-        assertEquals("lib-version", failureKind { mangaLib("1.6.0") })
+        mangaLib("1.6.1")
+        assertEquals("lib-version", failureKind { mangaLib("1.7.0") })
         assertEquals("lib-version", failureKind { mangaLib("14.5") })
         assertEquals("lib-version", failureKind { mangaLib("") })
     }
@@ -78,6 +79,7 @@ class ExtensionKindTest {
     fun libVersionSource() {
         assertEquals(16.0, ExtensionLoader.libVersion(ExtensionKind.ANIME, 16, "1.4.3")!!, 0.0)
         assertEquals(1.4, ExtensionLoader.libVersion(ExtensionKind.MANGA, 16, "1.4.3")!!, 0.0)
+        assertEquals(1.6, ExtensionLoader.libVersion(ExtensionKind.MANGA, 0, "2.0.3", 1.6f)!!, 0.0)
         assertEquals(14.0, ExtensionLoader.libVersion(ExtensionKind.ANIME, 0, "14.2")!!, 0.0)
     }
 

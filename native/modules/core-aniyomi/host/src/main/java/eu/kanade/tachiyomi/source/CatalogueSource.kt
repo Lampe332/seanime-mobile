@@ -1,5 +1,6 @@
 // Herkunft: Aniyomi source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/CatalogueSource.kt, Commit 97414446b8a95994c72dd33c41c971a89d4d25b8
 // Lizenz: Apache-2.0 (licenses/aniyomi-LICENSE.txt)
+// geändert: erbt von Source (Mihon, extensions-lib 1.6); supportsLatest, getFilterList und die Listen-Aufrufe überschreiben dessen Mitglieder
 package eu.kanade.tachiyomi.source
 
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -7,7 +8,7 @@ import eu.kanade.tachiyomi.source.model.MangasPage
 import rx.Observable
 import tachiyomi.core.common.util.lang.awaitSingle
 
-interface CatalogueSource : MangaSource {
+interface CatalogueSource : Source {
 
     /**
      * An ISO 639-1 compliant language code (two letters in lower case).
@@ -17,7 +18,7 @@ interface CatalogueSource : MangaSource {
     /**
      * Whether the source has support for latest updates.
      */
-    val supportsLatest: Boolean
+    override val supportsLatest: Boolean
 
     /**
      * Get a page with a list of manga.
@@ -26,7 +27,7 @@ interface CatalogueSource : MangaSource {
      * @param page the page number to retrieve.
      */
     @Suppress("DEPRECATION")
-    suspend fun getPopularManga(page: Int): MangasPage {
+    override suspend fun getPopularManga(page: Int): MangasPage {
         return fetchPopularManga(page).awaitSingle()
     }
 
@@ -39,7 +40,7 @@ interface CatalogueSource : MangaSource {
      * @param filters the list of filters to apply.
      */
     @Suppress("DEPRECATION")
-    suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage {
+    override suspend fun getSearchManga(page: Int, query: String, filters: FilterList): MangasPage {
         return fetchSearchManga(page, query, filters).awaitSingle()
     }
 
@@ -50,14 +51,14 @@ interface CatalogueSource : MangaSource {
      * @param page the page number to retrieve.
      */
     @Suppress("DEPRECATION")
-    suspend fun getLatestUpdates(page: Int): MangasPage {
+    override suspend fun getLatestUpdates(page: Int): MangasPage {
         return fetchLatestUpdates(page).awaitSingle()
     }
 
     /**
      * Returns the list of filters for the source.
      */
-    fun getFilterList(): FilterList
+    override fun getFilterList(): FilterList = super.getFilterList()
 
     @Deprecated(
         "Use the non-RxJava API instead",

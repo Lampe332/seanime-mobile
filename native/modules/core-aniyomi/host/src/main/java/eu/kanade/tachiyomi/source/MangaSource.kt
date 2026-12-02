@@ -1,11 +1,15 @@
 // Herkunft: Aniyomi source-api/src/commonMain/kotlin/eu/kanade/tachiyomi/source/MangaSource.kt, Commit 97414446b8a95994c72dd33c41c971a89d4d25b8
 // Lizenz: Apache-2.0 (licenses/aniyomi-LICENSE.txt)
+// geändert: getMangaUpdate nach Mihon Source.kt (Commit 824efae44a98910e7000b860d79bba7617068da3, extensions-lib 1.6), Vorgabe über getMangaDetails/getChapterList
 package eu.kanade.tachiyomi.source
 
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.util.awaitSingle
+import kotlinx.coroutines.async
+import kotlinx.coroutines.supervisorScope
 import rx.Observable
 
 /**
@@ -83,4 +87,20 @@ interface MangaSource {
     )
     fun fetchPageList(chapter: SChapter): Observable<List<Page>> =
         throw IllegalStateException("Not used")
+
+    /**
+     * Details and chapters in one call; a lib 1.6 source answers it itself, older ones through the calls above.
+     *
+     * @since tachiyomix 1.6
+     */
+    suspend fun getMangaUpdate(
+        manga: SManga,
+        chapters: List<SChapter>,
+        fetchDetails: Boolean,
+        fetchChapters: Boolean,
+    ): SMangaUpdate = supervisorScope {
+        val asyncManga = if (fetchDetails) async { getMangaDetails(manga) } else null
+        val asyncChapters = if (fetchChapters) async { getChapterList(manga) } else null
+        SMangaUpdate(asyncManga?.await() ?: manga, asyncChapters?.await() ?: chapters)
+    }
 }

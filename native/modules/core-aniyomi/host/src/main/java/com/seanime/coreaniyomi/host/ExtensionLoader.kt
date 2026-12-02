@@ -34,9 +34,10 @@ object ExtensionLoader {
     private const val ANIME_SOURCE_CLASS = "tachiyomi.animeextension.class"
     private const val MANGA_SOURCE_CLASS = "tachiyomi.extension.class"
     private const val METADATA_EXTENSION_LIB = "aniyomix.extensionLib"
+    private const val MANGA_METADATA_EXTENSION_LIB = "tachiyomix.extensionLib"
     private val SUPPORTED_LIB_VERSIONS = listOf(14.0, 16.0, 17.0)
     const val MANGA_LIB_MIN = 1.4
-    const val MANGA_LIB_MAX = 1.5
+    const val MANGA_LIB_MAX = 1.6
 
     /** Kind from the manifest's uses-feature names; null when it is no extension */
     fun kindOf(features: Collection<String>): ExtensionKind? {
@@ -52,12 +53,12 @@ object ExtensionLoader {
         }
     }
 
-    /** Lib version as Aniyomi reads it: anime prefers aniyomix.extensionLib, manga only versionName */
-    fun libVersion(kind: ExtensionKind, metaLib: Int, versionName: String): Double? {
+    /** Lib version as the apps read it: aniyomix.extensionLib (Aniyomi) or tachiyomix.extensionLib (Mihon) first, else versionName */
+    fun libVersion(kind: ExtensionKind, metaLib: Int, versionName: String, mangaMetaLib: Float = 0f): Double? {
         val fromName = versionName.substringBeforeLast('.').toDoubleOrNull()
         return when (kind) {
             ExtensionKind.ANIME -> metaLib.takeUnless { it == 0 }?.toString()?.toDouble() ?: fromName
-            ExtensionKind.MANGA -> fromName
+            ExtensionKind.MANGA -> mangaMetaLib.takeUnless { it == 0f }?.toString()?.toDouble() ?: fromName
         }
     }
 
@@ -109,7 +110,7 @@ object ExtensionLoader {
 
         val versionName = pkgInfo.versionName
         if (versionName.isNullOrEmpty()) throw HostFailure("lib-version", "versionName fehlt")
-        checkLib(kind, libVersion(kind, metaData.getInt(METADATA_EXTENSION_LIB), versionName))
+        checkLib(kind, libVersion(kind, metaData.getInt(METADATA_EXTENSION_LIB), versionName, metaData.getFloat(MANGA_METADATA_EXTENSION_LIB)))
 
         val signatures = signatures(pkgInfo)
         if (signatures.isEmpty()) throw HostFailure("untrusted", "APK nicht signiert")

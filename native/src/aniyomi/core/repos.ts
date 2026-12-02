@@ -7,6 +7,7 @@
 import { gunzipSync } from "fflate"
 
 import { CoreError } from "@/core/errors"
+import { decodeStoreProto } from "./store-proto"
 
 export type RepoFormat = "legacy" | "store"
 
@@ -30,12 +31,12 @@ export type AniyomiListing = {
     kind: ExtensionKind
 }
 
-export type RepoMeta = { format: RepoFormat; name: string; website?: string; fingerprint: string; listUrl?: string }
+export type RepoMeta = { format: RepoFormat; name: string; website?: string; fingerprint: string; listUrl?: string; indexV2?: string }
 
 export type DecodeStore = (base64: string) => Promise<string>
 
 export const SUPPORTED_LIB_VERSIONS = [14, 16, 17]
-export const SUPPORTED_MANGA_LIB_VERSIONS = [1.4, 1.5]
+export const SUPPORTED_MANGA_LIB_VERSIONS = [1.4, 1.5, 1.6]
 
 export type ExtensionKind = "anime" | "manga"
 
@@ -181,8 +182,15 @@ function parseJson(text: string): unknown {
 async function readObject(bytes: Uint8Array, decodeStore: DecodeStore): Promise<Record<string, unknown>> {
     const kind = sniff(bytes)
     if (kind === "legacy-list") throw new CoreError("expected a repo object, got a legacy list", 400)
-    const text = kind === "json" ? new TextDecoder().decode(bytes) : await decodeStore(bytesToBase64(bytes))
-    const value = parseJson(text)
+    let value: unknown
+    if (kind === "json") value = parseJson(new TextDecoder().decode(bytes))
+    else {
+        try {
+            value = decodeStoreProto(bytes)
+        } catch {
+            value = parseJson(await decodeStore(bytesToBase64(bytes)))
+        }
+    }
     if (!isRecord(value)) throw new CoreError("repo answered with an unexpected shape", 400)
     return value
 }
@@ -210,7 +218,8 @@ function website(value: unknown): string | undefined {
 }
 
 /**
- * Reads repo.json (legacy, `{ meta: {...} }`) or a store object (JSON, or protobuf via `decodeStore`), gzip or not.
+ * Reads repo.json (legacy, `{ meta: {...} }`, with `index_v2` when it names a store index) or a store object (JSON or
+ * protobuf; `decodeStore` only for protobuf this side cannot read), gzip or not.
  * A repo without a valid fingerprint is refused.
  */
 export async function readRepoMeta(bytes: Uint8Array, decodeStore: DecodeStore): Promise<RepoMeta> {
@@ -219,6 +228,8 @@ export async function readRepoMeta(bytes: Uint8Array, decodeStore: DecodeStore):
     if (isRecord(obj.meta)) {
         const m = obj.meta
         meta = { format: "legacy", name: str(m.name), website: website(m.website), fingerprint: normalizeFingerprint(m.signingKeyFingerprint) }
+        const indexV2 = str(obj.index_v2)
+        if (indexV2) meta.indexV2 = indexV2
     } else {
         const contact = isRecord(obj.contact) ? obj.contact : {}
         meta = { format: "store", name: str(obj.name), website: website(contact.website), fingerprint: normalizeFingerprint(obj.signingKey) }

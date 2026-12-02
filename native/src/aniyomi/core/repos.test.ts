@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import { CoreError } from "@/core/errors"
 
 import data from "./repos.invented.json"
+import keiyoushi from "./repos.keiyoushi.json"
 import {
     type AniyomiRepo,
     SUPPORTED_LIB_VERSIONS,
@@ -211,9 +212,9 @@ describe("readListings", () => {
 
     it("reads manga extensions by their lib version and installs the supported ones", async () => {
         const [one] = data.store.extensionList.extensions
-        const store = { extensionList: { extensions: ["1.3", "1.4", "1.5"].map((lib) => ({ ...one, extensionLib: lib })) } }
+        const store = { extensionList: { extensions: ["1.3", "1.4", "1.5", "1.6", "1.7"].map((lib) => ({ ...one, extensionLib: lib })) } }
         const list = await readListings("store", bytes(store), STORE_URL, noDecoder)
-        expect(list.map((e) => [e.libVersion, e.kind, e.compatible])).toEqual([[1.3, "manga", false], [1.4, "manga", true], [1.5, "manga", true]])
+        expect(list.map((e) => [e.libVersion, e.kind, e.compatible])).toEqual([[1.3, "manga", false], [1.4, "manga", true], [1.5, "manga", true], [1.6, "manga", true], [1.7, "manga", false]])
     })
 
     it("reads a separate extension list and protobuf via decodeStore, gzip-packed", async () => {
@@ -244,5 +245,79 @@ describe("pinCheck", () => {
         expect(pinCheck(saved, { fingerprint: STORE_FP })).toBe("changed")
         expect(pinCheck(saved, { fingerprint: "" })).toBe("changed")
         expect(pinCheck({ ...saved, fingerprint: "" }, { fingerprint: "" })).toBe("changed")
+    })
+})
+
+describe("protobuf store index", () => {
+    const KEIYOUSHI_URL = "https://github.com/keiyoushi/extensions/raw/repo/index.pb"
+    const pb = new Uint8Array(Buffer.from(keiyoushi.base64, "base64"))
+
+    const varint = (n: bigint): number[] => {
+        const out: number[] = []
+        let v = BigInt.asUintN(64, n)
+        do {
+            const b = Number(v & BigInt(0x7f))
+            v >>= BigInt(7)
+            out.push(v ? b | 0x80 : b)
+        } while (v)
+        return out
+    }
+    const len = (no: number, body: number[]) => [...varint(BigInt((no << 3) | 2)), ...varint(BigInt(body.length)), ...body]
+    const text = (no: number, s: string) => len(no, [...new TextEncoder().encode(s)])
+    const num = (no: number, n: number) => [...varint(BigInt(no << 3)), ...varint(BigInt(n))]
+
+    it("reads the real keiyoushi index.pb without the host: name, key and website", async () => {
+        expect(await readRepoMeta(pb, noDecoder)).toEqual({
+            format: "store",
+            name: "Keiyoushi",
+            website: "https://keiyoushi.github.io",
+            fingerprint: "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2",
+        })
+    })
+
+    it("reads the real keiyoushi extensions (lib 1.6, sources in field 8), gzip or not", async () => {
+        for (const body of [pb, gzipSync(pb)]) {
+            const list = await readListings("store", body, KEIYOUSHI_URL, noDecoder)
+            expect(list.map((e) => [e.pkg.replace("eu.kanade.tachiyomi.extension.all.", ""), e.nsfw, e.sources.length])).toEqual([
+                ["achymanga", true, 2],
+                ["ahrigallery", true, 16],
+                ["airibox", true, 1],
+                ["bookorbit", false, 1],
+                ["comicklive", true, 1],
+            ])
+            expect(list.map((e) => [e.libVersion, e.kind, e.compatible, e.torrent])).toEqual(list.map(() => [1.6, "manga", true, false]))
+            expect(list[0]).toMatchObject({
+                pkg: "eu.kanade.tachiyomi.extension.all.achymanga",
+                name: "AchyManga",
+                lang: "all",
+                versionCode: 106001,
+                versionName: "1.6.1",
+                apkUrl: "https://github.com/keiyoushi/extensions/releases/download/b4f9106-0/tachiyomi-all.achymanga-v1.6.1.apk",
+                iconUrl: "https://cdn.jsdelivr.net/gh/keiyoushi/extensions-source@main/src/all/achymanga/res/mipmap-xhdpi/ic_launcher.png",
+                sources: [{ id: "9124545289113350724", lang: "es" }, { id: "2311891545723109443", lang: "en" }],
+            })
+            expect(list[4]).toMatchObject({ name: "Comick (Unoriginal)", versionCode: 106009, versionName: "1.6.9", lang: "all", sources: [{ id: "4972933717624256217" }] })
+        }
+    })
+
+    it("reads Aniyomi's layout too: isTorrent in field 8, sources in field 9, signed ids", async () => {
+        const one = [
+            ...text(1, "Ani"),
+            ...text(2, "test.ani.one"),
+            ...len(3, text(1, "https://repo.test/a.apk")),
+            ...text(4, "16"),
+            ...num(5, 7),
+            ...text(6, "16.7"),
+            ...num(7, 1),
+            ...num(8, 1),
+            ...len(9, [...num(1, -5), ...text(2, "S"), ...text(3, "en")]),
+        ]
+        const list = await readListings("store", new Uint8Array(len(1, one)), STORE_URL, noDecoder)
+        expect(list).toMatchObject([{ pkg: "test.ani.one", versionCode: 7, libVersion: 16, kind: "anime", torrent: true, compatible: false, nsfw: false, sources: [{ id: "-5", name: "S", lang: "en" }] }])
+    })
+
+    it("names the store index of a legacy repo.json (index_v2)", async () => {
+        const meta = await readRepoMeta(bytes({ meta: { name: "L", signingKeyFingerprint: FP }, index_v2: "https://repo.test/store/index.pb" }), noDecoder)
+        expect(meta).toEqual({ format: "legacy", name: "L", fingerprint: FP, indexV2: "https://repo.test/store/index.pb" })
     })
 })

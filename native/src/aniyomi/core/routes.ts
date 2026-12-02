@@ -124,9 +124,11 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
         throw firstError
     }
 
-    async function readRepoAt(url: string): Promise<{ repo: AniyomiRepo; listings: AniyomiListing[]; url: string }> {
+    /** A legacy repo.json that names a store index (`index_v2`) is read as that store, as Mihon does; followed once */
+    async function readRepoAt(url: string, followed = false): Promise<{ repo: AniyomiRepo; listings: AniyomiListing[]; url: string }> {
         const addresses = repoAddresses(url)
         const meta = await readRepoMeta(await fetched(addresses.metaUrl), decodeStore)
+        if (meta.indexV2 && !followed) return readRepoAt(normalizeRepoUrl(meta.indexV2, true), true)
         const format = addresses.format ?? meta.format
         let listUrl = format === "legacy" ? addresses.listUrl : url
         if (format === "store" && meta.listUrl) listUrl = normalizeRepoUrl(meta.listUrl, true)

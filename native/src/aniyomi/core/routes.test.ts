@@ -211,6 +211,29 @@ describe("extensions", () => {
         expect(hostCalls).toEqual([])
     })
 
+    it("follows index_v2 of a legacy repo.json to the store index, as Mihon does", async () => {
+        const V2 = "https://repo.test/v2/index.json"
+        const urls: string[] = []
+        const routes = createHostRoutes({ ...deps(), fetchBytes: url => (urls.push(url), deps().fetchBytes(url)) })
+        const environment = { database: async () => database, now: () => 5000 } as unknown as CoreEnvironment
+        const call = (method: CoreRoute["method"], endpoint: string, body: unknown = undefined) =>
+            routes.find(r => r.method === method && r.endpoint === `/api/v1/aniyomi/${endpoint}`)!.answer({ path: {}, query: undefined, body }, environment) as Promise<any>
+        await turnOn(call)
+        publish([{ pkg: "test.ext.one", name: "One", code: 3 }])
+        served.set(`${BASE}/repo.json`, JSON.stringify({ meta: { name: "Test Repo", website: "https://repo.test", signingKeyFingerprint: OTHER_KEY }, index_v2: V2 }))
+        const two = { name: "Two", packageName: "test.ext.two", resources: { apkUrl: "https://repo.test/v2/two.apk", iconUrl: "" }, extensionLib: "1.6", versionCode: 5, versionName: "1.6.5", contentWarning: 1, sources: [{ id: 7, name: "Two", language: "en" }] }
+        served.set(V2, JSON.stringify({ name: "Store Repo", badgeLabel: "SR", signingKey: KEY, contact: { website: "https://repo.test" }, extensionList: { extensions: [two] } }))
+        const preview = await call("POST", "repos/preview", { url: LIST })
+        // the store's key counts, not the one in repo.json
+        expect(preview.fingerprint).toBe(KEY)
+        expect(urls[0]).toBe(`${BASE}/repo.json`)
+        expect(urls.length).toBeGreaterThan(1)
+        expect(urls.slice(1).every(u => u === V2)).toBe(true)
+        await call("POST", "repos", { url: LIST, fingerprint: preview.fingerprint })
+        const got = await call("GET", "extensions")
+        expect(got.available.map((l: { pkg: string }) => l.pkg)).toEqual(["test.ext.two"])
+    })
+
     it("reads meta and list again on every check, so a key that changes between two checks blocks the repo", async () => {
         const urls: string[] = []
         const routes = createHostRoutes({ ...deps(), fetchBytes: url => (urls.push(url), deps().fetchBytes(url)) })
