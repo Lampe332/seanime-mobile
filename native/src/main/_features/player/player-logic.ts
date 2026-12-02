@@ -149,9 +149,15 @@ export function playedPosition(played: number, previous: number, position: numbe
     return step > 0 && step <= MAX_PLAYED_STEP_S ? position : played
 }
 
-/** The stream ended although playback never got near its end (see playedPosition): a playback error. */
+/**
+ * The stream ended although playback never got near its end (see playedPosition): a playback error, never auto next.
+ * A short clip gets a quarter of its length as margin (a 20 s clip that "ends" at 5 s is cut off too); an unknown
+ * duration (0) cannot tell, so its end counts.
+ */
 export function endedEarly(played: number, duration: number) {
-    return duration > EARLY_END_S && duration - played > EARLY_END_S
+    if (!(duration > 0)) return false
+    const margin = Math.min(EARLY_END_S, Math.max(MAX_PLAYED_STEP_S, duration / 4))
+    return duration - played > margin
 }
 
 /* ── Auto next and sleep timer ──────────────────────────────────────────── */

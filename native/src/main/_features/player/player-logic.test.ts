@@ -204,11 +204,21 @@ describe("AniList progress only at the end", () => {
         expect(playedPosition(300, 300, 250)).toBe(300)
     })
 
-    it("an end near the duration or of a short clip is a real end", () => {
+    it("an end near the duration is a real end, also of a short clip or an unknown duration", () => {
         expect(endedEarly(1420, 1441)).toBe(false)
         expect(endedEarly(39.5, 40)).toBe(false)
-        expect(endedEarly(3, 25)).toBe(false)
+        expect(endedEarly(19.5, 20)).toBe(false)
+        expect(endedEarly(4, 8)).toBe(false)
         expect(endedEarly(0, 0)).toBe(false)
+        expect(endedEarly(5, Number.NaN)).toBe(false)
+    })
+
+    it("a short clip cut off long before its end is early, not the next episode", () => {
+        // a 20 s clip whose stream stopped at 5 s (test add-on server) started auto next
+        expect(endedEarly(5, 20)).toBe(true)
+        expect(endedEarly(3, 25)).toBe(true)
+        expect(endedEarly(60, 100)).toBe(true)
+        expect(endedEarly(80, 100)).toBe(false)
     })
 })
 
