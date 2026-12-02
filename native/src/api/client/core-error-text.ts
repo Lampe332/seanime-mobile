@@ -51,7 +51,7 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "Stream addons do not support this title": "Stream-Addons unterstützen diesen Titel nicht",
     "This file is not a MyAnimeList XML export.": "Diese Datei ist kein MyAnimeList-XML-Export.",
     "This file is damaged: an entry is not closed.": "Diese Datei ist beschädigt: ein Eintrag ist nicht geschlossen.",
-    "This file holds a {0} list; import it as {1}.": "Diese Datei enthält eine {0}-Liste; importiere sie als {1}.",
+    "This file holds {0} entries; import it as {1}.": "Diese Datei enthält {0}-Einträge; importiere sie als {1}.",
     "This .gz file could not be unpacked.": "Diese .gz-Datei konnte nicht entpackt werden.",
     "This file is gzipped; unpack it first.": "Diese Datei ist gepackt; entpacke sie zuerst.",
     "Your list is not loaded on this device yet. Open it once, then import again.": "Deine Liste ist auf diesem Gerät noch nicht geladen. Öffne sie einmal und importiere dann noch mal.",

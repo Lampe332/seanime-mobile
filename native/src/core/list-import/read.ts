@@ -40,7 +40,7 @@ export class ListImportError extends Error {
 
 export const NOT_AN_EXPORT = "This file is not a MyAnimeList XML export."
 export const BROKEN_EXPORT = "This file is damaged: an entry is not closed."
-export const WRONG_KIND = (found: ListKind) => `This file holds a ${found === "MANGA" ? "manga" : "anime"} list; import it as ${found === "MANGA" ? "manga" : "anime"}.`
+export const WRONG_KIND = (found: ListKind) => `This file holds ${found === "MANGA" ? "manga" : "anime"} entries; import it as ${found === "MANGA" ? "manga" : "anime"}.`
 
 export const GZIP_BROKEN = "This .gz file could not be unpacked."
 export const GZIP_UNSUPPORTED = "This file is gzipped; unpack it first."
