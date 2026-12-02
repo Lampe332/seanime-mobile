@@ -310,7 +310,7 @@ function SpoilerGroup({ t }: { t: Translate }) {
                 note={t("Episode pictures and texts stay hidden until you get there.", "Bilder und Texte von Folgen bleiben verborgen, bis du dort bist.")} />
             {hideSpoilers && <>
                 <ThemeSwitch field="hideAnimeSpoilerThumbnails" label={t("Hide pictures", "Bilder verbergen")} sub
-                    note={t("Episode pictures stay covered.", "Folgenbilder bleiben verdeckt.")} />
+                    note={t("Episode pictures and the big pictures in Discover stay covered.", "Folgenbilder und die großen Bilder in Entdecken bleiben verdeckt.")} />
                 <ThemeSwitch field="hideAnimeSpoilerTitles" label={t("Hide titles", "Titel verbergen")} sub
                     note={t("Episode titles stay hidden.", "Folgentitel bleiben verborgen.")} />
                 <ThemeSwitch field="hideAnimeSpoilerDescriptions" label={t("Hide descriptions", "Beschreibungen verbergen")} sub
