@@ -776,6 +776,17 @@ export function updateProgressOf(kind: ListKind) {
     }
 }
 
+/** The fields a change may set (list-import/apply.ts) */
+export type EntryFields = Fields
+
+/**
+ * A change brought by a list import (list-import/apply.ts): only the fields given are set, the rest of the entry stays.
+ * It takes the same way as every change: the active account's queue, or the core's lists for the local account.
+ */
+export function saveImportedEntry(environment: Environment, kind: ListKind, mediaId: number, fields: Fields): Promise<boolean> {
+    return change(environment, kind, mediaId, "save", fields, false)
+}
+
 /** POST /api/v1/library/anime-entry/update-repeat: how often the anime was watched again */
 export async function updateRepeat(request: CoreRequest, environment: Environment): Promise<boolean> {
     const body = record(request.body)
