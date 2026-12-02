@@ -1,18 +1,12 @@
 import type { AL_ListRecentAnime_Page_AiringSchedules, AL_MediaListStatus } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
-import { formatDate, formatTime } from "@/lib/i18n/format"
-import { addDays } from "date-fns/addDays"
-import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays"
-import { format } from "date-fns/format"
-import { startOfDay } from "date-fns/startOfDay"
 
-/** Pure helpers of the Android phone Discover tab: tabs, season math, "See all" links, labels, schedule days. */
+/** Pure helpers of the Android phone Discover tab: tabs, season math, "See all" links, labels, the line to the schedule. */
 
-export type DiscoverTab = "anime" | "schedule" | "manga"
+export type DiscoverTab = "anime" | "manga"
 
 /** The tab to show: unknown types, and Manga while manga is turned off, fall back to Anime. */
 export function pickDiscoverTab(type: string | null | undefined, mangaEnabled: boolean): DiscoverTab {
-    if (type === "schedule") return "schedule"
     if (type === "manga" && mangaEnabled) return "manga"
     return "anime"
 }
@@ -59,13 +53,22 @@ export function recentWindow(now: number) {
     return { airingAt_greater: lesser - 14 * 86_400, airingAt_lesser: lesser }
 }
 
-/** Schedule: today 00:00 until 14 days later; the same query key all day. */
-export function scheduleWindow(now: number) {
-    const start = startOfDay(now)
-    return { airingAt_greater: start.getTime() / 1000, airingAt_lesser: addDays(start, 14).getTime() / 1000 }
+export type Airing = AL_ListRecentAnime_Page_AiringSchedules
+
+/** Discover's line to the schedule: "Today: 23 new episodes" / "Heute: 23 neue Folgen"; nothing while the count loads or failed. */
+export function todayEpisodesLabel(t: Translate, count: number | undefined) {
+    if (count === undefined) return undefined
+    if (count === 0) return t("Today: no new episodes", "Heute: keine neuen Folgen")
+    return count === 1 ? t("Today: 1 new episode", "Heute: 1 neue Folge") : t(`Today: ${count} new episodes`, `Heute: ${count} neue Folgen`)
 }
 
-export type Airing = AL_ListRecentAnime_Page_AiringSchedules
+/**
+ * The schedule with "All anime" shown for this visit; the source saved in the schedule (Menu, Home) stays as it was.
+ * `at` makes every tap a fresh open, as Discover's own "?type=manga" links do.
+ */
+export function scheduleAllAnimeHref(now: number) {
+    return `/schedule?source=all&at=${now}`
+}
 
 /** The desktop rows' filter: Japanese anime for a general audience, no TV shorts. */
 function isListedAiring(item: Airing | null | undefined): item is Airing {
@@ -99,71 +102,6 @@ export function episodeTag(t: Translate, item: Airing) {
     if (item.media?.format === "MOVIE") return t("Movie", "Film")
     const total = item.media?.episodes
     return `${t(`Ep ${item.episode}`, `Folge ${item.episode}`)}${total ? `/${total}` : ""}`
-}
-
-export type ScheduleDay = { key: string, date: Date, items: Airing[] }
-
-/**
- * Upcoming episodes from today 00:00 for 14 days (or until `until`, where the loaded pages stop) by local day, each day
- * by time; days without episodes are left out.
- */
-export function groupScheduleByDay(items: Airing[], now: number, until?: Date): ScheduleDay[] {
-    const start = startOfDay(now)
-    const end = until && until < addDays(start, 14) ? until : addDays(start, 14)
-    const seen = new Set<number>()
-    const days = new Map<string, ScheduleDay>()
-    for (const item of items.filter(isListedAiring).sort((a, b) => a.airingAt - b.airingAt)) {
-        const date = new Date(item.airingAt * 1000)
-        if (date < start || date >= end || seen.has(item.id)) continue
-        seen.add(item.id)
-        const key = format(date, "yyyy-MM-dd")
-        if (!days.has(key)) days.set(key, { key, date: startOfDay(date), items: [] })
-        days.get(key)!.items.push(item)
-    }
-    return [...days.values()]
-}
-
-/** "Later today" (the schedule only has episodes still to come), "Tomorrow", then "Friday, 23 Oct" / "Freitag, 23. Okt." */
-export function scheduleDayTitle(t: Translate, day: Date, now: number, language: string) {
-    const offset = differenceInCalendarDays(day, now)
-    if (offset === 0) return t("Later today", "Heute noch")
-    if (offset === 1) return t("Tomorrow", "Morgen")
-    return formatDate(day, language, "weekdayDayShortMonth")
-}
-
-/** "6:30 PM" / "18:30" */
-export function airingTimeLabel(airingAt: number, language: string) {
-    return formatTime(new Date(airingAt * 1000), language)
-}
-
-/**
- * How far the loaded schedule pages reach. AniList sends the window by time, so every day before the day of the last
- * loaded episode is complete; that day too once no page is missing. Undefined until the first page is in.
- */
-export function scheduleReach(lastAiringAt: number | undefined, complete: boolean, now: number): Date | undefined {
-    const end = addDays(startOfDay(now), 14)
-    if (complete) return end
-    if (lastAiringAt == null) return undefined
-    const day = startOfDay(lastAiringAt * 1000)
-    return day < end ? day : end
-}
-
-/** Whether the schedule needs the next page: AniList has one and the last episode so far is still inside the window. */
-export function scheduleNeedsMore(page: { pageInfo?: { hasNextPage?: boolean | null } | null, airingSchedules?: ({ airingAt: number } | null)[] | null } | null | undefined,
-    airingAtLesser: number) {
-    const items = page?.airingSchedules?.filter(Boolean) ?? []
-    const last = items.length ? items[items.length - 1]!.airingAt : undefined
-    return !!page?.pageInfo?.hasNextPage && last != null && last < airingAtLesser
-}
-
-/** "38 episodes in the next 2 weeks"; while only part of the two weeks is in, "38 episodes in the next 5 days". */
-export function scheduleFacts(t: Translate, count: number, days = 14) {
-    const one = count === 1
-    if (days >= 14) return one ? t("1 episode in the next 2 weeks", "1 Folge in den nächsten 2 Wochen")
-        : t(`${count} episodes in the next 2 weeks`, `${count} Folgen in den nächsten 2 Wochen`)
-    if (days <= 1) return one ? t("1 episode later today", "1 Folge heute noch") : t(`${count} episodes later today`, `${count} Folgen heute noch`)
-    return one ? t(`1 episode in the next ${days} days`, `1 Folge in den nächsten ${days} Tagen`)
-        : t(`${count} episodes in the next ${days} days`, `${count} Folgen in den nächsten ${days} Tagen`)
 }
 
 /**

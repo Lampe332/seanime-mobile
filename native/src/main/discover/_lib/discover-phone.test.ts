@@ -1,24 +1,19 @@
 import { describe, expect, it } from "vitest"
 import {
     airedAgoLabel,
-    airingTimeLabel,
     byMeanScore,
     discoverSeasons,
     episodeTag,
     genreLabel,
-    groupScheduleByDay,
     latestAiredPerShow,
     listStatusLabel,
     pickDiscoverTab,
     pickSpotlight,
+    scheduleAllAnimeHref,
     recentWindow,
-    scheduleDayTitle,
-    scheduleFacts,
-    scheduleNeedsMore,
-    scheduleReach,
-    scheduleWindow,
     scoreLabel,
     seeAllLinks,
+    todayEpisodesLabel,
     withoutFeatured,
 } from "./discover-phone"
 
@@ -35,7 +30,8 @@ function airing(id: number, mediaId: number, at: Date | number, media: Record<st
 
 describe("phone discover tabs", () => {
     it("falls back to Anime for unknown types and for Manga while manga is off", () => {
-        expect(pickDiscoverTab("schedule", false)).toBe("schedule")
+        // the Schedule tab left Discover (4.6.0): an old link or state lands on Anime, the link itself goes to /schedule
+        expect(pickDiscoverTab("schedule", false)).toBe("anime")
         expect(pickDiscoverTab("manga", true)).toBe("manga")
         expect(pickDiscoverTab("manga", false)).toBe("anime")
         expect(pickDiscoverTab("Manga", true)).toBe("anime")
@@ -71,13 +67,6 @@ describe("phone discover query windows", () => {
         expect(window.airingAt_greater).toBe(window.airingAt_lesser - 14 * 86400)
         expect(recentWindow(now + 60_000)).toEqual(window)
     })
-
-    it("keeps the schedule window for the whole day", () => {
-        const morning = new Date(2026, 9, 21, 8, 0).getTime()
-        expect(scheduleWindow(morning)).toEqual(scheduleWindow(new Date(2026, 9, 21, 23, 59).getTime()))
-        expect(scheduleWindow(morning).airingAt_greater).toBe(new Date(2026, 9, 21).getTime() / 1000)
-        expect(scheduleWindow(morning).airingAt_lesser).toBe(new Date(2026, 10, 4).getTime() / 1000)
-    })
 })
 
 describe("phone discover aired recently", () => {
@@ -112,49 +101,17 @@ describe("phone discover aired recently", () => {
     })
 })
 
-describe("phone discover schedule", () => {
-    it("groups the next 14 days by local day and time, skipping empty days and repeats", () => {
-        const now = new Date(2026, 9, 21, 9, 0).getTime()
-        const items = [
-            airing(3, 3, new Date(2026, 9, 22, 1, 0)), airing(1, 1, new Date(2026, 9, 21, 18, 30)), airing(2, 2, new Date(2026, 9, 21, 11, 0)),
-            airing(4, 4, new Date(2026, 9, 23, 20, 0)), airing(5, 5, new Date(2026, 10, 4, 0, 30)), airing(6, 6, new Date(2026, 9, 20, 23, 0)),
-            airing(7, 7, new Date(2026, 9, 21, 12, 0), { countryOfOrigin: "CN" }), airing(2, 2, new Date(2026, 9, 21, 11, 0)),
-        ]
-        const days = groupScheduleByDay(items, now)
-        expect(days.map(day => [day.key, day.items.map(item => item.id)])).toEqual([["2026-10-21", [2, 1]], ["2026-10-22", [3]], ["2026-10-23", [4]]])
-        expect(days[0].date).toEqual(new Date(2026, 9, 21))
-        expect(groupScheduleByDay(items, now, new Date(2026, 9, 23)).map(day => day.key)).toEqual(["2026-10-21", "2026-10-22"])
+describe("phone discover today line", () => {
+    it("counts today's episodes, and says nothing while the count is missing", () => {
+        expect(todayEpisodesLabel(en, 23)).toBe("Today: 23 new episodes")
+        expect(todayEpisodesLabel(de, 23)).toBe("Heute: 23 neue Folgen")
+        expect(todayEpisodesLabel(de, 1)).toBe("Heute: 1 neue Folge")
+        expect(todayEpisodesLabel(en, 0)).toBe("Today: no new episodes")
+        expect(todayEpisodesLabel(en, undefined)).toBeUndefined()
     })
 
-    it("loads pages until AniList has no more or the two weeks are in, and shows only complete days meanwhile", () => {
-        const lesser = new Date(2026, 10, 4).getTime() / 1000
-        const page = (hasNextPage: boolean, ...at: number[]) => ({ pageInfo: { hasNextPage }, airingSchedules: at.map(airingAt => ({ airingAt })) })
-        expect(scheduleNeedsMore(page(true, lesser - 7200, lesser - 3600), lesser)).toBe(true)
-        expect(scheduleNeedsMore(page(true, lesser - 3600, lesser), lesser)).toBe(false)
-        expect(scheduleNeedsMore(page(false, lesser - 3600), lesser)).toBe(false)
-        expect(scheduleNeedsMore(page(true), lesser)).toBe(false)
-        expect(scheduleNeedsMore(undefined, lesser)).toBe(false)
-        const now = new Date(2026, 9, 21, 9, 0).getTime()
-        expect(scheduleReach(new Date(2026, 9, 25, 3, 0).getTime() / 1000, false, now)).toEqual(new Date(2026, 9, 25))
-        expect(scheduleReach(new Date(2026, 9, 25, 3, 0).getTime() / 1000, true, now)).toEqual(new Date(2026, 10, 4))
-        expect(scheduleReach(undefined, false, now)).toBeUndefined()
-    })
-
-    it("names days and times in the app language", () => {
-        const now = new Date(2026, 9, 21, 9, 0).getTime()
-        expect(scheduleDayTitle(en, new Date(2026, 9, 21), now, "en")).toBe("Later today")
-        expect(scheduleDayTitle(de, new Date(2026, 9, 21), now, "de")).toBe("Heute noch")
-        expect(scheduleDayTitle(de, new Date(2026, 9, 22), now, "de")).toBe("Morgen")
-        expect(scheduleDayTitle(en, new Date(2026, 9, 23), now, "en")).toBe("Friday, 23 Oct")
-        expect(scheduleDayTitle(de, new Date(2026, 9, 23), now, "de")).toBe("Freitag, 23. Okt.")
-        const evening = new Date(2026, 9, 21, 18, 30).getTime() / 1000
-        expect(airingTimeLabel(evening, "en")).toBe("6:30 PM")
-        expect(airingTimeLabel(evening, "de")).toBe("18:30")
-        expect(scheduleFacts(en, 38)).toBe("38 episodes in the next 2 weeks")
-        expect(scheduleFacts(de, 1)).toBe("1 Folge in den nächsten 2 Wochen")
-        expect(scheduleFacts(en, 69, 5)).toBe("69 episodes in the next 5 days")
-        expect(scheduleFacts(de, 69, 5)).toBe("69 Folgen in den nächsten 5 Tagen")
-        expect(scheduleFacts(en, 4, 1)).toBe("4 episodes later today")
+    it("opens the schedule on All anime, fresh each time", () => {
+        expect(scheduleAllAnimeHref(1700000000000)).toBe("/schedule?source=all&at=1700000000000")
     })
 })
 

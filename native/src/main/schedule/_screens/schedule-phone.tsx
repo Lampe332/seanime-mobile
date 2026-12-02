@@ -64,12 +64,22 @@ const calendarSourceAtom = atomWithStorage<"list" | "all">("sea-calendar-source"
 export const weekStartsOnAtom = atomWithStorage("sea-calendar-week-starts-on", 1)
 export const calendarParamsAtom = atomWithStorage<CalendarParams>("sea-release-calendar-params", DEFAULT_CALENDAR_PARAMS)
 
-/** The schedule page and Home's "Schedule calendar" (My AniList): the phone calendar with its own head. */
-export function ScheduleCalendar() {
+/**
+ * The schedule page and Home's "Schedule calendar" (My AniList): the phone calendar with its own head.
+ * `initialSource` (4.6.0, Discover's line to the schedule: "All anime") is shown for this visit only; the source saved for
+ * Menu and Home stays the user's choice, and a switch on the page is saved as before.
+ */
+export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "all" } = {}) {
     const anilistListData = useAtomValue(__anilist_userAnimeListDataAtom)
     const [currentDate, setCurrentDate] = React.useState(() => new Date())
     const [selectedDate, setSelectedDate] = React.useState(() => format(new Date(), "yyyy-MM-dd"))
-    const [source, setSource] = useAtom(calendarSourceAtom)
+    const [savedSource, setSavedSource] = useAtom(calendarSourceAtom)
+    const [visitSource, setVisitSource] = React.useState(initialSource)
+    const source = visitSource ?? savedSource
+    const setSource = (next: "list" | "all") => {
+        setVisitSource(undefined)
+        setSavedSource(next)
+    }
     const isAllAnime = source === "all"
     const personalQuery = useGetAnimeCollectionSchedule({ enabled: !isAllAnime })
     const globalQuery = useGlobalScheduleDay(selectedDate, isAllAnime)

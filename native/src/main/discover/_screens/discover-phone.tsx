@@ -52,6 +52,7 @@ import {
     pickDiscoverTab,
     pickSpotlight,
     recentWindow,
+    scheduleAllAnimeHref,
     scoreLabel,
     type SeasonYear,
     seeAllLinks,
@@ -61,14 +62,13 @@ import { type BecauseRow, sourceTitle } from "@/main/discover/_lib/because-you-w
 import {
     useBecauseYouWatched,
     useDiscoverEntry,
-    useDiscoverSchedule,
     usePhoneListAnime,
     usePhoneListManga,
     usePhoneMissedSequels,
     usePhoneRecentAiring,
 } from "@/main/discover/_lib/discover-phone-hooks"
 import { __discord_pageTypeAtom } from "@/main/discover/_lib/discover.atoms"
-import { DiscoverPhoneSchedule, scheduleFactsLine } from "@/main/discover/_screens/discover-phone-schedule"
+import { DiscoverTodayLine } from "@/main/discover/_screens/discover-phone-today"
 import { tabPaneProps } from "@/main/extensions/_screens/extensions-phone-marketplace"
 import { ADVANCED_SEARCH_MEDIA_GENRES } from "@/main/search/_lib/advanced-search-constants"
 import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
@@ -95,10 +95,10 @@ const ALL = "all"
 
 /*
  * Android phone Discover tab (discover-phone.tsx + discover-phone.css): "What should I watch or read next?" A swipeable
- * spotlight of what is trending, then rows of covers that each lead to Search; the airing schedule as a day list;
- * trending manga by country.
+ * spotlight of what is trending, a line to today's schedule, then rows of covers that each lead to Search; trending manga
+ * by country. The schedule itself lives in Menu → Schedule only (4.6.0: no second one as a Discover tab).
  *
- * The plugin slot sits under the tabs (2.17). Not here: the dub badge (a DOM plugin, docs §9). "Open calendar" (2.7) and "Watch downloads" (2.9)
+ * The plugin slot sits under the tabs (2.17). Not here: the dub badge (a DOM plugin, docs §9). The schedule line (Menu → Schedule, "All anime") and "Watch downloads" (2.9)
  * lead to their screens. Rows load at once (a ScrollView has no
  * IntersectionObserver, as Home's carousels); the tab stays mounted, so Back from an entry page lands where it was left.
  */
@@ -111,15 +111,24 @@ export function DiscoverPhone() {
     const mangaEnabled = !!serverStatus?.settings?.library?.enableManga
     const { isTablet, rail } = useTabletLayout()
     const [pageType, setPageType] = useAtom(__discord_pageTypeAtom)
-    const { type: urlType } = useLocalSearchParams<{ type?: string }>()
+    const { type: urlType, at: urlAt } = useLocalSearchParams<{ type?: string, at?: string }>()
     // A link with ?type= (My lists, Manga: "/discover?type=manga") picks the tab when it arrives, in its first frame, so the
     // other tab is neither shown nor loaded; tapping a tab changes it afterwards.
     const [seenType, setSeenType] = React.useState<string | undefined>(undefined)
     const [linkTab, setLinkTab] = React.useState<string | undefined>(undefined)
     if (urlType !== seenType) {
         setSeenType(urlType)
-        if (urlType) setLinkTab(urlType)
+        if (urlType && urlType !== "schedule") setLinkTab(urlType)
     }
+    // the Schedule tab is gone (4.6.0): an old "?type=schedule" link opens the schedule on "All anime", once per link
+    const router = useRouter()
+    const scheduleLink = urlType === "schedule" ? urlAt ?? "" : undefined
+    const openedLink = React.useRef<string | undefined>(undefined)
+    React.useEffect(() => {
+        if (scheduleLink === undefined || openedLink.current === scheduleLink) return
+        openedLink.current = scheduleLink
+        router.push(scheduleAllAnimeHref(Date.now()))
+    }, [scheduleLink, router])
     const tab = pickDiscoverTab(linkTab ?? pageType, mangaEnabled)
     const selectTab = (value: string) => {
         setLinkTab(undefined)
@@ -132,15 +141,11 @@ export function DiscoverPhone() {
     if (!visited.has(tab)) setVisited(new Set([...visited, tab]))
     // the tab the screen opens on comes with the screen, without a fade of its own over the whole new tree (S22: 27 %)
     const [firstTab] = React.useState(tab)
-    const schedule = useDiscoverSchedule(tab === "schedule")
     const { current } = React.useMemo(() => discoverSeasons(new Date()), [])
-    const facts = tab === "anime" ? seasonTitle(t, "season", current)
-        : tab === "manga" ? t("Trending manga, manhwa and manhua", "Angesagte Manga, Manhwa und Manhua")
-            : scheduleFactsLine(t, schedule)
+    const facts = tab === "manga" ? t("Trending manga, manhwa and manhua", "Angesagte Manga, Manhwa und Manhua") : seasonTitle(t, "season", current)
 
     const tabs = [
         { value: "anime", label: t("Anime", "Anime") },
-        { value: "schedule", label: t("Schedule", "Sendeplan") },
         ...(mangaEnabled ? [{ value: "manga", label: t("Manga", "Manga") }] : []),
     ]
     // a tab not seen yet is built ahead, hidden, one at a time while the page is in front and idle: the first switch to it
@@ -161,7 +166,7 @@ export function DiscoverPhone() {
 
     return (
         // Search left the default bar (4.2.0): its magnifier sits in the head, on the Manga tab for manga. No calendar
-        // button: the calendar is the Schedule tab right below
+        // button: the Anime tab's schedule line leads there
         <PhoneScreen title={t("Discover", "Entdecken")} subtitle={facts}
             actions={<SearchHeadAction href={tab === "manga" ? "/search?type=manga" : "/search"} />}>
             <View className={cn(rail && "w-full max-w-[416px]")}>
@@ -172,7 +177,6 @@ export function DiscoverPhone() {
                 wrapper without padding: the hidden panes (absolute, left/right 0) get the visible one's width */}
             <View>
                 {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} instant={firstTab === "anime"} isTablet={isTablet}><AnimeTab /></DiscoverTabPane>}
-                {visited.has("schedule") && <DiscoverTabPane active={tab === "schedule"} instant={firstTab === "schedule"} isTablet={isTablet}><DiscoverPhoneSchedule schedule={schedule} /></DiscoverTabPane>}
                 {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} instant={firstTab === "manga"} isTablet={isTablet}><MangaTab /></DiscoverTabPane>}
             </View>
         </PhoneScreen>
@@ -299,6 +303,7 @@ const AnimeTab = React.memo(function AnimeTab() {
     return <>
         <GenreChips genre={genre} onChange={setGenre} />
         <Spotlight key={genre ?? ALL} items={spotlight} type="anime" loading={spotlightLoading(trending, spotlight)} stale={trending.stale} />
+        <DiscoverTodayLine />
         <DiscoverRow title={t("Trending now", "Gerade angesagt")} qualifier={qualifier} seeAll={seeAllLinks.trending(genre)} row={{ ...trending, items: rest }}
             genre={genre} onClearGenre={clearGenre} empty={t("Nothing is trending right now.", "Gerade ist nichts angesagt.")}
             renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} />} />
