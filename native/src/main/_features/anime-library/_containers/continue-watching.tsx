@@ -14,7 +14,8 @@ import { useImageFade } from "@/components/ui/core/image-fade"
 import { CirclePlayFilledIcon } from "@/components/shared/legacy-icons"
 import React from "react"
 import { PixelRatio, Pressable, useWindowDimensions, View } from "react-native"
-import { snapRow } from "@/components/shared/cover-layout"
+import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
+import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { useRouter } from "@/lib/navigation"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { resumeHomeEpisode } from "@/main/_features/home/home-playback"
@@ -28,6 +29,9 @@ import { backdropImageOf } from "@/lib/helpers/media-images"
  *
  * A tap resumes (home-playback.ts): it opens the anime page; with the player (E3, IN_APP_PLAYER_READY) it also sends the
  * play-next request that makes the page start the episode. Until then the page only opens, nothing plays.
+ *
+ * Phone (P17, Nick): two tiles and a peek of the third, the picture 16:9 with a play mark and the progress at its foot,
+ * title and episode under it. The tablet keeps the tall tile above.
  */
 export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
     const t = useTr()
@@ -35,9 +39,10 @@ export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
     const spoilerActive = useContinueWatchingSpoilers(ts)
     const { data: watchHistory } = useGetContinuityWatchHistory()
     const { width } = useWindowDimensions()
-    // "Smaller episode cards" (settings → Appearance): 72 % of the usual width, so more tiles show at once
+    const tablet = useIsTabletScreen()
+    // "Smaller episode cards" (settings → Appearance): narrower tiles, so more show at once (featureCardWidth)
     // the step on whole device pixels, so the row snaps without drift (snapRow)
-    const { width: tileWidth, snapInterval } = snapRow(Math.round(Math.min(width * 0.86, 352) * (ts.smallerEpisodeCarouselSize ? 0.72 : 1)), PixelRatio.get(), 12)
+    const { width: tileWidth, snapInterval } = snapRow(featureCardWidth(width, tablet, ts.smallerEpisodeCarouselSize), PixelRatio.get(), featureGap(tablet))
     const router = useRouter()
 
     return (
@@ -50,8 +55,8 @@ export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
                     horizontal
                     data={episodes}
                     keyExtractor={episode => `${episode.baseAnime?.id}-${episode.episodeNumber}-${episode.localFile?.path || ""}`}
-                    renderItem={({ item }) => <ResumeTile episode={item} width={tileWidth} spoilerActive={spoilerActive} watchHistory={watchHistory} />}
-                    ItemSeparatorComponent={() => <View style={{ width: 12 }} />}
+                    renderItem={({ item }) => <ResumeTile episode={item} width={tileWidth} compact={!tablet} spoilerActive={spoilerActive} watchHistory={watchHistory} />}
+                    ItemSeparatorComponent={() => <View style={{ width: featureGap(tablet) }} />}
                     showsHorizontalScrollIndicator={false}
                     snapToInterval={snapInterval}
                     snapToAlignment="start"
@@ -81,9 +86,14 @@ const TILE_RADIUS = 16
 /** two device pixels: the soft edge of the picture's rounded corners is at most that wide */
 const SCRIM_BLEED = 2 / PixelRatio.get()
 
-const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActive, watchHistory }: {
+/** --radius-surface-sm (0.75rem): the phone's picture, as the covers of the rows */
+const COMPACT_RADIUS = 12
+
+const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spoilerActive, watchHistory }: {
     episode: Anime_Episode
     width: number
+    /** Phone: picture on top, text under it */
+    compact: boolean
     spoilerActive: boolean
     watchHistory: Continuity_WatchHistory | undefined
 }) {
@@ -106,14 +116,50 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, spoilerActiv
     const router = useRouter()
     const { setPlayNext } = usePlayNext()
     const progressShown = !!serverStatus?.settings?.library?.enableWatchContinuity && !!percent
+    const label = t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`)
+    const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
+
+    if (compact) {
+        // one short line: the episode and what is left of it (else its length); an unplayable episode says so instead
+        const meta = [`${t("Episode", "Folge")} ${episode.episodeNumber}`, episode.isInvalid ? t("Unavailable", "Nicht verfügbar")
+            : minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`) : length ? t(`${length} min`, `${length} Min.`) : ""].filter(Boolean).join(" · ")
+        return (
+            <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!episode.isInvalid }} disabled={!!episode.isInvalid}
+                onPress={resume} accessibilityLabel={label} style={{ width }} className="gap-2 active:opacity-80">
+                <View className="aspect-video w-full justify-end rounded-surface-sm bg-sm-surface-control">
+                    {!!shown && (
+                        <Image source={shown} recyclingKey={`${anime?.id}-${episode.episodeNumber}`} cachePolicy="memory-disk" contentFit="cover"
+                            blurRadius={veiled ? 24 : 0} transition={fade} accessibilityIgnoresInvertColors
+                            style={{ position: "absolute", inset: 0, borderRadius: COMPACT_RADIUS, opacity: episode.isInvalid ? 0.5 : 1 }} />
+                    )}
+                    {/* the play mark in the lower right, on a soft shade so it reads on a bright picture */}
+                    <View pointerEvents="none" className="absolute bottom-2.5 right-2 h-8 w-8 items-center justify-center rounded-full"
+                        style={{ backgroundColor: "rgba(12,12,14,0.55)" }}>
+                        <CirclePlayFilledIcon size={28} color={episode.isInvalid ? colors.smTextMuted : "#ffffff"} />
+                    </View>
+                    {progressShown && (
+                        <View pointerEvents="none" className="absolute inset-0 justify-end overflow-hidden" style={{ borderRadius: COMPACT_RADIUS }}>
+                            <View className="h-1 w-full bg-black/40">
+                                <View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" />
+                            </View>
+                        </View>
+                    )}
+                </View>
+                <View className="gap-0.5 px-0.5">
+                    <Text numberOfLines={2} className="text-[14px] font-semibold leading-[19px]">{title}</Text>
+                    {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>}
+                </View>
+            </Pressable>
+        )
+    }
 
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: !!episode.isInvalid }}
             disabled={!!episode.isInvalid}
-            onPress={() => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))}
-            accessibilityLabel={t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`)}
+            onPress={resume}
+            accessibilityLabel={label}
             // .home-resume-tile: 0 12px 28px -12px black/.7 (an Android elevation shadow drew a light rim the old tile does not have)
             style={{ width, minHeight: 216, boxShadow: "0 12px 28px -12px rgba(0,0,0,0.7)" }}
             // no shared clip: clipped together, the half-covered edge pixels let the picture shine through the dark scrim, a light

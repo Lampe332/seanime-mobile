@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CARD_SIZE_FACTORS, cardSizeFactor, coverColumns, fitRowWidth, gridLayout, gridRowWidth, listColumns, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
+import { CARD_SIZE_FACTORS, cardSizeFactor, coverColumns, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
 
 const CARD_GAP = 12
 
@@ -237,5 +237,37 @@ describe("snapping rows on device pixels", () => {
         }
         expect(rowEndPad(0, 176, 411, 3)).toBe(0)
         expect(rowEndPad(5, 176, 0, 3)).toBe(0)
+    })
+})
+
+describe("feature rows (Home's resume row, Discover's spotlight)", () => {
+    const view = (width: number, viewport: number) => {
+        const room = viewport - ROW_GUTTER
+        const whole = Math.floor(room / (width + featureGap(false)))
+        return { whole, peek: (room - whole * (width + featureGap(false))) / width }
+    }
+
+    it("keeps the tablet's cards exactly as before (min(86vw, 22rem), smaller 72 %)", () => {
+        for (const window of [600, 744, 800, 834, 1024, 1180, 1280, 1366]) {
+            expect(featureCardWidth(window, true)).toBe(Math.round(Math.min(window * 0.86, 352)))
+            expect(featureCardWidth(window, true)).toBe(Math.min(Math.round(window * 0.86), 352))
+            expect(featureCardWidth(window, true, true)).toBe(Math.round(Math.min(window * 0.86, 352) * 0.72))
+        }
+        expect(featureGap(true)).toBe(12)
+    })
+
+    it("shows two cards and a peek of the third on a phone, three and a peek with smaller episode cards", () => {
+        for (const window of [320, 360, 384, 393, 411, 430, 480]) {
+            for (const [smaller, whole] of [[false, 2], [true, 3]] as const) {
+                const width = featureCardWidth(window, false, smaller)
+                const shown = view(width, window)
+                expect(shown.whole).toBe(whole)
+                expect(shown.peek).toBeGreaterThanOrEqual(ROW_PEEK_MIN - 0.02)
+                expect(shown.peek).toBeLessThanOrEqual(ROW_PEEK_MAX + 0.02)
+            }
+        }
+        // Samsung S22 (384dp): 149dp a gutter apart, was 330dp 12dp apart (min(86vw, 22rem))
+        expect(featureCardWidth(384, false)).toBe(149)
+        expect(featureGap(false)).toBe(ROW_GUTTER)
     })
 })

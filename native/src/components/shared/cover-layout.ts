@@ -51,6 +51,22 @@ export function rowCoverWidth(windowWidth: number, rail: boolean, zoom: number, 
     return scaleRowWidth(normal, windowWidth, factor)
 }
 
+/**
+ * Home's resume row and Discover's spotlight: the tablet keeps its cards 12dp apart, a phone a gutter (ROW_GAP), so a
+ * snapped row shows nothing of the card before.
+ */
+export const featureGap = (tablet: boolean) => tablet ? 12 : ROW_GAP
+
+/**
+ * A card of those two rows. Tablet: min(86vw, 22rem), "Smaller episode cards" 72 % of it (unchanged). Phone (P17): two
+ * cards and a peek of the third (about 45 % of the screen each), "Smaller episode cards" three and a peek.
+ */
+export function featureCardWidth(windowWidth: number, tablet: boolean, smaller = false) {
+    if (tablet) return Math.round(Math.min(windowWidth * 0.86, 352) * (smaller ? 0.72 : 1))
+    const normal = fitRowWidth(windowWidth * 0.45, windowWidth, ROW_GUTTER, ROW_GAP)
+    return smaller ? fitRowWidth(normal * 0.72, windowWidth, ROW_GUTTER, ROW_GAP) : normal
+}
+
 /** A row starts on the page gutter and keeps its cards a gutter apart: snapped, nothing of the card before shows. */
 export const ROW_GUTTER = 16
 export const ROW_GAP = 16

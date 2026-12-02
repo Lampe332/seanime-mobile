@@ -33,7 +33,7 @@ import { DISTANCE, swapTiming } from "@/lib/motion"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen, useTabletLayout } from "@/lib/use-tablet-ui"
 import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
 import { SearchHeadAction } from "@/main/_features/home/home-mobile-header"
 import { mediaEntryHref } from "@/main/_features/media/_lib/media-card"
@@ -71,7 +71,7 @@ import { __discord_pageTypeAtom } from "@/main/discover/_lib/discover.atoms"
 import { DiscoverPhoneSchedule, scheduleFactsLine } from "@/main/discover/_screens/discover-phone-schedule"
 import { tabPaneProps } from "@/main/extensions/_screens/extensions-phone-marketplace"
 import { ADVANCED_SEARCH_MEDIA_GENRES } from "@/main/search/_lib/advanced-search-constants"
-import { snapRow } from "@/components/shared/cover-layout"
+import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
 import { MediaCardRow } from "@/main/_features/media/_components/media-card-row"
 import { Image } from "expo-image"
 import { useLocalSearchParams } from "expo-router"
@@ -572,25 +572,27 @@ function GenreChips({ genre, onChange }: { genre: string | null, onChange: (genr
         onSelect={value => onChange(value === ALL || value === genre ? null : value)} />
 }
 
-/** The first trending titles as wide picture cards; swipe for the next. */
+/** The first trending titles as wide picture cards; swipe for the next. On a phone two and a peek of the third (P17). */
 function Spotlight({ items, type, loading, stale }: { items: Media[], type: MediaType, loading: boolean, stale: boolean }) {
     const t = useTr()
     const { width } = useWindowDimensions()
+    const tablet = useIsTabletScreen()
     // the card in view: only it and the next ask ani.zip for their Fanart (heroFanartIds)
     const [visible, setVisible] = React.useState(0)
     if (loading) return <FeatureBones label={t("Loading the spotlight", "„Im Fokus“ wird geladen")} />
     if (!items.length) return null
     const gutter = 16
-    // .ps-feature: min(86vw, 22rem); a single card takes the whole row
+    // .ps-feature: min(86vw, 22rem), on a phone two across (featureCardWidth); a single card takes the whole row
     // the step on whole device pixels, so the spotlight snaps without drift (snapRow)
-    const { width: cardWidth, snapInterval } = snapRow(items.length === 1 ? Math.min(width - gutter * 2, 1152) : Math.min(Math.round(width * 0.86), 352), PixelRatio.get(), 12)
+    const compact = !tablet && items.length > 1
+    const { width: cardWidth, snapInterval } = snapRow(items.length === 1 ? Math.min(width - gutter * 2, 1152) : featureCardWidth(width, tablet), PixelRatio.get(), featureGap(tablet))
     const asking = type === "anime" ? heroFanartIds(items.map(media => media.id), visible) : []
     const settle = (event: NativeSyntheticEvent<NativeScrollEvent>) => setVisible(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, snapInterval)))
     return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Spotlight", "Im Fokus")} accessibilityState={{ busy: stale }}
             snapToInterval={snapInterval} snapToAlignment="start" decelerationRate="fast" onMomentumScrollEnd={settle} onScrollEndDrag={settle}
-            style={{ marginHorizontal: -gutter, opacity: stale ? 0.5 : 1 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: 12 }}>
-            {items.map(media => <FeatureCard key={media.id} media={media} type={type} width={cardWidth}
+            style={{ marginHorizontal: -gutter, opacity: stale ? 0.5 : 1 }} contentContainerStyle={{ paddingHorizontal: gutter, gap: featureGap(tablet) }}>
+            {items.map(media => <FeatureCard key={media.id} media={media} type={type} width={cardWidth} compact={compact}
                 fanartMode={type !== "anime" ? "skip" : asking.includes(media.id) ? "ask" : "hold"} />)}
         </ScrollView>
     )
@@ -603,8 +605,17 @@ function Spotlight({ items, type, loading, stale }: { items: Media[], type: Medi
 const FEATURE_COVER_LOOK = { position: { top: "20%" } } as const
 /** `rounded-surface` (1rem) in dp */
 const FEATURE_RADIUS = 16
+/** `rounded-surface-sm` (0.75rem): the phone's two-across picture, as the covers of the rows */
+const COMPACT_FEATURE_RADIUS = 12
 
-const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanartMode }: { media: Media, type: MediaType, width: number, fanartMode: HeroFanartMode }) {
+const FeatureCard = React.memo(function FeatureCard({ media, type, width, compact, fanartMode }: {
+    media: Media
+    type: MediaType
+    width: number
+    /** Phone, two across: the picture 16:9 on top, title and season under it */
+    compact: boolean
+    fanartMode: HeroFanartMode
+}) {
     const t = useTr()
     const fade = useImageFade()
     const { setPreviewModalMediaId } = useMediaPreviewModal()
@@ -624,6 +635,47 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanart
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(media.id, pictureUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""),
         coverFallback ? FEATURE_COVER_LOOK : undefined)
     const listItems = useCardListItems(media, type, open)
+    const menu = <CardMenu anchor={menuAt} title={title} onClose={closeMenu}
+        items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) }, ...listItems]} />
+    const picture = <Image
+        source={pictureUri}
+        recyclingKey={String(media.id)}
+        cachePolicy="memory-disk"
+        contentFit="cover"
+        // A cover in place of a banner shows its upper part (faces, logo) rather than the middle band.
+        contentPosition={coverFallback ? FEATURE_COVER_LOOK.position : "center"}
+        transition={fade}
+        onLoad={onLoad}
+        // spoiler protection with pictures hidden: the big scene picture of an anime is blurred too (4.5.1, Nick)
+        blurRadius={spoilerBlur ? (compact ? 14 : 22) : 0}
+        // the card has no clipping frame (a clip per card costs every frame of a scroll): the picture and the scrim round themselves
+        style={{ position: "absolute", inset: 0, borderRadius: compact ? COMPACT_FEATURE_RADIUS : FEATURE_RADIUS, opacity: hidden ? 0 : 1 }}
+        accessibilityIgnoresInvertColors
+    />
+    if (compact) {
+        // the short line: season and score; the format stays in the card's name
+        const shortMeta = [seasonYearLabel(t, media), scoreLabel(t, media.meanScore, hideScore)].filter(Boolean).join(" · ")
+        return (
+            <Pressable
+                style={{ width }}
+                accessibilityRole="link"
+                accessibilityLabel={[title, meta].filter(Boolean).join(", ")}
+                accessibilityHint={t("Long press for more", "Lange drücken für mehr")}
+                onPress={() => open(mediaEntryHref(type, media.id))}
+                onLongPress={event => setMenuAt({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
+                delayLongPress={500}
+                className="gap-2 active:opacity-80"
+            >
+                {menu}
+                {/* the picture is the flight's source: the banner narrows into the page's cover from here */}
+                <View ref={coverRef} collapsable={false} className="aspect-video w-full rounded-surface-sm bg-sm-surface-control">{picture}</View>
+                <View className="gap-0.5 px-0.5">
+                    <Text numberOfLines={2} className="text-[14px] font-semibold leading-[19px]">{title}</Text>
+                    {!!shortMeta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{shortMeta}</Text>}
+                </View>
+            </Pressable>
+        )
+    }
     return (
         <Pressable
             ref={coverRef}
@@ -637,23 +689,8 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, fanart
             delayLongPress={500}
             className="min-h-[216px] justify-end gap-1.5 rounded-surface bg-sm-surface-control p-4 active:opacity-90"
         >
-            <CardMenu anchor={menuAt} title={title} onClose={closeMenu}
-                items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) }, ...listItems]} />
-            <Image
-                source={pictureUri}
-                recyclingKey={String(media.id)}
-                cachePolicy="memory-disk"
-                contentFit="cover"
-                // A cover in place of a banner shows its upper part (faces, logo) rather than the middle band.
-                contentPosition={coverFallback ? FEATURE_COVER_LOOK.position : "center"}
-                transition={fade}
-                onLoad={onLoad}
-                // spoiler protection with pictures hidden: the big scene picture of an anime is blurred too (4.5.1, Nick)
-                blurRadius={spoilerBlur ? 22 : 0}
-                // the card has no clipping frame (a clip per card costs every frame of a scroll): the picture and the scrim round themselves
-                style={{ position: "absolute", inset: 0, borderRadius: FEATURE_RADIUS, opacity: hidden ? 0 : 1 }}
-                accessibilityIgnoresInvertColors
-            />
+            {menu}
+            {picture}
             {/* the neutral scrim under the text (.ps-feature::before: black 0 → .78 from 25 %); r16 (Nick 10.11., on purpose unlike
                 2.0.32/2.0.33): dark sooner, in the resume tile's near-black, so the title also reads on bright, busy pictures */}
             <View pointerEvents="none" className="absolute inset-0 rounded-surface"
