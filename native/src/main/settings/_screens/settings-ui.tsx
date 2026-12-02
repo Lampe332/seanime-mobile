@@ -89,6 +89,9 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
             <ThemeSwitch field="showMangaUnreadCount" label={t("Unread chapters on manga cards", "Ungelesene Kapitel auf Manga-Karten")}
                 note={t("A small number on the cover shows how many chapters you have not read yet.",
                     "Eine kleine Zahl auf dem Cover zeigt, wie viele Kapitel du noch nicht gelesen hast.")} />
+            <ThemeSwitch field="groupSeriesInLists" label={t("Group series", "Serien gruppieren")}
+                note={t("In My lists, the seasons, films and OVAs of one series share one card. Tap it to see every part and your average score.",
+                    "In Meine Listen teilen sich Staffeln, Filme und OVAs einer Serie eine Karte. Tippe darauf für alle Teile und deinen Durchschnitt.")} />
         </SettingsGroup>
         {/* 4.5.1 (Nick): the spoiler protection lives with the look of the episodes (was under App, where it was not found) */}
         <SpoilerGroup t={t} />

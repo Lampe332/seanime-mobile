@@ -72,6 +72,9 @@ import { useSwapStyle } from "@/components/ui/core/swap"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { formatNumber } from "@/lib/i18n/format"
 import { MyShowsRow } from "@/main/_features/home/my-shows-row"
+import { groupProgress, type SeriesGroup, type SeriesItem } from "@/main/_features/media/_lib/series-groups"
+import { useSeriesAverageExclusions, useSeriesGroups } from "@/main/_features/media/_lib/use-series-groups"
+import { SeriesSheet, seriesProgressLabel, seriesScore } from "@/main/lists/_screens/lists-phone-series"
 
 /*
  * Android phone "My lists" (lists-phone.tsx + lists-phone.css): the anime and manga list by status as cover grids
@@ -270,7 +273,21 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const lists = React.useMemo(() => getPhoneLists(query.data?.MediaListCollection?.lists, showAdult), [query.data, showAdult])
     const filtered = React.useMemo(() => filterPhoneLists(type, lists, filters, sort, showAdult, tagMap), [type, lists, filters, sort, showAdult, tagMap])
     const shown = React.useMemo(() => searchPhoneLists(filtered, typedSearch), [filtered, typedSearch])
-    const tabs = React.useMemo(() => getStatusTabs(type, lists, shown), [type, lists, shown])
+    // Series groups (setting groupSeriesInLists): the parts of one series share a card under their most active status.
+    // Grouped over the status lists only; a custom list keeps every title on its own. Grouped twice: the whole lists decide
+    // which tabs stand, the filtered ones what they show and count.
+    const allStatus = React.useMemo(() => lists.filter(list => !list.custom).flatMap(list => list.entries), [lists])
+    const shownStatus = React.useMemo(() => shown.filter(list => !list.custom).flatMap(list => list.entries), [shown])
+    const allGroups = useSeriesGroups(allStatus)
+    const shownGroups = useSeriesGroups(shownStatus)
+    const grouped = allGroups.grouped && shownGroups.grouped
+    const tabs = React.useMemo(() => {
+        const plain = getStatusTabs(type, lists, shown)
+        if (!grouped) return plain
+        const countOf = (items: SeriesItem<ListEntry>[], status: string) => items.filter(item => item.status === status).length
+        return plain.filter(tab => tab.custom || countOf(allGroups.items, tab.value) > 0)
+            .map(tab => tab.custom ? tab : { ...tab, count: countOf(shownGroups.items, tab.value) })
+    }, [type, lists, shown, grouped, allGroups.items, shownGroups.items])
 
     // No "All lists" grid as on the desktop: one grid of every list repeats the titles of custom lists and hides their status.
     // Instead a new search follows its hits: when the shown list has none, the first list that has some shows instead, and the
@@ -295,6 +312,14 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     }
 
     const entries = React.useMemo(() => shown.find(list => list.key === status)?.entries ?? [], [shown, status])
+    const custom = !!tabs.find(tab => tab.value === status)?.custom
+    const items = React.useMemo<SeriesItem<ListEntry>[]>(() => grouped && !custom
+        ? shownGroups.items.filter(item => item.status === status)
+        : entries.map(entry => ({ kind: "single", key: `entry-${entry.media!.id}`, entry, status: entry.status ?? "" })),
+    [grouped, custom, shownGroups.items, status, entries])
+    const [openGroup, setOpenGroup] = React.useState<SeriesGroup<ListEntry> | null>(null)
+    const closeGroup = React.useCallback(() => setOpenGroup(null), [])
+    const { excluded } = useSeriesAverageExclusions()
     // "Random": a title of the shown list (after filter and search), never the same one twice in a row
     const pickable = React.useMemo(() => entries.flatMap(entry => entry?.media?.id ? [entry.media.id] : []), [entries])
     const lastPick = React.useRef<number | null>(null)
@@ -348,7 +373,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     : t(`${count(facts.fresh)} with new chapters`, `${count(facts.fresh)} mit neuen Kapiteln`)),
             ].filter(Boolean).join(" · ")
 
-    const list = React.useRef<FlashListRef<ListEntry>>(null)
+    const list = React.useRef<FlashListRef<SeriesItem<ListEntry>>>(null)
     // the same top as every page (page-top.ts)
     const topPadding = usePageTop()
     const pageTint = usePhonePageTint()
@@ -402,7 +427,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
             </Button>
             <Button intent="secondary" onPress={() => router.push(type === "anime" ? "/search" : `/search?type=manga&at=${Date.now()}`)}>{t("Search", "Suchen")}</Button>
         </PhoneEmpty>
-    } else if (!entries.length) {
+    } else if (!items.length) {
         // Hits in another list: say where they are and go there; none at all: say so and reset.
         body = hitTab && selectedTab
             ? <PhoneEmpty title={t(`No hits in ${t(...selectedTab.label)}`, `Keine Treffer in „${t(...selectedTab.label)}“`)}
@@ -469,7 +494,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
         </View>
     )
 
-    const footer = !body && entries.length > TOP_FROM ? (
+    const footer = !body && items.length > TOP_FROM ? (
         <View className="items-center pt-2">
             <Button intent="text" leftIcon={<ArrowUp size={18} color={colors.smAccent} />} onPress={toControls}>{t("Back to top", "Nach oben")}</Button>
         </View>
@@ -484,17 +509,21 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                 onLayout={event => setContentWidth(event.nativeEvent.layout.width - gutter * 2)}>
                 <FlashList
                     ref={list}
-                    data={body ? EMPTY : entries}
-                    keyExtractor={entry => String(entry.media!.id)}
+                    data={body ? EMPTY : items}
+                    keyExtractor={item => item.key}
+                    getItemType={item => item.kind}
                     numColumns={grid.columns}
-                    extraData={now}
+                    extraData={excluded.size ? `${now}-${[...excluded].join(",")}` : now}
                     renderItem={({ item }) => (
                         <Animated.View style={[{ paddingHorizontal: grid.gap / 2, paddingBottom: grid.rowGap }, swapStyle]}>
-                            <ListCard type={type} entry={item} width={grid.width} blurAdult={blurAdult}
-                                // Only covers of running shows need the clock ("Ep 7 in 2 h").
-                                now={type === "anime" && (item.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
-                                library={type === "anime" ? libraryOf.get(item.media!.id) : undefined} showUnwatched={type === "anime" && !!ts.showAnimeUnwatchedCount}
-                                unread={type === "manga" && (item.status === "CURRENT" || item.status === "REPEATING") ? unreadOf(item) : 0} onContinue={onContinue} />
+                            {item.kind === "group"
+                                ? <GroupCard type={type} group={item} width={grid.width} blurAdult={blurAdult} now={now} excluded={excluded}
+                                    library={type === "anime" ? libraryOf.get(item.head.media!.id) : undefined} onOpen={setOpenGroup} />
+                                : <ListCard type={type} entry={item.entry} width={grid.width} blurAdult={blurAdult}
+                                    // Only covers of running shows need the clock ("Ep 7 in 2 h").
+                                    now={type === "anime" && (item.entry.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
+                                    library={type === "anime" ? libraryOf.get(item.entry.media!.id) : undefined} showUnwatched={type === "anime" && !!ts.showAnimeUnwatchedCount}
+                                    unread={type === "manga" && (item.entry.status === "CURRENT" || item.entry.status === "REPEATING") ? unreadOf(item.entry) : 0} onContinue={onContinue} />}
                         </Animated.View>
                     )}
                     ListHeaderComponent={<View style={{ paddingHorizontal: grid.gap / 2 }}>{header}</View>}
@@ -509,6 +538,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     contentContainerStyle={{ paddingTop: topPadding, paddingBottom: pageBottom }}
                 />
             </View>
+            <SeriesSheet type={type} group={openGroup} onClose={closeGroup} />
             <ListsFilterSheet open={sheetOpen} onOpenChange={setSheetOpen} type={type} lists={lists} status={status}
                 statusName={selectedTab ? t(...selectedTab.label) : null} filters={filters} setFilters={setFilters} sort={sort} onSort={setSort} tagMap={tagMap}
                 showAdult={showAdult} resultCount={entries.length} canReset={activeFilters > 0 || !!search} onReset={resetFilters} />
@@ -516,7 +546,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     )
 }
 
-const EMPTY: ListEntry[] = []
+const EMPTY: SeriesItem<ListEntry>[] = []
 
 /** The active sheet filters by name, for the line above the grid. */
 function activeFilterNames(t: Translate, type: ListType, filters: ListsFilters, showAdult: boolean) {
@@ -569,6 +599,42 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
     return <PhoneCoverCard media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
         tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry}
         label={cardLabel(t, type, entry, info, { unread, unwatched: info.fresh > 0 ? 0 : unwatched, local: !!library?.local })} />
+})
+
+/**
+ * A series group: the head's cover with the other parts' edges behind it, the progress over all parts at the lower left and,
+ * at the upper right, new episodes of any part or the average of the user's scores; a tap lists the parts (SeriesSheet).
+ */
+const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult, now, excluded, library, onOpen }: {
+    type: ListType
+    group: SeriesGroup<ListEntry>
+    width: number
+    blurAdult: boolean
+    now: number
+    excluded: ReadonlySet<number>
+    library: LibraryInfo | undefined
+    onOpen: (group: SeriesGroup<ListEntry>) => void
+}) {
+    const t = useTr()
+    const media = group.head.media!
+    const parts = group.parts.length
+    const fresh = group.parts.reduce((sum, part) => sum + getCardInfo(type, part, now).fresh, 0)
+    const score = seriesScore(group.parts, excluded)
+    const tag = seriesProgressLabel(group.parts)
+    const { watched, total, released } = groupProgress(group.parts)
+    const badge = fresh > 0 ? t(`${fresh} new`, `${fresh} neu`) : score.average != null ? `★ ${formatScore(t, score.average)}` : undefined
+    const unit = type === "anime" ? t("episodes", "Folgen") : t("chapters", "Kapitel")
+    const label = [
+        media.title?.userPreferred || media.title?.romaji || media.title?.english,
+        t(`series of ${parts} parts, shows every part`, `Serie aus ${parts} Teilen, zeigt alle Teile`),
+        watched > 0 && (total ? t(`${watched} of ${total} ${unit} watched`, `${watched} von ${total} ${unit} gesehen`) : t(`${watched} ${unit} watched`, `${watched} ${unit} gesehen`)),
+        fresh > 0 && plural(t, fresh, ["1 new episode", "{0} new episodes"], ["1 neue Folge", "{0} neue Folgen"]),
+        score.average != null && t(`your average ${formatScore(t, score.average)}`, `dein Durchschnitt ${formatScore(t, score.average)}`),
+    ].filter(Boolean).join(", ")
+    const open = React.useCallback(() => onOpen(group), [onOpen, group])
+    return <PhoneCoverCard media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} tag={tag}
+        progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={t(`${parts} parts`, `${parts} Teile`)}
+        inLibrary={!!library?.local} stack={parts} onOpen={open} label={label} />
 })
 
 function cardMeta(t: Translate, meta: CardMeta, media: AL_BaseAnime | AL_BaseManga) {

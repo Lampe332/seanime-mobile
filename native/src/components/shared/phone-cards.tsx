@@ -130,13 +130,17 @@ export type CoverCardProps = {
     onList?: boolean
     /** My lists: the card's list entry, for "+1" and "Continue reading" without asking the collections (use-card-list-items.ts) */
     listEntry?: CardListState
+    /** My lists' series groups: the number of parts, drawn as the edges of the covers stacked behind this one */
+    stack?: number
+    /** A tap does this instead of opening the title's page (My lists: a series group opens its parts) */
+    onOpen?: () => void
 }
 
 /**
  * A tap opens the anime page (`/entry?id=`) or the manga page (`/manga/entry?id=`), a long press the card menu with
  * Preview, the caller's items and, for anime of the library, "Add to playlist" (2.14), as Home's cards.
  */
-export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry }: CoverCardProps) {
+export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, onOpen }: CoverCardProps) {
     const t = useTr()
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
     const closeMenu = React.useCallback(() => setMenuAt(null), [])
@@ -157,10 +161,10 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     return (
         <Animated.View style={[{ width }, press.animatedStyle]}>
         <Pressable
-            accessibilityRole="link"
+            accessibilityRole={onOpen ? "button" : "link"}
             accessibilityLabel={label ?? [title, typeof meta === "string" ? meta : ""].filter(Boolean).join(", ")}
             accessibilityHint={foreign ? undefined : t("Long press for more", "Lange drücken für mehr")}
-            onPress={() => openEntry(mediaEntryHref(type, media.id))}
+            onPress={() => onOpen ? onOpen() : openEntry(mediaEntryHref(type, media.id))}
             onPressIn={press.pressIn}
             onPressOut={press.pressOut}
             onLongPress={foreign ? undefined : event => setMenuAt({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
@@ -171,6 +175,11 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 menuItems={menuItems} onList={onList} listEntry={listEntry} openEntry={openEntry} />}
             {/* only the progress line needs the clip; the picture and the veil carry the radius themselves */}
             <View ref={coverRef} collapsable={false} className="mb-1 aspect-[2/3] w-full rounded-surface-sm bg-sm-surface-control">
+                {/* a series group: two cover edges peek out above, behind the head's cover (no corner of its own) */}
+                {stack > 1 && <>
+                    <View pointerEvents="none" className="absolute rounded-t-[10px] bg-sm-text-subtle opacity-30" style={{ top: -8, left: 14, right: 14, height: 16 }} />
+                    <View pointerEvents="none" className="absolute rounded-t-[11px] bg-sm-text-subtle opacity-60" style={{ top: -4, left: 7, right: 7, height: 16 }} />
+                </>}
                 <Image
                     source={coverUri}
                     recyclingKey={String(media.id)}
@@ -189,7 +198,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
                     progress wins ("3/8" already says five are waiting) */}
                 <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign}
-                    narrow={width < NARROW_CARD} compact={compact} width={width} />
+                    narrow={width < NARROW_CARD} compact={compact} width={width} seasonless={stack > 1} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
@@ -297,7 +306,7 @@ function TabLabel({ text, small = false, compact = false }: { text: string, smal
  * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
  * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
-export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false, width = 0 }: {
+export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false, width = 0, seasonless = false }: {
     media: Media
     type: "anime" | "manga"
     /** the card's own mark in the accent (new episodes, unread chapters), in the lower left tab before the tag */
@@ -316,6 +325,8 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     compact?: boolean
     /** the card's width (dp): a compact card measures its lower left tab against it beside SUB or SUB DUB (cardPillFit) */
     width?: number
+    /** a series group (My lists): its parts span several seasons, so no "S1" of the head's */
+    seasonless?: boolean
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
@@ -335,7 +346,7 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
-    const season = useCoverSeason(media, anime)
+    const season = useCoverSeason(media, anime && !seasonless)
     const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
     const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
