@@ -124,8 +124,22 @@ export const renderPage: NonNullable<TabSlotProps["renderFn"]> = (descriptor, { 
     <PageSlot key={descriptor.route.key} descriptor={descriptor} isFocused={isFocused} loaded={!!loaded} />
 )
 
-function PageSlot({ descriptor, isFocused, loaded }: { descriptor: PageDescriptor, isFocused: boolean, loaded: boolean }) {
+type PageSlotProps = { descriptor: PageDescriptor, isFocused: boolean, loaded: boolean }
+
+/*
+ * A tab switch renders the slot anew, and each slot gave its page a fresh element: every mounted page re-rendered its
+ * whole tree, the ones not involved too (emulator, 2 cores: JS thread 220 ms per switch with 2 pages mounted, 333 ms with 3).
+ * A slot now renders only when its own focus, load or route changes, and its page element is kept while its route is the
+ * same; focus reaches the page through PageFocusContext and the navigator's own subscriptions.
+ */
+const samePageSlot = (a: PageSlotProps, b: PageSlotProps) =>
+    a.isFocused === b.isFocused && a.loaded === b.loaded && a.descriptor.route === b.descriptor.route
+    && a.descriptor.options.lazy === b.descriptor.options.lazy && a.descriptor.options.unmountOnBlur === b.descriptor.options.unmountOnBlur
+
+const PageSlot = React.memo(function PageSlot({ descriptor, isFocused, loaded }: PageSlotProps) {
     const { lazy = true, unmountOnBlur } = descriptor.options
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the element is the route's; a new descriptor of the same route renders the same page
+    const page = React.useMemo(() => descriptor.render(), [descriptor.route])
     React.useEffect(() => {
         if (!isFocused) return
         warmup.noteSwitch()
@@ -148,12 +162,12 @@ function PageSlot({ descriptor, isFocused, loaded }: { descriptor: PageDescripto
             {/* a text field on a page left behind lets go of the keyboard (page-focus.ts) */}
             <PageViews focused={isFocused}>
                 <PageFocusContext.Provider value={isFocused}>
-                    <PageEnter focused={isFocused}>{descriptor.render()}</PageEnter>
+                    <PageEnter focused={isFocused}>{page}</PageEnter>
                 </PageFocusContext.Provider>
             </PageViews>
         </View>
     )
-}
+}, samePageSlot)
 
 /**
  * An Animated.View that comes in with an `entering` animation (a sheet, a menu, a popover) and is drawn as one GPU layer
