@@ -80,6 +80,7 @@ import Eye from "lucide-react-native/icons/eye"
 import React from "react"
 import { type NativeScrollEvent, type NativeSyntheticEvent, PixelRatio, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { heroFanartIds } from "@/lib/helpers/media-images"
+import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { type HeroFanartMode, useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
@@ -327,11 +328,14 @@ const BELOW_ROWS = 7
 const UPCOMING: AnilistListAnime_Variables = { page: 1, perPage: 20, sort: ["TRENDING_DESC"], status: ["NOT_YET_RELEASED"] }
 const MOVIES: AnilistListAnime_Variables = { page: 1, perPage: 20, format: "MOVIE", sort: ["TRENDING_DESC"], status: ["RELEASING", "FINISHED"] }
 
-// A plugin can turn the server's answer into null: no titles, not a crash.
-const mediaOf = (data: AL_ListAnime | AL_ListManga | null) => (data?.Page?.media?.filter(Boolean) ?? []) as Media[]
+// A plugin can turn the server's answer into null: a broken answer shows the row's error with Reload, not "nothing here".
+const mediaOf = (data: AL_ListAnime | AL_ListManga | null) => (mediaPage(data) ?? null) as Media[] | null
 const recentOf = (data: AL_ListRecentAnime | null) => latestAiredPerShow(data?.Page?.airingSchedules)
 const missedOf = (data: AL_BaseAnime[] | null) => (data ?? []).filter(Boolean) as Media[]
-const sortedByScore = (data: AL_ListAnime | null) => byMeanScore(mediaOf(data))
+const sortedByScore = (data: AL_ListAnime | null) => {
+    const media = mediaOf(data)
+    return media && byMeanScore(media)
+}
 
 /** Top of this season / best of last season: score-sorted with the score under each cover, by the shared genre. */
 function SeasonBlock({ season, genre, onClearGenre, title }: { season: SeasonYear, genre: string | null, onClearGenre: () => void, title: string }) {
@@ -475,12 +479,13 @@ type RowQuery<D> = { data: D | undefined, isError: boolean, isFetching: boolean,
  * A row's state: bones until the first answer, the last genre's items (dimmed) while the next genre loads, the notice
  * when the request failed (bones again while it is retried) or waits for the connection.
  */
-function useRowItems<D, T>(query: RowQuery<D>, select: (data: D | null) => T[]): RowItems<T> {
+function useRowItems<D, T>(query: RowQuery<D>, select: (data: D | null) => T[] | null): RowItems<T> {
     const last = useLastData(query.data)
-    // `select` is a module-level function per row; the items only change with the data.
-    const items = React.useMemo(() => last === undefined ? undefined : select(last ?? null), [last, select])
+    // `select` is a module-level function per row; the items only change with the data. null: a broken answer.
+    const selected = React.useMemo(() => last === undefined ? undefined : select(last ?? null), [last, select])
+    const items = selected ?? undefined
     const waiting = query.data === undefined
-    const failed = waiting && query.isError && !query.isFetching
+    const failed = listRowState(query, waiting ? undefined : items) === "error"
     const offline = waiting && query.isPaused
     return {
         items: failed || offline ? undefined : items,
@@ -528,7 +533,7 @@ function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, genre, onC
             {row.failed ? (
                 <Notice text={offlineAware(["Couldn't load this row.", "Diese Reihe konnte nicht geladen werden."],
                     ["No internet connection, so this row couldn't load.", "Keine Internetverbindung, deshalb konnte diese Reihe nicht geladen werden."])}>
-                    <TextAction label={t("Try again", "Erneut versuchen")} onPress={row.retry} />
+                    <TextAction label={t("Reload", "Neu laden")} onPress={row.retry} />
                 </Notice>
             ) : row.offline ? (
                 <Notice text={t("No internet connection. This row loads when you're back online.", "Keine Internetverbindung. Die Reihe lädt, sobald du wieder online bist.")} />

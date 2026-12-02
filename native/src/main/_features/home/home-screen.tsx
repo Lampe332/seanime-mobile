@@ -13,6 +13,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
+import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { useRouter } from "@/lib/navigation"
 import { getLibraryCollectionTitle, getMangaCollectionTitle } from "@/lib/server/utils"
 import { colors } from "@/lib/theme/tokens"
@@ -298,12 +299,12 @@ function HomeState({ children }: { children: React.ReactNode }) {
 }
 
 /** A section whose data could not load: says so and offers to try again (never an empty row or "no results"). */
-function SectionError({ onRetry }: { onRetry: () => void }) {
+function SectionError({ onRetry, reload }: { onRetry: () => void, reload?: boolean }) {
     const t = useTr()
     return (
         <HomeState>
             <Text accessibilityRole="alert" className="mb-4 text-sm-text-muted">{t("This section could not load. AniList may be busy or unreachable.", "Dieser Bereich konnte nicht geladen werden. AniList ist vielleicht ausgelastet oder nicht erreichbar.")}</Text>
-            <Button intent="secondary" wrapperClassName="self-start" onPress={onRetry}>{t("Try again", "Erneut versuchen")}</Button>
+            <Button intent="secondary" wrapperClassName="self-start" onPress={onRetry}>{reload ? t("Reload", "Neu laden") : t("Try again", "Erneut versuchen")}</Button>
         </HomeState>
     )
 }
@@ -335,16 +336,18 @@ function MediaCarousel({ item, type }: { item: Models_HomeItem, type: "anime" | 
     }
     const anime = useAnilistListAnime({ ...variables, season: options?.season || undefined, seasonYear: options?.year || undefined } as never, type === "anime")
     const manga = useAnilistListManga({ ...variables, year: options?.year || undefined } as never, type === "manga")
-    const { data, isLoading, isError, refetch } = type === "anime" ? anime : manga
-    // in AniList's order: it is the order the section's sorting asks for
-    const media = ((data?.Page?.media ?? []) as (AL_BaseAnime | AL_BaseManga)[]).filter(Boolean)
+    const query = type === "anime" ? anime : manga
+    // in AniList's order: it is the order the section's sorting asks for; undefined: a broken answer
+    const media = mediaPage<AL_BaseAnime | AL_BaseManga>(query.data as never)
+    // a failed request or a broken answer shows the error with Reload, never the empty note
+    const state = listRowState(query, media)
 
     return (
         <View>
             <CarouselHeading>{name}</CarouselHeading>
-            {isLoading ? <MediaCardRowSkeleton />
-                : !data ? (isError ? <SectionError onRetry={() => void refetch()} /> : <MediaCardRowSkeleton />)
-                : media.length ? (
+            {state === "loading" ? <MediaCardRowSkeleton />
+                : state === "error" || !media ? <SectionError onRetry={() => void query.refetch()} reload />
+                : state === "items" ? (
                     <MediaCardRow data={media} keyOf={m => String(m.id)}
                         renderCard={(m, width) => <MediaEntryCard media={m} type={type} width={width} showLibraryBadge={type === "anime"} />} />
                 ) : <CarouselEmpty item={item} type={type} />}
