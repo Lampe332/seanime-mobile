@@ -17,6 +17,7 @@ import {
     localEntryDates,
     sendWaitingChanges,
     waitingChanges,
+    waitingChangesOfAnilistAccount,
 } from "./changes"
 import recorded from "./changes.recorded.json"
 import { watchAnilistState } from "./cache-only"
@@ -893,5 +894,20 @@ describe("an expired AniList sign-in", () => {
         expect(rejectsSignIn(401, "anything")).toBe(true)
         expect(rejectsSignIn(400, "The score raw must be an integer.")).toBe(false)
         expect(rejectsSignIn(404, "Not Found.")).toBe(false)
+    })
+})
+
+describe("changes that hold up an AniList account switch", () => {
+    it("counts only the signed-in AniList account's changes, not MAL ones or another account's", async () => {
+        await signIn("Alice")
+        const opened = await environment.database()
+        const row = (user: string, mediaId: number) => ({ account: user, mediaId, kind: "ANIME", action: "save", change: { fields: { progress: 1 }, base: null }, createdAt: clock, changedAt: clock })
+        await opened.insert(anilistChanges).values([row("Alice", 1), row("mal:alice", 2), row("Bob", 3)])
+        expect(await waitingChanges(environment)).toBe(3)
+        expect(await waitingChangesOfAnilistAccount(environment)).toBe(1)
+        await opened.delete(anilistChanges)
+        await opened.insert(anilistChanges).values([row("mal:alice", 2)])
+        // MAL changes keep their MAL account: they never hold a switch up
+        expect(await waitingChangesOfAnilistAccount(environment)).toBe(0)
     })
 })

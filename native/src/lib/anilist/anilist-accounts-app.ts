@@ -1,5 +1,5 @@
 import { ACCOUNT_TOKEN_SECRET } from "@/core/move/move"
-import { createAnilistAccounts } from "@/lib/anilist/anilist-accounts"
+import { type AnilistIdentity, createAnilistAccounts } from "@/lib/anilist/anilist-accounts"
 import { localStore } from "@/lib/storage"
 import * as SecureStore from "expo-secure-store"
 import { atom } from "jotai"
@@ -17,22 +17,56 @@ export const anilistAccounts = createAnilistAccounts(
 /** The account sheet (AnilistAccountsSheet, mounted once in the main layout) */
 export const anilistAccountsOpenAtom = atom(false)
 
-type Viewer = { name?: string, avatar?: { large?: string, medium?: string } | null } | null | undefined
+export type Viewer = { id?: number, name?: string, avatar?: { large?: string, medium?: string } | null } | null | undefined
 
-const avatarOf = (viewer: Viewer) => viewer?.avatar?.medium || viewer?.avatar?.large || null
-
-/** After a sign-in with the login sheet: the account is saved for switching */
-export async function rememberAnilistAccount(viewer: Viewer, token: string) {
-    if (!viewer?.name) return
-    await anilistAccounts.save({ name: viewer.name, avatar: avatarOf(viewer) }, token).catch(() => undefined)
+/** The viewer as a saved account; null without a name */
+export function identityOf(viewer: Viewer): AnilistIdentity | null {
+    if (!viewer?.name) return null
+    return { id: typeof viewer.id === "number" ? viewer.id : undefined, name: viewer.name, avatar: viewer.avatar?.medium || viewer.avatar?.large || null }
 }
 
-/** The account signed in before 4.6.0 (or elsewhere): saved with the core's own token, so it can be switched back to */
-export async function adoptSignedInAccount(viewer: Viewer) {
-    if (!viewer?.name) return anilistAccounts.follow(null)
-    if (!anilistAccounts.has(viewer.name)) {
-        const token = await SecureStore.getItemAsync(ACCOUNT_TOKEN_SECRET).catch(() => null)
-        if (token) await rememberAnilistAccount(viewer, token)
+const VIEWER_QUERY = "query { Viewer { id name avatar { large medium } } }"
+
+/** AniList's Viewer for exactly this token (a read, nothing changes on AniList); null when AniList does not answer with one */
+export async function fetchAnilistViewer(token: string, fetcher: typeof fetch = fetch): Promise<AnilistIdentity | null> {
+    try {
+        const response = await fetcher("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Accept": "application/json", "Authorization": `Bearer ${token}` },
+            body: JSON.stringify({ query: VIEWER_QUERY }),
+        })
+        if (!response.ok) return null
+        const body = await response.json() as { data?: { Viewer?: Viewer } }
+        return identityOf(body?.data?.Viewer)
+    } catch {
+        return null
     }
-    anilistAccounts.follow(anilistAccounts.list().find(it => it.name.toLowerCase() === viewer.name!.toLowerCase())?.name ?? null)
+}
+
+/**
+ * After a sign-in with the login sheet: the account is saved for switching, under the viewer of the NEW token. The
+ * core's login answer already carries it (core/anilist/auth.ts asks AniList with that token); without an id there the
+ * viewer is asked for again with the token, never taken from the app's older status.
+ */
+export async function rememberAnilistAccount(viewer: Viewer, token: string, fetcher?: typeof fetch) {
+    let identity = identityOf(viewer)
+    if (!identity || identity.id === undefined) identity = (await fetchAnilistViewer(token, fetcher)) ?? identity
+    if (!identity) return
+    await anilistAccounts.save(identity, token).catch(() => undefined)
+}
+
+/**
+ * The signed-in account (the status's viewer, kept by the core's login for its token): a saved one gets its name and
+ * avatar corrected and its id; one signed in before 4.6.0 (or elsewhere) is saved with the core's own token, under the
+ * viewer AniList gives for that token (the status may still be the one before a login that is under way).
+ */
+export async function adoptSignedInAccount(viewer: Viewer, fetcher?: typeof fetch) {
+    const identity = identityOf(viewer)
+    if (!identity) return anilistAccounts.follow(null)
+    if (!(await anilistAccounts.identify(identity).catch(() => false))) {
+        const token = await SecureStore.getItemAsync(ACCOUNT_TOKEN_SECRET).catch(() => null)
+        const fresh = token ? await fetchAnilistViewer(token, fetcher) : null
+        if (token && fresh) await anilistAccounts.save(fresh, token).catch(() => undefined)
+    }
+    anilistAccounts.follow(identity)
 }

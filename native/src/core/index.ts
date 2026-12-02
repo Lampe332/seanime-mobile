@@ -18,7 +18,7 @@ export { LONGEST_PIECE_MS, afterCallersTurn, createBlockingWatch, type PieceWher
 export type { BlockingWatch } from "./blocking"
 export type { LocalFolderEntry, LocalFolders } from "./library/scan"
 export { ANILIST_URL } from "./anilist/client"
-export { anilistSyncState, sendWaitingChanges } from "./anilist/changes"
+export { anilistSyncState, sendWaitingChanges, waitingChangesOfAnilistAccount } from "./anilist/changes"
 export { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, backupFileName, backupSummary, makeBackup, readBackup, restoreBackup } from "./backup/backup"
 export type { BackupFile, BackupSummary, RestoreMode } from "./backup/backup"
 export { watchAnilistState } from "./anilist/cache-only"

@@ -8,6 +8,7 @@ import {
     ANILIST_URL,
     anilistSyncState,
     sendWaitingChanges,
+    waitingChangesOfAnilistAccount,
     type BackupFile,
     makeBackup,
     restoreBackup,
@@ -98,6 +99,11 @@ export function coreCutFromAnilist(): boolean {
 /** For the sync hint (anilist-sync.tsx): changes waiting for AniList, whether AniList answers and takes the sign-in */
 export async function coreAnilistSyncState(): Promise<Awaited<ReturnType<typeof anilistSyncState>>> {
     return anilistSyncState(coreEnvironment())
+}
+
+/** Changes still waiting for the signed-in AniList account (an AniList account switch would drop them) */
+export async function coreWaitingForAnilistAccount(): Promise<number> {
+    return waitingChangesOfAnilistAccount(coreEnvironment())
 }
 
 /** The backup of the app's data (settings → Back up): the core's part, with the app's preferences handed in */

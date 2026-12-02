@@ -67,8 +67,8 @@ describe("auth", () => {
         const opened = await environment.database()
         const [row] = await opened.select().from(account)
         expect(row.username).toBe("Made Up")
-        // the recorded viewer of the status has no id
-        expect(Object.keys(JSON.parse(row.viewer ?? "{}") as Json).sort()).toEqual(["avatar", "isBlocked", "name", "options"])
+        // the id stays: the app's saved accounts know an account by it (the recorded status had none, an extra field)
+        expect(Object.keys(JSON.parse(row.viewer ?? "{}") as Json).sort()).toEqual(["avatar", "id", "isBlocked", "name", "options"])
         expect(status.serverReady).toBe(true)
     })
 

@@ -172,6 +172,18 @@ export async function waitingChanges(environment: Pick<CoreEnvironment, "databas
     return (await waitingRows(await environment.database())).length
 }
 
+/**
+ * How many changes wait for the signed-in AniList account. Only these are lost when another AniList account signs in
+ * (they are dropped as another account's, `sendWaitingChanges`); MAL changes keep their MAL account and still go out.
+ */
+export async function waitingChangesOfAnilistAccount(environment: Pick<CoreEnvironment, "database">): Promise<number> {
+    const database = await environment.database()
+    const rows = await inOrder(database, () => database.select({ username: account.username }).from(account).where(eq(account.id, 1)))
+    const user = rows[0]?.username
+    if (!user) return 0
+    return (await waitingRows(database)).filter(row => serviceOfRow(row) === "anilist" && row.account === user).length
+}
+
 function dropRow(database: CoreDatabase, id: number): Promise<unknown> {
     return inOrder(database, () => database.delete(anilistChanges).where(eq(anilistChanges.id, id)))
 }

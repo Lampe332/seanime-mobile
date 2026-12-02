@@ -56,9 +56,10 @@ export async function login(request: CoreRequest, environment: CoreEnvironment):
         await keepLocalListsAside(database, now)
         await forgetLists(environment, [LOCAL_LISTS_QUESTION("ANIME"), LOCAL_LISTS_QUESTION("MANGA")])
     }
-    const { id: _id, ...shown } = viewer
-    await inOrder(database, () => database.insert(account).values({ id: 1, username: viewer.name as string, viewer: JSON.stringify(shown), createdAt: now, changedAt: now })
-        .onConflictDoUpdate({ target: account.id, set: { username: viewer.name as string, viewer: JSON.stringify(shown), changedAt: now } }))
+    // the id stays in the viewer: the app's saved accounts know an account by it (lib/anilist/anilist-accounts.ts)
+    const shown = JSON.stringify(viewer)
+    await inOrder(database, () => database.insert(account).values({ id: 1, username: viewer.name as string, viewer: shown, createdAt: now, changedAt: now })
+        .onConflictDoUpdate({ target: account.id, set: { username: viewer.name as string, viewer: shown, changedAt: now } }))
     await environment.keepSecret(ACCOUNT_TOKEN_SECRET, token)
     // signed in again after AniList turned the old token away: the changes that waited for it go out now (changes.ts)
     const send = () => sendWaitingChanges(environment).catch(() => undefined)

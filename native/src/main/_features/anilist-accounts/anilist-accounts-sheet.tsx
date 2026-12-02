@@ -1,10 +1,10 @@
-import { coreAnilistSyncState, coreSendWaitingChanges } from "@/api/client/core-switch"
+import { coreSendWaitingChanges, coreWaitingForAnilistAccount } from "@/api/client/core-switch"
 import { useLogin, useLogout } from "@/api/hooks/auth.hooks"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { adoptSignedInAccount, anilistAccounts, anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
-import type { SavedAnilistAccount } from "@/lib/anilist/anilist-accounts"
+import { adoptSignedInAccount, anilistAccounts, anilistAccountsOpenAtom, fetchAnilistViewer, identityOf } from "@/lib/anilist/anilist-accounts-app"
+import { type SavedAnilistAccount, sameAccount } from "@/lib/anilist/anilist-accounts"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { colors } from "@/lib/theme/tokens"
@@ -25,7 +25,9 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native"
  * active one checked, a tap switches), "Add another account" (the PIN sign-in), "Sign out" and "Remove" per account.
  * A switch signs in with the saved token like the login sheet does (auth.hooks.ts useLogin): the core forgets the old
  * account's lists (core/anilist/auth.ts) and the collections load again. Changes still waiting for AniList belong to the
- * old account, so the switch waits until they went out (the core drops a change of another account, changes.ts).
+ * old account: they are sent first, and only when some of them still cannot go out the switch waits (the core drops a
+ * change of another AniList account, changes.ts). MAL changes keep their MAL account and never hold a switch up. A token
+ * AniList turns away marks the account "sign in again" and the app stays where it is.
  */
 export function AnilistAccountsSheet() {
     const t = useTr()
@@ -37,12 +39,12 @@ export function AnilistAccountsSheet() {
     const [busy, setBusy] = React.useState<string | null>(null)
     const [signIn, setSignIn] = React.useState(false)
     const [confirmSignOut, setConfirmSignOut] = React.useState(false)
-    const [removing, setRemoving] = React.useState<string | null>(null)
-    const { mutateAsync: login } = useLogin()
+    const [removing, setRemoving] = React.useState<SavedAnilistAccount | null>(null)
+    const { mutateAsync: login } = useLogin({ quietFailure: true })
     const { mutate: logout } = useLogout()
     const refresh = React.useCallback(() => setAccounts(anilistAccounts.list()), [])
-    const active = viewer?.name ?? null
-    const isActive = (name: string) => !!active && active.toLowerCase() === name.toLowerCase()
+    const active = identityOf(viewer)
+    const isActive = (account: SavedAnilistAccount) => !!active && sameAccount(account, active)
 
     React.useEffect(() => {
         if (!open) return
@@ -55,23 +57,25 @@ export function AnilistAccountsSheet() {
     }
 
     const switchTo = async (account: SavedAnilistAccount) => {
-        if (busy || isActive(account.name)) return
+        if (busy || isActive(account)) return
         if (account.needsSignIn) return startSignIn()
         setBusy(account.name)
         try {
+            // the old account's changes go out first; only what still waits for it would be lost by the switch
             await coreSendWaitingChanges().catch(() => undefined)
-            const sync = await coreAnilistSyncState().catch(() => null)
-            if (sync && sync.waiting > 0) {
-                toast.error(t("Changes are still waiting for AniList", "Änderungen warten noch auf AniList"), {
-                    description: t("Switch once they are sent, so no progress lands in the wrong account.",
-                        "Wechsle, sobald sie gesendet sind, damit kein Fortschritt im falschen Konto landet."),
+            const waiting = active ? await coreWaitingForAnilistAccount().catch(() => 0) : 0
+            if (waiting > 0) {
+                toast.error(t(`${waiting} changes of ${active!.name} are still waiting for AniList`, `${waiting} Änderungen von ${active!.name} warten noch auf AniList`), {
+                    description: t("AniList is not reachable right now. They would be lost in another account, so switch once they are sent.",
+                        "AniList ist gerade nicht erreichbar. In einem anderen Konto gingen sie verloren, wechsle also, sobald sie gesendet sind."),
                 })
                 return
             }
-            const result = await anilistAccounts.switchTo(account.name, async token => {
+            const result = await anilistAccounts.switchTo(account, async token => {
                 try {
-                    await login({ token })
-                    return "ok"
+                    const status = await login({ token })
+                    // the viewer the core signed in with this token; asked again if the answer has none
+                    return identityOf(status?.user?.viewer) ?? await fetchAnilistViewer(token) ?? { id: account.id, name: account.name, avatar: account.avatar }
                 } catch (error) {
                     const status = (error as { response?: { status?: number } })?.response?.status
                     return status === 401 || status === 403 ? "invalid" : "failed"
@@ -98,9 +102,9 @@ export function AnilistAccountsSheet() {
         setOpen(false)
     }
 
-    const remove = async (name: string) => {
-        if (isActive(name)) signOut()
-        await anilistAccounts.remove(name)
+    const remove = async (account: SavedAnilistAccount) => {
+        if (isActive(account)) signOut()
+        await anilistAccounts.remove(account)
         refresh()
     }
 
@@ -110,8 +114,8 @@ export function AnilistAccountsSheet() {
                 <SheetGroup>
                     <View className="overflow-hidden rounded-[16px] gap-0.5">
                         {accounts.map(account => (
-                            <AccountRow key={account.name} account={account} active={isActive(account.name)} busy={busy === account.name}
-                                onPress={() => void switchTo(account)} onRemove={() => setRemoving(account.name)} />
+                            <AccountRow key={account.id ?? account.name} account={account} active={isActive(account)} busy={busy === account.name}
+                                onPress={() => void switchTo(account)} onRemove={() => setRemoving(account)} />
                         ))}
                         <LinkRow label={accounts.length > 0 ? t("Add another account", "Weiteres Konto hinzufügen") : t("Sign in with AniList", "Mit AniList anmelden")}
                             tone="accent" onPress={startSignIn}
@@ -134,7 +138,7 @@ export function AnilistAccountsSheet() {
                     "Die App wechselt zum lokalen Konto. Deine gespeicherten Konten und dein Sync-Konto bleiben.")}
                 action={t("Sign out", "Abmelden")} danger onConfirm={signOut} />
             <ConfirmSheet open={!!removing} onOpenChange={next => !next && setRemoving(null)}
-                title={t(`Remove ${removing ?? ""}?`, `${removing ?? ""} entfernen?`)}
+                title={t(`Remove ${removing?.name ?? ""}?`, `${removing?.name ?? ""} entfernen?`)}
                 text={removing && isActive(removing)
                     ? t("This signs you out and forgets the saved sign-in on this device.", "Das meldet dich ab und vergisst die gespeicherte Anmeldung auf diesem Gerät.")
                     : t("The saved sign-in is forgotten on this device. Your lists stay on AniList.", "Die gespeicherte Anmeldung wird auf diesem Gerät vergessen. Deine Listen bleiben auf AniList.")}
