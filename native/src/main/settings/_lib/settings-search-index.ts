@@ -6,6 +6,8 @@ import type { SettingsSearchEntry } from "@/main/settings/_lib/settings-search"
  */
 
 export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
+    { section: "account", group: ["Lists", "Listen"] },
+    { section: "account", group: ["Lists", "Listen"], label: ["Import list (MAL XML)", "Liste importieren (MAL-XML)"], note: ["From MyAnimeList, Shikimori, Kitsu, Anime-Planet or SIMKL.", "Von MyAnimeList, Shikimori, Kitsu, Anime-Planet oder SIMKL."] },
     { section: "account", group: ["Create account", "Konto erstellen"], note: ["You need this password on every new device. Lose it and all your devices, and the synced data is gone. A recovery code helps; you can save one next.", "Dieses Passwort brauchst du auf jedem neuen Gerät. Sind Passwort und alle Geräte weg, sind die synchronisierten Daten weg. Ein Wiederherstellungscode hilft, du kannst gleich danach einen speichern."] },
     { section: "account", group: ["Other ways in", "Andere Wege"] },
     { section: "account", group: ["Other ways in", "Andere Wege"], label: ["Sign in with a code instead", "Stattdessen mit Code anmelden"], note: ["We email you a 6-digit code. You don't need your password for it.", "Wir schicken dir einen 6-stelligen Code per E-Mail. Dein Passwort brauchst du dafür nicht."] },

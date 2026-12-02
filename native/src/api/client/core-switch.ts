@@ -1,5 +1,9 @@
 // geschrieben nach: docs/EIGENER-KERN.md §3 (der Schalter) und dem App-Code in src/api/client/ (buildSeaQuery, requests.ts); kein Server-Quelltext
 import type { PackageEnvironment } from "@/core/account/package"
+import type { ListKind } from "@/core/anilist/store"
+import { type ApplyOptions, type ApplyResult, applyImport } from "@/core/list-import/apply"
+import { type ImportPlan, buildImportPlan } from "@/core/list-import/plan"
+import type { ImportItem } from "@/core/list-import/read"
 import { aniZipMetadata } from "@/core/library/metadata"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { NEEDS_THE_SERVER } from "@/lib/server/without-server"
@@ -475,3 +479,13 @@ onCoreEvent(event => {
     else if (event.type === "nakama-host-disconnected") logger("Core").info("Nakama: disconnected from the host")
     else if (event.type === "nakama-error") logger("Core").warning(`Nakama: ${String((event.payload as { message?: unknown } | null)?.message ?? "error")}`)
 })
+
+/** Plans a list import (settings → Import list) against the active account's list as the core holds it */
+export async function coreBuildImportPlan(kind: ListKind, items: readonly ImportItem[]): Promise<ImportPlan> {
+    return buildImportPlan(coreEnvironment(), kind, items)
+}
+
+/** Writes a planned list import through the change queue, title by title */
+export async function coreApplyImport(plan: ImportPlan, options: ApplyOptions): Promise<ApplyResult> {
+    return applyImport(coreEnvironment(), plan, options)
+}

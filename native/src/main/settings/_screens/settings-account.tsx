@@ -26,6 +26,7 @@ import { colors, accentInput } from "@/lib/theme/tokens"
 import { NoScreenshots } from "@/main/_features/account/account-prompts"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { AnilistAccountsLink } from "@/main/_features/anilist-accounts/anilist-accounts-sheet"
+import { ListImportGroup } from "@/main/settings/_components/list-import-group"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useHasProfilePicture, useProfileAvatar } from "@/lib/account/profile-picture"
 import { pickProfilePicture, removeProfilePicture } from "@/lib/account/profile-picture-photo"
@@ -58,6 +59,7 @@ export function SettingsAccountSection({ t }: { t: Translate }) {
     return <View className="gap-6">
         <ProfilePicture t={t} />
         <AnilistAccountsLink />
+        <ListImportGroup t={t} />
         {phase === "loading" && loadFailed ? <LoadFailed t={t} />
             : phase === "loading" ? <Muted className="px-1 text-[15px]">{t("Loading…", "Wird geladen …")}</Muted>
                 : phase === "signed-out" ? <SignedOut t={t} />
