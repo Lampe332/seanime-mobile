@@ -40,6 +40,7 @@
   "actions": {
     "Sign out": "logout",
     "Refresh AniList": "refresh",
+    "Refresh MyAnimeList": "refresh",
     "Update available": "update"
   },
   "ids": {

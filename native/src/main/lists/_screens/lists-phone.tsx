@@ -129,12 +129,15 @@ export function ListsPhone() {
         return () => sub.remove()
     }, [stats]))
     useFocusEffect(React.useCallback(() => () => setStatsOpen(false), []))
-    const { mutate: refresh, mutateAsync: refreshAsync, isPending: refreshing } = useRefreshLists(t)
+    const fromMal = useMalStatus().data?.listService === "mal"
+    const { mutate: refresh, mutateAsync: refreshAsync, isPending: refreshing } = useRefreshLists(t, fromMal)
     // pull to refresh: the same "Refresh AniList" (read only), its spinner held by the page until AniList answered
     const pullRefresh = () => refreshing ? Promise.resolve() : refreshAsync()
 
     const refreshButton = hasAniList && <ListsAction icon={RefreshCcw} label={t("Refresh", "Aktualisieren")} spinning={refreshing}
-        accessibilityLabel={refreshing ? t("Refreshing AniList", "AniList wird aktualisiert") : t("Refresh AniList", "AniList aktualisieren")}
+        accessibilityLabel={fromMal
+            ? (refreshing ? t("Refreshing MyAnimeList", "MyAnimeList wird aktualisiert") : t("Refresh MyAnimeList", "MyAnimeList aktualisieren"))
+            : (refreshing ? t("Refreshing AniList", "AniList wird aktualisiert") : t("Refresh AniList", "AniList aktualisieren"))}
         onPress={() => { if (!refreshing) refresh() }} />
     const statsButton = (square: boolean) => canStats
         ? <ListsAction icon={ChartColumn} label={t("Stats", "Statistik")} pressed={stats} square={square} onPress={() => setStatsOpen(open => !open)} />
@@ -181,7 +184,7 @@ function TypeSwitch({ type, onType, children }: { type: ListType, onType: (type:
  * "Refresh AniList" as in the sidebar (the server refreshes the anime list and, in the background, the manga list), with
  * the same invalidations but toasts in the app language; the shared hook toasts in English.
  */
-function useRefreshLists(t: Translate) {
+function useRefreshLists(t: Translate, fromMal: boolean) {
     const queryClient = useQueryClient()
     const offlineAware = useOfflineAware()
     return useServerMutation<AL_AnimeCollection>({
@@ -189,7 +192,7 @@ function useRefreshLists(t: Translate) {
         method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
         onSuccess: async () => {
-            toast.success(t("AniList is up to date", "AniList ist aktuell"))
+            toast.success(fromMal ? t("MyAnimeList is up to date", "MyAnimeList ist aktuell") : t("AniList is up to date", "AniList ist aktuell"))
             for (const key of [
                 API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key,
                 API_ENDPOINTS.ANILIST.GetAnimeCollection.key,

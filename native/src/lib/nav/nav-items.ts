@@ -165,7 +165,7 @@ function parentPage(pathname: string): string | null {
 const NAV_LABELS_DE: Record<string, string> = {
     "Home": "Start", "My Lists": "Meine Listen", "My lists": "Meine Listen", "Discover": "Entdecken", "Search": "Suche",
     "Menu": "Menü", "Schedule": "Sendeplan", "Scan summaries": "Scan-Berichte", "History": "Verlauf", "More": "Mehr",
-    "Refresh AniList": "AniList aktualisieren", "Extensions": "Erweiterungen", "Settings": "Einstellungen",
+    "Refresh AniList": "AniList aktualisieren", "Refresh MyAnimeList": "MyAnimeList aktualisieren", "Extensions": "Erweiterungen", "Settings": "Einstellungen",
     "Sign out": "Abmelden", "Sign in": "Anmelden", "Login": "Anmelden",
     // added by the native app
     "Downloads": "Downloads", "Server status": "Server-Status", "Building blocks": "Bausteine", "Customize Home": "Startseite anpassen",

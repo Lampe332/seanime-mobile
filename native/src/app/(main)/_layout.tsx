@@ -1,4 +1,5 @@
 import { useRefreshAnimeCollection } from "@/api/hooks/anilist.hooks"
+import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { NavBar, NavMenu, type NavMenuAction, NavRail, useNavItems } from "@/components/navigation/app-navigation"
 import { CoverFlightHost } from "@/components/shared/cover-flight"
 import { renderPage } from "@/components/ui/core/page-transition"
@@ -120,9 +121,11 @@ function MainFrame() {
     }
     // "Refresh AniList" always closes the sidebar list (main-sidebar.tsx); a second tap while it runs does nothing
     const { mutate: refreshAnimeCollection, isPending: isRefreshingAnimeCollection } = useRefreshAnimeCollection()
+    // with "Lists from: MyAnimeList" the same route reads the MAL list again (core/anilist rawCollection), so it says so
+    const { data: malStatus } = useMalStatus()
     // a guest has no AniList to refresh (lists-phone.tsx hides its button the same way)
     if (user && !user.isSimulated) {
-        menuActions.push({ id: "refresh-anilist", label: "Refresh AniList", icon: "refresh", onPress: () => { if (!isRefreshingAnimeCollection) refreshAnimeCollection() } })
+        menuActions.push({ id: "refresh-anilist", label: malStatus?.listService === "mal" ? "Refresh MyAnimeList" : "Refresh AniList", icon: "refresh", onPress: () => { if (!isRefreshingAnimeCollection) refreshAnimeCollection() } })
     }
     // A plugin's own page has its Menu entry (main-sidebar.tsx usePluginSidebarItems)
     const pluginPages = useAtomValue(__plugin_sidebarItemsAtom)
