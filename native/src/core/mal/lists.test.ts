@@ -9,12 +9,12 @@ import { ANILIST_LOCKED, ANILIST_URL, AnilistFailure, changeAnilist, clientFor }
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { type ListCollection, keepCollection, storedCollection } from "../anilist/store"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { anilistChanges } from "../database/schema"
+import { anilistChanges, malIds } from "../database/schema"
 import type { CoreError } from "../errors"
 import { listEntries } from "../library/home"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 
-import { chooseListService, finishMalLogin, logoutMal, startMalLogin } from "./auth"
+import { chooseListService, finishMalLogin, logoutMal, malStatus, startMalLogin } from "./auth"
 import auth from "./auth.invented.json"
 import { forgetMalClient } from "./client"
 import { MAL_API_URL } from "./config"
@@ -132,6 +132,22 @@ describe("MAL's lists in AniList's form", () => {
         // Home reads them like AniList's
         const home = await listEntries(environment as never)
         expect(home.map(item => item.status).sort()).toEqual(["COMPLETED", "CURRENT", "PAUSED", "REPEATING"].sort())
+    })
+
+    it("counts as not on AniList only the titles of the user's own list, not other numbers kept in mal_ids", async () => {
+        // a list import or an older list left numbers without an AniList title behind
+        const kept = await environment.database()
+        await kept.insert(malIds).values([{ malId: 777_001, kind: "ANIME", anilistId: null, title: "Imported Elsewhere", checkedAt: clock }, { malId: 777_002, kind: "MANGA", anilistId: null, title: null, checkedAt: clock }])
+        await malIsTheListService()
+        expect((await malStatus(environment)).unmatched).toBe(0)
+        malReplies = [{ status: 200, body: invented.animelist }]
+        await readAnime()
+        expect((await malStatus(environment)).unmatched).toBe(1)
+        const unmatched = await unmatchedTitles(environment)
+        expect(unmatched.map(title => title.malId).sort()).toEqual([16498, 30276])
+        // with AniList as the list service nothing of MAL's list is named
+        await chooseListService(request({ service: "anilist" }), environment)
+        expect((await malStatus(environment)).unmatched).toBe(0)
     })
 
     it("follows paging.next and asks AniList only for numbers it does not know, in blocks of 50", async () => {

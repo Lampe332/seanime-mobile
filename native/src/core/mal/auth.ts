@@ -1,11 +1,12 @@
 // geschrieben nach: Bauplan MAL Teil A (Stück S1: Anmeldung mit PKCE, Randfälle, Schnittstellen), RFC 7636 (PKCE, Zeichen des Verifiers), Muster core/anilist/auth.ts (Kontowechsel vergisst Listen); MAL-Angaben aus der öffentlichen API-Doku, bis S6 unbelegt
 
-import { count, eq, isNull } from "drizzle-orm"
+import { count, eq } from "drizzle-orm"
 import { forgetLists } from "../anilist/auth"
 import { sendWaitingChanges } from "../anilist/changes"
-import { anilistChanges, malIds } from "../database/schema"
+import { anilistChanges } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
+import { notOnAnilistTitles } from "./lists"
 import { KEPT_ON_SWITCH, switchListService } from "./service"
 import { askMal, keepMalSession, MalFailure, malSessionOf, malStateOf, tokenRequest, writeMalState } from "./client"
 import { MAL_AUTHORIZE_URL, MAL_LOGIN_MAX_AGE_MS, MAL_LOGIN_SECRET, MAL_REDIRECTS, malAccountOf, malAvailable, malClientId } from "./config"
@@ -81,7 +82,8 @@ export async function malStatus(environment: CoreEnvironment): Promise<MalStatus
     const database = await environment.database()
     const state = await malStateOf(environment)
     const session = await malSessionOf(environment)
-    const [unmatched] = await database.select({ n: count() }).from(malIds).where(isNull(malIds.anilistId))
+    // only the titles of the user's own MAL list while it is the list service, not every number `mal_ids` ever asked
+    const unmatched = state?.listService === "mal" ? (await notOnAnilistTitles(environment)).length : 0
     const username = state?.username ?? null
     const [waiting] = username
         ? await database.select({ n: count() }).from(anilistChanges).where(eq(anilistChanges.account, malAccountOf(username)))
@@ -92,7 +94,7 @@ export async function malStatus(environment: CoreEnvironment): Promise<MalStatus
         signedOut: state?.signedOut ?? false,
         username,
         listService: state?.listService ?? "anilist",
-        unmatched: unmatched?.n ?? 0,
+        unmatched,
         waiting: waiting?.n ?? 0,
     }
 }

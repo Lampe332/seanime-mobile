@@ -455,3 +455,19 @@ export function getStatsView(type: ListType, stats: UserStats, thisYear: number,
 }
 
 export type StatsView = ReturnType<typeof getStatsView>
+
+/** Where the user's list lives: the guest's on this device, else the list service chosen in Tracking services */
+export type ListSource = "device" | "anilist" | "mal"
+
+/** The empty list's text, naming where the titles come from */
+export function emptyListText(t: Translate, type: "anime" | "manga", source: ListSource): string {
+    if (source === "device") return type === "anime"
+        ? t("Anime you add show up here, sorted by status. They stay on this device.", "Anime, die du hinzufügst, erscheinen hier nach Status sortiert. Sie bleiben auf diesem Gerät.")
+        : t("Manga you add show up here, sorted by status. They stay on this device.", "Manga, die du hinzufügst, erscheinen hier nach Status sortiert. Sie bleiben auf diesem Gerät.")
+    if (source === "mal") return type === "anime"
+        ? t("Anime you add on MyAnimeList show up here, sorted by status.", "Anime, die du auf MyAnimeList hinzufügst, erscheinen hier nach Status sortiert.")
+        : t("Manga you add on MyAnimeList show up here, sorted by status.", "Manga, die du auf MyAnimeList hinzufügst, erscheinen hier nach Status sortiert.")
+    return type === "anime"
+        ? t("Anime you add on AniList show up here, sorted by status.", "Anime, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")
+        : t("Manga you add on AniList show up here, sorted by status.", "Manga, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")
+}

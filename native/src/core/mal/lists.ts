@@ -1,10 +1,7 @@
 // geschrieben nach: Bauplan MAL Teil A (Stück S3: MAL-Listen lesen und in AniList-Form in den Speicher, §4 Zuordnung, §5 Fehler), öffentliche MAL-API-v2-Doku (GET /users/@me/animelist und /mangalist: fields, limit bis 1000, nsfw, paging.next); MAL-Angaben bis S6 unbelegt
 
-import { isNull } from "drizzle-orm"
 import { listsWithWaitingChanges } from "../anilist/changes"
 import { type ListCollection, type ListKind, keepAnswer, keepCollection, storedAnswer, storedCollection } from "../anilist/store"
-import { inOrder } from "../database/database"
-import { malIds } from "../database/schema"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment } from "../registry"
 import { askMal, MalFailure, malStateOf } from "./client"
@@ -34,6 +31,8 @@ const MAX_PAGES = 200
 /** Blocks of 50 asked of AniList while the lists are asked for; the rest follows outside the request */
 export const IN_REQUEST_BLOCKS = 10
 export const malDuplicatesQuestion = (kind: ListKind) => `mal/duplicates/${kind}`
+/** The titles of the user's current list AniList does not know (`mal_ids` also keeps those of list imports and old lists) */
+export const malNotOnAnilistQuestion = (kind: ListKind) => `mal/not-on-anilist/${kind}`
 
 export async function listServiceOf(environment: CoreEnvironment): Promise<ListService> {
     return (await malStateOf(environment))?.listService === "mal" ? "mal" : "anilist"
@@ -73,9 +72,11 @@ async function keepMalLists(environment: CoreEnvironment, kind: ListKind, items:
     const known = await knownTitles(environment, kind, items.map(item => item.node.id))
     const chosen = new Map<number, { malId: number, title: string | null, updated: number, entry: Json }>()
     const duplicates: UnmatchedTitle[] = []
+    const notOnAnilist: UnmatchedTitle[] = []
     for (const item of items) {
         const entry = entryFromMal(item, kind)
         const title: KnownTitle | undefined = known.get(item.node.id)
+        if (title && title.anilistId === null) notOnAnilist.push({ malId: item.node.id, kind, title: titleOf(item, kind).title ?? null })
         if (!entry || title?.anilistId == null || !title.media) continue
         const candidate = { malId: item.node.id, title: titleOf(item, kind).title ?? null, updated: secondsFromMal(item.list_status?.updated_at) ?? 0, entry: { ...entry, media: title.media } }
         const before = chosen.get(title.anilistId)
@@ -90,6 +91,7 @@ async function keepMalLists(environment: CoreEnvironment, kind: ListKind, items:
     const now = environment.now()
     await keepCollection(database, kind, collection, now)
     await keepAnswer(database, malDuplicatesQuestion(kind), duplicates, now)
+    await keepAnswer(database, malNotOnAnilistQuestion(kind), notOnAnilist, now)
     return collection
 }
 
@@ -140,16 +142,20 @@ export async function malCollectionTags(environment: CoreEnvironment, kind: List
     return result
 }
 
-/** GET /api/v1/mal/unmatched: the MAL titles left out of the lists (not on AniList, or a second one on the same title) */
-export async function unmatchedTitles(environment: CoreEnvironment): Promise<UnmatchedTitle[]> {
+async function keptTitles(environment: CoreEnvironment, question: (kind: ListKind) => string): Promise<UnmatchedTitle[]> {
     const database = await environment.database()
-    const rows = await inOrder(database, () => database.select({ malId: malIds.malId, kind: malIds.kind, title: malIds.title }).from(malIds)
-        .where(isNull(malIds.anilistId)))
-    const duplicates: UnmatchedTitle[] = []
+    const titles: UnmatchedTitle[] = []
     for (const kind of ["ANIME", "MANGA"] as const) {
-        const kept = await storedAnswer(database, malDuplicatesQuestion(kind))
-        if (Array.isArray(kept)) duplicates.push(...kept as UnmatchedTitle[])
+        const kept = await storedAnswer(database, question(kind))
+        if (Array.isArray(kept)) titles.push(...kept as UnmatchedTitle[])
     }
-    return [...rows.map(row => ({ malId: row.malId, kind: row.kind, title: row.title ?? null })), ...duplicates]
+    return titles
 }
 
+/** The titles of the last read MAL lists AniList does not know */
+export const notOnAnilistTitles = (environment: CoreEnvironment) => keptTitles(environment, malNotOnAnilistQuestion)
+
+/** GET /api/v1/mal/unmatched: the titles of the last read MAL lists left out (not on AniList, or a second one on the same title) */
+export async function unmatchedTitles(environment: CoreEnvironment): Promise<UnmatchedTitle[]> {
+    return [...await notOnAnilistTitles(environment), ...await keptTitles(environment, malDuplicatesQuestion)]
+}

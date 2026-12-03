@@ -4,6 +4,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { AL_AnimeCollection, AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { useGetRawAnimeCollection, useGetRawAnimeCollectionTags } from "@/api/hooks/anilist.hooks"
 import { useGetRawAnilistMangaCollection, useGetRawAnilistMangaCollectionTags } from "@/api/hooks/manga.hooks"
+import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import type { CardMenuItem } from "@/components/shared/card-menu"
 import { FORMAT_LABELS, Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
@@ -29,6 +30,7 @@ import {
     type CardMeta,
     countActiveFilters,
     DEFAULT_LISTS_SORTING,
+    emptyListText,
     EMPTY_LISTS_FILTERS,
     filterPhoneLists,
     formatIn,
@@ -235,6 +237,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const t = useTr()
     const router = useRouter()
     const serverStatus = useServerStatus()
+    const { data: malStatus } = useMalStatus()
     const ts = useThemeSettings()
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
@@ -416,12 +419,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
         </View>
     } else if (facts.total === 0) {
         body = <PhoneEmpty title={type === "anime" ? t("Your anime list is empty", "Deine Anime-Liste ist leer") : t("Your manga list is empty", "Deine Manga-Liste ist leer")}
-            text={serverStatus?.user?.isSimulated
-                // the guest's entries stay on this device, nothing comes from AniList
-                ? type === "anime" ? t("Anime you add show up here, sorted by status. They stay on this device.", "Anime, die du hinzufügst, erscheinen hier nach Status sortiert. Sie bleiben auf diesem Gerät.")
-                    : t("Manga you add show up here, sorted by status. They stay on this device.", "Manga, die du hinzufügst, erscheinen hier nach Status sortiert. Sie bleiben auf diesem Gerät.")
-                : type === "anime" ? t("Anime you add on AniList show up here, sorted by status.", "Anime, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")
-                    : t("Manga you add on AniList show up here, sorted by status.", "Manga, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")}>
+            text={emptyListText(t, type, serverStatus?.user?.isSimulated ? "device" : malStatus?.listService === "mal" ? "mal" : "anilist")}>
             <Button onPress={() => router.push(type === "anime" ? "/discover" : `/discover?type=manga&at=${Date.now()}`)}>
                 {type === "anime" ? t("Discover anime", "Anime entdecken") : t("Discover manga", "Manga entdecken")}
             </Button>

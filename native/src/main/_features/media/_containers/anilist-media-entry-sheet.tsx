@@ -1,5 +1,6 @@
 import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData } from "@/api/generated/types"
 import { useDeleteAnilistListEntry, useEditAnilistListEntry } from "@/api/hooks/anilist.hooks"
+import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { useUpdateAnimeEntryRepeat } from "@/api/hooks/anime_entries.hooks"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -130,6 +131,7 @@ function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChange }: {
     }, [stage, isTablet])
     const still = stage === 0
     const isGuest = useIsSimulatedUser()
+    const { data: malStatus } = useMalStatus()
     const { mutate, isPending: isEditing, isError: saveFailed } = useEditAnilistListEntry(media?.id, type)
     const { mutate: mutateRepeat, isPending: isRepeating, isError: repeatFailed } = useUpdateAnimeEntryRepeat(media?.id)
     const { mutate: deleteEntry, isPending: isDeleting } = useDeleteAnilistListEntry(media?.id, type, () => onOpenChange(false))
@@ -222,8 +224,8 @@ function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChange }: {
     </View>
 
     const title = media?.title?.userPreferred || ""
-    // where the entry lives: the guest's lists are kept on the phone only
-    const where = isGuest ? t("On this device", "Auf diesem Gerät") : "AniList"
+    // where the entry lives: the guest's lists are kept on the phone only, else the list service of Tracking services
+    const where = isGuest ? t("On this device", "Auf diesem Gerät") : malStatus?.listService === "mal" ? "MyAnimeList" : "AniList"
     return <>
         {isTablet
             ? <Dialog title={title} description={where} open={open} onOpenChange={requestOpenChange} footer={footer}>{body}</Dialog>

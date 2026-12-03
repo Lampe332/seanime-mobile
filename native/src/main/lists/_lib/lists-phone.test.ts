@@ -5,6 +5,7 @@ import {
     airedEpisodes,
     countActiveFilters,
     countValues,
+    emptyListText,
     EMPTY_LISTS_FILTERS,
     filterPhoneLists,
     formatIn,
@@ -282,5 +283,16 @@ describe("phone list stats", () => {
         expect(new Set(view.scores.map(row => row.key)).size).toBe(3)
         expect(view.modeScore).toEqual({ score: 10, count: 5 })
         expect([scoreScale(scores), scoreScale([{ score: 7 }, { score: 10 }])]).toEqual([10, 1])
+    })
+})
+
+describe("emptyListText", () => {
+    const english = (en: string) => en
+    const german = (_en: string, de: string) => de
+    it("names the list service the lists come from", () => {
+        expect(emptyListText(english, "anime", "mal")).toBe("Anime you add on MyAnimeList show up here, sorted by status.")
+        expect(emptyListText(german, "manga", "mal")).toBe("Manga, die du auf MyAnimeList hinzufügst, erscheinen hier nach Status sortiert.")
+        expect(emptyListText(english, "anime", "anilist")).toContain("on AniList")
+        expect(emptyListText(english, "manga", "device")).toContain("stay on this device")
     })
 })
