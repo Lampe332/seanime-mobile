@@ -1,0 +1,75 @@
+{
+    "_note": "Real answers of MyAnimeList API v2, recorded 2026-12-03 on a test account (GET /users/{name}/animelist with the app's fields, read with the client id only). After adding Frieren as planning in the app, after progress +1 in the app, after -1 again. No token, no account data.",
+    "afterAdd": {
+        "data": [
+            {
+                "node": {
+                    "id": 52991,
+                    "title": "Sousou no Frieren",
+                    "main_picture": {
+                        "medium": "https://cdn.myanimelist.net/images/anime/1015/138006.jpg",
+                        "large": "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg"
+                    },
+                    "num_episodes": 28
+                },
+                "list_status": {
+                    "status": "plan_to_watch",
+                    "score": 0,
+                    "num_episodes_watched": 0,
+                    "is_rewatching": false,
+                    "updated_at": "2026-12-03T01:27:08+00:00",
+                    "num_times_rewatched": 0
+                }
+            }
+        ],
+        "paging": {}
+    },
+    "afterPlusOne": {
+        "data": [
+            {
+                "node": {
+                    "id": 52991,
+                    "title": "Sousou no Frieren",
+                    "main_picture": {
+                        "medium": "https://cdn.myanimelist.net/images/anime/1015/138006.jpg",
+                        "large": "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg"
+                    }
+                },
+                "list_status": {
+                    "status": "plan_to_watch",
+                    "score": 0,
+                    "num_episodes_watched": 1,
+                    "is_rewatching": false,
+                    "updated_at": "2026-12-03T01:28:18+00:00"
+                }
+            }
+        ],
+        "paging": {}
+    },
+    "afterMinusOne": {
+        "data": [
+            {
+                "node": {
+                    "id": 52991,
+                    "title": "Sousou no Frieren",
+                    "main_picture": {
+                        "medium": "https://cdn.myanimelist.net/images/anime/1015/138006.jpg",
+                        "large": "https://cdn.myanimelist.net/images/anime/1015/138006l.jpg"
+                    }
+                },
+                "list_status": {
+                    "status": "plan_to_watch",
+                    "score": 0,
+                    "num_episodes_watched": 0,
+                    "is_rewatching": false,
+                    "updated_at": "2026-12-03T01:29:04+00:00"
+                }
+            }
+        ],
+        "paging": {}
+    },
+    "emptyList": {
+        "data": [],
+        "paging": {}
+    }
+}
