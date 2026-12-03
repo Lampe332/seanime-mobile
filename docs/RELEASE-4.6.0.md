@@ -1,0 +1,36 @@
+## What's new?
+
+- 🎉 MyAnimeList: Sign in to MyAnimeList and use it as your list instead of AniList. Progress, scores and the list editor write to MAL
+- 🎉 List import: Bring in a MAL XML export for anime or manga from Settings, Account. Exports from MyAnimeList, Shikimori (also for AniLabX users), Kitsu and others work
+  - A preview shows what was found, what is unsure and what is missing before anything is written
+  - Higher progress wins, a status only moves forward and your own scores stay
+- 🎉 Lists: Group series puts all seasons, films and OVAs of a series on one card in My lists, with their progress and an average score. Turn it on in Settings, Appearance, Cards and episodes
+- 🎉 Extensions: Browse an installed source straight from the extensions screen, with Popular and Latest for Aniyomi sources, and link a title to AniList
+- 🎉 Manga extensions: Extensions built on Mihon's extensions-lib 1.6 and repos with an index.pb work
+- 🎉 Settings: Keep the Android navigation bar visible, in Settings, Appearance, Screen
+- 🎉 Online streaming: Stream addons such as AIOStreams list every stream of an episode in the addon's order, with its full name and description, and the player's stream menu shows the same texts
+- 🎉 AniList: Save several accounts and switch between them with one tap, and sign out right from the top of the More menu
+- 🎉 Covers: The season shows up even when the title does not name it
+- ⚡️ Discover: One schedule instead of two. The Schedule tab is gone, and a line with today's new episodes opens the full schedule
+- ⚡️ Tabs: Switching tabs no longer redraws pages you are not looking at, so it feels smoother on slower phones
+- ⚡️ Covers: Every mark sits as a tab in its own corner, so nothing overlaps any more
+- ⚡️ Covers: A running series shows your progress against the episodes out so far, like 8/10
+- ⚡️ Covers: The progress line sits under the cover instead of on it
+- ⚡️ Covers: Your own score stands under the cover next to the season
+- ⚡️ Cards: Small cards on a phone use compact tabs and keep the full progress, and three cards fit across
+- ⚡️ Home and Discover: Resume and spotlight cards show two across a phone with the picture on top
+- ⚡️ Home: Aired recently shows the episode as a tab and when it aired under the title
+- ⚡️ Home: The Search button is a rounded square as tall as its neighbours, tinted and framed in your accent colour
+- ⚡️ Player: The settings sheet has a title and a close button, fits a landscape screen and stays open when you turn the phone
+- ⚡️ Player: Subtitles sit lower in the small player and the bars hide while paused
+- ⚡️ Stream addons: The next episode keeps the stream with the same name
+- 🦺 Online streaming: Tapping an episode of a stream addon no longer plays the first link blindly; nothing plays until you pick a stream
+- 🦺 Online streaming: Switching Sub/Dub, provider, server or quality keeps a paused stream paused
+- 🦺 Online streaming: Switching to Dub when the dub lacks the episode keeps Sub and tells you, instead of jumping to episode 1
+- 🦺 Online streaming: Retrying after a page gave up starts the provider fresh, and new episodes show without an hour's wait
+- 🦺 Player: Hold for 2x reacts right away and stays on when your finger moves
+- 🦺 Player: A stream that stops long before its end counts as an error instead of jumping to the next episode
+- 🦺 Home and Discover: A failed list shows an error with Reload instead of staying empty
+- 🦺 Home: The end of the page no longer hides behind a three-button navigation bar
+- 🦺 App update: The release notes scroll wherever your finger starts, not only on the Download button
+- 🦺 Settings search: With spoiler protection on, its options such as "Show the next episode" show up in search again
