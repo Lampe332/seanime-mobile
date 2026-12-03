@@ -190,3 +190,16 @@ export function createAnilistAccounts(secrets: SecretStore, plain: PlainStore) {
 }
 
 export type AnilistAccounts = ReturnType<typeof createAnilistAccounts>
+
+/** The core's queue of AniList changes as an account change sees it (core-switch.ts) */
+export type WaitingAnilistChanges = { send: () => Promise<void>, waiting: () => Promise<number> }
+
+/**
+ * Before another AniList account signs in (a switch, "Add another account", a new sign-in): the active account's changes
+ * go out first, and what still waits for it is counted. More than 0 holds the change up: the core drops a change of
+ * another AniList account (changes.ts), so they would be lost. No active account: nothing waits for one.
+ */
+export async function changesHoldingAccountChange(active: Ref | null, changes: WaitingAnilistChanges): Promise<number> {
+    await changes.send().catch(() => undefined)
+    return active ? await changes.waiting().catch(() => 0) : 0
+}

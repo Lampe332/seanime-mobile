@@ -20,6 +20,8 @@ import {
     waitingChangesOfAnilistAccount,
 } from "./changes"
 import recorded from "./changes.recorded.json"
+import { applyImport } from "../list-import/apply"
+import type { ImportPlan } from "../list-import/plan"
 import { watchAnilistState } from "./cache-only"
 import { AnilistFailure, type HttpFetch, askAnilist, changeAnilist, rejectsSignIn } from "./client"
 import { VIEWER_ID, saveEntryMutation } from "./queries"
@@ -359,6 +361,18 @@ describe("changing a list entry, held against the recording", () => {
 })
 
 describe("the queue of changes", () => {
+    it("an imported change kept for later shows no toast and counts as waiting", async () => {
+        put(ANIME, { status: "PLANNING", createdAt: 1700000000 })
+        await lists()
+        reach = "down"
+        const entry = { malId: 1, title: "x", anilistId: ANIME, anilistTitle: "x", before: null, changes: [], fields: { status: "CURRENT", progress: 2 } }
+        const plan = { kind: "ANIME", matched: [entry], uncertain: [], notFound: [], unchanged: [] } as unknown as ImportPlan
+        expect(await applyImport(environment, plan)).toEqual({ applied: 0, waiting: 1, failed: [], aborted: false })
+        expect(await waitingChanges(environment)).toBe(1)
+        await settled()
+        expect(events.filter(event => event.type === "info-toast")).toEqual([])
+    })
+
     it("keeps a change while AniList cannot be reached, shows it at once and sends it later", async () => {
         put(ANIME, { status: "PLANNING", createdAt: 1700000000 })
         await lists()

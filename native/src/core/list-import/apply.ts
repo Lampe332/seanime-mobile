@@ -17,7 +17,8 @@ export type ApplyOptions = {
     onProgress?: (progress: ImportProgress) => void
     signal?: AbortSignal
 }
-export type ApplyResult = { applied: number, failed: { entry: PlanEntry, message: string }[], aborted: boolean }
+/** `applied`: written now; `waiting`: kept in the queue until the list service can be reached */
+export type ApplyResult = { applied: number, waiting: number, failed: { entry: PlanEntry, message: string }[], aborted: boolean }
 
 /** The titles a plan would write with these options, in order */
 export function entriesToApply(plan: ImportPlan, acceptUncertain: readonly number[] = []): PlanEntry[] {
@@ -27,7 +28,7 @@ export function entriesToApply(plan: ImportPlan, acceptUncertain: readonly numbe
 
 export async function applyImport(environment: CoreEnvironment, plan: ImportPlan, options: ApplyOptions = {}): Promise<ApplyResult> {
     const entries = entriesToApply(plan, options.acceptUncertain)
-    const result: ApplyResult = { applied: 0, failed: [], aborted: false }
+    const result: ApplyResult = { applied: 0, waiting: 0, failed: [], aborted: false }
     let done = 0
     for (const entry of entries) {
         if (options.signal?.aborted) {
@@ -35,8 +36,8 @@ export async function applyImport(environment: CoreEnvironment, plan: ImportPlan
             break
         }
         try {
-            await saveImportedEntry(environment, plan.kind, entry.anilistId, entry.fields)
-            result.applied++
+            if (await saveImportedEntry(environment, plan.kind, entry.anilistId, entry.fields) === "waiting") result.waiting++
+            else result.applied++
         }
         catch (error) {
             result.failed.push({ entry, message: error instanceof Error ? error.message : String(error) })

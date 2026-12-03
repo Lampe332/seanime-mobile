@@ -121,9 +121,10 @@ const kindOf = (type: unknown): ListKind => (type === "manga" ? "MANGA" : "ANIME
 /**
  * The entry as it will stand once AniList took the change, as far as that can be known without asking: the fields set,
  * and the two dates AniList fills in by itself (recorded: a first progress starts the entry today, reaching the end
- * completes it today; an edit sets or clears both dates itself).
+ * completes it today; an edit sets or clears both dates itself). `fillDates` false (a list import to the local account):
+ * only the dates the change brings.
  */
-export function entryAfter(current: Json | null, mediaId: number, change: Pick<Change, "fields" | "statusByProgress" | "afterDelete">, now: number): Json {
+export function entryAfter(current: Json | null, mediaId: number, change: Pick<Change, "fields" | "statusByProgress" | "afterDelete">, now: number, fillDates = true): Json {
     const { fields } = change
     const seconds = Math.floor(now / 1000)
     const before = change.afterDelete ? null : current
@@ -134,9 +135,9 @@ export function entryAfter(current: Json | null, mediaId: number, change: Pick<C
     if (fields.progress !== undefined) entry.progress = fields.progress
     if (fields.repeat !== undefined) entry.repeat = fields.repeat
     if ("startedAt" in fields) entry.startedAt = fields.startedAt ?? {}
-    else if (!before && change.statusByProgress && entry.status === "CURRENT") entry.startedAt = today(now)
+    else if (fillDates && !before && change.statusByProgress && entry.status === "CURRENT") entry.startedAt = today(now)
     if ("completedAt" in fields) entry.completedAt = fields.completedAt ?? {}
-    else if (entry.status === "COMPLETED" && before?.status !== "COMPLETED" && !wholeNumber(record(entry.completedAt).year)) entry.completedAt = today(now)
+    else if (fillDates && entry.status === "COMPLETED" && before?.status !== "COMPLETED" && !wholeNumber(record(entry.completedAt).year)) entry.completedAt = today(now)
     entry.updatedAt = seconds
     return withoutEmpty(entry) as Json
 }
@@ -657,28 +658,42 @@ export function localEntryDates(current: Json | null, fields: Fields, now: numbe
 }
 
 /** The local account's change: into the core's lists only, nothing to send */
-async function changeLocally(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean): Promise<boolean> {
+async function changeLocally(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, imported: boolean): Promise<boolean> {
     const database = await environment.database()
     const now = environment.now()
     await localCollection(database, kind, now)
     if (action === "delete") await removeEntry(database, kind, mediaId)
     else {
         const current = await storedEntry(database, kind, mediaId)
-        const dated = localEntryDates(current, fields, now)
-        const shown = await showEntry(environment, database, kind, mediaId, entryAfter(current, mediaId, { fields: dated, statusByProgress }, now), current !== null, true)
+        // an import brings only the file's dates: hundreds of titles "completed today" would be wrong
+        const dated = imported ? fields : localEntryDates(current, fields, now)
+        const shown = await showEntry(environment, database, kind, mediaId, entryAfter(current, mediaId, { fields: dated, statusByProgress }, now, !imported), current !== null, true)
         if (!shown) throw new CoreError("this title is not known on this device yet; open it once with a network", 500)
     }
     await tellEveryone(environment, new Set([kind]))
     return true
 }
 
-/**
- * `auto`: the app wrote it by itself (the player's progress). On MAL a title without a MAL number takes no change: the
- * user's own change is refused (422), the app's own is let go, with one word per title and start of the app.
- */
+/** How a change came: `auto` the app wrote it by itself (the player's progress), `imported` a list import brought it */
+type ChangeWay = { auto?: boolean, imported?: boolean }
+
 async function change(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, auto = false): Promise<boolean> {
+    await changeEntry(environment, kind, mediaId, action, fields, statusByProgress, { auto })
+    return true
+}
+
+/**
+ * "waiting" when the change stays in the queue for later. On MAL a title without a MAL number takes no change: the
+ * user's own change is refused (422), the app's own is let go, with one word per title and start of the app. An
+ * imported change fills in no dates and shows no "kept for later" (the import counts the waiting ones itself).
+ */
+async function changeEntry(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, way: ChangeWay): Promise<"done" | "waiting"> {
+    const { auto = false, imported = false } = way
     const target = await listTarget(environment)
-    if (target.service === "local") return changeLocally(environment, kind, mediaId, action, fields, statusByProgress)
+    if (target.service === "local") {
+        await changeLocally(environment, kind, mediaId, action, fields, statusByProgress, imported)
+        return "done"
+    }
     if (target.service === "anilist") await mayChange(environment)
     else {
         let malId: number | null | undefined
@@ -692,10 +707,10 @@ async function change(environment: Environment, kind: ListKind, mediaId: number,
         if (malId === null) {
             if (!auto) throw new CoreError(NOT_ON_MAL, 422)
             if (firstNotOnMal(kind, mediaId)) emitCoreEvent("info-toast", NOT_ON_MAL)
-            return true
+            return "done"
         }
         // MAL fills in no dates by itself: the core does, as for the local account
-        if (action === "save") fields = localEntryDates(await storedEntry(await environment.database(), kind, mediaId), fields, environment.now())
+        if (action === "save" && !imported) fields = localEntryDates(await storedEntry(await environment.database(), kind, mediaId), fields, environment.now())
     }
     const { id, alone } = await enqueue(environment, kind, mediaId, action, fields, statusByProgress, target.account)
     const outcomes = await sendWaitingChanges(environment, alone ? id : null)
@@ -703,8 +718,8 @@ async function change(environment: Environment, kind: ListKind, mediaId: number,
     if (typeof outcome === "object") throw new CoreError(outcome.refused, target.service === "mal" && outcome.refused === NOT_ON_MAL ? 422 : 500)
     // waiting for a new sign-in: the app's sync service says so, with a way to sign in (anilist-sync.tsx)
     const forSignIn = target.service === "mal" ? [...outcomes.values()].includes("signin") : sharedSignIn.rejected
-    if (outcome === "kept" && !forSignIn) emitCoreEvent("info-toast", target.service === "mal" ? MAL_KEPT_FOR_LATER : KEPT_FOR_LATER)
-    return true
+    if (outcome === "kept" && !forSignIn && !imported) emitCoreEvent("info-toast", target.service === "mal" ? MAL_KEPT_FOR_LATER : KEPT_FOR_LATER)
+    return outcome === "sent" ? "done" : "waiting"
 }
 
 /**
@@ -783,8 +798,8 @@ export type EntryFields = Fields
  * A change brought by a list import (list-import/apply.ts): only the fields given are set, the rest of the entry stays.
  * It takes the same way as every change: the active account's queue, or the core's lists for the local account.
  */
-export function saveImportedEntry(environment: Environment, kind: ListKind, mediaId: number, fields: Fields): Promise<boolean> {
-    return change(environment, kind, mediaId, "save", fields, false)
+export function saveImportedEntry(environment: Environment, kind: ListKind, mediaId: number, fields: Fields): Promise<"done" | "waiting"> {
+    return changeEntry(environment, kind, mediaId, "save", fields, false, { imported: true })
 }
 
 /** POST /api/v1/library/anime-entry/update-repeat: how often the anime was watched again */

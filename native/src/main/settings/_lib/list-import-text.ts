@@ -2,6 +2,7 @@
 
 import type { ListKind } from "@/core/anilist/store"
 import type { FuzzyDate } from "@/core/mal/mapping"
+import type { ApplyResult } from "@/core/list-import/apply"
 import type { FieldChange, ImportPlan } from "@/core/list-import/plan"
 import type { Translate } from "@/lib/app-language"
 
@@ -62,3 +63,11 @@ export function notFoundList(titles: readonly { malId: number, title: string }[]
     return titles.map(({ malId, title }) => `${title || "?"} (MAL ${malId})`).join("\n")
 }
 
+
+/** The import's outcome: titles written, and those kept in the queue until the list service answers again */
+export function importResultText(t: Translate, result: Pick<ApplyResult, "applied" | "waiting" | "aborted">): string {
+    const head = result.aborted ? t(`Stopped after ${result.applied + result.waiting} titles.`, `Nach ${result.applied + result.waiting} Titeln abgebrochen.`)
+        : t(`${result.applied} titles imported.`, `${result.applied} Titel importiert.`)
+    if (result.waiting === 0) return head
+    return `${head} ${t(`${result.waiting} waiting to be sent.`, `${result.waiting} warten noch auf das Senden.`)}`
+}

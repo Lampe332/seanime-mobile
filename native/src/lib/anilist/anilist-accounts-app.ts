@@ -1,5 +1,8 @@
+import { coreSendWaitingChanges, coreWaitingForAnilistAccount } from "@/api/client/core-switch"
+import { toast } from "@/components/ui/toast/toast-store"
 import { ACCOUNT_TOKEN_SECRET } from "@/core/move/move"
-import { type AnilistIdentity, createAnilistAccounts } from "@/lib/anilist/anilist-accounts"
+import { type AnilistIdentity, changesHoldingAccountChange, createAnilistAccounts } from "@/lib/anilist/anilist-accounts"
+import type { Translate } from "@/lib/app-language"
 import { localStore } from "@/lib/storage"
 import * as SecureStore from "expo-secure-store"
 import { atom } from "jotai"
@@ -69,4 +72,18 @@ export async function adoptSignedInAccount(viewer: Viewer, fetcher?: typeof fetc
         if (token && fresh) await anilistAccounts.save(fresh, token).catch(() => undefined)
     }
     anilistAccounts.follow(identity)
+}
+
+/**
+ * Before another AniList account signs in (switch, "Add another account", the PIN sign-in): false, with a toast, while
+ * changes of the active account still wait for AniList; the core would drop them in the other account (changes.ts).
+ */
+export async function otherAccountMaySignIn(active: AnilistIdentity | null, t: Translate): Promise<boolean> {
+    const waiting = await changesHoldingAccountChange(active, { send: coreSendWaitingChanges, waiting: coreWaitingForAnilistAccount })
+    if (waiting === 0 || !active) return true
+    toast.error(t(`${waiting} changes of ${active.name} are still waiting for AniList`, `${waiting} Änderungen von ${active.name} warten noch auf AniList`), {
+        description: t("AniList is not reachable right now. They would be lost in another account, so switch once they are sent.",
+            "AniList ist gerade nicht erreichbar. In einem anderen Konto gingen sie verloren, wechsle also, sobald sie gesendet sind."),
+    })
+    return false
 }

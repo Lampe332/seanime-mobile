@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ImportPlan } from "@/core/list-import/plan"
-import { changeText, notFoundList, planCounts, statusText } from "./list-import-text"
+import { changeText, importResultText, notFoundList, planCounts, statusText } from "./list-import-text"
 
 const en = (english: string) => english
 const de = (_: string, german: string) => german
@@ -38,5 +38,11 @@ describe("list import texts", () => {
     it("lists not-found titles for copying", () => {
         expect(notFoundList([{ malId: 5, title: "Cowboy Bebop: Tengoku no Tobira" }, { malId: 99999999, title: "" }]))
             .toBe("Cowboy Bebop: Tengoku no Tobira (MAL 5)\n? (MAL 99999999)")
+    })
+
+    it("names the titles still waiting to be sent apart from the imported ones", () => {
+        expect(importResultText(en, { applied: 3, waiting: 0, aborted: false })).toBe("3 titles imported.")
+        expect(importResultText(en, { applied: 2, waiting: 5, aborted: false })).toBe("2 titles imported. 5 waiting to be sent.")
+        expect(importResultText(de, { applied: 0, waiting: 4, aborted: true })).toBe("Nach 4 Titeln abgebrochen. 4 warten noch auf das Senden.")
     })
 })

@@ -169,6 +169,34 @@ describe("reading MAL XML exports", () => {
         expect(readMalExport(xml, "MANGA").items[0]).toMatchObject({ malId: 2, progress: 12, repeat: 3, status: "PLANNING" })
     })
 
+    it("reads MAL's own manga export (manga_title, manga_chapters, manga_volumes) and its rereading flag", () => {
+        const xml = `<?xml version="1.0" encoding="UTF-8" ?>
+<myanimelist>
+  <myinfo><user_id>1</user_id><user_name>x</user_name><user_export_type>2</user_export_type></myinfo>
+  <manga>
+    <manga_mangadb_id>2</manga_mangadb_id>
+    <manga_title><![CDATA[Berserk]]></manga_title>
+    <manga_volumes>41</manga_volumes>
+    <manga_chapters>380</manga_chapters>
+    <my_id>0</my_id>
+    <my_read_volumes>10</my_read_volumes>
+    <my_read_chapters>90</my_read_chapters>
+    <my_start_date>0000-00-00</my_start_date>
+    <my_finish_date>0000-00-00</my_finish_date>
+    <my_score>9</my_score>
+    <my_status>Reading</my_status>
+    <my_times_read>1</my_times_read>
+    <my_rereading>1</my_rereading>
+    <update_on_import>1</update_on_import>
+  </manga>
+</myanimelist>`
+        expect(readMalExport(xml, "MANGA").items[0]).toMatchObject({ malId: 2, title: "Berserk", total: 380, totalVolumes: 41, progress: 90, progressVolumes: 10,
+            score: 9, status: "CURRENT", rewatching: true, repeat: 1 })
+        const anime = "<myanimelist><anime><series_animedb_id>1</series_animedb_id><my_status>Watching</my_status><my_rewatching>1</my_rewatching></anime>"
+            + "<anime><series_animedb_id>2</series_animedb_id><my_status>Watching</my_status><my_rewatching>0</my_rewatching></anime></myanimelist>"
+        expect(readMalExport(anime, "ANIME").items.map(entry => entry.rewatching)).toEqual([true, false])
+    })
+
     it("reads MAL's dates, 0000-00-00 as none and a missing day left out", () => {
         const [fma, bebop] = readMalExport(MAL_WITH_DATES, "ANIME").items
         expect(fma.startedAt).toEqual({ year: 2020, month: 1, day: 5 })
@@ -309,7 +337,7 @@ describe("matching and applying", () => {
         expect(plan.matched.map(entry => entry.anilistId)).toEqual([100_002, 100_013])
         const seen: number[] = []
         const result = await applyImport(environment, plan, { onProgress: progress => seen.push(progress.done) })
-        expect(result).toEqual({ applied: 2, failed: [], aborted: false })
+        expect(result).toEqual({ applied: 2, waiting: 0, failed: [], aborted: false })
         expect(seen).toEqual([1, 2])
         const db = await environment.database()
         expect(await storedEntry(db, "MANGA", 100_002)).toMatchObject({ status: "CURRENT", progress: 90, score: 100, repeat: 2 })
@@ -326,6 +354,20 @@ describe("matching and applying", () => {
         const plan = await buildImportPlan(environment, "ANIME", readMalExport(MAL_WITH_DATES, "ANIME").items)
         expect(plan.unchanged.map(entry => entry.malId)).toEqual([1])
         expect(plan.matched[0]).toMatchObject({ malId: 5114, before: null, fields: { status: "COMPLETED", progress: 64, score: 100, startedAt: { year: 2020, month: 1, day: 5 }, completedAt: { year: 2020, month: 3 } } })
+    })
+
+    it("an import fills in no dates the file does not have", async () => {
+        const items = [item({ malId: 1, status: "COMPLETED", progress: 26 }), item({ malId: 9253, title: "Steins;Gate", status: "CURRENT", progress: 3 })]
+        await applyImport(environment, await buildImportPlan(environment, "ANIME", items))
+        const db = await environment.database()
+        const done = await storedEntry(db, "ANIME", 100_001)
+        const watching = await storedEntry(db, "ANIME", 109_253)
+        expect(done).toMatchObject({ status: "COMPLETED" })
+        expect(watching).toMatchObject({ status: "CURRENT" })
+        for (const entry of [done, watching]) {
+            expect((entry?.startedAt as { year?: number | null } | undefined)?.year ?? null).toBeNull()
+            expect((entry?.completedAt as { year?: number | null } | undefined)?.year ?? null).toBeNull()
+        }
     })
 
     it("stops when aborted and leaves uncertain titles out unless accepted", async () => {

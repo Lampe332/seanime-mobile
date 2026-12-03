@@ -5,7 +5,9 @@ import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { anilistLoginStep, extractAnilistToken, manualAnilistToken } from "@/main/_features/navigation/anilist-login-steps"
 import { ANILIST_PIN_URL } from "@/lib/server/config"
-import { rememberAnilistAccount } from "@/lib/anilist/anilist-accounts-app"
+import { sameAccount } from "@/lib/anilist/anilist-accounts"
+import { fetchAnilistViewer, identityOf, otherAccountMaySignIn, rememberAnilistAccount } from "@/lib/anilist/anilist-accounts-app"
+import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import * as Clipboard from "expo-clipboard"
@@ -27,6 +29,8 @@ const ANILIST_LOGO = "M6.361 2.943 0 21.056h4.942l1.077-3.133H11.4l1.052 3.133H2
 export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: boolean, onOpenChange: (open: boolean) => void, preview?: boolean }) {
     const colors = useThemeColors()
     const t = useTr()
+    const user = useCurrentUser()
+    const active = identityOf(user && !user.isSimulated ? user.viewer : undefined)
     const [opened, setOpened] = React.useState(false)
     const [found, setFound] = React.useState<string | null>(null)
     const [manual, setManual] = React.useState(false)
@@ -88,8 +92,13 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
         setPasteFailed(!text)
     }
 
-    const connect = (token: string) => {
+    const connect = async (token: string) => {
         if (!token) return
+        // another account than the signed-in one: the active account's changes must be sent first (as for a switch)
+        if (!preview && active) {
+            const next = await fetchAnilistViewer(token)
+            if ((!next || !sameAccount(next, active)) && !await otherAccountMaySignIn(active, t)) return
+        }
         // saved for the account switch (anilist-accounts-sheet.tsx) once AniList took it
         if (!preview) login({ token }, { onSuccess: status => void rememberAnilistAccount(status?.user?.viewer, token) })
         setOpen(false)
@@ -99,8 +108,8 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     const main = {
         start: { label: t("Log in with AniList", "Mit AniList anmelden"), onPress: openAnilist, enabled: true },
         waiting: { label: t("Paste code", "Code einfügen"), onPress: () => void pasteWaiting(), enabled: true },
-        found: { label: t("Connect", "Verbinden"), onPress: () => connect(found ?? ""), enabled: true },
-        manual: { label: t("Connect", "Verbinden"), onPress: () => connect(manualToken), enabled: !!manualToken },
+        found: { label: t("Connect", "Verbinden"), onPress: () => void connect(found ?? ""), enabled: true },
+        manual: { label: t("Connect", "Verbinden"), onPress: () => void connect(manualToken), enabled: !!manualToken },
     }[step]
 
     return (

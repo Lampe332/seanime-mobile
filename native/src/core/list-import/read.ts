@@ -133,13 +133,16 @@ export function statusFromExport(text: string | undefined): string | null {
 function itemOf(fields: Map<string, string>, kind: ListKind): ImportItem | null {
     const malId = count(kind === "ANIME" ? fields.get("series_animedb_id") : fields.get("series_mangadb_id") ?? fields.get("manga_mangadb_id"))
     if (!malId) return null
+    // Shikimori writes series_*, MAL's own manga export manga_*
+    const field = (series: string, manga: string) => fields.get(series) ?? (kind === "MANGA" ? fields.get(manga) : undefined)
     const shiki = word(fields.get("shiki_status"))
     const rewatching = shiki === "rewatching" || shiki === "rereading"
+        || (fields.get(kind === "ANIME" ? "my_rewatching" : "my_rereading") ?? "").trim() === "1"
     return {
         malId,
-        title: fields.get("series_title") ?? "",
-        total: countOrNull(kind === "ANIME" ? fields.get("series_episodes") : fields.get("series_chapters")),
-        totalVolumes: kind === "MANGA" ? countOrNull(fields.get("series_volumes")) : null,
+        title: field("series_title", "manga_title") ?? "",
+        total: countOrNull(kind === "ANIME" ? fields.get("series_episodes") : field("series_chapters", "manga_chapters")),
+        totalVolumes: kind === "MANGA" ? countOrNull(field("series_volumes", "manga_volumes")) : null,
         progress: count(kind === "ANIME" ? fields.get("my_watched_episodes") : fields.get("my_read_chapters")),
         progressVolumes: kind === "MANGA" ? count(fields.get("my_read_volumes")) : 0,
         score: Math.min(10, count(fields.get("my_score"))),

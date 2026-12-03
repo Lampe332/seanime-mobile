@@ -22,7 +22,8 @@ import { copyToClipboard } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { LinkRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
-import { changeText, notFoundList, planCounts } from "@/main/settings/_lib/list-import-text"
+import { type ImportStage, afterTabChange } from "@/main/settings/_lib/list-import-stage"
+import { changeText, importResultText, notFoundList, planCounts } from "@/main/settings/_lib/list-import-text"
 import { useQueryClient } from "@tanstack/react-query"
 import { File } from "expo-file-system"
 import { gunzipSync } from "fflate"
@@ -37,7 +38,7 @@ import { Pressable, View } from "react-native"
  * then import with a progress bar that can be stopped. Uncertain matches go along only when switched on one by one.
  */
 
-type Stage = "choose" | "reading" | "list-not-read" | "preview" | "importing" | "done"
+type Stage = ImportStage
 type GroupKey = "matched" | "uncertain" | "notFound" | "unchanged"
 
 /** Rendering thousands of rows would stall the sheet; the counts above stay complete */
@@ -152,7 +153,7 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
             setResult(done)
         }
         catch {
-            setResult({ applied: 0, failed: [], aborted: true })
+            setResult({ applied: 0, waiting: 0, failed: [], aborted: true })
         }
         finally {
             abort.current = null
@@ -176,7 +177,12 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
                     {t("Export your list as MAL XML on MyAnimeList, Shikimori, Kitsu, Anime-Planet or SIMKL. AniLabX: sync with Shikimori first, then export there (Settings > Lists > XML).",
                         "Exportiere deine Liste als MAL-XML bei MyAnimeList, Shikimori, Kitsu, Anime-Planet oder SIMKL. AniLabX: erst mit Shikimori synchronisieren, dann dort exportieren (Einstellungen > Listen > XML).")}
                 </Text>
-                <Tabs value={kind} onValueChange={value => setKind(value as ListKind)}
+                <Tabs value={kind} onValueChange={value => {
+                    const next = afterTabChange(stage)
+                    if (!next) return
+                    if (next.dropFile) reset()
+                    setKind(value as ListKind)
+                }}
                     items={[{ value: "ANIME", label: t("Anime", "Anime") }, { value: "MANGA", label: t("Manga", "Manga") }]} />
                 {stage === "list-not-read"
                     ? <View className="gap-3">
@@ -282,8 +288,7 @@ function Summary({ t, plan, result }: { t: Translate, plan: ImportPlan, result: 
     const missing = notFoundList(plan.notFound)
     return <View className="gap-3">
         <Text className="text-[15px] font-semibold">
-            {result.aborted ? t(`Stopped after ${result.applied} titles.`, `Nach ${result.applied} Titeln abgebrochen.`)
-                : t(`${result.applied} titles imported.`, `${result.applied} Titel importiert.`)}
+            {importResultText(t, result)}
         </Text>
         {result.failed.length > 0 && <View className="gap-1">
             <Text className="text-[15px] text-sm-danger">{t(`${result.failed.length} could not be written:`, `${result.failed.length} konnten nicht geschrieben werden:`)}</Text>

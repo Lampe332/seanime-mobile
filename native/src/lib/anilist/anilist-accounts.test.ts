@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ACCOUNTS_KEY, accountSecretName, createAnilistAccounts } from "./anilist-accounts"
+import { ACCOUNTS_KEY, accountSecretName, changesHoldingAccountChange, createAnilistAccounts } from "./anilist-accounts"
 
 function setup(stored?: unknown) {
     const secrets = new Map<string, string>()
@@ -164,5 +164,44 @@ describe("saved AniList accounts", () => {
     it("secret names only use what the secured storage takes", () => {
         expect(accountSecretName("Ä b/c")).toMatch(/^[A-Za-z0-9._-]+$/)
         expect(accountSecretName({ id: 42, name: "Ä" })).toBe("seanime.anilist-account.id-42")
+    })
+})
+
+describe("changes holding an account change", () => {
+    const queue = (left: number, { sendFails = false, countFails = false } = {}) => {
+        const steps: string[] = []
+        let waiting = left + 2
+        return {
+            steps,
+            changes: {
+                send: async () => {
+                    steps.push("send")
+                    if (sendFails) throw new Error("offline")
+                    waiting = left
+                },
+                waiting: async () => {
+                    steps.push("count")
+                    if (countFails) throw new Error("no database")
+                    return waiting
+                },
+            },
+        }
+    }
+
+    it("sends first and counts what still waits for the active account", async () => {
+        const held = queue(3)
+        expect(await changesHoldingAccountChange(alice, held.changes)).toBe(3)
+        expect(held.steps).toEqual(["send", "count"])
+        const clear = queue(0)
+        expect(await changesHoldingAccountChange(alice, clear.changes)).toBe(0)
+    })
+
+    it("a failed send still counts; without an active account nothing waits", async () => {
+        const offline = queue(1, { sendFails: true })
+        expect(await changesHoldingAccountChange(alice, offline.changes)).toBe(3)
+        const none = queue(5)
+        expect(await changesHoldingAccountChange(null, none.changes)).toBe(0)
+        expect(none.steps).toEqual(["send"])
+        expect(await changesHoldingAccountChange(alice, queue(1, { countFails: true }).changes)).toBe(0)
     })
 })

@@ -1,9 +1,8 @@
-import { coreSendWaitingChanges, coreWaitingForAnilistAccount } from "@/api/client/core-switch"
 import { useLogin, useLogout } from "@/api/hooks/auth.hooks"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { adoptSignedInAccount, anilistAccounts, anilistAccountsOpenAtom, fetchAnilistViewer, identityOf } from "@/lib/anilist/anilist-accounts-app"
+import { adoptSignedInAccount, anilistAccounts, anilistAccountsOpenAtom, fetchAnilistViewer, identityOf, otherAccountMaySignIn } from "@/lib/anilist/anilist-accounts-app"
 import { type SavedAnilistAccount, sameAccount } from "@/lib/anilist/anilist-accounts"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
@@ -51,7 +50,15 @@ export function AnilistAccountsSheet() {
         void adoptSignedInAccount(viewer).then(refresh)
     }, [open, viewer, refresh])
 
-    const startSignIn = () => {
+    /** The PIN sign-in of another account: only once the active account's changes are sent (as for a switch) */
+    const startSignIn = async () => {
+        if (busy) return
+        setBusy("sign-in")
+        try {
+            if (!await otherAccountMaySignIn(active, t)) return
+        } finally {
+            setBusy(null)
+        }
         setOpen(false)
         setSignIn(true)
     }
@@ -62,15 +69,7 @@ export function AnilistAccountsSheet() {
         setBusy(account.name)
         try {
             // the old account's changes go out first; only what still waits for it would be lost by the switch
-            await coreSendWaitingChanges().catch(() => undefined)
-            const waiting = active ? await coreWaitingForAnilistAccount().catch(() => 0) : 0
-            if (waiting > 0) {
-                toast.error(t(`${waiting} changes of ${active!.name} are still waiting for AniList`, `${waiting} Änderungen von ${active!.name} warten noch auf AniList`), {
-                    description: t("AniList is not reachable right now. They would be lost in another account, so switch once they are sent.",
-                        "AniList ist gerade nicht erreichbar. In einem anderen Konto gingen sie verloren, wechsle also, sobald sie gesendet sind."),
-                })
-                return
-            }
+            if (!await otherAccountMaySignIn(active, t)) return
             const result = await anilistAccounts.switchTo(account, async token => {
                 try {
                     const status = await login({ token })
