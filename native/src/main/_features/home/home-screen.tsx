@@ -62,6 +62,8 @@ import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { PluginWebviewSlot } from "@/main/_features/plugin/plugin-webview"
 import { HomeDiscoverFeature, homeScrollHandlers, LibraryUpcomingEpisodes } from "./home-discover-sections"
 import { HomeMobileHeader, HomeHeaderAction, SearchHeadAction } from "./home-mobile-header"
+import { usePageHead } from "@/components/shared/floating-head"
+import { pageTop } from "@/components/shared/page-top"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
 import { HomeScheduleCalendar } from "./home-schedule-calendar"
@@ -103,16 +105,21 @@ export function HomeScreen() {
 
     // Search floats out of the default bar (4.2.0): its magnifier leads the head. A phone too narrow for all five icons
     // lists Customize in More instead (customizeInHomeHead)
-    const actions = (
+    const pageActions = (
         <>
             <PluginTrayButton variant="home" />
             {library.hasEntries && <PlaylistsAction />}
             {!library.isNakamaLibrary && hasLibraryPath && <LibraryPhoneAction />}
             {customizeInHomeHead({ rail, windowWidth: window.width }) && <CustomizeAction />}
-            {/* the framed Search button stands at the far right (4.5.1) */}
-            <SearchHeadAction href="/search" />
         </>
     )
+    // part "headers": Classic is Home's own head (banner, title, actions), New floats avatar, actions, bell and Search
+    const { head: pageHead, overlay } = usePageHead({
+        // the framed Search button stands at the far right (4.5.1)
+        classic: <HomeMobileHeader actions={<>{pageActions}<SearchHeadAction href="/search" /></>} />,
+        title: t("Home", "Startseite"), actions: pageActions, search: "/search", bell: true,
+        titleTop: pageTop(insets.top), titleClassName: "px-4 pb-2",
+    })
 
     let body: React.ReactNode
     if (itemsError || (collectionError && !library.hasEntries)) {
@@ -166,7 +173,7 @@ export function HomeScreen() {
                 className="flex-1"
                 contentContainerStyle={{ minHeight: window.height, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >
-                <HomeMobileHeader actions={actions} />
+                {pageHead}
                 <View className={cn("w-full px-4", !rail && "max-w-[1152px] self-center")}>
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
@@ -176,6 +183,7 @@ export function HomeScreen() {
                     <PluginWebviewSlot slot="home-screen-bottom" />
                 </View>
             </ScrollView>
+            {overlay}
             <HomeSettingsSheet />
             <UnmatchedPhoneSheet unmatchedGroups={library.unmatchedGroups} />
             <HiddenMediaPhoneSheet unknownGroups={library.unknownGroups} />

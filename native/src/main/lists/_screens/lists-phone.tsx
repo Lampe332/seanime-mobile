@@ -52,6 +52,7 @@ import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { ListsFilterSheet } from "@/main/lists/_screens/lists-phone-filters"
 import { pickRandom } from "@/main/lists/_lib/random-pick"
 import { ListsAction, ListsHeader } from "@/main/lists/_screens/lists-phone-header"
+import { usePageHead } from "@/components/shared/floating-head"
 import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
 import { ListsStats } from "@/main/lists/_screens/lists-phone-stats"
 import { __mangaLibrary_latestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
@@ -450,16 +451,24 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const beside = !!typeSwitch && showSearch && searchBesideTabs(rail, contentWidth)
 
     // the grid is the next block of `[data-phone-screen]` (gap 1.5rem), not part of `.pl-controls`: 24dp under the chips
+    const headActions = (
+        <>
+            {refreshButton}
+            {!body && pickable.length >= 2 && <ListsAction icon={Shuffle} label={t("Random", "Zufällig")} onPress={openRandom}
+                accessibilityLabel={t("Open a random title from this list", "Zufälligen Titel aus dieser Liste öffnen")} />}
+            <ListsAction icon={SlidersHorizontal} label={t("Filter", "Filter")} accessibilityLabel={filterLabel} dot={activeFilters > 0}
+                disabled={!ready || facts.total === 0} onPress={() => setSheetOpen(true)} />
+            {statsButton}
+        </>
+    )
+    // part "headers": Classic is the page's own head, New the title here and the buttons floating over the grid
+    const { head, overlay } = usePageHead({
+        classic: <ListsHeader title={t("My lists", "Meine Listen")} facts={factsText}>{headActions}</ListsHeader>,
+        title: t("My lists", "Meine Listen"), subtitle: factsText, actions: headActions, tray: true,
+    })
     const header = (
         <View className="gap-6 pb-6">
-            <ListsHeader title={t("My lists", "Meine Listen")} facts={factsText}>
-                {refreshButton}
-                {!body && pickable.length >= 2 && <ListsAction icon={Shuffle} label={t("Random", "Zufällig")} onPress={openRandom}
-                    accessibilityLabel={t("Open a random title from this list", "Zufälligen Titel aus dieser Liste öffnen")} />}
-                <ListsAction icon={SlidersHorizontal} label={t("Filter", "Filter")} accessibilityLabel={filterLabel} dot={activeFilters > 0}
-                    disabled={!ready || facts.total === 0} onPress={() => setSheetOpen(true)} />
-                {statsButton}
-            </ListsHeader>
+            {head}
             <AnilistSyncBar className="-mt-3" />
             {/* own TVmaze titles are anime: the row belongs to the Anime tab only */}
             {type === "anime" && <MyShowsRow />}
@@ -539,6 +548,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     contentContainerStyle={{ paddingTop: topPadding, paddingBottom: pageBottom }}
                 />
             </View>
+            {overlay}
             <SeriesSheet type={type} group={openGroup} onClose={closeGroup} />
             <ListsFilterSheet open={sheetOpen} onOpenChange={setSheetOpen} type={type} lists={lists} status={status}
                 statusName={selectedTab ? t(...selectedTab.label) : null} filters={filters} setFilters={setFilters} sort={sort} onSort={setSort} tagMap={tagMap}

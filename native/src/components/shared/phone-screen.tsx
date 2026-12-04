@@ -13,6 +13,8 @@ import { useAtomValue } from "jotai"
 import React from "react"
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { SearchHeadAction } from "@/main/_features/home/home-mobile-header"
+import { usePageHead } from "./floating-head"
 import { HEAD_ACTIONS_STYLE } from "./page-head"
 import { pageTop } from "./page-top"
 
@@ -87,11 +89,13 @@ export function usePullRefresh(onRefresh: (() => Promise<unknown>) | undefined, 
  * `initialOffset` opens the page at that scroll position (from its first layout, so it never flashes the top); `onOffset`
  * hears every scroll position, so a page that is rebuilt (the settings list after an area) can come back where it was.
  */
-export function PhoneScreen({ title, subtitle, actions, children, className, onRefresh, initialOffset, onOffset }: {
+export function PhoneScreen({ title, subtitle, actions, search, children, className, onRefresh, initialOffset, onOffset }: {
     /** without a title (and actions) the screen has no head, e.g. the content gate */
     title?: string
     subtitle?: string
     actions?: React.ReactNode
+    /** the page's search link: the framed Search button after the actions, with New headers its own round glass button */
+    search?: string
     children?: React.ReactNode
     className?: string
     onRefresh?: () => Promise<unknown>
@@ -113,6 +117,20 @@ export function PhoneScreen({ title, subtitle, actions, children, className, onR
     const tourScroll = React.useMemo<TourScrollHost>(() => ({
         centre: rect => scrollRef.current?.scrollTo({ y: Math.max(0, offset.current + rect.top + rect.height / 2 - height / 2), animated: false }),
     }), [height])
+    const classicActions = actions || search ? <>{actions}{!!search && <SearchHeadAction href={search} />}</> : undefined
+    // part "headers": Classic is the head below, New the title in the scroll view and the buttons floating over it
+    const { head, overlay } = usePageHead({
+        title, subtitle, actions, search, tray: true,
+        classic: (!!title || !!classicActions) && (
+            <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
+                <Heading className="min-w-0 flex-1">{title}</Heading>
+                {/* the buttons overhang the title's line, so every head is as tall as the title (page-head.ts) */}
+                {classicActions ? <View className="-mr-2 flex-row items-center" style={HEAD_ACTIONS_STYLE}><PhoneHeadTray />{classicActions}</View>
+                    : <View style={HEAD_ACTIONS_STYLE}><PhoneHeadTray /></View>}
+                {!!subtitle && <Muted className="mt-[3px] w-full">{subtitle}</Muted>}
+            </View>
+        ),
+    })
     return (
         <TourScrollContext value={tourScroll}>
             <ScrollView
@@ -136,17 +154,10 @@ export function PhoneScreen({ title, subtitle, actions, children, className, onR
                 }}
                 contentContainerClassName={cn("w-full gap-6 px-4", !rail && "max-w-[1152px] self-center", className)}
             >
-                {(!!title || !!actions) && (
-                    <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
-                        <Heading className="min-w-0 flex-1">{title}</Heading>
-                        {/* the buttons overhang the title's line, so every head is as tall as the title (page-head.ts) */}
-                        {actions ? <View className="-mr-2 flex-row items-center" style={HEAD_ACTIONS_STYLE}><PhoneHeadTray />{actions}</View>
-                            : <View style={HEAD_ACTIONS_STYLE}><PhoneHeadTray /></View>}
-                        {!!subtitle && <Muted className="mt-[3px] w-full">{subtitle}</Muted>}
-                    </View>
-                )}
+                {head}
                 {children}
             </ScrollView>
+            {overlay}
         </TourScrollContext>
     )
 }

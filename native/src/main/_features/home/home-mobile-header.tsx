@@ -14,7 +14,8 @@ import { Image } from "expo-image"
 import Search from "lucide-react-native/icons/search"
 import React from "react"
 import { Pressable, View } from "react-native"
-import { usePageTop } from "@/components/shared/phone-screen"
+import { pageTop } from "@/components/shared/page-top"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { homeBannerOpacity, homeBannerPosition } from "./home-layout"
 
 /*
@@ -24,7 +25,7 @@ import { homeBannerOpacity, homeBannerPosition } from "./home-layout"
  */
 export function HomeMobileHeader({ actions }: { actions?: React.ReactNode }) {
     const t = useTr()
-    const top = usePageTop()
+    const top = pageTop(useSafeAreaInsets().top)
     const { rail } = useTabletLayout()
     const ts = useThemeSettings()
     const banner = useHomeBanner()

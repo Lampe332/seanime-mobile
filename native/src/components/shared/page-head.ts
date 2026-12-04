@@ -13,3 +13,40 @@ export const HEAD_ACTION_OVERHANG = (HEAD_ACTION_SIZE - HEADING_LINE_HEIGHT) / 2
 
 /** On the view that holds the head's buttons. */
 export const HEAD_ACTIONS_STYLE = { marginVertical: -HEAD_ACTION_OVERHANG }
+
+/*
+ * Part "headers" (4.6.0 package 8): Classic keeps each page's own head in the scroll view. New puts only the title (and its
+ * facts line) in the scroll view, under a free row of HEAD_ACTION_SIZE, and floats the buttons over the page outside the
+ * scroll view as single round glass buttons (avatar, actions, search): no glass bar across the top (Nick 04.12.).
+ */
+export type HeadSlots = { floating: boolean }
+
+/** The one decision of the part: what a page head shows for its variant */
+export function headSlots(variant: "classic" | "new"): HeadSlots {
+    return { floating: variant === "new" }
+}
+
+/** The free row above a New title: the floating buttons stand in it until the page scrolls under them */
+export const FLOATING_HEAD_ROW = HEAD_ACTION_SIZE + 8
+
+/**
+ * The floating buttons' ground (iOS 27 head buttons, level A until a second shader layer is measured): glass on is a tinted
+ * fill with a 1dp light rim (0.55 on its upper edge), a 1dp dark outer edge (0.22) and a soft shadow; glass off is the
+ * raised surface with a hairline. Both stay legible over a bright cover and a dark page.
+ */
+export function floatingHeadGround(glass: boolean, light: boolean, raised: string) {
+    if (!glass) return {
+        backgroundColor: raised,
+        boxShadow: `inset 0px 0px 0px 1px ${light ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)"}, 0px 4px 14px rgba(0,0,0,${light ? 0.14 : 0.32})`,
+    }
+    return {
+        // level A has no blur: below ~0.85 titles scrolling under the buttons read through the icons (tablet check 04.12.)
+        backgroundColor: light ? "rgba(250,250,252,0.88)" : "rgba(26,26,30,0.86)",
+        boxShadow: [
+            light ? "inset 0px 0px 0px 1px rgba(255,255,255,0.55)" : "inset 0px 1px 0px 0px rgba(255,255,255,0.55)",
+            light ? null : "inset 0px 0px 0px 1px rgba(255,255,255,0.16)",
+            "0px 0px 0px 1px rgba(0,0,0,0.22)",
+            `0px 6px 18px rgba(0,0,0,${light ? 0.16 : 0.3})`,
+        ].filter(Boolean).join(", "),
+    }
+}
