@@ -20,7 +20,7 @@ import { useUpdatesCount } from "@/lib/updates/use-updates"
 import { pressTourTarget, TOUR_TARGETS, useTourTarget } from "@/main/_features/tour/tour-targets"
 import { radii, sizes } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
-import { accentShiftHex, menuPanelBackground, menuRowHighlight } from "@/lib/theme/palette"
+import { accentShiftHex, type GlassSet, glassGradient, menuPanelBackground, menuRowHighlight, rgbaText } from "@/lib/theme/palette"
 import { Image } from "expo-image"
 import { useAtomValue, useSetAtom } from "jotai"
 import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
@@ -380,6 +380,21 @@ function useMenuPanelMotion(open: boolean, rail: boolean) {
     return { scrollRef, panelMotion, built, layer: !open || open !== settled }
 }
 
+/** One carrier of the More panel while glass is on (level 2: its own tint, hairline and top line); off only its rows */
+function MenuGroup({ glass, first, children }: { glass: GlassSet | null, first?: boolean, children: React.ReactNode }) {
+    if (!glass) return <>{children}</>
+    const c = glass.carrier
+    return (
+        <View style={{
+            marginTop: first ? 0 : 8, padding: 2, borderRadius: 18, borderCurve: "continuous", overflow: "hidden",
+            experimental_backgroundImage: glassGradient(c.tintA), boxShadow: c.shadow,
+            borderWidth: StyleSheet.hairlineWidth, borderColor: rgbaText(glass.small.hairline),
+        }}>
+            {children}
+        </View>
+    )
+}
+
 export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actions = [], header }: {
     open: boolean
     onClose: () => void
@@ -423,6 +438,25 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     const entries = menuTargets(allItems).filter(e => !barItems.some(b => b.href === e.href)
         && (mangaEnabled || e.href !== "/manga")
         && (hasLibrary || e.href !== "/scan-summaries"))
+    // glass on: the panel's rows in three carriers as in the template (account and version, the pages, the tools)
+    const isTail = (href: string) => href === "/extensions" || href === "/settings"
+    const mainEntries = glass.on ? entries.filter(e => !isTail(e.href)) : entries
+    const tailEntries = glass.on ? entries.filter(e => isTail(e.href)) : []
+    const renderEntry = (entry: typeof entries[number], first: boolean) => (
+        <MenuRow
+            key={entry.id}
+            label={navLabel(entry.label, language)}
+            icon={entry.icon}
+            first={first}
+            current={pathname === entry.href}
+            tourTarget={entry.href === "/extensions" ? TOUR_TARGETS.menuExtensions : undefined}
+            count={entry.href === "/extensions" ? updates : entry.href === "/updates" ? fresh : undefined}
+            countLabel={entry.href === "/updates" ? translate(language, `${fresh} new`, `${fresh} neu`)
+                : updates === 1 ? translate(language, "1 update available", "1 Update verfügbar")
+                    : translate(language, `${updates} updates available`, `${updates} Updates verfügbar`)}
+            onPress={() => onOpen(entry.href)}
+        />
+    )
     const panelStyle = rail
         ? { left: sizes.tabletRail + 12, bottom: insets.bottom + 16, width: Math.min(352, width - sizes.tabletRail - 24), maxHeight: height - insets.top - insets.bottom - 32, transformOrigin: "0% 100%" }
         : { left: 8, right: 8, bottom: insets.bottom + barHeight + 12, maxHeight: height - insets.top - insets.bottom - 144, transformOrigin: "50% 100%" }
@@ -466,11 +500,14 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
                     {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}
-                    <MoreProfileHead onPress={() => {
-                        onClose()
-                        openAccounts(true)
-                    }} />
-                    {header}
+                    <MenuGroup glass={glass.on ? glass.set : null} first>
+                        <MoreProfileHead onPress={() => {
+                            onClose()
+                            openAccounts(true)
+                        }} />
+                        {header}
+                    </MenuGroup>
+                    <MenuGroup glass={glass.on ? glass.set : null}>
                     {/* the quick switch: stays open on a tap, so the change is seen */}
                     <MenuRow
                         label={translate(language, "Incognito mode", "Inkognito-Modus")}
@@ -480,27 +517,16 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                         state={{ on: incognito, label: incognito ? translate(language, "On", "An") : translate(language, "Off", "Aus") }}
                         onPress={() => setSwitches({ incognitoMode: !incognito })}
                     />
-                    {entries.map((entry, i) => (
-                        <MenuRow
-                            key={entry.id}
-                            label={navLabel(entry.label, language)}
-                            icon={entry.icon}
-                            first={false}
-                            current={pathname === entry.href}
-                            tourTarget={entry.href === "/extensions" ? TOUR_TARGETS.menuExtensions : undefined}
-                            count={entry.href === "/extensions" ? updates : entry.href === "/updates" ? fresh : undefined}
-                            countLabel={entry.href === "/updates" ? translate(language, `${fresh} new`, `${fresh} neu`)
-                                : updates === 1 ? translate(language, "1 update available", "1 Update verfügbar")
-                                    : translate(language, `${updates} updates available`, `${updates} Updates verfügbar`)}
-                            onPress={() => onOpen(entry.href)}
-                        />
-                    ))}
+                    {mainEntries.map(entry => renderEntry(entry, false))}
+                    </MenuGroup>
+                    <MenuGroup glass={glass.on ? glass.set : null}>
+                    {tailEntries.map((entry, i) => renderEntry(entry, glass.on && i === 0))}
                     {actions.map((action, i) => (
                         <MenuRow
                             key={action.id}
                             label={navLabel(action.label, language)}
                             icon={action.icon}
-                            first={false}
+                            first={glass.on && tailEntries.length === 0 && i === 0}
                             current={false}
                             onPress={() => {
                                 onClose()
@@ -508,6 +534,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                             }}
                         />
                     ))}
+                    </MenuGroup>
                     <SupportRow label={support.label} onPress={() => {
                         onClose()
                         openTab(support.href)
