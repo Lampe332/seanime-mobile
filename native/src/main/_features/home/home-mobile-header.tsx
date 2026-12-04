@@ -1,7 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 
 import { accentRgba, glowGround } from "@/lib/theme/palette"
@@ -53,6 +52,15 @@ const BANNER_BLEED = 40
 const BANNER_FOOT_GLOW = 0.085
 /** An eased fade (clear, then slow, fast, slow): a straight two-stop fade shows a band where it starts and ends */
 const BANNER_FADE: readonly (readonly [number, number])[] = [[0, 44], [0.1, 56], [0.26, 66], [0.48, 76], [0.72, 86], [0.9, 94], [1, 100]]
+/** The scrims over the banner: under the title (::after) and under the status bar */
+const DARK_SCRIM = {
+    title: "linear-gradient(90deg, rgba(12,12,14,0.62), rgba(12,12,14,0.28) 70%, rgba(12,12,14,0.4))",
+    status: "linear-gradient(180deg, rgba(12,12,14,0.45), rgba(12,12,14,0))",
+}
+const lightScrim = (ground: string) => ({
+    title: `linear-gradient(90deg, rgba(${ground},0.8), rgba(${ground},0.48) 70%, rgba(${ground},0.58))`,
+    status: `linear-gradient(180deg, rgba(${ground},0.62), rgba(${ground},0))`,
+})
 
 /**
  * The banner behind the head: one still picture cropped by the stored position, at the stored opacity, darkened under the
@@ -64,6 +72,9 @@ function HomeBanner({ image, top, opacity, position }: { image: BannerSource, to
     const palette = usePalette()
     const ground = glowGround(BANNER_FOOT_GLOW, palette).join(",")
     const fade = `linear-gradient(180deg, ${BANNER_FADE.map(([a, at]) => `rgba(${ground},${a}) ${at}%`).join(", ")})`
+    // the dark lays a dark scrim under the light title; the light lifts the picture with its own ground under the dark
+    // title (and under the dark status bar icons)
+    const scrim = palette.mode === "light" ? lightScrim(ground) : DARK_SCRIM
     return (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
             style={{ bottom: -BANNER_BLEED }} className="absolute inset-x-0 top-0 overflow-hidden">
@@ -76,9 +87,9 @@ function HomeBanner({ image, top, opacity, position }: { image: BannerSource, to
                 style={{ position: "absolute", inset: 0, opacity }}
             />
             {/* the scrim under the title (::after) */}
-            <View className="absolute inset-0" style={{ backgroundImage: "linear-gradient(90deg, rgba(12,12,14,0.62), rgba(12,12,14,0.28) 70%, rgba(12,12,14,0.4))" }} />
+            <View className="absolute inset-0" style={{ backgroundImage: scrim.title }} />
             {/* the status bar's icons stay legible over a bright picture */}
-            <View className="absolute inset-x-0 top-0" style={{ height: top + 24, backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0.45), rgba(12,12,14,0))" }} />
+            <View className="absolute inset-x-0 top-0" style={{ height: top + 24, backgroundImage: scrim.status }} />
             {/* React Native has no mask-image: the lower half fades into the page's ground instead of to transparent */}
             <View className="absolute inset-0" style={{ backgroundImage: fade }} />
         </View>
@@ -127,6 +138,7 @@ export function HomeHeaderAction({ icon: Icon, label, accessibilityLabel, dot, o
     dot?: boolean
     onPress: () => void
 }) {
+    const colors = useThemeColors()
     const { rail } = useTabletLayout()
     return (
         <Pressable

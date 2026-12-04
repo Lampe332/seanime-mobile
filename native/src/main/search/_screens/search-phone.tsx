@@ -16,7 +16,7 @@ import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useDebounce } from "@/hooks/use-debounce"
 import { type Translate, useTr } from "@/lib/app-language"
 import { swapTiming } from "@/lib/motion"
-import { colors, sizes } from "@/lib/theme/tokens"
+import { sizes } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -102,6 +102,7 @@ export type SearchLinkParams = Record<string, string | string[] | undefined>
  * "Custom sources" sits on the results head once such an extension is installed. The tab stays mounted, so Back from an entry page lands on the same results without a scroll memory.
  */
 export function SearchPhone({ params }: { params: SearchLinkParams }) {
+    const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
     const adultAllowed = !!serverStatus?.settings?.anilist?.enableAdultContent
@@ -525,6 +526,7 @@ function SearchTitleInput({ title, onCommit, onSubmit, onEmptyChange, inputRef, 
 function RecentSearches({ t, terms, onSearch, onRemove, onClear }: {
     t: Translate, terms: string[], onSearch: (term: string) => void, onRemove: (term: string) => void, onClear: () => void
 }) {
+    const colors = useThemeColors()
     return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Recent searches", "Letzte Suchen")}
             keyboardShouldPersistTaps="handled" className="-mx-4 grow-0" contentContainerClassName="items-center gap-2 px-4">

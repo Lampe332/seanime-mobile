@@ -16,7 +16,6 @@ import { useTr } from "@/lib/app-language"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { useRouter } from "@/lib/navigation"
 import { getLibraryCollectionTitle, getMangaCollectionTitle } from "@/lib/server/utils"
-import { colors } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
@@ -197,6 +196,7 @@ function CustomizeAction() {
 
 /** Every section removed: Home stays empty (it does not bring the default sections back) and says where to add some. */
 function NoSections() {
+    const colors = useThemeColors()
     const t = useTr()
     const setCustomize = useSetAtom(__home_settingsModalOpen)
     return (
@@ -515,6 +515,7 @@ function MangaListRow({ list }: { list: Manga_CollectionList }) {
  * library's sheet), then the plugins' manga library items (web manga-library-view PluginMangaLibraryDropdownItems).
  */
 function MangaListMenu() {
+    const colors = useThemeColors()
     const t = useTr()
     const ts = useThemeSettings()
     const [params, setParams] = useAtom(__mangaLibrary_paramsAtom)
@@ -554,6 +555,7 @@ function MangaListMenu() {
 }
 
 function MenuRow({ icon: Icon, label, disabled, onPress, ...rest }: { icon: React.ComponentType<{ size?: number, color?: string }>, label: string, disabled?: boolean, onPress: () => void }) {
+    const colors = useThemeColors()
     return (
         <Pressable {...rest} accessibilityRole="menuitem" disabled={disabled} onPress={onPress}
             className={cn("min-h-12 flex-row items-center gap-3 rounded-[10px] px-3 active:bg-sm-surface-control", disabled && "opacity-50")}>

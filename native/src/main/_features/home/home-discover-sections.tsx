@@ -103,12 +103,13 @@ export function HomeDiscoverFeature() {
             className="my-3 w-full justify-end rounded-surface bg-sm-surface-control active:opacity-90"
         >
             {/* no clipping frame: the picture and the scrim round themselves (rounded-surface, 16dp) */}
+            {/* the scrim stays dark in both modes (over a picture), so its words keep the dark mode's text colours */}
             <FeatureBackdrop media={media} />
             {next && next.id !== media.id && <FeatureBackdropAhead media={next} />}
             <View className="items-start gap-1 rounded-b-[16px] px-4 pb-4 pt-12"
                 style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0), rgba(12,12,14,0.82) 45%, rgba(12,12,14,0.94))" }}>
-                <Text className="text-[13px] text-sm-text-muted">{t("Trending now", "Gerade im Trend")}</Text>
-                <Text numberOfLines={2} className="text-lg font-bold leading-[23px]">{media.title?.userPreferred}</Text>
+                <Text className="text-[13px] text-[#b6b6bc]">{t("Trending now", "Gerade im Trend")}</Text>
+                <Text numberOfLines={2} className="text-lg font-bold leading-[23px] text-[#ededf0]">{media.title?.userPreferred}</Text>
                 <View className="mt-2 min-h-11 justify-center rounded-full bg-brand-500 px-4">
                     <Text className="text-[13px] font-semibold text-white">{t("Preview", "Vorschau")}</Text>
                 </View>

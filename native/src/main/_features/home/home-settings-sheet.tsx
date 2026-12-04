@@ -14,7 +14,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { MOTION_EASE_OUT, PHONE_EASE } from "@/lib/motion"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { genreLabel } from "@/main/discover/_lib/discover-phone"
@@ -114,6 +114,7 @@ function homeSectionSummary(type: string, t: Translate) {
  * saves at once (home-items-sync.ts); a failed save brings the list back.
  */
 export function HomeSettingsSheet() {
+    const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
     const [open, setOpen] = useAtom(__home_settingsModalOpen)
@@ -297,6 +298,7 @@ export function HomeSettingsSheet() {
 }
 
 function SectionIcon({ type }: { type: string }) {
+    const colors = useThemeColors()
     const Icon = HOME_ITEM_ICONS[type] || LayoutPanelLeft
     return <View className="h-12 w-5 items-center justify-center"><Icon size={18} color={colors.smTextSubtle} /></View>
 }
@@ -322,6 +324,7 @@ function HomeSectionRow({ item, index, items, needs, onMove, onOptions, onRemove
     onOptions: () => void
     onRemove: () => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const name = homeSectionName(item.type, t)
     const banner = isTopBanner(items, index)
@@ -493,6 +496,7 @@ function optionPlaceholder(sectionType: string, name: string, sorting: unknown, 
 }
 
 function OptionField({ sectionType, option, value, sorting, onChange }: { sectionType: string, option: OptionSchema, value: unknown, sorting: unknown, onChange: (value: unknown) => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     const label = homeOptionLabel(t, option.label)
     const hint = optionHint(option.name, t)
@@ -555,6 +559,7 @@ function OptionField({ sectionType, option, value, sorting, onChange }: { sectio
 
 /** The year: empty is any year (the placeholder says so), digits only, and a year AniList can have titles for. */
 function YearField({ label, value, onChange }: { label: string, value: unknown, onChange: (value: unknown) => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     const [text, setText] = React.useState(() => yearText(value))
     const { year } = parseYearInput(text)
