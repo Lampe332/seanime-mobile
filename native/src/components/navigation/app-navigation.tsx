@@ -399,7 +399,7 @@ function MenuGroup({ glass, first, children }: { glass: GlassSet | null, first?:
     )
 }
 
-export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actions = [], header }: {
+export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actions = [], header, liquid, onLiquidRect }: {
     open: boolean
     onClose: () => void
     pathname: string
@@ -411,6 +411,10 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     actions?: NavMenuAction[]
     /** above the entries: the app update panel (`#__seanime_update_menu_host`) */
     header?: React.ReactNode
+    /** glass level C (package 13c): the pages' layer draws the panel's glass (modules/liquid-glass), so no fill here */
+    liquid?: boolean
+    /** the panel's frame for that glass: x, y, width, height, corner radius in dp */
+    onLiquidRect?: (rect: number[]) => void
 }) {
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
@@ -484,6 +488,10 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                 // buffer for every frame of the fade (S22 framestats 09.11.: GPU 9–11 ms a frame, half the frames late);
                 // not while it stands open, so a press on a row does not redraw the whole layer
                 renderToHardwareTextureAndroid={layer}
+                onLayout={liquid && onLiquidRect ? e => {
+                    const f = e.nativeEvent.layout
+                    onLiquidRect([f.x, f.y, f.width, f.height, radii.menu])
+                } : undefined}
                 style={[panelStyle, panelMotion, {
                     position: "absolute",
                     // The old panel was a blurred glass (backdrop-filter); without a blur the same colours are made
@@ -492,7 +500,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                     // A native elevation shadow instead of two blurred box shadows (drawn again on every frame of the
                     // scale/fade in; a box shadow would also be cut off by the layer below); lifted a step higher so the
                     // panel separates from the page by its shadow, the outline only a hairline that traces the corners
-                    elevation: 24,
+                    elevation: liquid ? 0 : 24,
                     shadowColor: navPalette.mode === "light" ? navColors.smShadowStrong : "#000",
                     borderWidth: glass.on ? 0 : StyleSheet.hairlineWidth,
                     borderCurve: "continuous",
@@ -500,7 +508,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                 // the clip keeps rows and the scroll edge inside the rounded corners
                 className="overflow-hidden rounded-menu border-menu-border p-2"
             >
-                <GlassFill surface="morePanel" blurOn={open} shape={{ borderRadius: radii.menu }} flat />
+                {!liquid && <GlassFill surface="morePanel" blurOn={open} shape={{ borderRadius: radii.menu }} flat />}
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
                     {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}

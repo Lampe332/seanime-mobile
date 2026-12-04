@@ -3,6 +3,7 @@
 package com.seanime.liquidglass
 
 import android.content.Context
+import android.graphics.RenderEffect
 import android.os.Build
 import android.os.SystemClock
 import android.view.Choreographer
@@ -11,7 +12,7 @@ import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 
 /**
- * Holds the pages and draws the liquid glass strip of the bottom bar into its own layer (LiquidEffect). Below API 33, or
+ * Holds the pages and draws the liquid glass of the bottom bar and the open More panel into its own layer (LiquidEffect). Below API 33, or
  * while not active, it is a plain container; it always stays the pages' holder so switching the glass rebuilds nothing.
  */
 class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
@@ -32,6 +33,9 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   var light = false
     set(v) { field = v; refresh() }
   var readable = 0.04f
+    set(v) { field = v; refresh() }
+  /** The open More panel: x, y, width, height, corner radius in dp (the host's coordinates); empty while closed */
+  var panel: List<Double> = emptyList()
     set(v) { field = v; refresh() }
 
   private val scrolled = ViewTreeObserver.OnScrollChangedListener { moved() }
@@ -68,11 +72,35 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       LiquidEffect.clear(this)
       return
     }
-    // the strip runs past the screen's sides and bottom so only its top edge has a bevel
+    // the bar's strip runs past the screen's sides and bottom so only its top edge has a rim; the panel is listed first
     val over = 40f * density
     val w = width.toFloat()
     val h = height.toFloat()
-    effect.apply(this, -over, h - barHeight * density, w + over, h + over, 0f, density, flowTime, light, readable)
+    val s = FloatArray(12)
+    var n = 0
+    if (panel.size >= 5) {
+      val x = panel[0].toFloat() * density
+      val y = panel[1].toFloat() * density
+      floatArrayOf(x, y, x + panel[2].toFloat() * density, y + panel[3].toFloat() * density, panel[4].toFloat() * density, 1f).copyInto(s, 0)
+      n = 1
+    }
+    floatArrayOf(-over, h - barHeight * density, w + over, h + over, 0f, 0f).copyInto(s, n * 6)
+    n++
+    // template blur: bar 26px, classic sheet 34px (v3_glass_extra.css --bl)
+    effect.apply(this, s, n, density, flowTime, light, readable, if (n > 1) 34f else 26f)
+  }
+
+  // React Native's view manager clears the render effect after every prop update (BaseViewManager.LayerEffectsHelper,
+  // for the CSS filter), which wiped the glass whenever a prop changed; the host takes no filter, so only the glass sets it
+  private var glassing = false
+
+  override fun setRenderEffect(renderEffect: RenderEffect?) {
+    if (glassing) super.setRenderEffect(renderEffect)
+  }
+
+  internal fun glass(renderEffect: RenderEffect?) {
+    glassing = true
+    try { setRenderEffect(renderEffect) } finally { glassing = false }
   }
 
   private fun refresh() {

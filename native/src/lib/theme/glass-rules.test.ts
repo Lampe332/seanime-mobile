@@ -63,7 +63,8 @@ describe("package 13a: liquid glass (level C)", () => {
     it("is liquid on the bar only, at level C on Android 13+ with a compiled shader", () => {
         expect(surfaceLiquid("c", "bar", 33, true)).toBe(LIQUID_SURFACES.bar)
         expect(surfaceLiquid("c", "bar", 36, true)).toBe(LIQUID_SURFACES.bar)
-        for (const s of ["sheetScrim", "morePanel", "menu", "toast", "rail", "headButton", "miniPlayer"] as const) expect(surfaceLiquid("c", s, 36, true)).toBe(false)
+        expect(surfaceLiquid("c", "morePanel", 36, true)).toBe(LIQUID_SURFACES.morePanel)
+        for (const s of ["sheetScrim", "menu", "toast", "rail", "headButton", "miniPlayer"] as const) expect(surfaceLiquid("c", s, 36, true)).toBe(false)
     })
     it("falls back to level A below Android 13, without the shader and at the other levels", () => {
         expect(surfaceLiquid("c", "bar", 32, true)).toBe(false)

@@ -162,6 +162,9 @@ function MainFrame() {
     const liquidBar = !rail && surfaceLiquid(glass.level, "bar", Number(Platform.Version), liquidGlassSupported)
     const liquidHeight = useNavBarHeight() + useSafeAreaInsets().bottom
     const liquidFlow = useMotionMode() !== "reduced"
+    // 13c: the open More panel is the shader's second glass surface (its frame comes from NavMenu)
+    const liquidPanel = liquidBar && surfaceLiquid(glass.level, "morePanel", Number(Platform.Version), liquidGlassSupported)
+    const [panelRect, setPanelRect] = React.useState<number[] | null>(null)
     const lightGlass = usePalette().mode === "light"
     const navProps = {
         items,
@@ -179,7 +182,8 @@ function MainFrame() {
                 <BlurTargetView ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
                     <LiquidGlassHost barHeight={liquidHeight} active={liquidBar && !playerFullscreen} flow={liquidFlow} light={lightGlass}
-                        readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark} style={{ flex: 1 }}>
+                        readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
+                        panel={liquidPanel && menuOpen && panelRect ? panelRect : undefined} style={{ flex: 1 }}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
@@ -203,6 +207,8 @@ function MainFrame() {
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />
             <NavMenu
+                liquid={liquidPanel}
+                onLiquidRect={setPanelRect}
                 open={menuOpen}
                 onClose={() => setMenuOpen(false)}
                 pathname={pathname}

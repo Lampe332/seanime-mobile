@@ -1,0 +1,61 @@
+Seanime liquid glass module (native/modules/liquid-glass)
+
+This module contains code adapted from third-party projects:
+
+------------------------------------------------------------------------------
+AndroidLiquidGlass ("backdrop" library)
+https://github.com/Kyant0/AndroidLiquidGlass
+Commit e09a0cb02de6d566c9de0070fcd3329d759ea005
+Copyright Kyant0
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Used in android/src/main/java/com/seanime/liquidglass/LiquidEffect.kt:
+- backdrop/src/commonMain/kotlin/com/kyant/backdrop/internal/Shaders.kt:
+  RoundedRectSDF, RoundedRectRefractionWithDispersionShaderString,
+  DefaultHighlightShaderString (AGSL). Changes: the shaders' main() bodies became
+  functions of one combined shader, their uniforms became parameters.
+- backdrop/src/commonMain/kotlin/com/kyant/backdrop/effects/ColorFilter.kt:
+  colorControlsColorFilter. Change: an added scale for CSS brightness().
+- The effect order vibrancy -> blur -> lens of
+  app/src/commonMain/kotlin/com/kyant/backdrop/catalog/components/LiquidBottomTabs.kt.
+
+------------------------------------------------------------------------------
+liquid-glass-studio
+https://github.com/iyinchao/liquid-glass-studio
+Commit 36e8ef2e512886605c488ad760f1899b909b64ee
+MIT License, Copyright (c) 2024 Charles Yin
+
+Reviewed as a reference for the flowing pattern. It has no noise or smoke shader
+(its motion comes from background videos), so no code from it is included.
+
+------------------------------------------------------------------------------
+Gradient Noise 2D, Inigo Quilez (https://www.shadertoy.com/view/XdXGW8)
+The MIT License, Copyright (c) 2013 Inigo Quilez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

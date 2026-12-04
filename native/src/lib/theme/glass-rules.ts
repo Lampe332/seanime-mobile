@@ -108,7 +108,8 @@ export const LIQUID_SURFACES = {
     // 3 runs: 3.12 / 2.40 / 2.55 % janky, p90 11-13 ms
     bar: true,
     sheetScrim: false,
-    morePanel: false,
+    // 13c (Kyant's backdrop shader port): the open More panel is a second surface in the same pass
+    morePanel: true,
     menu: false,
     toast: false,
     rail: false,
