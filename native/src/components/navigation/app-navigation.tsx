@@ -24,6 +24,7 @@ import { accentShiftHex, menuPanelBackground, menuRowHighlight } from "@/lib/the
 import { Image } from "expo-image"
 import { useAtomValue, useSetAtom } from "jotai"
 import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
+import { BlurView } from "expo-blur"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
@@ -134,7 +135,10 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
 }
 
 /** Phone: the bar along the bottom edge */
-export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu }: NavProps) {
+export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarget }: NavProps & {
+    /** package 0 prototype (glass-proto.ts): the pages to blur behind a see-through bar; without it the bar as always */
+    blurTarget?: React.RefObject<React.ComponentRef<typeof View> | null>
+}) {
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
@@ -145,8 +149,12 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu }: NavPro
         <View
             accessibilityRole="tablist"
             style={{ height: barHeight + insets.bottom, paddingBottom: insets.bottom }}
-            className={cn("absolute bottom-0 left-0 right-0 border-t border-nav-line bg-nav-bar", dense ? "px-1.5" : "px-1")}
+            className={cn("absolute bottom-0 left-0 right-0 border-t border-nav-line", blurTarget ? "overflow-hidden" : "bg-nav-bar", dense ? "px-1.5" : "px-1")}
         >
+            {blurTarget && <>
+                <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+                <View pointerEvents="none" style={StyleSheet.absoluteFill} className="bg-nav-bar opacity-55" />
+            </>}
             {/* without the bar's border: the pill and the entries' boxes count from the same corner (glide.tsx) */}
             <View className="flex-1 flex-row items-stretch">
                 <GlidePill glide={glide} className="rounded-nav bg-nav-active-bg" />

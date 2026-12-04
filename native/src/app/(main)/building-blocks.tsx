@@ -14,6 +14,7 @@ import { APP_LANGUAGES, appLanguageAtom, asAppLanguage, useTr } from "@/lib/app-
 import { MobileIcon } from "@/lib/mobile-icons"
 import { cssBezier, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, POP_EASE, WAIT_MS } from "@/lib/motion"
 import { colorSwatches, radii, spacingScale } from "@/lib/theme/tokens"
+import { glassProtoBarAtom, glassProtoScrimAtom } from "@/lib/theme/glass-proto"
 import { useAtom } from "jotai"
 import React from "react"
 import { View } from "react-native"
@@ -37,6 +38,8 @@ export default function BuildingBlocksScreen() {
     const colors = useThemeColors()
     const t = useTr()
     const [language, setLanguage] = useAtom(appLanguageAtom)
+    const [glassBar, setGlassBar] = useAtom(glassProtoBarAtom)
+    const [glassScrim, setGlassScrim] = useAtom(glassProtoScrimAtom)
     const [segment, setSegment] = React.useState("anime")
     const [pill, setPill] = React.useState("watching")
     const [switchA, setSwitchA] = React.useState(true)
@@ -53,6 +56,14 @@ export default function BuildingBlocksScreen() {
                 {/* every app language, as in Settings › App (a two-way switch set e.g. Russian back to English) */}
                 <SelectField label={t("App language", "App-Sprache")} placeholder={t("App language", "App-Sprache")} value={language} options={[...APP_LANGUAGES]}
                     onValueChange={value => setLanguage(asAppLanguage(value) ?? "en")} />
+            </Block>
+
+            {/* 4.6.0 package 0: the glass level B prototype (expo-blur), off on every start */}
+            <Block title={t("Glass prototype", "Glas-Prototyp")}>
+                <ListGroup>
+                    <SwitchRow label={t("Blurred bar", "Unscharfe Leiste")} description={t("Android 12 and up", "Ab Android 12")} checked={glassBar} onCheckedChange={setGlassBar} />
+                    <SwitchRow label={t("Light scrim with blur", "Leichter Scrim mit Unschärfe")} checked={glassScrim} onCheckedChange={setGlassScrim} />
+                </ListGroup>
             </Block>
 
             <Block title={t("Buttons", "Knöpfe")}>

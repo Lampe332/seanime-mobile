@@ -7,6 +7,9 @@ import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { DURATION, scrimAtOnce } from "@/lib/motion"
+import { glassProtoScrimAtom, glassProtoTarget } from "@/lib/theme/glass-proto"
+import { BlurView } from "expo-blur"
+import { useAtomValue } from "jotai"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
 import { WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -111,6 +114,7 @@ let lastScrimClose = 0
 function Backdrop({ children }: { children: React.ReactNode }) {
     // decided once as it opens: while another scrim is up or just went, this one is there at once (no lighter frame between)
     const [atOnce] = React.useState(() => scrimAtOnce(openScrims, Date.now() - lastScrimClose))
+    const glassScrim = useAtomValue(glassProtoScrimAtom)
     React.useEffect(() => {
         openScrims++
         return () => {
@@ -120,7 +124,9 @@ function Backdrop({ children }: { children: React.ReactNode }) {
     }, [])
     return (
         <DialogPrimitive.Overlay closeOnPress style={StyleSheet.absoluteFill}>
-            <Animated.View entering={atOnce ? undefined : scrimIn} exiting={scrimOut} style={StyleSheet.absoluteFill} className="bg-black/80" />
+            {/* package 0 prototype (glass-proto.ts): the light scrim over a blur of the pages; else the scrim as always */}
+            {glassScrim && glassProtoTarget.current && <BlurView blurTarget={glassProtoTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={40} tint="dark" style={StyleSheet.absoluteFill} />}
+            <Animated.View entering={atOnce ? undefined : scrimIn} exiting={scrimOut} style={StyleSheet.absoluteFill} className={glassScrim ? "bg-black/40" : "bg-black/80"} />
             {children}
         </DialogPrimitive.Overlay>
     )

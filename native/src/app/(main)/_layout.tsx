@@ -46,6 +46,8 @@ import { usePathname } from "expo-router"
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
+import { glassProtoBarAtom, glassProtoScrimAtom, glassProtoTarget } from "@/lib/theme/glass-proto"
+import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { type LayoutChangeEvent, useWindowDimensions, View } from "react-native"
 
@@ -146,6 +148,12 @@ function MainFrame() {
         setMenuOpen(false)
         if (href !== pathname) router.push(href)
     }
+    // package 0 prototype (glass-proto.ts): while a switch is on, the pages are the blur source of the bar and sheets
+    const glassBarOn = useAtomValue(glassProtoBarAtom)
+    const glassScrimOn = useAtomValue(glassProtoScrimAtom)
+    const glassBar = glassBarOn && !rail
+    const glassSource = glassBar || glassScrimOn
+    const Pages = glassSource ? BlurTargetView : View
     const navProps = {
         items,
         pathname,
@@ -159,15 +167,15 @@ function MainFrame() {
         <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
             <View className="flex-1 flex-row bg-background" style={rail && ground ? { backgroundImage: ground } : undefined}>
                 {rail && <NavRail {...navProps} short={shortRail} />}
-                <View className="flex-1" onLayout={hidePages ? undefined : onPagesLayout}
-                    style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : undefined}>
+                <Pages ref={glassSource ? glassProtoTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
+                    style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
                         <TabSlot renderFn={renderPage} detachInactiveScreens={false} />
                         <PageWarmData />
                     </ContentGate>
-                </View>
+                </Pages>
             </View>
             {/* The one player (E3, r22): full over everything (its own z-order), else the box on its anime page or the mini
                 player – both under the bar, menu and sheets that follow */}
@@ -178,7 +186,7 @@ function MainFrame() {
                 (no view moves, nothing lays out) */}
             {!rail && <View collapsable={false} pointerEvents="box-none"
                 style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerFullscreen ? 0 : 1 }}>
-                <NavBar {...navProps} />
+                <NavBar {...navProps} blurTarget={glassBar ? glassProtoTarget : undefined} />
             </View>}
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />

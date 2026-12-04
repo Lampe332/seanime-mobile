@@ -14,7 +14,7 @@ import { queryClient } from "@/main/client-providers"
 import { finishMalLogin, keepMalStatus } from "@/api/hooks/mal.hooks"
 import { malFinishFailureText, malLinkWithoutSignIn } from "@/main/settings/_lib/settings-mal"
 import { showIntroPreview } from "@/main/_features/getting-started/intro-preview"
-import { type AppLinkTarget, appLinkTarget, LAUNCHER_SHORTCUTS, sharedTextTarget, shortcutLink } from "@/lib/app-links"
+import { type AppLinkTarget, appLinkTarget, LAUNCHER_SHORTCUTS, sharedTextTarget, shortcutLink, TEST_LINK_PAGES } from "@/lib/app-links"
 import { marketplaceDraftFromAppLink } from "@/main/extensions/_lib/marketplace-link"
 import { __extensions_currentPageAtom, pendingMarketplaceLinkAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import * as Notifications from "expo-notifications"
@@ -33,7 +33,7 @@ import { Platform } from "react-native"
  */
 
 /** Pages that have a native screen (the schedule since E2 2.7, the manga page for new-chapter notifications, Updates); a link to any other opens Home. */
-const PAGES_WITH_SCREEN = ["/", "/search", "/android-downloads", "/entry", "/schedule", "/manga/entry", "/updates"]
+const PAGES_WITH_SCREEN = ["/", "/search", "/android-downloads", "/entry", "/schedule", "/manga/entry", "/updates", ...TEST_LINK_PAGES]
 
 function routeFor(path: string): string {
     const pathname = path.split("?")[0]

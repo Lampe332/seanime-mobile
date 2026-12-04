@@ -71,7 +71,10 @@ export const page = (path: string): AppLinkTarget => ({ kind: "page", path })
 export const malAnime = (malId: number): AppLinkTarget => ({ kind: "mal", malId })
 export const malManga = (malId: number): AppLinkTarget => ({ kind: "mal-manga", malId })
 
-const SHORTCUT_PAGES = new Set(["/", "/search", "/android-downloads", "/schedule"])
+/** Pages only the test app opens by link: the building-blocks page with the 4.6.0 glass prototype switches (no menu entry outside dev builds) */
+export const TEST_LINK_PAGES = APP_VARIANT_NAME === "test" ? ["/building-blocks"] : []
+
+const SHORTCUT_PAGES = new Set(["/", "/search", "/android-downloads", "/schedule", ...TEST_LINK_PAGES])
 
 /**
  * The app's own link schemes: `seanime` (the old app's links, widgets and shortcuts, and the release's scheme) and
