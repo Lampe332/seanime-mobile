@@ -1,6 +1,6 @@
 import React from "react"
 import { anilist } from "@/lib/airing/anilist-public"
-import { chainSeason, coverBadge, type BadgeMedia } from "./cover-badges"
+import { chainSeason, coverBadge, groupBadge, type BadgeMedia } from "./cover-badges"
 
 /*
  * The top right tab of an anime's cover (4.6.0, Nick): the format, and for a series its season by the PREQUEL chain
@@ -68,16 +68,28 @@ function subscribe(listener: () => void) {
     }
 }
 
-/** The tab to show on an anime's cover ("S3", "MOV", ...), or null (manga and TVmaze titles pass `enabled` false) */
-export function useCoverBadge(media: BadgeMedia, enabled: boolean): string | null {
+/** The card's own anime with its relations from the cache when the card's data has none */
+function withRelations(media: BadgeMedia): BadgeMedia {
+    const known = media.relations?.edges ? media : nodes.get(media.id) ?? media
+    return { ...known, format: media.format, title: media.title ?? known.title }
+}
+
+const SERIES = new Set(["TV", "TV_SHORT", "ONA"])
+
+/**
+ * The tab to show on an anime's cover ("S3", "MOV", ...), or null (manga and TVmaze titles pass `enabled` false). A series
+ * group (My lists) passes its parts: the tab then spans their seasons ("S1-3", groupBadge).
+ */
+export function useCoverBadge(media: BadgeMedia, enabled: boolean, group?: readonly BadgeMedia[]): string | null {
     // a new link of a chain re-renders the cards (the cache's version)
     React.useSyncExternalStore(subscribe, getVersion)
-    const known = media.relations?.edges ? media : nodes.get(media.id) ?? media
-    const self: BadgeMedia = { ...known, format: media.format, title: media.title ?? known.title }
-    const series = media.format === "TV" || media.format === "TV_SHORT" || media.format === "ONA"
-    const missing = enabled && series ? chainSeason(self, lookup).missing : null
+    const selves = (group?.length ? group : [media]).map(withRelations)
+    const missing = enabled
+        ? selves.flatMap(self => SERIES.has(self.format ?? "") ? [chainSeason(self, lookup).missing] : []).filter(id => id !== null).join(",")
+        : ""
     React.useEffect(() => {
-        if (missing !== null) want(missing)
+        if (missing) missing.split(",").forEach(id => want(Number(id)))
     }, [missing])
-    return enabled ? coverBadge(self, lookup) : null
+    if (!enabled) return null
+    return group?.length ? groupBadge(selves, lookup) : coverBadge(selves[0]!, lookup)
 }

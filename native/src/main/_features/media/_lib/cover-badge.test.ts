@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { chainSeason, coverBadge, laterPart, type BadgeMedia } from "./cover-badges"
+import { chainSeason, coverBadge, groupBadge, laterPart, type BadgeMedia } from "./cover-badges"
 
 /** An AniList anime as the cover chain query answers it: format, titles and its PREQUEL edges */
 function anime(id: number, format: string | null, romaji: string, prequels: { id: number, format: string }[] = [], english?: string): BadgeMedia {
@@ -122,5 +122,26 @@ describe("laterPart", () => {
         expect(laterPart({ romaji: "Some Show 2nd Cour" })).toBe(true)
         expect(laterPart({ romaji: "Some Show Part 1" })).toBe(false)
         expect(laterPart({ english: "JoJo's Bizarre Adventure Part 7: Steel Ball Run" })).toBe(false)
+    })
+})
+
+describe("groupBadge", () => {
+    it("spans the seasons of the group's series parts, films and specials between them not counted", () => {
+        expect(groupBadge(buta, library(...buta))).toBe("S1-2")
+        expect(groupBadge([...kusuriya, kusuriya3], library(...kusuriya, kusuriya3))).toBe("S1-3")
+        expect(groupBadge([blackClover, blackCloverMovie, blackClover2], library(blackClover, blackCloverMovie, blackClover2))).toBe("S1-2")
+    })
+
+    it("names one season alone when the group holds only that one", () => {
+        const kusuriya2 = kusuriya[1]!
+        const film = anime(186999, "MOVIE", "Kusuriya no Hitorigoto Movie", [{ id: kusuriya2.id, format: "TV" }])
+        expect(groupBadge([kusuriya2, film], library(...kusuriya, film))).toBe("S2")
+        expect(groupBadge([buta[0]!, buta[1]!], library(...buta))).toBe("S1")
+    })
+
+    it("takes the first part's tab when the group holds only films or specials", () => {
+        expect(groupBadge([buta[1]!, buta[2]!, buta[3]!], library(...buta))).toBe("MOV")
+        const special = anime(500, "SPECIAL", "Some Special")
+        expect(groupBadge([special, buta[1]!], library(...buta, special))).toBe("SPC")
     })
 })

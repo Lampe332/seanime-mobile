@@ -225,3 +225,15 @@ export function coverBadge(media: BadgeMedia, lookup: (id: number) => BadgeMedia
     if (chain.complete) return `S${chain.season}`
     return `S${coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) ?? Math.max(chain.season, 1)}`
 }
+
+/**
+ * The top right tab of a series group (My lists, 4.6.0): the seasons of its series parts ("S1-3", one season "S2"), else
+ * (only films, specials, OVAs) the tab of its first part. `parts` by start date, as the group keeps them.
+ */
+export function groupBadge(parts: readonly BadgeMedia[], lookup: (id: number) => BadgeMedia | undefined): string {
+    const seasons = parts.map(part => coverBadge(part, lookup))
+        .flatMap(tab => /^S(\d+)$/.exec(tab) ? [Number(tab.slice(1))] : [])
+    if (!seasons.length) return parts.length ? coverBadge(parts[0]!, lookup) : "TV"
+    const low = Math.min(...seasons), high = Math.max(...seasons)
+    return low === high ? `S${low}` : `S${low}-${high}`
+}
