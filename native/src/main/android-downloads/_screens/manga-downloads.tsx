@@ -14,7 +14,6 @@ import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -61,6 +60,7 @@ export function useNoMangaDownloads(enabled: boolean) {
 }
 
 export function MangaDownloads({ selectedId }: { selectedId: number }) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const hadQueue = React.useRef(false)
@@ -126,6 +126,7 @@ function GroupQueueText({ queued, t, size }: { queued: MangaQueueItem[], t: Tran
 }
 
 function QueueBlock({ queue, t }: { queue: Models_ChapterDownloadQueueItem[], t: Translate }) {
+    const colors = useThemeColors()
     const { mutate: start, isPending: starting } = useStartMangaDownloadQueue()
     const { mutate: stop, isPending: stopping } = useStopMangaDownloadQueue()
     const { mutate: resetErrored, isPending: resetting } = useResetErroredChapterDownloadQueue()
@@ -176,6 +177,7 @@ function useGroupMedia(group: MangaDownloadGroup): AL_BaseManga | undefined {
 }
 
 function Cover({ media, width, title }: { media?: AL_BaseManga, width: number, title: string }) {
+    const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
     const veiled = !!serverStatus?.settings?.anilist?.blurAdultContent && !!media?.isAdult

@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime, Onlinestream_Episode } from "@/api/generated/types"
 import { useGetMobileOfflineSnapshot, useMobileOfflineBatch } from "@/api/hooks/mobile_offline.hooks"
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
@@ -9,7 +10,6 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { plural, useTr } from "@/lib/app-language"
 import { successFeedback } from "@/lib/feedback"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-notifications"
 import { activePreset, batchRequest, downloadPresets, storedEpisodes } from "@/main/android-downloads/_lib/offline-library"
 import { Image } from "expo-image"
@@ -34,6 +34,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     dubbed: boolean
     currentEpisode: number | null
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const [open, setOpen] = React.useState(false)

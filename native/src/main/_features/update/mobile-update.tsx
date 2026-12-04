@@ -11,7 +11,6 @@ import {
 } from "@/lib/app-updates/update-notice"
 import { MobileIcon } from "@/lib/mobile-icons"
 import { localStore } from "@/lib/storage"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { atom, useAtom, useSetAtom } from "jotai"
@@ -29,8 +28,6 @@ import { formatNumber } from "@/lib/i18n/format"
 
 export const updateModalOpenAtom = atom(false)
 
-const MUTED = colors.smTextMuted
-const DANGER = colors.smDanger
 
 /** Everything panel and dialog read: the release, the download and the actions */
 function useUpdateState() {
@@ -89,7 +86,7 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
     const percent = downloadPercent(state)
     const hint = updateHint(state, t)
     const mb = (bytes: number) => formatNumber(bytes / (1024 * 1024), getAppLanguage(), 1) + " MB"
-    const tone = failed || check.error ? DANGER : colors.smAccent
+    const tone = failed || check.error ? colors.smDanger : colors.smAccent
     return (
         <View accessibilityLabel={t("App update", "App-Update")} className={cn(inDialog ? "py-1" : "p-4")}>
             <View className="flex-row items-center gap-3">
@@ -99,14 +96,14 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
                 <View className="min-w-0 flex-1">
                     <Text className={cn("font-semibold text-sm-text", inDialog ? "text-lg" : "text-base")}>Seanime Mobile</Text>
                     <View className="mt-0.5 flex-row flex-wrap gap-x-3">
-                        {!!installed && <Text style={{ color: MUTED }} className="text-[13px]">{t("Installed", "Installiert")}: <Text className="text-[13px] font-medium text-sm-text">{installed}</Text></Text>}
+                        {!!installed && <Text style={{ color: colors.smTextMuted }} className="text-[13px]">{t("Installed", "Installiert")}: <Text className="text-[13px] font-medium text-sm-text">{installed}</Text></Text>}
                         {!!version && !complete && <Text style={{ color: colors.smAccent }} className="text-[13px]">{t("Available", "Verfügbar")}: <Text style={{ color: colors.smAccent }} className="text-[13px] font-medium">{version}</Text></Text>}
                     </View>
                 </View>
             </View>
             <View accessibilityRole="text" accessibilityLiveRegion="polite" className="mt-3.5 flex-row items-start gap-2">
                 {working ? <Spinner /> : <MobileIcon name={failed || check.error ? "close" : version && !complete ? "update" : "check"} size={16} color={tone} />}
-                <Text style={{ color: failed || check.error ? DANGER : colors.smText }} className="min-w-0 flex-1 text-sm font-medium">{updateStatusText(state, check, t)}</Text>
+                <Text style={{ color: failed || check.error ? colors.smDanger : colors.smText }} className="min-w-0 flex-1 text-sm font-medium">{updateStatusText(state, check, t)}</Text>
             </View>
             {state.status === "downloading" && (
                 <View className="mt-3">
@@ -114,19 +111,19 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
                         className="h-1.5 overflow-hidden rounded-full bg-sm-line-strong">
                         <View style={{ width: `${percent ?? 0}%`, backgroundColor: colors.smAccent }} className="h-full" />
                     </View>
-                    {typeof state.bytes === "number" && <Text style={{ color: MUTED, fontVariant: ["tabular-nums"] }} className="mt-1.5 text-right text-xs">
+                    {typeof state.bytes === "number" && <Text style={{ color: colors.smTextMuted, fontVariant: ["tabular-nums"] }} className="mt-1.5 text-right text-xs">
                         {mb(state.bytes)}{state.total && state.total > 0 ? ` / ${mb(state.total)}` : ""}
                     </Text>}
                 </View>
             )}
-            {!!hint && <Text style={{ color: MUTED }} className="mt-2 text-[13px] leading-[20px]">{hint}</Text>}
-            {!!state.message && busy && <Text style={{ color: MUTED }} className="mt-2 text-[13px] leading-[20px]">{state.message}</Text>}
+            {!!hint && <Text style={{ color: colors.smTextMuted }} className="mt-2 text-[13px] leading-[20px]">{hint}</Text>}
+            {!!state.message && busy && <Text style={{ color: colors.smTextMuted }} className="mt-2 text-[13px] leading-[20px]">{state.message}</Text>}
             {failed && !!state.error && (
-                <View style={{ borderLeftWidth: 2, borderLeftColor: DANGER }} className="mt-2 pl-2.5">
+                <View style={{ borderLeftWidth: 2, borderLeftColor: colors.smDanger }} className="mt-2 pl-2.5">
                     <Text selectable className="text-[13px] leading-[20px] text-sm-danger">{state.error}</Text>
                 </View>
             )}
-            {(!!version || ready) && !complete && <Text style={{ color: MUTED }} className="mt-3 text-[13px] leading-[20px]">
+            {(!!version || ready) && !complete && <Text style={{ color: colors.smTextMuted }} className="mt-3 text-[13px] leading-[20px]">
                 {t("Installation interrupts playback and running downloads.", "Die Installation unterbricht Wiedergabe und laufende Downloads.")}
             </Text>}
             <View className="mt-2.5 flex-row flex-wrap gap-x-2 gap-y-1">
@@ -161,8 +158,8 @@ export function MobileUpdatePanel() {
         <View style={{ borderBottomWidth: 1, borderBottomColor: colors.smLine }} className="mb-1.5">
             {quiet ? (
                 <View accessibilityLabel={t("App update", "App-Update")} className="flex-row items-center gap-2.5 py-0.5 pl-4 pr-1">
-                    {check.fetching || check.loading ? <Spinner /> : <MobileIcon name={check.error ? "close" : "check"} size={16} color={check.error ? DANGER : colors.smAccent} />}
-                    <Text accessibilityLiveRegion="polite" style={{ color: MUTED, fontVariant: ["tabular-nums"] }} className="min-w-0 flex-1 text-[13px]">
+                    {check.fetching || check.loading ? <Spinner /> : <MobileIcon name={check.error ? "close" : "check"} size={16} color={check.error ? colors.smDanger : colors.smAccent} />}
+                    <Text accessibilityLiveRegion="polite" style={{ color: colors.smTextMuted, fontVariant: ["tabular-nums"] }} className="min-w-0 flex-1 text-[13px]">
                         {[t(`App ${s.data?.current_version || currentVersion()}`, `App ${s.data?.current_version || currentVersion()}`), check.fetching || check.loading ? t("checking…", "wird geprüft…") : check.error ? t("check failed", "Prüfung fehlgeschlagen")
                             : check.hasData ? t("up to date", "aktuell") : t("check unavailable", "Prüfung nicht verfügbar")].join(" · ")}
                     </Text>
@@ -177,6 +174,7 @@ export function MobileUpdatePanel() {
 }
 
 function ReleaseNotes({ t, body }: { t: Translate, body: string | undefined }) {
+    const colors = useThemeColors()
     const lines = changelogLines(body)
     return (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.smLine }} className="gap-1 pt-4">

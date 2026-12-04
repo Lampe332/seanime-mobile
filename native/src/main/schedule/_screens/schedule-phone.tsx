@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_MediaListStatus, Anime_ScheduleItem } from "@/api/generated/types"
 import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
@@ -12,7 +13,6 @@ import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { appLanguageAtom, plural, useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
 import { atomWithStorage } from "@/lib/storage"
-import { colors } from "@/lib/theme/tokens"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { __anilist_userAnimeListDataAtom } from "@/main/_atoms/anilist.atoms"
 import {
@@ -132,6 +132,7 @@ function useDateLocale() {
 
 /** Android phone calendar: the next seven days as an agenda, or the month grid; filters live in a sheet. */
 function PhoneSchedule(props: PhoneScheduleProps) {
+    const colors = useThemeColors()
     const { days, eventsOn, isAllAnime, statuses, currentDate, selectedDate, loading, error } = props
     const t = useTr()
     const { date } = useDateLocale()
@@ -292,6 +293,7 @@ function Pager({ title, previous, next, onPrevious, onNext, onToday }: {
     onNext: () => void
     onToday?: () => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     return (
         <View className="-mx-2 flex-row items-center gap-1">
@@ -400,6 +402,7 @@ const WATCHED_LOOK = { opacity: 0.55 }
 
 /** An episode, or a batch released together ("Episodes 4–11"): watched once the last one is, a finale when the last one is. */
 function EventRow({ run, indicateWatched }: { run: EpisodeRun<CalendarEvent>, indicateWatched: boolean }) {
+    const colors = useThemeColors()
     const t = useTr()
     const fade = useImageFade()
     const last = run.items[run.items.length - 1]!

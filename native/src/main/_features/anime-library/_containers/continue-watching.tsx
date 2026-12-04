@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { Anime_Episode, Continuity_WatchHistory } from "@/api/generated/types"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { Button } from "@/components/ui/button/button"
@@ -5,7 +6,6 @@ import { SectionTitle, Text } from "@/components/ui/text/text"
 import { CONTINUE_WATCHING_EMPTY_ACTIONS } from "@/main/_features/anime-library/_lib/continue-watching-empty"
 import { useTr } from "@/lib/app-language"
 import { getSpoilerFreeAnimeImage, useContinueWatchingSpoilers, useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { FlashList } from "@shopify/flash-list"
@@ -97,6 +97,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
     spoilerActive: boolean
     watchHistory: Continuity_WatchHistory | undefined
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const fade = useImageFade()
     const ts = useThemeSettings()

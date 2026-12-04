@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { useListExtensionData } from "@/api/hooks/extensions.hooks"
 import { Button } from "@/components/ui/button/button"
@@ -8,7 +9,6 @@ import { useTr } from "@/lib/app-language"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { useRouter } from "@/lib/navigation"
 import { WSEvents } from "@/lib/server/ws-events"
-import { colors } from "@/lib/theme/tokens"
 import { useWebsocketMessageListener, useWebsocketSender } from "@/main/_hooks/handle-websockets"
 import { marketplaceUrlAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import { websocketConnectedAtom } from "@/main/websocket-provider"
@@ -159,6 +159,7 @@ const PROMPT_ICONS = { auth: KeyRound, settings: Settings, extensions: Package, 
  * did on the web (which shook on a tap outside instead, docs §9).
  */
 function ExtensionPrompt() {
+    const colors = useThemeColors()
     const t = useTr()
     const { sendMessage } = useWebsocketSender()
     const connected = useAtomValue(websocketConnectedAtom)

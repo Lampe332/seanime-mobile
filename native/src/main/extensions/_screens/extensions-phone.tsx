@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { HostExtensionsSection, useCheckHostUpdates, useHostPickerSources } from "@/aniyomi"
 import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/generated/types"
 import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
@@ -10,7 +11,6 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
 import { useStartMobileTutorial } from "@/main/_features/tour/mobile-tutorial"
@@ -46,6 +46,7 @@ const SEARCH_FROM = 8
  * setup tour (2.16); the Playground (a desktop code runner) is not here, see docs §9.
  */
 export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "installed" | "marketplace", marketType?: string }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { rail } = useTabletLayout()
     // the setup tour points only at the tab on screen
@@ -343,6 +344,7 @@ const InstalledRow = React.memo(function InstalledRow({ t, id, extension, flag, 
     dim?: boolean
     onOpen: (id: string) => void
 }) {
+    const colors = useThemeColors()
     const meta = extensionMeta(extension, t)
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={[extension?.name || id, flag].filter(Boolean).join(", ")} onPress={() => onOpen(id)}

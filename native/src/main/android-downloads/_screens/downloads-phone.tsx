@@ -17,7 +17,6 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { appLanguageAtom, plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { MANGA_FOLDER } from "@/api/client/core-offline"
 import { OLD_MANGA_FOLDER } from "@/core"
@@ -66,6 +65,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     /** the manga opened in the Manga tab (?kind=manga&manga=ID), 0 = its overview */
     mangaId?: number,
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { rail } = useTabletLayout()
     const router = useRouter()
@@ -190,6 +190,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
 }
 
 function BackRow({ label, onPress }: { label: string, onPress: () => void }) {
+    const colors = useThemeColors()
     return <View className="-ml-2 min-h-14 flex-row items-center">
         <Button intent="icon" accessibilityLabel={label} onPress={onPress}><ArrowLeft size={22} color={colors.smText} /></Button>
     </View>
@@ -197,6 +198,7 @@ function BackRow({ label, onPress }: { label: string, onPress: () => void }) {
 
 /** Pause, resume or retry of a download on its way. */
 function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: OfflineItem, action: "pause" | "resume" | "retry") => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     const resume = canResume(item)
     return <Button intent="icon" onPress={() => onAction(item, resume ? resumeAction(item) : "pause")}
@@ -228,6 +230,7 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
     onRemove: (item: OfflineItem) => void
     onSearch: () => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const zoom = useTextZoom()
     const cardSize = cardSizeFactor(useAtomValue(cardSizeAtom))
@@ -496,6 +499,7 @@ function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
     onPlay: (item: OfflineItem) => void
     onDelete: (item: OfflineItem) => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const share = watchedShare(item)
     const meta = item.ready

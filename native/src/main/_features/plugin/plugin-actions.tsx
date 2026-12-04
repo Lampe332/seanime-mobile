@@ -1,7 +1,7 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
 import { useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { Image } from "expo-image"
 import { atom, getDefaultStore, useAtomValue } from "jotai"
 import Library from "lucide-react-native/icons/library"
@@ -117,6 +117,7 @@ export const pluginActionName = (item: PluginAction) => item.tooltipText || item
  * buttons get a fitting symbol.
  */
 export function PluginPageButtons({ kind, media }: { kind: "anime" | "manga", media: unknown }) {
+    const colors = useThemeColors()
     const t = useTr()
     const buttons = usePluginActions(kind === "anime" ? "animePageButtons" : "mangaPageButtons")
     const run = useRunPluginAction()

@@ -1,11 +1,11 @@
 // geschrieben nach: der Warteschlange für AniList (core/anilist/changes.ts, cache-only.ts) und dem Auftrag „App ohne AniList“ vom 15.11.2026 (Hinweis nur, wenn nötig; Antippen erklärt und sendet); Aussehen nach der Kopfzeile von Home und Listen
+import { useThemeColors } from "@/lib/theme/appearance"
 import { coreAnilistSyncState, coreSendWaitingChanges } from "@/api/client/core-switch"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr, useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { watchAnilistState } from "@/core"
 import { MobileAnilistLogin } from "@/main/_features/navigation/anilist-login-mobile"
 import NetInfo from "@react-native-community/netinfo"
@@ -100,6 +100,7 @@ export function AnilistSignInAgain() {
 }
 
 export function AnilistSyncBar({ className }: { className?: string }) {
+    const colors = useThemeColors()
     const t = useTr()
     const state = useAtomValue(anilistSyncAtom)
     const setSignInOpen = useSetAtom(signInAgainOpenAtom)

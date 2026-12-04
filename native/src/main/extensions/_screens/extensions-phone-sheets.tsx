@@ -24,7 +24,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, tr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useRouter } from "@/lib/navigation"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import * as Clipboard from "expo-clipboard"
@@ -107,6 +107,7 @@ export function ExtensionIcon({ extension, large }: { extension: Extension_Exten
 }
 
 export function SpinnerIcon({ size = 20, color }: { size?: number, color?: string }) {
+    const colors = useThemeColors()
     return <ActivityIndicator size={size > 20 ? "large" : "small"} color={color ?? colors.smTextMuted} />
 }
 
@@ -122,6 +123,7 @@ export function SheetAction({ icon: Icon, label, note, tone, busy, disabled, onP
     disabled?: boolean
     onPress: () => void
 }) {
+    const colors = useThemeColors()
     const iconColor = tone === "danger" ? colors.smDanger : colors.smTextMuted
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={note ? `${label}, ${note}` : label} accessibilityState={{ disabled: !!disabled || !!busy, busy: !!busy }}
@@ -217,6 +219,7 @@ export type ExtensionSheetProps = {
 
 /** Everything about one installed extension: what needs doing first (permissions, errors, an update), then its actions and facts. */
 export function ExtensionSheet(props: ExtensionSheetProps) {
+    const colors = useThemeColors()
     const { t, extension, invalid, userConfigError, updateData, disabled, unsafe, onSubSheet } = props
     const router = useRouter()
     const builtin = extension.manifestURI === "builtin"
@@ -390,6 +393,7 @@ export function MarketplaceSheet({ t, open, onOpenChange, extension, installed }
     extension: Extension_Extension
     installed: boolean
 }) {
+    const colors = useThemeColors()
     const { mutate: install, isPending: installing } = useInstallExternalExtension()
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={extension.name || extension.id} titleIcon={<ExtensionIcon extension={extension} large />} description={sheetHeadLine(extension, t)} dense
@@ -429,6 +433,7 @@ export function UrlField({ t, label, value, onChange, placeholder, onSubmit, err
     /** Replaces the http:// warning about an extension's code (the stream addons say what is at risk for them) */
     insecureHint?: string
 }) {
+    const colors = useThemeColors()
     const paste = async () => {
         const text = ((await Clipboard.getStringAsync().catch(() => "")) || "").trim()
         if (text) onChange(text)
@@ -470,6 +475,7 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
     installedIds: Set<string>
     onBrowseMarketplace: () => void
 }) {
+    const colors = useThemeColors()
     const [manifestUrl, setManifestUrl] = React.useState("")
     const [repositoryUrl, setRepositoryUrl] = React.useState("")
     const { mutate: find, data: found, isPending: finding, reset: resetFound } = useFetchExternalExtensionData(null)

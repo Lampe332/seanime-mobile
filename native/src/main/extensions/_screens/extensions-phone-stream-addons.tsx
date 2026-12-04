@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import {
     type StremioAddon,
     STREMIO_ADDONS_MAX,
@@ -16,7 +17,6 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { Translate } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { SheetAction, UrlField } from "@/main/extensions/_screens/extensions-phone-sheets"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import Trash from "lucide-react-native/icons/trash"
@@ -56,6 +56,7 @@ export function StreamAddonsSection({ t }: { t: Translate }) {
 }
 
 function AddonRow({ t, addon, onPress }: { t: Translate, addon: StremioAddon, onPress: () => void }) {
+    const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={addon.name} onPress={onPress}
             className="min-h-[68px] w-full flex-row items-center gap-3.5 bg-sm-surface-raised py-3 pl-4 pr-3 active:bg-sm-surface-control">

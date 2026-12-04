@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { TorrentClient_Torrent } from "@/api/generated/types"
 import { useGetActiveTorrentList, useTorrentClientAction } from "@/api/hooks/torrent_client.hooks"
 import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { type TorrentGroupKey, torrentGroups } from "@/main/android-downloads/_lib/torrent-groups"
 import { peopleText, removeNote, torrentStateOf, torrentStateText } from "@/main/android-downloads/_lib/torrent-state"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -67,6 +67,7 @@ function peopleFacts(torrent: TorrentClient_Torrent, t: Translate) {
  * others (page-transition.tsx), so without it the app kept asking for as long as it ran once this tab had been opened.
  */
 export function TorrentDownloads({ active }: { active: boolean }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { data, isLoading, isError, refetch } = useGetActiveTorrentList(active, "", "")
     const { mutate: act, isPending } = useTorrentClientAction()

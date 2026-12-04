@@ -139,6 +139,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     /** package 0 prototype (glass-proto.ts): the pages to blur behind a see-through bar; without it the bar as always */
     blurTarget?: React.RefObject<React.ComponentRef<typeof View> | null>
 }) {
+    const light = usePalette().mode === "light"
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
@@ -152,7 +153,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             className={cn("absolute bottom-0 left-0 right-0 border-t border-nav-line", blurTarget ? "overflow-hidden" : "bg-nav-bar", dense ? "px-1.5" : "px-1")}
         >
             {blurTarget && <>
-                <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={60} tint="dark" style={StyleSheet.absoluteFill} />
+                <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={60} tint={light ? "light" : "dark"} style={StyleSheet.absoluteFill} />
                 <View pointerEvents="none" style={StyleSheet.absoluteFill} className="bg-nav-bar opacity-55" />
             </>}
             {/* without the bar's border: the pill and the entries' boxes count from the same corner (glide.tsx) */}
@@ -249,9 +250,11 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
     const tourRef = useTourTarget(tourTarget ?? null)
     const palette = usePalette()
     const highlight = menuRowHighlight(palette)
+    const light = palette.mode === "light"
+    const colors = useThemeColors()
     return (
         <Animated.View style={animatedStyle}>
-            {!first && !current && <View pointerEvents="none" className="absolute left-16 right-3 top-0 h-px bg-white/5" />}
+            {!first && !current && <View pointerEvents="none" className={cn("absolute left-16 right-3 top-0 h-px", light ? "bg-black/5" : "bg-white/5")} />}
             <Pressable
                 ref={tourRef}
                 accessibilityRole={state ? "switch" : "button"}
@@ -264,7 +267,7 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
                 onPressIn={pressIn}
                 onPressOut={pressOut}
                 style={current ? { backgroundImage: highlight.row } : undefined}
-                className="min-h-14 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-white/8"
+                className="min-h-14 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight"
             >
                 <View
                     style={current ? {
@@ -273,14 +276,14 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
                         borderColor: highlight.border,
                     } : undefined}
                     className={cn("h-[38px] w-[38px] items-center justify-center rounded-[12px] border",
-                        !current && "border-white/7 bg-white/6")}
+                        !current && "border-nav-line bg-subtle")}
                 >
-                    <MobileIcon name={icon} size={22} color={current ? "#ffffff" : "rgba(255,255,255,0.78)"} />
+                    <MobileIcon name={icon} size={22} color={current ? "#ffffff" : light ? colors.smTextMuted : "rgba(255,255,255,0.78)"} />
                 </View>
                 <Text
                     numberOfLines={2}
-                    className={cn("flex-1 text-[15.2px] tracking-[0.15px]", current ? "font-semibold" : "font-medium text-white/92")}
-                    style={current ? { color: accentShiftHex([237, 233, 254], palette) } : undefined}
+                    className={cn("flex-1 text-[15.2px] tracking-[0.15px]", current ? "font-semibold" : light ? "font-medium text-sm-text" : "font-medium text-white/92")}
+                    style={current ? { color: light ? colors.smAccent : accentShiftHex([237, 233, 254], palette) } : undefined}
                 >
                     {label}
                 </Text>
@@ -290,8 +293,8 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
                     </View>
                 )}
                 {!!state && (
-                    <View className={cn("h-6 items-center justify-center rounded-full px-2.5", state.on ? "bg-sm-accent-soft" : "bg-white/6")}>
-                        <Text className={cn("text-[12.5px] font-semibold", state.on ? "text-sm-accent" : "text-white/60")}>{state.label}</Text>
+                    <View className={cn("h-6 items-center justify-center rounded-full px-2.5", state.on ? "bg-sm-accent-soft" : "bg-subtle")}>
+                        <Text className={cn("text-[12.5px] font-semibold", state.on ? "text-sm-accent" : light ? "text-sm-text-muted" : "text-white/60")}>{state.label}</Text>
                     </View>
                 )}
             </Pressable>
@@ -305,15 +308,17 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
  */
 function SupportRow({ label, onPress }: { label: string, onPress: () => void }) {
     const { animatedStyle, pressIn, pressOut } = usePressScale(0.975)
+    const light = usePalette().mode === "light"
+    const colors = useThemeColors()
     return (
         <Animated.View style={animatedStyle}>
-            <View pointerEvents="none" className="absolute left-16 right-3 top-0 h-px bg-white/5" />
+            <View pointerEvents="none" className={cn("absolute left-16 right-3 top-0 h-px", light ? "bg-black/5" : "bg-white/5")} />
             <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut}
-                className="min-h-11 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-white/8">
+                className="min-h-11 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight">
                 <View className="w-[38px] items-center">
-                    <Heart size={17} strokeWidth={1.8} color="rgba(255,255,255,0.5)" />
+                    <Heart size={17} strokeWidth={1.8} color={light ? colors.muted : "rgba(255,255,255,0.5)"} />
                 </View>
-                <Text numberOfLines={1} className="flex-1 text-[13.5px] font-medium text-white/60">{label}</Text>
+                <Text numberOfLines={1} className={cn("flex-1 text-[13.5px] font-medium", light ? "text-sm-text-muted" : "text-white/60")}>{label}</Text>
             </Pressable>
         </Animated.View>
     )
@@ -400,7 +405,9 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     const openAccounts = useSetAtom(anilistAccountsOpenAtom)
     const { mutate: setSwitches } = useSetAppSwitches()
     useCloseOnBack(open, onClose)
-    const panelBackground = menuPanelBackground(usePalette())
+    const navPalette = usePalette()
+    const panelBackground = menuPanelBackground(navPalette)
+    const navColors = useThemeColors()
     const { scrollRef, panelMotion, built, layer } = useMenuPanelMotion(open, rail)
     if (!built) return null
 
@@ -441,7 +448,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                     // scale/fade in; a box shadow would also be cut off by the layer below); lifted a step higher so the
                     // panel separates from the page by its shadow, the outline only a hairline that traces the corners
                     elevation: 24,
-                    shadowColor: "#000",
+                    shadowColor: navPalette.mode === "light" ? navColors.smShadowStrong : "#000",
                     borderWidth: StyleSheet.hairlineWidth,
                     borderCurve: "continuous",
                 }]}

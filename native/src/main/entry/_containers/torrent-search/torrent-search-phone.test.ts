@@ -85,8 +85,7 @@ describe("torrent card", () => {
     })
 
     it("draws the seeder bars not reached in a visible quiet token, not left out", () => {
-        expect(card).toMatch(/const SEED_BAR_EMPTY = colors\.muted/)
-        expect(card).toMatch(/stroke=\{index < filled \? HEALTH\[health\] : SEED_BAR_EMPTY\}/)
+        expect(card).toMatch(/stroke=\{index < filled \? colors\[HEALTH\[health\]\] : colors\.muted\}/)
         expect(card).not.toMatch(/lucide-react-native\/icons\/signal/)
     })
 

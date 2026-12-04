@@ -22,7 +22,6 @@ import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { atomWithStorage } from "@/lib/storage"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
@@ -870,6 +869,7 @@ function QuietAction({ icon: Icon, label, tone, disabled, onPress }: {
     disabled?: boolean
     onPress: () => void
 }) {
+    const colors = useThemeColors()
     const color = tone === "warning" ? colors.smWarning : colors.smTextMuted
     return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
         className="min-h-12 flex-row items-center gap-1.5 rounded-full px-2 active:bg-sm-surface-raised">

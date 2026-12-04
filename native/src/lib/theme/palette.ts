@@ -470,10 +470,14 @@ export function accentTextHex(palette: Palette) {
 }
 
 /**
- * The "More" menu panel: a dark accent tint at the top that runs into near-black. AMOLED black keeps it neutral (raised
+ * The "More" menu panel: a dark accent tint at the top that runs into near-black (light: into white). AMOLED black keeps it neutral (raised
  * surface into black).
  */
 export function menuPanelBackground(palette: Palette) {
+    /* light: a paper white panel with a faint accent wash at the top */
+    if (palette.mode === "light") {
+        return `linear-gradient(180deg, ${accentShiftRgba([243, 240, 253], 0.99, palette)}, ${tight(palette.surfaces.smSurface, 0.99)})`
+    }
     if (palette.amoled) {
         const s = palette.surfaces
         return `linear-gradient(180deg, ${tight(s.smSurface, 0.99)}, ${tight(s.background, 0.99)})`

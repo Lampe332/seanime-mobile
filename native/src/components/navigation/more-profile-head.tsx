@@ -3,6 +3,7 @@ import { Text } from "@/components/ui/text/text"
 import { accountAtom, lastSyncAtom } from "@/lib/account/account-app"
 import { useProfileAvatar } from "@/lib/account/profile-picture"
 import { useTr } from "@/lib/app-language"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { moreProfile, profileHeadOpens } from "@/lib/nav/more-panel"
 import { accountLoadFailedAtom } from "@/main/_features/account/account-service"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
@@ -24,6 +25,8 @@ export function MoreProfileHead({ onPress }: {
     onPress: () => void
 }) {
     const t = useTr()
+    const light = usePalette().mode === "light"
+    const colors = useThemeColors()
     const user = useCurrentUser()
     const signIn = profileHeadOpens(user) === "anilist-sign-in"
     const account = useAtomValue(accountAtom)
@@ -48,26 +51,26 @@ export function MoreProfileHead({ onPress }: {
                 accessibilityLabel={[profile.title, profile.line].filter(Boolean).join(", ")}
                 accessibilityHint={signIn ? t("Opens the AniList sign-in", "Öffnet die AniList-Anmeldung") : t("Opens your AniList accounts", "Öffnet deine AniList-Konten")}
                 onPress={onPress}
-                className="min-h-16 flex-row items-center gap-3 rounded-[16px] py-2 pl-2 pr-2.5 active:bg-white/8"
+                className="min-h-16 flex-row items-center gap-3 rounded-[16px] py-2 pl-2 pr-2.5 active:bg-subtle-highlight"
             >
                 {avatar
                     ? <Image source={avatar}accessibilityIgnoresInvertColors style={{ width: 44, height: 44, borderRadius: 22 }} contentFit="cover" />
                     : (
-                        <View className="h-11 w-11 items-center justify-center rounded-full border border-white/7 bg-white/6">
-                            <UserRound size={22} color="rgba(255,255,255,0.78)" />
+                        <View className="h-11 w-11 items-center justify-center rounded-full border border-nav-line bg-subtle">
+                            <UserRound size={22} color={light ? colors.smTextMuted : "rgba(255,255,255,0.78)"} />
                         </View>
                     )}
                 <View className="min-w-0 flex-1 gap-0.5">
-                    <Text numberOfLines={1} className="text-[15.5px] font-semibold tracking-[0.1px] text-white/95">{profile.title}</Text>
+                    <Text numberOfLines={1} className={cn("text-[15.5px] font-semibold tracking-[0.1px]", light ? "text-sm-text" : "text-white/95")}>{profile.title}</Text>
                     {!!profile.line && (
-                        <Text numberOfLines={2} className={cn("text-[13px] leading-[17px]", profile.lineTone === "warning" ? "text-sm-warning" : "text-white/60")}>
+                        <Text numberOfLines={2} className={cn("text-[13px] leading-[17px]", profile.lineTone === "warning" ? "text-sm-warning" : light ? "text-sm-text-muted" : "text-white/60")}>
                             {profile.line}
                         </Text>
                     )}
                 </View>
-                <ChevronRight size={18} color="rgba(255,255,255,0.45)" />
+                <ChevronRight size={18} color={light ? colors.muted : "rgba(255,255,255,0.45)"} />
             </Pressable>
-            <View pointerEvents="none" className="mx-2.5 my-1 h-px bg-white/7" />
+            <View pointerEvents="none" className="mx-2.5 my-1 h-px bg-nav-line" />
         </View>
     )
 }

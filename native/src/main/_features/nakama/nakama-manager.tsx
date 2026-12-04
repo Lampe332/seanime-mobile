@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { coreErrorText } from "@/api/client/core-error-text"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Nakama_NakamaStatus, Nakama_WatchPartySession } from "@/api/generated/types"
@@ -24,7 +25,6 @@ import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
 import { WSEvents } from "@/lib/server/ws-events"
 import { coreAskNakamaStatus } from "@/api/client/core-switch"
-import { colors } from "@/lib/theme/tokens"
 import { useWebsocketMessageListener, useWebsocketSender } from "@/main/_hooks/handle-websockets"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { clientIdAtom, websocketConnectedAtom } from "@/main/websocket-provider"
@@ -200,6 +200,7 @@ type NakamaActions = {
 const SETTINGS_READY = MENU_ENTRIES.some(e => e.id === "settings" && e.ready)
 
 function CopyMark() {
+    const colors = useThemeColors()
     return <Copy size={18} color={colors.smTextMuted} />
 }
 
@@ -212,6 +213,7 @@ function NakamaPhoneContent({ t, status, roomsAvailable, hostPassword, actions: 
     actions: NakamaActions
     close: () => void
 }) {
+    const colors = useThemeColors()
     const router = useRouter()
     // The settings link waits for the settings screen (2.12, MENU_ENTRIES.ready)
     const settings = SETTINGS_READY && (

@@ -1,9 +1,10 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { Translate } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
+import { type ThemeColors } from "@/lib/theme/tokens"
 import {
     copyMagnet,
     factsFlow,
@@ -42,22 +43,20 @@ import Svg, { Path } from "react-native-svg"
 
 export type TorrentCardMode = "stream" | "pick" | "show"
 
-const HEALTH: Record<SeedHealth, string> = {
-    unknown: colors.smTextSubtle,
-    none: colors.smDanger,
-    low: colors.smWarning,
-    good: colors.smSuccess,
-}
-
-/** The marks not reached (4.2.0 E): a quiet tone that still shows on the raised card, so the icon keeps its four-bar size */
-const SEED_BAR_EMPTY = colors.muted
+const HEALTH = {
+    unknown: "smTextSubtle",
+    none: "smDanger",
+    low: "smWarning",
+    good: "smSuccess",
+} as const satisfies Record<SeedHealth, keyof ThemeColors>
 
 /** Lucide's signal icon with every bar drawn: the reached ones in the health colour, the others quiet */
 function SeedBars({ health }: { health: SeedHealth }) {
+    const colors = useThemeColors()
     const filled = seedBars(health)
     return <Svg width={SEED_ICON.size} height={SEED_ICON.size} viewBox="0 0 24 24" fill="none" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round"
         style={{ marginTop: SEED_ICON.top }}>
-        {SEED_BAR_PATHS.map((d, index) => <Path key={d} d={d} stroke={index < filled ? HEALTH[health] : SEED_BAR_EMPTY} />)}
+        {SEED_BAR_PATHS.map((d, index) => <Path key={d} d={d} stroke={index < filled ? colors[HEALTH[health]] : colors.muted} />)}
     </Svg>
 }
 
@@ -104,6 +103,7 @@ export const TorrentCard = React.memo(function TorrentCard({ torrent, parsed, t,
     disabled?: boolean
     onChoose?: (torrent: HibikeTorrent_AnimeTorrent) => void
 }) {
+    const colors = useThemeColors()
     const facts = React.useMemo(() => torrentFacts(torrent, parsed, t, language, { provider, otherShow }), [torrent, parsed, t, language, provider, otherShow])
     const name = React.useMemo(() => decodeEntities(torrent.name), [torrent.name])
     const { group, rest } = headParts(facts)

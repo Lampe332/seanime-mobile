@@ -11,7 +11,6 @@ import { useDebounce } from "@/hooks/use-debounce"
 import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
 import { upath } from "@/lib/helpers/upath"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { __scanner_modalIsOpen } from "@/main/_features/anime-library/library-phone.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -35,6 +34,7 @@ import { formatDate } from "@/lib/i18n/format"
 const scanDate = (date: string) => formatDate(new Date(date), getAppLanguage(), "dateTime")
 
 function Chevron({ open }: { open: boolean }) {
+    const colors = useThemeColors()
     return <View style={{ transform: [{ rotate: open ? "180deg" : "0deg" }] }}><ChevronDown size={18} color={colors.smTextSubtle} /></View>
 }
 

@@ -9,7 +9,7 @@ import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, plural, useTr } from "@/lib/app-language"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useHasDebridService, useHasOnlineStreaming, useHasTorrentStreaming } from "@/main/_hooks/use-server-status"
 import { Image } from "expo-image"
@@ -47,6 +47,7 @@ function episodeLabel(ep: Anime_PlaylistEpisode, t: Translate) {
 }
 
 function Thumbnail({ src }: { src?: string }) {
+    const colors = useThemeColors()
     const [failed, setFailed] = React.useState<string>()
     return (
         <View className="h-14 w-11 items-center justify-center overflow-hidden rounded-[9px] bg-sm-surface-control">
@@ -57,6 +58,7 @@ function Thumbnail({ src }: { src?: string }) {
 }
 
 function RoundAction({ label, icon: Icon, disabled, onPress }: { label: string, icon: React.ComponentType<{ size?: number, color?: string }>, disabled?: boolean, onPress: () => void }) {
+    const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
             className={cn("h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-accent-soft", disabled && "opacity-40")}>

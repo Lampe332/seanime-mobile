@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData, Nullish } from "@/api/generated/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useGetMangaEntry } from "@/api/hooks/manga.hooks"
@@ -9,7 +10,6 @@ import { type Translate, useTr } from "@/lib/app-language"
 import { useCardSizeFactor } from "@/lib/card-size-setting"
 import { usePathname, useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
-import { colors } from "@/lib/theme/tokens"
 import { AnilistMediaEntryButton } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { MEDIA_STATUS_LABELS, seasonYearLabel, synopsisText } from "@/main/_features/media/_lib/media-labels"
 import { openInAppBrowser } from "@/lib/helpers/browser"
@@ -51,6 +51,7 @@ function Preview({ t, type, media, listData, loading, onOpenPage }: {
     loading: boolean
     onOpenPage?: () => void
 }) {
+    const colors = useThemeColors()
     const [more, setMore] = React.useState(false)
     const coverWidth = Math.round(104 * useCardSizeFactor())
     if (loading && !media) return <Muted accessibilityRole="progressbar">{t("Loading…", "Wird geladen…")}</Muted>

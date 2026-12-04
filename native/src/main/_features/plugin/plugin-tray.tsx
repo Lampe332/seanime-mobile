@@ -5,7 +5,6 @@ import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { WSEvents } from "@/lib/server/ws-events"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { useServerDisabledFeatures } from "@/main/_hooks/use-server-status"
@@ -138,6 +137,7 @@ export class PluginBoundary extends React.Component<{ t: (en: string, de: string
 }
 
 function PluginIcon({ icon, size = 40 }: { icon: TrayIcon, size?: number }) {
+    const colors = useThemeColors()
     const [failed, setFailed] = React.useState<string | null>(null)
     const showImage = !!icon.iconUrl && failed !== icon.iconUrl
     return <View style={{ width: size, height: size }} className={cn("items-center justify-center overflow-hidden rounded-[12px]", size >= 40 && "bg-sm-surface-control")}>

@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { useLogin, useLogout } from "@/api/hooks/auth.hooks"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
@@ -6,7 +7,6 @@ import { adoptSignedInAccount, anilistAccounts, anilistAccountsOpenAtom, fetchAn
 import { type SavedAnilistAccount, sameAccount } from "@/lib/anilist/anilist-accounts"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { MobileAnilistLogin } from "@/main/_features/navigation/anilist-login-mobile"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { ConfirmSheet, LinkRow } from "@/main/settings/_components/settings-kit"
@@ -154,6 +154,7 @@ function AccountRow({ account, active, busy, onPress, onRemove }: {
     onPress: () => void
     onRemove: () => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const note = account.needsSignIn ? t("Sign in again", "Neu anmelden") : active ? t("Active", "Aktiv") : t("Tap to switch", "Tippen zum Wechseln")
     return (

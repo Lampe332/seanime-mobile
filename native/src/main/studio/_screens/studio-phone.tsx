@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime } from "@/api/generated/types"
 import { useGetAnilistStudioDetails } from "@/api/hooks/anilist.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
@@ -8,7 +9,6 @@ import { PhoneHeadTray, usePageBottomPad, usePageTop, usePhonePageTint } from "@
 import { cn } from "@/components/ui/core/styling"
 import { Heading, Muted } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { ResultCell } from "@/main/search/_screens/search-phone"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
@@ -98,6 +98,7 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
 
 /** Below a paged list (studio, person): a spinner while the next page loads, a retry when it failed */
 export function MorePagesFooter({ loading, failed, onRetry, inset }: { loading: boolean, failed: boolean, onRetry: () => void, inset: number }) {
+    const colors = useThemeColors()
     const t = useTr()
     if (loading) {
         return <View className="items-center py-6">

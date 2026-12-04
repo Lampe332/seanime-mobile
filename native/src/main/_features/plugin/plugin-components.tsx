@@ -8,7 +8,7 @@ import { Switch } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useDebounce } from "@/hooks/use-debounce"
 import { openInAppBrowser } from "@/lib/helpers/browser"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput, type ThemeColors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker"
 import { Image } from "expo-image"
@@ -175,6 +175,7 @@ function FieldLabel({ label }: { label?: string }) {
 }
 
 function PluginInput(props: Record<string, unknown>) {
+    const colors = useThemeColors()
     const { extensionId } = React.useContext(PluginScopeContext)
     const send = usePluginSend()
     const [value, setValue] = useFieldValue<string>(props as never)
@@ -241,6 +242,7 @@ function initialFormValues(fields: FormField[]) {
 }
 
 function PluginForm(props: Record<string, unknown>) {
+    const colors = useThemeColors()
     const { extensionId } = React.useContext(PluginScopeContext)
     const send = usePluginSend()
     const name = str(props.name) ?? ""
@@ -375,11 +377,12 @@ function PluginDropdownMenuItem(props: Record<string, unknown>) {
     </PopoverClose>
 }
 
-const ALERT_TONES: Record<string, string> = { success: colors.smSuccess, warning: colors.smWarning, alert: colors.smDanger }
+const ALERT_TONES: Record<string, keyof ThemeColors> = { success: "smSuccess", warning: "smWarning", alert: "smDanger" }
 
 function PluginAlert(props: Record<string, unknown>) {
     const colors = useThemeColors()
-    const tone = ALERT_TONES[str(props.intent) ?? "info"] ?? colors.smAccent
+    const toneKey = ALERT_TONES[str(props.intent) ?? "info"]
+    const tone = toneKey ? colors[toneKey] : colors.smAccent
     return <View accessibilityRole="alert" style={{ borderLeftColor: tone }} className="gap-1 rounded-surface border-l-4 bg-sm-surface-raised p-4">
         {!!str(props.title) && <Text className="font-semibold" style={{ color: tone }}>{str(props.title)}</Text>}
         {!!str(props.description) && <Text className="text-sm leading-[21px] text-sm-text-muted">{str(props.description)}</Text>}

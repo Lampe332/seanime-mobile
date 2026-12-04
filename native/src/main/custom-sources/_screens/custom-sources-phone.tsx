@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { useCustomSourceListAnime, useCustomSourceListManga } from "@/api/hooks/custom_source.hooks"
 import { useListCustomSourceExtensions } from "@/api/hooks/extensions.hooks"
@@ -10,7 +11,6 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useAtom } from "jotai"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
@@ -26,6 +26,7 @@ import { __customSources_paramsAtom, __customSources_providerAtom, type CustomSo
  * `?provider=` (an extension's "Browse this source") picks the source.
  */
 export function CustomSourcesPhone({ providerParam }: { providerParam?: string }) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const serverStatus = useServerStatus()

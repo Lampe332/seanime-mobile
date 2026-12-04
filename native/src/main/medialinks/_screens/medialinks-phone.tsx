@@ -12,7 +12,6 @@ import { ExternalPlayerLink } from "@/lib/external-player-link/external-player-l
 import { openExternalPlayer } from "@/lib/external-player-link/open-external-player"
 import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-player"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { __mpt_currentExternalPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
@@ -90,6 +89,7 @@ function usePlayInExternalPlayer(entry: Anime_Entry | undefined) {
 }
 
 export function MedialinksPhone({ mediaId }: { mediaId: string | undefined }) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const offlineAware = useOfflineAware()

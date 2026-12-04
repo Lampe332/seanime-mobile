@@ -10,7 +10,6 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useMarketplaceDoneStep, useMarketplaceLinkStep } from "@/main/_features/tour/mobile-tutorial"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
 import NetInfo from "@react-native-community/netinfo"
@@ -357,6 +356,7 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     /** The tour found the link is the marketplace already set: this sheet gives way to the sources */
     onAlreadyAdded: () => void
 }) {
+    const colors = useThemeColors()
     const [draft, setDraft] = React.useState(initialLink)
     const fromOutside = !!initialLink
     const [nothingCopied, setNothingCopied] = React.useState(false)

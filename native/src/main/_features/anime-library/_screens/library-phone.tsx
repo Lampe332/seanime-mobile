@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime, Anime_LocalFile, Anime_UnknownGroup, Anime_UnmatchedGroup } from "@/api/generated/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useAddUnknownMedia, useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
@@ -15,7 +16,6 @@ import { useDebounce } from "@/hooks/use-debounce"
 import { plural, type Translate, useTr } from "@/lib/app-language"
 import { upath } from "@/lib/helpers/upath"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { __anilist_userAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
 import {
     __ignoredFileManagerIsOpen,
@@ -306,6 +306,7 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
     open?: boolean
     onOpenChange?: (open: boolean) => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
     const [queueOpen, setQueueOpen] = useAtom(__unmatchedFileManagerIsOpen)
@@ -427,6 +428,7 @@ function TextAction({ label, onPress }: { label: string, onPress: () => void }) 
 }
 
 function HiddenAnime({ t, group, busy, onAdd, onUnmatch }: { t: Translate, group: Anime_UnknownGroup, busy: boolean, onAdd: () => void, onUnmatch: () => void }) {
+    const colors = useThemeColors()
     const { data: entry } = useGetAnimeEntry(group.mediaId)
     const [showFiles, setShowFiles] = React.useState(false)
     const files = [...(group.localFiles ?? [])].sort(byEpisode)

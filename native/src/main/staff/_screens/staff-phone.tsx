@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { useGetAnilistStaffDetails } from "@/api/hooks/anilist.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
@@ -8,7 +9,6 @@ import { cn } from "@/components/ui/core/styling"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
-import { colors } from "@/lib/theme/tokens"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { ResultCell } from "@/main/search/_screens/search-phone"
@@ -28,6 +28,7 @@ type Kind = "anime" | "manga"
  * person's roles under each, most popular first, anime and manga apart. Starts on the kind of the page it came from.
  */
 export function StaffPhone({ id, name, kind }: { id: number, name?: string, kind?: Kind }) {
+    const colors = useThemeColors()
     const t = useTr()
     const insets = useSafeAreaInsets()
     const top = usePageTop()

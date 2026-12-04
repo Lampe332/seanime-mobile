@@ -11,7 +11,6 @@ import { tr, useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { usePathname, useRouter } from "@/lib/navigation"
 import { WSEvents } from "@/lib/server/ws-events"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useCurrentDevicePlaybackSettings, usesAndroidBuiltInPlayer } from "@/main/_atoms/playback.atoms"
@@ -143,6 +142,7 @@ function sameTorrent(autoPlayTorrent: { entry: Anime_Entry, torrent: HibikeTorre
 
 /** Once in the main layout */
 export function GlobalPlaylistManager() {
+    const colors = useThemeColors()
     const t = useTr()
     const sendPlaylist = usePlaylistSender()
     const websocketConnected = useAtomValue(websocketConnectedAtom)

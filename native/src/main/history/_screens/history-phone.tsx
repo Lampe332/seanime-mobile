@@ -8,7 +8,6 @@ import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
@@ -126,6 +125,7 @@ const HistoryRow = React.memo(function HistoryRow({ t, entry, title, line, time,
     onOpen: (entry: HistoryEntry) => void
     onRemove: (entry: HistoryEntry) => void
 }) {
+    const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="button"
             accessibilityLabel={`${title}, ${line}, ${time}`}

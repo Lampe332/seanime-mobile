@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
 import { Text } from "@/components/ui/text/text"
@@ -5,7 +6,6 @@ import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { MobileIcon } from "@/lib/mobile-icons"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
-import { colors } from "@/lib/theme/tokens"
 import { isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
 import { isContentGateAllowedPath } from "@/main/_features/content-gate/content-gate-paths"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -37,6 +37,7 @@ function LogInIcon({ color }: { color: string }) {
 const EXTENSIONS_READY = MENU_ENTRIES.some(e => e.id === "extensions" && e.ready)
 
 function ContentGateScreen() {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const setLoginModal = useSetAtom(isLoginModalOpenAtom)
