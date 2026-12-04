@@ -33,13 +33,13 @@ describe("glass rules (package 4b)", () => {
 
 describe("package 5: blur surfaces and the screen light", () => {
     it("blurs only the measured surfaces, and only at level B or C", () => {
-        for (const s of ["bar", "sheetScrim", "morePanel", "menu", "toast"] as const) {
+        for (const s of ["sheetScrim", "toast"] as const) {
             expect(surfaceBlurs("b", s)).toBe(true)
             expect(surfaceBlurs("c", s)).toBe(true)
             expect(surfaceBlurs("a", s)).toBe(false)
             expect(surfaceBlurs("off", s)).toBe(false)
         }
-        for (const s of ["rail", "headButton", "miniPlayer"] as const) expect(surfaceBlurs("b", s)).toBe(false)
+        for (const s of ["bar", "morePanel", "menu", "rail", "headButton", "miniPlayer"] as const) expect(surfaceBlurs("b", s)).toBe(false)
     })
     it("reads hex and rgb colours", () => {
         expect(colorChannels("#e4a15d")).toEqual([228, 161, 93])

@@ -76,9 +76,11 @@ type FillProps = {
     /** Without the outer shadow (surfaces with their own elevation, or at a screen edge) */
     flat?: boolean
     flavor?: GlassFlavor
+    /** False while a surface that stays built is hidden (More panel): a hidden BlurView still blurs the page every frame */
+    blurOn?: boolean
 }
 
-export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, flavor }: FillProps) {
+export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, flavor, blurOn = true }: FillProps) {
     const { on, blurs, level, set: g } = useGlass(flavor)
     // a listed surface reads the pages only while they are a blur source (phone; the tablet does not wrap them)
     const blurTarget = target ?? (surface && surfaceBlurs(level, surface) && glassBlurTarget.current ? glassBlurTarget : undefined)
@@ -87,7 +89,7 @@ export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, 
     const [frame, setFrame] = React.useState({ x: 0, width: 0, height: 0 })
     if (!on) return null
     const f = g.float
-    const blur = blurs && !!blurTarget
+    const blur = blurs && blurOn && !!blurTarget
     const tint = glassGradient(blur || (blurs && overBlur) ? f.tint : f.tintA)
     // the large surfaces carry the template's ring (lg.css 1.75 to 2.5 px), menus, toasts and the mini player a finer one
     const large = frame.height >= 120

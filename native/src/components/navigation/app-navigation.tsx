@@ -498,7 +498,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                 // the clip keeps rows and the scroll edge inside the rounded corners
                 className="overflow-hidden rounded-menu border-menu-border p-2"
             >
-                <GlassFill surface="morePanel" shape={{ borderRadius: radii.menu }} flat />
+                <GlassFill surface="morePanel" blurOn={open} shape={{ borderRadius: radii.menu }} flat />
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
                     {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}

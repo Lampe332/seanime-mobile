@@ -16,12 +16,16 @@ export const glassBlurs = (level: GlassLevel) => level === "b" || level === "c"
  * Package 5 (plan "Ergebnis Paket 5"): which floating surfaces really blur the pages at level B, after measuring each on the S22.
  * Not: the tablet rail (beside the pages, nothing to blur), the head buttons (inside the blur source, they cannot blur
  * themselves), the mini player and everything over the player (the video is not in the blur source).
+ * The bar (04.12.): a BlurView replays the whole page into its own layer on every frame it is shown; the always visible
+ * bar did that on every scroll frame (S22 Home scroll 11-20 % janky, p90 27-31 ms against 2.3-2.6 %, p90 12-13 ms tinted),
+ * so it stays tinted. The More panel blurred only while open still janked its open/close (50-53 %, p90 73-81 ms against
+ * 5.6-8.6 % off) and the card menu before (58-65 %), so both stay tinted too. Surfaces only blur while shown (GlassFill blurOn).
  */
 export const BLUR_SURFACES = {
-    bar: true,
+    bar: false,
     sheetScrim: true,
-    morePanel: true,
-    menu: true,
+    morePanel: false,
+    menu: false,
     toast: true,
     rail: false,
     headButton: false,

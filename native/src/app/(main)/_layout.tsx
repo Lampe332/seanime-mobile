@@ -47,6 +47,7 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
 import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
+import { surfaceBlurs } from "@/lib/theme/glass-rules"
 import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { type LayoutChangeEvent, useWindowDimensions, View } from "react-native"
@@ -149,8 +150,9 @@ function MainFrame() {
         if (href !== pathname) router.push(href)
     }
     // glass level B (4.6.0 package 4b): the pages are the blur source of the phone bar and the sheet scrim
-    const glassSource = useGlass().blurs
-    const glassBar = glassSource && !rail
+    const glass = useGlass()
+    const glassSource = glass.blurs
+    const glassBar = surfaceBlurs(glass.level, "bar") && !rail
     const Pages = glassSource ? BlurTargetView : View
     const navProps = {
         items,
