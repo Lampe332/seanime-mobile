@@ -8,7 +8,8 @@ import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { DURATION } from "@/lib/motion"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { accentInput } from "@/lib/theme/tokens"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { PluginWebviewSlot } from "@/main/_features/plugin/plugin-webview"
 import { useCurrentUser, useIsSimulatedUser } from "@/main/_hooks/use-server-status"
@@ -57,6 +58,7 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
     /** round: the 52dp button of the progress block (tablet: a pill with "Edit"); action: a secondary pill (the preview sheet) */
     variant?: "round" | "action"
 }) {
+    const colors = useThemeColors()
     const tr = useTr()
     const user = useCurrentUser()
     const { rail } = useTabletLayout()
@@ -110,6 +112,7 @@ function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChange }: {
     open: boolean
     onOpenChange: (open: boolean) => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { isTablet } = useTabletLayout()
     const [form, setForm] = React.useState<ListEntryForm>(() => listEntryDefaults(listData))
@@ -250,6 +253,7 @@ function Field({ label, children }: { label: string, children: React.ReactNode }
  * `still`: while the sheet slides in, the same box without its icons.
  */
 function DateField({ value, label, invalid, still, onPress, onClear }: { value: Date | null, label: string, invalid?: boolean, still?: boolean, onPress: () => void, onClear: () => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     return <View className={cn("min-h-12 flex-row items-center overflow-hidden rounded-surface-sm border bg-sm-surface-raised", invalid ? "border-sm-danger" : "border-transparent")}>
         <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatFieldDate(value) || "–"}`}
@@ -271,6 +275,7 @@ function DateField({ value, label, invalid, still, onPress, onClear }: { value: 
 function Stepper({ value, onValue, min = 0, max, decimals, suffix, label, still }: {
     value: number | null, onValue: (value: number | null) => void, min?: number, max?: number, decimals?: boolean, suffix?: string, label: string, still?: boolean
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const limits = { min, max, decimals }
     const [draft, setDraft] = React.useState<string | null>(null)
