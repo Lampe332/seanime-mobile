@@ -97,7 +97,51 @@ export const LIQUID_MIN_API = 33
  * swaths stay visible. Readability is local: the liquid bar's labels are the template's full colour (LIQUID_LABEL, lg.css
  * .cit:not(.act) #EEF2F5) with a soft shadow behind each glyph, and keep 4.5:1 at the bound without it (glass-rules.test.ts).
  */
-export const LIQUID_READABLE = { dark: 0.15, light: 0.3 } as const
+export const LIQUID_READABLE = { dark: 0.12, light: 0.3 } as const
+
+/**
+ * iOS 27 (Seanime_Glas_vs_iOS27.md 2.2): the liquid bar's active capsule is neutral, a little lighter (dark) or darker (light)
+ * than the glass with a 1 px light inner rim and no glow; the accent stays on the icon and the label only. The dark bound
+ * above dropped from .15 to .12 so an accent label keeps 4.5:1 on the lighter capsule (glass-rules.test.ts).
+ */
+export const LIQUID_CAPSULE = {
+    dark: { fill: [255, 255, 255, 0.12], rim: [255, 255, 255, 0.28] },
+    light: { fill: [0, 0, 0, 0.07], rim: [255, 255, 255, 0.7] },
+} as const satisfies Record<"dark" | "light", { fill: Rgba4, rim: Rgba4 }>
+
+type Rgba4 = readonly [number, number, number, number]
+
+const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+const encode = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)
+const luminance = ([r, g, b]: readonly number[]) => 0.2126 * linear(r / 255) + 0.7152 * linear(g / 255) + 0.0722 * linear(b / 255)
+const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+
+/**
+ * The luminance under the active label at the glass' worst case: the body at its bound (LIQUID_READABLE), the capsule's fill
+ * over it, then the glyph's shadow (LIQUID_LABEL, counted at half its opacity as for the resting labels)
+ */
+export function liquidCapsuleGround(light: boolean, shadow = 0.3) {
+    const mode = light ? "light" : "dark"
+    const [fr, , , fa] = LIQUID_CAPSULE[mode].fill
+    const body = encode(LIQUID_READABLE[mode])
+    const under = body * (1 - fa) + (fr / 255) * fa
+    return linear(under * (1 - shadow) + (light ? 1 : 0) * shadow)
+}
+
+/**
+ * The active liquid entry's accent for icon and label: the accent itself when it holds 4.5:1 on the capsule's worst case,
+ * else mixed towards white (dark) or black (light) in 5 % steps until it does
+ */
+export function liquidActiveLabel(accent: string, light: boolean): string {
+    const rgb = colorChannels(accent) ?? [255, 255, 255]
+    const ground = liquidCapsuleGround(light)
+    const to = light ? 0 : 255
+    for (let k = 0; k <= 20; k++) {
+        const mixed = rgb.map(v => Math.round(v + (to - v) * k / 20))
+        if (contrast(luminance(mixed), ground) >= 4.5) return `#${mixed.map(v => v.toString(16).padStart(2, "0")).join("")}`
+    }
+    return light ? "#000000" : "#ffffff"
+}
 
 /** The liquid bar's resting labels and icons (dark: template lg.css .cit:not(.act)) and their glyph shadow */
 export const LIQUID_LABEL = {

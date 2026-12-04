@@ -6,7 +6,7 @@ import { View, type ViewProps } from "react-native"
 /*
  * Glass level C (4.6.0 package 13a): the holder of the pages that draws the liquid glass of the bottom bar into the pages'
  * own layer (Kotlin, android/: AGSL RuntimeShader as a RenderEffect, Android 13+). The page is drawn once; the shader
- * bends, tints and lights the strip under the bar; its swaths flow only while something scrolls. Missing module or older Android: a plain View.
+ * bends, tints and lights the strip under the bar; it is still while idle (no swaths, no frames). Missing module or older Android: a plain View.
  */
 
 export type LiquidGlassHostProps = ViewProps & {
@@ -14,7 +14,7 @@ export type LiquidGlassHostProps = ViewProps & {
     barHeight: number
     /** False while the bar is not shown (fullscreen player): no effect, no frames */
     active?: boolean
-    /** The slow flow of the inner pattern; false under reduced motion */
+    /** Kept for older callers: the iOS 27 glass has no flowing pattern any more, so this changes nothing */
     flow?: boolean
     light?: boolean
     /** Luminance bound of the glass body below the rim: a maximum on dark glass, a minimum on light (LIQUID_READABLE) */

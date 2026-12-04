@@ -24,7 +24,7 @@ import { accentShiftHex, type GlassSet, glassGradient, menuPanelBackground, menu
 import { Image } from "expo-image"
 import { useAtomValue, useSetAtom } from "jotai"
 import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
-import { LIQUID_LABEL, sheetScrim } from "@/lib/theme/glass-rules"
+import { LIQUID_LABEL, liquidActiveLabel, sheetScrim } from "@/lib/theme/glass-rules"
 import { GlassFill, type GlassBlurTargetRef, useGlass, useGlassCapsule } from "@/components/ui/glass/glass-surface"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
@@ -71,7 +71,9 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
 }) {
     const colors = useThemeColors()
     const lightMode = usePalette().mode === "light"
-    const lq = liquid && !active ? LIQUID_LABEL[lightMode ? "light" : "dark"] : null
+    // iOS 27: the active entry keeps the accent on its icon and label only, shifted as far as 4.5:1 on the neutral capsule needs
+    const lqMode = LIQUID_LABEL[lightMode ? "light" : "dark"]
+    const lq = liquid ? { color: active ? liquidActiveLabel(colors.navActive, lightMode) : lqMode.color, shadow: lqMode.shadow } : null
     const language = useAtomValue(appLanguageAtom)
     const label = navItemTabLabel(item, language)
     // the setup tour points at the Menu button
@@ -149,8 +151,9 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     liquid?: boolean
 }) {
     const glass = useGlass().on
-    // the liquid bar's active entry: the template's brighter, wider capsule rim (lg.css .lgcap, 2 px at full strength)
-    const capsule = useGlassCapsule(liquid ? { rimPx: 2, rimAlpha: 1 } : undefined)
+    // the liquid bar's active entry: iOS 27's neutral capsule (LIQUID_CAPSULE), the accent only on icon and label
+    const lightMode = usePalette().mode === "light"
+    const capsule = useGlassCapsule(liquid ? { neutral: lightMode ? "light" : "dark" } : undefined)
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS

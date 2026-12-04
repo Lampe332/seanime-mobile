@@ -1,6 +1,6 @@
 import { usePalette } from "@/lib/theme/appearance"
 import { glassParts, type GlassParts } from "@/lib/theme/glass-parts"
-import { type BlurSurface, glassBlurs, glassOn, sheenLeft, surfaceBlurs } from "@/lib/theme/glass-rules"
+import { type BlurSurface, glassBlurs, glassOn, LIQUID_CAPSULE, sheenLeft, surfaceBlurs } from "@/lib/theme/glass-rules"
 import { glassGradient, rgbaText, type GlassFlavor, type GlassStop } from "@/lib/theme/palette"
 import { useGlassTokens } from "@/lib/theme/use-glass-tokens"
 import { BlurView } from "expo-blur"
@@ -131,10 +131,17 @@ export function useGlassParts(): GlassParts | null {
     return React.useMemo(() => on ? glassParts(set, blurs) : null, [on, blurs, set])
 }
 
-/** The accent capsule of the active entry (bar, rail): its tint, rim and glow as one style; null while glass is off */
-export function useGlassCapsule(edge?: { rimPx: number, rimAlpha: number }): ViewStyle | null {
+/**
+ * The capsule of the active entry (bar, rail): the accent's tint, rim and glow as one style; "neutral" is the liquid bar's
+ * iOS 27 capsule (LIQUID_CAPSULE: a light or dark film with a 1 px inner rim, no glow). Null while glass is off.
+ */
+export function useGlassCapsule(edge?: { rimPx: number, rimAlpha: number } | { neutral: "dark" | "light" }): ViewStyle | null {
     const { on, set: g } = useGlass()
     if (!on) return null
+    if (edge && "neutral" in edge) {
+        const { fill, rim } = LIQUID_CAPSULE[edge.neutral]
+        return { backgroundColor: `rgba(${fill.join(",")})`, boxShadow: `inset 0px 0px 0px 1px rgba(${rim.join(",")})` }
+    }
     const c = g.capsule
     const rim = c.rim[0]
     const { rimPx, rimAlpha } = edge ?? { rimPx: 1.5, rimAlpha: 0.7 }

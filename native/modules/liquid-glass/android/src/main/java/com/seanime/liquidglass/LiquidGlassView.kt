@@ -9,7 +9,6 @@ import android.graphics.RenderNode
 import android.os.Build
 import androidx.annotation.RequiresApi
 import android.os.SystemClock
-import android.view.Choreographer
 import android.view.ViewTreeObserver
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
@@ -21,18 +20,13 @@ import expo.modules.kotlin.views.ExpoView
 class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   private val effect: LiquidEffect? = if (Build.VERSION.SDK_INT >= 33) LiquidEffect.create() else null
   private val density = resources.displayMetrics.density
-  private var flowTime = 0f
-  private var lastMove = 0L
-  private var lastStep = 0L
-  private var ticking = false
-  private var shown = false
 
   var barHeight = 0f
     set(v) { field = v; refresh() }
   var active = true
     set(v) { field = v; refresh() }
+  /** Kept for the module's prop: the iOS 27 glass has no flowing swaths, so it draws nothing while idle */
   var flow = true
-    set(v) { field = v; refresh() }
   var light = false
     set(v) { field = v; refresh() }
   var readable = 0.15f
@@ -41,36 +35,9 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   var panel: List<Double> = emptyList()
     set(v) { field = v; refresh() }
 
-  private val scrolled = ViewTreeObserver.OnScrollChangedListener {
-    moved()
-    rerecord()
-  }
-
-  // the swaths flow only while something scrolls and settle shortly after (idle: no frames); 15 steps a second
-  private val tick = object : Choreographer.FrameCallback {
-    override fun doFrame(frameTimeNanos: Long) {
-      if (!ticking) return
-      val now = SystemClock.uptimeMillis()
-      if (now - lastStep >= STEP_MS) {
-        flowTime += minOf(now - lastStep, 2 * STEP_MS) / 1000f
-        lastStep = now
-        draw()
-      }
-      if (now - lastMove < SETTLE_MS) Choreographer.getInstance().postFrameCallback(this) else ticking = false
-    }
-  }
+  private val scrolled = ViewTreeObserver.OnScrollChangedListener { rerecord() }
 
   private fun live() = effect != null && active && barHeight > 0f && width > 0 && height > 0
-
-  private fun moved() {
-    if (!flow || !shown || !live()) return
-    lastMove = SystemClock.uptimeMillis()
-    if (!ticking) {
-      ticking = true
-      lastStep = lastMove
-      Choreographer.getInstance().postFrameCallback(tick)
-    }
-  }
 
   private fun draw() {
     if (Build.VERSION.SDK_INT < 33 || effect == null) return
@@ -96,22 +63,22 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     }
     floatArrayOf(-over, h - barHeight * density, w + over, h + over, 0f, 0f).copyInto(s, n * 6)
     n++
-    // template blur: bar 26px, classic sheet 34px (v3_glass_extra.css --bl)
-    // template lg.css .lg-on: --lbl 2px / --lbr .72 on the bar, 12px / .78 on the sheet (one frost for the whole layer)
-    val blurDp = if (n > 1) 12f else 2f
-    // the glass layer is the strip from the highest surface down, plus the lens' 24 dp and the blur's 3 sigma above it,
-    // so neither reaches the strip's clamped top edge
+    // iOS 27 (Seanime_Glas_vs_iOS27.md 2.1): the bar's frost 8 dp at brightness .85, so the lighter tint keeps the page soft
+    // behind the labels; the sheet keeps the template's 12 dp / .78 (one frost for the whole layer)
+    val blurDp = if (n > 1) 12f else 8f
+    // the glass layer is the strip from the highest surface down, plus the bar lens' 14 dp (it also holds the bar's 6 dp /
+    // 18 dp shadow) and the blur's 3 sigma above it, so neither reaches the strip's clamped top edge
     var top = h
     for (i in 0 until n) top = minOf(top, s[i * 6 + 1])
     // with the panel the layer spans the whole page: its top would follow the panel's animation, and HWUI allocates a
     // new layer for every new size (measured: More open/close 53 % janky frames with a moving strip)
-    val strip = if (n > 1) 0 else maxOf(0f, top - (24f + 3f * blurDp) * density).toInt()
+    val strip = if (n > 1) 0 else maxOf(0f, top - (14f + 3f * blurDp) * density).toInt()
     for (i in 0 until n) {
       s[i * 6 + 1] -= strip
       s[i * 6 + 3] -= strip
     }
     layer.top = strip
-    layer.fx = effect.effect(s, n, w, h - strip, density, flowTime, light, readable, blurDp, if (n > 1) 0.78f else 0.72f)
+    layer.fx = effect.effect(s, n, w, h - strip, density, light, readable, blurDp, if (n > 1) 0.78f else 0.85f)
     invalidate()
   }
 
@@ -144,13 +111,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     if (SystemClock.uptimeMillis() - lastRecord >= CATCH_UP_MS) rerecord()
   }
 
-  private fun refresh() {
-    draw()
-    if (ticking && !(live() && flow && shown)) {
-      ticking = false
-      Choreographer.getInstance().removeFrameCallback(tick)
-    }
-  }
+  private fun refresh() = draw()
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
@@ -165,21 +126,17 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
 
   override fun onVisibilityAggregated(isVisible: Boolean) {
     super.onVisibilityAggregated(isVisible)
-    shown = isVisible
     refresh()
   }
 
   override fun onDetachedFromWindow() {
     viewTreeObserver.removeOnScrollChangedListener(scrolled)
     viewTreeObserver.removeOnDrawListener(redraw)
-    shown = false
     refresh()
     super.onDetachedFromWindow()
   }
 
   private companion object {
-    const val STEP_MS = 66L
-    const val SETTLE_MS = 700L
     const val CATCH_UP_MS = 250L
   }
 }

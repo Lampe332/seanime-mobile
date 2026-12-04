@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { colorChannels, glassBlurs, glassOn, glowStops, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
+import { colorChannels, glassBlurs, glassOn, glowStops, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, liquidActiveLabel, liquidCapsuleGround, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
 
 const SCRIM = [4, 6, 7, 0.65] as const
 
@@ -94,9 +94,33 @@ describe("package 13b: the liquid bar stays readable", () => {
         expect(labelOn(LIQUID_READABLE.light, LIQUID_LABEL.light.color, 0.3, 1)).toBeGreaterThan(labelOn(LIQUID_READABLE.light, LIQUID_LABEL.light.color))
         expect(labelOn(LIQUID_READABLE.dark / 2, LIQUID_LABEL.dark.color)).toBeGreaterThan(labelOn(LIQUID_READABLE.dark, LIQUID_LABEL.dark.color))
     })
-    it("lets the glass body be grey, not black (template: a grey glass with the page and its swaths showing)", () => {
-        // sRGB grey of at least ~40 % on dark glass, at most ~60 % on light glass
-        expect(enc(LIQUID_READABLE.dark)).toBeGreaterThan(0.4)
+    it("lets the glass body be grey, not black (iOS 27: a clear glass with the page showing)", () => {
+        // sRGB grey of at least ~35 % on dark glass (the bound sits a step lower for the active capsule), at most ~60 % on light
+        expect(enc(LIQUID_READABLE.dark)).toBeGreaterThan(0.35)
         expect(enc(LIQUID_READABLE.light)).toBeLessThan(0.6)
+    })
+})
+
+describe("iOS 27 target: the neutral active capsule keeps its accent label readable", () => {
+    const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    const lum = (hex: string) => {
+        const [r, g, b] = colorChannels(hex)!.map(v => lin(v / 255))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+    // classic gold, the default purple, new-layout mint, a dark blue and white/black as the extremes
+    const accents = ["#E6B455", "#c4b5fd", "#8FF7C1", "#1d4ed8", "#ffffff", "#000000", "#6d28d9"]
+
+    it("keeps 4.5:1 for the active label on the capsule over the brightest dark and the darkest light glass", () => {
+        for (const accent of accents) {
+            expect(ratio(lum(liquidActiveLabel(accent, false)), liquidCapsuleGround(false))).toBeGreaterThanOrEqual(4.5)
+            expect(ratio(lum(liquidActiveLabel(accent, true)), liquidCapsuleGround(true))).toBeGreaterThanOrEqual(4.5)
+        }
+    })
+    it("keeps an accent that already reads as it is and only shifts the others as far as needed", () => {
+        expect(liquidActiveLabel("#ffffff", false)).toBe("#ffffff")
+        expect(liquidActiveLabel("#000000", true)).toBe("#000000")
+        expect(liquidActiveLabel("#E6B455", false)).not.toBe("#ffffff")
+        expect(liquidActiveLabel("#1d4ed8", true)).not.toBe("#000000")
     })
 })
