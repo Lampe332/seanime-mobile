@@ -1,4 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import { Text } from "@/components/ui/text/text"
 import { usePressScale } from "@/components/ui/core/press"
 import { buttonAccessibility } from "./button-accessibility"
@@ -19,10 +21,10 @@ const ButtonAnatomy = {
         variants: {
             intent: {
                 primary: "bg-brand-500 active:bg-brand-600 px-5",
-                secondary: "bg-sm-surface-control active:bg-sm-line-strong px-5",
+                secondary: "px-5",
                 danger: "bg-sm-danger px-5",
                 text: "px-2 active:bg-sm-surface-control",
-                icon: "w-12 h-12 active:bg-sm-surface-control",
+                icon: "w-12 h-12",
             },
             size: {
                 md: "min-h-12",
@@ -66,10 +68,14 @@ export const ButtonSizeContext = React.createContext<"md" | "lg">("md")
 export function Button(props: ButtonProps) {
     const colors = useThemeColors()
     const contextSize = React.useContext(ButtonSizeContext)
-    const { intent = "primary", size = contextSize, className, wrapperClassName, labelClassName, children, leftIcon, rightIcon, loading, disabled, onPressIn, onPressOut, accessibilityLabel, ...rest } = props
+    const { intent = "primary", size = contextSize, className, wrapperClassName, labelClassName, children, leftIcon, rightIcon, loading, disabled, onPressIn, onPressOut, accessibilityLabel, style, ...rest } = props
     const isDisabled = !!disabled || !!loading
     const { animatedStyle, pressIn, pressOut } = usePressScale()
     const resolvedIntent = intent ?? "primary"
+    // glass (package 4c): secondary is a tinted small part, the icon button a header disc; primary stays filled
+    const glass = useGlassParts()
+    const glassStyle = glass && resolvedIntent === "secondary" ? glass.small : glass && resolvedIntent === "icon" ? glass.head : null
+    const offOnly = resolvedIntent === "secondary" ? partClass(!!glass, "buttonSecondary") : resolvedIntent === "icon" ? partClass(!!glass, "buttonIcon") : null
     return (
         <Animated.View style={animatedStyle} className={wrapperClassName}>
             <Pressable
@@ -84,12 +90,13 @@ export function Button(props: ButtonProps) {
                     pressOut()
                     onPressOut?.(e)
                 }}
-                className={cn(ButtonAnatomy.root({ intent, size, disabled: isDisabled }), className)}
+                className={cn(ButtonAnatomy.root({ intent, size, disabled: isDisabled }), offOnly, className)}
+                style={glassStyle && typeof style !== "function" ? [glassStyle, style] : style}
                 {...rest}
             >
                 {loading ? <ActivityIndicator size="small" color={resolvedIntent === "text" ? colors.smAccent : colors[SPINNER_COLOR[resolvedIntent]]} /> : leftIcon}
                 {typeof children === "string"
-                    ? <Text numberOfLines={1} className={cn(ButtonAnatomy.label({ intent }), labelClassName)}>{children}</Text>
+                    ? <Text numberOfLines={1} className={cn(ButtonAnatomy.label({ intent }), labelClassName)} style={glass && resolvedIntent === "secondary" ? { color: glass.label } : undefined}>{children}</Text>
                     : children ? <View>{children}</View> : null}
                 {rightIcon}
             </Pressable>

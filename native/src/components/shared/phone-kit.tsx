@@ -1,6 +1,8 @@
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { accentInput } from "@/lib/theme/tokens"
@@ -43,6 +45,7 @@ export function ActionRow({ icon: Icon, label, note, value, chevron, trailing, t
     onPress?: () => void
 }) {
     const colors = useThemeColors()
+    const glass = useGlassParts()
     const iconColor = tone === "attention" ? colors.smAccent : tone === "danger" ? colors.smDanger : colors.smTextMuted
     return (
         <Pressable
@@ -50,7 +53,8 @@ export function ActionRow({ icon: Icon, label, note, value, chevron, trailing, t
             accessibilityLabel={[label, value, note].filter(v => v !== undefined && v !== "").join(", ")}
             disabled={disabled || !onPress}
             onPress={onPress}
-            className={cn("min-h-14 w-full flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control", disabled && "opacity-60")}
+            style={glass?.carrier}
+            className={cn(partClass(!!glass, "actionRow"), disabled && "opacity-60")}
         >
             {!!Icon && <Icon size={20} color={iconColor} />}
             <View className="min-w-0 flex-1 gap-0.5">
@@ -117,9 +121,10 @@ export function SearchField({ value, onChangeText, placeholder, inputRef, onSubm
     const colors = useThemeColors()
     const own = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(own)
+    const glass = useGlassParts()
     React.useImperativeHandle(inputRef, () => own.current!, [])
     return (
-        <View className="min-h-12 flex-row items-center rounded-full bg-sm-surface-raised">
+        <View className={partClass(!!glass, "searchField")} style={glass?.small}>
             <View className="pl-4 pr-2.5"><Search size={18} color={colors.smTextSubtle} /></View>
             <TextInput {...accentInput}
                 ref={own}

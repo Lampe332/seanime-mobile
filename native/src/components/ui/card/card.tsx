@@ -1,4 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
 import React from "react"
 import { View, type ViewProps } from "react-native"
@@ -8,8 +10,10 @@ import { View, type ViewProps } from "react-native"
  *   Card       `.ps-notice`: a block of text with optional actions
  *   EmptyState `.ps-empty`: centred, says what is missing and what to do
  */
-export function Card({ className, ...props }: ViewProps & { className?: string }) {
-    return <View className={cn("gap-1 rounded-surface bg-sm-surface-raised p-4", className)} {...props} />
+export function Card({ className, style, ...props }: ViewProps & { className?: string }) {
+    // glass (package 4c): a quiet carrier
+    const glass = useGlassParts()
+    return <View className={cn(partClass(!!glass, "card"), className)} style={[glass?.carrier, style]} {...props} />
 }
 
 export function CardTitle({ children, className }: { children: React.ReactNode, className?: string }) {
@@ -26,8 +30,9 @@ export function EmptyState({ title, description, children, className }: {
     children?: React.ReactNode
     className?: string
 }) {
+    const glass = useGlassParts()
     return (
-        <View className={cn("items-center gap-1.5 rounded-surface bg-sm-surface-raised px-4 py-6", className)}>
+        <View className={cn(partClass(!!glass, "empty"), className)} style={glass?.carrier}>
             <Text className="text-center text-[15px] font-semibold">{title}</Text>
             {!!description && <Muted className="max-w-[352px] text-center">{description}</Muted>}
             {!!children && <View className="mt-2 flex-row flex-wrap justify-center gap-2">{children}</View>}

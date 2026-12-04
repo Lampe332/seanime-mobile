@@ -1,4 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useThemeColors } from "@/lib/theme/appearance"
 import React from "react"
@@ -40,6 +42,8 @@ function ChevronRight() {
 }
 
 export function ListRow({ title, meta, leading, side, chevron, trailing, onPress, disabled, className }: ListRowProps) {
+    // glass (package 4c): each row a quiet carrier
+    const glass = useGlassParts()
     const content = (
         <>
             {leading}
@@ -52,15 +56,16 @@ export function ListRow({ title, meta, leading, side, chevron, trailing, onPress
             {chevron && <ChevronRight />}
         </>
     )
-    const rowClass = cn("w-full flex-row items-center gap-3.5 bg-sm-surface-raised py-2.5 pl-4 pr-4", leading ? "min-h-[76px]" : "min-h-14", className)
-    if (!onPress) return <View className={rowClass}>{content}</View>
+    const rowClass = cn(partClass(!!glass, "row"), leading ? "min-h-[76px]" : "min-h-14", className)
+    if (!onPress) return <View className={rowClass} style={glass?.carrier}>{content}</View>
     return (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={meta ? `${title}, ${meta}` : title}
             disabled={disabled}
             onPress={onPress}
-            className={cn(rowClass, "active:bg-sm-surface-control", disabled && "opacity-60")}
+            style={glass?.carrier}
+            className={cn(rowClass, partClass(!!glass, "rowPress"), disabled && "opacity-60")}
         >
             {content}
         </Pressable>

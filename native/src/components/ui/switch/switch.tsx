@@ -1,4 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
 import { haptic } from "@/lib/feedback"
 import { DURATION, MOTION_EASE_OUT } from "@/lib/motion"
@@ -27,6 +29,8 @@ export type SwitchProps = {
 
 export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel, className }: SwitchProps) {
     const colors = useThemeColors()
+    // glass (package 4c): off a tinted track, on the accent capsule with its glow
+    const glass = useGlassParts()
     const progress = useDerivedValue(() => withTiming(checked ? 1 : 0, {
         duration: DURATION.toggle,
         easing: TOGGLE_EASING,
@@ -46,8 +50,8 @@ export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel,
             accessibilityLabel={accessibilityLabel}
             className={cn("h-7 w-12", disabled && "opacity-60", className)}
         >
-            <View className="h-7 w-12 rounded-full border" style={{ backgroundColor: colors.smSurfaceControl, borderColor: colors.smLineStrong }} />
-            <Animated.View className="absolute inset-0 rounded-full border" style={[{ backgroundColor: colors.smAccentStrong, borderColor: colors.smAccentClear }, onStyle]} />
+            <View className="h-7 w-12 rounded-full border" style={glass ? { ...glass.track, borderColor: "transparent" } : { backgroundColor: colors.smSurfaceControl, borderColor: colors.smLineStrong }} />
+            <Animated.View className="absolute inset-0 rounded-full border" style={[glass ? { ...glass.capsule, borderColor: "transparent" } : { backgroundColor: colors.smAccentStrong, borderColor: colors.smAccentClear }, onStyle]} />
             <SwitchPrimitive.Thumb asChild>
                 <Animated.View style={knobStyle} className="absolute left-1 top-1 h-5 w-5 rounded-full">
                     <View className="absolute inset-0 rounded-full" style={{ backgroundColor: colors.smTextMuted }} />
@@ -69,6 +73,7 @@ export function SwitchRow({ label, description, checked, onCheckedChange, disabl
     disabled?: boolean
     className?: string
 }) {
+    const glass = useGlassParts()
     return (
         <Pressable
             accessibilityRole="switch"
@@ -79,7 +84,8 @@ export function SwitchRow({ label, description, checked, onCheckedChange, disabl
                 haptic("tick")
                 onCheckedChange(!checked)
             }}
-            className={cn("min-h-[52px] w-full flex-row items-center justify-between gap-3 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control",
+            style={glass?.carrier}
+            className={cn(partClass(!!glass, "switchRow"),
                 disabled && "opacity-60", className)}
         >
             <View className="min-w-0 flex-1 gap-0.5">

@@ -254,6 +254,8 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
     const tourRef = useTourTarget(tourTarget ?? null)
     const palette = usePalette()
     const highlight = menuRowHighlight(palette)
+    // glass on: the rows a step lower, so the whole panel fits without scrolling (4b rest)
+    const compact = useGlass().on
     const light = palette.mode === "light"
     const colors = useThemeColors()
     return (
@@ -271,7 +273,7 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
                 onPressIn={pressIn}
                 onPressOut={pressOut}
                 style={current ? { backgroundImage: highlight.row } : undefined}
-                className="min-h-14 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight"
+                className={cn(compact ? "min-h-12" : "min-h-14", "flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight")}
             >
                 <View
                     style={current ? {
@@ -386,7 +388,7 @@ function MenuGroup({ glass, first, children }: { glass: GlassSet | null, first?:
     const c = glass.carrier
     return (
         <View style={{
-            marginTop: first ? 0 : 8, padding: 2, borderRadius: 18, borderCurve: "continuous", overflow: "hidden",
+            marginTop: first ? 0 : 6, padding: 2, borderRadius: 18, borderCurve: "continuous", overflow: "hidden",
             experimental_backgroundImage: glassGradient(c.tintA), boxShadow: c.shadow,
             borderWidth: StyleSheet.hairlineWidth, borderColor: rgbaText(glass.small.hairline),
         }}>
@@ -517,7 +519,10 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                         state={{ on: incognito, label: incognito ? translate(language, "On", "An") : translate(language, "Off", "Aus") }}
                         onPress={() => setSwitches({ incognitoMode: !incognito })}
                     />
-                    {mainEntries.map(entry => renderEntry(entry, false))}
+                    </MenuGroup>
+                    {/* glass on: incognito is a carrier of its own, the pages follow in the next one (template vorlage3 mehr) */}
+                    <MenuGroup glass={glass.on ? glass.set : null}>
+                    {mainEntries.map((entry, i) => renderEntry(entry, glass.on && i === 0))}
                     </MenuGroup>
                     <MenuGroup glass={glass.on ? glass.set : null}>
                     {tailEntries.map((entry, i) => renderEntry(entry, glass.on && i === 0))}

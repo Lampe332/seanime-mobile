@@ -1,4 +1,5 @@
 import { usePalette } from "@/lib/theme/appearance"
+import { glassParts, type GlassParts } from "@/lib/theme/glass-parts"
 import { glassBlurs, glassOn, sheenLeft } from "@/lib/theme/glass-rules"
 import { glassGradient, rgbaText, type GlassFlavor, type GlassStop } from "@/lib/theme/palette"
 import { useGlassTokens } from "@/lib/theme/use-glass-tokens"
@@ -116,6 +117,12 @@ export function GlassSurface({ blurTarget, overBlur, shape, flat, flavor, childr
             {children}
         </View>
     )
+}
+
+/** The glass styles of the small blocks (glass-parts.ts, package 4c); null while glass is off */
+export function useGlassParts(): GlassParts | null {
+    const { on, blurs, set } = useGlass()
+    return React.useMemo(() => on ? glassParts(set, blurs) : null, [on, blurs, set])
 }
 
 /** The accent capsule of the active entry (bar, rail): its tint, rim and glow as one style; null while glass is off */

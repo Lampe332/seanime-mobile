@@ -384,7 +384,8 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
             float: {
                 tint: [at(warm, 0.62, 0), at(mid, 0.7, 0.45), at(deep, 0.78, 1)],
                 tintA: [at(warm, 0.86, 0), at(deep, 0.88, 1)],
-                rim: [at([255, 255, 255], 1, 0), at([226, 232, 240], 0.9, 0.22), at([200, 210, 224], 0.8, 0.5), at([214, 222, 234], 0.85, 0.78), at([255, 255, 255], 1, 1)],
+                // light: the rim a step darker than the template's white, so it still traces the surface over a light page (4b rest)
+                rim: [at([236, 241, 248], 1, 0), at([170, 182, 200], 0.92, 0.22), at([140, 153, 174], 0.88, 0.5), at([158, 170, 190], 0.9, 0.78), at([222, 229, 238], 1, 1)],
                 rimWidth: 2.5, rimSide: ca([255, 255, 255], 0.8), rimGlow: ca([120, 140, 170], 0.25),
                 sheen: {
                     core: ca([255, 255, 255], 1), halo: ca([226, 238, 255], 0.9), glow: ca([170, 204, 255], 0.3), height: 20, width: 0.44,

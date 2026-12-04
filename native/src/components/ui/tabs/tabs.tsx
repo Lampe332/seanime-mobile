@@ -1,5 +1,7 @@
 import { type Glide, GlidePill, GlideStandIn, useGlide } from "@/components/ui/core/glide"
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { type GlassParts, partClass } from "@/lib/theme/glass-parts"
 import { Text } from "@/components/ui/text/text"
 import { pressTourTarget, useTourTarget } from "@/main/_features/tour/tour-targets"
 import * as TabsPrimitive from "@rn-primitives/tabs"
@@ -25,11 +27,13 @@ export type TabsProps = {
     glideMemory?: string
 }
 
-const BUBBLE = { segment: "rounded-[8px] border border-sm-segment-line bg-sm-segment shadow-segment", pills: "rounded-full bg-sm-accent-soft" } as const
+/** The chosen option's bubble; with glass the accent capsule (package 4c) */
+const bubble = (variant: "segment" | "pills", on: boolean) => partClass(on, variant === "segment" ? "segmentBubble" : "pillBubble")
 
-function TabTrigger({ item, selected, variant, onLayout, glide }: {
-    item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide
+function TabTrigger({ item, selected, variant, onLayout, glide, glass }: {
+    item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide, glass: GlassParts | null
 }) {
+    const tone = glass ? { color: selected ? glass.capsuleLabel : glass.labelMuted } : undefined
     const tourRef = useTourTarget(item.tourTarget ?? null)
     return (
         <TabsPrimitive.Trigger
@@ -42,11 +46,13 @@ function TabTrigger({ item, selected, variant, onLayout, glide }: {
             className={variant === "segment"
                 ? "min-h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-[8px] px-2 py-1"
                 : cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
-                    !selected && "bg-sm-surface-raised active:bg-sm-surface-control")}
+                    !selected && partClass(!!glass, "pillIdle"))}
+            style={glass && variant === "pills" && !selected ? glass.small : undefined}
         >
-            <GlideStandIn glide={glide} optionKey={item.value} className={BUBBLE[variant]} />
+            <GlideStandIn glide={glide} optionKey={item.value} className={bubble(variant, !!glass)} style={glass?.capsule} />
             <Text
                 numberOfLines={1}
+                style={tone}
                 className={variant === "segment"
                     ? cn("text-[15px]", selected ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")
                     : cn("text-sm", selected ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
@@ -54,7 +60,7 @@ function TabTrigger({ item, selected, variant, onLayout, glide }: {
                 {item.label}
             </Text>
             {item.count !== undefined && (
-                <Text style={{ fontVariant: ["tabular-nums"] }} className={variant === "segment"
+                <Text style={[{ fontVariant: ["tabular-nums"] }, tone]} className={variant === "segment"
                     ? "text-sm font-medium text-sm-text-subtle"
                     : cn("text-sm", selected ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}>{item.count}</Text>
             )}
@@ -64,8 +70,9 @@ function TabTrigger({ item, selected, variant, onLayout, glide }: {
 
 export function Tabs({ value, onValueChange, items, variant = "segment", className, children, glideMemory }: TabsProps) {
     const glide = useGlide(items.some(item => item.value === value) ? value : null, glideMemory)
+    const glass = useGlassParts()
     const triggers = items.map(item => <TabTrigger key={item.value} item={item} selected={item.value === value} variant={variant}
-        onLayout={glide.onOptionLayout(item.value)} glide={glide} />)
+        onLayout={glide.onOptionLayout(item.value)} glide={glide} glass={glass} />)
 
     return (
         <TabsPrimitive.Root value={value} onValueChange={next => {
@@ -74,14 +81,14 @@ export function Tabs({ value, onValueChange, items, variant = "segment", classNa
             onValueChange(next)
         }} className={className}>
             {variant === "segment" ? (
-                <TabsPrimitive.List className="flex-row gap-1 rounded-surface-sm bg-sm-surface-sunken p-1">
-                    <GlidePill glide={glide} className={BUBBLE.segment} />
+                <TabsPrimitive.List className={partClass(!!glass, "segmentTrack")} style={glass?.track}>
+                    <GlidePill glide={glide} className={bubble("segment", !!glass)} style={glass?.capsule} />
                     {triggers}
                 </TabsPrimitive.List>
             ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4" contentContainerClassName="gap-2 px-4">
                     <TabsPrimitive.List className="flex-row gap-2">
-                        <GlidePill glide={glide} className={BUBBLE.pills} />
+                        <GlidePill glide={glide} className={bubble("pills", !!glass)} style={glass?.capsule} />
                         {triggers}
                     </TabsPrimitive.List>
                 </ScrollView>

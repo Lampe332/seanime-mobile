@@ -1,4 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import * as SliderPrimitive from "@rn-primitives/slider"
 import React from "react"
 import { type LayoutChangeEvent, View } from "react-native"
@@ -71,6 +73,7 @@ export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100
     // a drag wins over a tap that started it
     const gesture = useExclusiveGestures(pan, tap)
 
+    const glass = useGlassParts()
     const ratio = max > min ? (value - min) / (max - min) : 0
     const knobLeft = ratio * Math.max(0, width - KNOB)
 
@@ -93,9 +96,9 @@ export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100
                     onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
                     className={cn("h-12 justify-center", disabled && "opacity-50", className)}
                 >
-                    <SliderPrimitive.Track className="mx-[10px] h-1 overflow-hidden rounded-full bg-sm-line-strong">
+                    <SliderPrimitive.Track className={partClass(!!glass, "sliderTrack")} style={glass?.track}>
                         <SliderPrimitive.Range asChild>
-                            <View className="h-1 rounded-full bg-sm-accent-strong" style={{ width: `${ratio * 100}%` }} />
+                            <View className={partClass(!!glass, "sliderRange")} style={[{ width: `${ratio * 100}%` }, glass?.range]} />
                         </SliderPrimitive.Range>
                     </SliderPrimitive.Track>
                     <SliderPrimitive.Thumb asChild>

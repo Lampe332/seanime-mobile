@@ -1,6 +1,8 @@
 import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { CardMenu, type CardMenuAnchor, type CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { partClass } from "@/lib/theme/glass-parts"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
@@ -439,6 +441,8 @@ export function ChipRow({ label, chips, selected, onSelect, multiple }: {
 }) {
     const colors = useThemeColors()
     const scroll = React.useRef<ScrollViewInstance>(null)
+    // glass (package 4c): idle chips tinted small parts, the chosen one the accent capsule
+    const glass = useGlassParts()
     const places = React.useRef(new Map<string, { x: number, width: number }>())
     const [rowWidth, setRowWidth] = React.useState(0)
     const offset = React.useRef(0)
@@ -475,12 +479,14 @@ export function ChipRow({ label, chips, selected, onSelect, multiple }: {
                         accessibilityLabel={chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`}
                         onPress={() => onSelect(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
-                            chosen ? "bg-sm-accent-soft active:bg-sm-surface-control" : "bg-sm-surface-raised active:bg-sm-surface-control")}
+                            partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
+                        style={glass ? chosen ? glass.capsule : glass.small : undefined}
                     >
-                        {multiple && chosen && <Check size={16} color={colors.smAccent} strokeWidth={2.5} />}
-                        <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{chip.label}</Text>
+                        {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
+                        <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
+                            style={glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : undefined}>{chip.label}</Text>
                         {chip.count !== undefined && <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
-                            style={{ fontVariant: ["tabular-nums"] }}>{chip.count}</Text>}
+                            style={[{ fontVariant: ["tabular-nums"] }, glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : null]}>{chip.count}</Text>}
                     </Pressable>
                 )
             })}
