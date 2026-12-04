@@ -1,6 +1,6 @@
 import { useRefreshAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
-import { NavBar, NavMenu, type NavMenuAction, NavRail, useNavItems } from "@/components/navigation/app-navigation"
+import { NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
 import { CoverFlightHost } from "@/components/shared/cover-flight"
 import { renderPage } from "@/components/ui/core/page-transition"
 import { useRouter } from "@/lib/navigation"
@@ -47,10 +47,13 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
 import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
-import { surfaceBlurs } from "@/lib/theme/glass-rules"
+import { surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
+import { LiquidGlassHost, liquidGlassSupported } from "../../../modules/liquid-glass"
 import { BlurTargetView } from "expo-blur"
 import React from "react"
-import { type LayoutChangeEvent, useWindowDimensions, View } from "react-native"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { type LayoutChangeEvent, Platform, useWindowDimensions, View } from "react-native"
 
 /*
  * The app's frame (web app/(main)/layout + the native bar of UIBottomNav.kt): every main screen is a tab of one headless
@@ -154,6 +157,11 @@ function MainFrame() {
     const glassSource = glass.blurs
     const glassBar = surfaceBlurs(glass.level, "bar") && !rail
     const Pages = glassSource ? BlurTargetView : View
+    // glass level C (package 13a): the phone bar's liquid glass is drawn by the pages' own layer; else level A (glass-rules)
+    const liquidBar = !rail && surfaceLiquid(glass.level, "bar", Number(Platform.Version), liquidGlassSupported)
+    const liquidHeight = useNavBarHeight() + useSafeAreaInsets().bottom
+    const liquidFlow = useMotionMode() !== "reduced"
+    const lightGlass = usePalette().mode === "light"
     const navProps = {
         items,
         pathname,
@@ -169,12 +177,14 @@ function MainFrame() {
                 {rail && <NavRail {...navProps} short={shortRail} />}
                 <Pages ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
+                    <LiquidPages on={liquidBar} barHeight={liquidHeight} active={!playerFullscreen} flow={liquidFlow} light={lightGlass}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
                         <TabSlot renderFn={renderPage} detachInactiveScreens={false} />
                         <PageWarmData />
                     </ContentGate>
+                    </LiquidPages>
                 </Pages>
             </View>
             {/* The one player (E3, r22): full over everything (its own z-order), else the box on its anime page or the mini
@@ -186,7 +196,7 @@ function MainFrame() {
                 (no view moves, nothing lays out) */}
             {!rail && <View collapsable={false} pointerEvents="box-none"
                 style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerFullscreen ? 0 : 1 }}>
-                <NavBar {...navProps} blurTarget={glassBar ? glassBlurTarget : undefined} />
+                <NavBar {...navProps} blurTarget={glassBar ? glassBlurTarget : undefined} liquid={liquidBar} />
             </View>}
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />
@@ -249,4 +259,10 @@ function MainFrame() {
             </TabList>
         </Tabs>
     )
+}
+
+/** The pages inside the liquid glass holder while the bar is liquid (level C); else the pages alone, as before */
+function LiquidPages({ on, children, ...props }: { on: boolean, barHeight: number, active: boolean, flow: boolean, light: boolean, children: React.ReactNode }) {
+    if (!on) return <>{children}</>
+    return <LiquidGlassHost {...props} style={{ flex: 1 }}>{children}</LiquidGlassHost>
 }

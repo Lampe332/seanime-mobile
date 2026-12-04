@@ -136,9 +136,11 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
 }
 
 /** Phone: the bar along the bottom edge */
-export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarget }: NavProps & {
+export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarget, liquid }: NavProps & {
     /** glass level B (package 4b): the pages to blur behind the glass bar */
     blurTarget?: GlassBlurTargetRef
+    /** glass level C (package 13a): the pages' layer draws the bar's glass (modules/liquid-glass), so no fill here */
+    liquid?: boolean
 }) {
     const glass = useGlass().on
     const capsule = useGlassCapsule()
@@ -155,7 +157,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             className={cn("absolute bottom-0 left-0 right-0", !glass && "border-t border-nav-line bg-nav-bar", dense ? "px-1.5" : "px-1")}
         >
             {/* glass (package 4b): the full-width bar of template V3, blurred from level B; no outer shadow at the screen edge */}
-            <GlassFill blurTarget={blurTarget} flat />
+            {!liquid && <GlassFill blurTarget={blurTarget} flat />}
             {/* without the bar's border: the pill and the entries' boxes count from the same corner (glide.tsx) */}
             <View className="flex-1 flex-row items-stretch">
                 <GlidePill glide={glide} className={capsule ? "rounded-nav" : "rounded-nav bg-nav-active-bg"} style={capsule} />

@@ -87,3 +87,27 @@ export function glowStops(accent: string, cover: string | null | undefined, page
     ].join(", ")
     return { image, coverOpacity: light ? 0.35 : 0.45 }
 }
+
+/** Glass level C (package 13a): the liquid glass is an AGSL RuntimeShader, which Android has from 13 (API 33) */
+export const LIQUID_MIN_API = 33
+
+/**
+ * Which surfaces show the liquid glass at level C (modules/liquid-glass). The shader runs on the pages' own layer, so the
+ * page is drawn once. A surface is listed true only after its scroll measurement stayed within about 3.5 % janky frames
+ * and p90 15 ms (plan "Ergebnis Paket 13a"); the others, and every device the rule below turns away, show level A.
+ */
+export const LIQUID_SURFACES = {
+    // measured 04.12. on the S22 (Home scroll, 3 runs): 3.91 / 4.29 / 3.96 % janky, p90 12-13 ms: p90 holds, janky misses 3.5 %
+    bar: false,
+    sheetScrim: false,
+    morePanel: false,
+    menu: false,
+    toast: false,
+    rail: false,
+    headButton: false,
+    miniPlayer: false,
+} as const satisfies Record<BlurSurface, boolean>
+
+/** Whether a surface is liquid: level C, a measured surface, Android 13+ and a device that compiled the shader; else level A */
+export const surfaceLiquid = (level: GlassLevel, surface: BlurSurface, api: number, supported: boolean) =>
+    level === "c" && LIQUID_SURFACES[surface] && api >= LIQUID_MIN_API && supported
