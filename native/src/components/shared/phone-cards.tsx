@@ -27,7 +27,7 @@ import Eye from "lucide-react-native/icons/eye"
 import Library from "lucide-react-native/icons/library"
 import Star from "lucide-react-native/icons/star"
 import { coverCorners, coverScore, useEnglishDub } from "@/main/_features/media/_lib/cover-badges"
-import { useCoverSeason } from "@/main/_features/media/_lib/cover-season"
+import { useCoverBadge } from "@/main/_features/media/_lib/cover-season"
 import { __onlinestream_subDubCountsAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import React from "react"
 import { PixelRatio, Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native"
@@ -302,7 +302,7 @@ function TabLabel({ text, small = false, compact = false }: { text: string, smal
 
 /**
  * The cover's marks (4.5.1, 4.6.0, Nick): tabs that grow out of the cover's corners, one per corner (coverCorners). Top
- * left the AniList score as 0-10 (with the library mark), top right the season ("S4", from the title or ani.zip), lower
+ * left the AniList score as 0-10 (with the library mark), top right what it is ("S4" by the prequel chain or title, MOV, SPC, OVA, MV), lower
  * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
  * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
@@ -348,7 +348,7 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
-    const season = useCoverSeason(media, anime && !seasonless)
+    const season = useCoverBadge(media, anime && !seasonless)
     const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
     const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
@@ -366,7 +366,7 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
             </View> : <View />}
             {!!corners.topRight && <View style={{ ...tab, flexShrink: 0, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: inner }}
                 className={cn("justify-center", compact ? "pl-[6px] pr-[6px]" : "pl-[9px] pr-[8px]")}>
-                <Text className={tabText} style={TABULAR}>S{season}</Text>
+                <Text className={tabText} style={TABULAR}>{season}</Text>
             </View>}
         </View>}
         {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ height }} className="absolute bottom-0 left-0 right-0 flex-row items-end justify-between">

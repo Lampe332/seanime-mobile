@@ -15,6 +15,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🎉 Online streaming: Stream addons such as AIOStreams list every stream of an episode in the addon's order, with its full name and description, and the player's stream menu shows the same texts
 - 🎉 AniList: Save several accounts and switch between them with one tap, and sign out right from the top of the More menu
 - 🎉 Covers: The season shows up even when the title does not name it
+- 🎉 Covers: Every anime cover says what it is: the season counted along its earlier series (films and specials in between do not count), or MOV, SPC, OVA and MV
 - ⚡️ Discover: One schedule instead of two. The Schedule tab is gone, and a line with today's new episodes opens the full schedule
 - ⚡️ Tabs: Switching tabs no longer redraws pages you are not looking at, so it feels smoother on slower phones
 - ⚡️ Covers: Every mark sits as a tab in its own corner, so nothing overlaps any more

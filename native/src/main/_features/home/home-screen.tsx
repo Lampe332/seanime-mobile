@@ -405,7 +405,7 @@ function AiredRecently() {
                 <MediaCardRow data={aired} keyOf={item => String(item.id)}
                     renderCard={(item, width) => (
                         <MediaEntryCard media={item.media as AL_BaseAnime} type="anime" width={width} showLibraryBadge hideReleasingBadge
-                            episodeTag={episodeTag(t, item)} subline={airedAgoLabel(t, item.airingAt, Date.now())} />
+                            episodeTag={episodeTag(t, item)} subline={airedAgoLabel(t, item.airingAt, now.getTime())} />
                     )} />
             )}
         </View>
