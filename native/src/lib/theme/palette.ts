@@ -283,6 +283,199 @@ const rgba = (c: RGB, a: number) => `rgba(${c.join(", ")}, ${a})`
 /** For uniwind: culori reads #rrggbbaa (createVarGetter turns every colour into hex anyway) */
 const hexA = (c: RGB, a: number) => hex(c) + Math.round(a * 255).toString(16).padStart(2, "0")
 
+/*
+ * 4.6.0 package 4a, Liquid Glass tokens. Dark values 1:1 from the template (vorlagen_generator/lg.css, final rounds;
+ * New = Vorlage 2 mint, Classic = Vorlage 3 gold glass), light values are white milk glass on the same recipe.
+ * Three levels: float (bar/pill, mini player, sheets, toast, menus: tint, silver rim, white-blue sheen, thick bevel,
+ * outer shadow), carrier (card and list surfaces: tint and a top hairline), small (chips, buttons, header buttons:
+ * tint and a 1 px hairline); plus the accent capsule (active element with glow). Every level has its level A
+ * fallback (no blur: denser tint, lg.css "Stufe A"). Nothing reads them until glass is switched on (package 4b).
+ */
+export type GlassFlavor = "classic" | "new"
+export type GlassLevelName = "float" | "carrier" | "small" | "capsule"
+/** A colour with alpha */
+export type Rgba = readonly [r: number, g: number, b: number, a: number]
+/** A gradient stop: colour with alpha, position 0–1 (conic rings: degrees) */
+export type GlassStop = readonly [r: number, g: number, b: number, a: number, at: number]
+
+const GOLD: RGB = [230, 180, 85]
+const MINT: RGB = [143, 247, 193]
+
+export interface GlassSet {
+    /** Level 1, floating */
+    float: {
+        tint: GlassStop[], tintA: GlassStop[],
+        /** The silver rim, a gradient at 180deg around a padding of rimWidth (small floating buttons use 2) */
+        rim: GlassStop[], rimWidth: number, rimSide: Rgba, rimGlow: Rgba,
+        /** The white-blue sheen streak along the top edge (height px, width part of the surface) */
+        sheen: { core: Rgba, halo: Rgba, glow: Rgba, rainbow: GlassStop[], height: number, width: number },
+        /** Thick bevel (dark inner shadows) and the light inner reflections, as RN boxShadow strings */
+        bevel: string, reflections: string, innerRing: GlassStop[], shadow: string,
+    }
+    /** Level 2, carriers */
+    carrier: { tint: GlassStop[], tintA: GlassStop[], rim: GlassStop[], shadow: string }
+    /** Level 3, small parts; head is the header buttons' tint */
+    small: { tint: Rgba, tintA: Rgba, head: Rgba, headA: Rgba, hairline: Rgba, topLine: Rgba }
+    /** The accent capsule */
+    capsule: { tint: GlassStop[], tintA: GlassStop[], rim: GlassStop[], label: Rgba, glow: string, rimGlow: Rgba }
+    /** Labels on glass (plan: secondary #BAC4CA, in the header #D0D8DD) */
+    label: Rgba, labelMuted: Rgba, labelHead: Rgba
+    /** The dimmer over the blurred cover under all glass; with it labels hold 4.5:1 over white and black */
+    ground: Rgba
+    /** The sheet scrim in glass mode */
+    scrim: Rgba
+}
+
+const at = (c: RGB, a: number, pos: number): GlassStop => [c[0], c[1], c[2], a, pos]
+const ca = (c: RGB, a: number): Rgba => [c[0], c[1], c[2], a]
+const box = (parts: [inset: boolean, x: number, y: number, blur: number, spread: number, c: Rgba][]) =>
+    parts.map(([inset, x, y, blur, spread, c]) => `${inset ? "inset " : ""}${x}px ${y}px ${blur}px ${spread}px rgba(${c.join(",")})`).join(", ")
+
+/** The accent capsule: gold and mint dark are the template's own, every other accent keeps its hue on the same lightness */
+function glassCapsule(accent: RGB, light: boolean): GlassSet["capsule"] {
+    const [h, sat] = toHsl(accent)
+    const s = Math.min(sat, 0.7)
+    const is = (c: RGB) => c.every((v, i) => v === accent[i])
+    const glow = (rim: RGB, deep: RGB, lit: RGB) => box([
+        [false, 0, 0, 0, 1, ca(rim, 0.22)], [false, 0, 0, 12, -2, ca(rim, 0.42)], [false, 0, 0, 34, -8, ca(rim, 0.26)],
+        [false, 0, 10, 22, -10, ca([0, 0, 0], light ? 0.3 : 0.75)],
+        [true, 0, -12, 16, -8, ca(deep, light ? 0.18 : 0.6)], [true, 0, 10, 14, -8, ca(lit, light ? 0.6 : 0.3)],
+        [true, 10, 0, 12, -8, ca(lit, 0.16)], [true, -10, 0, 12, -8, ca(lit, 0.16)],
+    ])
+    if (!light && is(MINT)) return {
+        tint: [at([26, 80, 54], 0.96, 0), at([18, 60, 39], 0.97, 0.45), at([12, 42, 27], 0.98, 1)],
+        tintA: [at([26, 80, 54], 0.96, 0), at([18, 60, 39], 0.97, 0.45), at([12, 42, 27], 0.98, 1)],
+        rim: [at([210, 255, 232], 0.95, 0), at([143, 247, 193], 0.72, 0.3), at([110, 220, 160], 0.6, 0.65), at([170, 250, 208], 0.9, 1)],
+        label: ca([207, 255, 230], 1), glow: glow(MINT, [4, 30, 16], [200, 255, 226]), rimGlow: ca(MINT, 0.5),
+    }
+    if (!light && is(GOLD)) return {
+        tint: [at([90, 64, 16], 0.96, 0), at([68, 47, 9], 0.97, 0.45), at([48, 32, 5], 0.98, 1)],
+        tintA: [at([90, 64, 16], 0.96, 0), at([68, 47, 9], 0.97, 0.45), at([48, 32, 5], 0.98, 1)],
+        rim: [at([255, 246, 222], 1, 0), at([240, 196, 110], 0.92, 0.3), at([214, 166, 72], 0.8, 0.65), at([255, 228, 170], 1, 1)],
+        label: ca([255, 235, 192], 1), glow: box([
+            [false, 0, 0, 0, 1, ca(GOLD, 0.3)], [false, 0, 0, 14, -2, ca(GOLD, 0.55)], [false, 0, 0, 36, -8, ca(GOLD, 0.3)],
+            [false, 0, 10, 22, -10, ca([0, 0, 0], 0.75)], [true, 0, -10, 14, -7, ca([40, 24, 0], 0.7)], [true, 0, 8, 12, -7, ca([255, 236, 190], 0.36)],
+        ]), rimGlow: ca(GOLD, 0.8),
+    }
+    const tone = (l: number) => fromHsl(h, s, l)
+    const tint = light
+        ? [at(tone(0.86), 0.94, 0), at(tone(0.8), 0.95, 0.45), at(tone(0.74), 0.96, 1)]
+        : [at(tone(0.208), 0.96, 0), at(tone(0.15), 0.97, 0.45), at(tone(0.104), 0.98, 1)]
+    return {
+        tint, tintA: tint,
+        rim: light
+            ? [at(tone(0.97), 1, 0), at(tone(0.6), 0.85, 0.3), at(tone(0.5), 0.75, 0.65), at(tone(0.9), 1, 1)]
+            : [at(tone(0.93), 1, 0), at(tone(0.68), 0.92, 0.3), at(tone(0.56), 0.8, 0.65), at(tone(0.83), 1, 1)],
+        label: ca(fromHsl(h, light ? 0.7 : 1, light ? 0.16 : 0.88), 1),
+        glow: glow(accent, fromHsl(h, 1, 0.08), fromHsl(h, 1, 0.87)), rimGlow: ca(accent, light ? 0.6 : 0.8),
+    }
+}
+
+/** The glass tokens of one colour mode and flavor; classic takes the current accent for its capsule, new takes mint */
+export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB): GlassSet {
+    const light = mode === "light"
+    const classic = flavor === "classic"
+    const capsule = glassCapsule(classic ? accent : MINT, light)
+    if (light) {
+        const warm: RGB = classic ? [255, 252, 246] : [255, 255, 255]
+        const deep: RGB = classic ? [238, 234, 226] : [236, 240, 244]
+        const mid: RGB = classic ? [246, 243, 236] : [246, 248, 250]
+        return {
+            float: {
+                tint: [at(warm, 0.62, 0), at(mid, 0.7, 0.45), at(deep, 0.78, 1)],
+                tintA: [at(warm, 0.86, 0), at(deep, 0.88, 1)],
+                rim: [at([255, 255, 255], 1, 0), at([226, 232, 240], 0.9, 0.22), at([200, 210, 224], 0.8, 0.5), at([214, 222, 234], 0.85, 0.78), at([255, 255, 255], 1, 1)],
+                rimWidth: 2.5, rimSide: ca([255, 255, 255], 0.8), rimGlow: ca([120, 140, 170], 0.25),
+                sheen: {
+                    core: ca([255, 255, 255], 1), halo: ca([226, 238, 255], 0.9), glow: ca([170, 204, 255], 0.3), height: 20, width: 0.44,
+                    rainbow: [at([255, 120, 170], 0.18, 0.22), at([255, 214, 140], 0.2, 0.38), at([200, 240, 255], 0.24, 0.54), at([120, 180, 255], 0.2, 0.7), at([170, 130, 255], 0.14, 0.84)],
+                },
+                bevel: box([[true, 0, 0, 0, 4, ca([255, 255, 255], 0.35)], [true, 0, -12, 18, -8, ca([90, 110, 140], 0.18)], [true, 0, 8, 12, -8, ca([255, 255, 255], 0.6)]]),
+                reflections: box([[true, 0, 3, 2, -1.5, ca([255, 255, 255], 0.7)], [true, 14, 0, 14, -10, ca([255, 255, 255], 0.5)], [true, -14, 0, 14, -10, ca([255, 255, 255], 0.5)]]),
+                innerRing: [at([255, 255, 255], 0.8, 0), at([210, 220, 235], 0.4, 150), at([255, 255, 255], 0.5, 190), at([210, 220, 235], 0.4, 250), at([255, 255, 255], 0.8, 360)],
+                shadow: box([[false, 0, 22, 44, -18, ca([20, 30, 45], 0.35)], [false, 0, 6, 16, -4, ca([20, 30, 45], 0.12)]]),
+            },
+            carrier: {
+                tint: [at(warm, 0.66, 0), at(mid, 0.74, 1)],
+                tintA: [at(warm, 0.46, 0), at(mid, 0.55, 1)],
+                rim: [at([255, 255, 255], 0.9, 0), at([255, 255, 255], 0, 14)],
+                shadow: box([[false, 0, 2, 6, -2, ca([20, 30, 45], 0.12)], [true, 0, 1, 0, 0, ca([255, 255, 255], 0.7)]]),
+            },
+            small: {
+                tint: ca(warm, 0.72), tintA: ca(warm, 0.55), head: ca(warm, 0.78), headA: ca(warm, 0.55),
+                hairline: ca([20, 30, 45], 0.1), topLine: ca([255, 255, 255], 0.8),
+            },
+            capsule,
+            label: ca([18, 23, 27], 1), labelMuted: ca([58, 68, 76], 1), labelHead: ca([46, 55, 62], 1),
+            ground: ca([246, 248, 250], 0.62), scrim: ca([240, 242, 245], 0.65),
+        }
+    }
+    return {
+        float: {
+            tint: classic
+                ? [at([50, 50, 48], 0.72, 0), at([36, 35, 33], 0.8, 0.45), at([24, 23, 22], 0.88, 1)]
+                : [at([40, 48, 54], 0.78, 0), at([29, 36, 41], 0.85, 0.42), at([22, 28, 32], 0.9, 1)],
+            tintA: classic ? [at([36, 35, 33], 0.86, 0), at([18, 17, 16], 0.88, 1)] : [at([28, 34, 38], 0.86, 0), at([14, 18, 20], 0.88, 1)],
+            rim: [at([236, 244, 255], 0.96, 0), at([186, 202, 226], 0.76, 0.22), at([150, 168, 196], 0.62, 0.5), at([168, 186, 214], 0.7, 0.78), at([220, 232, 250], 0.9, 1)],
+            rimWidth: 2.5, rimSide: ca([214, 228, 250], 0.72), rimGlow: ca([190, 214, 255], 0.35),
+            sheen: {
+                core: ca([255, 255, 255], 1), halo: ca([210, 230, 255], 0.85), glow: ca([150, 192, 255], 0.4), height: 20, width: 0.44,
+                rainbow: [at([255, 120, 170], 0.3, 0.22), at([255, 214, 140], 0.32, 0.38), at([200, 240, 255], 0.36, 0.54), at([120, 180, 255], 0.32, 0.7), at([170, 130, 255], 0.24, 0.84)],
+            },
+            bevel: box([
+                [true, 0, 0, 0, 4.5, ca([8, 10, 13], 0.42)], [true, 0, -14, 20, -8, ca([0, 0, 0], 0.62)],
+                [true, 0, -4, 5, -2, ca([0, 0, 0], 0.5)], [true, 0, 9, 14, -8, ca([150, 172, 204], 0.16)],
+            ]),
+            reflections: box([[true, 0, 3, 2, -1.5, ca([255, 255, 255], 0.26)], [true, 14, 0, 14, -10, ca([196, 218, 255], 0.2)], [true, -14, 0, 14, -10, ca([196, 218, 255], 0.2)]]),
+            innerRing: [at([236, 244, 255], 0.62, 0), at([180, 202, 236], 0.26, 60), at([150, 172, 210], 0.2, 150), at([190, 212, 245], 0.36, 190), at([150, 172, 210], 0.2, 250), at([200, 220, 250], 0.3, 320), at([236, 244, 255], 0.62, 360)],
+            shadow: box([[false, 0, 26, 50, -18, ca([0, 0, 0], 0.95)], [false, 0, 6, 16, -4, ca([0, 0, 0], 0.5)]]),
+        },
+        carrier: {
+            tint: classic ? [at([78, 72, 62], 0.6, 0), at([40, 37, 32], 0.76, 1)] : [at([40, 48, 54], 0.74, 0), at([24, 30, 34], 0.82, 1)],
+            tintA: classic ? [at([48, 45, 40], 0.46, 0), at([28, 26, 23], 0.55, 1)] : [at([40, 48, 54], 0.46, 0), at([24, 30, 34], 0.55, 1)],
+            rim: classic
+                ? [at([255, 242, 220], 0.46, 0), at([255, 242, 220], 0.12, 14), at([255, 242, 220], 0.07, 1)]
+                : [at([226, 236, 248], 0.34, 0), at([226, 236, 248], 0, 14)],
+            shadow: box([[false, 0, 2, 6, -2, ca([0, 0, 0], 0.35)], [true, 0, 1, 0, 0, ca([255, 255, 255], 0.12)]]),
+        },
+        small: classic
+            ? { tint: ca([46, 56, 62], 0.72), tintA: ca([46, 56, 62], 0.55), head: ca([40, 36, 30], 0.74), headA: ca([40, 36, 30], 0.55), hairline: ca([255, 236, 200], 0.18), topLine: ca([255, 240, 214], 0.26) }
+            : { tint: ca([46, 56, 62], 0.72), tintA: ca([46, 56, 62], 0.55), head: ca([30, 37, 42], 0.72), headA: ca([46, 56, 62], 0.55), hairline: ca([226, 236, 248], 0.16), topLine: ca([255, 255, 255], 0.22) },
+        capsule,
+        label: ca([238, 242, 245], 1), labelMuted: ca([186, 196, 202], 1), labelHead: ca([208, 216, 221], 1),
+        ground: ca([6, 8, 10], 0.62), scrim: ca([4, 6, 7], 0.65),
+    }
+}
+
+/** A gradient's colour as one flat value (the stops' average), for classes and plain backgrounds */
+export function glassFlat(stops: readonly GlassStop[]): Rgba {
+    const n = stops.length
+    const sum = stops.reduce((acc, s) => acc.map((v, i) => v + s[i]), [0, 0, 0, 0])
+    return [Math.round(sum[0] / n), Math.round(sum[1] / n), Math.round(sum[2] / n), Math.round(sum[3] / n * 100) / 100]
+}
+
+/** The glass CSS variables of one flavor (#rrggbbaa, for classes such as bg-glass-new-carrier) */
+function glassCss(g: GlassSet, flavor: GlassFlavor): Record<string, string> {
+    const v = (c: Rgba) => hexA([c[0], c[1], c[2]], c[3])
+    const p = `--color-glass-${flavor}`
+    return {
+        [`${p}-float`]: v(glassFlat(g.float.tint)), [`${p}-float-a`]: v(glassFlat(g.float.tintA)),
+        [`${p}-rim`]: v(glassFlat([g.float.rim[0]])),
+        [`${p}-carrier`]: v(glassFlat(g.carrier.tint)), [`${p}-carrier-a`]: v(glassFlat(g.carrier.tintA)),
+        [`${p}-small`]: v(g.small.tint), [`${p}-small-a`]: v(g.small.tintA),
+        [`${p}-head`]: v(g.small.head), [`${p}-head-a`]: v(g.small.headA), [`${p}-hairline`]: v(g.small.hairline),
+        [`${p}-capsule`]: v(glassFlat(g.capsule.tint)), [`${p}-capsule-label`]: v(g.capsule.label), [`${p}-capsule-glow`]: v(g.capsule.rimGlow),
+    }
+}
+
+/** A CSS gradient for RN backgroundImage: linear at an angle; px positions (carrier rims) stay px */
+export function glassGradient(stops: readonly GlassStop[], angle = 180) {
+    const pos = (x: number) => x > 1 ? `${x}px` : `${Math.round(x * 1000) / 10}%`
+    return `linear-gradient(${angle}deg, ${stops.map(s => `rgba(${s[0]},${s[1]},${s[2]},${s[3]}) ${pos(s[4])}`).join(", ")})`
+}
+
+export const rgbaText = (c: Rgba) => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`
+
 export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: ColorScheme = "dark") {
     const resolved = resolveAccent(accent)
     const { chroma, mono } = resolved
@@ -322,6 +515,10 @@ export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: Colo
         "--color-sm-chip": hex(light ? s.smSurfaceControl : s.smSurfaceRaised),
     }
     for (const step of STEPS) css[`--color-brand-${step}`] = hex(r[step])
+    /* glass: the classic capsule is the chosen colour itself (a custom accent exactly, a preset its 400) */
+    const glassAccent = customColor(accent) ?? resolved.ramp[400]
+    const glass = { classic: buildGlass(mode, "classic", glassAccent), new: buildGlass(mode, "new", glassAccent) }
+    Object.assign(css, glassCss(glass.classic, "classic"), glassCss(glass.new, "new"))
     for (const key of Object.keys(NEUTRAL_VARS) as NeutralKey[]) {
         const [c, a] = neutral[key]
         css[NEUTRAL_VARS[key][0]] = a === 1 ? hex(c) : hexA(c, a)
@@ -353,7 +550,7 @@ export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: Colo
         navActiveBg: rgba(nav.tint, 0.18),
         menuBorder: rgba(nav.tint, 0.22),
     }
-    return { css, js, neutral: neutralColors(mode), swatch: hex(r[400]), surfaces: s, ramp: r, nav, amoled, chroma, mono, soft, mode }
+    return { css, js, neutral: neutralColors(mode), swatch: hex(r[400]), surfaces: s, ramp: r, nav, amoled, chroma, mono, soft, mode, glass }
 }
 
 export type Palette = ReturnType<typeof buildPalette>

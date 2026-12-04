@@ -17,8 +17,10 @@ import { colorSwatches, radii, spacingScale } from "@/lib/theme/tokens"
 import { glassProtoBarAtom, glassProtoScrimAtom } from "@/lib/theme/glass-proto"
 import { useAtom } from "jotai"
 import React from "react"
-import { View } from "react-native"
+import { Text as RNText, View } from "react-native"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { glassGradient, rgbaText, type GlassFlavor } from "@/lib/theme/palette"
+import { useGlassTokens } from "@/lib/theme/use-glass-tokens"
 
 /*
  * Building blocks: every UI building block of the native app in its states, and the design tokens (colours, radii,
@@ -34,12 +36,63 @@ function Block({ title, children }: { title: string, children: React.ReactNode }
     )
 }
 
+/* 4.6.0 package 4a: the three glass levels and the accent capsule over a colourful ground with white and black bands */
+const SAMPLE_GROUND = "linear-gradient(125deg, #ff4d6d 0%, #ffb347 20%, #ffffff 34%, #ffffff 40%, #3ec5ff 54%, #000000 68%, #000000 74%, #7b2ff7 100%)"
+
+function GlassSample({ flavor, fallback, title }: { flavor: GlassFlavor, fallback: boolean, title: string }) {
+    const t = useTr()
+    const { set: g } = useGlassTokens("float", { flavor, fallback })
+    const f = g.float
+    const sheen = f.sheen
+    const tint = (stops: typeof f.tint, stopsA: typeof f.tint) => glassGradient(fallback ? stopsA : stops)
+    const label = { color: rgbaText(g.label), fontSize: 14, fontWeight: "600" as const }
+    const muted = { color: rgbaText(g.labelMuted), fontSize: 12 }
+    const chip = { backgroundColor: rgbaText(fallback ? g.small.tintA : g.small.tint), boxShadow: `inset 0px 1px 0px 0px ${rgbaText(g.small.topLine)}, inset 0px 0px 0px 1px ${rgbaText(g.small.hairline)}` }
+    return (
+        <View style={{ borderRadius: 22, overflow: "hidden", padding: 14, gap: 14, experimental_backgroundImage: SAMPLE_GROUND }}>
+            <View style={{ backgroundColor: rgbaText(g.ground), position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }} />
+            <RNText style={{ ...label, color: rgbaText(g.labelHead) }}>{title}</RNText>
+            {/* level 1: floating pill with rim, sheen, bevel, shadow and the accent capsule */}
+            <View style={{ borderRadius: 999, padding: f.rimWidth, experimental_backgroundImage: glassGradient(f.rim), boxShadow: f.shadow }}>
+                <View style={{ borderRadius: 999, overflow: "hidden", flexDirection: "row", alignItems: "center", padding: 6, gap: 4, experimental_backgroundImage: tint(f.tint, f.tintA), boxShadow: `${f.bevel}, ${f.reflections}` }}>
+                    <View pointerEvents="none" style={{ position: "absolute", top: 0, left: "28%", width: `${sheen.width * 100}%`, height: sheen.height, experimental_backgroundImage: `linear-gradient(180deg, ${rgbaText(sheen.glow)} 0%, transparent 100%)` }} />
+                    <View pointerEvents="none" style={{ position: "absolute", top: 1, left: "28%", width: `${sheen.width * 100}%`, height: 1.4, experimental_backgroundImage: glassGradient([[0, 0, 0, 0, 0], ...sheen.rainbow, [0, 0, 0, 0, 1]], 90) }} />
+                    <View pointerEvents="none" style={{ position: "absolute", top: 4, left: "34%", width: "32%", height: 2, borderRadius: 1, experimental_backgroundImage: `linear-gradient(90deg, transparent 0%, ${rgbaText(sheen.halo)} 25%, ${rgbaText(sheen.core)} 50%, ${rgbaText(sheen.halo)} 75%, transparent 100%)` }} />
+                    <View style={{ flex: 1, borderRadius: 999, padding: 1.5, experimental_backgroundImage: glassGradient(g.capsule.rim, 120), boxShadow: g.capsule.glow }}>
+                        <View style={{ borderRadius: 999, paddingVertical: 9, alignItems: "center", experimental_backgroundImage: tint(g.capsule.tint, g.capsule.tintA) }}>
+                            <RNText style={{ ...label, color: rgbaText(g.capsule.label) }}>{t("Home", "Start")}</RNText>
+                        </View>
+                    </View>
+                    <RNText style={{ ...label, flex: 1, textAlign: "center" }}>{t("Lists", "Listen")}</RNText>
+                    <RNText style={{ ...label, flex: 1, textAlign: "center" }}>{t("More", "Mehr")}</RNText>
+                </View>
+            </View>
+            {/* level 2: carrier card with its top hairline */}
+            <View style={{ borderRadius: 18, padding: 1, experimental_backgroundImage: glassGradient(g.carrier.rim), boxShadow: g.carrier.shadow }}>
+                <View style={{ borderRadius: 17, padding: 12, gap: 4, experimental_backgroundImage: tint(g.carrier.tint, g.carrier.tintA) }}>
+                    <RNText style={label}>{t("Carrier: card and list surface", "Träger: Karten- und Listenfläche")}</RNText>
+                    <RNText style={muted}>{t("Episode 5, 24 min, secondary text", "Folge 5, 24 Min, Zweittext")}</RNText>
+                </View>
+            </View>
+            {/* level 3: small parts, tint and a 1 px hairline; the round one is a header button */}
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
+                <View style={{ ...chip, width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: rgbaText(fallback ? g.small.headA : g.small.head) }}>
+                    <RNText style={{ ...label, fontSize: 18 }}>+</RNText>
+                </View>
+                <View style={{ ...chip, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}><RNText style={label}>{t("Chip", "Chip")}</RNText></View>
+                <View style={{ ...chip, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}><RNText style={muted}>{t("Small part", "Kleinteil")}</RNText></View>
+            </View>
+        </View>
+    )
+}
+
 export default function BuildingBlocksScreen() {
     const colors = useThemeColors()
     const t = useTr()
     const [language, setLanguage] = useAtom(appLanguageAtom)
     const [glassBar, setGlassBar] = useAtom(glassProtoBarAtom)
     const [glassScrim, setGlassScrim] = useAtom(glassProtoScrimAtom)
+    const [glassFallback, setGlassFallback] = React.useState(false)
     const [segment, setSegment] = React.useState("anime")
     const [pill, setPill] = React.useState("watching")
     const [switchA, setSwitchA] = React.useState(true)
@@ -64,6 +117,15 @@ export default function BuildingBlocksScreen() {
                     <SwitchRow label={t("Blurred bar", "Unscharfe Leiste")} description={t("Android 12 and up", "Ab Android 12")} checked={glassBar} onCheckedChange={setGlassBar} />
                     <SwitchRow label={t("Light scrim with blur", "Leichter Scrim mit Unschärfe")} checked={glassScrim} onCheckedChange={setGlassScrim} />
                 </ListGroup>
+            </Block>
+
+            {/* 4.6.0 package 4a: the glass tokens of palette.ts, before any surface uses them */}
+            <Block title={t("Glass levels", "Glasstufen")}>
+                <ListGroup>
+                    <SwitchRow label={t("Level A fallback", "Rückfall Stufe A")} description={t("No blur, denser tint", "Ohne Unschärfe, dichtere Tönung")} checked={glassFallback} onCheckedChange={setGlassFallback} />
+                </ListGroup>
+                <GlassSample flavor="new" fallback={glassFallback} title={t("New glass (mint)", "Neues Glas (Mint)")} />
+                <GlassSample flavor="classic" fallback={glassFallback} title={t("Classic glass (accent)", "Classic-Glas (Akzent)")} />
             </Block>
 
             <Block title={t("Buttons", "Knöpfe")}>

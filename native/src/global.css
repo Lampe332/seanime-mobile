@@ -123,6 +123,17 @@
     --spacing-touch: 44px;
     --spacing-row: 48px;
 
+    /* Liquid Glass (4.6.0 package 4a, palette.ts buildGlass): flat tints of the three levels and the accent capsule,
+       Classic and New; -a is the level A fallback without blur. Unused until glass is on (package 4b). */
+    --color-glass-classic-float: #252422cc; --color-glass-classic-float-a: #1b1a19de; --color-glass-classic-rim: #ecf4fff5; --color-glass-classic-carrier: #3b372fad;
+    --color-glass-classic-carrier-a: #26242082; --color-glass-classic-small: #2e383eb8; --color-glass-classic-small-a: #2e383e8c; --color-glass-classic-head: #28241ebd;
+    --color-glass-classic-head-a: #28241e8c; --color-glass-classic-hairline: #ffecc82e; --color-glass-classic-capsule: #120c43f7; --color-glass-classic-capsule-label: #c9c2ffff;
+    --color-glass-classic-capsule-glow: #9f92ffcc;
+    --color-glass-new-float: #1e252ad6; --color-glass-new-float-a: #151a1dde; --color-glass-new-rim: #ecf4fff5; --color-glass-new-carrier: #20272cc7;
+    --color-glass-new-carrier-a: #20272c82; --color-glass-new-small: #2e383eb8; --color-glass-new-small-a: #2e383e8c; --color-glass-new-head: #1e252ab8;
+    --color-glass-new-head-a: #2e383e8c; --color-glass-new-hairline: #e2ecf829; --color-glass-new-capsule: #133d28f7; --color-glass-new-capsule-label: #cfffe6ff;
+    --color-glass-new-capsule-glow: #8ff7c180;
+
     /* Shadows (mobile-surface.css: floating toasts and menus, sheets) */
     --shadow-float: 0 12px 32px var(--color-sm-shadow);
     --shadow-menu: 0 12px 32px var(--color-sm-shadow-strong);
