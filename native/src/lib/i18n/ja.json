@@ -3544,6 +3544,7 @@
   "Buttons, switches and highlights across the app.": "アプリ全体のボタン、スイッチ、ハイライトに使われます。",
   "AMOLED black": "AMOLEDブラック",
   "True black background that saves power on OLED screens. Only on this device.": "OLED画面で電力を節約できる純黒の背景です。この端末のみの設定です。",
+  "Only works in dark mode.": "ダークモードでのみ有効です。",
   "Screen": "画面",
   "Show status bar": "ステータスバーを表示",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "上部に時計とバッテリーを表示します。プレーヤーでは常に非表示。この端末のみ。",

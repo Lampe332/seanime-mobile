@@ -3559,6 +3559,7 @@
   "Buttons, switches and highlights across the app.": "Botones, interruptores y elementos destacados en toda la app.",
   "AMOLED black": "Negro AMOLED",
   "True black background that saves power on OLED screens. Only on this device.": "Fondo negro puro que ahorra batería en pantallas OLED. Solo en este dispositivo.",
+  "Only works in dark mode.": "Solo funciona en modo oscuro.",
   "Screen": "Pantalla",
   "Show status bar": "Mostrar barra de estado",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "Reloj y batería arriba. Siempre oculta en el reproductor. Solo en este dispositivo.",

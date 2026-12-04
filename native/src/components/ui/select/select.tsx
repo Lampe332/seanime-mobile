@@ -5,7 +5,6 @@ import { DURATION } from "@/lib/motion"
 import { usePortalKey } from "@/components/ui/core/portal-key"
 import { Text } from "@/components/ui/text/text"
 import { MobileIcon } from "@/lib/mobile-icons"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import * as SelectPrimitive from "@rn-primitives/select"
 import React from "react"
@@ -21,6 +20,7 @@ import Svg, { Path } from "react-native-svg"
 export type SelectOption = { value: string, label: string }
 
 function Chevron() {
+    const colors = useThemeColors()
     return (
         <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.smTextMuted} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             <Path d="m6 9 6 6 6-6" />

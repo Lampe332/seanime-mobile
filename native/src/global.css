@@ -82,6 +82,12 @@
     --color-sm-success: #6fd39a;
     --color-sm-warning: #f0c47e;
     --color-sm-scrim: rgb(0 0 0 / 0.72);
+    --color-sm-on-danger: #1a1a1d;
+    --color-sm-shadow: rgb(0 0 0 / 0.45);
+    --color-sm-shadow-strong: rgb(0 0 0 / 0.5);
+    --color-sm-segment: #26262a;
+    --color-sm-segment-line: rgb(0 0 0 / 0);
+    --color-sm-chip: #1c1c1f;
     --color-sm-accent: rgb(199 194 255);
     --color-sm-accent-strong: rgb(159 146 255);
     --color-sm-accent-soft: rgb(159 146 255 / 0.18);
@@ -118,8 +124,9 @@
     --spacing-row: 48px;
 
     /* Shadows (mobile-surface.css: floating toasts and menus, sheets) */
-    --shadow-float: 0 12px 32px rgb(0 0 0 / 0.45);
-    --shadow-menu: 0 12px 32px rgb(0 0 0 / 0.5);
-    --shadow-sheet: 0 -8px 32px rgb(0 0 0 / 0.45);
+    --shadow-float: 0 12px 32px var(--color-sm-shadow);
+    --shadow-menu: 0 12px 32px var(--color-sm-shadow-strong);
+    --shadow-sheet: 0 -8px 32px var(--color-sm-shadow);
+    --shadow-segment: 0 1px 3px var(--color-sm-segment-line);
     --shadow-md: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.06);
 }

@@ -19,6 +19,7 @@ import React from "react"
 import { Keyboard, Pressable, StyleSheet, View } from "react-native"
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import Svg, { Path } from "react-native-svg"
+import { useThemeColors } from "@/lib/theme/appearance"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
@@ -66,6 +67,7 @@ function useDismissKeyboardOnToggle(open: boolean) {
 }
 
 function CloseButton({ top = 8 }: { top?: number }) {
+    const colors = useThemeColors()
     const t = useTr()
     return (
         <DialogPrimitive.Close asChild>
@@ -76,7 +78,7 @@ function CloseButton({ top = 8 }: { top?: number }) {
                 style={{ top }}
                 className="absolute right-2 z-10 h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control"
             >
-                <Svg width={16} height={16} viewBox="0 0 16 16"><Path fill="#d1d1d1" d={CLOSE_GLYPH} /></Svg>
+                <Svg width={16} height={16} viewBox="0 0 16 16"><Path fill={colors.foreground} d={CLOSE_GLYPH} /></Svg>
             </Pressable>
         </DialogPrimitive.Close>
     )

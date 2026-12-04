@@ -3540,6 +3540,7 @@
   "Buttons, switches and highlights across the app.": "앱 전체의 버튼, 스위치, 강조 표시에 쓰여요.",
   "AMOLED black": "AMOLED 블랙",
   "True black background that saves power on OLED screens. Only on this device.": "OLED 화면에서 전력을 아끼는 완전한 검은 배경이에요. 이 기기에만 적용돼요.",
+  "Only works in dark mode.": "다크 모드에서만 적용됩니다.",
   "Screen": "화면",
   "Show status bar": "상태 표시줄 표시",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "맨 위에 시계와 배터리를 보여 줘요. 플레이어에서는 항상 숨겨져요. 이 기기에만 적용돼요.",

@@ -3730,6 +3730,7 @@
   "Buttons, switches and highlights across the app.": "Boutons, interrupteurs et éléments mis en avant dans toute l'app.",
   "AMOLED black": "Noir AMOLED",
   "True black background that saves power on OLED screens. Only on this device.": "Fond noir pur qui économise la batterie sur les écrans OLED. Uniquement sur cet appareil.",
+  "Only works in dark mode.": "Ne fonctionne qu'en mode sombre.",
   "Screen": "Écran",
   "Show status bar": "Afficher la barre d'état",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "Heure et batterie en haut. Toujours masquée dans le lecteur. Uniquement sur cet appareil.",

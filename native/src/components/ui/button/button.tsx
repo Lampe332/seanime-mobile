@@ -7,6 +7,7 @@ import React from "react"
 import { ActivityIndicator, Pressable, type PressableProps, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { useThemeColors } from "@/lib/theme/appearance"
+import type { ThemeColors } from "@/lib/theme/tokens"
 
 /*
  * The phone kit's buttons (phone-screen.css): `.ps-primary` (brand fill), `.ps-secondary` (control surface),
@@ -37,7 +38,7 @@ const ButtonAnatomy = {
             intent: {
                 primary: "text-white font-semibold",
                 secondary: "text-sm-text font-semibold",
-                danger: "text-[#1a1a1d] font-semibold",
+                danger: "text-sm-on-danger font-semibold",
                 text: "text-sm-accent font-semibold",
                 icon: "text-sm-text-muted",
             },
@@ -46,7 +47,7 @@ const ButtonAnatomy = {
     }),
 }
 
-const SPINNER_COLOR = { primary: "#ffffff", secondary: "#ededf0", danger: "#1a1a1d", icon: "#b6b6bc" } as const
+const SPINNER_COLOR = { primary: "onBrand", secondary: "smText", danger: "smOnDanger", icon: "smTextMuted" } as const satisfies Record<string, keyof ThemeColors>
 
 export type ButtonProps = Omit<PressableProps, "children"> & VariantProps<typeof ButtonAnatomy.root> & {
     className?: string
@@ -86,7 +87,7 @@ export function Button(props: ButtonProps) {
                 className={cn(ButtonAnatomy.root({ intent, size, disabled: isDisabled }), className)}
                 {...rest}
             >
-                {loading ? <ActivityIndicator size="small" color={resolvedIntent === "text" ? colors.smAccent : SPINNER_COLOR[resolvedIntent]} /> : leftIcon}
+                {loading ? <ActivityIndicator size="small" color={resolvedIntent === "text" ? colors.smAccent : colors[SPINNER_COLOR[resolvedIntent]]} /> : leftIcon}
                 {typeof children === "string"
                     ? <Text numberOfLines={1} className={cn(ButtonAnatomy.label({ intent }), labelClassName)}>{children}</Text>
                     : children ? <View>{children}</View> : null}

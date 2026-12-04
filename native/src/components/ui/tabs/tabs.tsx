@@ -25,7 +25,7 @@ export type TabsProps = {
     glideMemory?: string
 }
 
-const BUBBLE = { segment: "rounded-[8px] bg-sm-surface-control", pills: "rounded-full bg-sm-accent-soft" } as const
+const BUBBLE = { segment: "rounded-[8px] border border-sm-segment-line bg-sm-segment shadow-segment", pills: "rounded-full bg-sm-accent-soft" } as const
 
 function TabTrigger({ item, selected, variant, onLayout, glide }: {
     item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide

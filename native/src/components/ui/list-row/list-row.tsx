@@ -1,6 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
-import { colors } from "@/lib/theme/tokens"
+import { useThemeColors } from "@/lib/theme/appearance"
 import React from "react"
 import { Pressable, View } from "react-native"
 import Svg, { Path } from "react-native-svg"
@@ -31,6 +31,7 @@ export type ListRowProps = {
 }
 
 function ChevronRight() {
+    const colors = useThemeColors()
     return (
         <Svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke={colors.smTextSubtle} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
             <Path d="m9 6 6 6-6 6" />

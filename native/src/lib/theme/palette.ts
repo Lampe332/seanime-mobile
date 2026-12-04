@@ -208,7 +208,8 @@ const NEUTRAL_VARS = {
     smTextMuted: ["--color-sm-text-muted", "hex"], smTextSubtle: ["--color-sm-text-subtle", "hex"],
     smDanger: ["--color-sm-danger", "hex"], smSuccess: ["--color-sm-success", "hex"], smWarning: ["--color-sm-warning", "hex"],
     smScrim: ["--color-sm-scrim", "rgba"], navLine: ["--color-nav-line", "rgba"], navRailLine: ["--color-nav-rail-line", "rgba"],
-    navItem: ["--color-nav-item", "rgba"],
+    navItem: ["--color-nav-item", "rgba"], smOnDanger: ["--color-sm-on-danger", "hex"],
+    smShadow: ["--color-sm-shadow", "rgba"], smShadowStrong: ["--color-sm-shadow-strong", "rgba"],
 } as const satisfies Record<string, readonly [string, "hex" | "rgb" | "rgba"]>
 
 export type NeutralKey = keyof typeof NEUTRAL_VARS
@@ -220,14 +221,14 @@ export const NEUTRALS: Record<ColorScheme, Record<NeutralKey, Shade>> = {
         subtleHighlight: W(0.08), smLine: W(0.08), smLineStrong: W(0.14), smText: O([237, 237, 240]),
         smTextMuted: O([182, 182, 188]), smTextSubtle: O([156, 156, 163]), smDanger: O([242, 167, 182]),
         smSuccess: O([111, 211, 154]), smWarning: O([240, 196, 126]), smScrim: K(0.72), navLine: W(0.07),
-        navRailLine: W(0.06), navItem: W(0.55),
+        navRailLine: W(0.06), navItem: W(0.55), smOnDanger: O([26, 26, 29]), smShadow: K(0.45), smShadowStrong: K(0.5),
     },
     light: {
         foreground: O([40, 40, 44]), border: K(0.1), muted: K(0.5), mutedHighlight: K(0.7), subtle: K(0.05),
         subtleHighlight: K(0.07), smLine: K(0.08), smLineStrong: K(0.14), smText: O([22, 22, 26]),
         smTextMuted: O([74, 74, 82]), smTextSubtle: O([95, 95, 104]), smDanger: O([179, 38, 30]),
         smSuccess: O([21, 115, 62]), smWarning: O([138, 84, 0]), smScrim: K(0.45), navLine: K(0.07),
-        navRailLine: K(0.06), navItem: K(0.6),
+        navRailLine: K(0.06), navItem: K(0.6), smOnDanger: O([255, 255, 255]), smShadow: K(0.12), smShadowStrong: K(0.16),
     },
 }
 
@@ -315,6 +316,10 @@ export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: Colo
         "--color-nav-active-bg": hexA(nav.tint, 0.18),
         "--color-nav-active-pressed": hexA(nav.tint, 0.28),
         "--color-menu-border": hexA(nav.tint, 0.22),
+        /* the light mode lifts the chosen segment and the chips off their ground; the dark keeps its look (no line) */
+        "--color-sm-segment": hex(light ? s.smSurface : s.smSurfaceControl),
+        "--color-sm-segment-line": hexA([0, 0, 0], light ? 0.1 : 0),
+        "--color-sm-chip": hex(light ? s.smSurfaceControl : s.smSurfaceRaised),
     }
     for (const step of STEPS) css[`--color-brand-${step}`] = hex(r[step])
     for (const key of Object.keys(NEUTRAL_VARS) as NeutralKey[]) {

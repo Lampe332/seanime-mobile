@@ -1,7 +1,8 @@
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { actionSheetIn, actionSheetInTablet, popoverOut } from "@/components/ui/core/animations"
 import { Text } from "@/components/ui/text/text"
-import { colors, sizes } from "@/lib/theme/tokens"
+import { sizes } from "@/lib/theme/tokens"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { cardMenuFrame } from "./card-menu-layout"
 import { Portal } from "@rn-primitives/portal"
@@ -27,6 +28,8 @@ export function CardMenu({ anchor, title, items, onClose }: { anchor: CardMenuAn
     const { rail } = useTabletLayout()
     const barHeight = useNavBarHeight()
     const insets = useSafeAreaInsets()
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     React.useEffect(() => {
         if (!anchor) return
         const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -52,7 +55,7 @@ export function CardMenu({ anchor, title, items, onClose }: { anchor: CardMenuAn
                 {/* no GPU layer while it rises (EnterLayerView): for these few rows its texture costs more than the fade (S22: more janky frames) */}
                 <Animated.View entering={rail ? actionSheetInTablet : actionSheetIn} exiting={popoverOut}
                     style={{ position: "absolute", ...frame, maxHeight: height - 160,
-                        elevation: 16, shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 12 } }}
+                        elevation: 16, shadowColor: light ? colors.smShadowStrong : "#000", shadowOpacity: light ? 1 : 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 12 } }}
                     className="overflow-hidden rounded-surface bg-sm-surface-raised p-1.5">
                     {/* `.UI-ContextMenu__label` (semibold) with the card menu's `my-2` around the phone padding */}
                     <Text numberOfLines={2} className="my-2 px-3 pb-1.5 pt-2.5 text-[13px] font-semibold leading-[18.2px] text-sm-text-muted">{title}</Text>

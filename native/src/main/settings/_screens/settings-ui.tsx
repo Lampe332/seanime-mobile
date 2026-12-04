@@ -29,7 +29,7 @@ import { cardSizeAtom } from "@/lib/card-size-setting"
 import type { CardSize } from "@/components/shared/cover-layout"
 import { useAtom, useAtomValue } from "jotai"
 import React from "react"
-import { accentColorAtom, amoledAtom } from "@/lib/theme/appearance"
+import { accentColorAtom, amoledAtom, usePalette } from "@/lib/theme/appearance"
 import { ACCENT_IDS, buildPalette, customColor, DEFAULT_ACCENT, isAccentId } from "@/lib/theme/palette"
 import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { CustomAccentSheet } from "@/main/settings/_components/custom-accent-sheet"
@@ -260,6 +260,8 @@ function PreloadGroup({ t }: { t: Translate }) {
 function ColorsGroup({ t }: { t: Translate }) {
     const [accent, setAccent] = useAtom(accentColorAtom)
     const [amoled, setAmoled] = useAtom(amoledAtom)
+    // AMOLED black has no effect in the light mode (palette.ts): greyed out there, with the reason
+    const lightMode = usePalette().mode === "light"
     const names = {
         violet: t("Violet", "Violett"), blue: t("Blue", "Blau"), green: t("Green", "Grün"),
         pink: t("Pink", "Rosa"), orange: t("Orange", "Orange"), red: t("Red", "Rot"), mint: t("Mint", "Mint"),
@@ -285,8 +287,8 @@ function ColorsGroup({ t }: { t: Translate }) {
             }}
             note={t("Buttons, switches and highlights across the app.", "Knöpfe, Schalter und Hervorhebungen in der ganzen App.")} />
         <ColorModeRow t={t} />
-        <LocalSwitch label={t("AMOLED black", "AMOLED-Schwarz")} checked={amoled} onCheckedChange={setAmoled} defaultChecked={false}
-            note={t("True black background that saves power on OLED screens. Only on this device.",
+        <LocalSwitch label={t("AMOLED black", "AMOLED-Schwarz")} checked={amoled} onCheckedChange={setAmoled} defaultChecked={false} disabled={lightMode}
+            note={lightMode ? t("Only works in dark mode.", "Wirkt nur im dunklen Modus.") : t("True black background that saves power on OLED screens. Only on this device.",
                 "Echt schwarzer Hintergrund, spart Strom auf OLED-Bildschirmen. Nur auf diesem Gerät.")} />
         </SettingsGroup>
         <CustomAccentSheet key={picker.opened} t={t} open={picker.open} onOpenChange={open => setPicker(now => ({ ...now, open }))}

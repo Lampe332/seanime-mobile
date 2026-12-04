@@ -3544,6 +3544,7 @@
   "Buttons, switches and highlights across the app.": "应用中的按钮、开关和高亮。",
   "AMOLED black": "AMOLED 纯黑",
   "True black background that saves power on OLED screens. Only on this device.": "纯黑背景,可在 OLED 屏幕上省电。仅限本设备。",
+  "Only works in dark mode.": "仅在深色模式下生效。",
   "Screen": "屏幕",
   "Show status bar": "显示状态栏",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "在顶部显示时钟和电量。在播放器中始终隐藏。仅限此设备。",

@@ -3698,6 +3698,7 @@
   "Buttons, switches and highlights across the app.": "Кнопки, переключатели и выделения во всём приложении.",
   "AMOLED black": "AMOLED-чёрный",
   "True black background that saves power on OLED screens. Only on this device.": "Чисто чёрный фон, который экономит заряд на OLED-экранах. Только на этом устройстве.",
+  "Only works in dark mode.": "Работает только в тёмной теме.",
   "Screen": "Экран",
   "Show status bar": "Показывать строку состояния",
   "Clock and battery at the top. Always hidden in the player. Only on this device.": "Часы и заряд батареи сверху. В плеере всегда скрыта. Только на этом устройстве.",

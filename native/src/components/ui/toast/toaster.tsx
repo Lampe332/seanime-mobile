@@ -4,7 +4,7 @@ import { getToasts, stackedToast, subscribeToasts, toast, toasterFrame, type Toa
 import { haptic } from "@/lib/feedback"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { DURATION, POP_EASE, SCALE } from "@/lib/motion"
-import { colors } from "@/lib/theme/tokens"
+import type { ThemeColors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import React from "react"
 import { Pressable, Text, View } from "react-native"
@@ -21,11 +21,11 @@ import Svg, { Path } from "react-native-svg"
  * over older ones (stackedToast). A tap closes one; each leaves after its duration. On a tablet with the rail they sit at
  * the bottom right over the mini player (toasterFrame) and come up from below.
  */
-const ICON_COLOR: Record<Exclude<ToastType, "info">, string> = {
-    default: colors.smTextMuted,
-    success: colors.smSuccess,
-    error: colors.smDanger,
-    warning: colors.smWarning,
+const ICON_COLOR: Record<Exclude<ToastType, "info">, keyof ThemeColors> = {
+    default: "smTextMuted",
+    success: "smSuccess",
+    error: "smDanger",
+    warning: "smWarning",
 }
 
 /** sonner's icons (SuccessIcon, ErrorIcon, WarningIcon, InfoIcon): 20dp, filled, the mark cut out */
@@ -37,8 +37,8 @@ const ICON: Record<Exclude<ToastType, "default">, { viewBox: string, d: string }
 }
 
 /** sonner's face: `font-family: ui-sans-serif, system-ui, …` on the toaster */
-const TITLE_STYLE = { fontFamily: "sans-serif", fontSize: 14, lineHeight: 21, fontWeight: "500", color: colors.smText } as const
-const DESCRIPTION_STYLE = { fontFamily: "sans-serif", fontSize: 14, lineHeight: 19.6, color: colors.smTextMuted } as const
+const TITLE_STYLE = { fontFamily: "sans-serif", fontSize: 14, lineHeight: 21, fontWeight: "500" } as const
+const DESCRIPTION_STYLE = { fontFamily: "sans-serif", fontSize: 14, lineHeight: 19.6 } as const
 /** `[data-button]` (dark theme: --normal-text on --normal-bg) with `.sm-toast`'s 44dp pill */
 const BUTTON_LABEL_STYLE = { fontFamily: "sans-serif", fontSize: 13, fontWeight: "600", color: "#000000" } as const
 
@@ -53,7 +53,7 @@ function ToastIcon({ type }: { type: ToastType }) {
     const { viewBox, d } = ICON[type]
     const icon = (
         <Svg width={20} height={20} viewBox={viewBox} style={{ marginLeft: -1 }}>
-            <Path fill={type === "info" ? colors.smAccent : ICON_COLOR[type]} fillRule="evenodd" clipRule="evenodd" d={d} />
+            <Path fill={type === "info" ? colors.smAccent : colors[ICON_COLOR[type]]} fillRule="evenodd" clipRule="evenodd" d={d} />
         </Svg>
     )
     return (
@@ -67,6 +67,7 @@ function ToastIcon({ type }: { type: ToastType }) {
 function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
     item: ToastItem, index: number, edge: "top" | "bottom", frontHeight: number, onFrontHeight: (height: number) => void
 }) {
+    const colors = useThemeColors()
     React.useEffect(() => {
         const timer = setTimeout(() => toast.dismiss(item.id), item.duration)
         return () => clearTimeout(timer)
@@ -99,8 +100,8 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
                     <Animated.View style={contentStyle} className="flex-row items-center gap-3 px-4 py-3">
                         <ToastIcon type={item.type} />
                         <View className="min-w-0 flex-1 gap-0.5">
-                            <Text style={TITLE_STYLE}>{item.title}</Text>
-                            {!!item.description && <Text style={DESCRIPTION_STYLE}>{item.description}</Text>}
+                            <Text style={[TITLE_STYLE, { color: colors.smText }]}>{item.title}</Text>
+                            {!!item.description && <Text style={[DESCRIPTION_STYLE, { color: colors.smTextMuted }]}>{item.description}</Text>}
                         </View>
                         {!!item.action && (
                             <Pressable

@@ -3,8 +3,8 @@ import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { colors, accentInput } from "@/lib/theme/tokens"
-import { useThemeColors } from "@/lib/theme/appearance"
+import { accentInput } from "@/lib/theme/tokens"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import Check from "lucide-react-native/icons/check"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -114,6 +114,7 @@ export function SearchField({ value, onChangeText, placeholder, inputRef, onSubm
 }) {
     const t = useTr()
     // the field lets go of the keyboard when its page is left (page-focus.ts); the caller's ref gets the same field
+    const colors = useThemeColors()
     const own = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(own)
     React.useImperativeHandle(inputRef, () => own.current!, [])
@@ -191,7 +192,7 @@ export function Choices({ label, chips, selected, onToggle, showCheck, quiet, on
                         onPress={() => onToggle(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-3.5",
                             pressed ? "bg-sm-accent-soft active:bg-sm-surface-control" : quiet ? "bg-sm-surface-sunken active:bg-sm-surface-control"
-                                : onRaised ? "bg-sm-surface-control active:bg-sm-line-strong" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+                                : onRaised ? "bg-sm-surface-control active:bg-sm-line-strong" : "bg-sm-chip active:bg-sm-surface-control")}>
                         {showCheck && pressed && <Check size={16} color={colors.smAccent} strokeWidth={2.5} />}
                         <Text className={cn("text-sm", pressed ? "font-semibold text-sm-accent" : quiet ? "font-medium text-sm-text-subtle" : "font-medium text-sm-text-muted")}>{chip.label}</Text>
                         {chip.count !== undefined && <Text className={cn("text-sm", pressed ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
@@ -244,11 +245,13 @@ export function FloatStatus({ text, detail, progress, children }: { text: string
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const { rail } = useTabletLayout()
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     return (
         <View
             accessibilityRole="progressbar"
             accessibilityLabel={detail ? `${text}, ${detail}` : text}
-            style={{ bottom: (rail ? 16 : barHeight + 12) + insets.bottom, shadowColor: "#000", shadowOpacity: 0.5, shadowRadius: 16, elevation: 12 }}
+            style={{ bottom: (rail ? 16 : barHeight + 12) + insets.bottom, shadowColor: light ? colors.smShadowStrong : "#000", shadowOpacity: light ? 1 : 0.5, shadowRadius: 16, elevation: 12 }}
             className="absolute left-4 right-4 max-w-[512px] self-center flex-row items-center gap-3 rounded-surface bg-sm-surface-control py-2 pl-4 pr-2 min-h-14"
         >
             <View className="min-w-0 flex-1 gap-0.5">
