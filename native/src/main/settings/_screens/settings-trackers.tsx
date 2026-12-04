@@ -1,5 +1,6 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI) und §6 (Texte), Plex-Anmeldung in settings-mediaserver.tsx
 
+import { useThemeColors } from "@/lib/theme/appearance"
 import { MDBLIST_KEY_INVALID, type MdblistList, type TrackerDeviceStart, type TrackerService, type TrackerServiceStatus, useCancelTrackerDevice, useDisconnectTracker, usePollTrackerDevice, useRetryTracker, useSaveTrackerSettings, useMdblistKey, useMdblistLists, useSaveMdblistKey, useStartTrackerDevice, useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -8,7 +9,6 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { plural, type Translate } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
-import { colors } from "@/lib/theme/tokens"
 import { MalSection } from "@/main/settings/_components/mal-section"
 import { MdblistListSheet } from "@/main/settings/_components/mdblist-list-sheet"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup, TextSettingRow } from "@/main/settings/_components/settings-kit"
@@ -179,6 +179,7 @@ function failureText(t: Translate, failure: DeviceFailure, name: string): string
  * (the sheet closes), declined or expired. Cancel or closing the sheet ends the waiting sign-in in the core.
  */
 function DeviceConnectSheet({ t, service, open, onOpenChange }: { t: Translate, service: TrackerService, open: boolean, onOpenChange: (open: boolean) => void }) {
+    const colors = useThemeColors()
     const name = TRACKER_NAMES[service]
     const { mutate: start } = useStartTrackerDevice(service)
     const { mutateAsync: poll } = usePollTrackerDevice(service)

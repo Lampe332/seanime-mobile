@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { Manga_MangaSourceRefreshJob, Manga_MangaSourceRefreshMode } from "@/api/generated/types"
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useStartMangaSourceRefresh, useStopMangaSourceRefresh } from "@/api/hooks/manga.hooks"
@@ -13,7 +14,6 @@ import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import React from "react"
 import { Pressable, View } from "react-native"
-import { colors } from "@/lib/theme/tokens"
 
 /*
  * "Refresh manga sources" (manga-source-refresh-modal.tsx, phone sheet of the manga library and Home's "Continue
@@ -24,6 +24,7 @@ import { colors } from "@/lib/theme/tokens"
 const DISCOVERY_MODES: Manga_MangaSourceRefreshMode[] = ["find_missing", "refresh_and_find", "reevaluate_all"]
 
 export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boolean, onOpenChange: (open: boolean) => void, job: Manga_MangaSourceRefreshJob | null | undefined }) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const hydrated = useAtomValue(__manga_preferencesHydratedAtom)

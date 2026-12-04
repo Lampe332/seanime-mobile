@@ -18,6 +18,7 @@ import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
 import { atomWithStorage } from "@/lib/storage"
+import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -39,7 +40,6 @@ import RefreshCcw from "lucide-react-native/icons/refresh-ccw"
 import Search from "lucide-react-native/icons/search"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
-import { colors } from "@/lib/theme/tokens"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import { PluginWebviewSlot } from "@/main/_features/plugin/plugin-webview"
 import React from "react"
@@ -71,6 +71,7 @@ type Props = {
 }
 
 export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, latestChapterNumbers, storedProviders, storedFilters }: Props) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const pluginItems = usePluginActions("mangaLibraryItems")

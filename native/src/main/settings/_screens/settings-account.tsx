@@ -22,7 +22,8 @@ import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { accountLoadFailedAtom, retryAccountLoad } from "@/main/_features/account/account-service"
 import { appLanguageAtom, plural, type Translate } from "@/lib/app-language"
 import { copySecretToClipboard, openTab } from "@/lib/helpers/browser"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { accentInput } from "@/lib/theme/tokens"
 import { NoScreenshots } from "@/main/_features/account/account-prompts"
 import { ConfirmSheet, InfoRow, LinkRow, LocalSwitch, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { AnilistAccountsLink } from "@/main/_features/anilist-accounts/anilist-accounts-sheet"
@@ -70,6 +71,7 @@ export function SettingsAccountSection({ t }: { t: Translate }) {
 
 /** The own profile picture: shown in the More panel's head instead of AniList's; nothing is sent to AniList */
 function ProfilePicture({ t }: { t: Translate }) {
+    const colors = useThemeColors()
     const user = useCurrentUser()
     const viewer = user && !user.isSimulated ? user.viewer : undefined
     const avatar = useProfileAvatar(viewer?.avatar?.large || viewer?.avatar?.medium || null)
@@ -166,6 +168,7 @@ function SignedOut({ t }: { t: Translate }) {
 }
 
 function CredentialsForm({ t, mode, onBack, onCode }: { t: Translate, mode: "create" | "signin", onBack: () => void, onCode?: (email: string) => void }) {
+    const colors = useThemeColors()
     const [email, setEmail] = React.useState("")
     const [password, setPassword] = React.useState("")
     const [repeat, setRepeat] = React.useState("")
@@ -235,6 +238,7 @@ const EMPTY_CODE = Array.from({ length: CODE_LENGTH }, () => "")
  * whole one signs in at once). Without "code only" the device then shows the ways to unlock the data (ApproveOnPhone).
  */
 function CodeSignIn({ t, initialEmail, onBack }: { t: Translate, initialEmail: string, onBack: () => void }) {
+    const colors = useThemeColors()
     const [email, setEmail] = React.useState(initialEmail)
     const [sentTo, setSentTo] = React.useState<string | null>(null)
     const [sentAt, setSentAt] = React.useState<number | null>(null)
@@ -395,6 +399,7 @@ function PasswordField({ t, value, onChangeText, label, newPassword, returnKeyTy
     onSubmitEditing?: () => void
     invalid?: boolean
 }) {
+    const colors = useThemeColors()
     const [shown, setShown] = React.useState(false)
     const Icon = shown ? EyeOff : Eye
     const ref = React.useRef<TextInputInstance>(null)
@@ -842,6 +847,7 @@ function ChangeKeySheet({ t, devices, off, password, onClose, onSubmit }: {
     onClose: () => void
     onSubmit: (keep: string[], password: string) => Promise<unknown>
 }) {
+    const colors = useThemeColors()
     const [keep, setKeep] = React.useState(() => new Set(devices.filter(device => device.current || device.keepByDefault && device.id !== off).map(device => device.id)))
     const [value, setValue] = React.useState("")
     const [busy, setBusy] = React.useState(false)
@@ -926,6 +932,7 @@ function InputSheet({ t, open, onOpenChange, title, text, placeholder, action, d
     field?: "password" | "code" | "none"
     onSubmit: (value: string) => Promise<unknown>
 }) {
+    const colors = useThemeColors()
     const [value, setValue] = React.useState("")
     const [busy, setBusy] = React.useState(false)
     const [error, setError] = React.useState<string | null>(null)

@@ -9,7 +9,8 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate } from "@/lib/app-language"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { accentInput } from "@/lib/theme/tokens"
 import { ConfirmSheet, LinkRow, LocalSwitch, type SelectOption, SelectRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { SheetFocusCarry, usePageFocus, useSheetFocus } from "@/main/settings/_components/settings-page"
 import {
@@ -287,6 +288,7 @@ function TokenList({ t, label, placeholder, items, onChange, note }: {
     onChange: (items: string[]) => void
     note?: string
 }) {
+    const colors = useThemeColors()
     const [text, setText] = React.useState("")
     const field = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(field)
@@ -326,6 +328,7 @@ function Field({ label, value, placeholder, onChange, note, error, numeric }: {
     error?: string
     numeric?: boolean
 }) {
+    const colors = useThemeColors()
     const field = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(field)
     return (

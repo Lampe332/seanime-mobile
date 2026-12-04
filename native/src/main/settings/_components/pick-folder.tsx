@@ -1,9 +1,9 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { Button } from "@/components/ui/button/button"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { Translate } from "@/lib/app-language"
 import { folderPickProblemText } from "@/lib/folder-path"
 import { pickServerFolder } from "@/lib/folder-picker"
-import { colors } from "@/lib/theme/tokens"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { useAtomValue } from "jotai"
 import FolderOpen from "lucide-react-native/icons/folder-open"
@@ -32,6 +32,7 @@ export function usePickFolder(t: Translate) {
 
 /** "Choose folder" inside a path sheet: fills the field with the picked folder; typing stays possible. */
 export function PickFolderButton({ t, onPicked }: { t: Translate, onPicked: (path: string) => void }) {
+    const colors = useThemeColors()
     const { pick, picking, available } = usePickFolder(t)
     if (!available) return null
     return <Button intent="secondary" disabled={picking} leftIcon={<FolderOpen size={18} color={colors.smText} />}

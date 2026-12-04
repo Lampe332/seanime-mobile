@@ -11,7 +11,7 @@ import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, useTr } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { THEME_DEFAULT_VALUES } from "@/lib/theme/theme-hooks"
 import { serverStatusAtom } from "@/main/_atoms/server-status.atoms"
@@ -644,6 +644,7 @@ export function LinkRow({ ref, label, value, note, onPress, disabled, tone, chev
     icon?: LucideIcon
     scope?: SettingScope
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     return (
         <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={spoken(label, value, note, scopeText(t, scope))} accessibilityState={{ disabled: !!disabled }}
@@ -723,6 +724,7 @@ function TextSheet({ open, onOpenChange, title, label, note, value, placeholder,
     /** Below the field, e.g. "Choose folder"; it may fill the draft */
     extra?: (setDraft: (value: string) => void) => React.ReactNode
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     // The row mounts the sheet anew for each opening (key), so the draft starts from the stored value
     const [draft, setDraft] = React.useState(value)

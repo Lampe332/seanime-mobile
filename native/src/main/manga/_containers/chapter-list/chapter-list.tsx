@@ -15,7 +15,7 @@ import { useTr } from "@/lib/app-language"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
 import { atomWithStorage } from "@/lib/storage"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { MangaManualMappingSheet } from "@/main/manga/_containers/chapter-list/manga-manual-mapping-sheet"
 import {
@@ -435,6 +435,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
 
 /** The "Downloaded" tab: read a saved chapter with a tap, delete one with its trash button (after a question). */
 function DownloadedChapters({ entry, chapters, onRead }: { entry: Manga_Entry, chapters: MangaDownloadChapterItem[], onRead: (chapter: MangaDownloadChapterItem) => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { mutate: deleteChapters, isPending: isDeleting } = useDeleteMangaDownloadedChapters(String(entry.mediaId), null)
     const sorted = React.useMemo(() => chapters.slice().sort((a, b) => getChapterNumberFromChapter(a.chapterNumber) - getChapterNumberFromChapter(b.chapterNumber)), [chapters])

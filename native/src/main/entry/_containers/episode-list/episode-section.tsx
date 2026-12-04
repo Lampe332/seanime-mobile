@@ -14,8 +14,9 @@ import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { getImageUrl } from "@/lib/server/assets"
 import { backdropImageOf, posterImageOf } from "@/lib/helpers/media-images"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHasTorrentProvider, useServerStatus } from "@/main/_hooks/use-server-status"
@@ -67,6 +68,8 @@ const PAGINATE_FROM = 29
 const UNDOWNLOADED_MAX = 28
 
 export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     const t = useTr()
     const { media, hasInvalidEpisodes, episodesToWatch, mainEpisodes, specialEpisodes, ncEpisodes } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
@@ -92,13 +95,13 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
             <View className="gap-4">
                 {media.status !== "NOT_YET_RELEASED"
                     ? <View className="flex-row flex-wrap items-center gap-2">
-                        <LibraryBig size={20} color="#fefce8" />
-                        <Text className="shrink text-xl font-semibold tracking-[-0.5px] text-[#fefce8]">{entry._isNakamaEntry
+                        <LibraryBig size={20} color={light ? colors.smText : "#fefce8"} />
+                        <Text className={cn("shrink text-xl font-semibold tracking-[-0.5px]", light ? "text-sm-text" : "text-[#fefce8]")}>{entry._isNakamaEntry
                             ? t("Not in the Nakama's library", "Nicht in der Nakama-Bibliothek")
                             : t("Not in your library", "Nicht in deiner Bibliothek")}</Text>
                         {!entry._isNakamaEntry && <SeasonDownloadButton />}
                     </View>
-                    : <Text className="text-lg font-semibold tracking-[-0.45px] text-[#fefce8]">{t("Not yet released", "Noch nicht erschienen")}</Text>}
+                    : <Text className={cn("text-lg font-semibold tracking-[-0.45px]", light ? "text-sm-text" : "text-[#fefce8]")}>{t("Not yet released", "Noch nicht erschienen")}</Text>}
                 {!entry._isNakamaEntry && <UndownloadedEpisodeList downloadInfo={entry.downloadInfo} media={media} underHeading rows={rows} />}
             </View>
             {bottomSection}
@@ -155,6 +158,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
 export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
     episodes: Anime_Episode[], entry: Anime_Entry, watchHistory: ReturnType<typeof useGetContinuityWatchHistory>["data"], onPlay?: (episode: Anime_Episode) => void
 }) {
+    const light = usePalette().mode === "light"
     const t = useTr()
     const { width } = useWindowDimensions()
     // the step on whole device pixels, so the row snaps without drift (snapRow)
@@ -171,8 +175,8 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
                 style={{ width: cardWidth }} className="aspect-video justify-end overflow-hidden rounded-surface bg-sm-surface-control">
                 {!!image && <Image cachePolicy="memory-disk" source={getImageUrl(image)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
                 <View className="px-3 pb-3 pt-8" style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.85) 60%)" }}>
-                    {!!episode.episodeTitle && <Text numberOfLines={1} className="text-[13px] text-sm-text-muted">{episode.episodeTitle}</Text>}
-                    <Text className="text-[15px] font-semibold">{episode.displayTitle}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
+                    {!!episode.episodeTitle && <Text numberOfLines={1} className={cn("text-[13px]", light ? "text-white/75" : "text-sm-text-muted")}>{episode.episodeTitle}</Text>}
+                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{episode.displayTitle}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
                 </View>
                 {!!percent && <View className="absolute bottom-0 left-0 h-1 w-full bg-white/10"><View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" /></View>}
             </Pressable>
@@ -198,6 +202,7 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
     action?: React.ReactNode
     children?: React.ReactNode
 }) {
+    const light = usePalette().mode === "light"
     const t = useTr()
     const ts = useThemeSettings()
     const serverStatus = useServerStatus()
@@ -224,8 +229,8 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
                 {!!episodeTitle && episodeTitle !== title && (spoiler.blurTitle
                     // a spoiler title as grey bars of about its length: only the episode number stays readable (4.5.1, Nick)
                     ? <View accessibilityLabel={t("Title hidden", "Titel verborgen")} className="gap-1.5 py-1">
-                        <View className="h-3 rounded-full bg-white/10" style={{ width: `${Math.min(92, 34 + episodeTitle.length * 2)}%` }} />
-                        {episodeTitle.length > 26 && <View className="h-3 rounded-full bg-white/10" style={{ width: `${Math.min(70, (episodeTitle.length - 26) * 3 + 20)}%` }} />}
+                        <View className={cn("h-3 rounded-full", light ? "bg-sm-line-strong" : "bg-white/10")} style={{ width: `${Math.min(92, 34 + episodeTitle.length * 2)}%` }} />
+                        {episodeTitle.length > 26 && <View className={cn("h-3 rounded-full", light ? "bg-sm-line-strong" : "bg-white/10")} style={{ width: `${Math.min(70, (episodeTitle.length - 26) * 3 + 20)}%` }} />}
                     </View>
                     : <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]">
                         {episodeTitle.replaceAll("`", "'")}
@@ -238,9 +243,11 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
     </View>
 }
 
-export function IconAction({ icon: Icon, label, color = colors.smTextSubtle, disabled, onPress }: {
+export function IconAction({ icon: Icon, label, color: colorProp, disabled, onPress }: {
     icon: React.ComponentType<{ size?: number, color?: string }>, label: string, color?: string, disabled?: boolean, onPress?: (anchor: CardMenuAnchor) => void
 }) {
+    const colors = useThemeColors()
+    const color = colorProp ?? colors.smTextSubtle
     return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled}
         onPress={event => onPress?.({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
         className={cn("h-11 w-11 items-center justify-center rounded-full active:bg-sm-surface-control", disabled && "opacity-60")}>
@@ -283,6 +290,7 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
     percentageComplete?: number
     mobileEntry?: boolean
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { updateLocalFile, isPending } = useUpdateLocalFileData()
     const { mutate: updateProgress, isPending: isUpdatingProgress } = useUpdateAnimeEntryProgress(media.id, episode.progressNumber, false)
@@ -394,6 +402,7 @@ function MetadataSheet({ episode, onClose }: { episode: Anime_Episode, onClose: 
  * season, where a batch is picked; the arrow of each row stays for one episode. Only with a torrent provider.
  */
 function SeasonDownloadButton() {
+    const colors = useThemeColors()
     const t = useTr()
     const { hasTorrentProvider } = useHasTorrentProvider()
     const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
@@ -412,6 +421,8 @@ function SeasonDownloadButton() {
 function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHeading, rows = UNDOWNLOADED_MAX }: {
     downloadInfo: Anime_EntryDownloadInfo | undefined, media: AL_BaseAnime, watchedProgress?: number, underHeading?: boolean, rows?: number
 }) {
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     const t = useTr()
     const { hasTorrentProvider } = useHasTorrentProvider()
     const [info, setInfo] = React.useState<Anime_Episode | null>(null)
@@ -437,7 +448,7 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
                     title={episode.displayTitle} episodeTitle={episode.episodeTitle} episodeNumber={episode.episodeNumber} watchedProgress={watchedProgress}
                     action={<>
                         {/* The torrent sheet, searching this episode to download */}
-                        {hasTorrentProvider && <IconAction icon={Download} label={t("Download", "Herunterladen")} color="#fed7aa" onPress={() => {
+                        {hasTorrentProvider && <IconAction icon={Download} label={t("Download", "Herunterladen")} color={light ? colors.smWarning : "#fed7aa"} onPress={() => {
                             setTorrentSearchEpisode(episode.episodeNumber)
                             React.startTransition(() => openTorrentSearch("download"))
                         }} />}

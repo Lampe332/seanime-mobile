@@ -1,3 +1,4 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import type { HibikeManga_SearchResult, Manga_Entry } from "@/api/generated/types"
 import { useGetMangaMapping, useMangaManualMapping, useMangaManualSearch, usePreviewMangaMapping, useRemoveMangaMapping } from "@/api/hooks/manga.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
@@ -6,7 +7,6 @@ import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { useMangaReaderUtils } from "@/main/manga/_lib/handle-manga-utils"
 import { matchedTitleOf, type MatchedTitles, withMatchedTitle } from "@/main/manga/_lib/manga-mapping-title"
@@ -33,6 +33,7 @@ export function MangaManualMappingSheet({ entry, open, onOpenChange }: { entry: 
 const matchedTitlesAtom = atomWithStorage<MatchedTitles>("sea-manga-matched-titles", {})
 
 function MappingContent({ entry }: { entry: Manga_Entry }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { selectedProvider } = useSelectedMangaProvider(entry.mediaId)
     const { getChapterPageUrl, isReady: imageProxyReady } = useMangaReaderUtils()

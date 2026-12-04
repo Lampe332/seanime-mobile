@@ -1,7 +1,7 @@
+import { useThemeColors } from "@/lib/theme/appearance"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
-import { colors } from "@/lib/theme/tokens"
 import { type CreditRole, type CreditRow, creditRoleAbove, type EntryTag, pickCredits, pickTags, type StaffEdgeInput, type TagInput } from "@/main/entry/_lib/entry-credits"
 import Eye from "lucide-react-native/icons/eye"
 import EyeOff from "lucide-react-native/icons/eye-off"
@@ -39,6 +39,7 @@ function rowLabel(row: CreditRow, t: Tr): string {
  * sources).
  */
 export function EntryCredits({ kind, staff, tags }: { kind: "anime" | "manga", staff?: readonly StaffEdgeInput[] | null, tags?: readonly TagInput[] | null }) {
+    const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
     const rows = React.useMemo(() => pickCredits(staff, kind), [staff, kind])
@@ -86,6 +87,7 @@ export function EntryCredits({ kind, staff, tags }: { kind: "anime" | "manga", s
 }
 
 function TagChip({ tag, onPress, t, spoiler }: { tag: EntryTag, onPress: (tag: EntryTag) => void, t: Tr, spoiler?: boolean }) {
+    const colors = useThemeColors()
     return <Pressable hitSlop={4} accessibilityRole="button"
         accessibilityLabel={spoiler ? t(`Spoiler tag ${tag.name}, search`, `Spoiler-Tag ${tag.name} suchen`) : t(`Search tag ${tag.name}`, `Tag ${tag.name} suchen`)}
         onPress={() => onPress(tag)}

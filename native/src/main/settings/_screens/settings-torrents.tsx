@@ -11,7 +11,8 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { setFieldBlock } from "@/lib/keyboard-room"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { accentInput } from "@/lib/theme/tokens"
 import { serverStatusAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { AutoSelectGroup } from "@/main/settings/_screens/settings-auto-select"
@@ -354,6 +355,7 @@ function ApiKeyField({ t, providerName, hasKey, check, onSave }: {
     check: KeyCheck
     onSave: (key: string) => Promise<boolean>
 }) {
+    const colors = useThemeColors()
     const [draft, setDraft] = React.useState("")
     const [saving, setSaving] = React.useState(false)
     const field = React.useRef<TextInputInstance>(null)

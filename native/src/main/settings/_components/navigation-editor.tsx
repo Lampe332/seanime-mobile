@@ -6,7 +6,6 @@ import { appLanguageAtom, useTr } from "@/lib/app-language"
 import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons"
 import { MAX_NAV_ITEMS, menuTargets, moveInBar, moveToBar, moveToMenu, navCount, navIcon, navItemLabel, navLabel, type NavEditResult } from "@/lib/nav/nav-items"
 import { saveNavItems, useAllNavItems } from "@/lib/nav/nav-store"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useAtomValue } from "jotai"
 import ArrowDown from "lucide-react-native/icons/arrow-down"
@@ -98,6 +97,7 @@ function EditRow({ icon, label, accessibilityLabel, onPress, trailing }: {
     onPress: () => void
     trailing?: React.ReactNode
 }) {
+    const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress}
             className="min-h-14 flex-row items-center gap-3.5 bg-sm-surface-raised py-1 pl-4 pr-1 active:bg-sm-surface-control">
@@ -109,6 +109,7 @@ function EditRow({ icon, label, accessibilityLabel, onPress, trailing }: {
 }
 
 function ArrowButton({ label, disabled, onPress, up }: { label: string, disabled: boolean, onPress: () => void, up?: boolean }) {
+    const colors = useThemeColors()
     const Icon = up ? ArrowUp : ArrowDown
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}

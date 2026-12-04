@@ -13,7 +13,8 @@ import { upath } from "@/lib/helpers/upath"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
 import { isCustomSource } from "@/lib/server/utils"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { accentInput } from "@/lib/theme/tokens"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { __anime_hiddenEntryViewsAtom, getEntryTabSettings } from "@/main/entry/_lib/anime-entry-view"
 import { isMediaServerEntry } from "@/main/entry/_lib/media-server-play"
@@ -53,6 +54,7 @@ type MenuView = "menu" | "metadata" | "unmatch" | "delete" | "match" | null
 export const entryTitle = (entry: Anime_Entry) => entry.media?.title?.userPreferred || entry.media?.title?.romaji || entry.media?.title?.english || "Anime"
 
 export function ExternalRow({ href, label, note }: { href: string, label: string, note: string }) {
+    const colors = useThemeColors()
     return <ActionRow icon={Globe} label={label} note={note} onPress={() => openInAppBrowser(href)} trailing={<ArrowUpRight size={18} color={colors.smTextSubtle} />} />
 }
 
@@ -179,6 +181,7 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
 type SheetProps = { t: Translate, entry: Anime_Entry, open: boolean, onOpenChange: (open: boolean) => void }
 
 function NumberField({ label, value, onChange, placeholder, note }: { label: string, value: string, onChange: (v: string) => void, placeholder: string, note?: string }) {
+    const colors = useThemeColors()
     return <View className="gap-1.5">
         <Text className="text-[13px] font-medium text-sm-text-muted">{label}</Text>
         <TextInput {...accentInput} value={value} onChangeText={v => onChange(v.replace(/[^0-9]/g, ""))} placeholder={placeholder} keyboardType="number-pad"

@@ -15,7 +15,6 @@ import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { isCustomSource } from "@/lib/server/utils"
 import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
-import { colors } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop, type Palette } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -419,6 +418,8 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     actions: React.ReactNode
     after: React.ReactNode
 }) {
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     const t = useTr()
     const { width } = useWindowDimensions()
     const media = entry.media!
@@ -463,9 +464,9 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
                         <Star size={14} color="#fff" fill={listData.score >= 90 ? "#fff" : "transparent"} />
                         <Text className="text-base font-bold text-white">{listData.score / 10}</Text>
                     </View>}
-                    <Text className="text-xl font-bold text-white">
+                    <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white")}>
                         {listData?.progress ?? 0}
-                        <Text className={cn("text-xl font-bold text-white", (!listData?.progress || listData.progress !== progressTotal) && "text-white/60")}>/{progressTotal || "-"}</Text>
+                        <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", (!listData?.progress || listData.progress !== progressTotal) && (light ? "text-sm-text-muted" : "text-white/60"))}>/{progressTotal || "-"}</Text>
                     </Text>
                 </View>
             </View>
@@ -516,6 +517,7 @@ function AboutAnime({ entry, title, details }: { entry: Anime_Entry, title: stri
 }
 
 function MoreButton({ tablet, onPress }: { tablet: boolean, onPress: () => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     return <Pressable accessibilityRole="button" accessibilityLabel={t("More for this anime", "Mehr zu diesem Anime")} onPress={onPress}
         className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
@@ -526,6 +528,7 @@ function MoreButton({ tablet, onPress }: { tablet: boolean, onPress: () => void 
 
 /** Notifications for new episodes of this anime on or off (anime-entry-silence-toggle.tsx) */
 function SilenceToggle({ mediaId }: { mediaId: number }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { isSilenced, isLoading } = useGetAnimeEntrySilenceStatus(mediaId)
     const { mutate, isPending } = useToggleAnimeEntrySilenceStatus()
@@ -538,6 +541,7 @@ function SilenceToggle({ mediaId }: { mediaId: number }) {
 
 /** Lock or unlock all of this anime's files (toggle-lock-files-button.tsx) */
 function LockFilesToggle({ mediaId, allFilesLocked }: { mediaId: number, allFilesLocked: boolean }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { mutate, isPending } = useAnimeEntryBulkAction(mediaId)
     const [locked, setLocked] = React.useState(allFilesLocked)
@@ -560,6 +564,7 @@ function LockFilesToggle({ mediaId, allFilesLocked }: { mediaId: number, allFile
 
 /** "Episode 9 in 3 days · Friday" (next-airing-episode.tsx) */
 function NextAiringEpisode({ entry }: { entry: Anime_Entry }) {
+    const colors = useThemeColors()
     const t = useTr()
     const next = entry.media?.nextAiringEpisode
     if (!next) return null
@@ -575,6 +580,8 @@ function NextAiringEpisode({ entry }: { entry: Anime_Entry }) {
 }
 
 function EntryNotes({ entry }: { entry: Anime_Entry }) {
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     const t = useTr()
     return <>
         {entry.downloadInfo?.hasInaccurateSchedule && <View>
@@ -583,14 +590,15 @@ function EntryNotes({ entry }: { entry: Anime_Entry }) {
         </View>}
         {(!entry.anidbId || entry.anidbId === 0) && !isCustomSource(entry.mediaId) && entry.media?.status !== "NOT_YET_RELEASED" &&
             <View className="flex-row items-center gap-1 opacity-50">
-                <Info size={14} color="#e5e7eb" />
-                <Text className="text-sm text-[#e5e7eb]">{t("Episode metadata retrieval not available for this entry.", "Für diesen Eintrag gibt es keine Episoden-Metadaten.")}</Text>
+                <Info size={14} color={light ? colors.smText : "#e5e7eb"} />
+                <Text className={cn("text-sm", light ? "text-sm-text" : "text-[#e5e7eb]")}>{t("Episode metadata retrieval not available for this entry.", "Für diesen Eintrag gibt es keine Episoden-Metadaten.")}</Text>
             </View>}
     </>
 }
 
 /** A title of TVmaze (negative id): its progress kept on the device and the button of "My shows" (core/tvmaze/own-shows.ts) */
 function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, progress: number, total?: number, marginTop?: number }) {
+    const light = usePalette().mode === "light"
     const t = useTr()
     const { data: shows } = useGetMyShows()
     const { mutate, isPending } = useUpdateMyShows()
@@ -599,9 +607,9 @@ function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, 
     return <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1 border-y border-sm-line py-3" style={marginTop !== undefined ? { marginTop } : undefined}>
         <View className="min-w-0 flex-1">
             <Text className="text-[11px] leading-6 font-semibold uppercase tracking-[0.88px] text-sm-text-subtle">{t("Your progress", "Dein Fortschritt")}</Text>
-            <Text className="text-xl font-bold text-white">
+            <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white")}>
                 {progress}
-                <Text className={cn("text-xl font-bold text-white", progress !== total && "text-white/60")}>/{total || "-"}</Text>
+                <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", progress !== total && (light ? "text-sm-text-muted" : "text-white/60"))}>/{total || "-"}</Text>
             </Text>
             {progress > 0 && (!total || next <= total) && <Muted>{t(`Continue with episode ${next}`, `Weiter mit Folge ${next}`)}</Muted>}
         </View>

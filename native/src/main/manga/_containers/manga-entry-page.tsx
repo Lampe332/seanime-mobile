@@ -16,7 +16,6 @@ import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { getCustomSourceMediaSiteUrl, isCustomSource } from "@/lib/server/utils"
 import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
-import { colors } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop, type Palette } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -174,6 +173,8 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
     tablet: boolean
     onMore: () => void
 }) {
+    const colors = useThemeColors()
+    const light = usePalette().mode === "light"
     const t = useTr()
     const router = useRouter()
     const { width } = useWindowDimensions()
@@ -216,9 +217,9 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
                         <Star size={14} color="#fff" fill={listData.score >= 90 ? "#fff" : "transparent"} />
                         <Text className="text-base font-bold text-white">{listData.score / 10}</Text>
                     </View>}
-                    <Text className="text-xl font-bold text-white">
+                    <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white")}>
                         {listData?.progress ?? 0}
-                        <Text className={cn("text-xl font-bold text-white", (!listData?.progress || listData.progress !== total) && "opacity-60")}>/{total || "-"}</Text>
+                        <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", (!listData?.progress || listData.progress !== total) && (light ? "text-sm-text-muted" : "opacity-60"))}>/{total || "-"}</Text>
                     </Text>
                 </View>
             </View>
@@ -320,6 +321,7 @@ function MangaEntryPhoneMenu({ entry, open, onOpenChange }: { entry: Manga_Entry
 }
 
 function CopyIdRow({ mediaId }: { mediaId: number }) {
+    const colors = useThemeColors()
     const t = useTr()
     return <Pressable accessibilityRole="button" onPress={() => void copyToClipboard(String(mediaId)).then(() => toast.success(t("ID copied", "ID kopiert")))}
         className="min-h-14 w-full flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control">
