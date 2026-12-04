@@ -49,6 +49,8 @@ import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sh
 import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
 import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
 import { LiquidGlassHost, liquidGlassSupported } from "../../../modules/liquid-glass"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { navBarShape, navPillGlass, navPillReset, useNavPillCompact } from "@/lib/nav/nav-pill"
 import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
@@ -166,6 +168,12 @@ function MainFrame() {
     const liquidPanel = liquidBar && surfaceLiquid(glass.level, "morePanel", Number(Platform.Version), liquidGlassSupported)
     const [panelRect, setPanelRect] = React.useState<number[] | null>(null)
     const lightGlass = usePalette().mode === "light"
+    // part "navigation-bar" (package 7), its one switch point: New floats the phone's bar as iOS 27's pill, which shrinks
+    // while a page scrolls down (nav-pill.ts); the liquid glass draws the pill instead of the strip
+    const pill = !rail && navBarShape(usePart("navigation-bar")) === "pill"
+    const compact = useNavPillCompact() && pill
+    const pillInset = useSafeAreaInsets().bottom
+    React.useEffect(() => navPillReset(), [pathname])
     const navProps = {
         items,
         pathname,
@@ -183,7 +191,8 @@ function MainFrame() {
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
                     <LiquidGlassHost barHeight={liquidHeight} active={liquidBar && !playerFullscreen} flow={liquidFlow} light={lightGlass}
                         readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
-                        panel={liquidPanel && menuOpen && panelRect ? panelRect : undefined} style={{ flex: 1 }}>
+                        panel={liquidPanel && menuOpen && panelRect ? panelRect : undefined}
+                        pill={pill ? navPillGlass(pillInset) : undefined} compact={compact} style={{ flex: 1 }}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
@@ -202,7 +211,7 @@ function MainFrame() {
                 (no view moves, nothing lays out) */}
             {!rail && <View collapsable={false} pointerEvents="box-none"
                 style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerFullscreen ? 0 : 1 }}>
-                <NavBar {...navProps} blurTarget={glassBar ? glassBlurTarget : undefined} liquid={liquidBar} />
+                <NavBar {...navProps} blurTarget={glassBar ? glassBlurTarget : undefined} liquid={liquidBar} pill={pill} compact={compact} />
             </View>}
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />

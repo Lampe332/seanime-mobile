@@ -21,6 +21,10 @@ export type LiquidGlassHostProps = ViewProps & {
     readable?: number
     /** The open More panel's glass (package 13c): x, y, width, height, corner radius in dp; empty while closed */
     panel?: number[]
+    /** The New layout's floating pill (package 7) instead of the strip: side margin, gap above the bottom, height, radius in dp */
+    pill?: number[]
+    /** The pill shrunk while a page scrolls down: the glass eases to 48 / 62 of its size around its bottom centre */
+    compact?: boolean
 }
 
 const native = requireOptionalNativeModule<{ supported: boolean }>("SeanimeLiquidGlass")
@@ -32,7 +36,7 @@ const NativeHost = native ? requireNativeView<LiquidGlassHostProps>("SeanimeLiqu
 
 const NO_PANEL: number[] = []
 
-export function LiquidGlassHost({ barHeight, active = true, flow = true, light = false, readable = 0.15, panel = NO_PANEL, ...rest }: LiquidGlassHostProps) {
+export function LiquidGlassHost({ barHeight, active = true, flow = true, light = false, readable = 0.15, panel = NO_PANEL, pill = NO_PANEL, compact = false, ...rest }: LiquidGlassHostProps) {
     if (!NativeHost) return <View {...rest} />
-    return <NativeHost barHeight={barHeight} active={active} flow={flow} light={light} readable={readable} panel={panel} {...rest} />
+    return <NativeHost barHeight={barHeight} active={active} flow={flow} light={light} readable={readable} panel={panel} pill={pill} compact={compact} {...rest} />
 }

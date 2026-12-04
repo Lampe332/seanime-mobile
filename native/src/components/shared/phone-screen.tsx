@@ -12,6 +12,7 @@ import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { useAtomValue } from "jotai"
 import React from "react"
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native"
+import { navPillScrolled } from "@/lib/nav/nav-pill"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SearchHeadAction } from "@/main/_features/home/home-mobile-header"
 import { usePageHead } from "./floating-head"
@@ -140,6 +141,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
                 onScroll={event => {
                     offset.current = event.nativeEvent.contentOffset.y
                     onOffset?.(offset.current)
+                    navPillScrolled(offset.current)
                 }}
                 scrollEventThrottle={64}
                 // a tap on a button or a result (the settings search) works while the keyboard is open; a tap on the page closes it

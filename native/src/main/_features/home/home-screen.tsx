@@ -57,6 +57,7 @@ import { VideoLibraryIcon } from "@/components/shared/legacy-icons"
 import React from "react"
 import { SetupSourcesCard } from "@/main/_features/tour/mobile-tutorial"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { navPillScrolled } from "@/lib/nav/nav-pill"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { PluginWebviewSlot } from "@/main/_features/plugin/plugin-webview"
@@ -170,6 +171,9 @@ export function HomeScreen() {
             <ScreenGlow />
             <ScrollView
                 {...homeScrollHandlers}
+                // the New layout's pill shrinks while Home scrolls down (nav-pill.ts)
+                onScroll={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
+                scrollEventThrottle={64}
                 className="flex-1"
                 contentContainerStyle={{ minHeight: window.height, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >

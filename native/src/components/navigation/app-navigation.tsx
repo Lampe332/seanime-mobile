@@ -28,7 +28,8 @@ import { LIQUID_LABEL, liquidActiveLabel, sheetScrim } from "@/lib/theme/glass-r
 import { GlassFill, type GlassBlurTargetRef, useGlass, useGlassCapsule } from "@/components/ui/glass/glass-surface"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import { NAV_PILL, NAV_PILL_COMPACT_SCALE } from "@/lib/nav/nav-pill"
 import { DISTANCE, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, SCALE } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -56,7 +57,7 @@ type NavProps = {
     onMenu: () => void
 }
 
-function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn, liquid }: {
+function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn, liquid, pill, shrink }: {
     item: NavItem
     active: boolean
     dense: boolean
@@ -68,12 +69,20 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
     standIn: React.ReactNode
     /** the liquid bar (level C): resting entries in the template's full colour with a soft glyph shadow (LIQUID_LABEL) */
     liquid?: boolean
+    /** the New layout's pill (package 7): round entries; `shrink` (0 open, 1 shrunk) fades the label and centres the icon */
+    pill?: boolean
+    shrink?: SharedValue<number>
 }) {
     const colors = useThemeColors()
+    const iconShift = useAnimatedStyle(() => ({ transform: [{ translateY: (shrink?.value ?? 0) * PILL_ICON_SHIFT }] }))
+    const labelFade = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, (shrink?.value ?? 0) * 1.6) }))
+    const IconBox = pill ? Animated.View : View
     const lightMode = usePalette().mode === "light"
     // iOS 27: the active entry keeps the accent on its icon and label only, shifted as far as 4.5:1 on the neutral capsule needs
     const lqMode = LIQUID_LABEL[lightMode ? "light" : "dark"]
     const lq = liquid ? { color: active ? liquidActiveLabel(colors.navActive, lightMode) : lqMode.color, shadow: lqMode.shadow } : null
+    // the pill without liquid glass: the same accent on the neutral capsule
+    const pillActive = pill && !liquid && active ? liquidActiveLabel(colors.navActive, lightMode) : null
     const language = useAtomValue(appLanguageAtom)
     const label = navItemTabLabel(item, language)
     // the setup tour points at the Menu button
@@ -103,17 +112,18 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
             // the active entry's pill is the gliding bubble under the entries (GlidePill)
             className={cn(
                 "items-center justify-center",
-                rail ? "rounded-rail gap-[3.5px]" : "my-1 min-h-12 flex-1 rounded-nav",
+                rail ? "rounded-rail gap-[3.5px]" : cn("my-1 min-h-12 flex-1", pill ? "rounded-full" : "rounded-nav"),
                 !rail && (dense ? "mx-[0.5px] gap-[3.2px]" : "mx-px gap-[3.5px] px-px"),
                 "active:bg-nav-item-pressed",
             )}
         >
             {standIn}
-            <View>
+            {/* Classic keeps its plain View: the bar stays as it was */}
+            <IconBox style={pill ? iconShift : undefined}>
                 <MobileIcon
                     name={navIcon(item)}
                     size={dense && !rail ? sizes.navIconDense : sizes.navIcon}
-                    color={lq ? lq.color : active ? colors.navActive : colors.navItem}
+                    color={lq ? lq.color : pillActive ?? (active ? colors.navActive : colors.navItem)}
                 />
                 {dot && !incognito && <View pointerEvents="none" className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-sm-accent" />}
                 {incognito && (
@@ -122,10 +132,11 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
                         <MobileIcon name="incognito" size={11} color="#ffffff" />
                     </View>
                 )}
-            </View>
+            </IconBox>
             {/* UIBottomNav.kt: one line, never an ellipsis. Android lays the label out a little wider than the WebView did, so a
                 label that just fit there ("Meine Listen") shrinks by up to 12 % instead of ending in "Meine Lis…" */}
-            <Text
+            {/* the wrapper only on the pill: around the bar's label it changed adjustsFontSizeToFit's room (Classic unchanged) */}
+            {wrapPill(pill, labelFade, <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.88}
@@ -135,31 +146,87 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
                     active ? "text-nav-active-label" : "text-nav-item",
                 )}
                 // readability stays local on the liquid glass: a soft shadow right behind each glyph, the swaths around it
-                style={lq ? { color: lq.color, textShadowColor: lq.shadow, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0.5 } } : undefined}
+                style={lq ? { color: lq.color, textShadowColor: lq.shadow, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0.5 } } : pillActive ? { color: pillActive } : undefined}
             >
                 {label}
-            </Text>
+            </Text>)}
         </Pressable>
     )
 }
 
 /** Phone: the bar along the bottom edge */
-export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarget, liquid }: NavProps & {
+const wrapPill = (pill: boolean | undefined, style: ReturnType<typeof useAnimatedStyle>, child: React.ReactNode) =>
+    pill ? <Animated.View style={style}>{child}</Animated.View> : child
+
+/** the icon's way down to the shrunk pill's middle once the label is gone (half the label's line and gap) */
+const PILL_ICON_SHIFT = 7
+
+/** Phone: the bar along the bottom edge (Classic), or the New layout's floating pill (package 7, iOS 27) */
+export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarget, liquid, pill, compact }: NavProps & {
     /** glass level B (package 4b): the pages to blur behind the glass bar */
     blurTarget?: GlassBlurTargetRef
     /** glass level C (package 13a): the pages' layer draws the bar's glass (modules/liquid-glass), so no fill here */
     liquid?: boolean
+    /** part "navigation-bar" New: the floating pill; `compact` while a page scrolls down (nav-pill.ts) */
+    pill?: boolean
+    compact?: boolean
 }) {
     const glass = useGlass().on
+    const shrink = useSharedValue(0)
+    React.useEffect(() => {
+        // as the liquid glass' own shrink (LiquidGlassView SHRINK_MS, the same curve)
+        shrink.value = withTiming(compact ? 1 : 0, { duration: 300, easing: Easing.bezier(0.2, 0, 0, 1), reduceMotion: ReduceMotion.System })
+    }, [compact, shrink])
+    const pillScale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - shrink.value * (1 - NAV_PILL_COMPACT_SCALE) }] }))
     // the liquid bar's active entry: iOS 27's neutral capsule (LIQUID_CAPSULE), the accent only on icon and label
     const lightMode = usePalette().mode === "light"
-    const capsule = useGlassCapsule(liquid ? { neutral: lightMode ? "light" : "dark" } : undefined)
+    // the pill with glass off: iOS 27's neutral capsule as a plain film
+    const capsule = useGlassCapsule(liquid || pill ? { neutral: lightMode ? "light" : "dark" } : undefined)
+        ?? (pill ? { backgroundColor: lightMode ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.1)" } : null)
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
     // one entry lit (4.2.0 E): the open More with a pill of its own, else the page's entry with the gliding pill
     const lit = navHighlight(items, pathname, menuOpen)
     const glide = useGlide(menuOpen ? null : lit)
+    const round = pill ? "rounded-full" : "rounded-nav"
+    const entries = items.map(item => (
+        <NavEntry
+            key={item.id}
+            item={item}
+            dense={dense}
+            rail={false}
+            liquid={liquid}
+            pill={pill}
+            shrink={pill ? shrink : undefined}
+            railHeight={0}
+            // the one lit entry (navHighlight): More while its panel is open, else the page's entry
+            active={item.id === lit}
+            onPress={() => item.isMenu ? onMenu() : onNavigate(item)}
+            onLayout={glide.onOptionLayout(item.id)}
+            standIn={item.isMenu
+                ? menuOpen && <View pointerEvents="none" style={capsule} className={cn("absolute inset-0", round, !capsule && "bg-nav-active-bg")} />
+                : <GlideStandIn glide={glide} optionKey={item.id} style={capsule} className={cn(round, !capsule && "bg-nav-active-bg")} />}
+        />
+    ))
+    if (pill) {
+        return (
+            <Animated.View
+                accessibilityRole="tablist"
+                // iOS 27's floating tab bar: 12 dp from the sides, 8 dp over the safe bottom; it shrinks around its bottom centre
+                style={[{ position: "absolute", left: NAV_PILL.side, right: NAV_PILL.side, bottom: insets.bottom + NAV_PILL.gap, height: NAV_PILL.height,
+                    borderRadius: NAV_PILL.radius, transformOrigin: "bottom" }, !glass && { boxShadow: lightMode ? "0 6px 18px rgba(0,0,0,0.14)" : "0 6px 18px rgba(0,0,0,0.36)" }, pillScale]}
+                className={cn("px-1", !glass && "border border-nav-line bg-nav-bar")}
+            >
+                {/* the liquid glass draws the pill in the pages' layer (LiquidGlassView); level A/B fill it here */}
+                {glass && !liquid && <GlassFill blurTarget={blurTarget} shape={{ borderRadius: NAV_PILL.radius }} />}
+                <View className="flex-1 flex-row items-stretch">
+                    <GlidePill glide={glide} className={cn(round, !capsule && "bg-nav-active-bg")} style={capsule} />
+                    {entries}
+                </View>
+            </Animated.View>
+        )
+    }
     return (
         <View
             accessibilityRole="tablist"

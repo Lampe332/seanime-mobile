@@ -19,6 +19,8 @@ class LiquidGlassModule : Module() {
       Prop("light") { view: LiquidGlassView, v: Boolean -> view.light = v }
       Prop("readable") { view: LiquidGlassView, v: Float -> view.readable = v }
       Prop("panel") { view: LiquidGlassView, v: List<Double> -> view.panel = v }
+      Prop("pill") { view: LiquidGlassView, v: List<Double> -> if (view.pill != v) view.pill = v }
+      Prop("compact") { view: LiquidGlassView, v: Boolean -> view.compact = v }
     }
   }
 }

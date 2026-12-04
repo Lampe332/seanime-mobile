@@ -2,6 +2,7 @@
 // ViewTreeObserver.OnScrollChangedListener; keine Vorlage
 package com.seanime.liquidglass
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.RenderEffect
@@ -10,6 +11,7 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import android.os.SystemClock
 import android.view.ViewTreeObserver
+import android.view.animation.PathInterpolator
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
 
@@ -34,6 +36,35 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   /** The open More panel: x, y, width, height, corner radius in dp (the host's coordinates); empty while closed */
   var panel: List<Double> = emptyList()
     set(v) { field = v; refresh() }
+  /** The New layout's pill (package 7) instead of the strip: side margin, gap above the bottom, height, radius in dp */
+  var pill: List<Double> = emptyList()
+    set(v) { field = v; refresh() }
+  /** The pill shrunk (page scrolled down): eases to 48 / 62 around its bottom centre with the bar's own animation */
+  var compact = false
+    set(v) {
+      if (field == v) return
+      field = v
+      shrinkTo(if (v) 1f else 0f)
+    }
+
+  // 0 open, 1 shrunk; only the shader's rectangle moves, the layer keeps the open pill's size (no new HWUI layer per frame)
+  private var shrinkT = 0f
+  private var shrinkAnim: ValueAnimator? = null
+
+  private fun shrinkTo(target: Float) {
+    shrinkAnim?.cancel()
+    if (!live() || pill.size < 4) {
+      shrinkT = target
+      refresh()
+      return
+    }
+    shrinkAnim = ValueAnimator.ofFloat(shrinkT, target).apply {
+      duration = SHRINK_MS
+      interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+      addUpdateListener { shrinkT = it.animatedValue as Float; draw() }
+      start()
+    }
+  }
 
   private val scrolled = ViewTreeObserver.OnScrollChangedListener { rerecord() }
 
@@ -61,7 +92,16 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       floatArrayOf(x, y, x + panel[2].toFloat() * density, y + panel[3].toFloat() * density, panel[4].toFloat() * density, 1f).copyInto(s, 0)
       n = 1
     }
-    floatArrayOf(-over, h - barHeight * density, w + over, h + over, 0f, 0f).copyInto(s, n * 6)
+    // the pill: the open one gives the layer's top, the shrunk one is the same capsule scaled around its bottom centre
+    var pillTop = Float.NaN
+    if (pill.size >= 4) {
+      val scale = 1f - shrinkT * (1f - COMPACT_SCALE)
+      val bottom = h - pill[1].toFloat() * density
+      val pw = (w - 2f * pill[0].toFloat() * density) * scale
+      val ph = pill[2].toFloat() * density
+      pillTop = bottom - ph
+      floatArrayOf(w / 2f - pw / 2f, bottom - ph * scale, w / 2f + pw / 2f, bottom, pill[3].toFloat() * density * scale, 0f).copyInto(s, n * 6)
+    } else floatArrayOf(-over, h - barHeight * density, w + over, h + over, 0f, 0f).copyInto(s, n * 6)
     n++
     // iOS 27 (Seanime_Glas_vs_iOS27.md 2.1): the bar's frost 8 dp at brightness .85, so the lighter tint keeps the page soft
     // behind the labels; the sheet keeps the template's 12 dp / .78 (one frost for the whole layer)
@@ -70,6 +110,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     // 18 dp shadow) and the blur's 3 sigma above it, so neither reaches the strip's clamped top edge
     var top = h
     for (i in 0 until n) top = minOf(top, s[i * 6 + 1])
+    if (!pillTop.isNaN()) top = minOf(top, pillTop)
     // with the panel the layer spans the whole page: its top would follow the panel's animation, and HWUI allocates a
     // new layer for every new size (measured: More open/close 53 % janky frames with a moving strip)
     val strip = if (n > 1) 0 else maxOf(0f, top - (14f + 3f * blurDp) * density).toInt()
@@ -130,6 +171,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   }
 
   override fun onDetachedFromWindow() {
+    shrinkAnim?.cancel()
     viewTreeObserver.removeOnScrollChangedListener(scrolled)
     viewTreeObserver.removeOnDrawListener(redraw)
     refresh()
@@ -138,6 +180,9 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
 
   private companion object {
     const val CATCH_UP_MS = 250L
+    /** the pill's shrink, as the bar's own (app-navigation NavBar) */
+    const val SHRINK_MS = 300L
+    const val COMPACT_SCALE = 48f / 62f
   }
 }
 
