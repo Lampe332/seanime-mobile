@@ -92,13 +92,21 @@ export function glowStops(accent: string, cover: string | null | undefined, page
 export const LIQUID_MIN_API = 33
 
 /**
+ * Package 13b: the liquid glass body's luminance bound below its rim (WCAG relative luminance). The shader darkens (dark
+ * glass) or lightens (light glass) every pixel past it, so the bar's labels (navItem: white 55 % / black 60 %) keep 4.5:1
+ * over any page, also over a white or black poster (glass-rules.test.ts).
+ */
+export const LIQUID_READABLE = { dark: 0.04, light: 0.53 } as const
+
+/**
  * Which surfaces show the liquid glass at level C (modules/liquid-glass). The shader runs on the pages' own layer, so the
  * page is drawn once. A surface is listed true only after its scroll measurement stayed within about 3.5 % janky frames
  * and p90 15 ms (plan "Ergebnis Paket 13a"); the others, and every device the rule below turns away, show level A.
  */
 export const LIQUID_SURFACES = {
-    // measured 04.12. on the S22 (Home scroll, 3 runs): 3.91 / 4.29 / 3.96 % janky, p90 12-13 ms: p90 holds, janky misses 3.5 %
-    bar: false,
+    // 13a: 3.91 / 4.29 / 3.96 % janky; 13b (4 taps, one warp, flow only while scrolling, 15 steps/s), S22 Home scroll,
+    // 3 runs: 3.12 / 2.40 / 2.55 % janky, p90 11-13 ms
+    bar: true,
     sheetScrim: false,
     morePanel: false,
     menu: false,

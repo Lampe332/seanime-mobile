@@ -47,7 +47,7 @@ import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
 import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
-import { surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
+import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
 import { LiquidGlassHost, liquidGlassSupported } from "../../../modules/liquid-glass"
 import { BlurTargetView } from "expo-blur"
 import React from "react"
@@ -156,7 +156,8 @@ function MainFrame() {
     const glass = useGlass()
     const glassSource = glass.blurs
     const glassBar = surfaceBlurs(glass.level, "bar") && !rail
-    const Pages = glassSource ? BlurTargetView : View
+    // the pages' holders are the same views at every glass level (package 13b): swapping View for BlurTargetView or the
+    // liquid holder rebuilt every page and dropped the navigation back to Settings
     // glass level C (package 13a): the phone bar's liquid glass is drawn by the pages' own layer; else level A (glass-rules)
     const liquidBar = !rail && surfaceLiquid(glass.level, "bar", Number(Platform.Version), liquidGlassSupported)
     const liquidHeight = useNavBarHeight() + useSafeAreaInsets().bottom
@@ -175,17 +176,18 @@ function MainFrame() {
         <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
             <View className="flex-1 flex-row bg-background" style={rail && ground ? { backgroundImage: ground } : undefined}>
                 {rail && <NavRail {...navProps} short={shortRail} />}
-                <Pages ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
+                <BlurTargetView ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
-                    <LiquidPages on={liquidBar} barHeight={liquidHeight} active={!playerFullscreen} flow={liquidFlow} light={lightGlass}>
+                    <LiquidGlassHost barHeight={liquidHeight} active={liquidBar && !playerFullscreen} flow={liquidFlow} light={lightGlass}
+                        readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark} style={{ flex: 1 }}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
                         <TabSlot renderFn={renderPage} detachInactiveScreens={false} />
                         <PageWarmData />
                     </ContentGate>
-                    </LiquidPages>
-                </Pages>
+                    </LiquidGlassHost>
+                </BlurTargetView>
             </View>
             {/* The one player (E3, r22): full over everything (its own z-order), else the box on its anime page or the mini
                 player – both under the bar, menu and sheets that follow */}
@@ -259,10 +261,4 @@ function MainFrame() {
             </TabList>
         </Tabs>
     )
-}
-
-/** The pages inside the liquid glass holder while the bar is liquid (level C); else the pages alone, as before */
-function LiquidPages({ on, children, ...props }: { on: boolean, barHeight: number, active: boolean, flow: boolean, light: boolean, children: React.ReactNode }) {
-    if (!on) return <>{children}</>
-    return <LiquidGlassHost {...props} style={{ flex: 1 }}>{children}</LiquidGlassHost>
 }

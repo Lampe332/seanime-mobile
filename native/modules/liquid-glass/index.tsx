@@ -6,7 +6,7 @@ import { View, type ViewProps } from "react-native"
 /*
  * Glass level C (4.6.0 package 13a): the holder of the pages that draws the liquid glass of the bottom bar into the pages'
  * own layer (Kotlin, android/: AGSL RuntimeShader as a RenderEffect, Android 13+). The page is drawn once; the shader
- * bends, tints and lights the strip under the bar. Missing module or older Android: a plain View.
+ * bends, tints and lights the strip under the bar; its swaths flow only while something scrolls. Missing module or older Android: a plain View.
  */
 
 export type LiquidGlassHostProps = ViewProps & {
@@ -17,6 +17,8 @@ export type LiquidGlassHostProps = ViewProps & {
     /** The slow flow of the inner pattern; false under reduced motion */
     flow?: boolean
     light?: boolean
+    /** Luminance bound of the glass body below the rim: a maximum on dark glass, a minimum on light (LIQUID_READABLE) */
+    readable?: number
 }
 
 const native = requireOptionalNativeModule<{ supported: boolean }>("SeanimeLiquidGlass")
@@ -26,7 +28,7 @@ export const liquidGlassSupported = !!native?.supported
 
 const NativeHost = native ? requireNativeView<LiquidGlassHostProps>("SeanimeLiquidGlass") : null
 
-export function LiquidGlassHost({ barHeight, active = true, flow = true, light = false, ...rest }: LiquidGlassHostProps) {
+export function LiquidGlassHost({ barHeight, active = true, flow = true, light = false, readable = 0.04, ...rest }: LiquidGlassHostProps) {
     if (!NativeHost) return <View {...rest} />
-    return <NativeHost barHeight={barHeight} active={active} flow={flow} light={light} {...rest} />
+    return <NativeHost barHeight={barHeight} active={active} flow={flow} light={light} readable={readable} {...rest} />
 }
