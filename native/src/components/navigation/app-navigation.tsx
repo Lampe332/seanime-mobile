@@ -18,13 +18,14 @@ import { updateDotOn } from "@/main/extensions/_lib/extension-updates"
 import { useExtensionUpdateCount } from "@/main/extensions/_lib/use-extension-updates"
 import { useUpdatesCount } from "@/lib/updates/use-updates"
 import { pressTourTarget, TOUR_TARGETS, useTourTarget } from "@/main/_features/tour/tour-targets"
-import { sizes } from "@/lib/theme/tokens"
+import { radii, sizes } from "@/lib/theme/tokens"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentShiftHex, menuPanelBackground, menuRowHighlight } from "@/lib/theme/palette"
 import { Image } from "expo-image"
 import { useAtomValue, useSetAtom } from "jotai"
 import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
-import { BlurView } from "expo-blur"
+import { sheetScrim } from "@/lib/theme/glass-rules"
+import { GlassFill, type GlassBlurTargetRef, useGlass, useGlassCapsule } from "@/components/ui/glass/glass-surface"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
@@ -136,10 +137,11 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
 
 /** Phone: the bar along the bottom edge */
 export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarget }: NavProps & {
-    /** package 0 prototype (glass-proto.ts): the pages to blur behind a see-through bar; without it the bar as always */
-    blurTarget?: React.RefObject<React.ComponentRef<typeof View> | null>
+    /** glass level B (package 4b): the pages to blur behind the glass bar */
+    blurTarget?: GlassBlurTargetRef
 }) {
-    const light = usePalette().mode === "light"
+    const glass = useGlass().on
+    const capsule = useGlassCapsule()
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
@@ -150,15 +152,13 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
         <View
             accessibilityRole="tablist"
             style={{ height: barHeight + insets.bottom, paddingBottom: insets.bottom }}
-            className={cn("absolute bottom-0 left-0 right-0 border-t border-nav-line", blurTarget ? "overflow-hidden" : "bg-nav-bar", dense ? "px-1.5" : "px-1")}
+            className={cn("absolute bottom-0 left-0 right-0", !glass && "border-t border-nav-line bg-nav-bar", dense ? "px-1.5" : "px-1")}
         >
-            {blurTarget && <>
-                <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={60} tint={light ? "light" : "dark"} style={StyleSheet.absoluteFill} />
-                <View pointerEvents="none" style={StyleSheet.absoluteFill} className="bg-nav-bar opacity-55" />
-            </>}
+            {/* glass (package 4b): the full-width bar of template V3, blurred from level B; no outer shadow at the screen edge */}
+            <GlassFill blurTarget={blurTarget} flat />
             {/* without the bar's border: the pill and the entries' boxes count from the same corner (glide.tsx) */}
             <View className="flex-1 flex-row items-stretch">
-                <GlidePill glide={glide} className="rounded-nav bg-nav-active-bg" />
+                <GlidePill glide={glide} className={capsule ? "rounded-nav" : "rounded-nav bg-nav-active-bg"} style={capsule} />
                 {items.map(item => (
                     <NavEntry
                         key={item.id}
@@ -171,8 +171,8 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                         onPress={() => item.isMenu ? onMenu() : onNavigate(item)}
                         onLayout={glide.onOptionLayout(item.id)}
                         standIn={item.isMenu
-                            ? menuOpen && <View pointerEvents="none" className="absolute inset-0 rounded-nav bg-nav-active-bg" />
-                            : <GlideStandIn glide={glide} optionKey={item.id} className="rounded-nav bg-nav-active-bg" />}
+                            ? menuOpen && <View pointerEvents="none" style={capsule} className={capsule ? "absolute inset-0 rounded-nav" : "absolute inset-0 rounded-nav bg-nav-active-bg"} />
+                            : <GlideStandIn glide={glide} optionKey={item.id} style={capsule} className={capsule ? "rounded-nav" : "rounded-nav bg-nav-active-bg"} />}
                     />
                 ))}
             </View>
@@ -186,12 +186,16 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short }
     // one entry lit, as in the bar: the open More (its own pill, below), else the page's entry with the gliding pill
     const lit = navHighlight(items, pathname, menuOpen)
     const glide = useGlide(menuOpen ? null : lit)
+    const glass = useGlass().on
+    const capsule = useGlassCapsule()
     return (
         <View
             accessibilityRole="tablist"
             style={{ width: sizes.tabletRail }}
-            className="border-r border-nav-rail-line"
+            className={glass ? undefined : "border-r border-nav-rail-line"}
         >
+            {/* glass (package 4b): level A, the rail is not blurred */}
+            <GlassFill flat />
             <ScrollView
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
@@ -202,7 +206,7 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short }
                     paddingBottom: insets.bottom + 80,
                 }}
             >
-                <GlidePill glide={glide} className="rounded-rail bg-nav-active-bg" />
+                <GlidePill glide={glide} className={capsule ? "rounded-rail" : "rounded-rail bg-nav-active-bg"} style={capsule} />
                 {items.map(item => (
                     <NavEntry
                         key={item.id}
@@ -215,8 +219,8 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short }
                         onPress={() => item.isMenu ? onMenu() : onNavigate(item)}
                         onLayout={glide.onOptionLayout(item.id)}
                         standIn={item.isMenu
-                            ? menuOpen && <View pointerEvents="none" className="absolute inset-0 rounded-rail bg-nav-active-bg" />
-                            : <GlideStandIn glide={glide} optionKey={item.id} className="rounded-rail bg-nav-active-bg" />}
+                            ? menuOpen && <View pointerEvents="none" style={capsule} className={capsule ? "absolute inset-0 rounded-rail" : "absolute inset-0 rounded-rail bg-nav-active-bg"} />
+                            : <GlideStandIn glide={glide} optionKey={item.id} style={capsule} className={capsule ? "rounded-rail" : "rounded-rail bg-nav-active-bg"} />}
                     />
                 ))}
             </ScrollView>
@@ -407,6 +411,9 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     useCloseOnBack(open, onClose)
     const navPalette = usePalette()
     const panelBackground = menuPanelBackground(navPalette)
+    // glass (package 4b): the panel is level A glass (no blur behind a menu); the rail's dimmer the glass scrim
+    const glass = useGlass()
+    const railScrim = sheetScrim(glass.on ? "a" : "off", glass.set.scrim)
     const navColors = useThemeColors()
     const { scrollRef, panelMotion, built, layer } = useMenuPanelMotion(open, rail)
     if (!built) return null
@@ -428,7 +435,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
             {open && <Pressable accessibilityLabel={navLabel("More", language)} onPress={onClose}
                 style={{ position: "absolute", ...moreBackdropInsets(rail, sizes.tabletRail, barHeight, insets.bottom) }}>
                 {rail && <Animated.View pointerEvents="none" entering={scrimIn} exiting={scrimOut}
-                    style={StyleSheet.absoluteFill} className="bg-black/80" />}
+                    style={[StyleSheet.absoluteFill, railScrim.color ? { backgroundColor: railScrim.color } : null]} className={railScrim.className} />}
             </Pressable>}
             {/* The panel stays built once opened and only fades out: building every row anew on each open cost the S22
                 11 % late frames (framestats 26.11.). Hidden it takes no touches and is left out for screen readers. */}
@@ -443,18 +450,19 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                     position: "absolute",
                     // The old panel was a blurred glass (backdrop-filter); without a blur the same colours are made
                     // nearly opaque so the page under it does not show through (at .97/.98 its text still read through)
-                    backgroundImage: panelBackground,
+                    backgroundImage: glass.on ? undefined : panelBackground,
                     // A native elevation shadow instead of two blurred box shadows (drawn again on every frame of the
                     // scale/fade in; a box shadow would also be cut off by the layer below); lifted a step higher so the
                     // panel separates from the page by its shadow, the outline only a hairline that traces the corners
                     elevation: 24,
                     shadowColor: navPalette.mode === "light" ? navColors.smShadowStrong : "#000",
-                    borderWidth: StyleSheet.hairlineWidth,
+                    borderWidth: glass.on ? 0 : StyleSheet.hairlineWidth,
                     borderCurve: "continuous",
                 }]}
                 // the clip keeps rows and the scroll edge inside the rounded corners
                 className="overflow-hidden rounded-menu border-menu-border p-2"
             >
+                <GlassFill shape={{ borderRadius: radii.menu }} flat />
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
                     {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}

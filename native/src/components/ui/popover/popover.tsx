@@ -1,3 +1,5 @@
+import { GlassFill } from "@/components/ui/glass/glass-surface"
+import { radii } from "@/lib/theme/tokens"
 import { popoverIn, popoverOut } from "@/components/ui/core/animations"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
 import { cn } from "@/components/ui/core/styling"
@@ -43,6 +45,7 @@ export function PopoverContent({ children, className, align = "center", side = "
                         style={{ transformOrigin: `${align === "start" ? "0%" : align === "end" ? "100%" : "50%"} ${side === "bottom" ? "0%" : "100%"}` }}
                         className={cn("min-w-48 max-w-[352px] rounded-surface-sm bg-sm-surface-raised p-1.5 shadow-menu", className)}
                     >
+                        <GlassFill flat shape={{ borderRadius: radii.smSm }} />
                         {children}
                     </EnterLayerView>
                 </PopoverPrimitive.Content>

@@ -1,3 +1,4 @@
+import { GlassFill, useGlass } from "@/components/ui/glass/glass-surface"
 import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { streamFileAddress } from "@/lib/server/without-server"
 import { Text } from "@/components/ui/text/text"
@@ -1042,10 +1043,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // zIndex (touches go by child order) and the higher elevation, so they stay over the picture.
     // Elevation also casts a shadow (Android spot shadow, ~19 % black): the controls frame is drawn after the picture, so its
     // shadow lay on the video as grey bars at the top and bottom (4.5.1, S22). Both frames rise by Z only, without a shadow.
+    // glass (package 4b): the mini player is level A glass (nothing is blurred over the video)
+    const miniGlass = useGlass().on
     const miniOuter = { position: "absolute" as const, right: miniBox.right, bottom: miniBox.bottom, width: miniBox.width, height: miniBox.height, borderRadius: 14, overflow: "hidden" as const }
     const fill = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
     const pictureOuterStyle = mini
-        ? { ...miniOuter, backgroundColor: colors.smSurfaceRaised }
+        ? { ...miniOuter, backgroundColor: miniGlass ? "transparent" : colors.smSurfaceRaised }
         : boxStatic
             ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
             : { ...fill, backgroundColor: "#000", elevation: 50, shadowColor: "transparent" }
@@ -1073,6 +1076,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     return (<>
         <View collapsable={false} pointerEvents="none" style={pictureOuterStyle}>
+        {mini && <GlassFill flat shape={{ borderRadius: 14 }} />}
         <Animated.View collapsable={false} style={[bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
             {playing && <KeepScreenOn />}
 

@@ -1,3 +1,5 @@
+import { GlassFill } from "@/components/ui/glass/glass-surface"
+import { radii } from "@/lib/theme/tokens"
 import { popoverIn, popoverOut } from "@/components/ui/core/animations"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
 import { cn } from "@/components/ui/core/styling"
@@ -83,6 +85,7 @@ export function Select({ value, onValueChange, options, placeholder, disabled, c
                             style={{ width: triggerWidth || undefined, maxHeight: Math.min(400, height * 0.5) }}
                             className="rounded-surface-sm bg-sm-surface-raised p-1.5 shadow-menu"
                         >
+                            <GlassFill flat shape={{ borderRadius: radii.smSm }} />
                             <ScrollView showsVerticalScrollIndicator={false}>
                                 {options.map(option => (
                                     <SelectPrimitive.Item

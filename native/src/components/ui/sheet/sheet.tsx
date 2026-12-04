@@ -7,9 +7,10 @@ import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { DURATION, scrimAtOnce } from "@/lib/motion"
-import { glassProtoScrimAtom, glassProtoTarget } from "@/lib/theme/glass-proto"
+import { GlassFill, glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
+import { sheetScrim } from "@/lib/theme/glass-rules"
+import { radii } from "@/lib/theme/tokens"
 import { BlurView } from "expo-blur"
-import { useAtomValue } from "jotai"
 import { EnterLayerView } from "@/components/ui/core/page-transition"
 import { WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -19,7 +20,7 @@ import React from "react"
 import { Keyboard, Pressable, StyleSheet, View } from "react-native"
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import Svg, { Path } from "react-native-svg"
-import { useThemeColors } from "@/lib/theme/appearance"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
@@ -116,7 +117,10 @@ let lastScrimClose = 0
 function Backdrop({ children }: { children: React.ReactNode }) {
     // decided once as it opens: while another scrim is up or just went, this one is there at once (no lighter frame between)
     const [atOnce] = React.useState(() => scrimAtOnce(openScrims, Date.now() - lastScrimClose))
-    const glassScrim = useAtomValue(glassProtoScrimAtom)
+    // glass (package 4b): from level B a blur of the pages under a lighter scrim; off the black 80 % as always
+    const glass = useGlass()
+    const light = usePalette().mode === "light"
+    const scrim = sheetScrim(glass.level, glass.set.scrim)
     React.useEffect(() => {
         openScrims++
         return () => {
@@ -126,9 +130,8 @@ function Backdrop({ children }: { children: React.ReactNode }) {
     }, [])
     return (
         <DialogPrimitive.Overlay closeOnPress style={StyleSheet.absoluteFill}>
-            {/* package 0 prototype (glass-proto.ts): the light scrim over a blur of the pages; else the scrim as always */}
-            {glassScrim && glassProtoTarget.current && <BlurView blurTarget={glassProtoTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={40} tint="dark" style={StyleSheet.absoluteFill} />}
-            <Animated.View entering={atOnce ? undefined : scrimIn} exiting={scrimOut} style={StyleSheet.absoluteFill} className={glassScrim ? "bg-black/40" : "bg-black/80"} />
+            {glass.blurs && glassBlurTarget.current && <BlurView blurTarget={glassBlurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={40} tint={light ? "light" : "dark"} style={StyleSheet.absoluteFill} />}
+            <Animated.View entering={atOnce ? undefined : scrimIn} exiting={scrimOut} style={[StyleSheet.absoluteFill, scrim.color ? { backgroundColor: scrim.color } : null]} className={scrim.className} />
             {children}
         </DialogPrimitive.Overlay>
     )
@@ -161,6 +164,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     workspace?: boolean
 }) {
     const portalKey = usePortalKey()
+    const glassOn = useGlass().on
     useDismissKeyboardOnToggle(open)
     const insets = useSafeAreaInsets()
     const tourRef = useTourTarget(open && tourTarget ? tourTarget : null)
@@ -223,13 +227,14 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                                     ? { height: "100%", paddingTop: insets.top + 24, paddingBottom: bottom }
                                     : { marginBottom: bottom + 8, width: Math.min(window.width - 16, 512), maxHeight: sheetMax }}
                                 className={cn(
-                                    "bg-sm-surface",
+                                    !glassOn && "bg-sm-surface",
                                     side
                                         ? "w-full max-w-[480px] rounded-l-surface-lg px-4 pb-3"
                                         : cn("rounded-surface-lg px-4 pb-3", compact ? "pt-4" : "pt-5"),
                                     className,
                                 )}
                             >
+                                <GlassFill overBlur shape={side ? { borderTopLeftRadius: radii.smLg, borderBottomLeftRadius: radii.smLg } : { borderRadius: radii.smLg }} />
                                 {!!tourTarget && <View ref={tourRef} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill} />}
                                 {/* the side sheet runs under the status bar; its close button sits below it */}
                                 <CloseButton top={side ? insets.top + 8 : 8} />
@@ -254,7 +259,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                                     </View>
                                 </Animated.ScrollView>
                                 {!!footer && <View onLayout={event => footHeight.set(event.nativeEvent.layout.height)} style={{ paddingTop: sheetFooterTop({ compact, dense }) }}
-                                    className="flex-row gap-2 bg-sm-surface">
+                                    className={glassOn ? "flex-row gap-2" : "flex-row gap-2 bg-sm-surface"}>
                                     {/* `.ps-sheet-actions > *` / `.mex-sheet-actions` buttons are 52dp; compact and workspace ones 48dp */}
                                     <ButtonSizeContext.Provider value={compact || workspace ? "md" : "lg"}>{footer}</ButtonSizeContext.Provider>
                                 </View>}
@@ -270,6 +275,7 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
 /** A centred dialog (UI-Modal): a question or a short form; at most 32rem wide like everything on a tablet. */
 export function Dialog({ open, onOpenChange, title, description, children, footer, className }: BaseProps) {
     const portalKey = usePortalKey()
+    const glassOn = useGlass().on
     useDismissKeyboardOnToggle(open)
     // centred in the room above an open keyboard
     const keyboard = useKeyboardHeight()
@@ -282,8 +288,9 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
                             <Animated.View
                                 entering={dialogIn}
                                 exiting={dialogOut}
-                                className={cn("w-full max-w-[512px] gap-4 rounded-surface-lg border border-white/5 bg-sm-surface p-5", className)}
+                                className={cn(glassOn ? "w-full max-w-[512px] gap-4 rounded-surface-lg p-5" : "w-full max-w-[512px] gap-4 rounded-surface-lg border border-white/5 bg-sm-surface p-5", className)}
                             >
+                                <GlassFill overBlur shape={{ borderRadius: radii.smLg }} />
                                 <CloseButton />
                                 <Header title={title} description={description} />
                                 {children}

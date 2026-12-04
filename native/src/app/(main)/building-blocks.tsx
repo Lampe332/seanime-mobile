@@ -14,7 +14,7 @@ import { APP_LANGUAGES, appLanguageAtom, asAppLanguage, useTr } from "@/lib/app-
 import { MobileIcon } from "@/lib/mobile-icons"
 import { cssBezier, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, POP_EASE, WAIT_MS } from "@/lib/motion"
 import { colorSwatches, radii, spacingScale } from "@/lib/theme/tokens"
-import { glassProtoBarAtom, glassProtoScrimAtom } from "@/lib/theme/glass-proto"
+import { glassLevelAtom, type GlassLevel } from "@/lib/theme/ui-settings"
 import { useAtom } from "jotai"
 import React from "react"
 import { Text as RNText, View } from "react-native"
@@ -90,8 +90,7 @@ export default function BuildingBlocksScreen() {
     const colors = useThemeColors()
     const t = useTr()
     const [language, setLanguage] = useAtom(appLanguageAtom)
-    const [glassBar, setGlassBar] = useAtom(glassProtoBarAtom)
-    const [glassScrim, setGlassScrim] = useAtom(glassProtoScrimAtom)
+    const [glass, setGlass] = useAtom(glassLevelAtom)
     const [glassFallback, setGlassFallback] = React.useState(false)
     const [segment, setSegment] = React.useState("anime")
     const [pill, setPill] = React.useState("watching")
@@ -111,12 +110,11 @@ export default function BuildingBlocksScreen() {
                     onValueChange={value => setLanguage(asAppLanguage(value) ?? "en")} />
             </Block>
 
-            {/* 4.6.0 package 0: the glass level B prototype (expo-blur), off on every start */}
-            <Block title={t("Glass prototype", "Glas-Prototyp")}>
-                <ListGroup>
-                    <SwitchRow label={t("Blurred bar", "Unscharfe Leiste")} description={t("Android 12 and up", "Ab Android 12")} checked={glassBar} onCheckedChange={setGlassBar} />
-                    <SwitchRow label={t("Light scrim with blur", "Leichter Scrim mit Unschärfe")} checked={glassScrim} onCheckedChange={setGlassScrim} />
-                </ListGroup>
+            {/* 4.6.0 package 4b: the real glass setting (Settings > UI), so bar, sheets and menus can be checked from here */}
+            <Block title={t("Glass", "Glas")}>
+                <SelectField label={t("Glass", "Glas")} placeholder={t("Glass", "Glas")} value={glass}
+                    options={[{ value: "off", label: t("Off", "Aus") }, { value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }]}
+                    onValueChange={value => setGlass(value as GlassLevel)} />
             </Block>
 
             {/* 4.6.0 package 4a: the glass tokens of palette.ts, before any surface uses them */}

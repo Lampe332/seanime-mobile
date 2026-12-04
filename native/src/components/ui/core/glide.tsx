@@ -132,12 +132,12 @@ export function GlidePill({ glide, className, style }: { glide: Glide, className
  * The bubble's background on the option `optionKey` itself until the bubble is placed (the first layout frame, or the
  * old option of a switch built anew); render it as the option's first child, with the bubble's className.
  */
-export function GlideStandIn({ glide, optionKey, className }: { glide: Glide, optionKey: string, className?: string }) {
+export function GlideStandIn({ glide, optionKey, className, style: own }: { glide: Glide, optionKey: string, className?: string, style?: StyleProp<ViewStyle> }) {
     const { state, placed, selected, handoffKey } = glide
     const style = useAnimatedStyle(() => {
         // before the first placing a switch built anew keeps the old option's background; after it, the chosen one's
         const stand = selected === null ? null : !placed.get() && handoffKey !== null ? handoffKey : selected
         return { opacity: stand === optionKey && !state.get() ? 1 : 0 }
     })
-    return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, style]} className={className} />
+    return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, own, style]} className={className} />
 }

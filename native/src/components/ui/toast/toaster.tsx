@@ -1,10 +1,11 @@
+import { GlassFill } from "@/components/ui/glass/glass-surface"
 import { useMiniPlayerFrame } from "@/components/shared/phone-screen"
 import { TOAST_STACK_MOVE, toastIn, toastInFromBottom, toastOut } from "@/components/ui/core/animations"
 import { getToasts, stackedToast, subscribeToasts, toast, toasterFrame, type ToastItem, type ToastType, VISIBLE_TOASTS } from "@/components/ui/toast/toast-store"
 import { haptic } from "@/lib/feedback"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { DURATION, POP_EASE, SCALE } from "@/lib/motion"
-import type { ThemeColors } from "@/lib/theme/tokens"
+import { radii, type ThemeColors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import React from "react"
 import { Pressable, Text, View } from "react-native"
@@ -96,6 +97,8 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
                 style={[boxStyle, index > 0 && frontHeight > 0 ? { height: frontHeight } : null]}
                 className="rounded-surface bg-sm-surface-control shadow-float"
             >
+                {/* glass (package 4b): level A over the opaque surface, so off nothing changes */}
+                <GlassFill flat shape={{ borderRadius: radii.sm }} />
                 <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={() => toast.dismiss(item.id)}>
                     <Animated.View style={contentStyle} className="flex-row items-center gap-3 px-4 py-3">
                         <ToastIcon type={item.type} />
