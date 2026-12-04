@@ -43,6 +43,9 @@ const SYNC_DEVICE_KEYS = [
     /^sea-ui-settings-amoled$/,
     /^sea-ui-settings-card-size$/,
     /^sea-ui-settings-navigation-preload-mode$/,
+    // the 4.6.0 UI (lib/theme/ui-settings.ts): layout, its parts, glass, color mode and motion depend on the screen and the GPU
+    /^sea-ui-settings-(layout|glass|color-mode|motion)$/,
+    /^sea-ui-settings-part-[a-z-]+$/,
     /^sea-playback-downloaded-media$/,
     /^sea-player-anime4k$/,
     /^sea-playback-external-player-link$/,

@@ -62,6 +62,8 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const traktNotice = !!traktClientId()
     return React.useMemo(() => ({
         "SettingsUISection:!tablet": !tablet,
+        // Appearance's Layout tab repeats settings → UI; a hit opens it there, where it is not behind a tab
+        "SettingsUISection:layoutPage": false,
         "BannerGroup:!!shown": banner,
         "SpoilerGroup:hideSpoilers": !!hideSpoilers,
         "SettingsAppSection:adult": !!adult,

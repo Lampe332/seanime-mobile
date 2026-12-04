@@ -1,0 +1,60 @@
+import { isSyncDeviceKey } from "@/lib/app-backup-keys"
+import {
+    chooseLayoutPresetAtom, deviceGlassLevel, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
+    partsForPreset, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
+} from "@/lib/theme/ui-settings"
+import { createStore } from "jotai"
+import { describe, expect, it } from "vitest"
+
+describe("UI settings (4.6.0 package 1)", () => {
+    it("knows the 14 parts, each with its own device-only key, and both presets set every one", () => {
+        expect(UI_PARTS).toHaveLength(14)
+        expect(new Set(UI_PARTS.map(partKey)).size).toBe(14)
+        for (const part of UI_PARTS) {
+            expect(partKey(part)).toBe(`sea-ui-settings-part-${part}`)
+            expect(isSyncDeviceKey(partKey(part))).toBe(true)
+        }
+        for (const key of [LAYOUT_KEY, "sea-ui-settings-glass", "sea-ui-settings-color-mode", "sea-ui-settings-motion"]) expect(isSyncDeviceKey(key)).toBe(true)
+        expect(Object.values(partsForPreset("classic")).every(v => v === "classic")).toBe(true)
+        expect(Object.values(partsForPreset("new")).every(v => v === "new")).toBe(true)
+    })
+
+    it("starts Classic, a preset sets all parts and one change makes it Custom", () => {
+        const store = createStore()
+        expect(store.get(layoutPresetAtom)).toBe("classic")
+        expect(store.get(uiPartsAtom)).toEqual(partsForPreset("classic"))
+        store.set(chooseLayoutPresetAtom, "new")
+        expect(store.get(layoutPresetAtom)).toBe("new")
+        expect(store.get(uiPartsAtom)).toEqual(partsForPreset("new"))
+        store.set(setUiPartAtom, "discover", "classic")
+        expect(store.get(layoutPresetAtom)).toBe("custom")
+        expect(store.get(uiPartsAtom).discover).toBe("classic")
+        expect(store.get(uiPartsAtom).more).toBe("new")
+        store.set(chooseLayoutPresetAtom, "custom")
+        expect(store.get(uiPartsAtom).more).toBe("new")
+        store.set(chooseLayoutPresetAtom, "classic")
+        expect(store.get(uiPartsAtom)).toEqual(partsForPreset("classic"))
+    })
+
+    it("greys out the cover's color without a New Home or anime page header", () => {
+        const parts = { ...partsForPreset("classic"), "cover-color": "new" as const }
+        expect(isPartAvailable("cover-color", parts)).toBe(false)
+        expect(effectivePart("cover-color", parts)).toBe("classic")
+        expect(effectivePart("cover-color", { ...parts, "home-header": "new" })).toBe("new")
+        expect(effectivePart("cover-color", { ...parts, "anime-header": "new" })).toBe("new")
+        for (const part of UI_PARTS.filter(p => p !== "cover-color")) expect(isPartAvailable(part, partsForPreset("classic"))).toBe(true)
+        expect(effectivePart("cover-color", partsForPreset("new"))).toBe("new")
+    })
+
+    it("lowers glass to the device and resolves the motion mode", () => {
+        expect(deviceGlassLevel("android", 30)).toBe("a")
+        expect(deviceGlassLevel("android", 31)).toBe("b")
+        expect(deviceGlassLevel("android", 36)).toBe("c")
+        expect(effectiveGlassLevel("c", "b")).toBe("b")
+        expect(effectiveGlassLevel("off", "c")).toBe("off")
+        expect(resolveMotionMode("auto", "off", false)).toBe("standard")
+        expect(resolveMotionMode("auto", "a", false)).toBe("liquid")
+        expect(resolveMotionMode("liquid", "off", true)).toBe("reduced")
+        expect(resolveMotionMode("standard", "c", false)).toBe("standard")
+    })
+})

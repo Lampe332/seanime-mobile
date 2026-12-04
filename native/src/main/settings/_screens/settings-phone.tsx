@@ -38,6 +38,7 @@ import { SettingsTrackersSection } from "@/main/settings/_screens/settings-track
 import { SettingsMangaSection, SettingsNakamaSection, SettingsOnlinestreamSection } from "@/main/settings/_screens/settings-more"
 import { SettingsPlaybackSection } from "@/main/settings/_screens/settings-playback"
 import { SettingsTorrentsSection } from "@/main/settings/_screens/settings-torrents"
+import { SettingsInterfaceSection } from "@/main/settings/_screens/settings-interface"
 import { SettingsUISection } from "@/main/settings/_screens/settings-ui"
 import { useQueryClient } from "@tanstack/react-query"
 import Constants from "expo-constants"
@@ -56,6 +57,7 @@ import Info from "lucide-react-native/icons/info"
 import Library from "lucide-react-native/icons/library"
 import ListChecks from "lucide-react-native/icons/list-checks"
 import Magnet from "lucide-react-native/icons/magnet"
+import LayoutDashboard from "lucide-react-native/icons/layout-dashboard"
 import Palette from "lucide-react-native/icons/palette"
 import Server from "lucide-react-native/icons/server"
 import Star from "lucide-react-native/icons/star"
@@ -84,6 +86,7 @@ const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading pages", summaryDe: "Farben, Banner, Karten, Sortierung, vorab laden",
         // a tablet has no banner (settings-ui.tsx BannerGroup is phone only)
         tabletSummaryEn: "Colors, cards, sorting, loading pages", tabletSummaryDe: "Farben, Karten, Sortierung, vorab laden" },
+    interface: { icon: LayoutDashboard, titleEn: "UI", titleDe: "UI", summaryEn: "Layout, Liquid Glass, animations", summaryDe: "Layout, Liquid Glass, Animationen" },
     playback: { icon: CirclePlay, titleEn: "Playback", titleDe: "Wiedergabe", summaryEn: "Player for your files, external player, next episode", summaryDe: "Player für deine Dateien, externer Player, nächste Folge" },
     library: { icon: Library, titleEn: "Local library", titleDe: "Lokale Bibliothek", summaryEn: "Folders, scanning, matching", summaryDe: "Ordner, Scannen, Zuordnung" },
     mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin, Emby, Silo or Plex sign-in, series, matching", summaryDe: "Jellyfin-, Emby-, Silo- oder Plex-Anmeldung, Serien, Zuordnung" },
@@ -290,6 +293,8 @@ function SectionContent({ id, t, onOpen, tablet }: { id: SettingsSectionId, t: T
             return <SettingsAppSection t={t} />
         case "ui":
             return <SettingsUISection t={t} tablet={tablet} />
+        case "interface":
+            return <SettingsInterfaceSection t={t} />
         case "playback":
             return <SettingsPlaybackSection t={t} />
         case "library":

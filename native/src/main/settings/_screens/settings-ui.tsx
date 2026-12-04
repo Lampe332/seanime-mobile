@@ -33,6 +33,10 @@ import { accentColorAtom, amoledAtom } from "@/lib/theme/appearance"
 import { ACCENT_IDS, buildPalette, customColor, DEFAULT_ACCENT, isAccentId } from "@/lib/theme/palette"
 import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { CustomAccentSheet } from "@/main/settings/_components/custom-accent-sheet"
+import { LayoutGroups } from "@/main/settings/_screens/settings-interface"
+import { colorModeAtom, type ColorMode } from "@/lib/theme/ui-settings"
+import { Tabs } from "@/components/ui/tabs/tabs"
+import { View } from "react-native"
 
 /** The banner tile that opens the photo picker (never stored: the pick is stored as "file:<name>") */
 const PHOTO = "photo"
@@ -77,7 +81,17 @@ const SORTING_DE: Record<string, string> = {
 }
 
 export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean }) {
+    // 4.6.0 plan: two tabs, General (as before) and Layout (the same component as settings → UI); the search finds the
+    // layout rows under UI, so layoutPage is never true for a search hit (settings-search.tsx)
+    const [page, setPage] = React.useState<"general" | "layout">("general")
+    const layoutPage = page === "layout"
     return <>
+        <View className="mx-4 mb-4">
+            <Tabs value={page} onValueChange={value => setPage(value === "layout" ? "layout" : "general")}
+                items={[{ value: "general", label: t("General", "Allgemein") }, { value: "layout", label: t("Layout", "Layout") }]} />
+        </View>
+        {layoutPage && <LayoutGroups t={t} />}
+        {!layoutPage && <>
         <ColorsGroup t={t} />
         {!tablet && <BannerGroup t={t} />}
         <SortingGroup t={t} />
@@ -98,6 +112,7 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
         <CarouselGroup t={t} />
         <PreloadGroup t={t} />
         <ScreenGroup t={t} />
+        </>}
     </>
 }
 
@@ -269,6 +284,7 @@ function ColorsGroup({ t }: { t: Translate }) {
                 onPress: () => setPicker(now => ({ open: true, opened: now.opened + 1 })),
             }}
             note={t("Buttons, switches and highlights across the app.", "Knöpfe, Schalter und Hervorhebungen in der ganzen App.")} />
+        <ColorModeRow t={t} />
         <LocalSwitch label={t("AMOLED black", "AMOLED-Schwarz")} checked={amoled} onCheckedChange={setAmoled} defaultChecked={false}
             note={t("True black background that saves power on OLED screens. Only on this device.",
                 "Echt schwarzer Hintergrund, spart Strom auf OLED-Bildschirmen. Nur auf diesem Gerät.")} />
@@ -320,4 +336,17 @@ function SpoilerGroup({ t }: { t: Translate }) {
             </>}
         </SettingsGroup>
     )
+}
+
+/** Dark, light or as the system, per device (ui-settings.ts); a stored setting whose effect comes in package 2 */
+function ColorModeRow({ t }: { t: Translate }) {
+    const [mode, setMode] = useAtom(colorModeAtom)
+    return <SelectRow label={t("Color mode", "Farbmodus")} value={mode} defaultValue="dark"
+        note={t("Only on this device.", "Nur auf diesem Gerät.")}
+        options={[
+            { value: "dark", label: t("Dark", "Dunkel") },
+            { value: "light", label: t("Light", "Hell") },
+            { value: "system", label: t("System", "System") },
+        ]}
+        onChange={value => setMode(value as ColorMode)} />
 }

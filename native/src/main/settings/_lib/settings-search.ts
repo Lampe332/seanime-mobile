@@ -15,6 +15,7 @@ export type Pair = readonly [en: string, de: string]
  */
 export const SEARCH_CONDITIONS = [
     "SettingsUISection:!tablet",
+    "SettingsUISection:layoutPage",
     "BannerGroup:!!shown",
     "SpoilerGroup:hideSpoilers",
     "SettingsAppSection:adult",
