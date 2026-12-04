@@ -1,4 +1,3 @@
-import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime, AL_BaseManga, Anime_LibraryCollectionList, Manga_CollectionList, Models_HomeItem } from "@/api/generated/types"
 import { useAnilistListAnime, useAnilistListMissedSequels, useAnilistListRecentAiringAnime, useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
@@ -67,6 +66,7 @@ import { usePageHead } from "@/components/shared/floating-head"
 import { pageTop } from "@/components/shared/page-top"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
+import { HomeGlow, HomeHead } from "./home-hero"
 import { HomeScheduleCalendar } from "./home-schedule-calendar"
 import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, withCurrentSchema } from "./home-layout"
 import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
@@ -167,8 +167,8 @@ export function HomeScreen() {
 
     return (
         <>
-            {/* glass (package 5): the screen's one light, the accent from the top */}
-            <ScreenGlow />
+            {/* glass (package 5): the screen's one light, the accent from the top (and the hero page's cover colour, package 10a) */}
+            <HomeGlow />
             <ScrollView
                 {...homeScrollHandlers}
                 // the New layout's pill shrinks while Home scrolls down (nav-pill.ts); the throttled onScroll can miss where
@@ -186,7 +186,8 @@ export function HomeScreen() {
                 className="flex-1"
                 contentContainerStyle={{ minHeight: window.height, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >
-                {pageHead}
+                {/* part "home-header": the head as it was or the hero (home-hero.tsx) */}
+                <HomeHead pageHead={pageHead} floatingHead={!!overlay} list={library.continueWatchingList} />
                 <View className={cn("w-full px-4", !rail && "max-w-[1152px] self-center")}>
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
