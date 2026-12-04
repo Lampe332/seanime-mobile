@@ -26,8 +26,8 @@ import Check from "lucide-react-native/icons/check"
 import Eye from "lucide-react-native/icons/eye"
 import Library from "lucide-react-native/icons/library"
 import Star from "lucide-react-native/icons/star"
-import { coverCorners, coverScore, useEnglishDub } from "@/main/_features/media/_lib/cover-badges"
-import { useCoverSeason } from "@/main/_features/media/_lib/cover-season"
+import { coverCorners, coverScore, useEnglishDub, type BadgeMedia } from "@/main/_features/media/_lib/cover-badges"
+import { useCoverBadge } from "@/main/_features/media/_lib/cover-season"
 import { __onlinestream_subDubCountsAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import React from "react"
 import { PixelRatio, Pressable, ScrollView, type ScrollViewInstance, useWindowDimensions, View } from "react-native"
@@ -132,6 +132,8 @@ export type CoverCardProps = {
     listEntry?: CardListState
     /** My lists' series groups: the number of parts, drawn as the edges of the covers stacked behind this one */
     stack?: number
+    /** My lists' series groups: the parts by start date, for the seasons tab top right ("S1-3") */
+    group?: readonly BadgeMedia[]
     /** A tap does this instead of opening the title's page (My lists: a series group opens its parts) */
     onOpen?: () => void
 }
@@ -140,7 +142,7 @@ export type CoverCardProps = {
  * A tap opens the anime page (`/entry?id=`) or the manga page (`/manga/entry?id=`), a long press the card menu with
  * Preview, the caller's items and, for anime of the library, "Add to playlist" (2.14), as Home's cards.
  */
-export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, onOpen }: CoverCardProps) {
+export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, group, onOpen }: CoverCardProps) {
     const t = useTr()
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
     const closeMenu = React.useCallback(() => setMenuAt(null), [])
@@ -198,7 +200,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
                     progress wins ("3/8" already says five are waiting) */}
                 <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign}
-                    narrow={width < NARROW_CARD} compact={compact} width={width} seasonless={stack > 1} />
+                    narrow={width < NARROW_CARD} compact={compact} width={width} group={stack > 1 ? group : undefined} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
@@ -302,11 +304,11 @@ function TabLabel({ text, small = false, compact = false }: { text: string, smal
 
 /**
  * The cover's marks (4.5.1, 4.6.0, Nick): tabs that grow out of the cover's corners, one per corner (coverCorners). Top
- * left the AniList score as 0-10 (with the library mark), top right the season ("S4", from the title or ani.zip), lower
+ * left the AniList score as 0-10 (with the library mark), top right what it is ("S4" by the prequel chain or title, MOV, SPC, OVA, MV), lower
  * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
  * known). The two tabs of an edge share one row and the left one gives way (shrinks), so they never overlap.
  */
-export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false, width = 0, seasonless = false }: {
+export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIcon, tag: fullTag, tagKind, inLibrary = false, foreign = false, narrow: narrowProp = false, compact = false, width = 0, group }: {
     media: Media
     type: "anime" | "manga"
     /** the card's own mark in the accent (new episodes, unread chapters), in the lower left tab before the tag */
@@ -325,8 +327,8 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     compact?: boolean
     /** the card's width (dp): a compact card measures its lower left tab against it beside SUB or SUB DUB (cardPillFit) */
     width?: number
-    /** a series group (My lists): its parts span several seasons, so no "S1" of the head's */
-    seasonless?: boolean
+    /** a series group's parts (My lists): the tab spans their seasons ("S1-3"), not the head's alone */
+    group?: readonly BadgeMedia[]
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
@@ -348,7 +350,7 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const score = hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de")
-    const season = useCoverSeason(media, anime && !seasonless)
+    const season = useCoverBadge(media, anime, group)
     const kind = tagKind ?? (tag && /^\d+(\/\S*)?$/.test(tag) ? "progress" : "status")
     const { corners } = coverCorners({ library: inLibrary, score: !!score, season: !!season, badge: !!badge, [kind]: !!tag, audio: anime })
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
@@ -366,7 +368,7 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
             </View> : <View />}
             {!!corners.topRight && <View style={{ ...tab, flexShrink: 0, borderTopRightRadius: TAB_OUTER, borderBottomLeftRadius: inner }}
                 className={cn("justify-center", compact ? "pl-[6px] pr-[6px]" : "pl-[9px] pr-[8px]")}>
-                <Text className={tabText} style={TABULAR}>S{season}</Text>
+                <Text className={tabText} style={TABULAR}>{season}</Text>
             </View>}
         </View>}
         {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ height }} className="absolute bottom-0 left-0 right-0 flex-row items-end justify-between">

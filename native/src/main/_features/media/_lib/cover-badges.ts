@@ -14,6 +14,7 @@ export function coverScore(meanScore: number | null | undefined, decimalComma: b
 }
 
 const ROMAN: Record<string, number> = { II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 }
+const ORDINAL_WORDS = ["second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"]
 
 /**
  * The season number a title names ("Season 4", "4th Season", "S4", "Part II" is not a season, a trailing "II"/"III" is),
@@ -32,6 +33,10 @@ export function coverSeason(titles: (string | null | undefined)[]): number | nul
             if (n >= 2 && n <= 40) return n
             continue
         }
+        const word = /\b(second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+season\b/i.exec(title)
+        if (word) return ORDINAL_WORDS.indexOf(word[1].toLowerCase()) + 2
+        const act = /\bact\s+(II|III|IV|V|VI|VII|VIII|IX|X)\b/.exec(title)
+        if (act) return ROMAN[act[1]]
         const roman = /\s(II|III|IV|V|VI|VII|VIII|IX|X)$/.exec(title.trim())
         if (roman && !/\bpart\s+\w+$/i.test(title.trim())) return ROMAN[roman[1]]
     }
@@ -160,16 +165,75 @@ export function metadataSeason(metadata: unknown, format: string | null | undefi
     return season! > 0 && season! <= 40 ? season! : null
 }
 
-type RelationEdge = { relationType?: string | null, node?: { type?: string | null } | null } | null
+export type BadgeTitle = { english?: string | null, romaji?: string | null, userPreferred?: string | null } | null | undefined
+export type BadgeEdge = { relationType?: string | null, node?: { id?: number | null, type?: string | null, format?: string | null } | null } | null
+/** what the cover's top right tab needs of an anime: its format, its title and (when known) its AniList relations */
+export type BadgeMedia = { id: number, format?: string | null, title?: BadgeTitle, relations?: { edges?: readonly BadgeEdge[] | null } | null }
+/** the prequel chain so far: the seasons counted, whether it reached the first series, else the id whose data is missing */
+export type SeasonChain = { season: number, complete: boolean, missing: number | null }
+
+const SERIES = new Set(["TV", "TV_SHORT", "ONA"])
+const FORMAT_TAB: Record<string, string> = { MOVIE: "MOV", SPECIAL: "SPC", OVA: "OVA", MUSIC: "MV" }
+
+/** A later part or cour of one season ("Stone Ocean Part 2", "Cour 2"): it shares the season of the part before it */
+export function laterPart(title: BadgeTitle): boolean {
+    return [title?.romaji, title?.english].some(name => {
+        const match = name && /\b(?:part|cour)\s*(\d{1,2}|II|III|IV|V)\s*$|\b(\d)(?:nd|rd|th)\s+cour\s*$/i.exec(name.trim())
+        if (!match) return false
+        const value = match[1] ?? match[2]!
+        return (ROMAN[value.toUpperCase()] ?? Number(value)) >= 2
+    })
+}
+
+/** The anime this one follows (a series first, then any), null when none, undefined while its relations are unknown */
+function prequelOf(media: BadgeMedia): number | null | undefined {
+    const edges = media.relations?.edges
+    if (!edges) return undefined
+    const prequels = edges.filter(edge => edge?.relationType === "PREQUEL" && (edge.node?.type ?? "ANIME") === "ANIME" && typeof edge.node?.id === "number")
+    const prequel = prequels.find(edge => SERIES.has(edge?.node?.format ?? "")) ?? prequels[0]
+    return prequel?.node?.id ?? null
+}
 
 /**
- * A first season by AniList's relations, when neither the title nor ani.zip names one: a series (TV, TV short or ONA)
- * with no earlier anime it follows (no PREQUEL or PARENT anime) is season 1 (Black Clover, Devils' Crest). Anything else
- * stays unknown.
+ * The season by AniList's relations (4.6.0, Nick): the PREQUEL chain back to the first anime, counting only series (TV,
+ * TV short, ONA) and not a later part of the same season; films, specials and OVAs in between do not count.
  */
-export function relationsSeason(format: string | null | undefined, edges: readonly RelationEdge[] | null | undefined): number | null {
-    if (format !== "TV" && format !== "TV_SHORT" && format !== "ONA") return null
-    if (!edges) return null
-    const follows = edges.some(edge => (edge?.relationType === "PREQUEL" || edge?.relationType === "PARENT") && edge.node?.type === "ANIME")
-    return follows ? null : 1
+export function chainSeason(media: BadgeMedia, lookup: (id: number) => BadgeMedia | undefined): SeasonChain {
+    let node = media, season = 0
+    const seen = new Set<number>()
+    for (;;) {
+        if (SERIES.has(node.format ?? "") && !laterPart(node.title)) season++
+        seen.add(node.id)
+        const prequel = prequelOf(node)
+        if (prequel === undefined) return { season, complete: false, missing: node.id }
+        if (prequel === null || seen.has(prequel) || seen.size > 40) return { season: Math.max(season, 1), complete: true, missing: null }
+        const next = lookup(prequel)
+        if (!next) return { season, complete: false, missing: prequel }
+        node = next
+    }
+}
+
+/**
+ * The top right tab of an anime's cover, never empty: "S<n>" for a series (by the prequel chain, else by the title, else
+ * S1), MOV, SPC, OVA and MV for the other formats, TV when AniList names no format.
+ */
+export function coverBadge(media: BadgeMedia, lookup: (id: number) => BadgeMedia | undefined): string {
+    const format = media.format
+    if (format && FORMAT_TAB[format]) return FORMAT_TAB[format]
+    if (!format || !SERIES.has(format)) return "TV"
+    const chain = chainSeason(media, lookup)
+    if (chain.complete) return `S${chain.season}`
+    return `S${coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) ?? Math.max(chain.season, 1)}`
+}
+
+/**
+ * The top right tab of a series group (My lists, 4.6.0): the seasons of its series parts ("S1-3", one season "S2"), else
+ * (only films, specials, OVAs) the tab of its first part. `parts` by start date, as the group keeps them.
+ */
+export function groupBadge(parts: readonly BadgeMedia[], lookup: (id: number) => BadgeMedia | undefined): string {
+    const seasons = parts.map(part => coverBadge(part, lookup))
+        .flatMap(tab => /^S(\d+)$/.exec(tab) ? [Number(tab.slice(1))] : [])
+    if (!seasons.length) return parts.length ? coverBadge(parts[0]!, lookup) : "TV"
+    const low = Math.min(...seasons), high = Math.max(...seasons)
+    return low === high ? `S${low}` : `S${low}-${high}`
 }

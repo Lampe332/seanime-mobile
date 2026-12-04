@@ -633,9 +633,11 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
         score.average != null && t(`your average ${formatScore(t, score.average)}`, `dein Durchschnitt ${formatScore(t, score.average)}`),
     ].filter(Boolean).join(", ")
     const open = React.useCallback(() => onOpen(group), [onOpen, group])
+    // the seasons tab top right spans the parts ("S1-3")
+    const partMedia = React.useMemo(() => group.parts.flatMap(part => part.media ? [part.media as AL_BaseAnime | AL_BaseManga] : []), [group.parts])
     return <PhoneCoverCard media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} tag={tag}
         progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={t(`${parts} parts`, `${parts} Teile`)}
-        inLibrary={!!library?.local} stack={parts} onOpen={open} label={label} />
+        inLibrary={!!library?.local} stack={parts} group={partMedia} onOpen={open} label={label} />
 })
 
 function cardMeta(t: Translate, meta: CardMeta, media: AL_BaseAnime | AL_BaseManga) {
