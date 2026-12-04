@@ -12,6 +12,7 @@ import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { searchHeadLink } from "@/main/search/_lib/search-phone"
 import { Image } from "expo-image"
 import Bell from "lucide-react-native/icons/bell"
+import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import Search from "lucide-react-native/icons/search"
 import UserRound from "lucide-react-native/icons/user-round"
 import React from "react"
@@ -96,6 +97,27 @@ function FloatingHead({ actions, search, bell, tray }: Pick<HeadOptions, "action
                     </FloatingGround>
                 )}
                 {!!search && <SearchButton href={search} />}
+            </View>
+        </View>
+    )
+}
+
+/**
+ * New (part "anime-header"): a detail page's floating buttons, Back on the left and the page's own buttons in one glass
+ * capsule on the right, over its banner. No bar and no fade: the banner itself keeps the clock legible.
+ */
+export function FloatingBackHead({ onBack, actions }: { onBack: () => void, actions?: React.ReactNode }) {
+    const t = useTr()
+    const insets = useSafeAreaInsets()
+    const colors = useThemeColors()
+    return (
+        <View pointerEvents="box-none" className="absolute inset-x-0 top-0">
+            <View pointerEvents="box-none" style={{ paddingTop: pageTop(insets.top) }} className="flex-row items-center gap-2 px-4">
+                <RoundButton label={t("Back", "Zurück")} onPress={onBack}>
+                    <ChevronLeft size={24} color={colors.smText} strokeWidth={2.25} />
+                </RoundButton>
+                <View className="flex-1" pointerEvents="none" />
+                {!!actions && <FloatingGround className="flex-row items-center px-0.5">{actions}</FloatingGround>}
             </View>
         </View>
     )

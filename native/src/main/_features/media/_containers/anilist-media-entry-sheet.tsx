@@ -105,7 +105,7 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
     </>
 }
 
-function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChange }: {
+export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChange }: {
     media?: AL_BaseAnime | AL_BaseManga
     listData: ListData
     type: "anime" | "manga"

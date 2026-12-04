@@ -1,4 +1,8 @@
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
+import { FloatingBackHead } from "@/components/shared/floating-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
+import { AnimeEntryBanner, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
 import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
 import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
 import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatus, useToggleAnimeEntrySilenceStatus } from "@/api/hooks/anime_entries.hooks"
@@ -193,6 +197,8 @@ export function AnimeEntryPage() {
     const [moreOpen, setMoreOpen] = React.useState(false)
     // The jump glides down the page instead of cutting (mobile-anime-header.tsx glideToEpisodes), except with reduced motion
     const reduceMotion = useReducedMotion()
+    // part "anime-header" (4.6.0 package 11a): its one switch point, Classic head or New head with floating buttons
+    const headSlots = animeHeadSlots(usePart("anime-header"))
 
     // The page's first view, once per anime: the link's tab, the default source, the automatic view.
     // The page is a tab of the main navigator and stays mounted while another one shows: coming back after leaving it
@@ -252,12 +258,13 @@ export function AnimeEntryPage() {
     }, [mediaId, scrollRef])
     // the cover flight's way back (registered later) lets these steps go first
     useCoverFlightPageBackSteps(trail.length > 0)
-    useCloseOnBack(trail.length > 0, () => {
+    const trailBack = () => {
         const previous = trail[trail.length - 1]
         setTrail(list => list.slice(0, -1))
         setBackTo(previous)
         setRouteParams({ id: previous, tab: undefined })
-    })
+    }
+    useCloseOnBack(trail.length > 0, trailBack)
 
     // Leaving the page resets the view (the web's useUnmount): the next anime starts from its own first view. Only marked
     // here (`left`); the switch waits until the page shows again: done here it rebuilt the hidden page while Back's cover
@@ -324,10 +331,15 @@ export function AnimeEntryPage() {
         <PluginWebviewSlot slot="after-anime-entry-episode-list" />
     </View>
 
-    const header = <EntryHeader entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
-        onEpisodes={wide ? undefined : () => scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated: !reduceMotion })}
+    const toEpisodes = () => scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated: !reduceMotion })
+    const fresh = headSlots.fresh && !foreign
+    const Head = fresh ? NewEntryHeader : EntryHeader
+    const header = <Head entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
+        onEpisodes={fresh ? toEpisodes : wide ? undefined : toEpisodes}
+        view={pageView} sources={tabs} onPickView={pickView}
+        aboutMore={<AboutAnime entry={entry} title={entry.media.title?.userPreferred || ""} details={details} more />}
         actions={<View className="flex-row flex-wrap items-center gap-2">
-            {!foreign && <MoreButton tablet={rail} onPress={() => setMoreOpen(true)} />}
+            {!foreign && !fresh && <MoreButton tablet={rail} onPress={() => setMoreOpen(true)} />}
             {!foreign && <PluginPageButtons kind="anime" media={entry.media} />}
             {pageView === "library" && !entry._isNakamaEntry && !isMediaServerEntry(entry) && !!entry.libraryData && <>
                 <SilenceToggle mediaId={entry.mediaId} />
@@ -348,7 +360,7 @@ export function AnimeEntryPage() {
     // the same top as every page (page-top.ts; Nick 10.11.: no dark 80dp strip as in 2.0.32) + `[data-mobile-anime]`'s 1rem
     // (on the phone the head's `pt-4`)
     const scrollPadding = {
-        paddingTop: top + (rail ? 16 : 0),
+        paddingTop: top + (rail ? 16 : 0) + (fresh ? headSlots.topRoom : 0),
         paddingBottom: pageBottom,
     }
 
@@ -366,6 +378,7 @@ export function AnimeEntryPage() {
     return <EntryScrollProvider value={scrollSignal}><BoxHostProvider value={boxHost}>
         {/* glass (package 5): the screen's one light from the cover, behind both columns */}
         <ScreenGlow cover={entry?.media?.coverImage?.large} color={entry?.media?.coverImage?.color} />
+        {fresh && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} />}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
                 than the screen scrolls on its own. Characters and relations follow the episodes in the right column. */}
@@ -378,6 +391,8 @@ export function AnimeEntryPage() {
                 contentContainerStyle={wide ? scrollPadding
                     : { ...scrollPadding, width: "100%", alignSelf: "center", paddingHorizontal: rail ? 24 : 0, ...(!rail ? { backgroundImage: pageTint(0, palette) } : null) }}>
                 <View ref={setContent} collapsable={false} onLayout={e => onContentLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.y)}>
+                    {fresh && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
+                        style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
                     {!wide && <View className={rail ? "pb-2" : "px-4 pb-2 pt-4"}>{header}</View>}
                     {/* "Episodes & playback" glides to it (its place in the wrapper + the wrapper's in the scroll content) */}
                     {/* phone: the content container's 1rem, below it the page's and the view's `pb-10` (anime-entry-page.tsx 2.0.32) */}
@@ -391,6 +406,8 @@ export function AnimeEntryPage() {
                 </View>
             </Animated.ScrollView>
         </View>
+        {fresh && <FloatingBackHead onBack={() => trail.length > 0 ? trailBack() : router.back()}
+            actions={<MoreButton tablet={false} floating onPress={() => setMoreOpen(true)} />} />}
         {!foreign && <AnimeEntryPhoneMenu entry={entry} details={details} open={moreOpen} onOpenChange={setMoreOpen} isLibraryView={view === "library"} />}
         <TorrentSearchPhone entry={entry} />
     </BoxHostProvider></EntryScrollProvider>
@@ -411,6 +428,11 @@ const AnimeEntryFacts = React.memo(function AnimeEntryFacts({ media, details, de
 /** The header (mobile-anime-header.tsx): identity, progress with Edit, the jump to the episodes, About, the actions */
 function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, onEpisodes, actions, after }: {
     entry: Anime_Entry
+    /** New's (anime-entry-head.tsx); Classic shows its sources as the tabs and its About below */
+    view?: AnimeEntryView
+    sources?: unknown
+    onPickView?: unknown
+    aboutMore?: React.ReactNode
     /** a title of TVmaze: its source instead of the AniList progress, About open */
     foreign: boolean
     details?: AL_AnimeDetailsById_Media
@@ -499,7 +521,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     </View>
 }
 
-function AboutAnime({ entry, title, details }: { entry: Anime_Entry, title: string, details?: AL_AnimeDetailsById_Media }) {
+function AboutAnime({ entry, title, details, more }: { entry: Anime_Entry, title: string, details?: AL_AnimeDetailsById_Media, more?: boolean }) {
     const t = useTr()
     const media = entry.media!
     const english = media.title?.english
@@ -507,10 +529,11 @@ function AboutAnime({ entry, title, details }: { entry: Anime_Entry, title: stri
     // `.mobile-anime-details > p`: margin .25rem 0 .9rem – between two paragraphs the margins collapse to .9rem
     const p = "mb-[14.4px] text-sm leading-[22.4px] text-sm-text-muted"
     return <View>
-        <Text className={cn(p, "mt-1")}>{title}</Text>
+        {!more && <Text className={cn(p, "mt-1")}>{title}</Text>}
         {!!english && english !== title && <Text className={p}>{english}</Text>}
         {!!romaji && romaji !== title && romaji !== english && <Text className={p}>{romaji}</Text>}
-        <Text className={p}>{plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")}</Text>
+        {/* New shows the synopsis itself (anime-entry-head.tsx): here only the other titles, credits and links */}
+        {!more && <Text className={p}>{plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")}</Text>}
         {/* no score here (2.0.32); studio, genres and ranking badges sit under the title (EntryFacts) */}
         <EntryCredits kind="anime" staff={details?.staff?.edges} tags={(details as (typeof details & { tags?: TagInput[] | null }))?.tags} />
         <EntryAboutLinks onOpen={openInAppBrowser}
@@ -519,12 +542,12 @@ function AboutAnime({ entry, title, details }: { entry: Anime_Entry, title: stri
     </View>
 }
 
-function MoreButton({ tablet, onPress }: { tablet: boolean, onPress: () => void }) {
+function MoreButton({ tablet, floating, onPress }: { tablet: boolean, floating?: boolean, onPress: () => void }) {
     const colors = useThemeColors()
     const t = useTr()
     return <Pressable accessibilityRole="button" accessibilityLabel={t("More for this anime", "Mehr zu diesem Anime")} onPress={onPress}
-        className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
-        <EllipsisVertical size={tablet ? 18 : 22} color={tablet ? colors.smText : colors.smTextMuted} />
+        className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full active:bg-sm-accent-soft", floating ? "" : "bg-sm-surface-raised", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
+        <EllipsisVertical size={tablet ? 18 : 22} color={tablet || floating ? colors.smText : colors.smTextMuted} />
         {tablet && <Text className="text-sm font-semibold">{t("More", "Mehr")}</Text>}
     </Pressable>
 }
