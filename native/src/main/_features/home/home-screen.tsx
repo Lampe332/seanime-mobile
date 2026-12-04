@@ -171,8 +171,17 @@ export function HomeScreen() {
             <ScreenGlow />
             <ScrollView
                 {...homeScrollHandlers}
-                // the New layout's pill shrinks while Home scrolls down (nav-pill.ts)
+                // the New layout's pill shrinks while Home scrolls down (nav-pill.ts); the throttled onScroll can miss where
+                // a fling settles (the top after a fast fling up), so the drag's and the fling's ends report it too
                 onScroll={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
+                onScrollEndDrag={event => {
+                    homeScrollHandlers.onScrollEndDrag()
+                    navPillScrolled(event.nativeEvent.contentOffset.y)
+                }}
+                onMomentumScrollEnd={event => {
+                    homeScrollHandlers.onMomentumScrollEnd()
+                    navPillScrolled(event.nativeEvent.contentOffset.y)
+                }}
                 scrollEventThrottle={64}
                 className="flex-1"
                 contentContainerStyle={{ minHeight: window.height, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}

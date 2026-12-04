@@ -143,6 +143,9 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
                     onOffset?.(offset.current)
                     navPillScrolled(offset.current)
                 }}
+                // the throttled onScroll can miss where a fling settles; the drag's and the fling's ends report it
+                onScrollEndDrag={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
+                onMomentumScrollEnd={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
                 scrollEventThrottle={64}
                 // a tap on a button or a result (the settings search) works while the keyboard is open; a tap on the page closes it
                 keyboardShouldPersistTaps="handled"
