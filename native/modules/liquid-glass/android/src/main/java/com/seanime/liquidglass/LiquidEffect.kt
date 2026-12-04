@@ -9,7 +9,6 @@
 // - Farben, Tönung, Rand: Vorschau v3_glass_extra.css (.cls.g .cnav / .csheet) und lg.css (.lg-big Rand, Blur, Sättigung)
 package com.seanime.liquidglass
 
-import android.graphics.BlendMode
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect
@@ -19,17 +18,23 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 
 /**
- * The liquid glass of the pages' layer as one render effect: the page stays sharp, and up to four glass surfaces (rounded
+ * The liquid glass of the glass strip's layer as one render effect: the page stays sharp, and up to four glass surfaces (rounded
  * rects in px, first listed wins) show the frosted page (vibrancy + blur, as Kyant's backdrop), bent by Kyant's lens with
  * dispersion, tinted, with the template's smoke swaths, rim and Kyant's highlight. API 33+ only.
  */
 @RequiresApi(33)
 internal class LiquidEffect private constructor(private val shader: RuntimeShader) {
   private var frostSigma = -1f
+  private var frostScale = -1f
   private var frost: RenderEffect? = null
 
-  /** [surfaces]: per surface l, t, r, b, corner radius (px), kind (0 bar, 1 sheet); [blurDp] the CSS blur (sigma) */
-  fun apply(view: LiquidGlassView, surfaces: FloatArray, count: Int, dp: Float, time: Float, light: Boolean, readable: Float, blurDp: Float) {
+  /**
+   * The effect for the glass layer (a strip of the page as Kyant's glass-sized backdrop layer, not the whole page: the
+   * blur then only runs over the strip). [surfaces]: per surface l, t, r, b, corner radius (px, the strip's coordinates),
+   * kind (0 bar, 1 sheet); [width]/[bottom] the screen's right and bottom edge in the strip; [blurDp] the CSS blur
+   * (sigma), [brightness] the CSS brightness() of the backdrop
+   */
+  fun effect(surfaces: FloatArray, count: Int, width: Float, bottom: Float, dp: Float, time: Float, light: Boolean, readable: Float, blurDp: Float, brightness: Float): RenderEffect {
     val n = minOf(count, 4)
     for (i in 0 until 4) {
       val o = i * 6
@@ -39,19 +44,19 @@ internal class LiquidEffect private constructor(private val shader: RuntimeShade
     fun at(i: Int, k: Int, none: Float) = if (i < n) surfaces[i * 6 + k] else none
     shader.setFloatUniform("iRad", at(0, 4, 0f), at(1, 4, 0f), at(2, 4, 0f), at(3, 4, 0f))
     shader.setFloatUniform("iKind", at(0, 5, -1f), at(1, 5, -1f), at(2, 5, -1f), at(3, 5, -1f))
-    shader.setFloatUniform("iRes", view.width.toFloat(), view.height.toFloat())
+    shader.setFloatUniform("iRes", width, bottom)
     shader.setFloatUniform("iDp", dp)
     shader.setFloatUniform("iTime", time)
     shader.setFloatUniform("iLight", if (light) 1f else 0f)
     shader.setFloatUniform("iReadable", readable)
     val sigma = blurDp * dp
-    if (sigma != frostSigma || frost == null) {
+    if (sigma != frostSigma || brightness != frostScale || frost == null) {
       frostSigma = sigma
-      frost = frostEffect(sigma)
+      frostScale = brightness
+      frost = frostEffect(sigma, brightness)
     }
-    val glass = RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"), frost!!)
-    // the sharp page underneath, the glass surfaces over it (the shader leaves every other pixel transparent)
-    view.glass(RenderEffect.createBlendModeEffect(RenderEffect.createOffsetEffect(0f, 0f), glass, BlendMode.SRC_OVER))
+    // drawn over the sharp page (the shader leaves every pixel off the surfaces transparent)
+    return RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"), frost!!)
   }
 
   companion object {
@@ -62,16 +67,14 @@ internal class LiquidEffect private constructor(private val shader: RuntimeShade
       null
     }
 
-    fun clear(view: LiquidGlassView) = view.glass(null)
-
     /** Whether this device compiles the shader (asked once, by the module's constant) */
     val supported: Boolean by lazy { create() != null }
 
-    // template lg.css: blur(var(--bl)) saturate(175%) brightness(.78); Android's blur radius r gives sigma 0.57735 r + 0.5
-    private fun frostEffect(sigma: Float): RenderEffect {
+    // template lg.css .lg-on: blur(var(--lbl)) saturate(175%) brightness(var(--lbr)); Android's blur radius r gives sigma 0.57735 r + 0.5
+    private fun frostEffect(sigma: Float, scale: Float): RenderEffect {
       val r = ((sigma - 0.5f) / 0.57735f).coerceAtLeast(1f)
       val blur = RenderEffect.createBlurEffect(r, r, Shader.TileMode.CLAMP)
-      return RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(colorControls(saturation = 1.75f, scale = 0.78f)), blur)
+      return RenderEffect.createChainEffect(RenderEffect.createColorFilterEffect(colorControls(saturation = 1.75f, scale = scale)), blur)
     }
 
     // Kyant0/AndroidLiquidGlass backdrop/.../effects/ColorFilter.kt colorControlsColorFilter (e09a0cb, Apache-2.0); added:
@@ -263,10 +266,13 @@ half4 main(float2 c) {
     // Kyant's lens on the frosted page (LiquidBottomTabs: lens(24.dp, 24.dp); the library passes the amount negated)
     float3 col = float3(lens(c, centeredCoord, halfSize, radius, 24.0 * iDp, -24.0 * iDp, 0.0, 1.0).rgb);
 
-    // tint, template v3_glass_extra.css: .cls.g .cnav 180deg (44,40,34,.60) -> (16,15,13,.84) over the visible bar;
-    // .cls.g .csheet (52,48,42,.62) 0%, (26,24,21,.76) 50%, (14,13,11,.86) 100%
+    // tint over the visible bar, template lg.css .cls.g .cnav.lg-big.lg-big (wins over v3_glass_extra.css .cnav):
+    // 180deg (58,54,48,.50) 0%, (32,30,27,.66) 45%, (18,17,15,.80) 100%;
+    // v3_glass_extra.css .cls.g .csheet (52,48,42,.62) 0%, (26,24,21,.76) 50%, (14,13,11,.86) 100%
     float t = clamp((c.y - R.y) / mix(iRes.y - R.y, size.y, sheet), 0.0, 1.0);
-    float4 barTint = mix(float4(44.0, 40.0, 34.0, 0.60 * 255.0), float4(16.0, 15.0, 13.0, 0.84 * 255.0), t) / 255.0;
+    float4 barTint = (t < 0.45
+        ? mix(float4(58.0, 54.0, 48.0, 0.50 * 255.0), float4(32.0, 30.0, 27.0, 0.66 * 255.0), t / 0.45)
+        : mix(float4(32.0, 30.0, 27.0, 0.66 * 255.0), float4(18.0, 17.0, 15.0, 0.80 * 255.0), (t - 0.45) / 0.55)) / 255.0;
     float4 sheetTint = (t < 0.5
         ? mix(float4(52.0, 48.0, 42.0, 0.62 * 255.0), float4(26.0, 24.0, 21.0, 0.76 * 255.0), t * 2.0)
         : mix(float4(26.0, 24.0, 21.0, 0.76 * 255.0), float4(14.0, 13.0, 11.0, 0.86 * 255.0), t * 2.0 - 1.0)) / 255.0;
@@ -275,16 +281,19 @@ half4 main(float2 c) {
 
     // smoke swaths, template lg.css .lgfl: ::before fractalNoise baseFrequency .0133 .0235, 3 octaves, colour (.86,.94,1),
     // alpha 1.7 n - .82, drifting 300px per 11 s; ::after .0125 .0095, 2 octaves, black, alpha 1.9 n - .92, (240,210)px
-    // per 9 s; opacity .24 / .45, on the classic sheet .10 / .32
+    // per 9 s; opacity .24 / .45 (the sheet keeps them too: on the S22 the classic sheet's .10 / .32 left it flat next to
+    // the template). Gradient noise spreads narrower than feTurbulence's Perlin sum, so it is widened around .5 (x1.6,
+    // matched by eye against the template's swaths at 390x844)
     float2 q = (c - R.xy) / iDp;
-    float n1 = fractal3((q + float2(iTime * 300.0 / 11.0, 0.0)) * float2(0.0133, 0.0235));
-    float n2 = fractal2((q + iTime * float2(240.0 / 9.0, 210.0 / 9.0)) * float2(0.0125, 0.0095));
-    float a1 = clamp(1.7 * n1 - 0.82, 0.0, 1.0) * mix(0.24, 0.10, sheet);
-    float a2 = clamp(1.9 * n2 - 0.92, 0.0, 1.0) * mix(0.45, 0.32, sheet) * (1.0 - iLight);
+    float n1 = clamp(0.5 + 1.6 * (fractal3((q + float2(iTime * 300.0 / 11.0, 0.0)) * float2(0.0133, 0.0235)) - 0.5), 0.0, 1.0);
+    float n2 = clamp(0.5 + 1.6 * (fractal2((q + iTime * float2(240.0 / 9.0, 210.0 / 9.0)) * float2(0.0125, 0.0095)) - 0.5), 0.0, 1.0);
+    float a1 = clamp(1.7 * n1 - 0.82, 0.0, 1.0) * 0.24;
+    float a2 = clamp(1.9 * n2 - 0.92, 0.0, 1.0) * 0.45 * (1.0 - iLight);
     col = mix(col, float3(0.86, 0.94, 1.0), a1);
     col = mix(col, float3(0.0), a2);
 
-    // readability (glass-rules LIQUID_READABLE): below the rim the body's luminance stays under (dark) or over (light) the bound
+    // readability (glass-rules LIQUID_READABLE): below the rim the body's luminance stays under (dark) or over (light) the
+    // bound; the bound only stops a white or black poster, the swaths stay (the labels carry their own shadow, app-navigation)
     col = clamp(col, 0.0, 1.0);
     float3 lin = pow(col, float3(2.2));
     float lum = dot(lin, float3(0.2126, 0.7152, 0.0722));
@@ -301,13 +310,18 @@ half4 main(float2 c) {
     float hx = c.x / iRes.x;
     float sx = 0.62 + 0.05 * sin(iTime * 0.25);
     float across = hx < sx ? mix(0.25, 0.9, hx / sx) : mix(0.9, 0.25, (hx - sx) / (1.0 - sx));
-    float barRim = 0.72 * clamp(1.0 - d / 3.0, 0.0, 1.0) * (across / 0.9);
-    // sheet rim, lg.css .lg-big --rim: silver ring --rw 1.75px from (150,168,196,.62) to (236,244,255,.96), glow (190,214,255,.55)
-    float ring = clamp(1.75 + 0.5 - d, 0.0, 1.0);
-    float3 ringCol = mix(float3(150.0, 168.0, 196.0), float3(236.0, 244.0, 255.0), hl) / 255.0;
-    float glow = 0.55 * 0.35 * clamp(1.0 - (d - 1.75) / 3.0, 0.0, 1.0) * (1.0 - ring);
-    col = mix(col, float3(1.0, 244.0 / 255.0, 224.0 / 255.0), barRim * (1.0 - sheet));
-    col = mix(col, ringCol, ring * mix(0.62, 0.96, hl) * sheet);
+    // a 2.5 dp line (the S22 shows the template's 1.5 px line at 390 css px wide, ~2.5 dp) with the 3 px fade under it
+    float barLine = clamp(2.5 + 0.5 - d, 0.0, 1.0) * mix(0.55, 1.0, across / 0.9);
+    float barRim = max(barLine, 0.72 * clamp(1.0 - (d - 2.5) / 3.0, 0.0, 1.0) * (across / 0.9));
+    // sheet rim, lg.css .lg-big::before: a silver ring (here 2.5 dp) of --rim (252,253,255,1) -> (150,176,214,.34) along the
+    // light, the radial (205,224,255,.85) glows 30px at the left and right sides, and an inner glow (190,214,255,.55)
+    float ring = clamp(2.5 + 0.5 - d, 0.0, 1.0);
+    float side = clamp(1.0 - min(c.x - R.x, R.z - c.x) / (30.0 * iDp), 0.0, 1.0);
+    float3 ringCol = mix(float3(196.0, 216.0, 244.0), float3(252.0, 253.0, 255.0), max(hl, side)) / 255.0;
+    float ringA = max(mix(0.78, 1.0, hl), 0.85 * side);
+    float glow = 0.55 * 0.6 * clamp(1.0 - (d - 2.5) / 5.0, 0.0, 1.0) * (1.0 - ring);
+    col = mix(col, float3(1.0, 248.0 / 255.0, 232.0 / 255.0), barRim * (1.0 - sheet));
+    col = mix(col, ringCol, ring * ringA * sheet);
     col = mix(col, float3(190.0, 214.0, 255.0) / 255.0, glow * sheet);
     col += float3(0.38 * hl) * clamp(1.5 - d, 0.0, 1.0);
 

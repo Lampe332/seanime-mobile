@@ -132,13 +132,14 @@ export function useGlassParts(): GlassParts | null {
 }
 
 /** The accent capsule of the active entry (bar, rail): its tint, rim and glow as one style; null while glass is off */
-export function useGlassCapsule(): ViewStyle | null {
+export function useGlassCapsule(edge?: { rimPx: number, rimAlpha: number }): ViewStyle | null {
     const { on, set: g } = useGlass()
     if (!on) return null
     const c = g.capsule
     const rim = c.rim[0]
+    const { rimPx, rimAlpha } = edge ?? { rimPx: 1.5, rimAlpha: 0.7 }
     return {
         experimental_backgroundImage: glassGradient(c.tint),
-        boxShadow: `${c.glow}, inset 0px 0px 0px 1.5px rgba(${rim[0]},${rim[1]},${rim[2]},${rim[3] * 0.7})`,
+        boxShadow: `${c.glow}, inset 0px 0px 0px ${rimPx}px rgba(${rim[0]},${rim[1]},${rim[2]},${rim[3] * rimAlpha})`,
     }
 }

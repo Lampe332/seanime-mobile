@@ -92,11 +92,18 @@ export function glowStops(accent: string, cover: string | null | undefined, page
 export const LIQUID_MIN_API = 33
 
 /**
- * Package 13b: the liquid glass body's luminance bound below its rim (WCAG relative luminance). The shader darkens (dark
- * glass) or lightens (light glass) every pixel past it, so the bar's labels (navItem: white 55 % / black 60 %) keep 4.5:1
- * over any page, also over a white or black poster (glass-rules.test.ts).
+ * Package 13b/13d: the liquid glass body's luminance bound below its rim (WCAG relative luminance). The shader darkens (dark
+ * glass) or lightens (light glass) every pixel past it, only to stop a white or black poster: the grey glass and its smoke
+ * swaths stay visible. Readability is local: the liquid bar's labels are the template's full colour (LIQUID_LABEL, lg.css
+ * .cit:not(.act) #EEF2F5) with a soft shadow behind each glyph, and keep 4.5:1 at the bound without it (glass-rules.test.ts).
  */
-export const LIQUID_READABLE = { dark: 0.04, light: 0.53 } as const
+export const LIQUID_READABLE = { dark: 0.15, light: 0.3 } as const
+
+/** The liquid bar's resting labels and icons (dark: template lg.css .cit:not(.act)) and their glyph shadow */
+export const LIQUID_LABEL = {
+    dark: { color: "#EEF2F5", shadow: "rgba(0,0,0,0.6)" },
+    light: { color: "#15171B", shadow: "rgba(255,255,255,0.75)" },
+} as const
 
 /**
  * Which surfaces show the liquid glass at level C (modules/liquid-glass). The shader runs on the pages' own layer, so the

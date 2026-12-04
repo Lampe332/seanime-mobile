@@ -32,7 +32,7 @@ const NativeHost = native ? requireNativeView<LiquidGlassHostProps>("SeanimeLiqu
 
 const NO_PANEL: number[] = []
 
-export function LiquidGlassHost({ barHeight, active = true, flow = true, light = false, readable = 0.04, panel = NO_PANEL, ...rest }: LiquidGlassHostProps) {
+export function LiquidGlassHost({ barHeight, active = true, flow = true, light = false, readable = 0.15, panel = NO_PANEL, ...rest }: LiquidGlassHostProps) {
     if (!NativeHost) return <View {...rest} />
     return <NativeHost barHeight={barHeight} active={active} flow={flow} light={light} readable={readable} panel={panel} {...rest} />
 }

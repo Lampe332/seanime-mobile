@@ -24,7 +24,7 @@ import { accentShiftHex, type GlassSet, glassGradient, menuPanelBackground, menu
 import { Image } from "expo-image"
 import { useAtomValue, useSetAtom } from "jotai"
 import { anilistAccountsOpenAtom } from "@/lib/anilist/anilist-accounts-app"
-import { sheetScrim } from "@/lib/theme/glass-rules"
+import { LIQUID_LABEL, sheetScrim } from "@/lib/theme/glass-rules"
 import { GlassFill, type GlassBlurTargetRef, useGlass, useGlassCapsule } from "@/components/ui/glass/glass-surface"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
@@ -56,7 +56,7 @@ type NavProps = {
     onMenu: () => void
 }
 
-function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn }: {
+function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn, liquid }: {
     item: NavItem
     active: boolean
     dense: boolean
@@ -66,8 +66,12 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
     onLayout: (event: LayoutChangeEvent) => void
     /** the pill on this entry until the gliding one has its place (GlideStandIn) */
     standIn: React.ReactNode
+    /** the liquid bar (level C): resting entries in the template's full colour with a soft glyph shadow (LIQUID_LABEL) */
+    liquid?: boolean
 }) {
     const colors = useThemeColors()
+    const lightMode = usePalette().mode === "light"
+    const lq = liquid && !active ? LIQUID_LABEL[lightMode ? "light" : "dark"] : null
     const language = useAtomValue(appLanguageAtom)
     const label = navItemTabLabel(item, language)
     // the setup tour points at the Menu button
@@ -107,7 +111,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
                 <MobileIcon
                     name={navIcon(item)}
                     size={dense && !rail ? sizes.navIconDense : sizes.navIcon}
-                    color={active ? colors.navActive : colors.navItem}
+                    color={lq ? lq.color : active ? colors.navActive : colors.navItem}
                 />
                 {dot && !incognito && <View pointerEvents="none" className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-sm-accent" />}
                 {incognito && (
@@ -128,6 +132,8 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
                     dense && !rail ? "text-[10px] tracking-[-0.1px]" : "text-[11px] tracking-[-0.22px]",
                     active ? "text-nav-active-label" : "text-nav-item",
                 )}
+                // readability stays local on the liquid glass: a soft shadow right behind each glyph, the swaths around it
+                style={lq ? { color: lq.color, textShadowColor: lq.shadow, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0.5 } } : undefined}
             >
                 {label}
             </Text>
@@ -143,7 +149,8 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     liquid?: boolean
 }) {
     const glass = useGlass().on
-    const capsule = useGlassCapsule()
+    // the liquid bar's active entry: the template's brighter, wider capsule rim (lg.css .lgcap, 2 px at full strength)
+    const capsule = useGlassCapsule(liquid ? { rimPx: 2, rimAlpha: 1 } : undefined)
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
@@ -167,6 +174,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                         item={item}
                         dense={dense}
                         rail={false}
+                        liquid={liquid}
                         railHeight={0}
                         // the one lit entry (navHighlight): More while its panel is open, else the page's entry
                         active={item.id === lit}
@@ -385,8 +393,22 @@ function useMenuPanelMotion(open: boolean, rail: boolean) {
 }
 
 /** One carrier of the More panel while glass is on (level 2: its own tint, hairline and top line); off only its rows */
-function MenuGroup({ glass, first, children }: { glass: GlassSet | null, first?: boolean, children: React.ReactNode }) {
+function MenuGroup({ glass, first, liquid, light, children }: { glass: GlassSet | null, first?: boolean, liquid?: boolean, light?: boolean, children: React.ReactNode }) {
     if (!glass) return <>{children}</>
+    // liquid panel: each group a glass of its own over the swaths, template lg.css .cls.g .lt2 (tint at about half strength
+    // so the panel's swaths show through, as on the template) with its rim (255,242,220,.46) at the top
+    if (liquid) return (
+        <View style={{
+            marginTop: first ? 0 : 6, padding: 2, borderRadius: 18, borderCurve: "continuous", overflow: "hidden",
+            experimental_backgroundImage: light
+                ? "linear-gradient(180deg, rgba(255,255,255,0.42), rgba(246,247,250,0.30))"
+                : "linear-gradient(180deg, rgba(78,72,62,0.30), rgba(40,37,32,0.40))",
+            borderWidth: 1, borderColor: light ? "rgba(255,255,255,0.85)" : "rgba(236,240,248,0.34)",
+            boxShadow: light ? "inset 0px 1px 0px rgba(255,255,255,0.95)" : "inset 0px 1.5px 0px rgba(255,242,220,0.46)",
+        }}>
+            {children}
+        </View>
+    )
     const c = glass.carrier
     return (
         <View style={{
@@ -512,14 +534,14 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
                     {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}
-                    <MenuGroup glass={glass.on ? glass.set : null} first>
+                    <MenuGroup glass={glass.on ? glass.set : null} liquid={liquid} light={navPalette.mode === "light"} first>
                         <MoreProfileHead onPress={() => {
                             onClose()
                             openAccounts(true)
                         }} />
                         {header}
                     </MenuGroup>
-                    <MenuGroup glass={glass.on ? glass.set : null}>
+                    <MenuGroup glass={glass.on ? glass.set : null} liquid={liquid} light={navPalette.mode === "light"}>
                     {/* the quick switch: stays open on a tap, so the change is seen */}
                     <MenuRow
                         label={translate(language, "Incognito mode", "Inkognito-Modus")}
@@ -531,10 +553,10 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                     />
                     </MenuGroup>
                     {/* glass on: incognito is a carrier of its own, the pages follow in the next one (template vorlage3 mehr) */}
-                    <MenuGroup glass={glass.on ? glass.set : null}>
+                    <MenuGroup glass={glass.on ? glass.set : null} liquid={liquid} light={navPalette.mode === "light"}>
                     {mainEntries.map((entry, i) => renderEntry(entry, glass.on && i === 0))}
                     </MenuGroup>
-                    <MenuGroup glass={glass.on ? glass.set : null}>
+                    <MenuGroup glass={glass.on ? glass.set : null} liquid={liquid} light={navPalette.mode === "light"}>
                     {tailEntries.map((entry, i) => renderEntry(entry, glass.on && i === 0))}
                     {actions.map((action, i) => (
                         <MenuRow

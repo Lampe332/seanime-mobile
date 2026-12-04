@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { colorChannels, glassBlurs, glassOn, glowStops, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_READABLE, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
+import { colorChannels, glassBlurs, glassOn, glowStops, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
 
 const SCRIM = [4, 6, 7, 0.65] as const
 
@@ -78,17 +78,25 @@ describe("package 13b: the liquid bar stays readable", () => {
     const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
     const enc = (l: number) => (l <= 0.0031308 ? l * 12.92 : 1.055 * l ** (1 / 2.4) - 0.055)
     const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
-    // a grey glass at the bound and the label drawn over it (navItem: white 55 % on dark, black 60 % on light glass)
-    const labelOn = (glassLum: number, label: number, alpha: number) => {
-        const g = enc(glassLum)
-        return ratio(lin(label * alpha + g * (1 - alpha)), glassLum)
+    const lum = (hex: string) => {
+        const [r, g, b] = colorChannels(hex)!.map(v => lin(v / 255))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
     }
+    // the label's contrast to a grey glass at the given luminance, under the glyph's shadow of the given opacity
+    const labelOn = (glassLum: number, label: string, shadow = 0, shadowTo = 0) =>
+        ratio(lum(label), lin(enc(glassLum) * (1 - shadow) + shadowTo * shadow))
 
-    it("keeps 4.5:1 for the dimmest label at the brightest dark glass and the darkest light glass", () => {
-        expect(labelOn(LIQUID_READABLE.dark, 1, 0.55)).toBeGreaterThanOrEqual(4.5)
-        expect(labelOn(LIQUID_READABLE.light, 0, 0.6)).toBeGreaterThanOrEqual(4.5)
-        // and below the bound it only gets better
-        expect(labelOn(LIQUID_READABLE.dark / 2, 1, 0.55)).toBeGreaterThan(labelOn(LIQUID_READABLE.dark, 1, 0.55))
-        expect(labelOn(Math.min(1, LIQUID_READABLE.light * 1.5), 0, 0.6)).toBeGreaterThan(labelOn(LIQUID_READABLE.light, 0, 0.6))
+    it("keeps 4.5:1 for the labels at the brightest dark glass and the darkest light glass, without their shadow", () => {
+        expect(labelOn(LIQUID_READABLE.dark, LIQUID_LABEL.dark.color)).toBeGreaterThanOrEqual(4.5)
+        expect(labelOn(LIQUID_READABLE.light, LIQUID_LABEL.light.color)).toBeGreaterThanOrEqual(4.5)
+        // the glyph's shadow only adds to it, and below the bound it only gets better
+        expect(labelOn(LIQUID_READABLE.dark, LIQUID_LABEL.dark.color, 0.3, 0)).toBeGreaterThan(labelOn(LIQUID_READABLE.dark, LIQUID_LABEL.dark.color))
+        expect(labelOn(LIQUID_READABLE.light, LIQUID_LABEL.light.color, 0.3, 1)).toBeGreaterThan(labelOn(LIQUID_READABLE.light, LIQUID_LABEL.light.color))
+        expect(labelOn(LIQUID_READABLE.dark / 2, LIQUID_LABEL.dark.color)).toBeGreaterThan(labelOn(LIQUID_READABLE.dark, LIQUID_LABEL.dark.color))
+    })
+    it("lets the glass body be grey, not black (template: a grey glass with the page and its swaths showing)", () => {
+        // sRGB grey of at least ~40 % on dark glass, at most ~60 % on light glass
+        expect(enc(LIQUID_READABLE.dark)).toBeGreaterThan(0.4)
+        expect(enc(LIQUID_READABLE.light)).toBeLessThan(0.6)
     })
 })
