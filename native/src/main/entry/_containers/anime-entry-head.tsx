@@ -13,7 +13,6 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
-import { boxScroll } from "@/main/_features/player/player-box"
 import { listStatusLabel } from "@/main/discover/_lib/discover-phone"
 import { hexToRgb, scoreRankParts } from "@/main/entry/_lib/anime-head"
 import { airingPeriod, rankingBadges } from "@/main/entry/_lib/anime-meta"
@@ -28,7 +27,7 @@ import Play from "lucide-react-native/icons/play"
 import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated, { useAnimatedStyle } from "react-native-reanimated"
+import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated"
 
 type Media = NonNullable<Anime_Entry["media"]>
 
@@ -47,16 +46,17 @@ function useBannerTint(media: Media) {
 /**
  * New: the anime's banner (AniList banner, else its cover blurred) washed in the cover's colour and fading into the page.
  * The wide tablet lays it across both columns behind the page; the phone and the upright tablet scroll it with the head.
- * `follow` (wide): it rides up with the right column's scroll (boxScroll), so the characters below never pass over its light part.
+ * `follow` (wide): the right column's own scroll offset; the banner rides up with it, so the characters below never pass over its
+ * light part. The page's own value, not the player's global boxScroll: that one could be stale when the page showed again (11a).
  */
-export function AnimeEntryBanner({ media, height, style, follow }: { media: Media, height: number, style?: object, follow?: boolean }) {
+export function AnimeEntryBanner({ media, height, style, follow }: { media: Media, height: number, style?: object, follow?: SharedValue<number> }) {
     const { tint, ground, light } = useBannerTint(media)
     const banner = media.bannerImage
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
     const source = banner || cover
     const wash = `linear-gradient(180deg, rgba(${ground},${light ? 0.2 : 0.35}) 0%, rgba(${tint},${light ? 0.34 : 0.42}) 38%, rgba(${ground},0.86) 72%, rgba(${ground},1) 100%)`
     const followStyle = useAnimatedStyle(() => follow
-        ? { transform: [{ translateY: -Math.min(Math.max(boxScroll.value, 0), height) }] }
+        ? { transform: [{ translateY: -Math.min(Math.max(follow.value, 0), height) }] }
         : { transform: [] })
     return (
         <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height, overflow: "hidden" }, style, followStyle]}>

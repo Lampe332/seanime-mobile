@@ -94,7 +94,7 @@ import Share2 from "lucide-react-native/icons/share-2"
 import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
-import Animated, { useReducedMotion } from "react-native-reanimated"
+import Animated, { useReducedMotion, useScrollOffset } from "react-native-reanimated"
 import { BoxHostProvider, PlayerMediaBox, useBoxHost } from "@/main/_features/player/player-box"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useGetMyShows, useUpdateMyShows } from "@/api/hooks/other_sources.hooks"
@@ -208,6 +208,13 @@ export function AnimeEntryPage() {
     // r22: an Animated.ScrollView, its offset drives the player's box on the UI thread (player-box.tsx)
     const { scrollRef, host: boxHost, onScroll: onBoxScroll, onScrollViewLayout, onContentSizeChange, setContent, onContentLayout } =
         useBoxHost({ focused, topInset: insets.top, onScrollSignal: scrollSignal.emit, signalMs: SCROLL_SIGNAL_MS })
+    // the right column's own offset for the wide banner (written only by this ScrollView's events, so right when the page shows
+    // again); a ScrollView mounted anew (after the loading state) starts at the top without an event
+    const pageScroll = useScrollOffset(scrollRef)
+    const scrollShown = !isLoading && !!entry?.media
+    React.useEffect(() => {
+        if (!scrollShown) pageScroll.set(0)
+    }, [scrollShown, pageScroll])
     const [left, setLeft] = React.useState(false)
     const ready = !isLoading && !!mediaId && !!serverStatus?.settings
     // r22: this anime's online stream still plays (box or mini player): coming back opens the online view, so its box
@@ -253,9 +260,10 @@ export function AnimeEntryPage() {
         else if (shownId && mediaId) setTrail(list => [...list, shownId])
     }
     React.useEffect(() => {
+        pageScroll.set(0)
         scrollRef.current?.scrollTo({ y: 0, animated: false })
         columnRef.current?.scrollTo({ y: 0, animated: false })
-    }, [mediaId, scrollRef])
+    }, [mediaId, scrollRef, pageScroll])
     // the cover flight's way back (registered later) lets these steps go first
     useCoverFlightPageBackSteps(trail.length > 0)
     const trailBack = () => {
@@ -378,7 +386,7 @@ export function AnimeEntryPage() {
     return <EntryScrollProvider value={scrollSignal}><BoxHostProvider value={boxHost}>
         {/* glass (package 5): the screen's one light from the cover, behind both columns */}
         <ScreenGlow cover={entry?.media?.coverImage?.large} color={entry?.media?.coverImage?.color} />
-        {fresh && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow />}
+        {fresh && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow={pageScroll} />}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
                 than the screen scrolls on its own. Characters and relations follow the episodes in the right column. */}
