@@ -3,7 +3,7 @@
     "slug": "seanime-native",
     "version": "4.6.0",
     "orientation": "default",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "android": {
       "package": "com.seanime.app.nativeapp",
       "allowBackup": false,

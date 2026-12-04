@@ -262,7 +262,7 @@ function ColorsGroup({ t }: { t: Translate }) {
     const [amoled, setAmoled] = useAtom(amoledAtom)
     const names = {
         violet: t("Violet", "Violett"), blue: t("Blue", "Blau"), green: t("Green", "Grün"),
-        pink: t("Pink", "Rosa"), orange: t("Orange", "Orange"), red: t("Red", "Rot"),
+        pink: t("Pink", "Rosa"), orange: t("Orange", "Orange"), red: t("Red", "Rot"), mint: t("Mint", "Mint"),
     }
     // Stardust: the 1,000 downloads secret (settings-phone.tsx); shown once found here or once it came in by sync
     const unlocked = useAtomValue(stardustUnlockedAtom)

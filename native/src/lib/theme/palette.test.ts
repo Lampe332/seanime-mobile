@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { accentGlow, accentRgba, accentShift, accentShiftHex, accentShiftRgba, accentTextHex, ACCENT_IDS, ACCENT_PRESETS, buildPalette, contrastRatio, customAccent, customColor, isAccentId, luminance, parseHexColor, glowGroundFade, menuPanelBackground, menuRowHighlight, type RGB } from "./palette"
+import { accentGlow, accentRgba, accentShift, accentShiftHex, accentShiftRgba, accentTextHex, ACCENT_IDS, ACCENT_PRESETS, buildPalette, contrastRatio, customAccent, customColor, isAccentId, luminance, parseHexColor, glowGroundFade, menuPanelBackground, menuRowHighlight, NEUTRALS, type RGB } from "./palette"
+import { colors, themeColorsOf } from "./tokens"
 
 const WHITE: RGB = [255, 255, 255]
 const blend = (top: RGB, alpha: number, under: RGB): RGB => top.map((v, i) => Math.round(v * alpha + under[i] * (1 - alpha))) as unknown as RGB
@@ -254,5 +255,52 @@ describe("an on switch and the chosen tab stay clear with any own colour", () =>
             expect(palette.soft).toBe(0.18)
             expect(palette.ramp[400]).toEqual(ACCENT_PRESETS[id].ramp[400])
         }
+    })
+})
+
+describe("palette: light and dark mode", () => {
+    const own = (hex: string) => customAccent(parseHexColor(hex)!)
+    const accents = [...ACCENT_IDS, own("#808080"), own("#ffffff"), own("#000000"), own("#ffe066"), own("#00ffcc"), own("#e0c3fc")]
+    const TEXT = ["foreground", "smText", "smTextMuted", "smTextSubtle", "smDanger", "smSuccess", "smWarning"] as const
+
+    it.each(["dark", "light"] as const)("%s: body text reads 4.5:1 on every surface", mode => {
+        const { surfaces: s } = buildPalette("violet", false, mode)
+        for (const key of TEXT) {
+            const [c] = NEUTRALS[mode][key]
+            for (const ground of [s.background, s.paper, s.smSurface, s.smSurfaceRaised, s.smSurfaceControl, s.smSurfaceSunken]) {
+                expect([mode, key, contrastRatio(c, ground) >= 4.5]).toEqual([mode, key, true])
+            }
+        }
+    })
+
+    it.each(accents)("%s in the light: accent text, nav labels and the fill under white text read 4.5:1", id => {
+        const { ramp, nav, surfaces: s, soft } = buildPalette(id, false, "light")
+        expect(contrastRatio(WHITE, ramp[500])).toBeGreaterThanOrEqual(4.5)
+        for (const ground of [s.background, s.smSurface, s.smSurfaceRaised, s.smSurfaceControl]) {
+            expect(contrastRatio(ramp[300], ground)).toBeGreaterThanOrEqual(4.5)
+            expect(contrastRatio(ramp[300], blend(ramp[400], soft, ground))).toBeGreaterThanOrEqual(4.5)
+        }
+        expect(contrastRatio(nav.active, blend(nav.tint, 0.18, s.navBar))).toBeGreaterThanOrEqual(4.5)
+        expect(contrastRatio(nav.label, blend(nav.tint, 0.18, s.navBar))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it("dark is the default and the light mode sets the same variables", () => {
+        expect(buildPalette("mint", true, "dark")).toEqual(buildPalette("mint", true))
+        const names = Object.keys(buildPalette("violet", false).css).sort()
+        for (const id of accents) expect(Object.keys(buildPalette(id, false, "light").css).sort()).toEqual(names)
+    })
+
+    it("AMOLED only applies in the dark; the light mode reads the ramps the other way round", () => {
+        const light = buildPalette("blue", true, "light")
+        expect(light.amoled).toBe(false)
+        expect(light.surfaces).toEqual(buildPalette("blue", false, "light").surfaces)
+        expect(light.css["--color-brand-300"]).toBe(buildPalette("blue", false).css["--color-brand-700"])
+        expect(light.css["--color-gray-950"]).toBe(buildPalette("blue", false).css["--color-gray-50"])
+        expect(light.css["--color-sm-text"]).not.toBe(buildPalette("blue", false).css["--color-sm-text"])
+    })
+
+    it("tokens.ts keeps the dark values and the hook hands the light ones", () => {
+        expect(colors).toMatchObject({ foreground: "rgb(209, 209, 209)", border: "rgba(255, 255, 255, 0.1)", smText: "#ededf0", smScrim: "rgba(0, 0, 0, 0.72)", onBrand: "#ffffff" })
+        expect(themeColorsOf(buildPalette("violet", false, "light")).smText).toBe("#16161a")
     })
 })

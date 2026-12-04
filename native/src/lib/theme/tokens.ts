@@ -2,7 +2,7 @@
  * The design tokens of src/global.css for script: props that take a colour or number instead of a class (icons, Switch,
  * Reanimated styles) and the Building blocks screen. Sources are listed in global.css; change both together.
  */
-import type { Palette, PaletteColors } from "./palette"
+import { neutralColors, type Palette, type PaletteColors } from "./palette"
 
 /**
  * The colours that never change. Those that follow the appearance settings (accent, surfaces, bottom bar: palette.ts)
@@ -11,30 +11,13 @@ import type { Palette, PaletteColors } from "./palette"
  * Compiler keeps a value read from an import for good, so such a colour stayed what it was at the first render.
  */
 export const colors = {
-    foreground: "rgb(209, 209, 209)",
-    border: "rgba(255, 255, 255, 0.1)",
-    muted: "rgba(255, 255, 255, 0.4)",
-    mutedHighlight: "rgba(255, 255, 255, 0.6)",
-    subtle: "rgba(255, 255, 255, 0.06)",
-    subtleHighlight: "rgba(255, 255, 255, 0.08)",
+    /** The neutral colours of the dark mode (palette.ts NEUTRALS, the one source with global.css); in the light mode
+     * useThemeColors() returns the light set over these */
+    ...neutralColors("dark"),
 
-    /** Text and icons on the brand fill (primary buttons: `text-white` in button.tsx) */
+    /** Text and icons on the brand fill (primary buttons: `text-white` in button.tsx); white in both modes */
     onBrand: "#ffffff",
-
-    smLine: "rgba(255, 255, 255, 0.08)",
-    smLineStrong: "rgba(255, 255, 255, 0.14)",
-    smText: "#ededf0",
-    smTextMuted: "#b6b6bc",
-    smTextSubtle: "#9c9ca3",
-    smDanger: "#f2a7b6",
-    smSuccess: "#6fd39a",
-    smWarning: "#f0c47e",
-    smScrim: "rgba(0, 0, 0, 0.72)",
-
-    navLine: "rgba(255, 255, 255, 0.07)",
-    navRailLine: "rgba(255, 255, 255, 0.06)",
-    navItem: "rgba(255, 255, 255, 0.55)",
-} as const
+}
 
 /** Every script colour: the fixed ones and the current palette's */
 export type ThemeColors = typeof colors & PaletteColors
@@ -44,7 +27,7 @@ const themed = new WeakMap<Palette, ThemeColors>()
 /** The script colours of a palette, one object per palette (so it can be a dependency) */
 export function themeColorsOf(palette: Palette): ThemeColors {
     let all = themed.get(palette)
-    if (!all) themed.set(palette, all = { ...colors, ...palette.js })
+    if (!all) themed.set(palette, all = { ...colors, ...palette.neutral, ...palette.js })
     return all
 }
 

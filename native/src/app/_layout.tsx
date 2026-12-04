@@ -15,7 +15,7 @@ import React from 'react';
 import { AppState, Dimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { startDiagnostics } from '@/lib/diagnostics/collect-diagnostics';
-import { applyStoredAppearance, useAppearanceSync, useThemeColors } from '@/lib/theme/appearance';
+import { applyStoredAppearance, useAppearanceSync, usePalette, useThemeColors } from '@/lib/theme/appearance';
 
 // the stored accent colour and AMOLED black before the first frame (settings → Appearance; no violet flash)
 applyStoredAppearance();
@@ -52,6 +52,8 @@ export default function RootLayout() {
   useKeepSystemBarsHidden(hidden.statusBar, hidden.navigationBar);
   useAppearanceSync();
   const { background } = useThemeColors();
+  /* dark icons on the light page, light icons on the dark one (the player hides the bars) */
+  const statusBarStyle = usePalette().mode === "light" ? "dark" : "light";
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: background }}>
       {/* The hidden page for extensions (docs/EIGENER-KERN.md §4k): nothing until one is asked for, then beneath everything */}
@@ -61,8 +63,8 @@ export default function RootLayout() {
         {/* Full screen like the old app (MainActivity.hideSystemBars): status and navigation bar hidden, a swipe from the
             edge shows them for a moment. app.json hides them already at start (expo-status-bar/-navigation-bar plugins).
             Either bar can be shown outside the fullscreen player (settings → Appearance). */}
-        <StatusBar style="light" hidden={hidden.statusBar} />
-        <NavigationBar hidden={hidden.navigationBar} />
+        <StatusBar style={statusBarStyle} hidden={hidden.statusBar} />
+        <NavigationBar style={statusBarStyle} hidden={hidden.navigationBar} />
         {/* the page below the intro settles in as the film opens (start-intro.tsx IntroStage) */}
         <IntroStage>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: background } }} />

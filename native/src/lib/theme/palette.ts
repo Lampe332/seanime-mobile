@@ -49,6 +49,11 @@ export const ACCENT_PRESETS = {
             [175, 28, 28], [145, 25, 25], [115, 22, 22], [85, 17, 17], [55, 10, 10]),
         nav: { active: [252, 165, 165], label: [254, 202, 202], tint: [239, 68, 68] },
     },
+    mint: {
+        ramp: ramp([236, 253, 247], [209, 250, 234], [167, 243, 212], [130, 232, 194], [62, 207, 160], [14, 124, 100],
+            [11, 104, 84], [12, 84, 68], [12, 66, 54], [8, 48, 40], [4, 32, 26]),
+        nav: { active: [110, 231, 183], label: [167, 243, 208], tint: [16, 185, 129] },
+    },
 } satisfies Record<string, AccentPreset>
 
 export type PresetId = keyof typeof ACCENT_PRESETS
@@ -147,7 +152,7 @@ const MONOCHROME_STRONG = 0.28
  * so it is drawn as a monochrome accent: the strong accent sits where both the white knob (3:1) and accent text on the
  * surfaces (4.5:1) still read, its tints are denser, and the nav pill is a light wash. Pale colours ease towards that.
  */
-function customPreset(color: RGB): AccentPreset & { chroma: number, mono: boolean } {
+function customPreset(color: RGB): ResolvedAccent {
     const [hue, chroma] = rgbToHsv(color)
     const mono = chroma < MONOCHROME_SATURATION
     const violet = ACCENT_PRESETS.violet
@@ -168,15 +173,91 @@ function customPreset(color: RGB): AccentPreset & { chroma: number, mono: boolea
     return {
         ramp: steps,
         nav: { active: light(violet.nav.active), label: light(violet.nav.label), tint: tone(hue, chroma, mono ? 0.9 : 0.6) },
+        // light mode: the dark steps carry the text (they hold violet's luminance), the pill a deeper wash on the light bar
+        lightTint: tone(hue, chroma, mono ? 0.3 : 0.5),
         chroma,
         mono,
     }
 }
 
-function resolveAccent(accent: AccentId): AccentPreset & { chroma: number, mono: boolean } {
-    if (isPresetId(accent)) return { ...ACCENT_PRESETS[accent], chroma: 1, mono: false }
+type ResolvedAccent = AccentPreset & { lightTint: RGB, chroma: number, mono: boolean }
+
+function resolveAccent(accent: AccentId): ResolvedAccent {
+    if (isPresetId(accent)) {
+        const preset: AccentPreset = ACCENT_PRESETS[accent]
+        return { ...preset, lightTint: preset.nav.tint, chroma: 1, mono: false }
+    }
     return customPreset(customColor(accent) ?? ACCENT_PRESETS.violet.ramp[400])
 }
+
+/** Dark (the app as it always was) or light; "system" is resolved before it gets here (appearance.ts) */
+export type ColorScheme = "dark" | "light"
+
+/** A colour and its alpha (1 opaque) */
+type Shade = readonly [RGB, number]
+const W = (a: number): Shade => [[255, 255, 255], a]
+const K = (a: number): Shade => [[0, 0, 0], a]
+const O = (c: RGB): Shade => [c, 1]
+
+/** The colours that follow only the mode: CSS variable and how tokens.ts writes it for script */
+const NEUTRAL_VARS = {
+    foreground: ["--color-foreground", "rgb"], border: ["--color-border", "rgba"], muted: ["--color-muted", "rgba"],
+    mutedHighlight: ["--color-muted-highlight", "rgba"], subtle: ["--color-subtle", "rgba"],
+    subtleHighlight: ["--color-subtle-highlight", "rgba"], smLine: ["--color-sm-line", "rgba"],
+    smLineStrong: ["--color-sm-line-strong", "rgba"], smText: ["--color-sm-text", "hex"],
+    smTextMuted: ["--color-sm-text-muted", "hex"], smTextSubtle: ["--color-sm-text-subtle", "hex"],
+    smDanger: ["--color-sm-danger", "hex"], smSuccess: ["--color-sm-success", "hex"], smWarning: ["--color-sm-warning", "hex"],
+    smScrim: ["--color-sm-scrim", "rgba"], navLine: ["--color-nav-line", "rgba"], navRailLine: ["--color-nav-rail-line", "rgba"],
+    navItem: ["--color-nav-item", "rgba"],
+} as const satisfies Record<string, readonly [string, "hex" | "rgb" | "rgba"]>
+
+export type NeutralKey = keyof typeof NEUTRAL_VARS
+
+/** Dark: the values of global.css. Light: black alpha for white alpha, dark text, deeper status colours (all ≥ 4.5:1) */
+export const NEUTRALS: Record<ColorScheme, Record<NeutralKey, Shade>> = {
+    dark: {
+        foreground: O([209, 209, 209]), border: W(0.1), muted: W(0.4), mutedHighlight: W(0.6), subtle: W(0.06),
+        subtleHighlight: W(0.08), smLine: W(0.08), smLineStrong: W(0.14), smText: O([237, 237, 240]),
+        smTextMuted: O([182, 182, 188]), smTextSubtle: O([156, 156, 163]), smDanger: O([242, 167, 182]),
+        smSuccess: O([111, 211, 154]), smWarning: O([240, 196, 126]), smScrim: K(0.72), navLine: W(0.07),
+        navRailLine: W(0.06), navItem: W(0.55),
+    },
+    light: {
+        foreground: O([40, 40, 44]), border: K(0.1), muted: K(0.5), mutedHighlight: K(0.7), subtle: K(0.05),
+        subtleHighlight: K(0.07), smLine: K(0.08), smLineStrong: K(0.14), smText: O([22, 22, 26]),
+        smTextMuted: O([74, 74, 82]), smTextSubtle: O([95, 95, 104]), smDanger: O([179, 38, 30]),
+        smSuccess: O([21, 115, 62]), smWarning: O([138, 84, 0]), smScrim: K(0.45), navLine: K(0.07),
+        navRailLine: K(0.06), navItem: K(0.6),
+    },
+}
+
+/** The neutral colours of a mode as script strings (tokens.ts `colors` is the dark set) */
+export function neutralColors(mode: ColorScheme): Record<NeutralKey, string> {
+    const out = {} as Record<NeutralKey, string>
+    for (const key of Object.keys(NEUTRAL_VARS) as NeutralKey[]) {
+        const [c, a] = NEUTRALS[mode][key]
+        const format = NEUTRAL_VARS[key][1]
+        out[key] = format === "hex" ? hex(c) : format === "rgb" ? rgb(c) : rgba(c, a)
+    }
+    return out
+}
+
+const hexRamp = (text: string) => text.split(" ").map(h => parseHexColor(h) as RGB)
+/** The grey and muted status ramps of global.css (50 … 950); the light mode reads them the other way round */
+const RAMPS: Record<string, RGB[]> = {
+    gray: [230, 225, 209, 202, 143, 90, 72, 40, 20, 16, 11].map(v => [v, v, v] as RGB),
+    red: hexRamp("fdf1f1 fadbdb f1b1b1 e48181 d14747 8a2e2e 672222 491818 2e0f0f 1b0909 0f0505"),
+    orange: hexRamp("fdf7f1 fae9db f1ceb1 e4ad81 d18547 8a572e 674122 492e18 2e1d0f 1b1109 0f0a05"),
+    yellow: hexRamp("fcfaf3 f7f3de eae2b8 dacd8a c6b253 8a7a2e 675c22 494118 2e290f 1b1809 0f0e05"),
+    lime: hexRamp("f8fcf3 ebf7de d3eab8 b5da8a 90c653 5f8a2e 476722 324918 202e0f 121b09 0b0f05"),
+    green: hexRamp("f3fcf7 def7ea b8eacf 8adab0 53c688 2e8a59 226743 18492f 0f2e1e 091b11 050f0a"),
+    emerald: hexRamp("f3fcfb def7f3 b8eae3 8adace 53c6b4 2e8a7d 22675e 184942 0f2e2a 091b18 050f0e"),
+    blue: hexRamp("f3f7fc dee9f7 b8cdea 8aacda 5382c6 2e548a 223f67 182c49 0f1c2e 09101b 05090f"),
+    purple: hexRamp("f9f3fc efdef7 d9b8ea c08ada 9f53c6 6b2e8a 502267 391849 240f2e 15091b 0c050f"),
+}
+
+/** A ramp read the other way round: 50 ↔ 950, 500 stays (light text where dark text was, and back) */
+const invert = (r: Record<Step, RGB>) => Object.fromEntries(STEPS.map((step, i) => [step, r[STEPS[STEPS.length - 1 - i]]])) as Record<Step, RGB>
 
 /** Page and surfaces: the app's greys, or true black for OLED screens with each surface a step darker but still apart */
 const SURFACES = {
@@ -188,6 +269,11 @@ const SURFACES = {
         background: [0, 0, 0], paper: [5, 5, 5], paperLighter: [8, 8, 8], smSurface: [17, 17, 19],
         smSurfaceRaised: [25, 25, 28], smSurfaceControl: [35, 35, 39], smSurfaceSunken: [9, 9, 10], navBar: [0, 0, 0],
     },
+    /* light: a cool grey page, white cards above it, controls and sunken wells a step darker */
+    light: {
+        background: [243, 243, 246], paper: [248, 248, 250], paperLighter: [250, 250, 252], smSurface: [255, 255, 255],
+        smSurfaceRaised: [248, 248, 250], smSurfaceControl: [234, 234, 238], smSurfaceSunken: [236, 236, 240], navBar: [250, 250, 252],
+    },
 } satisfies Record<string, Record<string, RGB>>
 
 const hex = toHex
@@ -196,9 +282,17 @@ const rgba = (c: RGB, a: number) => `rgba(${c.join(", ")}, ${a})`
 /** For uniwind: culori reads #rrggbbaa (createVarGetter turns every colour into hex anyway) */
 const hexA = (c: RGB, a: number) => hex(c) + Math.round(a * 255).toString(16).padStart(2, "0")
 
-export function buildPalette(accent: AccentId, amoled: boolean) {
-    const { ramp: r, nav, chroma, mono } = resolveAccent(accent)
-    const s = amoled ? SURFACES.amoled : SURFACES.standard
+export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: ColorScheme = "dark") {
+    const resolved = resolveAccent(accent)
+    const { chroma, mono } = resolved
+    const light = mode === "light"
+    /* AMOLED black only in the dark. In the light the ramp is read the other way round, so every brand class keeps its
+       contrast: accent text (300) is the deep 700, the strong accent (400) the 600, the fill (500) stays. */
+    const amoled = amoledChoice && !light
+    const r = light ? invert(resolved.ramp) : resolved.ramp
+    const nav = light ? { active: r[400], label: r[300], tint: resolved.lightTint } : resolved.nav
+    const s = light ? SURFACES.light : amoled ? SURFACES.amoled : SURFACES.standard
+    const neutral = NEUTRALS[mode]
     /* the accent washes (chosen tab, pressed rows): a colourless accent needs a denser wash to stand off the grey surfaces */
     const [soft, softer] = mono ? [0.36, 0.16] : [0.18, 0.08]
     const css: Record<string, string> = {
@@ -223,6 +317,13 @@ export function buildPalette(accent: AccentId, amoled: boolean) {
         "--color-menu-border": hexA(nav.tint, 0.22),
     }
     for (const step of STEPS) css[`--color-brand-${step}`] = hex(r[step])
+    for (const key of Object.keys(NEUTRAL_VARS) as NeutralKey[]) {
+        const [c, a] = neutral[key]
+        css[NEUTRAL_VARS[key][0]] = a === 1 ? hex(c) : hexA(c, a)
+    }
+    for (const [name, values] of Object.entries(RAMPS)) {
+        STEPS.forEach((step, i) => { css[`--color-${name}-${step}`] = hex(values[light ? STEPS.length - 1 - i : i]) })
+    }
     const js = {
         background: hex(s.background),
         paper: rgb(s.paper),
@@ -247,7 +348,7 @@ export function buildPalette(accent: AccentId, amoled: boolean) {
         navActiveBg: rgba(nav.tint, 0.18),
         menuBorder: rgba(nav.tint, 0.22),
     }
-    return { css, js, swatch: hex(r[400]), surfaces: s, ramp: r, nav, amoled, chroma, mono, soft }
+    return { css, js, neutral: neutralColors(mode), swatch: hex(r[400]), surfaces: s, ramp: r, nav, amoled, chroma, mono, soft, mode }
 }
 
 export type Palette = ReturnType<typeof buildPalette>
