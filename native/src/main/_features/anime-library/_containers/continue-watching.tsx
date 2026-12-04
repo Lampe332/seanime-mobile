@@ -1,3 +1,4 @@
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { Anime_Episode, Continuity_WatchHistory } from "@/api/generated/types"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
@@ -117,6 +118,8 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
     const router = useRouter()
     const { setPlayNext } = usePlayNext()
     const progressShown = !!serverStatus?.settings?.library?.enableWatchContinuity && !!percent
+    // glass (package 5): the compact tile stands on a quiet carrier like the template's resume cards (lg.css .cw.lt2)
+    const glass = useGlassParts()
     const label = t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`)
     const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
 
@@ -126,7 +129,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
             : minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`) : length ? t(`${length} min`, `${length} Min.`) : ""].filter(Boolean).join(" · ")
         return (
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!episode.isInvalid }} disabled={!!episode.isInvalid}
-                onPress={resume} accessibilityLabel={label} style={{ width }} className="gap-2 active:opacity-80">
+                onPress={resume} accessibilityLabel={label} style={[{ width }, glass ? [glass.carrier, { borderRadius: COMPACT_RADIUS + 4, paddingBottom: 10 }] : null]} className="gap-2 active:opacity-80">
                 <View className="aspect-video w-full justify-end rounded-surface-sm bg-sm-surface-control">
                     {!!shown && (
                         <Image source={shown} recyclingKey={`${anime?.id}-${episode.episodeNumber}`} cachePolicy="memory-disk" contentFit="cover"
@@ -146,7 +149,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
                         </View>
                     )}
                 </View>
-                <View className="gap-0.5 px-0.5">
+                <View className={glass ? "gap-0.5 px-2.5" : "gap-0.5 px-0.5"}>
                     <Text numberOfLines={2} className="text-[14px] font-semibold leading-[19px]">{title}</Text>
                     {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>}
                 </View>

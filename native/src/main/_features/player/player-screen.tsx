@@ -1076,7 +1076,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     return (<>
         <View collapsable={false} pointerEvents="none" style={pictureOuterStyle}>
-        {mini && <GlassFill flat shape={{ borderRadius: 14 }} />}
+        {mini && <GlassFill surface="miniPlayer" flat shape={{ borderRadius: 14 }} />}
         <Animated.View collapsable={false} style={[bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
             {playing && <KeepScreenOn />}
 

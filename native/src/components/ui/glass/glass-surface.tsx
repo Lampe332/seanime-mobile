@@ -1,6 +1,6 @@
 import { usePalette } from "@/lib/theme/appearance"
 import { glassParts, type GlassParts } from "@/lib/theme/glass-parts"
-import { glassBlurs, glassOn, sheenLeft } from "@/lib/theme/glass-rules"
+import { type BlurSurface, glassBlurs, glassOn, sheenLeft, surfaceBlurs } from "@/lib/theme/glass-rules"
 import { glassGradient, rgbaText, type GlassFlavor, type GlassStop } from "@/lib/theme/palette"
 import { useGlassTokens } from "@/lib/theme/use-glass-tokens"
 import { BlurView } from "expo-blur"
@@ -65,7 +65,9 @@ export function useGlass(flavor?: GlassFlavor) {
 }
 
 type FillProps = {
-    /** The page to blur behind the surface (level B, phone bar only) */
+    /** Which floating surface this is: it blurs the pages when glass-rules lets it (package 5) */
+    surface?: BlurSurface
+    /** The page to blur behind the surface (level B, phone bar) */
     blurTarget?: GlassBlurTargetRef
     /** The surface lies over a blur (a sheet over the blurred scrim): the lighter level B tint */
     overBlur?: boolean
@@ -76,8 +78,10 @@ type FillProps = {
     flavor?: GlassFlavor
 }
 
-export function GlassFill({ blurTarget, overBlur, shape, flat, flavor }: FillProps) {
-    const { on, blurs, set: g } = useGlass(flavor)
+export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, flavor }: FillProps) {
+    const { on, blurs, level, set: g } = useGlass(flavor)
+    // a listed surface reads the pages only while they are a blur source (phone; the tablet does not wrap them)
+    const blurTarget = target ?? (surface && surfaceBlurs(level, surface) && glassBlurTarget.current ? glassBlurTarget : undefined)
     const light = usePalette().mode === "light"
     const window = useWindowDimensions()
     const [frame, setFrame] = React.useState({ x: 0, width: 0, height: 0 })
@@ -110,10 +114,10 @@ export function GlassFill({ blurTarget, overBlur, shape, flat, flavor }: FillPro
 }
 
 /** A View with the glass behind its children; off it is the View with its own style and className only */
-export function GlassSurface({ blurTarget, overBlur, shape, flat, flavor, children, ...rest }: FillProps & ViewProps & { className?: string }) {
+export function GlassSurface({ surface, blurTarget, overBlur, shape, flat, flavor, children, ...rest }: FillProps & ViewProps & { className?: string }) {
     return (
         <View {...rest}>
-            <GlassFill blurTarget={blurTarget} overBlur={overBlur} shape={shape} flat={flat} flavor={flavor} />
+            <GlassFill surface={surface} blurTarget={blurTarget} overBlur={overBlur} shape={shape} flat={flat} flavor={flavor} />
             {children}
         </View>
     )

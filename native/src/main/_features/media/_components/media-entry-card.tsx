@@ -1,3 +1,4 @@
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import type { AL_BaseAnime, AL_BaseManga, Anime_EntryLibraryData, Anime_EntryListData, Anime_NakamaEntryLibraryData, Manga_EntryListData } from "@/api/generated/types"
 import { Text } from "@/components/ui/text/text"
 import { getImageUrl } from "@/lib/server/assets"
@@ -103,9 +104,11 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri)
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
+    // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
+    const glass = useGlassParts()
 
     return (
-        <Animated.View style={[{ width }, press.animatedStyle]}>
+        <Animated.View style={[{ width }, glass ? [glass.carrier, { borderRadius: 17, paddingBottom: 7 }] : null, press.animatedStyle]}>
         <Pressable accessibilityRole="link"
             accessibilityLabel={[title, note, season, episodeTag || label || "", score ? t(`Your score ${score / 10}`, `Deine Bewertung ${score / 10}`) : ""].filter(Boolean).join(", ")}
             accessibilityHint={t("Long press for more", "Lange drücken für mehr")}
@@ -148,7 +151,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 </View>
             )}
             </View>
-            <View className="gap-1 pt-2">
+            <View className={glass ? "gap-1 px-2 pt-2" : "gap-1 pt-2"}>
                 <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}>{breakableTitle(title)}</Text>
                 {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
                 {(!!season || !!score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>

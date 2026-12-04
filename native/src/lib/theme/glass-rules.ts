@@ -9,8 +9,29 @@ import type { GlassLevel } from "./ui-settings"
 /** Whether the shown level draws glass at all */
 export const glassOn = (level: GlassLevel) => level !== "off"
 
-/** Level B (expo-blur) only on the phone bar and the sheet scrim; level C counts as B until package 13a */
+/** Level B (expo-blur) is on at all; level C counts as B until package 13a */
 export const glassBlurs = (level: GlassLevel) => level === "b" || level === "c"
+
+/*
+ * Package 5 (plan "Ergebnis Paket 5"): which floating surfaces really blur the pages at level B, after measuring each on the S22.
+ * Not: the tablet rail (beside the pages, nothing to blur), the head buttons (inside the blur source, they cannot blur
+ * themselves), the mini player and everything over the player (the video is not in the blur source).
+ */
+export const BLUR_SURFACES = {
+    bar: true,
+    sheetScrim: true,
+    morePanel: true,
+    menu: true,
+    toast: true,
+    rail: false,
+    headButton: false,
+    miniPlayer: false,
+} as const
+
+export type BlurSurface = keyof typeof BLUR_SURFACES
+
+/** Whether this surface blurs at the shown level */
+export const surfaceBlurs = (level: GlassLevel, surface: BlurSurface) => glassBlurs(level) && BLUR_SURFACES[surface]
 
 /** The sheet scrim: off the old bg-black/80; over a blur the glass scrim at 40 % (plan: 35 to 45 %); without a blur the token's own */
 export function sheetScrim(level: GlassLevel, scrim: Rgba): { className: string, color?: string } {
@@ -30,4 +51,35 @@ export function sheenLeft(x: number, width: number, windowWidth: number, sheenWi
     if (width <= 0) return 0.5 - sheenWidth / 2
     const under = (windowWidth * LIGHT_X - x) / width - sheenWidth / 2
     return Math.min(Math.max(under, 0.04), 0.96 - sheenWidth)
+}
+
+/** A colour as "#rrggbb" or "rgb(a)(r, g, b...)" to its channels; null if it is neither */
+export function colorChannels(c?: string | null): [number, number, number] | null {
+    if (!c) return null
+    const hex = /^#([0-9a-f]{6})$/i.exec(c.trim())
+    if (hex) return [0, 2, 4].map(i => parseInt(hex[1].slice(i, i + 2), 16)) as [number, number, number]
+    const rgb = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i.exec(c.trim())
+    return rgb ? [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])] : null
+}
+
+const withAlpha = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`
+
+/**
+ * The screen's light (package 5, template v3 .cgbg): the accent from the top and low on the right, the cover colour (else
+ * the accent) on the left, and the page colour fading in towards the bottom so the lower content sits on the plain page.
+ * Light mode keeps the glows a step softer so text on the page stays at its contrast.
+ */
+export function glowStops(accent: string, cover: string | null | undefined, page: string, light: boolean) {
+    const a = colorChannels(accent) ?? [230, 180, 85]
+    const c = colorChannels(cover) ?? a
+    const p = colorChannels(page) ?? (light ? [243, 243, 246] : [7, 7, 7])
+    const k = light ? 0.75 : 1
+    const image = [
+        `radial-gradient(ellipse 75% 22% at 50% 0%, ${withAlpha(a, 0.22 * k)} 0%, transparent 72%)`,
+        `radial-gradient(ellipse 55% 30% at 12% 34%, ${withAlpha(c, 0.26 * k)} 0%, transparent 70%)`,
+        `radial-gradient(ellipse 55% 30% at 90% 52%, ${withAlpha(a, 0.2 * k)} 0%, transparent 70%)`,
+        `radial-gradient(ellipse 60% 18% at 70% 92%, ${withAlpha(a, 0.1 * k)} 0%, transparent 70%)`,
+        `linear-gradient(180deg, ${withAlpha(p, light ? 0.15 : 0.05)} 0%, ${withAlpha(p, light ? 0.6 : 0.5)} 42%, ${withAlpha(p, light ? 0.88 : 0.82)} 100%)`,
+    ].join(", ")
+    return { image, coverOpacity: light ? 0.35 : 0.45 }
 }

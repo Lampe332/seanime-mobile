@@ -1,3 +1,4 @@
+import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
 import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
 import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatus, useToggleAnimeEntrySilenceStatus } from "@/api/hooks/anime_entries.hooks"
@@ -363,6 +364,8 @@ export function AnimeEntryPage() {
     // r22: one tree for both layouts, so a window change (picture in picture, turning the tablet) does not remount the
     // episodes with the online stream page and the player's box; only the left column comes and goes
     return <EntryScrollProvider value={scrollSignal}><BoxHostProvider value={boxHost}>
+        {/* glass (package 5): the screen's one light from the cover, behind both columns */}
+        <ScreenGlow cover={entry?.media?.coverImage?.large} color={entry?.media?.coverImage?.color} />
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
                 than the screen scrolls on its own. Characters and relations follow the episodes in the right column. */}

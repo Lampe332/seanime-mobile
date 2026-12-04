@@ -1,3 +1,4 @@
+import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime, AL_BaseManga, Anime_LibraryCollectionList, Manga_CollectionList, Models_HomeItem } from "@/api/generated/types"
 import { useAnilistListAnime, useAnilistListMissedSequels, useAnilistListRecentAiringAnime, useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
@@ -158,6 +159,8 @@ export function HomeScreen() {
 
     return (
         <>
+            {/* glass (package 5): the screen's one light, the accent from the top */}
+            <ScreenGlow />
             <ScrollView
                 {...homeScrollHandlers}
                 className="flex-1"

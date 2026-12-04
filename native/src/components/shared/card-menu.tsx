@@ -58,7 +58,7 @@ export function CardMenu({ anchor, title, items, onClose }: { anchor: CardMenuAn
                     style={{ position: "absolute", ...frame, maxHeight: height - 160,
                         elevation: 16, shadowColor: light ? colors.smShadowStrong : "#000", shadowOpacity: light ? 1 : 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 12 } }}
                     className="overflow-hidden rounded-surface bg-sm-surface-raised p-1.5">
-                    <GlassFill flat shape={{ borderRadius: radii.sm }} />
+                    <GlassFill surface="menu" flat shape={{ borderRadius: radii.sm }} />
                     {/* `.UI-ContextMenu__label` (semibold) with the card menu's `my-2` around the phone padding */}
                     <Text numberOfLines={2} className="my-2 px-3 pb-1.5 pt-2.5 text-[13px] font-semibold leading-[18.2px] text-sm-text-muted">{title}</Text>
                     {rows}

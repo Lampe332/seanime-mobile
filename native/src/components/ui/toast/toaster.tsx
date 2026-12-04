@@ -98,7 +98,7 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
                 className="rounded-surface bg-sm-surface-control shadow-float"
             >
                 {/* glass (package 4b): level A over the opaque surface, so off nothing changes */}
-                <GlassFill flat shape={{ borderRadius: radii.sm }} />
+                <GlassFill surface="toast" flat shape={{ borderRadius: radii.sm }} />
                 <Pressable accessibilityRole="alert" accessibilityLiveRegion="polite" onPress={() => toast.dismiss(item.id)}>
                     <Animated.View style={contentStyle} className="flex-row items-center gap-3 px-4 py-3">
                         <ToastIcon type={item.type} />
