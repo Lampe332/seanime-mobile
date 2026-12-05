@@ -80,7 +80,7 @@ export const navPillGlass = (insetBottom: number, windowWidth: number): [number,
     [navPillFrame(windowWidth).left, insetBottom + NAV_PILL.gap, NAV_PILL.height, NAV_PILL.radius]
 
 /** The New layout's rail on the tablet (iOS 27 sidebar, Glas_vs_iOS27 2.8): a floating panel 8 dp in from the edges */
-export const NAV_RAIL_FLOAT = { inset: 8, radius: 24 } as const
+export const NAV_RAIL_FLOAT = { inset: 8, radius: 24, capsuleInset: 6 } as const
 
 export type NavShrink = { compact: boolean, anchor: number }
 

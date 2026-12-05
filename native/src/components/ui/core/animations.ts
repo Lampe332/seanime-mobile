@@ -1,4 +1,4 @@
-import { BAR_GROW, barGrowDelay, DISTANCE, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, SCALE } from "@/lib/motion"
+import { BAR_GROW, barGrowDelay, DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, type MotionModeName, PHONE_EASE, SCALE } from "@/lib/motion"
 import {
     Easing,
     type EntryAnimationsValues,
@@ -9,6 +9,7 @@ import {
     type LayoutAnimation,
     ReduceMotion,
     type SharedValue,
+    withSpring,
     withTiming,
 } from "react-native-reanimated"
 
@@ -45,6 +46,28 @@ export const sheetOutSide = new Keyframe({
     0: { opacity: 1, transform: [{ translateX: 0 }] },
     100: { opacity: 0, transform: [{ translateX: 32 }], easing: outEase },
 }).duration(170).reduceMotion(ReduceMotion.System)
+
+/** Liquid sheet (package 6): rises (phone) or slides in (tablet side sheet) on a spring and fades in quickly */
+function liquidSheetIn(side: boolean) {
+    return (_values: EntryAnimationsValues): LayoutAnimation => {
+        "worklet"
+        const spring = { ...LIQUID.sheet, reduceMotion: ReduceMotion.System }
+        const fade = { duration: DURATION.revealFade, easing: outEase, reduceMotion: ReduceMotion.System }
+        return side
+            ? { initialValues: { opacity: 0, transform: [{ translateX: LIQUID.sheetRise }] }, animations: { opacity: withTiming(1, fade), transform: [{ translateX: withSpring(0, spring) }] } }
+            : { initialValues: { opacity: 0, transform: [{ translateY: LIQUID.sheetRise }] }, animations: { opacity: withTiming(1, fade), transform: [{ translateY: withSpring(0, spring) }] } }
+    }
+}
+const sheetInLiquidPhone = liquidSheetIn(false)
+const sheetInLiquidSide = liquidSheetIn(true)
+const fadeOnlyIn = FadeIn.duration(DURATION.revealFade).reduceMotion(ReduceMotion.System)
+
+/** A sheet's way in and out in each motion mode: Liquid on a spring, Standard on the curves above, Reduced a fade only */
+export function sheetMotion(mode: MotionModeName, side: boolean) {
+    if (mode === "reduced") return { entering: fadeOnlyIn, exiting: scrimOut, layerMs: DURATION.revealFade }
+    if (mode === "liquid") return { entering: side ? sheetInLiquidSide : sheetInLiquidPhone, exiting: side ? sheetOutSide : sheetOutPhone, layerMs: LIQUID.sheet.duration }
+    return { entering: side ? sheetInSide : sheetInPhone, exiting: side ? sheetOutSide : sheetOutPhone, layerMs: side ? 260 : DURATION.sheetPhone }
+}
 
 /** Dialog: zooms in from 95 % with a fade (the modal's zoom-in-95, 200 ms) */
 export const dialogIn = new Keyframe({
@@ -129,12 +152,37 @@ export function toastInFromBottom(values: EntryAnimationsValues): LayoutAnimatio
     return toastEntry(values, "bottom")
 }
 
+/** Liquid toast (package 6): the same way in as sonner's, the move on a spring */
+function liquidToastEntry(values: EntryAnimationsValues, edge: "top" | "bottom"): LayoutAnimation {
+    "worklet"
+    return {
+        initialValues: { opacity: 0, transform: [{ translateY: toastSide(edge) * values.targetHeight }] },
+        animations: { opacity: withTiming(1, TOAST_MOVE), transform: [{ translateY: withSpring(0, { ...LIQUID.toast, reduceMotion: ReduceMotion.System }) }] },
+    }
+}
+
+/** A toast's way in for each motion mode and edge; Reduced only fades */
+export function toastInFor(mode: MotionModeName, edge: "top" | "bottom") {
+    if (mode === "reduced") return fadeOnlyIn
+    if (mode === "liquid") return edge === "top"
+        ? (values: EntryAnimationsValues): LayoutAnimation => {
+            "worklet"
+            return liquidToastEntry(values, "top")
+        }
+        : (values: EntryAnimationsValues): LayoutAnimation => {
+            "worklet"
+            return liquidToastEntry(values, "bottom")
+        }
+    return edge === "top" ? toastIn : toastInFromBottom
+}
+
 /** `front` tells at removal whether the toast was the one in front of the stack; `edge` which edge the toasts sit at */
-export function toastOut(front: SharedValue<boolean>, edge: "top" | "bottom" = "top") {
+export function toastOut(front: SharedValue<boolean>, edge: "top" | "bottom" = "top", reduced = false) {
     return (values: ExitAnimationsValues): LayoutAnimation => {
         "worklet"
         const isFront = front.get()
-        const side = toastSide(edge)
+        // Reduced (the app's setting): fade where it stands
+        const side = reduced ? 0 : toastSide(edge)
         const fade = { duration: TOAST_GONE, easing: sonnerEase, reduceMotion: ReduceMotion.System }
         return {
             initialValues: { opacity: 1, transform: [{ translateY: 0 }] },

@@ -12,7 +12,8 @@ import { Image } from "expo-image"
 import { useFocusEffect, useGlobalSearchParams, usePathname } from "expo-router"
 import React from "react"
 import { BackHandler, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { scheduleOnRN } from "react-native-worklets"
 
 /*
@@ -243,7 +244,7 @@ export function CoverFlightHost() {
 export function useCoverFlightSource(id: number, uri: string, pageUri?: string, look?: CoverLook) {
     const token = React.useId()
     const router = useRouter()
-    const reduceMotion = useReducedMotion()
+    const reduceMotion = useMotionMode() === "reduced"
     const window = useWindowDimensions()
     const ref = React.useRef<ViewRef>(null)
     const loaded = React.useRef<string | null>(null)

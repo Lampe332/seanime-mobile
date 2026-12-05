@@ -346,3 +346,42 @@ export function tourSparks(count: number, radiusX: number, radiusY: number, dist
         }
     })
 }
+
+/*
+ * Liquid motion (package 6, iOS 27; Seanime_Glas_vs_iOS27.md): a glass button or tab swells to 105 % in 120 ms and
+ * springs back in about 0.55 s; the bar's and rail's capsule, the sheets, the More panel and the toasts move on the same
+ * kind of spring. Standard keeps the web app's curves above; Reduced moves nothing (fades at most).
+ */
+export const LIQUID = {
+    pressScale: 1.05,
+    pressIn: 120,
+    /** the release: a little past rest and back, the springy settle of a glass drop */
+    release: { duration: 550, dampingRatio: 0.6 },
+    glide: { duration: 550, dampingRatio: 0.78 },
+    sheet: { duration: 550, dampingRatio: 0.86 },
+    panel: { duration: 550, dampingRatio: 0.82 },
+    toast: { duration: 500, dampingRatio: 0.8 },
+    /** how far the gliding capsule stretches along its way (and narrows across it) mid-glide, a drop on the move */
+    stretch: 0.1,
+    /** a liquid sheet comes from this far (dp) */
+    sheetRise: 48,
+} as const
+
+export type MotionModeName = "liquid" | "standard" | "reduced"
+export type PressMotion = { scale: number, inMs: number, release: "timing" | "spring" | "none" }
+
+/**
+ * How a press moves: Standard gives way as before (scale, 160 ms there and back); Liquid swells glass buttons and tabs
+ * to 1.05 and lets everything spring back; Reduced does not move.
+ */
+export function pressMotion(mode: MotionModeName, scale: number, glass: boolean): PressMotion {
+    if (mode === "reduced") return { scale: 1, inMs: 0, release: "none" }
+    if (mode === "liquid") return { scale: glass ? LIQUID.pressScale : scale, inMs: glass ? LIQUID.pressIn : DURATION.press, release: "spring" }
+    return { scale, inMs: DURATION.press, release: "timing" }
+}
+
+/** The capsule's drop shape at glide progress `p` (0 to 1, a spring may pass 1): stretched along, narrowed across */
+export function glideStretch(p: number, amount: number): { along: number, across: number } {
+    const k = amount * Math.sin(Math.PI * Math.min(Math.max(p, 0), 1))
+    return { along: 1 + k, across: 1 - 0.6 * k }
+}

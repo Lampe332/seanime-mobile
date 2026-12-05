@@ -1,8 +1,9 @@
-import { type Box, boxTransform, GLIDE, type GlideLeft, glideHandoff, glidePlan, mixBox } from "@/lib/motion"
+import { type Box, boxTransform, GLIDE, type GlideLeft, glideHandoff, glidePlan, glideStretch, LIQUID, mixBox } from "@/lib/motion"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import React from "react"
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, type ViewStyle } from "react-native"
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
 
 /*
  * segment-glide.ts for React Native: one bubble under a switch's options (segments, pills, the bottom bar, the tablet rail)
@@ -10,6 +11,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
  * (UI thread, so it keeps going while the page the tap opens is built); a second tap mid-glide starts from where the bubble
  * is. Options of another size are reached by scaling from the old size, past GLIDE.maxScale the bubble appears at the new
  * option instead (glidePlan). Layout changes (rotation, a label rewrapping) move it without a glide; reduced motion jumps.
+ * Liquid (package 6): the bubble glides on a spring and stretches like a drop on the way (LIQUID.glide, glideStretch).
  *
  * The bubble is laid out at its target (an outer view whose box changes once per choice) and moved by an inner view's
  * transform only, so no frame of the glide lays anything out.
@@ -33,13 +35,16 @@ export type Glide = ReturnType<typeof useGlide>
 /** The switch's bubble for the option `selected` (its key); options report their box with `onOptionLayout(key)` */
 export function useGlide(selected: string | null, memory?: string) {
     const isTablet = useIsTabletScreen()
-    const reduceMotion = useReducedMotion()
+    const motion = useMotionMode()
+    const reduceMotion = motion === "reduced"
+    const liquid = motion === "liquid"
     const boxes = React.useRef(new Map<string, Box>())
     const shown = React.useRef<{ key: string, box: Box } | null>(null)
     const selectedRef = React.useRef(selected)
     const state = useSharedValue<GlideState | null>(null)
     const progress = useSharedValue(1)
     const appear = useSharedValue(1)
+    const stretch = useSharedValue(0)
     // the old switch's bubble this one takes over (read once, when it is built); spent by the first placing
     const [handoff] = React.useState(() => memory ? glideHandoff(leftBubbles.get(memory), selected, Date.now()) : null)
     const placed = useSharedValue(false)
@@ -66,15 +71,16 @@ export function useGlide(selected: string | null, memory?: string) {
         shown.current = { key, box }
         placed.set(true)
         state.set({ from: plan === "glide" && from ? from : box, to: box })
+        stretch.set(liquid && plan === "glide" ? LIQUID.stretch : 0)
         if (plan === "glide") {
             progress.set(0)
-            progress.set(withTiming(1, { duration: GLIDE.duration, easing }))
+            progress.set(liquid ? withSpring(1, { ...LIQUID.glide, reduceMotion: ReduceMotion.System }) : withTiming(1, { duration: GLIDE.duration, easing }))
         } else progress.set(1)
         if (plan === "appear") {
             appear.set(0)
             appear.set(withTiming(1, { duration: GLIDE.appear, easing }))
         } else appear.set(1)
-    }, [isTablet, reduceMotion, state, progress, appear, handoff, placed])
+    }, [isTablet, reduceMotion, liquid, state, progress, appear, stretch, handoff, placed])
 
     React.useEffect(() => {
         selectedRef.current = selected
@@ -100,7 +106,7 @@ export function useGlide(selected: string | null, memory?: string) {
         if (key === selectedRef.current) place(key)
     }, [place])
 
-    return { onOptionLayout, leave, state, progress, appear, placed, selected, handoffKey: handoff?.key ?? null }
+    return { onOptionLayout, leave, state, progress, appear, stretch, placed, selected, handoffKey: handoff?.key ?? null }
 }
 
 /**
@@ -108,7 +114,7 @@ export function useGlide(selected: string | null, memory?: string) {
  * an option's layout and the bubble's absolute position both count from its padding box only without one.
  */
 export function GlidePill({ glide, className, style }: { glide: Glide, className?: string, style?: StyleProp<ViewStyle> }) {
-    const { state, progress, appear } = glide
+    const { state, progress, appear, stretch } = glide
     const outer = useAnimatedStyle(() => {
         const s = state.get()
         return s ? { left: s.to.x, top: s.to.y, width: s.to.width, height: s.to.height, opacity: 1 } : { left: 0, top: 0, width: 0, height: 0, opacity: 0 }
@@ -119,7 +125,12 @@ export function GlidePill({ glide, className, style }: { glide: Glide, className
         const t = boxTransform(s.to, mixBox(s.from, s.to, progress.get()))
         const a = appear.get()
         const settle = 0.96 + 0.04 * a
-        return { opacity: a, transform: [{ translateX: t.translateX }, { translateY: t.translateY }, { scaleX: t.scaleX * settle }, { scaleY: t.scaleY * settle }] }
+        // Liquid: a drop on the move, longer along the way it goes (the rail's way is down, the bar's across)
+        const drop = glideStretch(progress.get(), stretch.get())
+        const across = Math.abs(s.to.x - s.from.x) >= Math.abs(s.to.y - s.from.y)
+        const sx = across ? drop.along : drop.across
+        const sy = across ? drop.across : drop.along
+        return { opacity: a, transform: [{ translateX: t.translateX }, { translateY: t.translateY }, { scaleX: t.scaleX * settle * sx }, { scaleY: t.scaleY * settle * sy }] }
     })
     return (
         <Animated.View pointerEvents="none" style={[{ position: "absolute" }, outer]}>

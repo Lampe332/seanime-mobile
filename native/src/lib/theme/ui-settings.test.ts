@@ -57,4 +57,14 @@ describe("UI settings (4.6.0 package 1)", () => {
         expect(resolveMotionMode("liquid", "off", true)).toBe("reduced")
         expect(resolveMotionMode("standard", "c", false)).toBe("standard")
     })
+    it("the system's reduce motion comes before every app setting and glass level", () => {
+        for (const setting of ["auto", "liquid", "standard", "reduced"] as const)
+            for (const glass of ["off", "a", "b", "c"] as const) expect(resolveMotionMode(setting, glass, true)).toBe("reduced")
+    })
+    it("Auto is Liquid with any glass and Standard without; Reduced in the app is reduced", () => {
+        expect(resolveMotionMode("auto", "b", false)).toBe("liquid")
+        expect(resolveMotionMode("auto", "c", false)).toBe("liquid")
+        expect(resolveMotionMode("reduced", "c", false)).toBe("reduced")
+        expect(resolveMotionMode("reduced", "off", false)).toBe("reduced")
+    })
 })

@@ -116,7 +116,7 @@ describe("the tour's anchors in the New layout", () => {
     it("the floating rail renders the same entries as the Classic rail", () => {
         expect(rail.match(/<NavEntry/g)).toHaveLength(1)
         expect(rail.match(/\{entries\}/g)).toHaveLength(2)
-        expect(NAV_RAIL_FLOAT).toEqual({ inset: 8, radius: 24 })
+        expect(NAV_RAIL_FLOAT).toEqual({ inset: 8, radius: 24, capsuleInset: 6 })
     })
 
     it("the New More sheet keeps the Extensions anchor", () => {

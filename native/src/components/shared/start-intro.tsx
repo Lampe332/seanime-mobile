@@ -13,7 +13,8 @@ import * as SplashScreen from "expo-splash-screen"
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video"
 import React from "react"
 import { Pressable, StyleSheet, View } from "react-native"
-import Animated, { Easing, makeMutable, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { scheduleOnRN } from "react-native-worklets"
 
 /*
@@ -73,7 +74,7 @@ function startPlayer(player: VideoPlayer, muted: boolean) {
 
 /** Last child of the root layout, above the navigator. Renders nothing unless this start plays the intro. */
 export function StartIntro() {
-    const reducedMotion = useReducedMotion()
+    const reducedMotion = useMotionMode() === "reduced"
     const [play] = React.useState(() => shouldPlayIntro({ alreadyRan: introAlreadyRan(), enabled: storedEnabled(), reducedMotion }))
     const [over, setOver] = React.useState(false)
     React.useEffect(() => {
@@ -142,7 +143,7 @@ const E_REVEAL = Easing.out(Easing.cubic)
  * from slightly smaller and unseen into place on the way in (revealFrame). Without an intro it stands as it is.
  */
 export function IntroStage({ children }: { children: React.ReactNode }) {
-    const reducedMotion = useReducedMotion()
+    const reducedMotion = useMotionMode() === "reduced"
     const style = useAnimatedStyle(() => {
         const f = revealFrame(reveal.get(), reducedMotion)
         return { opacity: f.appOpacity, transform: [{ scale: f.appScale }] }
@@ -168,7 +169,7 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
     const timers = React.useRef<ReturnType<typeof setTimeout>[]>([])
     const soundFade = React.useRef(0)
     const front = useSharedValue(0)
-    const reducedMotion = useReducedMotion()
+    const reducedMotion = useMotionMode() === "reduced"
 
     const later = React.useCallback((fn: () => void, ms: number) => {
         timers.current.push(setTimeout(fn, ms))

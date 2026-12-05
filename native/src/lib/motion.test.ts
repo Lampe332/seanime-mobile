@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    barGrowDelay, boxTransform, COVER_FLIGHT, coverGroundWaits, coverLayerOpacity, coverLayerScale, coverOnScreen, coverShapesDiffer, coverWaitOver, DISTANCE, GLIDE,
+    barGrowDelay, boxTransform, COVER_FLIGHT, glideStretch, LIQUID, pressMotion, coverGroundWaits, coverLayerOpacity, coverLayerScale, coverOnScreen, coverShapesDiffer, coverWaitOver, DISTANCE, GLIDE,
     GLIDE_HANDOFF_MS, glideHandoff, glidePlan, LOAD_MAX_WAIT_MS, MAX_WAIT_MS, mixBox, nextCarouselPlace, pageRiseFrom, PHONE_EASE,
     MOTION_EASE_OUT, scrimAtOnce, SCRIM_HANDOFF_MS, swapTiming, TOUR_FINALE, TOUR_MOTION, tourRingDelayMs, tourSparks, tourTravelMs, WAIT_MS,
 } from "./motion"
@@ -261,5 +261,28 @@ describe("tourSparks", () => {
     it("flies less far up and down than sideways (nothing cut off at the card's edge)", () => {
         const up = sparks[0], side = sparks[4]
         expect(Math.abs(up.toY - up.fromY)).toBeLessThan(Math.abs(side.toX - side.fromX))
+    })
+})
+
+describe("liquid motion (package 6)", () => {
+    it("a glass press swells to 1.05 in 120 ms and springs back in Liquid", () => {
+        expect(pressMotion("liquid", 0.975, true)).toEqual({ scale: 1.05, inMs: 120, release: "spring" })
+        expect(LIQUID.release.duration).toBe(550)
+    })
+    it("a press without glass keeps its give, Liquid only springs it back", () => {
+        expect(pressMotion("liquid", 0.985, false)).toEqual({ scale: 0.985, inMs: 160, release: "spring" })
+    })
+    it("Standard is the press as before (Classic stays the same)", () => {
+        expect(pressMotion("standard", 0.97, true)).toEqual({ scale: 0.97, inMs: 160, release: "timing" })
+    })
+    it("Reduced does not move", () => {
+        expect(pressMotion("reduced", 0.97, true)).toEqual({ scale: 1, inMs: 0, release: "none" })
+    })
+    it("the gliding capsule is a drop only on the way, round at both ends", () => {
+        expect(glideStretch(0, 0.1)).toEqual({ along: 1, across: 1 })
+        expect(glideStretch(0.5, 0.1).along).toBeCloseTo(1.1)
+        expect(glideStretch(0.5, 0.1).across).toBeCloseTo(0.94)
+        expect(glideStretch(1.04, 0.1)).toEqual({ along: 1, across: 1 })
+        expect(glideStretch(0.5, 0)).toEqual({ along: 1, across: 1 })
     })
 })

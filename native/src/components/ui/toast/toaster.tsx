@@ -1,6 +1,7 @@
 import { GlassFill } from "@/components/ui/glass/glass-surface"
 import { useMiniPlayerFrame } from "@/components/shared/phone-screen"
-import { TOAST_STACK_MOVE, toastIn, toastInFromBottom, toastOut } from "@/components/ui/core/animations"
+import { TOAST_STACK_MOVE, toastInFor, toastOut } from "@/components/ui/core/animations"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { getToasts, stackedToast, subscribeToasts, toast, toasterFrame, type ToastItem, type ToastType, VISIBLE_TOASTS } from "@/components/ui/toast/toast-store"
 import { haptic } from "@/lib/feedback"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -82,7 +83,9 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
         shown.set(withTiming(stackedToast(index, edge).contentOpacity, TOAST_STACK_MOVE))
         front.set(index === 0)
     }, [index, edge, place, shown, front])
-    const exiting = React.useMemo(() => toastOut(front, edge), [front, edge])
+    const motion = useMotionMode()
+    const exiting = React.useMemo(() => toastOut(front, edge, motion === "reduced"), [front, edge, motion])
+    const entering = React.useMemo(() => toastInFor(motion, edge), [motion, edge])
     const boxStyle = useAnimatedStyle(() => {
         const { translateY, scale } = stackedToast(place.get(), edge)
         return { transform: [{ translateY }, { scale }] }
@@ -90,7 +93,7 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
     const contentStyle = useAnimatedStyle(() => ({ opacity: shown.get() }))
 
     return (
-        <Animated.View entering={edge === "top" ? toastIn : toastInFromBottom} exiting={exiting} pointerEvents={index === 0 ? "auto" : "none"}
+        <Animated.View entering={entering} exiting={exiting} pointerEvents={index === 0 ? "auto" : "none"}
             style={[{ position: "absolute", left: 0, right: 0, zIndex: VISIBLE_TOASTS - index }, edge === "top" ? { top: 0 } : { bottom: 0 }]}>
             <Animated.View
                 onLayout={index === 0 ? event => onFrontHeight(event.nativeEvent.layout.height) : undefined}

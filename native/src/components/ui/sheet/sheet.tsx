@@ -1,4 +1,5 @@
-import { dialogIn, dialogOut, scrimIn, scrimOut, sheetInPhone, sheetInSide, sheetOutPhone, sheetOutSide } from "@/components/ui/core/animations"
+import { dialogIn, dialogOut, scrimIn, scrimOut, sheetMotion } from "@/components/ui/core/animations"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { usePortalKey } from "@/components/ui/core/portal-key"
 import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
 import { bottomClearance, phoneSheetMaxHeight, sheetBodyMaxHeight, sheetFooterTop } from "@/lib/keyboard-room"
@@ -209,6 +210,9 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
         }, (side ? 260 : DURATION.sheetPhone) + 50)
     }, [side])
 
+    // the way in and out by motion mode (package 6): Liquid springs, Reduced only fades
+    const motion = sheetMotion(useMotionMode(), side)
+
     return (
         <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} style={OUT_OF_FLOW}>
             <DialogPrimitive.Portal>
@@ -220,9 +224,9 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
                     >
                         <DialogPrimitive.Content asChild>
                             <EnterLayerView
-                                layerMs={side ? 260 : DURATION.sheetPhone}
-                                entering={side ? sheetInSide : sheetInPhone}
-                                exiting={side ? sheetOutSide : sheetOutPhone}
+                                layerMs={motion.layerMs}
+                                entering={motion.entering}
+                                exiting={motion.exiting}
                                 style={side
                                     ? { height: "100%", paddingTop: insets.top + 24, paddingBottom: bottom }
                                     : { marginBottom: bottom + 8, width: Math.min(window.width - 16, 512), maxHeight: sheetMax }}

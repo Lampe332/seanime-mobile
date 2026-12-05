@@ -28,9 +28,10 @@ import { LIQUID_LABEL, liquidActiveLabel, sheetScrim } from "@/lib/theme/glass-r
 import { GlassFill, type GlassBlurTargetRef, useGlass, useGlassCapsule } from "@/components/ui/glass/glass-surface"
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navPillLabels } from "@/lib/nav/nav-pill"
-import { DISTANCE, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, SCALE } from "@/lib/motion"
+import { DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, PHONE_EASE, SCALE } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
@@ -112,7 +113,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
             }}
             onLayout={onLayout}
             // UIBottomNav.kt's 4px item margin stays on the rail: entries 76dp apart (4rem + 2 × 4px + the rail's .25rem gap)
-            style={rail ? { width: sizes.tabletRailItemWidth, height: railHeight, marginVertical: 4 } : undefined}
+            style={rail ? { width: neutral ? sizes.tabletRail - 2 * (NAV_RAIL_FLOAT.inset + NAV_RAIL_FLOAT.capsuleInset) : sizes.tabletRailItemWidth, height: railHeight, marginVertical: 4 } : undefined}
             // the active entry's pill is the gliding bubble under the entries (GlidePill)
             className={cn(
                 "items-center justify-center",
@@ -177,10 +178,11 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
 }) {
     const glass = useGlass().on
     const shrink = useSharedValue(0)
+    const reduced = useMotionMode() === "reduced"
     React.useEffect(() => {
         // as the liquid glass' own shrink (LiquidGlassView SHRINK_MS, the same curve)
-        shrink.value = withTiming(compact ? 1 : 0, { duration: 300, easing: Easing.bezier(0.2, 0, 0, 1), reduceMotion: ReduceMotion.System })
-    }, [compact, shrink])
+        shrink.value = withTiming(compact ? 1 : 0, { duration: 300, easing: Easing.bezier(0.2, 0, 0, 1), reduceMotion: reduced ? ReduceMotion.Always : ReduceMotion.System })
+    }, [compact, shrink, reduced])
     const pillScale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - shrink.value * (1 - NAV_PILL_COMPACT_SCALE) }] }))
     // the liquid bar's active entry: iOS 27's neutral capsule (LIQUID_CAPSULE), the accent only on icon and label
     const lightMode = usePalette().mode === "light"
@@ -335,9 +337,11 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
             <View accessibilityRole="tablist" style={{ width: sizes.tabletRail, paddingLeft: inset, paddingRight: inset, paddingTop: insets.top + inset, paddingBottom: insets.bottom + inset }}>
                 <View
                     style={[{ flex: 1, borderRadius: NAV_RAIL_FLOAT.radius }, !glass && { boxShadow: lightMode ? "0 6px 18px rgba(0,0,0,0.14)" : "0 6px 18px rgba(0,0,0,0.36)" }]}
-                    className={glass ? undefined : "border border-nav-line bg-nav-bar"}
                 >
-                    {glass && <GlassFill surface="rail" shape={{ borderRadius: NAV_RAIL_FLOAT.radius }} />}
+                    {/* glass off: fill and ring as their own rounded layer (on the shadowed view Android drew them with square corners) */}
+                    {glass
+                        ? <GlassFill surface="rail" shape={{ borderRadius: NAV_RAIL_FLOAT.radius }} />
+                        : <View pointerEvents="none" style={{ borderRadius: NAV_RAIL_FLOAT.radius }} className="absolute inset-0 border border-nav-line bg-nav-bar" />}
                     {entries}
                 </View>
             </View>
@@ -370,7 +374,7 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
     tourTarget?: string
     onPress: () => void
 }) {
-    const { animatedStyle, pressIn, pressOut } = usePressScale(0.975)
+    const { animatedStyle, pressIn, pressOut } = usePressScale(0.975, true)
     const tourRef = useTourTarget(tourTarget ?? null)
     const palette = usePalette()
     const highlight = menuRowHighlight(palette)
@@ -433,7 +437,7 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
  * on the same line as theirs; opens Ko-fi outside the app.
  */
 function SupportRow({ label, onPress }: { label: string, onPress: () => void }) {
-    const { animatedStyle, pressIn, pressOut } = usePressScale(0.975)
+    const { animatedStyle, pressIn, pressOut } = usePressScale(0.975, true)
     const light = usePalette().mode === "light"
     const colors = useThemeColors()
     return (
@@ -474,20 +478,26 @@ export function useMenuPanelMotion(open: boolean, rail: boolean) {
         return () => clearTimeout(timer)
     }, [])
     const shown = useSharedValue(open ? 1 : 0)
+    const motion = useMotionMode()
     const leaving = useSharedValue(false)
     const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     // the state the last move ended in; while it differs from `open` the panel moves (and is one GPU layer)
     const [settled, setSettled] = React.useState(open)
     React.useEffect(() => {
-        const ms = open ? (rail ? DURATION.menuInTablet : DURATION.menuInPhone) : MENU_OUT_MS
+        const curveMs = open ? (rail ? DURATION.menuInTablet : DURATION.menuInPhone) : MENU_OUT_MS
+        // Liquid (package 6): the panel opens on a spring; Reduced (the app's setting too) at once
+        const spring = motion === "liquid" && open
+        const ms = spring ? LIQUID.panel.duration : curveMs
         // every open starts at the profile head, as the panel built anew did
         if (open) scrollRef.current?.scrollTo({ y: 0, animated: false })
         leaving.value = !open
-        shown.value = withTiming(open ? 1 : 0,
-            { duration: ms, easing: open ? (rail ? menuEase.tablet : menuEase.phone) : menuEase.out, reduceMotion: ReduceMotion.System })
+        const reduceMotion = motion === "reduced" ? ReduceMotion.Always : ReduceMotion.System
+        shown.value = spring
+            ? withSpring(1, { ...LIQUID.panel, reduceMotion })
+            : withTiming(open ? 1 : 0, { duration: ms, easing: open ? (rail ? menuEase.tablet : menuEase.phone) : menuEase.out, reduceMotion })
         const timer = setTimeout(() => setSettled(open), ms + 32)
         return () => clearTimeout(timer)
-    }, [open, rail, shown, leaving])
+    }, [open, rail, shown, leaving, motion])
     const panelMotion = useAnimatedStyle(() => {
         const rest = 1 - shown.value
         return {

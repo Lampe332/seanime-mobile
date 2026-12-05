@@ -70,10 +70,11 @@ export function Button(props: ButtonProps) {
     const contextSize = React.useContext(ButtonSizeContext)
     const { intent = "primary", size = contextSize, className, wrapperClassName, labelClassName, children, leftIcon, rightIcon, loading, disabled, onPressIn, onPressOut, accessibilityLabel, style, ...rest } = props
     const isDisabled = !!disabled || !!loading
-    const { animatedStyle, pressIn, pressOut } = usePressScale()
     const resolvedIntent = intent ?? "primary"
     // glass (package 4c): secondary is a tinted small part, the icon button a header disc; primary stays filled
     const glass = useGlassParts()
+    // Liquid (package 6): the glass buttons (secondary, icon) swell on a press; the filled primary gives way as before
+    const { animatedStyle, pressIn, pressOut } = usePressScale(undefined, !!glass && (resolvedIntent === "secondary" || resolvedIntent === "icon"))
     const glassStyle = glass && resolvedIntent === "secondary" ? glass.small : glass && resolvedIntent === "icon" ? glass.head : null
     const offOnly = resolvedIntent === "secondary" ? partClass(!!glass, "buttonSecondary") : resolvedIntent === "icon" ? partClass(!!glass, "buttonIcon") : null
     return (
