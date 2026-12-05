@@ -43,19 +43,28 @@ function PageEnter({ focused, children }: { focused: boolean, children: React.Re
         setFading(focused)
     }
     const layered = fading && focused && !reduceMotion
+    // whether this page has been in front yet: one mounted behind (loaded ahead) only rests at 0, it has nothing to leave
+    const shown = React.useRef(false)
 
     React.useEffect(() => {
         if (crossfade) {
             const timing = { duration: reduceMotion ? PAGE_CROSSFADE.reduced : PAGE_CROSSFADE.duration, easing: Easing.bezier(...PAGE_CROSSFADE.ease) }
-            const done = (finished?: boolean) => {
+            // the layer goes with the fade's end, also when the fade is cut short (a tap's beginPageLeave): a layer kept
+            // on the page in front was re-rendered on every scroll frame (R4b3 atrace: flush layers up to 235 ms)
+            const done = () => {
                 "worklet"
-                if (finished) scheduleOnRN(setFading, false)
+                scheduleOnRN(setFading, false)
             }
             if (!focused) {
-                opacity.set(withTiming(0, timing, done))
                 shift.set(pageRiseFrom(false, false))
+                if (!shown.current) {
+                    opacity.set(0)
+                    return
+                }
+                opacity.set(withTiming(0, timing))
                 return
             }
+            shown.current = true
             const from = reduceMotion ? 0 : pageRiseFrom(true, coverFlightRunning())
             shift.set(from ? withSequence(withTiming(from, { duration: 0 }), withTiming(0, timing)) : 0)
             opacity.set(withTiming(1, timing, done))
@@ -186,13 +195,30 @@ type PageSlotProps = { descriptor: PageDescriptor, isFocused: boolean, loaded: b
  * A slot now renders only when its own focus, load or route changes, and its page element is kept while its route is the
  * same; focus reaches the page through PageFocusContext and the navigator's own subscriptions.
  */
-const samePageSlot = (a: PageSlotProps, b: PageSlotProps) =>
+/** How long past PAGE_CROSSFADE a left page's slot stays at full strength: its fade to 0 has ended by then */
+const LEFT_PAGE_MARGIN_MS = 60
+
+const samePageSlot =(a: PageSlotProps, b: PageSlotProps) =>
     a.isFocused === b.isFocused && a.loaded === b.loaded && a.descriptor.route === b.descriptor.route
     && a.descriptor.options.lazy === b.descriptor.options.lazy && a.descriptor.options.unmountOnBlur === b.descriptor.options.unmountOnBlur
 
 const PageSlot = React.memo(function PageSlot({ descriptor, isFocused, loaded }: PageSlotProps) {
     const { lazy = true, unmountOnBlur } = descriptor.options
     const crossfade = React.useContext(PageCrossfadeContext)
+    // Kritik 14 (cross-fade): the page just left stays drawn at full strength only while its PageEnter fades it out;
+    // afterwards it goes back to 0 like any page behind. Kept at 1, every visited page stayed in the draw tree, in the
+    // bar's glass and in the More sheet's backdrop (R4b3 S22: More sheet 19.7 % janky, Home scroll 13 %).
+    const [leaving, setLeaving] = React.useState(false)
+    const [wasFocused, setWasFocused] = React.useState(isFocused)
+    if (isFocused !== wasFocused) {
+        setWasFocused(isFocused)
+        setLeaving(crossfade && !isFocused)
+    }
+    React.useEffect(() => {
+        if (!leaving) return
+        const timer = setTimeout(() => setLeaving(false), PAGE_CROSSFADE.duration + LEFT_PAGE_MARGIN_MS)
+        return () => clearTimeout(timer)
+    }, [leaving])
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the element is the route's; a new descriptor of the same route renders the same page
     const page = React.useMemo(() => descriptor.render(), [descriptor.route])
     React.useEffect(() => {
@@ -206,7 +232,7 @@ const PageSlot = React.memo(function PageSlot({ descriptor, isFocused, loaded }:
         <View
             // no zIndex: Fabric flattens this view, a zIndex then lifted the page over the nav bar (S22: bar untouchable)
             collapsable={false}
-            style={[StyleSheet.absoluteFill, { opacity: isFocused || crossfade ? 1 : 0 }]}
+            style={[StyleSheet.absoluteFill, { opacity: isFocused || leaving ? 1 : 0 }]}
             pointerEvents={isFocused ? "auto" : "none"}
             importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
             accessibilityElementsHidden={!isFocused}
