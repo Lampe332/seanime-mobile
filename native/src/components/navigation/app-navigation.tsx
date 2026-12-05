@@ -1,8 +1,9 @@
 import { useIncognito, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
 import { scrimIn, scrimOut } from "@/components/ui/core/animations"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
-import { GlidePill, GlideStandIn, useGlide } from "@/components/ui/core/glide"
+import { GlidePill, GlideStandIn, pressGlide, useGlide } from "@/components/ui/core/glide"
 import { cn } from "@/components/ui/core/styling"
+import { beginPageLeave } from "@/components/ui/core/page-transition"
 import { usePressScale } from "@/components/ui/core/press"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, translate } from "@/lib/app-language"
@@ -58,13 +59,15 @@ type NavProps = {
     onMenu: () => void
 }
 
-function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn, liquid, pill, shrink, neutral, showLabel = true }: {
+function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, onPressOut, onLayout, standIn, liquid, pill, shrink, neutral, showLabel = true }: {
     item: NavItem
     active: boolean
     dense: boolean
     rail: boolean
     railHeight: number
     onPress: () => void
+    onPressIn?: () => void
+    onPressOut?: () => void
     onLayout: (event: LayoutChangeEvent) => void
     /** the pill on this entry until the gliding one has its place (GlideStandIn) */
     standIn: React.ReactNode
@@ -111,6 +114,8 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
                 if (item.isMenu) pressTourTarget(TOUR_TARGETS.menu)
                 onPress()
             }}
+            onPressIn={onPressIn}
+            onPressOut={onPressOut}
             onLayout={onLayout}
             // UIBottomNav.kt's 4px item margin stays on the rail: entries 76dp apart (4rem + 2 × 4px + the rail's .25rem gap)
             style={rail ? { width: neutral ? sizes.tabletRail - 2 * (NAV_RAIL_FLOAT.inset + NAV_RAIL_FLOAT.capsuleInset) : sizes.tabletRailItemWidth, height: railHeight, marginVertical: 4 } : undefined}
@@ -159,6 +164,9 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
     )
 }
 
+/** How long a tapped pill entry stays lit without its route arriving (a navigation that did not happen) */
+const TAPPED_HOLD_MS = 1500
+
 /** Phone: the bar along the bottom edge */
 const wrapPill = (pill: boolean | undefined, style: ReturnType<typeof useAnimatedStyle>, child: React.ReactNode) =>
     pill ? <Animated.View style={style}>{child}</Animated.View> : child
@@ -193,8 +201,33 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
     // one entry lit (4.2.0 E): the open More with a pill of its own, else the page's entry with the gliding pill
-    const lit = navHighlight(items, pathname, menuOpen)
+    const routeLit = navHighlight(items, pathname, menuOpen)
+    // Kritik 14: the pill lights the tapped entry at once and the page follows a frame later (tapPill); until the route
+    // gets there the tapped entry stays lit, so no in-between route puts the capsule on a wrong tab
+    const [tapped, setTapped] = React.useState<string | null>(null)
+    const lit = tapped && !menuOpen ? tapped : routeLit
+    React.useEffect(() => {
+        if (!tapped) return
+        if (routeLit === tapped) {
+            setTapped(null)
+            return
+        }
+        const timer = setTimeout(() => setTapped(null), TAPPED_HOLD_MS)
+        return () => clearTimeout(timer)
+    }, [tapped, routeLit])
     const glide = useGlide(menuOpen ? null : lit)
+    const liquidMotion = useMotionMode() === "liquid"
+    const tapPill = (item: NavItem) => {
+        if (item.isMenu) return onMenu()
+        if (item.id === lit) return onNavigate(item)
+        setTapped(item.id)
+        glide.select(item.id)
+        // the page in front starts its fade on the UI thread now, the next one fades in over it once built (page-transition.tsx)
+        beginPageLeave()
+        // the capsule's spring starts on the UI thread now and runs while the JS thread builds the page (a few hundred
+        // ms); deferring the navigation a frame made the page come ~100 ms later (S22), so it starts in this tap too
+        onNavigate(item)
+    }
     const round = pill ? "rounded-full" : "rounded-nav"
     // the pill's frame (centred, at most 480 dp in landscape) and its overflow rule: only the active label when crowded
     const frame = navPillFrame(useWindowDimensions().width)
@@ -213,7 +246,9 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             railHeight={0}
             // the one lit entry (navHighlight): More while its panel is open, else the page's entry
             active={item.id === lit}
-            onPress={() => item.isMenu ? onMenu() : onNavigate(item)}
+            onPress={() => pill ? tapPill(item) : item.isMenu ? onMenu() : onNavigate(item)}
+            onPressIn={pill && liquidMotion && item.id === lit ? () => pressGlide(glide, true) : undefined}
+            onPressOut={pill && liquidMotion ? () => pressGlide(glide, false) : undefined}
             onLayout={glide.onOptionLayout(item.id)}
             standIn={item.isMenu
                 ? menuOpen && <View pointerEvents="none" style={capsule} className={cn("absolute inset-0", round, !capsule && "bg-nav-active-bg")} />
@@ -315,7 +350,12 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
                         railHeight={short ? sizes.tabletRailItemHeightShort : sizes.tabletRailItemHeight}
                         // the one lit entry (navHighlight): More while its panel is open, else the page's entry
                         active={item.id === lit}
-                        onPress={() => item.isMenu ? onMenu() : onNavigate(item)}
+                        onPress={() => {
+                            // New's floating sidebar (Kritik 14): the page in front starts its fade with the tap
+                            if (floating && !item.isMenu && item.id !== lit) beginPageLeave()
+                            if (item.isMenu) onMenu()
+                            else onNavigate(item)
+                        }}
                         onLayout={glide.onOptionLayout(item.id)}
                         standIn={item.isMenu
                             ? menuOpen && <View pointerEvents="none" style={capsule} className={capsule ? "absolute inset-0 rounded-rail" : "absolute inset-0 rounded-rail bg-nav-active-bg"} />

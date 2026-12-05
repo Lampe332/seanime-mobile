@@ -1,4 +1,5 @@
-import { DISTANCE, pageRiseFrom, swapTiming } from "@/lib/motion"
+import { DISTANCE, PAGE_CROSSFADE, pageRiseFrom, swapTiming } from "@/lib/motion"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { coverFlightRunning } from "@/components/shared/cover-flight-store"
 import { PageFocusContext } from "@/components/ui/core/page-focus"
@@ -6,7 +7,7 @@ import { createPageWarmup, WARM_DATA } from "@/components/ui/core/page-warmup"
 import { type TabSlotProps } from "expo-router/ui"
 import React from "react"
 import { type GestureResponderEvent, StyleSheet, View } from "react-native"
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated"
+import Animated, { Easing, type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from "react-native-reanimated"
 import { Screen, ScreenContainer } from "react-native-screens"
 import { scheduleOnRN } from "react-native-worklets"
 
@@ -21,12 +22,20 @@ import { scheduleOnRN } from "react-native-worklets"
  */
 function PageEnter({ focused, children }: { focused: boolean, children: React.ReactNode }) {
     const isTablet = useIsTabletScreen()
-    const reduceMotion = useReducedMotion()
-    const opacity = useSharedValue(reduceMotion ? 1 : 0)
+    // Kritik 14 (New layout): the left page fades out while the new one fades in, both at once on the UI thread
+    // (PAGE_CROSSFADE, 180 ms; Reduced, as the Animations setting: 120 ms without the rise). The swap below hid the left
+    // page in the switch's frame and faded the new one from 0, so a frame showed only the background (S22: a black frame
+    // 230 to 280 ms after the tap). Whichever page lies on top, the two never cover less than 75 %. Classic keeps the swap.
+    const crossfade = React.useContext(PageCrossfadeContext)
+    const motionReduced = useMotionMode() === "reduced"
+    const systemReduced = useReducedMotion()
+    const reduceMotion = crossfade ? motionReduced : systemReduced
+    const opacity = useSharedValue(reduceMotion && (focused || !crossfade) ? 1 : 0)
     const shift = useSharedValue(reduceMotion ? 0 : DISTANCE.swap)
     // The fade draws the whole page as one GPU layer, only while it runs: without it Android draws the page into a fresh
     // offscreen buffer every frame of the fade; a layer kept afterwards would be re-rendered on every content change.
-    // (set when the page comes in, during render: the layer is there in the fade's first frame)
+    // (set when the page comes in, during render: the layer is there in the fade's first frame; the cross-fade's left
+    // page gets none: it is drawn already, a layer would draw it once more in the switch's busiest frame)
     const [fading, setFading] = React.useState(() => focused && !reduceMotion)
     const [wasFocused, setWasFocused] = React.useState(focused)
     if (focused !== wasFocused) {
@@ -36,6 +45,26 @@ function PageEnter({ focused, children }: { focused: boolean, children: React.Re
     const layered = fading && focused && !reduceMotion
 
     React.useEffect(() => {
+        if (crossfade) {
+            const timing = { duration: reduceMotion ? PAGE_CROSSFADE.reduced : PAGE_CROSSFADE.duration, easing: Easing.bezier(...PAGE_CROSSFADE.ease) }
+            const done = (finished?: boolean) => {
+                "worklet"
+                if (finished) scheduleOnRN(setFading, false)
+            }
+            if (!focused) {
+                opacity.set(withTiming(0, timing, done))
+                shift.set(pageRiseFrom(false, false))
+                return
+            }
+            const from = reduceMotion ? 0 : pageRiseFrom(true, coverFlightRunning())
+            shift.set(from ? withSequence(withTiming(from, { duration: 0 }), withTiming(0, timing)) : 0)
+            opacity.set(withTiming(1, timing, done))
+            const front = { opacity, reduced: reduceMotion }
+            frontPage = front
+            return () => {
+                if (frontPage === front) frontPage = null
+            }
+        }
         if (reduceMotion) {
             opacity.set(1)
             shift.set(0)
@@ -53,11 +82,36 @@ function PageEnter({ focused, children }: { focused: boolean, children: React.Re
         opacity.set(withTiming(1, timing, finished => {
             if (finished) scheduleOnRN(setFading, false)
         }))
-    }, [focused, isTablet, reduceMotion, opacity, shift])
+    }, [focused, isTablet, reduceMotion, crossfade, opacity, shift])
 
     const style = useAnimatedStyle(() => ({ opacity: opacity.get(), transform: [{ translateY: shift.get() }] }))
     return <Animated.View renderToHardwareTextureAndroid={layered} style={[{ flex: 1 }, style]}>{children}</Animated.View>
 }
+
+/*
+ * Kritik 14: the page in front under the New layout. A tab tap starts its fade on the UI thread at once (beginPageLeave),
+ * before the JS thread builds the next page (S22: 230 to 330 ms for My Lists -> Discover); it stops at LEAVE_FLOOR, so the
+ * background never shows through, and the cross-fade above takes it from there to 0 when the new page is in. A tap that
+ * leads nowhere gives the page back its full strength.
+ */
+let frontPage: { opacity: SharedValue<number>, reduced: boolean } | null = null
+let leaveRestore: ReturnType<typeof setTimeout> | null = null
+const LEAVE_RESTORE_MS = 1500
+
+export function beginPageLeave() {
+    const page = frontPage
+    if (!page) return
+    const timing = { duration: page.reduced ? PAGE_CROSSFADE.reduced : PAGE_CROSSFADE.leave, easing: Easing.bezier(...PAGE_CROSSFADE.ease) }
+    page.opacity.set(withTiming(PAGE_CROSSFADE.leaveFloor, timing))
+    if (leaveRestore) clearTimeout(leaveRestore)
+    leaveRestore = setTimeout(() => {
+        leaveRestore = null
+        if (frontPage === page) page.opacity.set(withTiming(1, timing))
+    }, LEAVE_RESTORE_MS)
+}
+
+/** Kritik 14: true under the New layout's tab bar (set by the main layout, the part's one switch point): pages cross-fade */
+export const PageCrossfadeContext = React.createContext(false)
 
 /** How long a left page keeps its native views after the switch: past the incoming page's rise (PageEnter) */
 const DETACH_AFTER_SWAP_MS = 120
@@ -138,6 +192,7 @@ const samePageSlot = (a: PageSlotProps, b: PageSlotProps) =>
 
 const PageSlot = React.memo(function PageSlot({ descriptor, isFocused, loaded }: PageSlotProps) {
     const { lazy = true, unmountOnBlur } = descriptor.options
+    const crossfade = React.useContext(PageCrossfadeContext)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the element is the route's; a new descriptor of the same route renders the same page
     const page = React.useMemo(() => descriptor.render(), [descriptor.route])
     React.useEffect(() => {
@@ -151,7 +206,7 @@ const PageSlot = React.memo(function PageSlot({ descriptor, isFocused, loaded }:
         <View
             // no zIndex: Fabric flattens this view, a zIndex then lifted the page over the nav bar (S22: bar untouchable)
             collapsable={false}
-            style={[StyleSheet.absoluteFill, { opacity: isFocused ? 1 : 0 }]}
+            style={[StyleSheet.absoluteFill, { opacity: isFocused || crossfade ? 1 : 0 }]}
             pointerEvents={isFocused ? "auto" : "none"}
             importantForAccessibility={isFocused ? "auto" : "no-hide-descendants"}
             accessibilityElementsHidden={!isFocused}

@@ -45,6 +45,8 @@ export function useGlide(selected: string | null, memory?: string) {
     const progress = useSharedValue(1)
     const appear = useSharedValue(1)
     const stretch = useSharedValue(0)
+    // Kritik 28: a finger on the bar swells the capsule a little (pressGlide, LIQUID.pressScale)
+    const press = useSharedValue(0)
     // the old switch's bubble this one takes over (read once, when it is built); spent by the first placing
     const [handoff] = React.useState(() => memory ? glideHandoff(leftBubbles.get(memory), selected, Date.now()) : null)
     const placed = useSharedValue(false)
@@ -106,7 +108,9 @@ export function useGlide(selected: string | null, memory?: string) {
         if (key === selectedRef.current) place(key)
     }, [place])
 
-    return { onOptionLayout, leave, state, progress, appear, stretch, placed, selected, handoffKey: handoff?.key ?? null }
+    // Kritik 14: the tab bar moves its bubble on the tap itself, before the page it opens is built (the later render of
+    // the same choice finds it there and leaves it)
+    return { onOptionLayout, leave, select: place, state, progress, appear, stretch, press, placed, selected, handoffKey: handoff?.key ?? null }
 }
 
 /**
@@ -114,7 +118,7 @@ export function useGlide(selected: string | null, memory?: string) {
  * an option's layout and the bubble's absolute position both count from its padding box only without one.
  */
 export function GlidePill({ glide, className, style }: { glide: Glide, className?: string, style?: StyleProp<ViewStyle> }) {
-    const { state, progress, appear, stretch } = glide
+    const { state, progress, appear, stretch, press } = glide
     const outer = useAnimatedStyle(() => {
         const s = state.get()
         return s ? { left: s.to.x, top: s.to.y, width: s.to.width, height: s.to.height, opacity: 1 } : { left: 0, top: 0, width: 0, height: 0, opacity: 0 }
@@ -124,7 +128,7 @@ export function GlidePill({ glide, className, style }: { glide: Glide, className
         if (!s) return { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }] }
         const t = boxTransform(s.to, mixBox(s.from, s.to, progress.get()))
         const a = appear.get()
-        const settle = 0.96 + 0.04 * a
+        const settle = (0.96 + 0.04 * a) * (1 + (LIQUID.pressScale - 1) * press.get())
         // Liquid: a drop on the move, longer along the way it goes (the rail's way is down, the bar's across)
         const drop = glideStretch(progress.get(), stretch.get())
         const across = Math.abs(s.to.x - s.from.x) >= Math.abs(s.to.y - s.from.y)
@@ -151,4 +155,9 @@ export function GlideStandIn({ glide, optionKey, className, style: own }: { glid
         return { opacity: stand === optionKey && !state.get() ? 1 : 0 }
     })
     return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, own, style]} className={className} />
+}
+
+/** Kritik 28: the capsule swells to LIQUID.pressScale while a finger is down (Liquid only) and springs back on release */
+export function pressGlide(glide: Glide, down: boolean) {
+    glide.press.set(down ? withTiming(1, { duration: LIQUID.pressIn, easing: Easing.out(Easing.quad) }) : withSpring(0, { ...LIQUID.release, reduceMotion: ReduceMotion.System }))
 }

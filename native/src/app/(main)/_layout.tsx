@@ -3,7 +3,7 @@ import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { type MoreMenuProps, NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
 import { MoreSheet } from "@/components/navigation/more-sheet"
 import { CoverFlightHost } from "@/components/shared/cover-flight"
-import { renderPage } from "@/components/ui/core/page-transition"
+import { PageCrossfadeContext, renderPage } from "@/components/ui/core/page-transition"
 import { useRouter } from "@/lib/navigation"
 import { usePalette } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop } from "@/lib/theme/palette"
@@ -223,7 +223,9 @@ function MainFrame() {
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
-                        <TabSlot renderFn={renderPage} detachInactiveScreens={false} />
+                        <PageCrossfadeContext.Provider value={navNew}>
+                            <TabSlot renderFn={renderPage} detachInactiveScreens={false} />
+                        </PageCrossfadeContext.Provider>
                         <PageWarmData />
                     </ContentGate>
                     </LiquidGlassHost>

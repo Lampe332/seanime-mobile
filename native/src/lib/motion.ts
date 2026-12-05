@@ -74,6 +74,12 @@ export const LOAD_MAX_WAIT_MS = 1200
 /** Lists cascade at most this many items */
 export const REVEAL_MAX = 14
 
+/**
+ * Kritik 14: the New layout's tab switch cross-fades the two pages (page-transition.tsx); Reduced only fades, shorter.
+ * The tap itself starts the left page's fade (`leave` ms down to `leaveFloor`) while the next page is still being built.
+ */
+export const PAGE_CROSSFADE = { duration: 180, reduced: 120, leave: 120, leaveFloor: 0.75, ease: [0.2, 0, 0, 1] as Bezier } as const
+
 /** dp distances (rem × 16) */
 export const DISTANCE = {
     swap: 6,
@@ -357,12 +363,13 @@ export const LIQUID = {
     pressIn: 120,
     /** the release: a little past rest and back, the springy settle of a glass drop */
     release: { duration: 550, dampingRatio: 0.6 },
-    glide: { duration: 550, dampingRatio: 0.78 },
+    /** Kritik 28: the tab capsule's spring, about 420 ms with a visible settle past the target and back */
+    glide: { duration: 420, dampingRatio: 0.68 },
     sheet: { duration: 550, dampingRatio: 0.86 },
     panel: { duration: 550, dampingRatio: 0.82 },
     toast: { duration: 500, dampingRatio: 0.8 },
     /** how far the gliding capsule stretches along its way (and narrows across it) mid-glide, a drop on the move */
-    stretch: 0.1,
+    stretch: 0.18,
     /** a liquid sheet comes from this far (dp) */
     sheetRise: 48,
 } as const
@@ -383,7 +390,8 @@ export function pressMotion(mode: MotionModeName, scale: number, glass: boolean)
 /** The capsule's drop shape at glide progress `p` (0 to 1, a spring may pass 1): stretched along, narrowed across */
 export function glideStretch(p: number, amount: number): { along: number, across: number } {
     "worklet"
-    const k = amount * Math.sin(Math.PI * Math.min(Math.max(p, 0), 1))
+    // on the way: longer along it (up to 1 + amount mid-way); past the target (the spring's settle): pressed together
+    const k = p > 1 ? -amount * Math.min((p - 1) * 6, 1) : amount * Math.sin(Math.PI * Math.max(p, 0))
     return { along: 1 + k, across: 1 - 0.6 * k }
 }
 
