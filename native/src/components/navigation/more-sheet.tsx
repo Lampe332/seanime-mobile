@@ -38,7 +38,10 @@ const SHEET_RADIUS = 30
 const SHEET_SIDE = 10
 const SHEET_GAP = 10
 
-type Tone = { text: string, muted: string, icon: string, group: string, line: string, badge: string }
+/** the frost under the tinted sheet: the surface at 80 %, so the page under it stays a soft shape */
+const sheetFrost = (s: readonly number[]) => `rgba(${s[0]},${s[1]},${s[2]},0.8)`
+
+type Tone ={ text: string, muted: string, icon: string, group: string, line: string, badge: string }
 
 function useTone(glassOn: boolean): Tone {
     const light = usePalette().mode === "light"
@@ -177,15 +180,19 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
                     overflow: "hidden",
                     padding: 8,
                     paddingTop: 6,
-                    // glass off: the Classic panel's near-opaque surface (the bar's colour lets the page read through); iOS 27's
-                    // deep soft shadow (the liquid glass draws its own)
-                    backgroundImage: glass.on ? undefined : menuPanelBackground(palette),
+                    // iOS 27's deep soft shadow (the liquid glass draws its own)
                     borderWidth: glass.on ? 0 : StyleSheet.hairlineWidth,
                     borderColor: colors.navLine,
                     elevation: liquid ? 0 : 24,
                     shadowColor: light ? colors.smShadowStrong : "#000",
                 }]}
             >
+                {/* glass off: the Classic panel's surface on a solid ground, drawn by a plain child view (on the animated
+                    sheet itself the gradient was not drawn, so its shadow and the page read through, S22 05.12.) */}
+                {!glass.on && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.smSurface, backgroundImage: menuPanelBackground(palette) }]} />}
+                {/* tinted glass has no blur behind the sheet: a frost of the surface under the glass keeps the page's text from
+                    reading through between the rows (the glass's rim and sheen stay on top) */}
+                {glass.on && !liquid && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: sheetFrost(palette.surfaces.smSurface) }]} />}
                 {glass.on && !liquid && <GlassFill surface="morePanel" blurOn={open} shape={{ borderRadius: SHEET_RADIUS }} flat />}
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     <View className="flex-row items-center">

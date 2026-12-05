@@ -133,4 +133,12 @@ describe("part more", () => {
         expect(sheet).toContain("useMoreEntries(barItems)")
         expect(readFileSync(join(src, "components/navigation/app-navigation.tsx"), "utf8")).toContain("useMoreEntries(barItems)")
     })
+
+    it("the New sheet is opaque with glass off and frosted under tinted glass, drawn by plain child views", () => {
+        const sheet = readFileSync(join(src, "components/navigation/more-sheet.tsx"), "utf8")
+        // the animated sheet itself did not draw the gradient on the S22: the page read through
+        expect(sheet).not.toMatch(/backgroundImage: glass\.on \? undefined/)
+        expect(sheet).toMatch(/!glass\.on && <View pointerEvents="none" style=\{\[StyleSheet\.absoluteFill, \{ backgroundColor: colors\.smSurface, backgroundImage: menuPanelBackground\(palette\) \}\]\} \/>/)
+        expect(sheet).toMatch(/glass\.on && !liquid && <View pointerEvents="none"[^\n]*sheetFrost\(/)
+    })
 })
