@@ -3,14 +3,12 @@ import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
 import { Button } from "@/components/ui/button/button"
-import { useGlass } from "@/components/ui/glass/glass-surface"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { usePalette } from "@/lib/theme/appearance"
-import { glowStops } from "@/lib/theme/glass-rules"
 import { glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
@@ -20,7 +18,7 @@ import { atom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { ScrollView, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { glowLights, type HeroPage, heroFade, heroPages, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
+import { type HeroPage, heroFade, heroPages, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
 /*
  * 4.6.0 package 10a, part "home-header" New (template 2 home): a hero carousel at the top of Home, up to 5 pages you swipe
@@ -59,7 +57,6 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
     const [width, setWidth] = React.useState(window.width)
     // where the hero starts in Home's content (below the Classic head it is not 0)
     const [offset, setOffset] = React.useState(0)
-    const { on: glassOn } = useGlass()
     // under floating head buttons the hero runs behind the status bar and leaves their row free
     const topPad = top ? pageTop(insets.top) + FLOATING_HEAD_ROW : 16
     const height = Math.max(topPad + 236, Math.round(window.height * (top ? 0.42 : 0.34)))
@@ -74,9 +71,9 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
         return <View accessibilityLabel={t("Loading", "Wird geladen")} accessibilityState={{ busy: true }} style={{ height }} className="bg-sm-surface" />
     }
     const light = palette.mode === "light"
-    // the fade ends in the ground right below the hero: Home's accent tint at that depth, plus the screen glow's lights with glass on
+    // the fade ends in the ground right below the hero: Home's accent tint at that depth (the screen glow is clear there)
     const ground = glowGround(tinted ? homeTintAlpha(offset + height) : 0, palette)
-    const lights = glassOn ? glowLights(glowStops(palette.js.smAccent, color, palette.js.background, light).image) : null
+    const fade = heroFade(ground, light)
     return (
         <View style={{ height }} onLayout={event => {
             setWidth(event.nativeEvent.layout.width)
@@ -86,8 +83,7 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
                 onMomentumScrollEnd={event => setIndex(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width)))}>
                 {pages.map((page, i) => (
                     <HeroSlide key={page.media.id} page={page} width={width} height={height} topPad={topPad}
-                        fade={heroFade(ground, coverColor ? page.media.coverImage?.color : null, light)}
-                        lights={lights} lightsTop={-offset} screenHeight={window.height}
+                        fade={fade}
                         near={Math.abs(i - index) <= 1} position={`${i + 1} / ${pages.length}`} />
                 ))}
             </ScrollView>
@@ -105,9 +101,8 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
 
 const FORMATS: Record<string, string> = { TV: "TV", TV_SHORT: "TV Short", MOVIE: "Movie", SPECIAL: "Special", OVA: "OVA", ONA: "ONA", MUSIC: "Music" }
 
-function HeroSlide({ page, width, height, topPad, fade, lights, lightsTop, screenHeight, near, position }: {
-    page: HeroPage, width: number, height: number, topPad: number, fade: string, lights: string | null, lightsTop: number,
-    screenHeight: number, near: boolean, position: string
+function HeroSlide({ page, width, height, topPad, fade, near, position }: {
+    page: HeroPage, width: number, height: number, topPad: number, fade: string, near: boolean, position: string
 }) {
     const t = useTr()
     const router = useRouter()
@@ -115,6 +110,11 @@ function HeroSlide({ page, width, height, topPad, fade, lights, lightsTop, scree
     const { media } = page
     // ani.zip's Fanart for the page in view and its neighbours, the AniList banner for the rest (hero-fanart.ts)
     const { uri } = useHeroBackdrop(media, near ? "ask" : "skip")
+    // Kritik 9: always a sharp picture. With spoiler pictures hidden the scene picture gives way to the cover (key art, no
+    // spoiler) instead of a blurred colour fog; the cover shows its upper part (faces, logo)
+    const hideScene = !!ts.hideAnimeSpoilers && !!ts.hideAnimeSpoilerThumbnails
+    const cover = media.coverImage?.extraLarge || media.coverImage?.large || ""
+    const shown = hideScene ? cover : uri
     const title = media.title?.userPreferred ?? media.title?.romaji ?? ""
     const lead = page.kind === "list" ? t(`Episode ${page.episode}`, `Folge ${page.episode}`) : t("Trending", "Im Trend")
     const facts = [lead, media.format ? FORMATS[media.format] ?? media.format : null, media.seasonYear ? String(media.seasonYear) : null, media.genres?.[0]]
@@ -123,14 +123,13 @@ function HeroSlide({ page, width, height, topPad, fade, lights, lightsTop, scree
 
     return (
         <View style={{ width, height, overflow: "hidden" }} accessibilityLabel={`${title}, ${position}`}>
-            {!!uri && (
-                <Image source={getImageUrl(uri)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
-                    blurRadius={ts.hideAnimeSpoilers && ts.hideAnimeSpoilerThumbnails ? 22 : 0}
+            {!!shown && (
+                <Image source={getImageUrl(shown)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
+                    contentPosition={shown === cover ? "top" : "center"}
                     transition={{ duration: 280, effect: "cross-dissolve" }}
                     style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />
             )}
             <View pointerEvents="none" style={{ position: "absolute", inset: 0, experimental_backgroundImage: fade }} />
-            {!!lights && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: lightsTop, height: screenHeight, experimental_backgroundImage: lights }} />}
             <View className="flex-1 justify-end px-5 pb-9" style={{ paddingTop: topPad }}>
                 <Text accessibilityRole="header" numberOfLines={2} className="text-[30px] font-bold leading-[35px] tracking-[-0.9px] text-sm-text">{title}</Text>
                 <View className="mt-2 flex-row flex-wrap items-center">

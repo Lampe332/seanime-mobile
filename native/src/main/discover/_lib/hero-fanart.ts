@@ -1,7 +1,7 @@
 import { useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Anime_Entry, Nullish } from "@/api/generated/types"
-import { HERO_FANART_WAIT_MS, heroBackdropOf, keptHeroBackdrop } from "@/lib/helpers/media-images"
+import { backdropImageOf, HERO_FANART_WAIT_MS, heroBackdropOf, keptHeroBackdrop } from "@/lib/helpers/media-images"
 import React from "react"
 
 /*
@@ -19,7 +19,8 @@ type HeroAnime = { id: number, bannerImage?: Nullish<string>, coverImage?: Nulli
 
 /**
  * - "ask": asks for the entry and waits up to HERO_FANART_WAIT_MS before the banner shows
- * - "hold": no question yet (a card out of view); shows what the cache already has, else no picture
+ * - "hold": no question yet (a card out of view); shows what the cache already has, else the banner or cover, never an empty
+ *   card (Kritik 12). That fallback is not kept, so the Fanart can still follow once the card asks
  * - "skip": never asks (manga); AniList's banner right away
  */
 export type HeroFanartMode = "ask" | "hold" | "skip"
@@ -49,6 +50,6 @@ export function useHeroBackdrop(anime: HeroAnime, mode: HeroFanartMode): { uri: 
     const [kept, setKept] = React.useState<{ id: number, uri: string } | null>(null)
     const now = keptHeroBackdrop(kept, anime.id, candidate)
     if (now !== kept) setKept(now)
-    const uri = now?.uri ?? ""
+    const uri = now?.uri ?? (mode === "hold" ? backdropImageOf(anime) : "")
     return { uri, fanart: !!uri && uri === fanart }
 }

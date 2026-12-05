@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { colorChannels, glassBlurs, glassOn, glowStops, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, liquidActiveLabel, liquidCapsuleGround, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
+import { colorChannels, glassBlurs, glassOn, glowStops, glowTone, GLOW_LIGHT_SATURATION, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, liquidActiveLabel, liquidCapsuleGround, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
 
 const SCRIM = [4, 6, 7, 0.65] as const
 
@@ -47,15 +47,23 @@ describe("package 5: blur surfaces and the screen light", () => {
         expect(colorChannels("nope")).toBeNull()
         expect(colorChannels(null)).toBeNull()
     })
-    it("lights from the cover colour, else the accent, and fades into the page", () => {
-        const withCover = glowStops("rgb(230, 180, 85)", "#e4a15d", "#070707", false)
-        expect(withCover.image).toContain("rgba(228,161,93,0.26)")
-        expect(withCover.image).toContain("rgba(7,7,7,0.82) 100%")
-        const accentOnly = glowStops("rgb(230, 180, 85)", undefined, "#070707", false)
-        expect(accentOnly.image).toContain("rgba(230,180,85,0.26)")
-        const light = glowStops("rgb(230, 180, 85)", undefined, "#f3f3f6", true)
-        expect(light.coverOpacity).toBeLessThan(withCover.coverOpacity)
-        expect(light.image).toContain("rgba(243,243,246,0.88) 100%")
+    it("is one calm fade of one colour, the cover's else the accent's, clear before the middle (Kritik 10/13)", () => {
+        const withCover = glowStops("rgb(230, 180, 85)", "#e4a15d", false)
+        expect(withCover.image.startsWith("linear-gradient(180deg, rgba(228,161,93,0.24) 0%")).toBe(true)
+        expect(withCover.image).toContain("rgba(228,161,93,0) 48%")
+        expect(withCover.image).not.toContain("radial-gradient")
+        expect(glowStops("rgb(230, 180, 85)", undefined, false).image).toContain("rgba(230,180,85,0.24) 0%")
+    })
+    it("keeps the light glow at most 12 % saturated", () => {
+        const sat = ([r, g, b]: number[]) => {
+            const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, l = (max + min) / 2
+            return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1))
+        }
+        for (const cover of ["#e4a15d", "#1a6bd6", "#ff0000", "#43d1ff"]) {
+            expect(sat(glowStops("rgb(230, 180, 85)", cover, true).tone)).toBeLessThanOrEqual(GLOW_LIGHT_SATURATION + 0.01)
+        }
+        expect(glowTone([120, 120, 120], true)).toEqual([120, 120, 120])
+        expect(glowTone([26, 107, 214], false)).toEqual([26, 107, 214])
     })
 })
 

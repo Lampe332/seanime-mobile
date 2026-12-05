@@ -655,10 +655,13 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
     const backdrop = useHeroBackdrop(media, fanartMode)
     const spoilerTheme = useThemeSettings()
     const spoilerBlur = type === "anime" && !!spoilerTheme.hideAnimeSpoilers && !!spoilerTheme.hideAnimeSpoilerThumbnails
-    const coverFallback = !backdrop.fanart && !media.bannerImage
-    const pictureUri = getImageUrl(backdrop.uri)
+    // Kritik 12: always a sharp picture. With spoiler pictures hidden the scene picture gives way to the cover (key art, no
+    // spoiler) instead of a blur; without a banner the cover too
+    const coverUri = media.coverImage?.extraLarge || media.coverImage?.large || ""
+    const coverFallback = spoilerBlur || (!backdrop.fanart && !media.bannerImage)
+    const pictureUri = getImageUrl(spoilerBlur ? coverUri : backdrop.uri)
     // the banner narrows into the page's cover and cross-fades into it (cover-flight.tsx)
-    const { coverRef, onLoad, hidden, open } = useCoverFlightSource(media.id, pictureUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""),
+    const { coverRef, onLoad, hidden, open } = useCoverFlightSource(media.id, pictureUri, getImageUrl(coverUri),
         coverFallback ? FEATURE_COVER_LOOK : undefined)
     const listItems = useCardListItems(media, type, open)
     const look = useDiscoverLook()
@@ -674,8 +677,6 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
         contentPosition={coverFallback ? FEATURE_COVER_LOOK.position : "center"}
         transition={fade}
         onLoad={onLoad}
-        // spoiler protection with pictures hidden: the big scene picture of an anime is blurred too (4.5.1, Nick)
-        blurRadius={spoilerBlur ? (compact ? 14 : 22) : 0}
         // the card has no clipping frame (a clip per card costs every frame of a scroll): the picture and the scrim round themselves
         style={{ position: "absolute", inset: 0, borderRadius: radius, opacity: hidden ? 0 : 1 }}
         accessibilityIgnoresInvertColors

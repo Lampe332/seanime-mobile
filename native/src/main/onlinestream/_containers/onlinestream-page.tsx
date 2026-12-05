@@ -112,6 +112,9 @@ const onlineEpisodeKey = (episode: Onlinestream_Episode) => `${episode.number}-$
 /** EpisodeRow with a two-line title: 11 + 56 + 11 dp and the line below (only until the first rows were measured) */
 const ONLINE_ROW_ESTIMATE = 80
 
+
+/** The soft dark ground behind the loading words over the episode picture (Kritik 11) */
+const LOADING_GROUND = "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 100%)"
 export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -761,8 +764,9 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             <Pressable accessibilityRole="button" accessibilityLabel={`${t("Play", "Abspielen")}: ${heading}`} disabled={currentEpisodeNumber === null}
                 onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
                 className="flex-1 active:opacity-90">
-                {!!card && !playerOver && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0, opacity: 0.55 }} accessibilityIgnoresInvertColors />}
-                <View className="flex-1 items-center justify-center gap-3 px-6">
+                {!!card && !playerOver && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
+                {/* Kritik 11: the picture at full colour; only the loading words get a soft dark ground behind them */}
+                <View className="flex-1 items-center justify-center gap-3 px-6" style={episodeLoading || (playing && !url && !shownError) ? { experimental_backgroundImage: LOADING_GROUND } : undefined}>
                     {episodeLoading || (playing && !url && !shownError) ? <>
                         <ActivityIndicator color="#fff" size="large" />
                         <Text className="text-center text-[15px] text-white/80">{cycler.isTrying ? t("Trying sources …", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")}</Text>

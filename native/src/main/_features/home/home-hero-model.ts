@@ -43,18 +43,17 @@ export function heroPages(continueWatching: Anime_Episode[] | undefined, trendin
     return pages
 }
 
+/** Where the hero's picture starts to fade (Kritik 9): clear above it, the page's own colour at the foot */
+export const HERO_FADE_FROM = 55
+
 /**
- * The hero's ground: the picture fades into the page towards the bottom so the words stand on the page's own colour in both
- * modes. Part "cover-color" New adds the title's AniList cover colour as a soft glow at the left, clear before the hero's
- * foot so it ends in the page without an edge; Classic stays neutral.
+ * The hero's ground (Kritik 9/11): the picture stays sharp and unveiled down to HERO_FADE_FROM %, then fades into the page so
+ * the words and the button stand on the page's own colour in both modes. No colour wash over the picture.
  */
-export function heroFade(page: string | RGB, coverColor: string | null | undefined, light: boolean): string {
+export function heroFade(page: string | RGB, light: boolean): string {
     const p = (typeof page === "string" ? colorChannels(page) : [page[0], page[1], page[2]] as [number, number, number]) ?? (light ? [243, 243, 246] : [7, 7, 7])
-    const rgba = (c: [number, number, number], a: number) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`
-    const layers = [`linear-gradient(180deg, ${rgba(p, light ? 0.1 : 0.25)} 0%, ${rgba(p, light ? 0.35 : 0.45)} 30%, ${rgba(p, 0.86)} 62%, ${rgba(p, 1)} 100%)`]
-    const c = colorChannels(coverColor)
-    if (c) layers.unshift(`radial-gradient(ellipse 90% 50% at 12% 58%, ${rgba(c, light ? 0.3 : 0.42)} 0%, transparent 72%)`)
-    return layers.join(", ")
+    const rgba = (a: number) => `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${a})`
+    return `linear-gradient(180deg, ${rgba(0)} 0%, ${rgba(0)} ${HERO_FADE_FROM}%, ${rgba(0.62)} 70%, ${rgba(0.9)} 84%, ${rgba(1)} 100%)`
 }
 
 /** Home's faint accent tint from the top of its content (home-screen.tsx, accentGlow): [alpha, dp], clear at HOME_TINT_CLEAR */
@@ -71,9 +70,4 @@ export function homeTintAlpha(y: number): number {
     }
     const [alpha, at] = s[s.length - 1]
     return y >= HOME_TINT_CLEAR ? 0 : alpha * (HOME_TINT_CLEAR - y) / (HOME_TINT_CLEAR - at)
-}
-
-/** With glass on: only the radial lights of the screen glow (glowStops), laid over the hero's opaque foot so it meets the glow behind the page */
-export function glowLights(image: string): string {
-    return image.split(/,\s*(?=(?:radial|linear)-gradient\()/).filter(layer => layer.startsWith("radial-gradient")).join(", ")
 }

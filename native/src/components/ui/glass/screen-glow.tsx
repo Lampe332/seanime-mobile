@@ -1,28 +1,18 @@
 import { useGlass } from "@/components/ui/glass/glass-surface"
 import { usePalette } from "@/lib/theme/appearance"
 import { glowStops } from "@/lib/theme/glass-rules"
-import { Image } from "expo-image"
 import React from "react"
 import { StyleSheet, View } from "react-native"
 
 /*
- * 4.6.0 package 5: the one light of a screen behind its content while glass is on (template v3 .cgbg): the cover blurred
- * and darkened across the top, its colour and the accent as soft radial glows, fading into the page towards the bottom.
- * Without a cover only the glows of the accent. Off it draws nothing, so the screen stays exactly as before.
+ * 4.6.0 package 5, Kritik 10/13: the one light of a screen behind its content while glass is on: a single calm fade from the top
+ * in one colour (the cover's, else the accent's; near grey in light mode), clear before the middle of the screen. No blurred
+ * picture and no separate colour clouds, so it has no edge and no islands. Off it draws nothing, so the screen stays as before.
  */
-export function ScreenGlow({ cover, color }: { cover?: string | null, color?: string | null }) {
+export function ScreenGlow({ color }: { color?: string | null }) {
     const { on } = useGlass()
     const palette = usePalette()
     if (!on) return null
-    const light = palette.mode === "light"
-    const g = glowStops(palette.js.smAccent, color, palette.js.background, light)
-    return (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden" }]}>
-            {!!cover && (
-                <Image source={cover} blurRadius={46} contentFit="cover" cachePolicy="memory-disk" accessibilityIgnoresInvertColors
-                    style={{ position: "absolute", left: "-25%", top: "-6%", width: "150%", height: "66%", opacity: g.coverOpacity }} />
-            )}
-            <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: g.image }]} />
-        </View>
-    )
+    const { image } = glowStops(palette.js.smAccent, color, palette.mode === "light")
+    return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { experimental_backgroundImage: image }]} />
 }

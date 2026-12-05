@@ -50,11 +50,12 @@ function useBannerTint(media: Media) {
  * light part. The page's own value, not the player's global boxScroll: that one could be stale when the page showed again (11a).
  */
 export function AnimeEntryBanner({ media, height, style, follow }: { media: Media, height: number, style?: object, follow?: SharedValue<number> }) {
-    const { tint, ground, light } = useBannerTint(media)
+    const { tint, ground } = useBannerTint(media)
     const banner = media.bannerImage
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
     const source = banner || cover
-    const wash = `linear-gradient(180deg, rgba(${ground},${light ? 0.2 : 0.35}) 0%, rgba(${tint},${light ? 0.34 : 0.42}) 38%, rgba(${ground},0.86) 72%, rgba(${ground},1) 100%)`
+    // Kritik 10/11: no veil and no colour wash over the picture; it stays clear to the middle, then fades softly into the page
+    const wash = `linear-gradient(180deg, rgba(${ground},0) 0%, rgba(${ground},0) 48%, rgba(${ground},0.45) 64%, rgba(${ground},0.82) 80%, rgba(${ground},1) 100%)`
     const followStyle = useAnimatedStyle(() => follow
         ? { transform: [{ translateY: -Math.min(Math.max(follow.value, 0), height) }] }
         : { transform: [] })
@@ -62,7 +63,7 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Medi
         <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height, overflow: "hidden" }, style, followStyle]}>
             <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgb(${tint})` }]} />
             {!!source && <Image source={getImageUrl(source)} cachePolicy="memory-disk" contentFit="cover" blurRadius={banner ? 0 : 28}
-                accessibilityIgnoresInvertColors style={[StyleSheet.absoluteFill, { opacity: banner ? 0.9 : 0.75 }]} />}
+                accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} />}
             <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: wash }]} />
         </Animated.View>
     )

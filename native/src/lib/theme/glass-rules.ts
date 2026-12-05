@@ -73,19 +73,25 @@ const withAlpha = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[
  * the accent) on the left, and the page colour fading in towards the bottom so the lower content sits on the plain page.
  * Light mode keeps the glows a step softer so text on the page stays at its contrast.
  */
-export function glowStops(accent: string, cover: string | null | undefined, page: string, light: boolean) {
-    const a = colorChannels(accent) ?? [230, 180, 85]
-    const c = colorChannels(cover) ?? a
-    const p = colorChannels(page) ?? (light ? [243, 243, 246] : [7, 7, 7])
-    const k = light ? 0.75 : 1
-    const image = [
-        `radial-gradient(ellipse 75% 22% at 50% 0%, ${withAlpha(a, 0.22 * k)} 0%, transparent 72%)`,
-        `radial-gradient(ellipse 55% 30% at 12% 34%, ${withAlpha(c, 0.26 * k)} 0%, transparent 70%)`,
-        `radial-gradient(ellipse 55% 30% at 90% 52%, ${withAlpha(a, 0.2 * k)} 0%, transparent 70%)`,
-        `radial-gradient(ellipse 60% 18% at 70% 92%, ${withAlpha(a, 0.1 * k)} 0%, transparent 70%)`,
-        `linear-gradient(180deg, ${withAlpha(p, light ? 0.15 : 0.05)} 0%, ${withAlpha(p, light ? 0.6 : 0.5)} 42%, ${withAlpha(p, light ? 0.88 : 0.82)} 100%)`,
-    ].join(", ")
-    return { image, coverOpacity: light ? 0.35 : 0.45 }
+export function glowStops(accent: string, cover: string | null | undefined, light: boolean) {
+    const c = glowTone(colorChannels(cover) ?? colorChannels(accent) ?? [230, 180, 85], light)
+    const top = light ? 0.5 : 0.24
+    // Kritik 10/13: one colour, one calm linear fade with eased stops, clear before the middle of the screen (no islands, no edge)
+    const stops: [number, number][] = [[1, 0], [0.72, 10], [0.42, 22], [0.18, 33], [0.05, 41], [0, 48]]
+    const image = `linear-gradient(180deg, ${stops.map(([k, at]) => `${withAlpha(c, +(top * k).toFixed(3))} ${at}%`).join(", ")})`
+    return { image, tone: c }
+}
+
+/** The glow's one colour: light mode keeps it near grey (HSL saturation at most GLOW_LIGHT_SATURATION, Kritik 13) */
+export const GLOW_LIGHT_SATURATION = 0.12
+export function glowTone(rgb: readonly number[], light: boolean): [number, number, number] {
+    const [r, g, b] = rgb.map(v => v / 255)
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+    if (!light || s <= GLOW_LIGHT_SATURATION) return [rgb[0], rgb[1], rgb[2]]
+    // the same hue and lightness, the saturation scaled down: every channel moves towards the lightness by the same factor
+    const k = GLOW_LIGHT_SATURATION / s
+    return [r, g, b].map(v => Math.round((l + (v - l) * k) * 255)) as [number, number, number]
 }
 
 /** Glass level C (package 13a): the liquid glass is an AGSL RuntimeShader, which Android has from 13 (API 33) */

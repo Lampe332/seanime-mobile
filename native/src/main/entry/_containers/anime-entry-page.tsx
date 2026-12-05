@@ -385,7 +385,7 @@ export function AnimeEntryPage() {
     // episodes with the online stream page and the player's box; only the left column comes and goes
     return <EntryScrollProvider value={scrollSignal}><BoxHostProvider value={boxHost}>
         {/* glass (package 5): the screen's one light from the cover, behind both columns */}
-        <ScreenGlow cover={entry?.media?.coverImage?.large} color={entry?.media?.coverImage?.color} />
+        <ScreenGlow color={entry?.media?.coverImage?.color} />
         {fresh && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow={pageScroll} />}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
