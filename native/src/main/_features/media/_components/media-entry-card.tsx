@@ -21,7 +21,9 @@ import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { compactCard } from "@/components/shared/cover-layout"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCoverDub, YearEndText } from "@/components/shared/phone-cards"
+import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCardLook, useCoverDub, YearEndText } from "@/components/shared/phone-cards"
+import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
+import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { usePressScale } from "@/components/ui/core/press"
 import { SCALE } from "@/lib/motion"
@@ -42,7 +44,7 @@ import { cardAudioTabWidth, cardPillFit, cardProgressBar, cardProgressLabel, car
  * for a title with local files "Open in library explorer" and "Add to playlist" (CardMenu, 2.14). Not yet here: the
  * plugins' badges (Dub, 2.17).
  */
-export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, width, listData, libraryData, nakamaLibraryData, showLibraryBadge, hideReleasingBadge, withScore = true, episodeTag, subline, note, seasonTop, withFormat }: {
+export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, width: outerWidth, listData, libraryData, nakamaLibraryData, showLibraryBadge, hideReleasingBadge, withScore = true, episodeTag, subline, note, seasonTop, withFormat }: {
     media: AL_BaseAnime | AL_BaseManga
     type: "anime" | "manga"
     width: number
@@ -67,6 +69,9 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     withFormat?: boolean
 }) {
     const colors = useThemeColors()
+    // part "cards" New: the card stands on its own tile (unless the screen set one), the content at the tile's inner width
+    const tiled = useCardLook().tile && !useOnTile()
+    const width = tiled ? tileInner(outerWidth) : outerWidth
     const serverStatus = useServerStatus()
     const ts = useThemeSettings()
     const total = cardProgressTotal(type, media)
@@ -105,9 +110,11 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
     // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
-    const glass = useGlassParts()
+    const glassParts = useGlassParts()
+    // on a tile the tile is the carrier; the card adds none of its own
+    const glass = tiled ? null : glassParts
 
-    return (
+    const card = (
         <Animated.View style={[{ width }, glass ? [glass.carrier, { borderRadius: 17, paddingBottom: 7 }] : null, press.animatedStyle]}>
         <Pressable accessibilityRole="link"
             accessibilityLabel={[title, note, season, episodeTag || label || "", score ? t(`Your score ${score / 10}`, `Deine Bewertung ${score / 10}`) : ""].filter(Boolean).join(", ")}
@@ -166,6 +173,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
         </Pressable>
         </Animated.View>
     )
+    return tiled ? <GlassTile width={outerWidth}>{card}</GlassTile> : card
 })
 
 /** Width of the SUB tab (DUB may join it) the lower left tab keeps clear of */

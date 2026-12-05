@@ -8,6 +8,10 @@ import { type Translate, useTr } from "@/lib/app-language"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { cardLook, chipInk, type CardLook } from "@/components/shared/card-look"
+import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
+import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
 import { cardAudioTabWidth, cardPillFit, mediaEntryHref } from "@/main/_features/media/_lib/media-card"
@@ -144,8 +148,14 @@ export type CoverCardProps = {
  * A tap opens the anime page (`/entry?id=`) or the manga page (`/manga/entry?id=`), a long press the card menu with
  * Preview, the caller's items and, for anime of the library, "Add to playlist" (2.14), as Home's cards.
  */
-export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, group, onOpen }: CoverCardProps) {
+/** Part "cards" (4.6.0, 10c): the one switch point of the cards' look, Classic or New (card-look.ts) */
+export const useCardLook = (): CardLook => cardLook(usePart("cards"))
+
+export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width: outerWidth, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, group, onOpen }: CoverCardProps) {
     const t = useTr()
+    // New brings its own tile unless the screen set one (Discover, Downloads New); the card inside is the tile's inner width
+    const tiled = useCardLook().tile && !useOnTile()
+    const width = tiled ? tileInner(outerWidth) : outerWidth
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
     const closeMenu = React.useCallback(() => setMenuAt(null), [])
     const title = media.title?.userPreferred || media.title?.romaji || media.title?.english || ""
@@ -162,7 +172,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     // a title of TVmaze (negative id) has no AniList list, library or preview: a tap opens it, nothing more
     const foreign = isTvmazeId(media.id)
 
-    return (
+    const card = (
         <Animated.View style={[{ width }, press.animatedStyle]}>
         <Pressable
             accessibilityRole={onOpen ? "button" : "link"}
@@ -219,6 +229,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
         </Pressable>
         </Animated.View>
     )
+    return tiled ? <GlassTile width={outerWidth}>{card}</GlassTile> : card
 })
 
 /** `rounded-surface-sm` (0.75rem) in dp, for the cover picture that rounds itself instead of a clipping frame */
@@ -334,6 +345,7 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
 }) {
     const t = useTr()
     const accent = useThemeColors().smAccent
+    const look = useCardLook()
     const narrow = narrowProp || compact
     const anime = type === "anime" && !foreign
     const dub = useCoverDub(media, anime)
@@ -358,6 +370,8 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
     const tabText = compact ? TAB_TEXT_COMPACT : TAB_TEXT
     const tab = { height, backgroundColor: TAB_GROUND }
+    if (look.chips) return <CoverChips look={look} corners={corners} compact={compact} inLibrary={inLibrary} score={score} season={season}
+        badge={badge} BadgeIcon={BadgeIcon} tag={tag} smallTag={smallTag} dub={dub} />
     return <>
         {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height }} className="absolute left-0 right-0 top-0 flex-row justify-between">
             {corners.topLeft ? <View accessibilityLabel={[inLibrary ? t("In library", "In Bibliothek") : "", score ? t(`Score ${score}`, `Bewertung ${score}`) : ""].filter(Boolean).join(", ")}
@@ -391,6 +405,60 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
                 {dub && <View className={cn("justify-center", compact ? "pl-[2px] pr-[4px]" : narrow ? "pl-[3px] pr-[5px]" : "pl-[4px] pr-[7px]")} style={{ backgroundColor: "#8b55e0" }}>
                     <Text className={cn("font-bold text-white", compact ? "text-[9px]" : "text-[10px]")}>DUB</Text>
                 </View>}
+            </View>}
+        </View>}
+    </>
+}
+
+/**
+ * Part "cards" New (10c): the cover's marks as chips inset from its edges (the template's "Dub" / "New ep 9" chips), each in
+ * its own capsule, the same corners as the tabs (coverCorners). The card's own mark (new episodes, unread chapters) is filled
+ * in the accent; score, season, progress and SUB/DUB stay dark with a fine rim, so the accent marks the one thing to act on.
+ */
+function CoverChips({ look, corners, compact, inLibrary, score, season, badge, BadgeIcon, tag, smallTag, dub }: {
+    look: CardLook
+    corners: ReturnType<typeof coverCorners>["corners"]
+    compact: boolean
+    inLibrary: boolean
+    score: string | null
+    season: string | null | undefined
+    badge?: string
+    BadgeIcon?: React.ComponentType<{ size?: number, color?: string }>
+    tag?: string
+    smallTag: boolean
+    dub: boolean
+}) {
+    const t = useTr()
+    const ink = chipInk(useThemeColors().smAccent)
+    const height = compact ? 18 : 22
+    const chip = { height, borderRadius: height / 2, backgroundColor: look.chipGround, borderWidth: 1, borderColor: look.chipRim }
+    const pad = compact ? "px-[6px]" : "px-[8px]"
+    const tabText = compact ? TAB_TEXT_COMPACT : TAB_TEXT
+    const row = { left: look.chipInset, right: look.chipInset, height, gap: 4 }
+    return <>
+        {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ ...row, top: look.chipInset }} className="absolute flex-row justify-between">
+            {corners.topLeft ? <View accessibilityLabel={[inLibrary ? t("In library", "In Bibliothek") : "", score ? t(`Score ${score}`, `Bewertung ${score}`) : ""].filter(Boolean).join(", ")}
+                style={{ ...chip, flexShrink: 1, minWidth: 0 }} className={cn("flex-row items-center gap-1", pad)}>
+                {inLibrary && <Library size={compact ? 10 : 12} color="#ffffff" strokeWidth={2.5} />}
+                {!!score && <Star size={compact ? 9 : 11} color="#f5c518" fill="#f5c518" />}
+                {!!score && <Text className={tabText} style={TABULAR}>{score}</Text>}
+            </View> : <View />}
+            {!!corners.topRight && <View style={{ ...chip, flexShrink: 0 }} className={cn("justify-center", pad)}>
+                <Text className={tabText} style={TABULAR}>{season}</Text>
+            </View>}
+        </View>}
+        {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ ...row, bottom: look.chipInset }} className="absolute flex-row items-end justify-between">
+            {corners.bottomLeft ? <View style={{ flexShrink: 1, minWidth: 0, gap: 4 }} className="flex-row items-center">
+                {!!badge && <View style={{ height, borderRadius: height / 2, flexShrink: 1, minWidth: 0 }} className={cn("flex-row items-center gap-1 bg-sm-accent", pad)}>
+                    {!!BadgeIcon && <BadgeIcon size={compact ? 10 : 12} color={ink} />}
+                    <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink font-bold", compact ? "text-[10px] leading-[12px]" : "text-[11px] leading-[14px]")} style={{ ...TABULAR, color: ink }}>{badge}</Text>
+                </View>}
+                {!!tag && <View style={{ ...chip, flexShrink: 0 }} className={cn("justify-center", pad)}><TabLabel text={tag} small={smallTag} compact={compact} /></View>}
+            </View> : <View />}
+            {!!corners.bottomRight && <View style={{ ...chip, flexShrink: 0 }} className={cn("flex-row items-center gap-1", compact ? "px-[5px]" : "px-[7px]")}>
+                <Text className={cn("font-bold text-white", compact ? "text-[9px]" : "text-[10px]")}>SUB</Text>
+                {dub && <View className="h-2.5 w-px" style={{ backgroundColor: "rgba(255,255,255,0.4)" }} />}
+                {dub && <Text className={cn("font-bold text-white", compact ? "text-[9px]" : "text-[10px]")}>DUB</Text>}
             </View>}
         </View>}
     </>
