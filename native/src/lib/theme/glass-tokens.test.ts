@@ -24,11 +24,11 @@ describe("glass tokens", () => {
         }
     })
 
-    it("level A tints follow the plan: floating .86 to .88, carriers .46 to .55, small parts .55", () => {
+    it("level A tints follow the plan: floating .97 to .98 (Kritik 1: no text reads through), carriers .46 to .55, small parts .55", () => {
         for (const mode of MODES) for (const flavor of FLAVORS) {
             const g = buildPalette("violet", false, mode).glass[flavor]
-            for (const s of g.float.tintA) expect(s[3]).toBeGreaterThanOrEqual(0.86)
-            for (const s of g.float.tintA) expect(s[3]).toBeLessThanOrEqual(0.88)
+            for (const s of g.float.tintA) expect(s[3]).toBeGreaterThanOrEqual(0.97)
+            for (const s of g.float.tintA) expect(s[3]).toBeLessThanOrEqual(0.98)
             for (const s of g.carrier.tintA) expect([0.46, 0.55]).toContain(s[3])
             expect(g.small.tintA[3]).toBe(0.55)
         }
@@ -37,14 +37,15 @@ describe("glass tokens", () => {
     it("the dark glass is the template's own (lg.css)", () => {
         const dark = buildPalette("custom:#e6b455", false).glass
         expect(dark.new.float.tint).toEqual([[40, 48, 54, 0.78, 0], [29, 36, 41, 0.85, 0.42], [22, 28, 32, 0.9, 1]])
-        expect(dark.new.float.tintA).toEqual([[28, 34, 38, 0.86, 0], [14, 18, 20, 0.88, 1]])
+        expect(dark.new.float.tintA).toEqual([[34, 34, 37, 0.97, 0], [22, 22, 24, 0.98, 1]])
         expect(dark.new.carrier.tintA).toEqual([[40, 48, 54, 0.46, 0], [24, 30, 34, 0.55, 1]])
         expect(dark.new.small.tintA).toEqual([46, 56, 62, 0.55])
         expect(dark.new.capsule.tint[0]).toEqual([26, 80, 54, 0.96, 0])
         expect(dark.new.capsule.label).toEqual([207, 255, 230, 1])
         expect(dark.classic.capsule.tint[0]).toEqual([90, 64, 16, 0.96, 0])
         expect(dark.classic.capsule.label).toEqual([255, 235, 192, 1])
-        expect(dark.new.float.rim[0]).toEqual([236, 244, 255, 0.96, 0])
+        // iOS 27 (Kritik 7): a 1 px white rim .25 at the top to .15 at the bottom
+        expect(dark.new.float.rim).toEqual([[255, 255, 255, 0.25, 0], [255, 255, 255, 0.15, 1]])
         expect(dark.new.labelMuted).toEqual([186, 196, 202, 1])
         expect(dark.new.labelHead).toEqual([208, 216, 221, 1])
     })

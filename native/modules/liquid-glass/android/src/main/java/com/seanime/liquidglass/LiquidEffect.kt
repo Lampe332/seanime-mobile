@@ -249,10 +249,10 @@ float outside(float2 c, float4 R, float rad, float kind) {
     float sd = sdRoundedRect(cc, halfSize, rad);
     if (sd <= 0.0) return 0.0;
     float sheet = step(0.5, kind);
-    float edge = clamp(1.5 - sd / iDp, 0.0, 1.0) * mix(0.22, 0.25, sheet);
-    float so = sdRoundedRect(cc - float2(0.0, mix(6.0, 12.0, sheet) * iDp), halfSize, rad);
-    float f = 1.0 - clamp(so / (mix(18.0, 32.0, sheet) * iDp), 0.0, 1.0);
-    return max(edge, mix(mix(0.28, 0.38, sheet), mix(0.14, 0.18, sheet), iLight) * f * f);
+    float edge = clamp(1.5 - sd / iDp, 0.0, 1.0) * mix(0.12, 0.06, iLight);
+    float so = sdRoundedRect(cc - float2(0.0, 8.0 * iDp), halfSize, rad);
+    float f = 1.0 - clamp(so / (24.0 * iDp), 0.0, 1.0);
+    return max(edge, mix(0.3, 0.12, iLight) * f * f);
 }
 
 half4 main(float2 c) {
@@ -278,31 +278,23 @@ half4 main(float2 c) {
     // inward distance to the edge in dp
     float d = -sd / iDp;
 
-    // Kyant's lens on the frosted page (the library passes the amount negated); iOS 27 bends the edge without rainbow
-    // fringes: bar 14 dp high / 16 dp strong, sheet 24 / 24 (LiquidBottomTabs), dispersion .3 instead of 1
-    float3 col = float3(lens(c, centeredCoord, halfSize, radius, mix(14.0, 24.0, sheet) * iDp, -mix(16.0, 24.0, sheet) * iDp, 0.0, 0.3).rgb);
+    // Kyant's lens on the frosted page (the library passes the amount negated); iOS 27 bends only a thin edge strip without
+    // rainbow fringes (Kritik 2): bar 10 dp high / 12 dp strong, sheet 12 / 14, dispersion .3 instead of 1
+    float3 col = float3(lens(c, centeredCoord, halfSize, radius, mix(10.0, 12.0, sheet) * iDp, -mix(12.0, 14.0, sheet) * iDp, 0.0, 0.3).rgb);
 
-    // tint, iOS 27 (little colour of its own, the page's colour shows): the template's hues at bar .26 / .32 / .40 and sheet
-    // .44 / .52 / .62 dark, light .34 / .50 (Seanime_Glas_vs_iOS27.md 2.1, 2.4)
+    // tint (Kritik 2, 16, 27): dark a fixed neutral dark film of at least .45 under the bend, bar .50 / .55 / .60 and sheet
+    // .55 / .60 / .66 top to bottom; light a clear white film, bar .62 and sheet .68
     float t = clamp((c.y - R.y) / mix(iRes.y - R.y, size.y, sheet), 0.0, 1.0);
     float4 barTint = (t < 0.45
-        ? mix(float4(58.0, 54.0, 48.0, 0.26 * 255.0), float4(32.0, 30.0, 27.0, 0.32 * 255.0), t / 0.45)
-        : mix(float4(32.0, 30.0, 27.0, 0.32 * 255.0), float4(18.0, 17.0, 15.0, 0.40 * 255.0), (t - 0.45) / 0.55)) / 255.0;
+        ? mix(float4(40.0, 40.0, 44.0, 0.50 * 255.0), float4(28.0, 28.0, 31.0, 0.55 * 255.0), t / 0.45)
+        : mix(float4(28.0, 28.0, 31.0, 0.55 * 255.0), float4(18.0, 18.0, 20.0, 0.60 * 255.0), (t - 0.45) / 0.55)) / 255.0;
     float4 sheetTint = (t < 0.5
-        ? mix(float4(52.0, 48.0, 42.0, 0.44 * 255.0), float4(26.0, 24.0, 21.0, 0.52 * 255.0), t * 2.0)
-        : mix(float4(26.0, 24.0, 21.0, 0.52 * 255.0), float4(14.0, 13.0, 11.0, 0.62 * 255.0), t * 2.0 - 1.0)) / 255.0;
-    float4 tint = mix(mix(barTint, sheetTint, sheet), float4(0.95, 0.96, 0.98, mix(0.34, 0.50, sheet)), iLight);
+        ? mix(float4(40.0, 40.0, 44.0, 0.55 * 255.0), float4(28.0, 28.0, 31.0, 0.60 * 255.0), t * 2.0)
+        : mix(float4(28.0, 28.0, 31.0, 0.60 * 255.0), float4(18.0, 18.0, 20.0, 0.66 * 255.0), t * 2.0 - 1.0)) / 255.0;
+    float4 tint = mix(mix(barTint, sheetTint, sheet), float4(1.0, 1.0, 1.0, mix(0.62, 0.68, sheet)), iLight);
     col = mix(col, tint.rgb, tint.a);
 
-    // the template's smoke swaths (lg.css .lgfl, frequencies 1:1) only as a still trace on the sheet, .06 each; none on the
-    // bar, and no time: the glass is still while idle
-    if (sheet > 0.5) {
-        float2 q = (c - R.xy) / iDp;
-        float n1 = clamp(0.5 + 1.6 * (fractal3(q * float2(0.0133, 0.0235)) - 0.5), 0.0, 1.0);
-        float n2 = clamp(0.5 + 1.6 * (fractal2(q * float2(0.0125, 0.0095)) - 0.5), 0.0, 1.0);
-        col = mix(col, float3(0.86, 0.94, 1.0), clamp(1.7 * n1 - 0.82, 0.0, 1.0) * 0.06);
-        col = mix(col, float3(0.0), clamp(1.9 * n2 - 0.92, 0.0, 1.0) * 0.06 * (1.0 - iLight));
-    }
+    // no smoke swaths (Kritik 2: no streaks on the glass)
 
     // readability (glass-rules LIQUID_READABLE): below the rim the body's luminance stays under (dark) or over (light) the
     // bound; the bound only stops a white or black poster (the labels carry their own shadow, app-navigation)
@@ -314,23 +306,15 @@ half4 main(float2 c) {
         : lin * min(1.0, iReadable / max(lum, 0.0001));
     col = mix(col, pow(held, float3(1.0 / 2.2)), smoothstep(4.0, 7.0, d));
 
-    // Kyant's highlight (Highlight.Default, angle 45 deg, falloff 1), at .2 instead of .38: iOS 27 has no glow
+    // Kyant's highlight (Highlight.Default, angle 45 deg, falloff 1), only as a trace along the rim
     float hl = highlight(centeredCoord, halfSize, radius, 0.7853982, 1.0);
 
-    // bar rim, iOS 27: a 1 dp white line .55 at the middle of the top edge, .20 towards the sides, fading 1.5 dp inward
-    float hx = c.x / iRes.x;
-    float across = mix(0.20, 0.55, 1.0 - pow(abs(2.0 * hx - 1.0), 2.0));
-    float barRim = max(clamp(1.5 - d, 0.0, 1.0), 0.5 * clamp(1.0 - (d - 1.0) / 1.5, 0.0, 1.0)) * across;
-    // sheet rim: a 1.25 dp light ring (cool white along the light), 12 dp side glow at half strength, inner glow .12
-    float ring = clamp(1.25 + 0.5 - d, 0.0, 1.0);
-    float side = 0.5 * clamp(1.0 - min(c.x - R.x, R.z - c.x) / (12.0 * iDp), 0.0, 1.0);
-    float3 ringCol = mix(float3(196.0, 216.0, 244.0), float3(252.0, 253.0, 255.0), max(hl, side)) / 255.0;
-    float ringA = max(mix(0.40, 0.65, hl), 0.6 * side);
-    float glow = 0.12 * clamp(1.0 - (d - 1.25) / 5.0, 0.0, 1.0) * (1.0 - ring);
-    col = mix(col, float3(1.0), barRim * (1.0 - sheet));
-    col = mix(col, ringCol, ring * ringA * sheet);
-    col = mix(col, float3(190.0, 214.0, 255.0) / 255.0, glow * sheet);
-    col += float3(0.2 * hl) * clamp(1.5 - d, 0.0, 1.0);
+    // rim, iOS 27 (Kritik 7): 1 dp white, .25 at the top to .15 at the bottom, no painted streaks; the sheen a soft white
+    // film of at most .08 over the upper 30 %
+    float y = clamp((c.y - R.y) / size.y, 0.0, 1.0);
+    float rim = clamp(1.5 - d, 0.0, 1.0);
+    col = mix(col, float3(1.0), 0.08 * (1.0 - smoothstep(0.0, 0.3, y)));
+    col = mix(col, float3(1.0), rim * (mix(0.25, 0.15, y) + 0.06 * hl));
     // another surface's shadow (the open panel's over the bar)
     col = clamp(col, 0.0, 1.0) * (1.0 - sh);
 

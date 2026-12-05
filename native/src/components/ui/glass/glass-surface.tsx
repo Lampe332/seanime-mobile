@@ -1,11 +1,11 @@
 import { usePalette } from "@/lib/theme/appearance"
 import { glassParts, type GlassParts } from "@/lib/theme/glass-parts"
-import { type BlurSurface, glassBlurs, glassOn, LIQUID_CAPSULE, sheenLeft, surfaceBlurs } from "@/lib/theme/glass-rules"
+import { type BlurSurface, glassBlurs, glassOn, LIQUID_CAPSULE, surfaceBlurs } from "@/lib/theme/glass-rules"
 import { glassGradient, rgbaText, type GlassFlavor, type GlassStop } from "@/lib/theme/palette"
 import { useGlassTokens } from "@/lib/theme/use-glass-tokens"
 import { BlurView } from "expo-blur"
 import React from "react"
-import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewProps, type ViewStyle } from "react-native"
+import { type LayoutChangeEvent, StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from "react-native"
 import Svg, { Defs, LinearGradient, Path, Stop } from "react-native-svg"
 
 /*
@@ -85,17 +85,13 @@ export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, 
     // a listed surface reads the pages only while they are a blur source (phone; the tablet does not wrap them)
     const blurTarget = target ?? (surface && surfaceBlurs(level, surface) && glassBlurTarget.current ? glassBlurTarget : undefined)
     const light = usePalette().mode === "light"
-    const window = useWindowDimensions()
     const [frame, setFrame] = React.useState({ x: 0, width: 0, height: 0 })
     if (!on) return null
     const f = g.float
     const blur = blurs && blurOn && !!blurTarget
     const tint = glassGradient(blur || (blurs && overBlur) ? f.tint : f.tintA)
-    // the large surfaces carry the template's ring (lg.css 1.75 to 2.5 px), menus, toasts and the mini player a finer one
-    const large = frame.height >= 120
-    const ringWidth = large ? 2.25 : 1.5
-    const sheen = f.sheen
-    const left = `${sheenLeft(frame.x, frame.width, window.width, sheen.width) * 100}%` as const
+    // iOS 27 (Kritik 7): one 1 px rim on every surface, no painted streaks; the sheen is a soft white film over the upper 30 %
+    const ringWidth = 1
     const onLayout = (e: LayoutChangeEvent) => {
         const { x, width, height } = e.nativeEvent.layout
         if (x !== frame.x || width !== frame.width || height !== frame.height) setFrame({ x, width, height })
@@ -105,10 +101,8 @@ export function GlassFill({ surface, blurTarget: target, overBlur, shape, flat, 
             <View style={[StyleSheet.absoluteFill, shape, { overflow: "hidden" }]}>
                 <View style={[StyleSheet.absoluteFill, { backgroundColor: rgbaText(g.ground) }]} />
                 {blur && <BlurView blurTarget={blurTarget} blurMethod="dimezisBlurViewSdk31Plus" intensity={60} tint={light ? "light" : "dark"} style={StyleSheet.absoluteFill} />}
-                <View style={[StyleSheet.absoluteFill, shape, { experimental_backgroundImage: tint, boxShadow: large ? `${f.bevel}, ${f.reflections}` : f.reflections }]} />
-                <View style={{ position: "absolute", top: 0, left, width: `${sheen.width * 100}%`, height: sheen.height, experimental_backgroundImage: `radial-gradient(ellipse at 50% 0%, ${rgbaText(sheen.glow)} 0%, transparent 70%)` }} />
-                <View style={{ position: "absolute", top: 1, left, width: `${sheen.width * 100}%`, height: 1.4, experimental_backgroundImage: glassGradient([[0, 0, 0, 0, 0], ...sheen.rainbow, [0, 0, 0, 0, 1]], 90) }} />
-                <View style={{ position: "absolute", top: ringWidth + 1, left, width: `${sheen.width * 100}%`, height: 1.5, borderRadius: 1, experimental_backgroundImage: `linear-gradient(90deg, transparent 0%, ${rgbaText(sheen.halo)} 22%, ${rgbaText(sheen.core)} 50%, ${rgbaText(sheen.halo)} 78%, transparent 100%)` }} />
+                <View style={[StyleSheet.absoluteFill, shape, { experimental_backgroundImage: tint }]} />
+                <View style={{ position: "absolute", top: 0, left: 0, right: 0, height: "30%", experimental_backgroundImage: `linear-gradient(180deg, ${rgbaText(f.sheen.glow)} 0%, transparent 100%)` }} />
             </View>
             <GlassRing width={frame.width} height={frame.height} shape={shape} stops={f.rim} ringWidth={ringWidth} />
         </View>
@@ -144,7 +138,8 @@ export function useGlassCapsule(edge?: { rimPx: number, rimAlpha: number } | { n
     }
     const c = g.capsule
     const rim = c.rim[0]
-    const { rimPx, rimAlpha } = edge ?? { rimPx: 1.5, rimAlpha: 0.7 }
+    // iOS 27 (Kritik 7): a fine 1 px light edge, not a thick coloured ring
+    const { rimPx, rimAlpha } = edge ?? { rimPx: 1, rimAlpha: 0.4 }
     return {
         experimental_backgroundImage: glassGradient(c.tint),
         boxShadow: `${c.glow}, inset 0px 0px 0px ${rimPx}px rgba(${rim[0]},${rim[1]},${rim[2]},${rim[3] * rimAlpha})`,

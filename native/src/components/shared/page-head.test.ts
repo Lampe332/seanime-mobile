@@ -26,11 +26,11 @@ describe("part headers (4.6.0 package 8)", () => {
         expect(headSlots(effectivePart("headers", { ...partsForPreset("classic"), headers: "new" })).floating).toBe(true)
     })
 
-    it("draws glass as a tint with light rim, dark outer edge and shadow, glass off as the raised surface", () => {
+    it("draws glass as a tint with a 1dp white rim (.25 top, .15 around), no dark outer edge, a soft shadow, glass off as the raised surface", () => {
         for (const light of [false, true]) {
             const glass = floatingHeadGround(true, light, "#222")
-            expect(glass.boxShadow).toContain("rgba(255,255,255,0.55)")
-            expect(glass.boxShadow).toContain("0px 0px 0px 1px rgba(0,0,0,0.22)")
+            expect(glass.boxShadow).toContain("inset 0px 1px 0px 0px rgba(255,255,255,0.25)")
+            expect(glass.boxShadow).not.toContain("rgba(0,0,0,0.22)")
             expect(glass.backgroundColor).toMatch(/^rgba\(/)
             // no blur at level A: the tint must hide titles scrolling under the icons
             expect(Number(/,([\d.]+)\)$/.exec(glass.backgroundColor)?.[1])).toBeGreaterThanOrEqual(0.85)

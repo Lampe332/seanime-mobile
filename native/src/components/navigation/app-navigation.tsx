@@ -226,8 +226,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                 accessibilityRole="tablist"
                 // iOS 27's floating tab bar: 12 dp from the sides (centred, 480 dp at most), 8 dp over the safe bottom; it shrinks around its bottom centre
                 style={[{ position: "absolute", left: frame.left, width: frame.width, bottom: insets.bottom + NAV_PILL.gap, height: NAV_PILL.height,
-                    borderRadius: NAV_PILL.radius, transformOrigin: "bottom" }, !glass && { boxShadow: lightMode ? "0 6px 18px rgba(0,0,0,0.14)" : "0 6px 18px rgba(0,0,0,0.36)" }, pillScale]}
-                className={cn("px-1", !glass && "border border-nav-line bg-nav-bar")}
+                    borderRadius: NAV_PILL.radius, transformOrigin: "bottom" },
+                    // glass off (Kritik 1): fully opaque, iOS 27's #1C1C1E dark and white light
+                    !glass && { backgroundColor: lightMode ? "#FFFFFF" : "#1C1C1E", boxShadow: lightMode ? "0 6px 18px rgba(0,0,0,0.14)" : "0 6px 18px rgba(0,0,0,0.36)" }, pillScale]}
+                className={cn("px-1", !glass && "border border-nav-line")}
             >
                 {/* the liquid glass draws the pill in the pages' layer (LiquidGlassView); level A/B fill it here */}
                 {glass && !liquid && <GlassFill blurTarget={blurTarget} shape={{ borderRadius: NAV_PILL.radius }} />}
@@ -341,7 +343,8 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
                     {/* glass off: fill and ring as their own rounded layer (on the shadowed view Android drew them with square corners) */}
                     {glass
                         ? <GlassFill surface="rail" shape={{ borderRadius: NAV_RAIL_FLOAT.radius }} />
-                        : <View pointerEvents="none" style={{ borderRadius: NAV_RAIL_FLOAT.radius }} className="absolute inset-0 border border-nav-line bg-nav-bar" />}
+                        // glass off (Kritik 1, as the pill): fully opaque, iOS 27's #1C1C1E dark and white light
+                        : <View pointerEvents="none" style={{ borderRadius: NAV_RAIL_FLOAT.radius, backgroundColor: lightMode ? "#FFFFFF" : "#1C1C1E" }} className="absolute inset-0 border border-nav-line" />}
                     {entries}
                 </View>
             </View>

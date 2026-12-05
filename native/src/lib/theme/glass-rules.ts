@@ -97,7 +97,7 @@ export const LIQUID_MIN_API = 33
  * swaths stay visible. Readability is local: the liquid bar's labels are the template's full colour (LIQUID_LABEL, lg.css
  * .cit:not(.act) #EEF2F5) with a soft shadow behind each glyph, and keep 4.5:1 at the bound without it (glass-rules.test.ts).
  */
-export const LIQUID_READABLE = { dark: 0.12, light: 0.3 } as const
+export const LIQUID_READABLE = { dark: 0.12, light: 0.7 } as const
 
 /**
  * iOS 27 (Seanime_Glas_vs_iOS27.md 2.2): the liquid bar's active capsule is neutral, a little lighter (dark) or darker (light)
@@ -105,7 +105,8 @@ export const LIQUID_READABLE = { dark: 0.12, light: 0.3 } as const
  * above dropped from .15 to .12 so an accent label keeps 4.5:1 on the lighter capsule (glass-rules.test.ts).
  */
 export const LIQUID_CAPSULE = {
-    dark: { fill: [255, 255, 255, 0.12], rim: [255, 255, 255, 0.28] },
+    // Kritik 31: the active entry as lightened glass, white .18
+    dark: { fill: [255, 255, 255, 0.18], rim: [255, 255, 255, 0.28] },
     light: { fill: [0, 0, 0, 0.07], rim: [255, 255, 255, 0.7] },
 } as const satisfies Record<"dark" | "light", { fill: Rgba4, rim: Rgba4 }>
 

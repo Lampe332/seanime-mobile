@@ -103,9 +103,9 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       floatArrayOf(w / 2f - pw / 2f, bottom - ph * scale, w / 2f + pw / 2f, bottom, pill[3].toFloat() * density * scale, 0f).copyInto(s, n * 6)
     } else floatArrayOf(-over, h - barHeight * density, w + over, h + over, 0f, 0f).copyInto(s, n * 6)
     n++
-    // iOS 27 (Seanime_Glas_vs_iOS27.md 2.1): the bar's frost 8 dp at brightness .85, so the lighter tint keeps the page soft
-    // behind the labels; the sheet keeps the template's 12 dp / .78 (one frost for the whole layer)
-    val blurDp = if (n > 1) 12f else 8f
+    // Kritik 2, 27: the frost 10 dp (bar) / 12 dp (with the sheet), about 26 to 32 px on the S22, so only a calm hint of
+    // colour stays; dark at brightness .85 / .78, light at full brightness (no grey glass)
+    val blurDp = if (n > 1) 12f else 10f
     // the glass layer is the strip from the highest surface down, plus the bar lens' 14 dp (it also holds the bar's 6 dp /
     // 18 dp shadow) and the blur's 3 sigma above it, so neither reaches the strip's clamped top edge
     var top = h
@@ -119,7 +119,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       s[i * 6 + 3] -= strip
     }
     layer.top = strip
-    layer.fx = effect.effect(s, n, w, h - strip, density, light, readable, blurDp, if (n > 1) 0.78f else 0.85f)
+    layer.fx = effect.effect(s, n, w, h - strip, density, light, readable, blurDp, if (light) 1f else if (n > 1) 0.78f else 0.85f)
     invalidate()
   }
 

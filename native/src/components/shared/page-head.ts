@@ -40,13 +40,15 @@ export function floatingHeadGround(glass: boolean, light: boolean, raised: strin
         boxShadow: `inset 0px 0px 0px 1px ${light ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.08)"}, 0px 4px 14px rgba(0,0,0,${light ? 0.14 : 0.32})`,
     }
     return {
-        // level A has no blur: below ~0.85 titles scrolling under the buttons read through the icons (tablet check 04.12.)
-        backgroundColor: light ? "rgba(250,250,252,0.88)" : "rgba(26,26,30,0.86)",
+        // level A has no blur: below ~0.85 titles scrolling under the buttons read through the icons (tablet check 04.12.);
+        // iOS 27 glass (Kritik 7, as the bar): the tint a step cooler and lighter than the raised surface, a white film of .08
+        // over the upper 30 %, a 1dp white rim .25 at the top fading to .15, a soft 0/8/24 shadow and no dark outer edge
+        backgroundColor: light ? "rgba(255,255,255,0.86)" : "rgba(38,38,42,0.86)",
+        experimental_backgroundImage: "linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0) 30%)",
         boxShadow: [
-            light ? "inset 0px 0px 0px 1px rgba(255,255,255,0.55)" : "inset 0px 1px 0px 0px rgba(255,255,255,0.55)",
-            light ? null : "inset 0px 0px 0px 1px rgba(255,255,255,0.16)",
-            "0px 0px 0px 1px rgba(0,0,0,0.22)",
-            `0px 6px 18px rgba(0,0,0,${light ? 0.16 : 0.3})`,
-        ].filter(Boolean).join(", "),
+            "inset 0px 1px 0px 0px rgba(255,255,255,0.25)",
+            "inset 0px 0px 0px 1px rgba(255,255,255,0.15)",
+            `0px 8px 24px rgba(0,0,0,${light ? 0.12 : 0.3})`,
+        ].join(", "),
     }
 }

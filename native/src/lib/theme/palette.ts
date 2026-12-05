@@ -383,18 +383,19 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
         return {
             float: {
                 tint: [at(warm, 0.62, 0), at(mid, 0.7, 0.45), at(deep, 0.78, 1)],
-                tintA: [at(warm, 0.86, 0), at(deep, 0.88, 1)],
-                // light: the rim a step darker than the template's white, so it still traces the surface over a light page (4b rest)
-                rim: [at([236, 241, 248], 1, 0), at([170, 182, 200], 0.92, 0.22), at([140, 153, 174], 0.88, 0.5), at([158, 170, 190], 0.9, 0.78), at([222, 229, 238], 1, 1)],
+                // level A has no blur (glass-rules BLUR_SURFACES): over the ground it covers the page fully, no text reads through
+                tintA: [at(warm, 0.97, 0), at(deep, 0.98, 1)],
+                // iOS 27 (Kritik 7): a 1 px rim, white .25 at the top to .15 at the bottom
+                rim: [at([255, 255, 255], 0.25, 0), at([255, 255, 255], 0.15, 1)],
                 rimWidth: 2.5, rimSide: ca([255, 255, 255], 0.8), rimGlow: ca([120, 140, 170], 0.25),
                 sheen: {
-                    core: ca([255, 255, 255], 1), halo: ca([226, 238, 255], 0.9), glow: ca([170, 204, 255], 0.3), height: 20, width: 0.44,
+                    core: ca([255, 255, 255], 1), halo: ca([226, 238, 255], 0.9), glow: ca([255, 255, 255], 0.08), height: 20, width: 0.44,
                     rainbow: [at([255, 120, 170], 0.18, 0.22), at([255, 214, 140], 0.2, 0.38), at([200, 240, 255], 0.24, 0.54), at([120, 180, 255], 0.2, 0.7), at([170, 130, 255], 0.14, 0.84)],
                 },
                 bevel: box([[true, 0, 0, 0, 4, ca([255, 255, 255], 0.35)], [true, 0, -12, 18, -8, ca([90, 110, 140], 0.18)], [true, 0, 8, 12, -8, ca([255, 255, 255], 0.6)]]),
                 reflections: box([[true, 0, 3, 2, -1.5, ca([255, 255, 255], 0.7)], [true, 14, 0, 14, -10, ca([255, 255, 255], 0.5)], [true, -14, 0, 14, -10, ca([255, 255, 255], 0.5)]]),
                 innerRing: [at([255, 255, 255], 0.8, 0), at([210, 220, 235], 0.4, 150), at([255, 255, 255], 0.5, 190), at([210, 220, 235], 0.4, 250), at([255, 255, 255], 0.8, 360)],
-                shadow: box([[false, 0, 22, 44, -18, ca([20, 30, 45], 0.35)], [false, 0, 6, 16, -4, ca([20, 30, 45], 0.12)]]),
+                shadow: box([[false, 0, 8, 24, 0, ca([0, 0, 0], 0.12)]]),
             },
             carrier: {
                 tint: [at(warm, 0.66, 0), at(mid, 0.74, 1)],
@@ -416,11 +417,13 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
             tint: classic
                 ? [at([50, 50, 48], 0.72, 0), at([36, 35, 33], 0.8, 0.45), at([24, 23, 22], 0.88, 1)]
                 : [at([40, 48, 54], 0.78, 0), at([29, 36, 41], 0.85, 0.42), at([22, 28, 32], 0.9, 1)],
-            tintA: classic ? [at([36, 35, 33], 0.86, 0), at([18, 17, 16], 0.88, 1)] : [at([28, 34, 38], 0.86, 0), at([14, 18, 20], 0.88, 1)],
-            rim: [at([236, 244, 255], 0.96, 0), at([186, 202, 226], 0.76, 0.22), at([150, 168, 196], 0.62, 0.5), at([168, 186, 214], 0.7, 0.78), at([220, 232, 250], 0.9, 1)],
+            // level A has no blur (glass-rules BLUR_SURFACES): over the ground it covers the page fully, no text reads through
+            tintA: classic ? [at([36, 35, 33], 0.97, 0), at([20, 19, 18], 0.98, 1)] : [at([34, 34, 37], 0.97, 0), at([22, 22, 24], 0.98, 1)],
+            // iOS 27 (Kritik 7): a 1 px rim, white .25 at the top to .15 at the bottom
+            rim: [at([255, 255, 255], 0.25, 0), at([255, 255, 255], 0.15, 1)],
             rimWidth: 2.5, rimSide: ca([214, 228, 250], 0.72), rimGlow: ca([190, 214, 255], 0.35),
             sheen: {
-                core: ca([255, 255, 255], 1), halo: ca([210, 230, 255], 0.85), glow: ca([150, 192, 255], 0.4), height: 20, width: 0.44,
+                core: ca([255, 255, 255], 1), halo: ca([210, 230, 255], 0.85), glow: ca([255, 255, 255], 0.08), height: 20, width: 0.44,
                 rainbow: [at([255, 120, 170], 0.3, 0.22), at([255, 214, 140], 0.32, 0.38), at([200, 240, 255], 0.36, 0.54), at([120, 180, 255], 0.32, 0.7), at([170, 130, 255], 0.24, 0.84)],
             },
             bevel: box([
@@ -429,7 +432,7 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
             ]),
             reflections: box([[true, 0, 3, 2, -1.5, ca([255, 255, 255], 0.26)], [true, 14, 0, 14, -10, ca([196, 218, 255], 0.2)], [true, -14, 0, 14, -10, ca([196, 218, 255], 0.2)]]),
             innerRing: [at([236, 244, 255], 0.62, 0), at([180, 202, 236], 0.26, 60), at([150, 172, 210], 0.2, 150), at([190, 212, 245], 0.36, 190), at([150, 172, 210], 0.2, 250), at([200, 220, 250], 0.3, 320), at([236, 244, 255], 0.62, 360)],
-            shadow: box([[false, 0, 26, 50, -18, ca([0, 0, 0], 0.95)], [false, 0, 6, 16, -4, ca([0, 0, 0], 0.5)]]),
+            shadow: box([[false, 0, 8, 24, 0, ca([0, 0, 0], 0.3)]]),
         },
         carrier: {
             tint: classic ? [at([78, 72, 62], 0.6, 0), at([40, 37, 32], 0.76, 1)] : [at([40, 48, 54], 0.74, 0), at([24, 30, 34], 0.82, 1)],

@@ -95,9 +95,9 @@ describe("package 13b: the liquid bar stays readable", () => {
         expect(labelOn(LIQUID_READABLE.dark / 2, LIQUID_LABEL.dark.color)).toBeGreaterThan(labelOn(LIQUID_READABLE.dark, LIQUID_LABEL.dark.color))
     })
     it("lets the glass body be grey, not black (iOS 27: a clear glass with the page showing)", () => {
-        // sRGB grey of at least ~35 % on dark glass (the bound sits a step lower for the active capsule), at most ~60 % on light
+        // sRGB grey of at least ~35 % on dark glass (the bound sits a step lower for the active capsule), light glass clear and bright (Kritik 2: at least ~80 %, no grey)
         expect(enc(LIQUID_READABLE.dark)).toBeGreaterThan(0.35)
-        expect(enc(LIQUID_READABLE.light)).toBeLessThan(0.6)
+        expect(enc(LIQUID_READABLE.light)).toBeGreaterThan(0.8)
     })
 })
 
