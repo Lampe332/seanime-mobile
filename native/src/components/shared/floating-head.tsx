@@ -8,7 +8,7 @@ import { glowGround } from "@/lib/theme/palette"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
-import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
+import { PluginTrayButton, usePluginTrayShown } from "@/main/_features/plugin/plugin-tray"
 import { searchHeadLink } from "@/main/search/_lib/search-phone"
 import { Image } from "expo-image"
 import Bell from "lucide-react-native/icons/bell"
@@ -17,8 +17,9 @@ import Search from "lucide-react-native/icons/search"
 import UserRound from "lucide-react-native/icons/user-round"
 import React from "react"
 import { Pressable, View } from "react-native"
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { FLOATING_HEAD_ROW, floatingHeadGround, HEAD_ACTION_SIZE, headSlots } from "./page-head"
+import { FLOATING_HEAD_ROW, floatingHeadGround, HEAD_ACTION_SIZE, headSlots, TABLET_HEAD_GAP } from "./page-head"
 import { pageTop } from "./page-top"
 
 type HeadOptions = {
@@ -37,6 +38,8 @@ type HeadOptions = {
     /** padding above the New title when the scroll view does not add the page top itself (Home) */
     titleTop?: number
     titleClassName?: string
+    /** the scroll edge shows (default); Home hides it while its hero stands at the top, so the hero stays clear */
+    edge?: boolean
 }
 
 /**
@@ -48,18 +51,44 @@ export function usePageHead(o: HeadOptions): { head: React.ReactNode, overlay: R
     if (!floating) return { head: o.classic, overlay: null }
     return {
         head: o.title ? <NewPageTitle title={o.title} subtitle={o.subtitle} top={o.titleTop} className={o.titleClassName} /> : o.classic,
-        overlay: o.title ? <FloatingHead actions={o.actions} search={o.search} bell={o.bell} tray={o.tray} /> : null,
+        overlay: o.title ? <FloatingHead actions={o.actions} search={o.search} bell={o.bell} tray={o.tray} edge={o.edge ?? true} /> : null,
     }
 }
 
 /** New: the large title scrolls with the page, under the free row the buttons float in */
 function NewPageTitle({ title, subtitle, top = 0, className }: { title: string, subtitle?: string, top?: number, className?: string }) {
+    const insets = useSafeAreaInsets()
+    // the tablet's head stands lower than the page top (useFloatingTop), the title moves with it
+    const lower = useFloatingTop() - pageTop(insets.top)
     return (
-        <View style={{ paddingTop: top + FLOATING_HEAD_ROW }} className={className}>
+        <View style={{ paddingTop: top + lower + FLOATING_HEAD_ROW }} className={className}>
             <Heading className="min-w-0">{title}</Heading>
             {!!subtitle && <Muted className="mt-[3px]" style={{ fontVariant: ["tabular-nums"] }}>{subtitle}</Muted>}
         </View>
     )
+}
+
+/** Where the floating buttons stand: the page top on the phone, TABLET_HEAD_GAP below the safe area on the tablet (Kritik 30) */
+export function useFloatingTop() {
+    const insets = useSafeAreaInsets()
+    const { rail } = useTabletLayout()
+    return rail ? Math.max(0, insets.top) + TABLET_HEAD_GAP : pageTop(insets.top)
+}
+
+type EdgeStyle = React.ComponentProps<typeof Animated.View>["style"]
+
+/**
+ * New: the scroll edge of iOS 26/27 (Kritik 5). The page ground covers the status bar and the buttons' row and fades out
+ * where the title starts, so content scrolling up is gone before it reaches the buttons. No blur: a live blur over every
+ * page costs frames on the phone (gfx budget), the near-opaque ground hides the content as well.
+ */
+function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeStyle, shown?: boolean }) {
+    const fadeIn = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }), [shown])
+    const palette = usePalette()
+    const ground = glowGround(0.16, palette).join(",")
+    const fade = `linear-gradient(180deg, rgba(${ground},0.97) 0px, rgba(${ground},0.94) ${top + HEAD_ACTION_SIZE}px, rgba(${ground},0) 100%)`
+    return <Animated.View pointerEvents="none"
+        style={[{ position: "absolute", left: 0, right: 0, top: 0, height: top + FLOATING_HEAD_ROW, experimental_backgroundImage: fade }, fadeIn, style]} />
 }
 
 function useFloatingGround() {
@@ -74,18 +103,16 @@ function useFloatingGround() {
  * New: the buttons float over the page (outside its scroll view) as single round glass buttons, the page's own buttons
  * together in one capsule. Behind the status bar a soft fade of the page ground keeps the clock legible; no bar.
  */
-function FloatingHead({ actions, search, bell, tray }: Pick<HeadOptions, "actions" | "search" | "bell" | "tray">) {
-    const insets = useSafeAreaInsets()
-    const top = pageTop(insets.top)
-    const palette = usePalette()
+function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "actions" | "search" | "bell" | "tray" | "edge">) {
+    const top = useFloatingTop()
     const { rail } = useTabletLayout()
-    const ground = glowGround(0.16, palette).join(",")
-    const fade = `linear-gradient(180deg, rgba(${ground},0.92) 0%, rgba(${ground},0.72) ${insets.top}px, rgba(${ground},0) 100%)`
-    const showTray = tray && !rail
+    // the tray button draws nothing without plugins: then no empty capsule (Kritik 4)
+    const trayShown = usePluginTrayShown()
+    const showTray = tray && !rail && trayShown
     const capsule = !!actions || !!bell || showTray
     return (
         <View pointerEvents="box-none" className="absolute inset-x-0 top-0">
-            <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + HEAD_ACTION_SIZE / 2, experimental_backgroundImage: fade }} />
+            <ScrollEdge top={top} shown={edge} />
             <View pointerEvents="box-none" style={{ paddingTop: top }} className="flex-row items-center gap-2 px-4">
                 <AvatarButton />
                 <View className="flex-1" pointerEvents="none" />
@@ -106,20 +133,35 @@ function FloatingHead({ actions, search, bell, tray }: Pick<HeadOptions, "action
  * New (part "anime-header"): a detail page's floating buttons, Back on the left and the page's own buttons in one glass
  * capsule on the right, over its banner. No bar and no fade: the banner itself keeps the clock legible.
  */
-export function FloatingBackHead({ onBack, actions }: { onBack: () => void, actions?: React.ReactNode }) {
-    const t = useTr()
-    const insets = useSafeAreaInsets()
-    const colors = useThemeColors()
+export function FloatingBackHead({ onBack, actions, middle, edgeStyle }: {
+    onBack: () => void
+    actions?: React.ReactNode
+    /** shares the row between the buttons, 12dp from each (Kritik 3: the anime page's pinned view switch) */
+    middle?: React.ReactNode
+    /** the scroll edge's (animated) style; without it no edge (the banner keeps the clock legible) */
+    edgeStyle?: EdgeStyle
+}) {
+    const top = useFloatingTop()
     return (
         <View pointerEvents="box-none" className="absolute inset-x-0 top-0">
-            <View pointerEvents="box-none" style={{ paddingTop: pageTop(insets.top) }} className="flex-row items-center gap-2 px-4">
-                <RoundButton label={t("Back", "Zurück")} onPress={onBack}>
-                    <ChevronLeft size={24} color={colors.smText} strokeWidth={2.25} />
-                </RoundButton>
-                <View className="flex-1" pointerEvents="none" />
+            {edgeStyle !== undefined && <ScrollEdge top={top} style={edgeStyle} />}
+            <View pointerEvents="box-none" style={{ paddingTop: top }} className="flex-row items-center gap-2 px-4">
+                <HeadBackButton onBack={onBack} />
+                <View className="mx-1 min-w-0 flex-1" pointerEvents="box-none">{middle}</View>
                 {!!actions && <FloatingGround className="flex-row items-center px-0.5">{actions}</FloatingGround>}
             </View>
         </View>
+    )
+}
+
+/** The round glass Back of the New heads (detail pages, Settings' areas) */
+export function HeadBackButton({ onBack, label }: { onBack: () => void, label?: string }) {
+    const t = useTr()
+    const colors = useThemeColors()
+    return (
+        <RoundButton label={label ?? t("Back", "Zurück")} onPress={onBack}>
+            <ChevronLeft size={24} color={colors.smText} strokeWidth={2.25} />
+        </RoundButton>
     )
 }
 

@@ -151,6 +151,14 @@ function PluginIcon({ icon, size = 40 }: { icon: TrayIcon, size?: number }) {
  * The Plugins button with the pinned plugins next to it. `home`: the bordered pill with its word (Home's head);
  * `bar`: the quiet 48dp icon of the other screens' top bar.
  */
+/** Whether PluginTrayButton draws anything (same rule as its early return): the floating head leaves its capsule out otherwise */
+export function usePluginTrayShown() {
+    const icons = useAtomValue(__plugin_trayIconsAtom)
+    const { isFeatureDisabled } = useServerDisabledFeatures()
+    const { data: developmentModeExtensions } = useListDevelopmentModeExtensions()
+    return !isFeatureDisabled("PluginTray") && (icons.length > 0 || !!developmentModeExtensions?.length)
+}
+
 export function PluginTrayButton({ variant }: { variant: "home" | "bar" }) {
     const colors = useThemeColors()
     const t = useTr()

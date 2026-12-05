@@ -119,11 +119,13 @@ export function HomeScreen() {
         </>
     )
     // part "headers": Classic is Home's own head (banner, title, actions), New floats avatar, actions, bell and Search
+    // New: the scroll edge shows once the page leaves its top (the hero stays clear at rest, Kritik 5)
+    const [scrolled, setScrolled] = React.useState(false)
     const { head: pageHead, overlay } = usePageHead({
         // the framed Search button stands at the far right (4.5.1)
         classic: <HomeMobileHeader actions={<>{pageActions}<SearchHeadAction href="/search" /></>} />,
         title: t("Home", "Startseite"), actions: pageActions, search: "/search", bell: true,
-        titleTop: pageTop(insets.top), titleClassName: "px-4 pb-2",
+        titleTop: pageTop(insets.top), titleClassName: "px-4 pb-2", edge: scrolled,
     })
 
     let body: React.ReactNode
@@ -176,7 +178,10 @@ export function HomeScreen() {
                 {...homeScrollHandlers}
                 // the New layout's pill shrinks while Home scrolls down (nav-pill.ts); the throttled onScroll can miss where
                 // a fling settles (the top after a fast fling up), so the drag's and the fling's ends report it too
-                onScroll={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
+                onScroll={event => {
+                    navPillScrolled(event.nativeEvent.contentOffset.y)
+                    setScrolled(event.nativeEvent.contentOffset.y > 24)
+                }}
                 onScrollEndDrag={event => {
                     homeScrollHandlers.onScrollEndDrag()
                     navPillScrolled(event.nativeEvent.contentOffset.y)

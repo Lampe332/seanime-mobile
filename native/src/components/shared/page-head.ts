@@ -26,8 +26,11 @@ export function headSlots(variant: "classic" | "new"): HeadSlots {
     return { floating: variant === "new" }
 }
 
-/** The free row above a New title: the floating buttons stand in it until the page scrolls under them */
-export const FLOATING_HEAD_ROW = HEAD_ACTION_SIZE + 8
+/** The free row above a New title: the buttons (48) and the scroll edge's fade (24) before the title starts (Kritik 5) */
+export const FLOATING_HEAD_ROW = HEAD_ACTION_SIZE + 24
+
+/** Tablet: the floating buttons stand this far below the safe area, so title and Back are never cut (Kritik 30) */
+export const TABLET_HEAD_GAP = 24
 
 /**
  * The floating buttons' ground (iOS 27 head buttons, level A until a second shader layer is measured): glass on is a tinted

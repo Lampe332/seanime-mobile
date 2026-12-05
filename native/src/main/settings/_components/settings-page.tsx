@@ -16,6 +16,9 @@ import type { LucideIcon } from "lucide-react-native"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import React from "react"
 import { Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View } from "react-native"
+import { HeadBackButton } from "@/components/shared/floating-head"
+import { FLOATING_HEAD_ROW, headSlots } from "@/components/shared/page-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
 import { useReducedMotion } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -406,6 +409,8 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
         frameWidth.current = width
     })
 
+    // part "headers" New (Kritik 21): the round glass Back of the other New pages, the title under its free row
+    const { floating } = headSlots(usePart("headers"))
     const page = (
         <View className="flex-1" style={pane ? { width: "100%", maxWidth: SETTINGS_WIDE_COLUMN_WIDTH } : { paddingTop: top, ...(!rail && pageTint ? { backgroundImage: pageTint } : null) }}>
             {pane ? (
@@ -414,6 +419,17 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                     <View className="min-w-0 flex-1 gap-0.5">
                         <Text accessibilityRole="header" className="text-[22px] font-bold leading-[27.5px] tracking-[-0.44px]">{title}</Text>
                         <Muted className="text-[13px] leading-[19px]">{summary}</Muted>
+                    </View>
+                </View>
+            ) : floating && !!onBack ? (
+                <View style={column} className="gap-1 px-4 pb-4">
+                    <View style={{ height: FLOATING_HEAD_ROW }}>
+                        <HeadBackButton onBack={onBack} label={t("Back to settings", "Zurück zu den Einstellungen")} />
+                    </View>
+                    <Heading accessibilityRole="header" className="min-w-0">{title}</Heading>
+                    <View className="flex-row items-center gap-2">
+                        <Icon size={18} color={colors.smAccent} />
+                        <Muted className="min-w-0 flex-1 text-[13px] leading-[19px]">{summary}</Muted>
                     </View>
                 </View>
             ) : (

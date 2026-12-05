@@ -1,5 +1,6 @@
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
-import { FloatingBackHead } from "@/components/shared/floating-head"
+import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-head"
+import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
 import { AnimeEntryBanner, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
@@ -94,7 +95,7 @@ import Share2 from "lucide-react-native/icons/share-2"
 import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
-import Animated, { useReducedMotion, useScrollOffset } from "react-native-reanimated"
+import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useScrollOffset, useSharedValue } from "react-native-reanimated"
 import { BoxHostProvider, PlayerMediaBox, useBoxHost } from "@/main/_features/player/player-box"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useGetMyShows, useUpdateMyShows } from "@/api/hooks/other_sources.hooks"
@@ -211,6 +212,17 @@ export function AnimeEntryPage() {
     // the right column's own offset for the wide banner (written only by this ScrollView's events, so right when the page shows
     // again); a ScrollView mounted anew (after the loading state) starts at the top without an event
     const pageScroll = useScrollOffset(scrollRef)
+    // New (Kritik 3): the view switch pins between Back and More once it reaches the buttons' lower edge; the scroll edge
+    // fades in as the banner leaves, so nothing reads sharp under the buttons
+    const headTop = useFloatingTop()
+    const tabsY = useSharedValue(-1)
+    const tabsAnchor = React.useRef<React.ComponentRef<typeof View>>(null)
+    const measureTabs = () => tabsAnchor.current?.measureInWindow((_x, y) => { tabsY.set(y + pageScroll.get()) })
+    const pinnedTabs = useAnimatedStyle(() => {
+        const pinned = tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - HEAD_ACTION_SIZE
+        return { opacity: pinned ? 1 : 0, transform: [{ translateY: pinned ? 0 : -400 }] }
+    })
+    const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
     const scrollShown = !isLoading && !!entry?.media
     React.useEffect(() => {
         if (!scrollShown) pageScroll.set(0)
@@ -360,7 +372,7 @@ export function AnimeEntryPage() {
         </View>}
         after={<>
             <PluginWebviewSlot slot="after-media-entry-details" />
-            {!wide && tabsRow}
+            {!wide && tabs.length > 0 && <View ref={tabsAnchor} collapsable={false} onLayout={measureTabs}>{tabsRow}</View>}
             {!wide && <NextAiringEpisode entry={entry} />}
             <EntryNotes entry={entry} />
         </>} />
@@ -414,7 +426,8 @@ export function AnimeEntryPage() {
                 </View>
             </Animated.ScrollView>
         </View>
-        {fresh && <FloatingBackHead onBack={() => trail.length > 0 ? trailBack() : router.back()}
+        {fresh && <FloatingBackHead onBack={() => trail.length > 0 ? trailBack() : router.back()} edgeStyle={edgeStyle}
+            middle={!wide && tabs.length > 0 ? <Animated.View style={pinnedTabs}>{tabsRow}</Animated.View> : undefined}
             actions={<MoreButton tablet={false} floating onPress={() => setMoreOpen(true)} />} />}
         {!foreign && <AnimeEntryPhoneMenu entry={entry} details={details} open={moreOpen} onOpenChange={setMoreOpen} isLibraryView={view === "library"} />}
         <TorrentSearchPhone entry={entry} />

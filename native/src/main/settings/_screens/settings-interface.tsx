@@ -25,9 +25,9 @@ export function LayoutGroups({ t }: { t: Translate }) {
     const choosePreset = useSetAtom(chooseLayoutPresetAtom)
     return <>
         <SettingsGroup title={t("Layout", "Layout")}
-            note={t("Pick the look of each part. Changing one part makes the style Custom. The New parts arrive step by step with the next updates.",
-                "Wähle das Aussehen jedes Teils. Änderst du ein Teil, wird der Stil zu Eigene. Die neuen Teile kommen Schritt für Schritt mit den nächsten Updates.")}>
-            <SelectRow label={t("Style", "Stil")} value={preset} defaultValue="classic"
+            note={t("Pick the look of each part. Changing one part makes the style Custom.",
+                "Wähle das Aussehen jedes Teils. Änderst du ein Teil, wird der Stil zu Eigene.")}>
+            <SelectRow label={t("Style", "Stil")} value={preset}
                 note={t("Only on this device.", "Nur auf diesem Gerät.")}
                 options={[
                     { value: "classic", label: t("Classic", "Klassisch"), note: t("Every part as you know it.", "Jedes Teil wie gewohnt.") },
