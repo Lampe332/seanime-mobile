@@ -386,3 +386,21 @@ export function glideStretch(p: number, amount: number): { along: number, across
     const k = amount * Math.sin(Math.PI * Math.min(Math.max(p, 0), 1))
     return { along: 1 + k, across: 1 - 0.6 * k }
 }
+
+/** How the More sheet (part "more" New) opens and closes; the liquid glass draws its own glass with the same numbers */
+export type SheetMotion = { inMs: number, outMs: number, scaleIn: number, scaleOut: number, originX: number, dim: number }
+/** the open's spring-like curve (a soft settle past 1) and the close's ease; LiquidGlassView.kt uses the same two curves */
+export const SHEET_EASE_IN = [0.25, 1.1, 0.4, 1] as const
+export const SHEET_EASE_OUT = [0.4, 0, 0.2, 1] as const
+
+/**
+ * Kritik 15, 29: the sheet grows out of the More button (0.9 to 1, from its corner) in 320 ms and leaves as a whole
+ * (opacity and 1 to 0.96) in 240 ms towards it; Reduced only fades, quickly. The page under it dims (Kritik 8): 35 % dark,
+ * 30 % light. `rail`: the tablet's More sits in the left rail, so the sheet grows from its bottom left.
+ */
+export function sheetMotion(mode: MotionModeName, rail: boolean, light: boolean): SheetMotion {
+    const dim = light ? 0.3 : 0.35
+    const originX = rail ? 0 : 1
+    if (mode === "reduced") return { inMs: 120, outMs: 100, scaleIn: 1, scaleOut: 1, originX, dim }
+    return { inMs: 320, outMs: 240, scaleIn: 0.9, scaleOut: 0.96, originX, dim }
+}

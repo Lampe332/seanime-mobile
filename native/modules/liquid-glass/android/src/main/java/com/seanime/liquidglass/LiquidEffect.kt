@@ -34,7 +34,7 @@ internal class LiquidEffect private constructor(private val shader: RuntimeShade
    * kind (0 bar, 1 sheet); [width]/[bottom] the screen's right and bottom edge in the strip; [blurDp] the CSS blur
    * (sigma), [brightness] the CSS brightness() of the backdrop
    */
-  fun effect(surfaces: FloatArray, count: Int, width: Float, bottom: Float, dp: Float, light: Boolean, readable: Float, blurDp: Float, brightness: Float): RenderEffect {
+  fun effect(surfaces: FloatArray, count: Int, width: Float, bottom: Float, dp: Float, light: Boolean, readable: Float, blurDp: Float, brightness: Float, dim: Float = 0f): RenderEffect {
     val n = minOf(count, 4)
     for (i in 0 until 4) {
       val o = i * 6
@@ -48,6 +48,7 @@ internal class LiquidEffect private constructor(private val shader: RuntimeShade
     shader.setFloatUniform("iDp", dp)
     shader.setFloatUniform("iLight", if (light) 1f else 0f)
     shader.setFloatUniform("iReadable", readable)
+    shader.setFloatUniform("iDim", dim)
     val sigma = blurDp * dp
     if (sigma != frostSigma || brightness != frostScale || frost == null) {
       frostSigma = sigma
@@ -117,6 +118,8 @@ uniform float2 iRes;
 uniform float iDp;
 uniform float iLight;
 uniform float iReadable;
+// the page under the open sheet dims by this much (Kritik 8), drawn under the glass so the sheet itself stays clear
+uniform float iDim;
 
 // ---- Kyant0/AndroidLiquidGlass backdrop/.../internal/Shaders.kt RoundedRectSDF (e09a0cb, Apache-2.0), verbatim ----
 float radiusAt(float2 centeredCoord, float4 radii) {
@@ -252,7 +255,8 @@ float outside(float2 c, float4 R, float rad, float kind) {
     float edge = clamp(1.5 - sd / iDp, 0.0, 1.0) * mix(0.12, 0.06, iLight);
     float so = sdRoundedRect(cc - float2(0.0, 8.0 * iDp), halfSize, rad);
     float f = 1.0 - clamp(so / (24.0 * iDp), 0.0, 1.0);
-    return max(edge, mix(0.3, 0.12, iLight) * f * f);
+    // a sheet fades as a whole (kind 1 + (1 - opacity), Kritik 15/29), its shadow with it
+    return max(edge, mix(0.3, 0.12, iLight) * f * f) * (sheet > 0.5 ? clamp(2.0 - kind, 0.0, 1.0) : 1.0);
 }
 
 half4 main(float2 c) {
@@ -265,7 +269,8 @@ half4 main(float2 c) {
     else if (iKind.y >= 0.0 && within(c, iR1)) { R = iR1; rad = iRad.y; kind = iKind.y; }
     else if (iKind.z >= 0.0 && within(c, iR2)) { R = iR2; rad = iRad.z; kind = iKind.z; }
     else if (iKind.w >= 0.0 && within(c, iR3)) { R = iR3; rad = iRad.w; kind = iKind.w; }
-    if (kind < 0.0) { return half4(0.0, 0.0, 0.0, sh); }
+    float o = 1.0 - (1.0 - sh) * (1.0 - iDim);
+    if (kind < 0.0) { return half4(0.0, 0.0, 0.0, o); }
 
     float2 size = R.zw - R.xy;
     float2 halfSize = size * 0.5;
@@ -273,14 +278,16 @@ half4 main(float2 c) {
     float radius = radiusAt(centeredCoord, float4(rad));
     float sd = sdRoundedRect(centeredCoord, halfSize, radius);
     float cover = clamp(0.5 - sd, 0.0, 1.0);
-    if (cover <= 0.0) { return half4(0.0, 0.0, 0.0, sh); }
+    if (cover <= 0.0) { return half4(0.0, 0.0, 0.0, o); }
     float sheet = step(0.5, kind);
+    float fade = sheet > 0.5 ? clamp(2.0 - kind, 0.0, 1.0) : 1.0;
     // inward distance to the edge in dp
     float d = -sd / iDp;
 
     // Kyant's lens on the frosted page (the library passes the amount negated); iOS 27 bends only a thin edge strip without
-    // rainbow fringes (Kritik 2): bar 10 dp high / 12 dp strong, sheet 12 / 14, dispersion .3 instead of 1
-    float3 col = float3(lens(c, centeredCoord, halfSize, radius, mix(10.0, 12.0, sheet) * iDp, -mix(12.0, 14.0, sheet) * iDp, 0.0, 0.3).rgb);
+    // rainbow fringes (Kritik 2): bar 10 dp high / 12 dp strong, sheet 12 / 14 (light 8 / 9: no grey band at its sides), dispersion .3 instead of 1
+    float3 col = float3(lens(c, centeredCoord, halfSize, radius, mix(mix(10.0, 12.0, sheet), 8.0, sheet * iLight) * iDp,
+        -mix(mix(12.0, 14.0, sheet), 9.0, sheet * iLight) * iDp, 0.0, 0.3).rgb);
 
     // tint (Kritik 2, 16, 27): dark a fixed neutral dark film of at least .45 under the bend, bar .50 / .55 / .60 and sheet
     // .55 / .60 / .66 top to bottom; light a clear white film, bar .62 and sheet .68
@@ -292,6 +299,9 @@ half4 main(float2 c) {
         ? mix(float4(40.0, 40.0, 44.0, 0.55 * 255.0), float4(28.0, 28.0, 31.0, 0.60 * 255.0), t * 2.0)
         : mix(float4(28.0, 28.0, 31.0, 0.60 * 255.0), float4(18.0, 18.0, 20.0, 0.66 * 255.0), t * 2.0 - 1.0)) / 255.0;
     float4 tint = mix(mix(barTint, sheetTint, sheet), float4(1.0, 1.0, 1.0, mix(0.62, 0.68, sheet)), iLight);
+    // dark sheet: the frosted page loses most of its colour, so a bright button under it (the golden hero button) does not
+    // glow through as a coloured spot (Kritik 8)
+    col = mix(col, float3(dot(col, float3(0.299, 0.587, 0.114))), 0.65 * sheet * (1.0 - iLight));
     col = mix(col, tint.rgb, tint.a);
 
     // no smoke swaths (Kritik 2: no streaks on the glass)
@@ -318,7 +328,8 @@ half4 main(float2 c) {
     // another surface's shadow (the open panel's over the bar)
     col = clamp(col, 0.0, 1.0) * (1.0 - sh);
 
-    return half4(half3(col * cover), cover + (1.0 - cover) * sh);
+    float a = cover * fade;
+    return half4(half3(col * a), a + (1.0 - a) * o);
 }
 """
   }

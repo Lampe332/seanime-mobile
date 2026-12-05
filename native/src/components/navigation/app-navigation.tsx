@@ -31,7 +31,7 @@ import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDim
 import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navPillLabels } from "@/lib/nav/nav-pill"
-import { DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, PHONE_EASE, SCALE } from "@/lib/motion"
+import { DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, PHONE_EASE, SCALE, SHEET_EASE_IN, SHEET_EASE_OUT, type SheetMotion } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
@@ -470,9 +470,11 @@ const MENU_OUT_MS = 160
 const MENU_PREBUILD_MS = 2500
 const MENU_RISE = DISTANCE.menuRise
 const MENU_ENTER_SCALE = SCALE.menuEnter
-const menuEase = { tablet: Easing.bezier(...DRAWER_EASE), phone: Easing.bezier(...PHONE_EASE), out: Easing.bezier(...MOTION_EASE_OUT) }
+const menuEase = { tablet: Easing.bezier(...DRAWER_EASE), phone: Easing.bezier(...PHONE_EASE), out: Easing.bezier(...MOTION_EASE_OUT),
+    sheetIn: Easing.bezier(...SHEET_EASE_IN), sheetOut: Easing.bezier(...SHEET_EASE_OUT) }
 
-export function useMenuPanelMotion(open: boolean, rail: boolean) {
+/** `sheet` (part "more" New): grows from the More button and leaves as a whole (sheetMotion), the glass in step */
+export function useMenuPanelMotion(open: boolean, rail: boolean, sheet?: SheetMotion) {
     // built once the app has settled (or at the first open), then only shown and hidden
     const [built, setBuilt] = React.useState(open)
     if (open && !built) setBuilt(true)
@@ -487,22 +489,31 @@ export function useMenuPanelMotion(open: boolean, rail: boolean) {
     // the state the last move ended in; while it differs from `open` the panel moves (and is one GPU layer)
     const [settled, setSettled] = React.useState(open)
     React.useEffect(() => {
-        const curveMs = open ? (rail ? DURATION.menuInTablet : DURATION.menuInPhone) : MENU_OUT_MS
+        const curveMs = sheet ? (open ? sheet.inMs : sheet.outMs) : open ? (rail ? DURATION.menuInTablet : DURATION.menuInPhone) : MENU_OUT_MS
         // Liquid (package 6): the panel opens on a spring; Reduced (the app's setting too) at once
-        const spring = motion === "liquid" && open
+        const spring = !sheet && motion === "liquid" && open
         const ms = spring ? LIQUID.panel.duration : curveMs
         // every open starts at the profile head, as the panel built anew did
         if (open) scrollRef.current?.scrollTo({ y: 0, animated: false })
         leaving.value = !open
         const reduceMotion = motion === "reduced" ? ReduceMotion.Always : ReduceMotion.System
-        shown.value = spring
+        // the sheet keeps its short fade under Reduced (sheetMotion), so the glass drawn natively fades with it
+        shown.value = sheet
+            ? withTiming(open ? 1 : 0, { duration: ms, easing: open ? menuEase.sheetIn : menuEase.sheetOut, reduceMotion: ReduceMotion.Never })
+            : spring
             ? withSpring(1, { ...LIQUID.panel, reduceMotion })
             : withTiming(open ? 1 : 0, { duration: ms, easing: open ? (rail ? menuEase.tablet : menuEase.phone) : menuEase.out, reduceMotion })
         const timer = setTimeout(() => setSettled(open), ms + 32)
         return () => clearTimeout(timer)
-    }, [open, rail, shown, leaving, motion])
+    }, [open, rail, shown, leaving, motion, sheet])
+    const sheetIn = sheet?.scaleIn ?? 1
+    const sheetOut = sheet?.scaleOut ?? 1
     const panelMotion = useAnimatedStyle(() => {
         const rest = 1 - shown.value
+        if (sheet) return {
+            opacity: Math.min(1, Math.max(0, shown.value)),
+            transform: [{ scale: leaving.value ? 1 - (1 - sheetOut) * rest : 1 - (1 - sheetIn) * rest }],
+        }
         return {
             opacity: shown.value,
             transform: leaving.value
@@ -512,7 +523,7 @@ export function useMenuPanelMotion(open: boolean, rail: boolean) {
     })
     // the layer is let go only once the panel stands open: kept while it is closed, it is there before the open's first frame
     // (allocated at the prebuild, not on the tap: 4.4.0 S22 atrace, allocateImageMemory 16 ms in the open's first frame)
-    return { scrollRef, panelMotion, built, layer: !open || open !== settled }
+    return { scrollRef, panelMotion, built, layer: !open || open !== settled, shown }
 }
 
 /** One carrier of the More panel while glass is on (level 2: its own tint, hairline and top line); off only its rows */

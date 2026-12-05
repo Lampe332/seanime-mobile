@@ -12,7 +12,9 @@ import { translate } from "@/lib/app-language"
 import { openTab } from "@/lib/helpers/browser"
 import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons"
 import { navLabel } from "@/lib/nav/nav-items"
-import { moreBackdropInsets, moreSupportRow } from "@/lib/nav/more-panel"
+import { moreBackdropInsets, moreOpenAtom, moreSupportRow } from "@/lib/nav/more-panel"
+import { sheetMotion } from "@/lib/motion"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { NAV_PILL } from "@/lib/nav/nav-pill"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { liquidActiveLabel, sheetScrim } from "@/lib/theme/glass-rules"
@@ -24,7 +26,7 @@ import ChevronRight from "lucide-react-native/icons/chevron-right"
 import Heart from "lucide-react-native/icons/heart"
 import React from "react"
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated from "react-native-reanimated"
+import Animated, { useAnimatedStyle } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
@@ -36,7 +38,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 /** iOS 27's large sheets: a rounder corner than the Classic panel (radii.menu 24), inset from the screen edge */
 const SHEET_RADIUS = 30
 const SHEET_SIDE = 10
-const SHEET_GAP = 10
+/** Kritik 8: the sheet ends 12 dp over the pill */
+const SHEET_GAP = 12
 
 /** the frost under the tinted sheet: the surface at 80 %, so the page under it stays a soft shape */
 const sheetFrost = (s: readonly number[]) => `rgba(${s[0]},${s[1]},${s[2]},0.8)`
@@ -68,8 +71,8 @@ function SheetRow({ label, icon, tone, first, current, count, countLabel, tourTa
     countLabel?: string
     /** the setup tour points at this row (Extensions) */
     tourTarget?: string
-    /** a switch row (incognito): a switch at the end instead of the chevron */
-    toggle?: { on: boolean, accent: string }
+    /** a state row (incognito): the Classic panel's On/Off chip instead of the chevron (Kritik 22) */
+    toggle?: { on: boolean, label: string, accent: string, soft: string }
     onPress: () => void
 }) {
     const { animatedStyle, pressIn, pressOut } = usePressScale(0.985)
@@ -102,8 +105,8 @@ function SheetRow({ label, icon, tone, first, current, count, countLabel, tourTa
                 )}
                 {toggle
                     ? (
-                        <View style={{ width: 46, height: 28, borderRadius: 14, padding: 3, backgroundColor: toggle.on ? toggle.accent : tone.badge, alignItems: toggle.on ? "flex-end" : "flex-start" }}>
-                            <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: "#ffffff" }} />
+                        <View style={{ backgroundColor: toggle.on ? toggle.soft : tone.badge }} className="h-6 items-center justify-center rounded-full px-2.5">
+                            <Text className="text-[12.5px] font-semibold" style={{ color: toggle.on ? toggle.accent : tone.muted }}>{toggle.label}</Text>
                         </View>
                     )
                     : <ChevronRight size={18} strokeWidth={2} color={tone.muted} />}
@@ -130,7 +133,17 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
     const glass = useGlass()
     const tone = useTone(glass.on)
     const railScrim = sheetScrim(glass.on ? "a" : "off", glass.set.scrim)
-    const { scrollRef, panelMotion, built, layer } = useMenuPanelMotion(open, rail)
+    const motionMode = useMotionMode()
+    const motion = React.useMemo(() => sheetMotion(motionMode, rail, light), [motionMode, rail, light])
+    const { scrollRef, panelMotion, built, layer, shown } = useMenuPanelMotion(open, rail, motion)
+    // Kritik 8: the page dims under the sheet (the liquid glass dims it natively, under its own glass) and the page's
+    // floating head buttons step aside while it stands open
+    const dimStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, Math.max(0, shown.value)) * motion.dim }))
+    const setMoreOpen = useSetAtom(moreOpenAtom)
+    React.useEffect(() => {
+        setMoreOpen(open)
+        return () => setMoreOpen(false)
+    }, [open, setMoreOpen])
     if (!built) return null
 
     const t = (en: string, de: string) => translate(language, en, de)
@@ -138,7 +151,8 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
     // Settings and Extensions close the sheet's last group with the tools; Refresh moves to the profile row (decision 16)
     const isTail = (href: string | null) => href === "/extensions" || href === "/settings"
     const pages = entries.filter(e => !isTail(e.href))
-    const tail = entries.filter(e => isTail(e.href)).sort((a, b) => (a.href === "/settings" ? -1 : 0) - (b.href === "/settings" ? -1 : 0))
+    // Kritik 22: the Classic panel's order (Extensions before Settings)
+    const tail = entries.filter(e => isTail(e.href))
     const refresh = actions.find(a => a.id === "refresh-anilist")
     const tools = actions.filter(a => a !== refresh)
     const run = (action: NavMenuAction) => {
@@ -154,10 +168,12 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
     const above = pill ? NAV_PILL.gap + NAV_PILL.height : barHeight
     const sheetStyle = rail
         ? { left: sizes.tabletRail + 12, bottom: insets.bottom + 16, width: Math.min(372, width - sizes.tabletRail - 24), maxHeight: height - insets.top - insets.bottom - 32, transformOrigin: "0% 100%" }
-        : { left: SHEET_SIDE, right: SHEET_SIDE, bottom: insets.bottom + above + SHEET_GAP, maxHeight: height - insets.top - insets.bottom - above - 56, transformOrigin: "50% 100%" }
+        : { left: SHEET_SIDE, right: SHEET_SIDE, bottom: insets.bottom + above + SHEET_GAP, maxHeight: height - insets.top - insets.bottom - above - SHEET_GAP - 8, transformOrigin: "100% 100%" }
 
     return (
         <View pointerEvents={open ? "box-none" : "none"} style={StyleSheet.absoluteFill}>
+            {!rail && !liquid && <Animated.View pointerEvents="none" style={[{ position: "absolute", backgroundColor: "#000",
+                ...moreBackdropInsets(rail, sizes.tabletRail, barHeight, insets.bottom) }, dimStyle]} />}
             {/* a tap outside closes; the bar/rail stays free, so a tap on its entry closes and opens the page in one go */}
             {open && <Pressable accessibilityLabel={navLabel("More", language)} onPress={onClose}
                 style={{ position: "absolute", ...moreBackdropInsets(rail, sizes.tabletRail, barHeight, insets.bottom) }}>
@@ -210,12 +226,15 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
                             </Pressable>
                         )}
                     </View>
-                    {pages.length > 0 && <Group tone={tone}>{pages.map((entry, i) => entryRow(entry, i === 0))}</Group>}
+                    {/* the version and app update panel (#__seanime_update_menu_host) under the profile, as in the Classic panel */}
+                    {header && <Group tone={tone}>{header}</Group>}
                     <Group tone={tone}>
                         {/* the quick switch: stays open on a tap, so the change is seen */}
                         <SheetRow label={t("Incognito mode", "Inkognito-Modus")} icon="incognito" tone={tone} first
-                            toggle={{ on: incognito, accent: colors.smAccent }} onPress={() => setSwitches({ incognitoMode: !incognito })} />
+                            toggle={{ on: incognito, label: incognito ? t("On", "An") : t("Off", "Aus"), accent: colors.smAccent, soft: tone.badge }}
+                            onPress={() => setSwitches({ incognitoMode: !incognito })} />
                     </Group>
+                    {pages.length > 0 && <Group tone={tone}>{pages.map((entry, i) => entryRow(entry, i === 0))}</Group>}
                     {tail.length + tools.length > 0 && (
                         <Group tone={tone}>
                             {tail.map((entry, i) => entryRow(entry, i === 0))}
@@ -225,8 +244,6 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
                             ))}
                         </Group>
                     )}
-                    {/* the app update panel (#__seanime_update_menu_host) next to Settings, away from the profile's AniList refresh */}
-                    {header && <Group tone={tone}>{header}</Group>}
                     <Pressable accessibilityRole="link" accessibilityLabel={support.label} onPress={() => {
                         onClose()
                         openTab(support.href)

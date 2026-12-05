@@ -55,6 +55,7 @@ import { navBarShape, navPillGlass, navPillReset, useNavPillCompact } from "@/li
 import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
+import { sheetMotion } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { type LayoutChangeEvent, Platform, useWindowDimensions, View } from "react-native"
 
@@ -169,6 +170,13 @@ function MainFrame() {
     const liquidPanel = liquidBar && surfaceLiquid(glass.level, "morePanel", Number(Platform.Version), liquidGlassSupported)
     const [panelRect, setPanelRect] = React.useState<number[] | null>(null)
     const lightGlass = usePalette().mode === "light"
+    // the native glass of the New sheet grows, leaves and dims the page in step with the sheet (Kritik 8, 15, 29);
+    // the Classic panel's glass stands at once as before: [x, y, w, h, radius, originX, inMs, outMs, scaleIn, scaleOut, dim]
+    const sheetGlass = sheetMotion(useMotionMode(), rail, lightGlass)
+    const moreSheetOn = usePart("more") === "new"
+    const panelGlass = panelRect && (moreSheetOn
+        ? [...panelRect, sheetGlass.originX, sheetGlass.inMs, sheetGlass.outMs, sheetGlass.scaleIn, sheetGlass.scaleOut, rail ? 0 : sheetGlass.dim]
+        : [...panelRect, 1, 0, 0, 1, 1, 0])
     // part "navigation-bar" (package 7), its one switch point: New floats the phone's bar as iOS 27's pill, which shrinks
     // while a page scrolls down (nav-pill.ts); the liquid glass draws the pill instead of the strip
     // On the tablet New keeps the rail and floats it as iOS 27's sidebar instead (package 7b, plan decision 11)
@@ -210,7 +218,7 @@ function MainFrame() {
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
                     <LiquidGlassHost barHeight={liquidHeight} active={liquidBar && !playerFullscreen} flow={liquidFlow} light={lightGlass}
                         readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
-                        panel={liquidPanel && menuOpen && panelRect ? panelRect : undefined}
+                        panel={liquidPanel && menuOpen && panelGlass ? panelGlass : undefined}
                         pill={pill ? navPillGlass(pillInset, pillWindow) : undefined} compact={compact} style={{ flex: 1 }}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native

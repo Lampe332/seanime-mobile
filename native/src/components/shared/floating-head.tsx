@@ -1,6 +1,8 @@
 import { useGlass } from "@/components/ui/glass/glass-surface"
 import { Heading, Muted } from "@/components/ui/text/text"
 import { useProfileAvatar } from "@/lib/account/profile-picture"
+import { moreOpenAtom } from "@/lib/nav/more-panel"
+import { useAtomValue } from "jotai"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
@@ -110,10 +112,13 @@ function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "
     const trayShown = usePluginTrayShown()
     const showTray = tray && !rail && trayShown
     const capsule = !!actions || !!bell || showTray
+    // Kritik 8: while the New More sheet stands open the head's buttons step aside, so nothing stands out over the sheet
+    const moreOpen = useAtomValue(moreOpenAtom)
+    const aside = useAnimatedStyle(() => ({ opacity: withTiming(moreOpen ? 0 : 1, { duration: 150 }) }), [moreOpen])
     return (
         <View pointerEvents="box-none" className="absolute inset-x-0 top-0">
             <ScrollEdge top={top} shown={edge} />
-            <View pointerEvents="box-none" style={{ paddingTop: top }} className="flex-row items-center gap-2 px-4">
+            <Animated.View pointerEvents={moreOpen ? "none" : "box-none"} style={[{ paddingTop: top }, aside]} className="flex-row items-center gap-2 px-4">
                 <AvatarButton />
                 <View className="flex-1" pointerEvents="none" />
                 {capsule && (
@@ -124,7 +129,7 @@ function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "
                     </FloatingGround>
                 )}
                 {!!search && <SearchButton href={search} />}
-            </View>
+            </Animated.View>
         </View>
     )
 }

@@ -2,6 +2,7 @@ import type { SyncResult } from "@/core/account/sync"
 import { accountPhase, syncedAgo } from "@/lib/account/account-view"
 import type { Translate } from "@/lib/app-language"
 import { KOFI_URL } from "@/main/settings/_lib/legal"
+import { atom } from "jotai"
 
 /*
  * The More panel without React: the profile head on top (AniList and the Seanime account) and where "Customize Home" sits.
@@ -91,3 +92,6 @@ export function moreBackdropInsets(rail: boolean, railWidth: number, barHeight: 
         ? { top: 0, bottom: 0, left: railWidth, right: 0 }
         : { top: 0, bottom: barHeight + bottomInset, left: 0, right: 0 }
 }
+
+/** The More sheet stands open: the page's floating head buttons step aside meanwhile (Kritik 8) */
+export const moreOpenAtom = atom(false)

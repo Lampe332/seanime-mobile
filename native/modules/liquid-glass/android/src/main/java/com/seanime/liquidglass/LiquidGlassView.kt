@@ -34,8 +34,44 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
   var readable = 0.15f
     set(v) { field = v; refresh() }
   /** The open More panel: x, y, width, height, corner radius in dp (the host's coordinates); empty while closed */
+  // [5] origin x (0 left, 1 right; the bottom edge), [6] in ms, [7] out ms, [8] scale in, [9] scale out, [10] page dim:
+  // the New sheet's glass grows out of the More button and leaves as a whole with the sheet (Kritik 15, 29)
   var panel: List<Double> = emptyList()
-    set(v) { field = v; refresh() }
+    set(v) {
+      val opening = field.size < 5 && v.size >= 5
+      val closing = field.size >= 5 && v.size < 5
+      if (v.size >= 5) shownPanel = v
+      field = v
+      when {
+        opening -> animatePanel(1f, v.getOrElse(6) { 0.0 }.toLong(), true)
+        closing -> animatePanel(0f, shownPanel.getOrElse(7) { 0.0 }.toLong(), false)
+        else -> refresh()
+      }
+    }
+  private var shownPanel: List<Double> = emptyList()
+  private var panelT = 0f
+  private var panelOpening = true
+  private var panelAnim: ValueAnimator? = null
+  private fun animatePanel(target: Float, ms: Long, opening: Boolean) {
+    panelAnim?.cancel()
+    panelOpening = opening
+    if (ms <= 0L || !live()) {
+      panelT = target
+      refresh()
+      return
+    }
+    val from = panelT
+    panelAnim = ValueAnimator.ofFloat(0f, 1f).apply {
+      duration = ms
+      // the same curves as the sheet (motion.ts SHEET_EASE_IN / SHEET_EASE_OUT)
+      interpolator = if (opening) PathInterpolator(0.25f, 1.1f, 0.4f, 1f) else PathInterpolator(0.4f, 0f, 0.2f, 1f)
+      addUpdateListener {
+        panelT = from + (target - from) * (it.animatedValue as Float)
+        draw()
+      }
+      start()
+    }
+  }
   /** The New layout's pill (package 7) instead of the strip: side margin, gap above the bottom, height, radius in dp */
   var pill: List<Double> = emptyList()
     set(v) { field = v; refresh() }
@@ -86,10 +122,21 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     val h = height.toFloat()
     val s = FloatArray(12)
     var n = 0
-    if (panel.size >= 5) {
-      val x = panel[0].toFloat() * density
-      val y = panel[1].toFloat() * density
-      floatArrayOf(x, y, x + panel[2].toFloat() * density, y + panel[3].toFloat() * density, panel[4].toFloat() * density, 1f).copyInto(s, 0)
+    var dim = 0f
+    val p = if (panel.size >= 5) panel else shownPanel
+    if (p.size >= 5 && (panel.size >= 5 || panelT > 0.001f)) {
+      val t = panelT
+      val alpha = t.coerceIn(0f, 1f)
+      val from = (if (panelOpening) p.getOrElse(8) { 1.0 } else p.getOrElse(9) { 1.0 }).toFloat()
+      val sc = from + (1f - from) * t
+      val x = p[0].toFloat() * density
+      val y = p[1].toFloat() * density
+      val pw = p[2].toFloat() * density
+      val ph = p[3].toFloat() * density
+      val ox = x + p.getOrElse(5) { 1.0 }.toFloat() * pw
+      val oy = y + ph
+      floatArrayOf(ox + (x - ox) * sc, oy + (y - oy) * sc, ox + (x + pw - ox) * sc, oy, p[4].toFloat() * density * sc, 2f - alpha).copyInto(s, 0)
+      dim = p.getOrElse(10) { 0.0 }.toFloat() * alpha
       n = 1
     }
     // the pill: the open one gives the layer's top, the shrunk one is the same capsule scaled around its bottom centre
@@ -119,7 +166,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       s[i * 6 + 3] -= strip
     }
     layer.top = strip
-    layer.fx = effect.effect(s, n, w, h - strip, density, light, readable, blurDp, if (light) 1f else if (n > 1) 0.78f else 0.85f)
+    layer.fx = effect.effect(s, n, w, h - strip, density, light, readable, blurDp, if (light) 1f else if (n > 1) 0.78f else 0.85f, dim)
     invalidate()
   }
 
@@ -172,6 +219,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
 
   override fun onDetachedFromWindow() {
     shrinkAnim?.cancel()
+    panelAnim?.cancel()
     viewTreeObserver.removeOnScrollChangedListener(scrolled)
     viewTreeObserver.removeOnDrawListener(redraw)
     refresh()
