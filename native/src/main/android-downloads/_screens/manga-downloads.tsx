@@ -5,6 +5,8 @@ import { useClearAllChapterDownloadQueue, useDeleteMangaDownloadedChapters, useR
 import { useGetMangaEntry } from "@/api/hooks/manga.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneEmpty, PhoneSection, useGridColumns } from "@/components/shared/phone-cards"
+import type { DownloadsLook } from "@/main/android-downloads/_lib/downloads-look"
+import { DownloadsEmpty } from "./downloads-parts"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Dialog } from "@/components/ui/sheet/sheet"
@@ -24,6 +26,7 @@ import { FlashList } from "@shopify/flash-list"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
+import BookDown from "lucide-react-native/icons/book-down"
 import BookOpen from "lucide-react-native/icons/book-open"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -59,7 +62,7 @@ export function useNoMangaDownloads(enabled: boolean) {
     return enabled && !!listQuery.data && groupMangaDownloads(listQuery.data, undefined).length === 0
 }
 
-export function MangaDownloads({ selectedId }: { selectedId: number }) {
+export function MangaDownloads({ selectedId, look }: { selectedId: number, look: DownloadsLook }) {
     const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
@@ -101,13 +104,13 @@ export function MangaDownloads({ selectedId }: { selectedId: number }) {
         </Notice>}
         {!loaded && !failed && <View className="items-center py-10"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your manga …", "Deine Manga werden geladen …")} /></View>}
         {loaded && !selected && queue.length > 0 && <QueueBlock queue={queue} t={t} />}
-        {loaded && !selectedId && <PhoneSection title={t("Your manga", "Deine Manga")}
+        {loaded && !selectedId && <PhoneSection title={t("Your manga", "Deine Manga")} titleClassName={look.titleClass}
             count={groups.length ? `${t(`${groups.length} manga`, `${groups.length} Manga`)} · ${plural(t, totalReady, ["1 chapter offline", "{0} chapters offline"], ["1 Kapitel offline", "{0} Kapitel offline"])}` : undefined}>
             {groups.length > 0 ? <MangaGrid groups={groups} t={t} onOpen={id => router.push(`/android-downloads?kind=manga&manga=${id}`)} />
-                : <PhoneEmpty title={t("Your manga to go", "Deine Manga für unterwegs")}
+                : <DownloadsEmpty look={look} icon={BookDown} title={t("Your manga to go", "Deine Manga für unterwegs")}
                     text={t("Download chapters on a manga page. They show up here with cover and offline reader.", "Lade Kapitel auf einer Manga-Seite herunter. Sie erscheinen hier mit Cover und Offline-Reader.")}>
                     <Button intent="secondary" onPress={() => router.push(`/search?type=manga&at=${Date.now()}`)}>{t("Search manga", "Manga suchen")}</Button>
-                </PhoneEmpty>}
+                </DownloadsEmpty>}
         </PhoneSection>}
         {loaded && selected && <MangaDetail group={selected} queue={queue} t={t} onChanged={() => { void listQuery.refetch(); void queueQuery.refetch() }} />}
         {selectedId > 0 && loaded && !selected && <PhoneEmpty title={t("No downloads are stored for this manga.", "Für diesen Manga sind keine Downloads gespeichert.")}>

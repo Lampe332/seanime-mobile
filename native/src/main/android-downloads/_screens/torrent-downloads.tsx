@@ -1,20 +1,22 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { TorrentClient_Torrent } from "@/api/generated/types"
 import { useGetActiveTorrentList, useTorrentClientAction } from "@/api/hooks/torrent_client.hooks"
-import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
+import { PhoneSection } from "@/components/shared/phone-cards"
 import { ActionRow, Facts, Notice, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
+import type { DownloadsLook } from "@/main/android-downloads/_lib/downloads-look"
 import { type TorrentGroupKey, torrentGroups } from "@/main/android-downloads/_lib/torrent-groups"
 import { peopleText, removeNote, torrentStateOf, torrentStateText } from "@/main/android-downloads/_lib/torrent-state"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
+import Magnet from "lucide-react-native/icons/magnet"
 import Pause from "lucide-react-native/icons/pause"
 import Play from "lucide-react-native/icons/play"
 import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
-import { ProgressLine } from "./downloads-parts"
+import { DownloadsEmpty, ProgressLine } from "./downloads-parts"
 
 /*
  * Torrents tab of Downloads (web android-downloads/torrent-downloads.tsx): the app's own torrent client with progress,
@@ -66,7 +68,7 @@ function peopleFacts(torrent: TorrentClient_Torrent, t: Translate) {
  * `active`: the Downloads tab is in front. The list is asked for every 1.5 s, and a visited tab stays mounted behind the
  * others (page-transition.tsx), so without it the app kept asking for as long as it ran once this tab had been opened.
  */
-export function TorrentDownloads({ active }: { active: boolean }) {
+export function TorrentDownloads({ active, look }: { active: boolean, look: DownloadsLook }) {
     const colors = useThemeColors()
     const t = useTr()
     const { data, isLoading, isError, refetch } = useGetActiveTorrentList(active, "", "")
@@ -102,10 +104,10 @@ export function TorrentDownloads({ active }: { active: boolean }) {
     const groups = torrentGroups(torrents).map(group => ({ ...group, title: titles[group.key] }))
 
     return <View className="gap-6">
-        {torrents.length === 0 && <PhoneEmpty title={t("No torrents", "Keine Torrents")}
+        {torrents.length === 0 && <DownloadsEmpty look={look} icon={Magnet} title={t("No torrents", "Keine Torrents")}
             text={t("Open an anime and tap ⋮ → Download a torrent. It is saved to your library folder and shows up here while it loads.",
                 "Öffne einen Anime und tippe auf ⋮ → „Torrent herunterladen“. Er landet in deinem Bibliotheksordner und erscheint hier, solange er lädt.")} />}
-        {groups.map(group => <PhoneSection key={group.key} title={group.title} count={group.rows.length}>
+        {groups.map(group => <PhoneSection key={group.key} title={group.title} count={group.rows.length} titleClassName={look.titleClass}>
             <RowGroup>
                 {group.rows.map(torrent => <View key={torrent.hash} className="flex-row items-center bg-sm-surface-raised pr-1">
                     <Pressable accessibilityRole="button" onPress={() => setOpenHash(torrent.hash)} className="min-h-[72px] min-w-0 flex-1 justify-center gap-0.5 px-3 py-2.5 active:bg-sm-surface-control">

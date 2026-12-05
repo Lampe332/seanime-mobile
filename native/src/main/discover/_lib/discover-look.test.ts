@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { discoverLook, TILE_PAD, TILE_RADIUS, tileInner } from "./discover-look"
+import { TILE_PAD, TILE_RADIUS, tileInner } from "@/components/shared/glass-tile-metrics"
+import { discoverLook } from "./discover-look"
 
 describe("discoverLook (part discover)", () => {
     it("keeps Classic's spotlight and titles", () => {

@@ -14,14 +14,7 @@ export type DiscoverLook = {
     titleClass: string | undefined
 }
 
-/** a tile's inset around its cover: the cover's 12dp corner plus this gives the tile's corner */
-export const TILE_PAD = 6
-export const TILE_RADIUS = 12 + TILE_PAD
-
 export function discoverLook(variant: "classic" | "new"): DiscoverLook {
     if (variant !== "new") return { fresh: false, spotlightRadius: 16, spotlightMinHeight: 216, titleClass: undefined }
     return { fresh: true, spotlightRadius: 24, spotlightMinHeight: 248, titleClass: "text-[22px] leading-[28px] font-bold" }
 }
-
-/** the cover's width inside a tile of the row's width */
-export const tileInner = (width: number) => Math.max(0, width - TILE_PAD * 2)

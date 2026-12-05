@@ -38,7 +38,12 @@ import {
     type OfflineGroup, type OfflineItem, plainText, resumeAction, showsProgress, STARTED_MS, startedItems, stateLabel, totalBytes, watchedShare,
 } from "../_lib/offline-library"
 import { usePlayOffline } from "../_lib/use-offline"
-import { Artwork, PlayMark, ProgressLine } from "./downloads-parts"
+import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
+import { type DownloadsLook, downloadsLook } from "@/main/android-downloads/_lib/downloads-look"
+import { GlassTile } from "@/components/shared/glass-tile"
+import { tileInner } from "@/components/shared/glass-tile-metrics"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line"
 import { MangaDownloads, useNoMangaDownloads } from "./manga-downloads"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { readingColumn } from "@/lib/tablet-ui"
@@ -70,6 +75,8 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const { rail } = useTabletLayout()
     const router = useRouter()
     const focused = useIsFocused()
+    // part "downloads" (4.6.0 package 12c): the tab's one switch point, handed down as a plain look
+    const look = downloadsLook(usePart("downloads"))
     const { data: torrentProviders } = useAnimeListTorrentProviderExtensions()
     // Torrents get a tab once the app can find them (a torrent provider is installed) or one is already open
     const showTorrents = kind === "torrents" || !!torrentProviders?.length
@@ -129,8 +136,8 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
         : kind === "torrents" ? t("Saved to your library folder", "In deinem Bibliotheksordner gespeichert") : t("Saved on this device", "Auf diesem Gerät gespeichert")
 
     let body: React.ReactNode
-    if (kind === "torrents") body = <TorrentDownloads active={focused} />
-    else if (kind === "manga") body = <MangaDownloads selectedId={mangaId} />
+    if (kind === "torrents") body = <TorrentDownloads active={focused} look={look} />
+    else if (kind === "manga") body = <MangaDownloads selectedId={mangaId} look={look} />
     else if (isError && !snapshot) body = <Notice text={t("Downloads could not be loaded.", "Downloads konnten nicht geladen werden.")}>
         <Button intent="text" onPress={() => void refetch()}>{t("Try again", "Erneut versuchen")}</Button>
     </Notice>
@@ -146,7 +153,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
                 <Button intent="secondary" onPress={() => router.replace(PATH)}>{t("Back to anime overview", "Zur Anime-Übersicht")}</Button>
             </PhoneEmpty>
         </View>
-    else body = <Overview items={items} groups={groups} waiting={snapshot.waiting} wifiOnly={snapshot.wifiOnly} size={size}
+    else body = <Overview look={look} items={items} groups={groups} waiting={snapshot.waiting} wifiOnly={snapshot.wifiOnly} size={size}
         selecting={selecting} picked={picked} setPicked={setPicked}
         onSelect={() => selecting ? endSelection() : setSelecting(true)} onDeletePicked={keys => setDeletingAnime(keys)}
         onOpen={key => router.push(`${PATH}?anime=${encodeURIComponent(key)}`)} onAction={act} onPlay={playOffline} onRemove={setDeleting}
@@ -213,7 +220,7 @@ function pendingMeta(item: OfflineItem, t: Translate) {
     return `${stateLabel(item, t)}${showsProgress(item) ? ` · ${t(`${Math.round(item.progress)}%`, `${Math.round(item.progress)} %`)}` : ""}`
 }
 
-function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onPlay, onRemove, onSearch }: {
+function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onPlay, onRemove, onSearch }: {
     items: OfflineItem[]
     groups: OfflineGroup[]
     waiting: string
@@ -229,6 +236,7 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
     onPlay: (item: OfflineItem) => void
     onRemove: (item: OfflineItem) => void
     onSearch: () => void
+    look: DownloadsLook
 }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -257,7 +265,7 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
     })
 
     return <>
-        {active.length > 0 && <PhoneSection title={t("Downloading", "Wird geladen")} count={active.length}
+        {active.length > 0 && <PhoneSection title={t("Downloading", "Wird geladen")} count={active.length} titleClassName={look.titleClass}
             note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined}>
             <RowGroup>
                 {active.map(item => <View key={item.id} className="flex-row items-center bg-sm-surface-raised pr-1">
@@ -283,11 +291,13 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
             </RowGroup>
         </PhoneSection>}
 
-        {started.length > 0 && !selecting && <PhoneSection title={t("Continue offline", "Offline weiterschauen")}>
+        {started.length > 0 && !selecting && <PhoneSection title={t("Continue offline", "Offline weiterschauen")} titleClassName={look.titleClass}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 grow-0" contentContainerClassName="gap-3 px-4">
                 {started.map(item => {
                     const share = watchedShare(item)
-                    return <Pressable key={item.id} accessibilityRole="button" onPress={() => onPlay(item)} className="w-64 gap-1 active:opacity-85"
+                    // New: the 256dp card on a glass tile of the same width, the picture inset like Discover New's covers
+                    const card = <Pressable key={item.id} accessibilityRole="button" onPress={() => onPlay(item)}
+                        className={cn("gap-1 active:opacity-85", !look.fresh && "w-64")} style={look.fresh ? { width: tileInner(256) } : undefined}
                         accessibilityLabel={t(`${item.title}: resume episode ${item.episode} at ${clock(item.position)}`, `${item.title}: Folge ${item.episode} bei ${clock(item.position)} fortsetzen`)}>
                         <View className="mb-1 aspect-video overflow-hidden rounded-surface-sm">
                             <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl} className="absolute inset-0" />
@@ -297,11 +307,12 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
                         <Text numberOfLines={1} className="text-[15px] font-semibold">{item.title}</Text>
                         <Muted className="text-[13px]">{t("Episode", "Folge")} {item.episode} · {t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`)}</Muted>
                     </Pressable>
+                    return look.fresh ? <GlassTile key={item.id} width={256}>{card}</GlassTile> : card
                 })}
             </ScrollView>
         </PhoneSection>}
 
-        <PhoneSection title={selecting ? t(`${chosen.length} anime selected`, `${chosen.length} Anime ausgewählt`) : t("Your anime", "Deine Anime")}
+        <PhoneSection title={selecting ? t(`${chosen.length} anime selected`, `${chosen.length} Anime ausgewählt`) : t("Your anime", "Deine Anime")} titleClassName={look.titleClass}
             action={groups.length > 0 ? <Button intent="text" onPress={onSelect}>{selecting ? t("Cancel", "Abbrechen") : t("Select", "Auswählen")}</Button> : undefined}>
             {selecting && <View className="flex-row flex-wrap gap-2">
                 <Button intent="secondary" wrapperClassName="min-w-36 flex-1" onPress={() => setPicked(new Set(filtered.map(group => group.key)))}>{t("Select all", "Alle auswählen")}</Button>
@@ -326,7 +337,7 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
                         const ready = group.items.filter(entry => entry.ready).length
                         const pending = group.items.length - ready
                         const isPicked = picked.has(group.key)
-                        return <Pressable key={group.key} style={{ width: cardWidth }} className="gap-1 active:opacity-85"
+                        const cover = <Pressable key={group.key} style={{ width: look.fresh ? tileInner(cardWidth) : cardWidth }} className="gap-1 active:opacity-85"
                             accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
                             accessibilityLabel={t(`${item.title} – open downloaded episodes`, `${item.title} – heruntergeladene Folgen öffnen`)}
                             onPress={() => selecting ? toggle(group.key) : onOpen(group.key)}>
@@ -343,17 +354,18 @@ function Overview({ items, groups, waiting, wifiOnly, size, selecting, picked, s
                             </Text>
                             {pending > 0 && <Text className="text-xs text-sm-accent">{pending} {t("pending", "ausstehend")}</Text>}
                         </Pressable>
+                        return look.fresh ? <GlassTile key={group.key} width={cardWidth}>{cover}</GlassTile> : cover
                     })}
                 </View>
-                : <PhoneEmpty title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
+                : <DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
                     text={items.length ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
                         : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen findest du anschließend hier.")}>
                     {/* `.mdl-secondary`: 1rem to the sides, --sm-radius-sm */}
                     {!items.length && <Button intent="secondary" className="rounded-[0.75rem] px-4" onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
-                </PhoneEmpty>}
+                </DownloadsEmpty>}
         </PhoneSection>
 
-        {!selecting && <DownloadSettings wifiOnly={wifiOnly} episodeBytes={totalBytes(items)} size={size} />}
+        {!selecting && <DownloadSettings wifiOnly={wifiOnly} episodeBytes={totalBytes(items)} size={size} titleClass={look.titleClass} />}
     </>
 }
 
@@ -379,7 +391,7 @@ function useMangaBytes(): number {
 }
 
 /** "Wi-Fi only" (old SeanimeAndroid get/setDownloadsWifiOnly, now in the Go queue) and the phone's storage. */
-function DownloadSettings({ wifiOnly, episodeBytes, size }: { wifiOnly: boolean, episodeBytes: number, size: (bytes: number) => string }) {
+function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOnly: boolean, episodeBytes: number, size: (bytes: number) => string, titleClass?: string }) {
     const t = useTr()
     const usedBytes = episodeBytes + useMangaBytes()
     const { rail } = useTabletLayout()
@@ -391,7 +403,7 @@ function DownloadSettings({ wifiOnly, episodeBytes, size }: { wifiOnly: boolean,
     // free space of the phone's internal storage (expo-file-system Paths, a quick synchronous read), on every render:
     // each snapshot event re-renders the tab, so it follows the downloads
     const free = readFreeSpace()
-    return <PhoneSection title={rail ? t("Downloads on this tablet", "Downloads auf diesem Tablet") : t("Downloads on this phone", "Downloads auf diesem Handy")}>
+    return <PhoneSection title={rail ? t("Downloads on this tablet", "Downloads auf diesem Tablet") : t("Downloads on this phone", "Downloads auf diesem Handy")} titleClassName={titleClass}>
         <RowGroup>
             <SwitchRow label={t("Download on Wi-Fi only", "Nur über WLAN herunterladen")}
                 description={t("On mobile data, episode downloads wait until you are on Wi-Fi.", "Mit mobilen Daten warten die Folgen-Downloads, bis du im WLAN bist.")}

@@ -1,4 +1,9 @@
 import { useThemeColors } from "@/lib/theme/appearance"
+import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { Text } from "@/components/ui/text/text"
+import type { DownloadsLook } from "@/main/android-downloads/_lib/downloads-look"
+import type { LucideIcon } from "lucide-react-native"
 import { offlineArtworkUrl } from "@/api/hooks/mobile_offline.helpers"
 import { cn } from "@/components/ui/core/styling"
 import { logger } from "@/lib/helpers/debug"
@@ -10,7 +15,7 @@ import { View } from "react-native"
 
 /*
  * Small parts of the Downloads tab (downloads-mobile.css): offline artwork with a neutral tile when none is saved, the
- * thin accent line for download or watch progress, the round play mark over a picture.
+ * thin accent line for download or watch progress, the round play mark over a picture, the empty state of each tab.
  */
 
 /** `.mdl-art`: saved artwork (from the Go server, or the file itself with the core's downloads), else the online URL, else the download icon on the control surface. */
@@ -45,5 +50,25 @@ export function PlayMark({ size = 32 }: { size?: number }) {
         <View className="items-center justify-center rounded-full bg-black/60" style={{ width: size, height: size }}>
             <Play size={size * 0.44} color="#ffffff" fill="#ffffff" style={{ marginLeft: 2 }} />
         </View>
+    </View>
+}
+
+/**
+ * An empty tab: Classic keeps `.ps-empty`; New is a glass panel (the raised surface without glass) with the tab's mark in
+ * an accent disc, a bolder title and the way on under it, so an empty Downloads tab reads as a start, not a gap.
+ */
+export function DownloadsEmpty({ look, icon: Icon, title, text, children }: {
+    look: DownloadsLook, icon: LucideIcon, title: string, text?: string, children?: React.ReactNode,
+}) {
+    const colors = useThemeColors()
+    const glass = useGlassParts()
+    if (!look.fresh) return <PhoneEmpty title={title} text={text}>{children}</PhoneEmpty>
+    return <View className={cn("items-center gap-2 px-6 py-9", !glass && "bg-sm-surface-raised")} style={[{ borderRadius: look.emptyRadius }, glass?.carrier]}>
+        <View className="mb-2 h-16 w-16 items-center justify-center rounded-full bg-sm-accent-soft">
+            <Icon size={30} color={colors.smAccent} strokeWidth={1.75} />
+        </View>
+        <Text className="text-center text-[20px] font-bold leading-[26px]">{title}</Text>
+        {!!text && <Text className="max-w-[360px] text-center text-[14px] leading-[21px] text-sm-text-muted">{text}</Text>}
+        {!!children && <View className="mt-3 flex-row flex-wrap justify-center gap-2">{children}</View>}
     </View>
 }

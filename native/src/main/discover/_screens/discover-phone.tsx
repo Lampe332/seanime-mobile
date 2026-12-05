@@ -81,9 +81,10 @@ import { type NativeScrollEvent, type NativeSyntheticEvent, PixelRatio, Pressabl
 import { heroFanartIds } from "@/lib/helpers/media-images"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { type HeroFanartMode, useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
-import { type DiscoverLook, discoverLook, TILE_PAD, TILE_RADIUS, tileInner } from "@/main/discover/_lib/discover-look"
+import { type DiscoverLook, discoverLook } from "@/main/discover/_lib/discover-look"
+import { tileInner } from "@/components/shared/glass-tile-metrics"
+import { GlassTile } from "@/components/shared/glass-tile"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
 
@@ -772,15 +773,3 @@ const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, ta
         progress={listData?.progress && listData.status !== "COMPLETED" ? { value: listData.progress, total: total ?? 0 } : undefined} />
     return tiled ? <GlassTile width={width}>{card}</GlassTile> : card
 })
-
-/**
- * New: a card on its own glass tile, as on Lists and Home New: the quiet carrier with glass on, the raised surface without;
- * the corner concentric to the 12dp cover inside, no clipping frame (the pictures round themselves).
- */
-function GlassTile({ width, children }: { width?: number, children: React.ReactNode }) {
-    const glass = useGlassParts()
-    return <View className={cn(!glass && "bg-sm-surface-raised")}
-        style={[{ width, padding: TILE_PAD, paddingBottom: TILE_PAD + 4, borderRadius: TILE_RADIUS }, glass?.carrier]}>
-        {children}
-    </View>
-}
