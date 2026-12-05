@@ -29,7 +29,7 @@ import { GlassFill, type GlassBlurTargetRef, useGlass, useGlassCapsule } from "@
 import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
-import { NAV_PILL, NAV_PILL_COMPACT_SCALE } from "@/lib/nav/nav-pill"
+import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navPillLabels } from "@/lib/nav/nav-pill"
 import { DISTANCE, DRAWER_EASE, DURATION, MOTION_EASE_OUT, PHONE_EASE, SCALE } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -57,7 +57,7 @@ type NavProps = {
     onMenu: () => void
 }
 
-function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn, liquid, pill, shrink }: {
+function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, standIn, liquid, pill, shrink, neutral, showLabel = true }: {
     item: NavItem
     active: boolean
     dense: boolean
@@ -72,9 +72,13 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
     /** the New layout's pill (package 7): round entries; `shrink` (0 open, 1 shrunk) fades the label and centres the icon */
     pill?: boolean
     shrink?: SharedValue<number>
+    /** the New rail (package 7b): the neutral capsule, so the active entry keeps the accent on icon and label only */
+    neutral?: boolean
+    /** the pill's overflow rule (navPillLabels): false shows the icon alone */
+    showLabel?: boolean
 }) {
     const colors = useThemeColors()
-    const iconShift = useAnimatedStyle(() => ({ transform: [{ translateY: (shrink?.value ?? 0) * PILL_ICON_SHIFT }] }))
+    const iconShift = useAnimatedStyle(() => ({ transform: [{ translateY: showLabel ? (shrink?.value ?? 0) * PILL_ICON_SHIFT : 0 }] }))
     const labelFade = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, (shrink?.value ?? 0) * 1.6) }))
     const IconBox = pill ? Animated.View : View
     const lightMode = usePalette().mode === "light"
@@ -82,7 +86,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
     const lqMode = LIQUID_LABEL[lightMode ? "light" : "dark"]
     const lq = liquid ? { color: active ? liquidActiveLabel(colors.navActive, lightMode) : lqMode.color, shadow: lqMode.shadow } : null
     // the pill without liquid glass: the same accent on the neutral capsule
-    const pillActive = pill && !liquid && active ? liquidActiveLabel(colors.navActive, lightMode) : null
+    const pillActive = (pill || neutral) && !liquid && active ? liquidActiveLabel(colors.navActive, lightMode) : null
     const language = useAtomValue(appLanguageAtom)
     const label = navItemTabLabel(item, language)
     // the setup tour points at the Menu button
@@ -136,7 +140,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onLayout, st
             {/* UIBottomNav.kt: one line, never an ellipsis. Android lays the label out a little wider than the WebView did, so a
                 label that just fit there ("Meine Listen") shrinks by up to 12 % instead of ending in "Meine Lis…" */}
             {/* the wrapper only on the pill: around the bar's label it changed adjustsFontSizeToFit's room (Classic unchanged) */}
-            {wrapPill(pill, labelFade, <Text
+            {showLabel && wrapPill(pill, labelFade, <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.88}
@@ -190,7 +194,11 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     const lit = navHighlight(items, pathname, menuOpen)
     const glide = useGlide(menuOpen ? null : lit)
     const round = pill ? "rounded-full" : "rounded-nav"
-    const entries = items.map(item => (
+    // the pill's frame (centred, at most 480 dp in landscape) and its overflow rule: only the active label when crowded
+    const frame = navPillFrame(useWindowDimensions().width)
+    const language = useAtomValue(appLanguageAtom)
+    const labels = pill ? navPillLabels(items.map(item => navItemTabLabel(item, language)), items.findIndex(item => item.id === lit), frame.width) : null
+    const entries = items.map((item, i) => (
         <NavEntry
             key={item.id}
             item={item}
@@ -199,6 +207,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             liquid={liquid}
             pill={pill}
             shrink={pill ? shrink : undefined}
+            showLabel={labels ? labels[i] : true}
             railHeight={0}
             // the one lit entry (navHighlight): More while its panel is open, else the page's entry
             active={item.id === lit}
@@ -213,8 +222,8 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
         return (
             <Animated.View
                 accessibilityRole="tablist"
-                // iOS 27's floating tab bar: 12 dp from the sides, 8 dp over the safe bottom; it shrinks around its bottom centre
-                style={[{ position: "absolute", left: NAV_PILL.side, right: NAV_PILL.side, bottom: insets.bottom + NAV_PILL.gap, height: NAV_PILL.height,
+                // iOS 27's floating tab bar: 12 dp from the sides (centred, 480 dp at most), 8 dp over the safe bottom; it shrinks around its bottom centre
+                style={[{ position: "absolute", left: frame.left, width: frame.width, bottom: insets.bottom + NAV_PILL.gap, height: NAV_PILL.height,
                     borderRadius: NAV_PILL.radius, transformOrigin: "bottom" }, !glass && { boxShadow: lightMode ? "0 6px 18px rgba(0,0,0,0.14)" : "0 6px 18px rgba(0,0,0,0.36)" }, pillScale]}
                 className={cn("px-1", !glass && "border border-nav-line bg-nav-bar")}
             >
@@ -260,30 +269,35 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     )
 }
 
-/** Tablet (≥600dp window on a tablet screen): the rail down the left edge, the app's mark on top */
-export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short }: NavProps & { short: boolean }) {
+/**
+ * Tablet (≥600dp window on a tablet screen): the rail down the left edge, the app's mark on top. `floating` (part
+ * "navigation-bar" New, package 7b) sets it as iOS 27's sidebar: a panel 8 dp in from the edges with round corners, its
+ * own ring and shadow, the active entry on the neutral capsule with the accent on icon and label only. Glass stays level A
+ * here (tint, no blur, no liquid lens): the rail lies beside the pages, a blur behind it shows nothing and cost the tablet
+ * +1.4 pp janky frames in package 0 (glass-rules BLUR_SURFACES / LIQUID_SURFACES `rail: false`).
+ */
+export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, floating }: NavProps & { short: boolean, floating?: boolean }) {
     const insets = useSafeAreaInsets()
     // one entry lit, as in the bar: the open More (its own pill, below), else the page's entry with the gliding pill
     const lit = navHighlight(items, pathname, menuOpen)
     const glide = useGlide(menuOpen ? null : lit)
     const glass = useGlass().on
-    const capsule = useGlassCapsule()
-    return (
-        <View
-            accessibilityRole="tablist"
-            style={{ width: sizes.tabletRail }}
-            className={glass ? undefined : "border-r border-nav-rail-line"}
-        >
-            {/* glass (package 4b): level A, the rail is not blurred */}
-            <GlassFill flat />
+    const lightMode = usePalette().mode === "light"
+    // floating: iOS 27's neutral capsule, with glass off as a plain film (as the pill)
+    const capsule = useGlassCapsule(floating ? { neutral: lightMode ? "light" : "dark" } : undefined)
+        ?? (floating ? { backgroundColor: lightMode ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.1)" } : null)
+    const inset = floating ? NAV_RAIL_FLOAT.inset : 0
+    const entries = (
+        <>
             <ScrollView
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={{
                     alignItems: "center",
                     gap: 4,
-                    paddingTop: insets.top + (short ? 8 : sizes.tabletRailTopPadding),
-                    paddingBottom: insets.bottom + 80,
+                    // floating: the panel starts `inset` lower, the entries stay where they were
+                    paddingTop: (floating ? 0 : insets.top) + (short ? 8 : sizes.tabletRailTopPadding - inset),
+                    paddingBottom: (floating ? 0 : insets.bottom) + 80 - inset,
                 }}
             >
                 <GlidePill glide={glide} className={capsule ? "rounded-rail" : "rounded-rail bg-nav-active-bg"} style={capsule} />
@@ -293,6 +307,7 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short }
                         item={item}
                         dense={false}
                         rail
+                        neutral={floating}
                         railHeight={short ? sizes.tabletRailItemHeightShort : sizes.tabletRailItemHeight}
                         // the one lit entry (navHighlight): More while its panel is open, else the page's entry
                         active={item.id === lit}
@@ -308,10 +323,35 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short }
                 <Image
                     source={require("../../../assets/images/seanime-logo.png")}
                     accessibilityLabel="Seanime Mobile"
-                    style={{ position: "absolute", top: insets.top + 20, left: (sizes.tabletRail - sizes.tabletRailMark) / 2, width: sizes.tabletRailMark, height: sizes.tabletRailMark, borderRadius: 12 }}
+                    style={{ position: "absolute", top: (floating ? 0 : insets.top) + 20 - inset, left: (sizes.tabletRail - 2 * inset - sizes.tabletRailMark) / 2, width: sizes.tabletRailMark, height: sizes.tabletRailMark, borderRadius: 12 }}
                     contentFit="cover"
                 />
             )}
+        </>
+    )
+    if (floating) {
+        // the same 88 dp column beside the pages; the panel inside it 8 dp from the edge, top and bottom (80 dp wide)
+        return (
+            <View accessibilityRole="tablist" style={{ width: sizes.tabletRail, paddingLeft: inset, paddingRight: inset, paddingTop: insets.top + inset, paddingBottom: insets.bottom + inset }}>
+                <View
+                    style={[{ flex: 1, borderRadius: NAV_RAIL_FLOAT.radius }, !glass && { boxShadow: lightMode ? "0 6px 18px rgba(0,0,0,0.14)" : "0 6px 18px rgba(0,0,0,0.36)" }]}
+                    className={glass ? undefined : "border border-nav-line bg-nav-bar"}
+                >
+                    {glass && <GlassFill surface="rail" shape={{ borderRadius: NAV_RAIL_FLOAT.radius }} />}
+                    {entries}
+                </View>
+            </View>
+        )
+    }
+    return (
+        <View
+            accessibilityRole="tablist"
+            style={{ width: sizes.tabletRail }}
+            className={glass ? undefined : "border-r border-nav-rail-line"}
+        >
+            {/* glass (package 4b): level A, the rail is not blurred */}
+            <GlassFill flat />
+            {entries}
         </View>
     )
 }

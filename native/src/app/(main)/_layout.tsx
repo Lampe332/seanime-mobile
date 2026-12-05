@@ -171,9 +171,12 @@ function MainFrame() {
     const lightGlass = usePalette().mode === "light"
     // part "navigation-bar" (package 7), its one switch point: New floats the phone's bar as iOS 27's pill, which shrinks
     // while a page scrolls down (nav-pill.ts); the liquid glass draws the pill instead of the strip
-    const pill = !rail && navBarShape(usePart("navigation-bar")) === "pill"
+    // On the tablet New keeps the rail and floats it as iOS 27's sidebar instead (package 7b, plan decision 11)
+    const navNew = navBarShape(usePart("navigation-bar")) === "pill"
+    const pill = !rail && navNew
     const compact = useNavPillCompact() && pill
     const pillInset = useSafeAreaInsets().bottom
+    const pillWindow = windowWidth
     React.useEffect(() => navPillReset(), [pathname])
     const navProps = {
         items,
@@ -202,13 +205,13 @@ function MainFrame() {
         // Back goes to the page the user came from (the old app's WebView history), not always to Home
         <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
             <View className="flex-1 flex-row bg-background" style={rail && ground ? { backgroundImage: ground } : undefined}>
-                {rail && <NavRail {...navProps} short={shortRail} />}
+                {rail && <NavRail {...navProps} short={shortRail} floating={navNew} />}
                 <BlurTargetView ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
                     <LiquidGlassHost barHeight={liquidHeight} active={liquidBar && !playerFullscreen} flow={liquidFlow} light={lightGlass}
                         readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
                         panel={liquidPanel && menuOpen && panelRect ? panelRect : undefined}
-                        pill={pill ? navPillGlass(pillInset) : undefined} compact={compact} style={{ flex: 1 }}>
+                        pill={pill ? navPillGlass(pillInset, pillWindow) : undefined} compact={compact} style={{ flex: 1 }}>
                     <ContentGate pathname={pathname}>
                         {/* every page rises in once as it comes; a left page stays mounted and lets go of its native
                             views after the switch (renderPage, page-transition.tsx) */}
