@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
+import { readdirSync, readFileSync } from "node:fs"
+import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
 import { translate } from "@/lib/app-language"
 import { customizeInHomeHead, moreBackdropInsets, moreProfile, type MoreProfileInput, moreSupportRow, profileHeadOpens } from "./more-panel"
@@ -96,7 +96,8 @@ describe("signing in to AniList from More", () => {
     it("has no Sign in row of its own any more, on the phone and the tablet (one panel for both)", () => {
         const layout = read("app/(main)/_layout.tsx")
         expect(layout).not.toMatch(/id: "sign-in"/)
-        expect(layout).toMatch(/onSignIn=\{\(\) => setLoginModal\(true\)\}/)
+        expect(layout).toMatch(/onSignIn: \(\) => setLoginModal\(true\)/)
+        expect(read("components/navigation/more-sheet.tsx")).toMatch(/<MoreProfileHead onPress=\{\(\) => \{\s*onClose\(\)\s*openAccounts\(true\)/)
         // 4.6.0: the head opens the AniList accounts sheet, whose sign-in row starts AniList's sign-in
         const head = read("components/navigation/more-profile-head.tsx")
         expect(head).toMatch(/onPress=\{onPress\}/)
@@ -111,5 +112,25 @@ describe("moreBackdropInsets", () => {
     })
     it("leaves the bar and the gesture area under it free on the phone", () => {
         expect(moreBackdropInsets(false, 88, 64, 24)).toEqual({ top: 0, bottom: 88, left: 0, right: 0 })
+    })
+})
+
+describe("part more", () => {
+    const src = resolve(__dirname, "../..")
+    const files = (readdirSync(src, { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f) && !f.endsWith(".test.ts"))
+
+    it("has exactly one switch point, in the main layout: New the sheet, Classic the panel", () => {
+        const hits = files.filter(f => readFileSync(join(src, f), "utf8").includes(`usePart("more")`)).map(f => f.replace(/\\/g, "/"))
+        expect(hits).toEqual(["app/(main)/_layout.tsx"])
+        const layout = readFileSync(join(src, "app/(main)/_layout.tsx"), "utf8")
+        expect(layout).toMatch(/const moreSheet = usePart\("more"\) === "new"/)
+        expect(layout).toMatch(/moreSheet\s*\?\s*<MoreSheet \{\.\.\.moreProps\}[^:]*:\s*<NavMenu \{\.\.\.moreProps\} \/>/)
+    })
+
+    it("the New sheet keeps the tour's anchor on Extensions and takes the same entries as the panel", () => {
+        const sheet = readFileSync(join(src, "components/navigation/more-sheet.tsx"), "utf8")
+        expect(sheet).toContain("TOUR_TARGETS.menuExtensions")
+        expect(sheet).toContain("useMoreEntries(barItems)")
+        expect(readFileSync(join(src, "components/navigation/app-navigation.tsx"), "utf8")).toContain("useMoreEntries(barItems)")
     })
 })

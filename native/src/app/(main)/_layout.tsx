@@ -1,6 +1,7 @@
 import { useRefreshAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
-import { NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
+import { type MoreMenuProps, NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
+import { MoreSheet } from "@/components/navigation/more-sheet"
 import { CoverFlightHost } from "@/components/shared/cover-flight"
 import { renderPage } from "@/components/ui/core/page-transition"
 import { useRouter } from "@/lib/navigation"
@@ -182,6 +183,21 @@ function MainFrame() {
         onMenu: () => setMenuOpen(open => !open),
     }
 
+    const moreSheet = usePart("more") === "new"
+    const moreProps: MoreMenuProps = {
+        liquid: liquidPanel,
+        onLiquidRect: setPanelRect,
+        open: menuOpen,
+        onClose: () => setMenuOpen(false),
+        pathname,
+        onOpen: go,
+        onSignIn: () => setLoginModal(true),
+        rail,
+        barItems: items,
+        actions: menuActions,
+        header: <MobileUpdatePanel />,
+    }
+
     return (
         // Back goes to the page the user came from (the old app's WebView history), not always to Home
         <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
@@ -215,19 +231,10 @@ function MainFrame() {
             </View>}
             {/* a tapped cover flying into its page and back, over the page and the bar */}
             <CoverFlightHost />
-            <NavMenu
-                liquid={liquidPanel}
-                onLiquidRect={setPanelRect}
-                open={menuOpen}
-                onClose={() => setMenuOpen(false)}
-                pathname={pathname}
-                onOpen={go}
-                onSignIn={() => setLoginModal(true)}
-                rail={rail}
-                barItems={items}
-                actions={menuActions}
-                header={<MobileUpdatePanel />}
-            />
+            {/* part "more" (package 9), its one switch point: New is the iOS 27 sheet over the pill, Classic the panel */}
+            {moreSheet
+                ? <MoreSheet {...moreProps} pill={pill} />
+                : <NavMenu {...moreProps} />}
             <MobileUpdateModal />
             {/* the account's import question and the approval of a new device */}
             <AccountPrompts />

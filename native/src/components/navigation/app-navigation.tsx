@@ -425,7 +425,7 @@ const MENU_RISE = DISTANCE.menuRise
 const MENU_ENTER_SCALE = SCALE.menuEnter
 const menuEase = { tablet: Easing.bezier(...DRAWER_EASE), phone: Easing.bezier(...PHONE_EASE), out: Easing.bezier(...MOTION_EASE_OUT) }
 
-function useMenuPanelMotion(open: boolean, rail: boolean) {
+export function useMenuPanelMotion(open: boolean, rail: boolean) {
     // built once the app has settled (or at the first open), then only shown and hidden
     const [built, setBuilt] = React.useState(open)
     if (open && !built) setBuilt(true)
@@ -491,7 +491,32 @@ function MenuGroup({ glass, first, liquid, light, children }: { glass: GlassSet 
     )
 }
 
-export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actions = [], header, liquid, onLiquidRect }: {
+/**
+ * More's entries for both layouts (Classic panel, New sheet): the bar entries given back to More (Customize navigation) and
+ * the ready screens that are not in the bar, with their counts (Extensions: updates, Updates: new episodes/chapters)
+ */
+export function useMoreEntries(barItems: NavItem[]) {
+    const language = useAtomValue(appLanguageAtom)
+    const updates = useExtensionUpdateCount()
+    const fresh = useUpdatesCount()
+    const allItems = useAllNavItems()
+    // Manga only while it is on (Settings › More › Manga), as in the web sidebar
+    const librarySettings = useServerStatus()?.settings?.library
+    const mangaEnabled = !!librarySettings?.enableManga
+    // Scan summaries only once a library folder is set, as in the web sidebar
+    const hasLibrary = !!librarySettings?.libraryPath
+    const entries = menuTargets(allItems).filter(e => !barItems.some(b => b.href === e.href)
+        && (mangaEnabled || e.href !== "/manga")
+        && (hasLibrary || e.href !== "/scan-summaries"))
+    const count = (href: string | null) => href === "/extensions" ? updates : href === "/updates" ? fresh : undefined
+    const countLabel = (href: string | null) => href === "/updates" ? translate(language, `${fresh} new`, `${fresh} neu`)
+        : updates === 1 ? translate(language, "1 update available", "1 Update verfügbar")
+            : translate(language, `${updates} updates available`, `${updates} Updates verfügbar`)
+    return { entries, count, countLabel, language }
+}
+
+/** The props More takes in both layouts (Classic panel NavMenu, New sheet MoreSheet) */
+export type MoreMenuProps = {
     open: boolean
     onClose: () => void
     pathname: string
@@ -507,19 +532,13 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     liquid?: boolean
     /** the panel's frame for that glass: x, y, width, height, corner radius in dp */
     onLiquidRect?: (rect: number[]) => void
-}) {
+}
+
+export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actions = [], header, liquid, onLiquidRect }: MoreMenuProps) {
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
     const { height, width } = useWindowDimensions()
-    const language = useAtomValue(appLanguageAtom)
-    const updates = useExtensionUpdateCount()
-    const fresh = useUpdatesCount()
-    const allItems = useAllNavItems()
-    // Manga only while it is on (Settings › More › Manga), as in the web sidebar
-    const librarySettings = useServerStatus()?.settings?.library
-    const mangaEnabled = !!librarySettings?.enableManga
-    // Scan summaries only once a library folder is set, as in the web sidebar
-    const hasLibrary = !!librarySettings?.libraryPath
+    const { entries, count, countLabel, language } = useMoreEntries(barItems)
     const incognito = useIncognito()
     const openAccounts = useSetAtom(anilistAccountsOpenAtom)
     const { mutate: setSwitches } = useSetAppSwitches()
@@ -535,9 +554,6 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
 
     // Bar entries given back to the Menu (Customize navigation) and the ready screens that are not in the bar
     const support = moreSupportRow((en, de) => translate(language, en, de))
-    const entries = menuTargets(allItems).filter(e => !barItems.some(b => b.href === e.href)
-        && (mangaEnabled || e.href !== "/manga")
-        && (hasLibrary || e.href !== "/scan-summaries"))
     // glass on: the panel's rows in three carriers as in the template (account and version, the pages, the tools)
     const isTail = (href: string) => href === "/extensions" || href === "/settings"
     const mainEntries = glass.on ? entries.filter(e => !isTail(e.href)) : entries
@@ -550,10 +566,8 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
             first={first}
             current={pathname === entry.href}
             tourTarget={entry.href === "/extensions" ? TOUR_TARGETS.menuExtensions : undefined}
-            count={entry.href === "/extensions" ? updates : entry.href === "/updates" ? fresh : undefined}
-            countLabel={entry.href === "/updates" ? translate(language, `${fresh} new`, `${fresh} neu`)
-                : updates === 1 ? translate(language, "1 update available", "1 Update verfügbar")
-                    : translate(language, `${updates} updates available`, `${updates} Updates verfügbar`)}
+            count={count(entry.href)}
+            countLabel={countLabel(entry.href)}
             onPress={() => onOpen(entry.href)}
         />
     )
