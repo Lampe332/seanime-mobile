@@ -18,6 +18,9 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import { episodeListSlots, episodeRowLine } from "@/main/entry/_lib/episode-row"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHasTorrentProvider, useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleEpisodeSection } from "@/main/entry/_lib/handle-episode-section"
@@ -31,6 +34,7 @@ import { FlashList } from "@shopify/flash-list"
 import { Image } from "expo-image"
 import { forEpisodeType, usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import BadgeCheck from "lucide-react-native/icons/badge-check"
+import Check from "lucide-react-native/icons/check"
 import CalendarDays from "lucide-react-native/icons/calendar-days"
 import CircleAlert from "lucide-react-native/icons/circle-exclamation-point"
 import CircleCheck from "lucide-react-native/icons/circle-check"
@@ -183,9 +187,7 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
         }} />
 }
 
-/** One row of the episode list (EpisodeGridItem, mobile-anime.css): the whole row plays, the actions sit on the right */
-export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress,
-    mobileEntry, onPress, action, children }: {
+type EpisodeRowProps = {
     media: AL_BaseAnime
     image?: string | null
     title: string
@@ -201,7 +203,75 @@ export function EpisodeRow({ media, image, title, episodeTitle, isWatched, isInv
     onPress?: () => void
     action?: React.ReactNode
     children?: React.ReactNode
-}) {
+}
+
+/** One row of the episode list: the part "episode-list"'s one switch (episode-row.ts), Classic or New */
+export function EpisodeRow(props: EpisodeRowProps) {
+    return episodeListSlots(usePart("episode-list")).fresh ? <EpisodeRowNew {...props} /> : <EpisodeRowClassic {...props} />
+}
+
+/** New (package 11b): each episode a card, the picture flush left with its number and progress, the watched mark on the right */
+function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress,
+    onPress, action, children }: EpisodeRowProps) {
+    const light = usePalette().mode === "light"
+    const colors = useThemeColors()
+    const t = useTr()
+    const ts = useThemeSettings()
+    const serverStatus = useServerStatus()
+    const glass = useGlassParts()
+    const spoiler = useEpisodeSpoilerState(ts, { mediaId: media.id, episodeNumber, watchedProgress })
+    const line = episodeRowLine({ title, episodeTitle, length, episodeNumber, watchedProgress, isWatched })
+    const shown = image || posterImageOf(media.coverImage)
+    const playable = !!onPress
+    const progress = serverStatus?.settings?.library?.enableWatchContinuity && !!percentageComplete && !isWatched ? Math.min(100, percentageComplete) : 0
+    const minutes = line.minutes ? ` · ${line.minutes} min` : ""
+    // iOS 27 (Glas_vs_iOS27 2.5): rows are content, not glass; on glass they take the small blocks' tint with a hairline only
+    return <View style={glass?.track} className={cn("mb-2 flex-row items-center overflow-hidden rounded-[16px]",
+        !glass && cn("border bg-sm-surface-raised", light ? "border-sm-line" : "border-white/10"),
+        isInvalid && "border-2 border-sm-danger", isFiller && "border-2 border-sm-warning")}>
+        <Pressable accessibilityRole="button" accessibilityState={{ disabled: !playable }} disabled={!playable} onPress={onPress}
+            accessibilityLabel={`${t("Play", "Abspielen")}: ${line.label}${line.heading && !spoiler.blurTitle ? ` · ${line.heading}` : ""}`}
+            className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
+            <View className="min-h-[68px] w-[120px] self-stretch bg-sm-surface-control">
+                {!!shown && <Image source={getImageUrl(shown)} contentFit="cover" cachePolicy="memory-disk" blurRadius={spoiler.blurImage ? 24 : 0}
+                    style={{ position: "absolute", inset: 0, opacity: isWatched ? 0.45 : 1 }} accessibilityIgnoresInvertColors />}
+                {episodeNumber != null && <View className="absolute bottom-1.5 left-1.5 rounded-[6px] bg-black/60 px-1.5">
+                    <Text className="text-[12px] font-bold leading-[18px] text-white">{episodeNumber}</Text>
+                </View>}
+                {progress > 0 && <View className="absolute bottom-0 left-0 h-1 w-full bg-white/15"><View style={{ width: `${progress}%` }} className="h-full bg-brand-500" /></View>}
+                {isFiller && <View className="absolute left-0 top-0 rounded-br-[6px] bg-sm-warning px-1"><Text className="text-[11px] font-semibold text-sm-surface">{t("Filler", "Filler")}</Text></View>}
+            </View>
+            <View className="min-w-0 flex-1 py-2">
+                {isInvalid && <Text className="text-[13px] text-sm-danger">{t("Unidentified", "Nicht erkannt")}</Text>}
+                {line.heading
+                    ? <Text numberOfLines={1} className="text-xs leading-[17px] text-sm-text-subtle">
+                        {line.label}{minutes}{line.upNext && <Text className="text-xs font-semibold text-sm-accent">{` · ${t("Up next", "Als Nächstes")}`}</Text>}
+                    </Text>
+                    : <Text numberOfLines={1} className="text-[15px] font-semibold leading-[20px]">
+                        {line.label}<Text className="text-xs font-normal text-sm-text-subtle">{minutes}</Text>
+                        {line.upNext && <Text className="text-xs font-semibold text-sm-accent">{` · ${t("Up next", "Als Nächstes")}`}</Text>}
+                    </Text>}
+                {!!line.heading && (spoiler.blurTitle
+                    ? <View accessibilityLabel={t("Title hidden", "Titel verborgen")} className="gap-1.5 py-1">
+                        <View className={cn("h-3 rounded-full", light ? "bg-sm-line-strong" : "bg-white/10")} style={{ width: `${Math.min(92, 34 + line.heading.length * 2)}%` }} />
+                    </View>
+                    : <Text numberOfLines={2} className="text-[15px] font-semibold leading-[19px]">{line.heading}</Text>)}
+                {children}
+            </View>
+        </Pressable>
+        <View className="flex-row items-center pr-1.5">
+            {action}
+            {line.status === "watched" && <View accessibilityLabel={t("Watched", "Gesehen")} className="mx-2.5 h-6 w-6 items-center justify-center rounded-full bg-sm-text">
+                <Check size={15} strokeWidth={3} color={colors.smSurface} />
+            </View>}
+            {line.status === "open" && <View accessibilityLabel={t("Not watched", "Nicht gesehen")} className="mx-2.5 h-6 w-6 rounded-full border-2 border-sm-text-muted" />}
+        </View>
+    </View>
+}
+
+/** Classic: one hairline row of the episode list (EpisodeGridItem, mobile-anime.css): the whole row plays, the actions sit on the right */
+function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress,
+    mobileEntry, onPress, action, children }: EpisodeRowProps) {
     const light = usePalette().mode === "light"
     const t = useTr()
     const ts = useThemeSettings()
