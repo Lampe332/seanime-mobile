@@ -67,6 +67,7 @@ import { pageTop } from "@/components/shared/page-top"
 import { customizeInHomeHead } from "@/lib/nav/more-panel"
 import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
 import { HomeGlow, HomeHead } from "./home-hero"
+import { HOME_TINT_CLEAR, HOME_TINT_STOPS } from "./home-hero-model"
 import { HomeScheduleCalendar } from "./home-schedule-calendar"
 import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, withCurrentSchema } from "./home-layout"
 import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
@@ -162,8 +163,7 @@ export function HomeScreen() {
     }
 
     // Header .16 → .11 and Home .11 → transparent over 40rem, as one gradient from the top of the screen
-    const head = 110
-    const tint = accentGlow([[0.16, 0], [0.11, head], [0.085, head + 115], [0.055, head + 256], [0.028, head + 397], [0.01, head + 525]], head + 640, palette)
+    const tint = accentGlow(HOME_TINT_STOPS, HOME_TINT_CLEAR, palette)
 
     return (
         <>
@@ -187,7 +187,7 @@ export function HomeScreen() {
                 contentContainerStyle={{ minHeight: window.height, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >
                 {/* part "home-header": the head as it was or the hero (home-hero.tsx) */}
-                <HomeHead pageHead={pageHead} floatingHead={!!overlay} list={library.continueWatchingList} />
+                <HomeHead pageHead={pageHead} floatingHead={!!overlay} tinted={!rail && !!tint} list={library.continueWatchingList} />
                 <View className={cn("w-full px-4", !rail && "max-w-[1152px] self-center")}>
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
