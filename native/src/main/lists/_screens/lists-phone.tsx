@@ -78,6 +78,10 @@ import { MyShowsRow } from "@/main/_features/home/my-shows-row"
 import { groupProgress, type SeriesGroup, type SeriesItem } from "@/main/_features/media/_lib/series-groups"
 import { useSeriesAverageExclusions, useSeriesGroups } from "@/main/_features/media/_lib/use-series-groups"
 import { SeriesSheet, seriesProgressLabel, seriesScore } from "@/main/lists/_screens/lists-phone-series"
+import { listsSlots, type ListsSlots, tileCoverWidth } from "@/main/lists/_lib/lists-layout"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
+import type { GlassParts } from "@/lib/theme/glass-parts"
 
 /*
  * Android phone "My lists" (lists-phone.tsx + lists-phone.css): the anime and manga list by status as cover grids
@@ -403,6 +407,10 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
 
     const [contentWidth, setContentWidth] = React.useState(0)
     const grid = useGridColumns(contentWidth)
+    // part "lists": its one switch point; New sets every cover on a tile and fills the chosen status with the accent
+    const slots = listsSlots(usePart("lists"))
+    const glass = useGlassParts()
+    const coverWidth = tileCoverWidth(grid.width, slots)
     const gutter = 16
 
     let body: React.ReactNode = null
@@ -489,7 +497,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                         )}
                     </View>}
                     {tabs.length > 0 && <ChipRow label={t("List status", "Listenstatus")} selected={status ? [status] : []} onSelect={selectStatus}
-                        chips={tabs.map(tab => ({ value: tab.value, label: t(...tab.label), count: tab.count }))} />}
+                        chips={tabs.map(tab => ({ value: tab.value, label: t(...tab.label), count: tab.count }))} fill={slots.fillChosen} />}
                     {ready && activeFilters > 0 && (
                         <View className="-my-1.5 flex-row items-center gap-2">
                             <Text numberOfLines={1} className="min-w-0 flex-1 text-[13px] text-sm-text-muted">
@@ -526,14 +534,14 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     extraData={excluded.size ? `${now}-${[...excluded].join(",")}` : now}
                     renderItem={({ item }) => (
                         <Animated.View style={[{ paddingHorizontal: grid.gap / 2, paddingBottom: grid.rowGap }, swapStyle]}>
-                            {item.kind === "group"
-                                ? <GroupCard type={type} group={item} width={grid.width} blurAdult={blurAdult} now={now} excluded={excluded}
+                            <ListTile slots={slots} glass={glass}>{item.kind === "group"
+                                ? <GroupCard type={type} group={item} width={coverWidth} blurAdult={blurAdult} now={now} excluded={excluded}
                                     library={type === "anime" ? libraryOf.get(item.head.media!.id) : undefined} onOpen={setOpenGroup} />
-                                : <ListCard type={type} entry={item.entry} width={grid.width} blurAdult={blurAdult}
+                                : <ListCard type={type} entry={item.entry} width={coverWidth} blurAdult={blurAdult}
                                     // Only covers of running shows need the clock ("Ep 7 in 2 h").
                                     now={type === "anime" && (item.entry.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
                                     library={type === "anime" ? libraryOf.get(item.entry.media!.id) : undefined} showUnwatched={type === "anime" && !!ts.showAnimeUnwatchedCount}
-                                    unread={type === "manga" && (item.entry.status === "CURRENT" || item.entry.status === "REPEATING") ? unreadOf(item.entry) : 0} onContinue={onContinue} />}
+                                    unread={type === "manga" && (item.entry.status === "CURRENT" || item.entry.status === "REPEATING") ? unreadOf(item.entry) : 0} onContinue={onContinue} />}</ListTile>
                         </Animated.View>
                     )}
                     ListHeaderComponent={<View style={{ paddingHorizontal: grid.gap / 2 }}>{header}</View>}
@@ -558,6 +566,25 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
 }
 
 const EMPTY: SeriesItem<ListEntry>[] = []
+
+/**
+ * New's tile around a cover: glass's small tint with its hairline as a 1 dp border while glass is on (no inset shadow: a
+ * screen holds a dozen tiles and the shadows cost scroll frames), the raised surface while it is off.
+ */
+function ListTile({ slots, glass, children }: { slots: ListsSlots, glass: GlassParts | null, children: React.ReactNode }) {
+    const glassStyle = React.useMemo(() => glass ? {
+        backgroundColor: glass.small.backgroundColor,
+        borderWidth: 1,
+        borderColor: glass.track.boxShadow.match(/rgba?\([^)]*\)/)?.[0] ?? "transparent",
+    } : null, [glass])
+    if (!slots.tilePad) return <>{children}</>
+    return (
+        <View className={cn("rounded-[18px]", !glass && "bg-sm-surface-raised")}
+            style={[{ padding: slots.tilePad - (glass ? 1 : 0), paddingBottom: slots.tilePad + 4 }, glassStyle]}>
+            {children}
+        </View>
+    )
+}
 
 /** The active sheet filters by name, for the line above the grid. */
 function activeFilterNames(t: Translate, type: ListType, filters: ListsFilters, showAdult: boolean) {

@@ -430,7 +430,7 @@ export function PhoneSection({ title, count, action, note, titleClassName, child
 }
 
 /** `.ps-chips`: one row of pills that scrolls sideways; the chosen chip scrolls into sight when it changes. */
-export function ChipRow({ label, chips, selected, onSelect, multiple }: {
+export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
     label: string
     /** `count` shows quietly after the label (`.ps-tabs` with counts: My lists' status pills) */
     chips: { value: string, label: string, count?: number }[]
@@ -438,6 +438,8 @@ export function ChipRow({ label, chips, selected, onSelect, multiple }: {
     onSelect: (value: string) => void
     /** several chosen (toggles with a check mark) instead of one (a radio group) */
     multiple?: boolean
+    /** the chosen chip filled with the accent (part "lists" New); with glass on the accent capsule already fills it */
+    fill?: boolean
 }) {
     const colors = useThemeColors()
     const scroll = React.useRef<ScrollViewInstance>(null)
@@ -470,6 +472,7 @@ export function ChipRow({ label, chips, selected, onSelect, multiple }: {
         >
             {chips.map(chip => {
                 const chosen = selected.includes(chip.value)
+                const filled = !!fill && chosen && !glass
                 return (
                     <Pressable
                         key={chip.value}
@@ -479,13 +482,13 @@ export function ChipRow({ label, chips, selected, onSelect, multiple }: {
                         accessibilityLabel={chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`}
                         onPress={() => onSelect(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
-                            partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
+                            filled ? "bg-brand-500 active:bg-brand-600" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
                         style={glass ? chosen ? glass.capsule : glass.small : undefined}
                     >
                         {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
-                        <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
+                        <Text className={cn("text-sm", filled ? "font-semibold text-white" : chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
                             style={glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : undefined}>{chip.label}</Text>
-                        {chip.count !== undefined && <Text className={cn("text-sm", chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
+                        {chip.count !== undefined && <Text className={cn("text-sm", filled ? "font-semibold text-white" : chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
                             style={[{ fontVariant: ["tabular-nums"] }, glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : null]}>{chip.count}</Text>}
                     </Pressable>
                 )
