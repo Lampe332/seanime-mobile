@@ -142,6 +142,8 @@ export type CoverCardProps = {
     group?: readonly BadgeMedia[]
     /** A tap does this instead of opening the title's page (My lists: a series group opens its parts) */
     onOpen?: () => void
+    /** the title keeps room for two lines in Classic too (My lists' grid, #18: the cards of a row end level) */
+    reserveTitle?: boolean
 }
 
 /**
@@ -151,11 +153,13 @@ export type CoverCardProps = {
 /** Part "cards" (4.6.0, 10c): the one switch point of the cards' look, Classic or New (card-look.ts) */
 export const useCardLook = (): CardLook => cardLook(usePart("cards"))
 
-export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width: outerWidth, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, group, onOpen }: CoverCardProps) {
+export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width: outerWidth, blurAdult, progress, badge, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, group, onOpen, reserveTitle }: CoverCardProps) {
     const t = useTr()
     // New brings its own tile unless the screen set one (Discover, Downloads New); the card inside is the tile's inner width
-    const tiled = useCardLook().tile && !useOnTile()
+    const look = useCardLook()
+    const tiled = look.tile && !useOnTile()
     const width = tiled ? tileInner(outerWidth) : outerWidth
+    const coverRadius = look.coverRadius(width)
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
     const closeMenu = React.useCallback(() => setMenuAt(null), [])
     const title = media.title?.userPreferred || media.title?.romaji || media.title?.english || ""
@@ -188,7 +192,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
             {!foreign && !!menuAt && <CoverCardMenu anchor={menuAt} title={title} onClose={closeMenu} media={media} type={type}
                 menuItems={menuItems} onList={onList} listEntry={listEntry} openEntry={openEntry} />}
             {/* only the progress line needs the clip; the picture and the veil carry the radius themselves */}
-            <View ref={coverRef} collapsable={false} className="mb-1 aspect-[2/3] w-full rounded-surface-sm bg-sm-surface-control">
+            <View ref={coverRef} collapsable={false} className="aspect-[2/3] w-full bg-sm-surface-control" style={{ borderRadius: coverRadius, marginBottom: look.titleGap - 4 }}>
                 {/* a series group: two cover edges peek out above, behind the head's cover (no corner of its own) */}
                 {stack > 1 && <>
                     <View pointerEvents="none" className="absolute rounded-t-[10px] bg-sm-text-subtle opacity-30" style={{ top: -8, left: 14, right: 14, height: 16 }} />
@@ -202,13 +206,13 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                     transition={fade}
                     onLoad={onCoverLoad}
                     blurRadius={veiled ? 24 : 0}
-                    style={{ position: "absolute", inset: 0, borderRadius: COVER_RADIUS, opacity: coverHidden ? 0 : veiled ? 0.8 : 1 }}
+                    style={{ position: "absolute", inset: 0, borderRadius: coverRadius, opacity: coverHidden ? 0 : veiled ? 0.8 : 1 }}
                     accessibilityIgnoresInvertColors
                 />
                 {!(media.coverImage?.large || media.coverImage?.extraLarge) && <View className="absolute inset-0 items-center justify-center">
                     <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>
                 </View>}
-                {veiled && <View pointerEvents="none" className="absolute inset-0 rounded-surface-sm bg-black/30" />}
+                {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" style={{ borderRadius: coverRadius }} />}
                 {/* a narrow card (three across) has room for the progress or the new-episodes count beside SUB/DUB, not both: the
                     progress wins ("3/8" already says five are waiting) */}
                 <CoverBadges media={media} type={type} badge={width < NARROW_CARD && !!tag ? undefined : badge} tag={tag} inLibrary={inLibrary} foreign={foreign}
@@ -216,7 +220,8 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
-            <Text numberOfLines={2} textBreakStrategy="simple" className={cn("font-medium", compact ? "text-[12px] leading-[16px]" : "text-[13px] leading-[18px]")}>{breakableTitle(title)}</Text>
+            <Text numberOfLines={2} textBreakStrategy="simple" className={cn("font-medium", compact ? "text-[12px] leading-[16px]" : "text-[13px] leading-[18px]")}
+                style={look.titleTwoLines || reserveTitle ? { minHeight: compact ? 32 : 36 } : undefined}>{breakableTitle(title)}</Text>
             {hasMeta && (
                 <View className="flex-row items-center">
                     {metaIcon}
@@ -231,9 +236,6 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     )
     return tiled ? <GlassTile width={outerWidth}>{card}</GlassTile> : card
 })
-
-/** `rounded-surface-sm` (0.75rem) in dp, for the cover picture that rounds itself instead of a clipping frame */
-const COVER_RADIUS = 12
 
 /**
  * The long-press menu of a cover card, mounted only while it is open: its list, playlist and plugin items (and their
@@ -515,23 +517,36 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
     const glass = useGlassParts()
     const places = React.useRef(new Map<string, { x: number, width: number }>())
     const [rowWidth, setRowWidth] = React.useState(0)
+    const [contentWidth, setContentWidth] = React.useState(0)
     const offset = React.useRef(0)
+    // #19: a 24dp fade at an edge where more chips wait, so no chip ends in a hard cut (set only when it changes)
+    const [edges, setEdges] = React.useState({ start: false, end: false })
+    const updateEdges = React.useCallback((x: number, row: number, content: number) => {
+        const next = { start: x > 2, end: content - row - x > 2 }
+        setEdges(prev => prev.start === next.start && prev.end === next.end ? prev : next)
+    }, [])
+    React.useEffect(() => updateEdges(offset.current, rowWidth, contentWidth), [rowWidth, contentWidth, updateEdges])
     const first = selected[0]
-    // The chosen chip stays in sight, also when a type switch or a link changes it (the row keeps its place otherwise).
+    // The chosen chip rolls into the middle of the row (#19), also when a type switch or a link changes it.
     React.useEffect(() => {
         const place = first ? places.current.get(first) : undefined
-        if (!place || !rowWidth) return
-        const left = place.x - 16, right = place.x + place.width + 16 - rowWidth
-        if (left < offset.current) scroll.current?.scrollTo({ x: Math.max(0, left), animated: true })
-        else if (right > offset.current) scroll.current?.scrollTo({ x: right, animated: true })
-    }, [first, rowWidth])
+        if (!place || !rowWidth || !contentWidth) return
+        const x = Math.max(0, Math.min(contentWidth - rowWidth, place.x + place.width / 2 - rowWidth / 2))
+        if (Math.abs(x - offset.current) > 1) scroll.current?.scrollTo({ x, animated: true })
+    }, [first, rowWidth, contentWidth])
+    const ground = colors.background
     return (
+        <View>
         <ScrollView
             ref={scroll}
             horizontal
             showsHorizontalScrollIndicator={false}
             onLayout={event => setRowWidth(event.nativeEvent.layout.width)}
-            onScroll={event => { offset.current = event.nativeEvent.contentOffset.x }}
+            onContentSizeChange={width => setContentWidth(width)}
+            onScroll={event => {
+                offset.current = event.nativeEvent.contentOffset.x
+                updateEdges(offset.current, event.nativeEvent.layoutMeasurement.width, event.nativeEvent.contentSize.width)
+            }}
             scrollEventThrottle={64}
             accessibilityLabel={label}
             accessibilityRole={multiple ? undefined : "radiogroup"}
@@ -562,6 +577,9 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
                 )
             })}
         </ScrollView>
+        {edges.start && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -16, width: 24, experimental_backgroundImage: `linear-gradient(90deg, ${ground}, ${ground}00)` }} />}
+        {edges.end && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -16, width: 24, experimental_backgroundImage: `linear-gradient(270deg, ${ground}, ${ground}00)` }} />}
+        </View>
     )
 }
 

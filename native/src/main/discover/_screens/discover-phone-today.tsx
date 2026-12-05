@@ -4,6 +4,7 @@ import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { cn } from "@/components/ui/core/styling"
+import { chipInk } from "@/components/shared/card-look"
 import { scheduleAllAnimeHref, todayEpisodesLabel } from "@/main/discover/_lib/discover-phone"
 import { useGlobalScheduleDay } from "@/main/schedule/_lib/use-global-schedule"
 import { format } from "date-fns/format"
@@ -33,8 +34,9 @@ export function DiscoverTodayLine({ fresh = false }: { fresh?: boolean }) {
                 : "min-h-14 flex-row items-center gap-3 rounded-surface bg-sm-surface-raised py-2 pl-2 pr-3 active:bg-sm-surface-control"}
             style={fresh ? glass?.carrier : undefined}>
             {/* a calendar leaf with today's date, in the accent as today is in the schedule */}
-            {fresh ? <View className="h-11 w-11 items-center justify-center rounded-full bg-sm-accent">
-                <Text className="text-[17px] font-bold text-sm-on-accent" style={{ fontVariant: ["tabular-nums"] }}>{today.getDate()}</Text>
+            {/* #34: the accent itself (brand 500, one gold in light and dark) with the ink that contrasts with it */}
+            {fresh ? <View className="h-11 w-11 items-center justify-center rounded-full bg-brand-500">
+                <Text className="text-[17px] font-bold" style={{ fontVariant: ["tabular-nums"], color: chipInk(colors.brand500) }}>{today.getDate()}</Text>
             </View> : <View className="h-10 w-10 items-center justify-center overflow-hidden rounded-[10px] bg-sm-surface-control">
                 <View className="absolute left-0 right-0 top-0 h-1 bg-sm-accent" />
                 <Text className="pt-0.5 text-[17px] font-bold text-sm-accent">{today.getDate()}</Text>

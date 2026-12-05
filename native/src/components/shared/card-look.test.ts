@@ -10,7 +10,9 @@ describe("cardLook (part cards)", () => {
     })
     it("switches tile and chips together for New", () => {
         const look = cardLook("new")
-        expect(look).toMatchObject({ fresh: true, tile: true, chips: true })
+        expect(look).toMatchObject({ fresh: true, tile: false, titleGap: 12, titleTwoLines: true, chips: true })
+        expect(look.coverRadius(170)).toBe(20)
+        expect(look.coverRadius(117)).toBe(16)
     })
     it("insets the chips inside the 12dp cover corner and keeps them dark and readable", () => {
         const look = cardLook("new")

@@ -1,6 +1,6 @@
 /*
- * Part "lists" (4.6.0 package 12a). Classic keeps the bare cover grid and the soft accent on the chosen status; New sets each
- * cover on its own tile (glass's small tint while glass is on) and fills the chosen status with the accent. The page reads
+ * Part "lists" (4.6.0 package 12a). Classic keeps the bare cover grid and the soft accent on the chosen status; New fills the
+ * chosen status with the accent. New's tile around each cover went in R5a (#17: it framed the card's own poster twice). The page reads
  * the part once (ListsCollection: listsSlots(usePart("lists"))); this file has no React Native in it, so it is tested alone.
  */
 
@@ -17,7 +17,7 @@ export type ListsSlots = {
 
 export function listsSlots(variant: "classic" | "new"): ListsSlots {
     const fresh = variant === "new"
-    return { fresh, tilePad: fresh ? LIST_TILE_PAD : 0, fillChosen: fresh }
+    return { fresh, tilePad: 0, fillChosen: fresh }
 }
 
 /** The cover's width inside its tile: the grid cell less the tile's inset on both sides */

@@ -82,8 +82,6 @@ import { heroFanartIds } from "@/lib/helpers/media-images"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { type HeroFanartMode, useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
 import { type DiscoverLook, discoverLook } from "@/main/discover/_lib/discover-look"
-import { tileInner } from "@/components/shared/glass-tile-metrics"
-import { GlassTile } from "@/components/shared/glass-tile"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
@@ -542,7 +540,7 @@ function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, genre, onC
     const { titleClass } = useDiscoverLook()
     return (
         <PhoneSection title={title} count={qualifier} note={note} titleClassName={titleClass}
-            action={!!seeAll && <TextAction label={t("See all", "Alle anzeigen")} onPress={() => openSeeAll(seeAll)} />}>
+            action={!!seeAll && <TextAction brand label={t("See all", "Alle anzeigen")} onPress={() => openSeeAll(seeAll)} />}>
             {row.failed ? (
                 <Notice text={offlineAware(["Couldn't load this row.", "Diese Reihe konnte nicht geladen werden."],
                     ["No internet connection, so this row couldn't load.", "Keine Internetverbindung, deshalb konnte diese Reihe nicht geladen werden."])}>
@@ -630,6 +628,8 @@ const FEATURE_COVER_LOOK = { position: { top: "20%" } } as const
 const FEATURE_RADIUS = 16
 /** `rounded-surface-sm` (0.75rem): the phone's two-across picture, as the covers of the rows */
 const COMPACT_FEATURE_RADIUS = 12
+/** New (#17): a card's picture rounds 20dp, iOS 27's poster corner */
+const NEW_CARD_RADIUS = 20
 const FEATURE_SCRIM = "linear-gradient(180deg, rgba(12,12,14,0) 20%, rgba(12,12,14,0.65) 55%, rgba(12,12,14,0.9) 100%)"
 /** New: the glass rim of iOS 27's cards, a light hairline around the picture */
 const FEATURE_RIM = "inset 0px 0px 0px 1px rgba(255,255,255,0.16)"
@@ -665,7 +665,7 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
         coverFallback ? FEATURE_COVER_LOOK : undefined)
     const listItems = useCardListItems(media, type, open)
     const look = useDiscoverLook()
-    const radius = look.fresh && !compact ? look.spotlightRadius : compact ? COMPACT_FEATURE_RADIUS : FEATURE_RADIUS
+    const radius = look.fresh ? compact ? NEW_CARD_RADIUS : look.spotlightRadius : compact ? COMPACT_FEATURE_RADIUS : FEATURE_RADIUS
     const menu = <CardMenu anchor={menuAt} title={title} onClose={closeMenu}
         items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) }, ...listItems]} />
     const picture = <Image
@@ -686,25 +686,27 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
         const shortMeta = [seasonYearLabel(t, media), scoreLabel(t, media.meanScore, hideScore)].filter(Boolean).join(" · ")
         const cardPress = (
             <Pressable
-                style={{ width: look.fresh ? tileInner(width) : width }}
+                style={{ width }}
                 accessibilityRole="link"
                 accessibilityLabel={[title, meta].filter(Boolean).join(", ")}
                 accessibilityHint={t("Long press for more", "Lange drücken für mehr")}
                 onPress={() => open(mediaEntryHref(type, media.id))}
                 onLongPress={event => setMenuAt({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
                 delayLongPress={500}
-                className="gap-2 active:opacity-80"
+                className={cn(look.fresh ? "gap-3" : "gap-2", "active:opacity-80")}
             >
                 {menu}
                 {/* the picture is the flight's source: the banner narrows into the page's cover from here */}
-                <View ref={coverRef} collapsable={false} className="aspect-video w-full rounded-surface-sm bg-sm-surface-control">{picture}</View>
+                <View ref={coverRef} collapsable={false} className={cn("aspect-video w-full bg-sm-surface-control", !look.fresh && "rounded-surface-sm")}
+                    style={look.fresh ? { borderRadius: radius } : undefined}>{picture}</View>
                 <View className="gap-0.5 px-0.5">
-                    <Text numberOfLines={2} className="text-[14px] font-semibold leading-[19px]">{title}</Text>
+                    <Text numberOfLines={2} className="text-[14px] font-semibold leading-[19px]" style={look.fresh ? { minHeight: 38 } : undefined}>{title}</Text>
                     {!!shortMeta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{shortMeta}</Text>}
                 </View>
             </Pressable>
         )
-        return look.fresh ? <GlassTile width={width}>{cardPress}</GlassTile> : cardPress
+        // New (#17): the banner itself is the card, no tile around it
+        return cardPress
     }
     return (
         <Pressable
@@ -767,10 +769,10 @@ const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, ta
     const meta = after
         ? <>{!!status && <><Text className="text-xs font-semibold text-sm-accent">{status}</Text>{" · "}</>}{after}</>
         : status || fallback
-    const { fresh: tiled } = useDiscoverLook()
-    const card = <PhoneCoverCard media={media} type={type} width={tiled ? tileInner(width) : width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
+    // New (#17): the poster is the card (PhoneCoverCard's look), no tile around it
+    const card = <PhoneCoverCard media={media} type={type} width={width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
         badge={badge} tag={tag ?? release} meta={meta} metaTone={!after && status ? "accent" : undefined}
         label={after ? [title, tag, status, after].filter(Boolean).join(", ") : undefined}
         progress={listData?.progress && listData.status !== "COMPLETED" ? { value: listData.progress, total: total ?? 0 } : undefined} />
-    return tiled ? <GlassTile width={width}>{card}</GlassTile> : card
+    return card
 })

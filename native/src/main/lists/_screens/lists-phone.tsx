@@ -634,7 +634,7 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
     // "+1 episode/chapter" and, for manga, "Continue reading" from this entry (card-list-actions.ts)
     const listEntry = React.useMemo(() => ({ status: entry.status, progress: entry.progress }), [entry.status, entry.progress])
 
-    return <PhoneCoverCard media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
+    return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
         tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry}
         label={cardLabel(t, type, entry, info, { unread, unwatched: info.fresh > 0 ? 0 : unwatched, local: !!library?.local })} />
 })
@@ -672,7 +672,7 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
     const open = React.useCallback(() => onOpen(group), [onOpen, group])
     // the seasons tab top right spans the parts ("S1-3")
     const partMedia = React.useMemo(() => group.parts.flatMap(part => part.media ? [part.media as AL_BaseAnime | AL_BaseManga] : []), [group.parts])
-    return <PhoneCoverCard media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} tag={tag}
+    return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} tag={tag}
         progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={t(`${parts} parts`, `${parts} Teile`)}
         inLibrary={!!library?.local} stack={parts} group={partMedia} onOpen={open} label={label} />
 })

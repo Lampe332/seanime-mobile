@@ -95,7 +95,8 @@ export function HomeScreen() {
     const { rail } = useTabletLayout()
     // like every other page: a 3-button navigation bar would otherwise cover the end of Home
     const insets = useSafeAreaInsets()
-    const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
+    // #35: the page ends 24dp over the pill (the last section brings no gap of its own below)
+    const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 24) + insets.bottom)
     const { data: savedItems, isLoading: loadingItems, isError: itemsError, refetch: retryItems } = useGetHomeItems()
     const { isError: collectionError, refetch: retryCollection } = useGetLibraryCollection()
     const library = useHandleLibraryCollection()
@@ -150,7 +151,7 @@ export function HomeScreen() {
         body = <EmptyHome />
     } else {
         body = (
-            <View className="pb-10">
+            <View>
                 {/* The discover header shows only as the first section, above all others */}
                 {homeItems[0]?.type === "discover-header" && <HomeDiscoverFeature />}
                 {!myShows && <MyShowsRow className="pb-6 pt-3" />}
@@ -162,7 +163,6 @@ export function HomeScreen() {
                         {myShows?.after === item.id && !myShows.inLibrary && <MyShowsRow className="pt-6" />}
                     </React.Fragment>
                 ))}
-                <View className="h-6" />
             </View>
         )
     }

@@ -14,6 +14,7 @@ import CirclePlay from "lucide-react-native/icons/circle-play"
 import Eye from "lucide-react-native/icons/eye"
 import FolderOpen from "lucide-react-native/icons/folder-open"
 import Star from "lucide-react-native/icons/star"
+import { cn } from "@/components/ui/core/styling"
 import React from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
@@ -70,7 +71,8 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
 }) {
     const colors = useThemeColors()
     // part "cards" New: the card stands on its own tile (unless the screen set one), the content at the tile's inner width
-    const tiled = useCardLook().tile && !useOnTile()
+    const look = useCardLook()
+    const tiled = look.tile && !useOnTile()
     const width = tiled ? tileInner(outerWidth) : outerWidth
     const serverStatus = useServerStatus()
     const ts = useThemeSettings()
@@ -112,7 +114,8 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
     const glassParts = useGlassParts()
     // on a tile the tile is the carrier; the card adds none of its own
-    const glass = tiled ? null : glassParts
+    // New (#17): the poster is the card, no carrier around it
+    const glass = tiled || look.fresh ? null : glassParts
 
     const card = (
         <Animated.View style={[{ width }, glass ? [glass.carrier, { borderRadius: 17, paddingBottom: 7 }] : null, press.animatedStyle]}>
@@ -131,7 +134,8 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                         onPress: () => openDirInLibraryExplorer(libraryData.sharedPath) }] : []),
                     ...(playlistItem ? [playlistItem] : []), ...pluginItems]} />
             <View>
-            <View ref={coverRef} collapsable={false} className="aspect-[3/4] w-full overflow-hidden rounded-surface-sm bg-sm-surface-raised">
+            <View ref={coverRef} collapsable={false} className={cn("aspect-[3/4] w-full overflow-hidden bg-sm-surface-raised", !look.fresh && "rounded-surface-sm")}
+                style={look.fresh ? { borderRadius: look.coverRadius(width) } : undefined}>
                 <Image cachePolicy="memory-disk"
                     source={coverUri}
                     recyclingKey={String(media.id)}
@@ -158,8 +162,9 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 </View>
             )}
             </View>
-            <View className={glass ? "gap-1 px-2 pt-2" : "gap-1 pt-2"}>
-                <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}>{breakableTitle(title)}</Text>
+            <View className={glass ? "gap-1 px-2 pt-2" : look.fresh ? "gap-1 pt-3" : "gap-1 pt-2"}>
+                <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}
+                    style={look.titleTwoLines ? { minHeight: compact ? 32 : 36 } : undefined}>{breakableTitle(title)}</Text>
                 {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
                 {(!!season || !!score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
                     <View className="min-w-0 shrink flex-row">{!!season && <YearEndText text={season} className="text-xs text-sm-text-subtle" />}</View>
