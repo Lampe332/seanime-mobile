@@ -81,6 +81,9 @@ import { type NativeScrollEvent, type NativeSyntheticEvent, PixelRatio, Pressabl
 import { heroFanartIds } from "@/lib/helpers/media-images"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { type HeroFanartMode, useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
+import { type DiscoverLook, discoverLook, TILE_PAD, TILE_RADIUS, tileInner } from "@/main/discover/_lib/discover-look"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
 
@@ -92,6 +95,10 @@ const animeGenreAtom = atom<string | null>(null)
 const mangaGenreAtom = atom<string | null>(null)
 
 const ALL = "all"
+
+/** The part "discover" as DiscoverPhone read it (its one switch point); the rows and cards take their slots from here */
+const DiscoverLookContext = React.createContext<DiscoverLook>(discoverLook("classic"))
+const useDiscoverLook = () => React.useContext(DiscoverLookContext)
 
 /*
  * Android phone Discover tab (discover-phone.tsx + discover-phone.css): "What should I watch or read next?" A swipeable
@@ -141,6 +148,8 @@ export function DiscoverPhone() {
     if (!visited.has(tab)) setVisited(new Set([...visited, tab]))
     // the tab the screen opens on comes with the screen, without a fade of its own over the whole new tree (S22: 27 %)
     const [firstTab] = React.useState(tab)
+    const part = usePart("discover")
+    const look = React.useMemo(() => discoverLook(part), [part])
     const { current } = React.useMemo(() => discoverSeasons(new Date()), [])
     const facts = tab === "manga" ? t("Trending manga, manhwa and manhua", "Angesagte Manga, Manhwa und Manhua") : seasonTitle(t, "season", current)
 
@@ -169,6 +178,7 @@ export function DiscoverPhone() {
         // button: the Anime tab's schedule line leads there
         <PhoneScreen title={t("Discover", "Entdecken")} subtitle={facts}
             search={tab === "manga" ? "/search?type=manga" : "/search"}>
+            <DiscoverLookContext.Provider value={look}>
             <View className={cn(rail && "w-full max-w-[416px]")}>
                 <Tabs variant="segment" value={tab} onValueChange={selectTab} items={tabs} />
             </View>
@@ -179,6 +189,7 @@ export function DiscoverPhone() {
                 {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} instant={firstTab === "anime"} isTablet={isTablet}><AnimeTab /></DiscoverTabPane>}
                 {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} instant={firstTab === "manga"} isTablet={isTablet}><MangaTab /></DiscoverTabPane>}
             </View>
+            </DiscoverLookContext.Provider>
         </PhoneScreen>
     )
 }
@@ -276,6 +287,7 @@ function seasonTitle(t: Translate, kind: "season" | "top" | "best", { season, ye
 const AnimeTab = React.memo(function AnimeTab() {
     const t = useTr()
     const [genre, setGenre] = useAtom(animeGenreAtom)
+    const look = useDiscoverLook()
     const seasons = React.useMemo(() => discoverSeasons(new Date()), [])
     const blurAdult = !!useServerStatus()?.settings?.anilist?.blurAdultContent
     const trending = useRowItems(usePhoneListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"], genres: genre ? [genre] : undefined }, true), mediaOf)
@@ -303,7 +315,7 @@ const AnimeTab = React.memo(function AnimeTab() {
     return <>
         <GenreChips genre={genre} onChange={setGenre} />
         <Spotlight key={genre ?? ALL} items={spotlight} type="anime" loading={spotlightLoading(trending, spotlight)} stale={trending.stale} />
-        <DiscoverTodayLine />
+        <DiscoverTodayLine fresh={look.fresh} />
         <DiscoverRow title={t("Trending now", "Gerade angesagt")} qualifier={qualifier} seeAll={seeAllLinks.trending(genre)} row={{ ...trending, items: rest }}
             genre={genre} onClearGenre={clearGenre} empty={t("Nothing is trending right now.", "Gerade ist nichts angesagt.")}
             renderCard={(media, width) => <DiscoverCover media={media} type="anime" width={width} />} />
@@ -526,8 +538,9 @@ function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, genre, onC
     const coverWidth = useRowCoverWidth()
     // the last genre's covers dim while the next ones load, then the new ones rise in (usePhoneSwap)
     const swapStyle = useSwapStyle(qualifier ?? "", { dimmed: row.stale })
+    const { titleClass } = useDiscoverLook()
     return (
-        <PhoneSection title={title} count={qualifier} note={note}
+        <PhoneSection title={title} count={qualifier} note={note} titleClassName={titleClass}
             action={!!seeAll && <TextAction label={t("See all", "Alle anzeigen")} onPress={() => openSeeAll(seeAll)} />}>
             {row.failed ? (
                 <Notice text={offlineAware(["Couldn't load this row.", "Diese Reihe konnte nicht geladen werden."],
@@ -616,6 +629,9 @@ const FEATURE_COVER_LOOK = { position: { top: "20%" } } as const
 const FEATURE_RADIUS = 16
 /** `rounded-surface-sm` (0.75rem): the phone's two-across picture, as the covers of the rows */
 const COMPACT_FEATURE_RADIUS = 12
+const FEATURE_SCRIM = "linear-gradient(180deg, rgba(12,12,14,0) 20%, rgba(12,12,14,0.65) 55%, rgba(12,12,14,0.9) 100%)"
+/** New: the glass rim of iOS 27's cards, a light hairline around the picture */
+const FEATURE_RIM = "inset 0px 0px 0px 1px rgba(255,255,255,0.16)"
 
 const FeatureCard = React.memo(function FeatureCard({ media, type, width, compact, fanartMode }: {
     media: Media
@@ -644,6 +660,8 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(media.id, pictureUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""),
         coverFallback ? FEATURE_COVER_LOOK : undefined)
     const listItems = useCardListItems(media, type, open)
+    const look = useDiscoverLook()
+    const radius = look.fresh && !compact ? look.spotlightRadius : compact ? COMPACT_FEATURE_RADIUS : FEATURE_RADIUS
     const menu = <CardMenu anchor={menuAt} title={title} onClose={closeMenu}
         items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) }, ...listItems]} />
     const picture = <Image
@@ -658,15 +676,15 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
         // spoiler protection with pictures hidden: the big scene picture of an anime is blurred too (4.5.1, Nick)
         blurRadius={spoilerBlur ? (compact ? 14 : 22) : 0}
         // the card has no clipping frame (a clip per card costs every frame of a scroll): the picture and the scrim round themselves
-        style={{ position: "absolute", inset: 0, borderRadius: compact ? COMPACT_FEATURE_RADIUS : FEATURE_RADIUS, opacity: hidden ? 0 : 1 }}
+        style={{ position: "absolute", inset: 0, borderRadius: radius, opacity: hidden ? 0 : 1 }}
         accessibilityIgnoresInvertColors
     />
     if (compact) {
         // the short line: season and score; the format stays in the card's name
         const shortMeta = [seasonYearLabel(t, media), scoreLabel(t, media.meanScore, hideScore)].filter(Boolean).join(" · ")
-        return (
+        const cardPress = (
             <Pressable
-                style={{ width }}
+                style={{ width: look.fresh ? tileInner(width) : width }}
                 accessibilityRole="link"
                 accessibilityLabel={[title, meta].filter(Boolean).join(", ")}
                 accessibilityHint={t("Long press for more", "Lange drücken für mehr")}
@@ -684,12 +702,13 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
                 </View>
             </Pressable>
         )
+        return look.fresh ? <GlassTile width={width}>{cardPress}</GlassTile> : cardPress
     }
     return (
         <Pressable
             ref={coverRef}
             collapsable={false}
-            style={{ width }}
+            style={look.fresh ? { width, minHeight: look.spotlightMinHeight, borderRadius: radius, padding: 20 } : { width }}
             accessibilityRole="link"
             accessibilityLabel={[title, meta].filter(Boolean).join(", ")}
             accessibilityHint={t("Long press for more", "Lange drücken für mehr")}
@@ -703,9 +722,9 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
             {/* the neutral scrim under the text (.ps-feature::before: black 0 → .78 from 25 %); r16 (Nick 10.11., on purpose unlike
                 2.0.32/2.0.33): dark sooner, in the resume tile's near-black, so the title also reads on bright, busy pictures */}
             <View pointerEvents="none" className="absolute inset-0 rounded-surface"
-                style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 20%, rgba(12,12,14,0.65) 55%, rgba(12,12,14,0.9) 100%)" }} />
-            <Text numberOfLines={4} className="text-[17px] font-bold leading-[22px] text-white">{title}</Text>
-            {!!meta && <Text className="text-[13px] text-white/80" style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>}
+                style={look.fresh ? { backgroundImage: FEATURE_SCRIM, borderRadius: radius, boxShadow: FEATURE_RIM } : { backgroundImage: FEATURE_SCRIM }} />
+            <Text numberOfLines={look.fresh ? 3 : 4} className={look.fresh ? "text-[22px] font-bold leading-[27px] text-white" : "text-[17px] font-bold leading-[22px] text-white"}>{title}</Text>
+            {!!meta && <Text className={look.fresh ? "text-[14px] font-medium text-white/85" : "text-[13px] text-white/80"} style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>}
         </Pressable>
     )
 })
@@ -746,8 +765,22 @@ const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, ta
     const meta = after
         ? <>{!!status && <><Text className="text-xs font-semibold text-sm-accent">{status}</Text>{" · "}</>}{after}</>
         : status || fallback
-    return <PhoneCoverCard media={media} type={type} width={width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
+    const { fresh: tiled } = useDiscoverLook()
+    const card = <PhoneCoverCard media={media} type={type} width={tiled ? tileInner(width) : width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
         badge={badge} tag={tag ?? release} meta={meta} metaTone={!after && status ? "accent" : undefined}
         label={after ? [title, tag, status, after].filter(Boolean).join(", ") : undefined}
         progress={listData?.progress && listData.status !== "COMPLETED" ? { value: listData.progress, total: total ?? 0 } : undefined} />
+    return tiled ? <GlassTile width={width}>{card}</GlassTile> : card
 })
+
+/**
+ * New: a card on its own glass tile, as on Lists and Home New: the quiet carrier with glass on, the raised surface without;
+ * the corner concentric to the 12dp cover inside, no clipping frame (the pictures round themselves).
+ */
+function GlassTile({ width, children }: { width?: number, children: React.ReactNode }) {
+    const glass = useGlassParts()
+    return <View className={cn(!glass && "bg-sm-surface-raised")}
+        style={[{ width, padding: TILE_PAD, paddingBottom: TILE_PAD + 4, borderRadius: TILE_RADIUS }, glass?.carrier]}>
+        {children}
+    </View>
+}
