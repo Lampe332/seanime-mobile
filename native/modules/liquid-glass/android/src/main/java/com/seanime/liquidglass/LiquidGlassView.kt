@@ -163,6 +163,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       if (layer.fx != null) {
         layer.fx = null
         layer.setPanel(null, null, false)
+        layer.releaseRenderer()
         panelKey = null
         invalidate()
       }
@@ -297,6 +298,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     hold = false
     // frees the panel's snapshot (a re-attached open panel takes a new one)
     layer?.setPanel(null, null, false)
+    layer?.releaseRenderer()
     panelKey = null
     viewTreeObserver.removeOnScrollChangedListener(scrolled)
     viewTreeObserver.removeOnDrawListener(redraw)
@@ -352,11 +354,11 @@ private class GlassLayer {
   fun setPanel(rect: IntArray?, effect: RenderEffect?, changed: Boolean) {
     panelRect = rect
     if (rect == null) {
-      if (panelEffect != null || snapRenderer != null) {
+      if (panelEffect != null || snap != null) {
         panelFx.discardDisplayList()
         panelBaked.discardDisplayList()
         panelMover.discardDisplayList()
-        releaseSnap()
+        closeSnap()
       }
       panelEffect = null
       return
@@ -452,43 +454,59 @@ private class GlassLayer {
     }
   }
 
-  // one frame of the pages' panel area into a GPU buffer, synchronous (ready before the first frame of the animation)
+  // one frame of the pages' panel area into a GPU buffer, synchronous (ready before the first frame of the animation).
+  // The renderer and its reader stay while the glass is on and the panel keeps its size: making them anew on every open
+  // (a render context, a surface and its buffers) was most of the open's long first frame
   private fun takeSnap(rect: IntArray, w: Int, h: Int) {
-    releaseSnap()
+    closeSnap()
     if (w <= 0 || h <= 0) return
     try {
-      val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2,
-        HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
-      snapReader = reader
+      var reader = snapReader
+      var r = snapRenderer
+      if (reader == null || r == null || reader.width != w || reader.height != h) {
+        releaseRenderer()
+        reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2,
+          HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE or HardwareBuffer.USAGE_GPU_COLOR_OUTPUT)
+        snapReader = reader
+        r = HardwareRenderer()
+        snapRenderer = r
+        r.isOpaque = false
+        r.setLightSourceAlpha(0.039f, 0.19f)
+        r.setSurface(reader.surface)
+        r.setContentRoot(snapRoot)
+      }
       snapRoot.setPosition(0, 0, w, h)
       val c = snapRoot.beginRecording(w, h)
       try {
         c.translate(-rect[0].toFloat(), -rect[1].toFloat())
         c.drawRenderNode(pages)
       } finally { snapRoot.endRecording() }
-      val r = HardwareRenderer()
-      snapRenderer = r
-      r.isOpaque = false
       r.setLightSourceGeometry(lightX - rect[0], lightY - rect[1], lightZ, lightR)
-      r.setLightSourceAlpha(0.039f, 0.19f)
-      r.setSurface(reader.surface)
-      r.setContentRoot(snapRoot)
       r.createRenderRequest().setWaitForPresent(true).syncAndDraw()
       val image = reader.acquireLatestImage()
-      if (image == null) { releaseSnap(); return }
+      if (image == null) { releaseRenderer(); return }
       snapImage = image
       try { image.fence.awaitForever() } catch (_: Exception) {}
       val buffer = image.hardwareBuffer
-      if (buffer == null) { releaseSnap(); return }
+      if (buffer == null) { releaseRenderer(); return }
       snap = Bitmap.wrapHardwareBuffer(buffer, ColorSpace.get(ColorSpace.Named.SRGB))
       buffer.close()
-      if (snap == null) releaseSnap()
+      if (snap == null) closeSnap()
     } catch (_: Exception) {
-      releaseSnap()
+      releaseRenderer()
     }
   }
 
-  private fun releaseSnap() {
+  /** The open's snapshot (its buffer goes back to the reader); the renderer stays for the next open */
+  private fun closeSnap() {
+    snap = null
+    snapImage?.close()
+    snapImage = null
+  }
+
+  /** The snapshot's renderer and reader too (glass off, detached, the panel's size changed) */
+  fun releaseRenderer() {
+    closeSnap()
     val r = snapRenderer
     snapRenderer = null
     if (r != null) {
@@ -500,9 +518,6 @@ private class GlassLayer {
       r.destroy()
     }
     snapRoot.discardDisplayList()
-    snap = null
-    snapImage?.close()
-    snapImage = null
     snapReader?.close()
     snapReader = null
   }
