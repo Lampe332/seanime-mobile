@@ -312,7 +312,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     const val SHRINK_MS = 300L
     const val COMPACT_SCALE = 48f / 62f
     /** the panel's glass is opaque at this share of its unfold, and still opaque at this share of its fold */
-    const val GLASS_LEAD = 0.5f
+    const val GLASS_LEAD = 0.25f
     const val GLASS_OUT_HOLD = 0.35f
   }
 }

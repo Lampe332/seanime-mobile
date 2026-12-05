@@ -192,7 +192,7 @@ export function HomeScreen() {
                 }}
                 scrollEventThrottle={64}
                 className="flex-1"
-                contentContainerStyle={{ minHeight: window.height, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
+                contentContainerStyle={{ flexGrow: 1, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >
                 {/* part "home-header": the head as it was or the hero (home-hero.tsx) */}
                 <HomeHead pageHead={pageHead} floatingHead={!!overlay} tinted={!rail && !!tint} list={library.continueWatchingList} />

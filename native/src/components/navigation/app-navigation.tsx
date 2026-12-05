@@ -59,7 +59,7 @@ type NavProps = {
     onMenu: () => void
 }
 
-function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, onPressOut, onLayout, standIn, liquid, pill, shrink, neutral, showLabel = true }: {
+function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, onPressOut, onLayout, standIn, liquid, pill, shrink, growing, neutral, showLabel = true }: {
     item: NavItem
     active: boolean
     dense: boolean
@@ -76,6 +76,8 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
     /** the New layout's pill (package 7): round entries; `shrink` (0 open, 1 shrunk) fades the label and centres the icon */
     pill?: boolean
     shrink?: SharedValue<number>
+    /** 1 while the pill grows back to full width (Kritik 39: its labels wait for 60 % of the way) */
+    growing?: SharedValue<number>
     /** the New rail (package 7b): the neutral capsule, so the active entry keeps the accent on icon and label only */
     neutral?: boolean
     /** the pill's overflow rule (navPillLabels): false shows the icon alone */
@@ -83,7 +85,12 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
 }) {
     const colors = useThemeColors()
     const iconShift = useAnimatedStyle(() => ({ transform: [{ translateY: showLabel ? (shrink?.value ?? 0) * PILL_ICON_SHIFT : 0 }] }))
-    const labelFade = useAnimatedStyle(() => ({ opacity: 1 - Math.min(1, (shrink?.value ?? 0) * 1.6) }))
+    // shrinking, the label leaves at once; growing back (Kritik 39) the width comes first and the label only from 60 %
+    // of the way (shrink 0.4 → 0), so no faint label stands beside the narrow pill
+    const labelFade = useAnimatedStyle(() => {
+        const s = shrink?.value ?? 0
+        return { opacity: growing?.value ? Math.min(1, Math.max(0, (0.4 - s) / 0.4)) : 1 - Math.min(1, s * 1.6) }
+    })
     const IconBox = pill ? Animated.View : View
     const lightMode = usePalette().mode === "light"
     // iOS 27: the active entry keeps the accent on its icon and label only, shifted as far as 4.5:1 on the neutral capsule needs
@@ -186,11 +193,13 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
 }) {
     const glass = useGlass().on
     const shrink = useSharedValue(0)
+    const growing = useSharedValue(0)
     const reduced = useMotionMode() === "reduced"
     React.useEffect(() => {
         // as the liquid glass' own shrink (LiquidGlassView SHRINK_MS, the same curve)
+        growing.value = compact ? 0 : 1
         shrink.value = withTiming(compact ? 1 : 0, { duration: 300, easing: Easing.bezier(0.2, 0, 0, 1), reduceMotion: reduced ? ReduceMotion.Always : ReduceMotion.System })
-    }, [compact, shrink, reduced])
+    }, [compact, shrink, growing, reduced])
     const pillScale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - shrink.value * (1 - NAV_PILL_COMPACT_SCALE) }] }))
     // the liquid bar's active entry: iOS 27's neutral capsule (LIQUID_CAPSULE), the accent only on icon and label
     const lightMode = usePalette().mode === "light"
@@ -205,16 +214,20 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     // Kritik 14: the pill lights the tapped entry at once and the page follows a frame later (tapPill); until the route
     // gets there the tapped entry stays lit, so no in-between route puts the capsule on a wrong tab
     const [tapped, setTapped] = React.useState<string | null>(null)
-    const lit = tapped && !menuOpen ? tapped : routeLit
+    // Kritik 20: an anime's (staff's, studio's) page has no entry of its own; the pill keeps the tab it was opened from lit
+    const origin = React.useRef<string | null>(null)
+    if (routeLit && !menuOpen) origin.current = routeLit
+    const pageLit = pill && !routeLit ? origin.current : routeLit
+    const lit = tapped && !menuOpen ? tapped : pageLit
     React.useEffect(() => {
         if (!tapped) return
-        if (routeLit === tapped) {
+        if (pageLit === tapped) {
             setTapped(null)
             return
         }
         const timer = setTimeout(() => setTapped(null), TAPPED_HOLD_MS)
         return () => clearTimeout(timer)
-    }, [tapped, routeLit])
+    }, [tapped, pageLit])
     const glide = useGlide(menuOpen ? null : lit)
     const liquidMotion = useMotionMode() === "liquid"
     const tapPill = (item: NavItem) => {
@@ -242,6 +255,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             liquid={liquid}
             pill={pill}
             shrink={pill ? shrink : undefined}
+            growing={pill ? growing : undefined}
             showLabel={labels ? labels[i] : true}
             railHeight={0}
             // the one lit entry (navHighlight): More while its panel is open, else the page's entry
@@ -322,8 +336,9 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
     const glide = useGlide(menuOpen ? null : lit)
     const glass = useGlass().on
     const lightMode = usePalette().mode === "light"
-    // floating: iOS 27's neutral capsule, with glass off as a plain film (as the pill)
-    const capsule = useGlassCapsule(floating ? { neutral: lightMode ? "light" : "dark" } : undefined)
+    // floating: iOS 27's neutral capsule, with glass off as a plain film (as the pill); Classic on glass the same lightened
+    // glass (as Kritik 31), the tinted gradient capsule hardly showed on the rail's tint (glass off: unchanged, null)
+    const capsule = useGlassCapsule({ neutral: lightMode ? "light" : "dark" })
         ?? (floating ? { backgroundColor: lightMode ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.1)" } : null)
     const inset = floating ? NAV_RAIL_FLOAT.inset : 0
     const entries = (
@@ -508,7 +523,7 @@ export type NavMenuAction = { id: string, label: string, icon: MobileIconName, o
 /** The panel's unfold and fold, as menuIn/menuOut (animations.ts) did on mount and unmount */
 const MENU_OUT_MS = 160
 /** the sheet's rows start at this share of its progress, so the liquid glass (it leads, LiquidGlassView GLASS_LEAD) is under them first and still under them as they go */
-const SHEET_ROWS_LAG = 0.12
+const SHEET_ROWS_LAG = 0.3
 /** leaving, the rows reach 0 at this share of the progress (the glass stays full down to 0.35) */
 const SHEET_ROWS_OUT_END = 0.5
 const MENU_PREBUILD_MS = 2500
