@@ -467,6 +467,10 @@ export type NavMenuAction = { id: string, label: string, icon: MobileIconName, o
 
 /** The panel's unfold and fold, as menuIn/menuOut (animations.ts) did on mount and unmount */
 const MENU_OUT_MS = 160
+/** the sheet's rows start at this share of its progress, so the liquid glass (it leads, LiquidGlassView GLASS_LEAD) is under them first and still under them as they go */
+const SHEET_ROWS_LAG = 0.12
+/** leaving, the rows reach 0 at this share of the progress (the glass stays full down to 0.35) */
+const SHEET_ROWS_OUT_END = 0.5
 const MENU_PREBUILD_MS = 2500
 const MENU_RISE = DISTANCE.menuRise
 const MENU_ENTER_SCALE = SCALE.menuEnter
@@ -511,7 +515,10 @@ export function useMenuPanelMotion(open: boolean, rail: boolean, sheet?: SheetMo
     const panelMotion = useAnimatedStyle(() => {
         const rest = 1 - shown.value
         if (sheet) return {
-            opacity: Math.min(1, Math.max(0, shown.value)),
+            // leaving, the rows are gone by half way, while the glass (GLASS_OUT_HOLD) still stands full: no ghost text
+            opacity: leaving.value
+                ? Math.min(1, Math.max(0, (shown.value - SHEET_ROWS_OUT_END) / (1 - SHEET_ROWS_OUT_END)))
+                : Math.min(1, Math.max(0, (shown.value - SHEET_ROWS_LAG) / (1 - SHEET_ROWS_LAG))),
             transform: [{ scale: leaving.value ? 1 - (1 - sheetOut) * rest : 1 - (1 - sheetIn) * rest }],
         }
         return {
