@@ -74,6 +74,9 @@ import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
 import { __home_settingsModalOpen, HomeSettingsSheet } from "./home-settings-sheet"
 import { isAnimeLibraryItemsOnly } from "./home-items.utils"
 import { MyShowsRow } from "./my-shows-row"
+import { carouselVariables, homeRowKind } from "./home-rows"
+import { HomeRowNew } from "./home-rows-new"
+import { usePart } from "@/lib/theme/use-ui-settings"
 
 /*
  * Android Home (home-screen.tsx + home-mobile.css): the head with its actions, then the saved sections in their order.
@@ -283,8 +286,18 @@ function EmptyHome() {
 
 function HomeScreenItem({ item: saved, index, library, myShows }: { item: Models_HomeItem, index: number, library: HandleLibraryCollectionProps, myShows?: React.ReactNode }) {
     const item = React.useMemo(() => withCurrentSchema(saved), [saved])
+    const rows = usePart("home-rows")
     if (!item) return null
     if (HOME_ITEMS_PENDING[item.type]) return null
+    const classic = classicHomeItem(item, library, myShows)
+    if (!classic) return null
+    // part "home-rows": the one switch point (home-rows.ts); New draws three sections its own way, the rest stay as they were
+    const kind = homeRowKind(rows, item)
+    return kind ? <HomeRowNew kind={kind} item={item} episodes={library.continueWatchingList} hasEntries={library.hasEntries} classic={classic} /> : classic
+}
+
+/** A saved Home section as Classic draws it */
+function classicHomeItem(item: Models_HomeItem, library: HandleLibraryCollectionProps, myShows?: React.ReactNode): React.ReactElement | null {
     switch (item.type) {
         case "centered-title":
             if (!item.options?.text) return null
@@ -349,18 +362,9 @@ function MediaCarousel({ item, type }: { item: Models_HomeItem, type: "anime" | 
     const t = useTr()
     const options = item.options as Record<string, never> | undefined
     const name = options?.name || carouselDefaultName(t, type, options?.sorting)
-    const variables = {
-        page: 1,
-        perPage: 20,
-        sort: options?.sorting ? [options.sorting] : ["SCORE_DESC"],
-        genres: (options?.genres as string[] | undefined)?.length ? options?.genres : undefined,
-        format: options?.format || undefined,
-        status: (Array.isArray(options?.status) && (options.status as string[]).length) ? options!.status : ["RELEASING", "FINISHED"],
-        isAdult: options?.isAdult || undefined,
-        countryOfOrigin: options?.countryOfOrigin || undefined,
-    }
-    const anime = useAnilistListAnime({ ...variables, season: options?.season || undefined, seasonYear: options?.year || undefined } as never, type === "anime")
-    const manga = useAnilistListManga({ ...variables, year: options?.year || undefined } as never, type === "manga")
+    // the same query as the Top 10 (home-rows.ts), so both share AniList's answer
+    const anime = useAnilistListAnime(carouselVariables(options, "anime") as never, type === "anime")
+    const manga = useAnilistListManga(carouselVariables(options, "manga") as never, type === "manga")
     const query = type === "anime" ? anime : manga
     // in AniList's order: it is the order the section's sorting asks for; undefined: a broken answer
     const media = mediaPage<AL_BaseAnime | AL_BaseManga>(query.data as never)
