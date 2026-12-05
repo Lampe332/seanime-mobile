@@ -382,6 +382,7 @@ export function pressMotion(mode: MotionModeName, scale: number, glass: boolean)
 
 /** The capsule's drop shape at glide progress `p` (0 to 1, a spring may pass 1): stretched along, narrowed across */
 export function glideStretch(p: number, amount: number): { along: number, across: number } {
+    "worklet"
     const k = amount * Math.sin(Math.PI * Math.min(Math.max(p, 0), 1))
     return { along: 1 + k, across: 1 - 0.6 * k }
 }
