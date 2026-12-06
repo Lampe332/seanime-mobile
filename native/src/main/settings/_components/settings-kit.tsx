@@ -667,7 +667,8 @@ export function InfoRow({ label, value, note }: { label: string, value?: string,
             className={cn("w-full flex-row items-center gap-3 bg-sm-surface-raised px-4 py-3", rowHeight(note))}>
             <RowHighlight label={label} />
             <RowText label={label} note={note} />
-            {!!value && <Text numberOfLines={1} style={VALUE_STYLE} className={VALUE}>{value}</Text>}
+            {/* wraps like SelectRow ("Best level on this device", Kritik 32) */}
+            {!!value && <Text numberOfLines={3} style={VALUE_STYLE} className={VALUE}>{value}</Text>}
         </View>
     )
 }
