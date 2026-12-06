@@ -46,6 +46,7 @@ import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line"
 import { MangaDownloads, useNoMangaDownloads } from "./manga-downloads"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { readingColumn } from "@/lib/tablet-ui"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { TorrentDownloads } from "./torrent-downloads"
 
 /*
@@ -170,7 +171,8 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
                 ...(showTorrents ? [{ value: "torrents", label: t("Torrents", "Torrents") }] : []),
             ]} />}
         {/* r16 (Nick 10.11., not in 2.0.33): next to the rail the rows stop at the reading width, so a switch stays near its label */}
-        {rail ? <View className="gap-6" style={readingColumn(rail)}>{body}</View> : body}
+        {/* Kritik 30: New uses the tablet's whole width; only the settings rows and the empty note keep the reading width */}
+        {rail && !look.fresh ? <View className="gap-6" style={readingColumn(rail)}>{body}</View> : body}
 
         <Dialog title={t("Delete anime from device?", "Anime vom Gerät löschen?")} open={deletingAnime.length > 0} onOpenChange={open => { if (!open) setDeletingAnime([]) }}
             description={t("All saved episodes and pending downloads of the selected anime will be removed.", "Alle gespeicherten Folgen und ausstehenden Downloads der gewählten Anime werden entfernt.")}
@@ -240,6 +242,8 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
     const colors = useThemeColors()
     const t = useTr()
     const zoom = useTextZoom()
+    const glass = useGlassParts()
+    const { rail } = useTabletLayout()
     const cardSize = cardSizeFactor(useAtomValue(cardSizeAtom))
     const [width, setWidth] = React.useState(0)
     const [filter, setFilter] = React.useState<DownloadFilter>("all")
@@ -357,15 +361,18 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         return cover
                     })}
                 </View>
-                : <DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
+                : <View style={readingColumn(rail && look.fresh)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
                     text={items.length ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
                         : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen findest du anschließend hier.")}>
                     {/* `.mdl-secondary`: 1rem to the sides, --sm-radius-sm */}
-                    {!items.length && <Button intent="secondary" className="rounded-[0.75rem] px-4" onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
-                </DownloadsEmpty>}
+                    {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
+                    {!items.length && <Button intent="secondary" className="rounded-[0.75rem] px-4" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
+                </DownloadsEmpty></View>}
         </PhoneSection>
 
-        {!selecting && <DownloadSettings wifiOnly={wifiOnly} episodeBytes={totalBytes(items)} size={size} titleClass={look.titleClass} />}
+        {!selecting && <View style={readingColumn(rail && look.fresh)}>
+            <DownloadSettings wifiOnly={wifiOnly} episodeBytes={totalBytes(items)} size={size} titleClass={look.titleClass} />
+        </View>}
     </>
 }
 

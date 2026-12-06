@@ -63,12 +63,13 @@ export function DownloadsEmpty({ look, icon: Icon, title, text, children }: {
     const colors = useThemeColors()
     const glass = useGlassParts()
     if (!look.fresh) return <PhoneEmpty title={title} text={text}>{children}</PhoneEmpty>
-    return <View className={cn("items-center gap-2 px-6 py-9", !glass && "bg-sm-surface-raised")} style={[{ borderRadius: look.emptyRadius }, glass?.carrier]}>
-        <View className="mb-2 h-16 w-16 items-center justify-center rounded-full bg-sm-accent-soft">
-            <Icon size={30} color={colors.smAccent} strokeWidth={1.75} />
+    // Kritik 36: a compact note (at most 30 % of the phone's height), like iOS's unavailable-content view
+    return <View className={cn("items-center gap-1.5 px-5 py-5", !glass && "bg-sm-surface-raised")} style={[{ borderRadius: look.emptyRadius }, glass?.carrier]}>
+        <View className="mb-1 h-11 w-11 items-center justify-center rounded-full bg-sm-accent-soft">
+            <Icon size={22} color={colors.smAccent} strokeWidth={1.75} />
         </View>
-        <Text className="text-center text-[20px] font-bold leading-[26px]">{title}</Text>
-        {!!text && <Text className="max-w-[360px] text-center text-[14px] leading-[21px] text-sm-text-muted">{text}</Text>}
-        {!!children && <View className="mt-3 flex-row flex-wrap justify-center gap-2">{children}</View>}
+        <Text className="text-center text-[17px] font-semibold leading-[22px]">{title}</Text>
+        {!!text && <Text className="max-w-[360px] text-center text-[13px] leading-[19px] text-sm-text-muted">{text}</Text>}
+        {!!children && <View className="mt-2 flex-row flex-wrap justify-center gap-2">{children}</View>}
     </View>
 }
