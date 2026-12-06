@@ -1,7 +1,7 @@
 import { isSyncDeviceKey } from "@/lib/app-backup-keys"
 import {
     chooseLayoutPresetAtom, deviceGlassLevel, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
-    partsForPreset, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
+    PARTS_WITHOUT_NEW, partsForPreset, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
 } from "@/lib/theme/ui-settings"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
@@ -36,13 +36,18 @@ describe("UI settings (4.6.0 package 1)", () => {
         expect(store.get(uiPartsAtom)).toEqual(partsForPreset("classic"))
     })
 
+    it("keeps the player controls Classic and greyed out: they have no New look yet", () => {
+        expect(isPartAvailable("player-controls", partsForPreset("new"))).toBe(false)
+        expect(effectivePart("player-controls", partsForPreset("new"))).toBe("classic")
+    })
+
     it("greys out the cover's color without a New Home or anime page header", () => {
         const parts = { ...partsForPreset("classic"), "cover-color": "new" as const }
         expect(isPartAvailable("cover-color", parts)).toBe(false)
         expect(effectivePart("cover-color", parts)).toBe("classic")
         expect(effectivePart("cover-color", { ...parts, "home-header": "new" })).toBe("new")
         expect(effectivePart("cover-color", { ...parts, "anime-header": "new" })).toBe("new")
-        for (const part of UI_PARTS.filter(p => p !== "cover-color")) expect(isPartAvailable(part, partsForPreset("classic"))).toBe(true)
+        for (const part of UI_PARTS.filter(p => p !== "cover-color" && !PARTS_WITHOUT_NEW.includes(p))) expect(isPartAvailable(part, partsForPreset("classic"))).toBe(true)
         expect(effectivePart("cover-color", partsForPreset("new"))).toBe("new")
     })
 

@@ -586,7 +586,8 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
             className={cn(ROW, rowHeight(note || scope), disabled && "opacity-60", sub && SUB)}>
             <RowHighlight label={label} />
             <RowText label={label} note={note} scope={scope} changed={changed} />
-            <Text numberOfLines={1} style={VALUE_STYLE} className={VALUE}>{current?.label ?? value}</Text>
+            {/* a long value wraps instead of being cut ("Liquid (Android 13 and n…", Kritik 32) */}
+            <Text numberOfLines={3} style={VALUE_STYLE} className={VALUE}>{current?.label ?? value}</Text>
             <ChevronRight size={18} color={colors.smTextSubtle} />
         </Pressable>
         <Sheet title={label} description={note} open={open} onOpenChange={setOpen}

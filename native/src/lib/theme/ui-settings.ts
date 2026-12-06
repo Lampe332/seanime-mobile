@@ -27,8 +27,12 @@ export function partsForPreset(preset: Exclude<LayoutPreset, "custom">): UiParts
     return Object.fromEntries(UI_PARTS.map(part => [part, preset])) as UiParts
 }
 
+/** Parts that have no New look yet: they stay Classic and are greyed out in Settings → UI */
+export const PARTS_WITHOUT_NEW: readonly UiPart[] = ["player-controls"]
+
 /** Whether a part can be New with the others as they are: the cover's color only shows in a New Home or anime page header */
 export function isPartAvailable(part: UiPart, parts: UiParts): boolean {
+    if (PARTS_WITHOUT_NEW.includes(part)) return false
     if (part === "cover-color") return parts["home-header"] === "new" || parts["anime-header"] === "new"
     return true
 }

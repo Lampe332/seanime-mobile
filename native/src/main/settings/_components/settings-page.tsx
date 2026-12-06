@@ -8,6 +8,7 @@ import { navPillScrolled } from "@/lib/nav/nav-pill"
 import { haptic } from "@/lib/feedback"
 import { fieldBlockOf, pageKeyboardRoom } from "@/lib/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { type TourScrollHost, TourScrollContext } from "@/main/_features/tour/tour-targets"
 import { isFocusedRow, revealsInSheet, type SettingsPageFocus, sheetFocusNonce } from "@/main/settings/_lib/settings-focus"
@@ -144,6 +145,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     children: React.ReactNode
 }) {
     const colors = useThemeColors()
+    const glass = useGlassParts()
     const t = useTr()
     const insets = useSafeAreaInsets()
     const top = usePageTop()
@@ -455,12 +457,15 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                         contentContainerClassName={`gap-2 pb-3 ${side}`}>
                         {chips.map(target => {
                             const selected = target.id === activeId
+                            // with glass the chosen chip is lightened glass like the segments (Kritik 6, 32), not the accent tint
+                            const look = glass ? (selected ? glass.capsule : glass.small) : selected ? { backgroundColor: colors.smAccentSoft } : undefined
                             return <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={target.label} accessibilityState={{ selected }}
                                 hitSlop={{ top: 6, bottom: 6 }} onPress={() => jumpTo(target)}
                                 onLayout={event => { chipLayouts.current[target.id] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }}
-                                style={selected ? { backgroundColor: colors.smAccentSoft } : undefined}
-                                className={cn("h-9 justify-center rounded-full px-3.5", selected ? "active:opacity-80" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
-                                <Text className={cn("text-[13px] font-medium", selected ? "text-sm-accent" : "text-sm-text-muted")}>{target.label}</Text>
+                                style={look}
+                                className={cn("h-9 justify-center rounded-full px-3.5", selected || glass ? "active:opacity-80" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+                                <Text style={glass ? { color: selected ? glass.capsuleLabel : glass.labelMuted } : undefined}
+                                    className={cn("text-[13px]", selected ? (glass ? "font-semibold" : "font-medium text-sm-accent") : "font-medium text-sm-text-muted")}>{target.label}</Text>
                             </Pressable>
                         })}
                     </ScrollView>

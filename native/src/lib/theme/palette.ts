@@ -513,8 +513,9 @@ export function buildPalette(accent: AccentId, amoledChoice: boolean, mode: Colo
         "--color-nav-active-bg": hexA(nav.tint, 0.18),
         "--color-nav-active-pressed": hexA(nav.tint, 0.28),
         "--color-menu-border": hexA(nav.tint, 0.22),
-        /* the light mode lifts the chosen segment and the chips off their ground; the dark keeps its look (no line) */
-        "--color-sm-segment": hex(light ? s.smSurface : s.smSurfaceControl),
+        /* the chosen segment stands off its ground: light a white plate with a line, dark a white .16 film (Kritik 32; no line,
+           the line also casts the segment's shadow and would glow) */
+        "--color-sm-segment": light ? hex(s.smSurface) : hexA([255, 255, 255], 0.16),
         "--color-sm-segment-line": hexA([0, 0, 0], light ? 0.1 : 0),
         "--color-sm-chip": hex(light ? s.smSurfaceControl : s.smSurfaceRaised),
     }

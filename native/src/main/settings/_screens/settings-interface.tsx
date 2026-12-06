@@ -48,7 +48,8 @@ export function LayoutGroups({ t }: { t: Translate }) {
             <PartRow t={t} part="discover" label={t("Discover page", "Entdecken-Seite")} />
             <PartRow t={t} part="downloads" label={t("Downloads page", "Downloads-Seite")} />
             <PartRow t={t} part="more" label={t("More menu", "Mehr-Menü")} />
-            <PartRow t={t} part="player-controls" label={t("Player controls", "Player-Bedienung")} />
+            <PartRow t={t} part="player-controls" label={t("Player controls", "Player-Bedienung")}
+                note={t("No New look yet.", "Noch kein neues Aussehen.")} />
             <PartRow t={t} part="accent" label={t("Accent use", "Akzent-Einsatz")} />
             <PartRow t={t} part="cover-color" label={t("Color from the cover", "Farbe aus dem Cover")}
                 note={t("Needs the Home header or the anime page header on New.", "Braucht den Home-Kopf oder den Kopf der Anime-Seite auf Neu.")} />
@@ -56,7 +57,7 @@ export function LayoutGroups({ t }: { t: Translate }) {
     </>
 }
 
-/** One part, Classic or New; a part that needs another one is greyed out until that one is New */
+/** One part, Classic or New; a part that needs another one is greyed out until that one is New, one without a New look always */
 function PartRow({ t, part, label, note }: { t: Translate, part: UiPart, label: string, note?: string }) {
     const parts = useAtomValue(uiPartsAtom)
     const setPart = useSetAtom(setUiPartAtom)
