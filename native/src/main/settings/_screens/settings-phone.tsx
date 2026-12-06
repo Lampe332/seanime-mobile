@@ -26,7 +26,7 @@ import { TraktAttributionGroup } from "@/main/settings/_components/trakt-attribu
 import { traktClientId } from "@/core/trackers/config"
 import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, shortLink } from "@/main/settings/_lib/legal"
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
-import { sectionFromTab, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
+import { sectionFromTab, SETTINGS_OVERVIEW_TAB, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import type { SettingsSearchDoc } from "@/main/settings/_lib/settings-search"
 import { NO_TAPS, secretMessage, starNudge, TAP_RESET_MS, tapHint, versionTap } from "@/main/settings/_lib/version-taps"
 import { SettingsAccountSection } from "@/main/settings/_screens/settings-account"
@@ -130,6 +130,9 @@ export function SettingsPhone() {
     const setRouteParams = useSetRouteParams()
     const { twoPanes } = useTabletLayout()
     const [section, setSection] = React.useState<SettingsSectionId | null>(() => sectionFromTab(tab))
+    // Stresstest 9: an area opened by a link (the avatar's Account) goes Back to where the link was, not to the overview
+    const [linked, setLinked] = React.useState(() => !!sectionFromTab(tab))
+    const router = useRouter()
     // The search word stays while an area is open, so Back from a hit returns to the hits
     const [query, setQuery] = React.useState("")
     const [focus, setFocus] = React.useState<SectionFocus | null>(null)
@@ -142,6 +145,7 @@ export function SettingsPhone() {
             setListTop(listOffset.current)
             setFocus(null)
             setSection(id)
+            setLinked(false)
         })
     }, [])
     const openHit = React.useCallback((hit: SettingsSearchDoc) => {
@@ -161,6 +165,12 @@ export function SettingsPhone() {
         if (target) {
             setFocus(null)
             setSection(target)
+            setLinked(true)
+        } else if (tab === SETTINGS_OVERVIEW_TAB) {
+            setFocus(null)
+            setQuery("")
+            setSection(null)
+            setLinked(false)
         }
     }
     // …and the address goes back to /settings, as on the desktop page, so the same link works again
@@ -168,7 +178,11 @@ export function SettingsPhone() {
         if (tab) setRouteParams({ tab: undefined })
     }, [tab, setRouteParams])
 
-    const close = React.useCallback(() => setSection(null), [])
+    const close = React.useCallback(() => {
+        if (linked && router.canGoBack()) router.back()
+        setLinked(false)
+        setSection(null)
+    }, [linked, router])
     // With two panes the list and the area stand side by side, so Back leaves the screen. Only while the screen is shown: it
     // stays mounted as a tab, and Back on another page must not close an area here
     const focused = useIsFocused()

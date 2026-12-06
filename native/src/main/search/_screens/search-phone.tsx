@@ -1,5 +1,7 @@
 import { PhoneHeadTray, usePageBottomPad, usePageTop, usePhonePageTint } from "@/components/shared/phone-screen"
-import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
+import { headSlots, HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
+import { usePageHead } from "@/components/shared/floating-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { AL_BaseAnime, AL_BaseManga, AL_ListAnime, AL_ListManga, Anime_EntryLibraryData, Anime_EntryListData, Manga_EntryListData } from "@/api/generated/types"
@@ -310,18 +312,28 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     }, [stagedRows, firstBatch])
     const listItems = firstBatch ? gridItems.slice(0, grid.columns * stagedRows) : gridItems
 
-    const header = (
-        <View className="gap-6 pb-3">
+    const filterButton = <HomeHeaderAction icon={SlidersHorizontal} label={t("Filter", "Filter")} dot={chips.length > 0} onPress={() => onSheetChange(true)}
+                            accessibilityLabel={chips.length ? `${t("Filters", "Filter")}, ${chips.length} ${t("active", "aktiv")}` : t("Filters", "Filter")} />
+    // part "headers": Classic keeps the tab head, New the large title with the floating Back, tray and filter (Stresstest 1/22)
+    const pageHead = usePageHead({
+        title: t("Search", "Suche"), subtitle: searchTitle(t, state), actions: filterButton, tray: true,
+        classic: (
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
                 <Heading className="min-w-0 flex-1">{t("Search", "Suche")}</Heading>
                 {/* the buttons overhang the title's line, so this head is as tall as Discover's (page-head.ts) */}
                 <View className="-mr-2 flex-row items-center" style={HEAD_ACTIONS_STYLE}>
                     <PhoneHeadTray />
-                    <HomeHeaderAction icon={SlidersHorizontal} label={t("Filter", "Filter")} dot={chips.length > 0} onPress={() => onSheetChange(true)}
-                        accessibilityLabel={chips.length ? `${t("Filters", "Filter")}, ${chips.length} ${t("active", "aktiv")}` : t("Filters", "Filter")} />
+                    {filterButton}
                 </View>
                 <Muted className="mt-[3px] w-full" style={{ fontVariant: ["tabular-nums"] }}>{searchTitle(t, state)}</Muted>
             </View>
+        ),
+    })
+    const newHead = headSlots(usePart("headers")).floating
+
+    const header = (
+        <View className="gap-6 pb-3">
+            {pageHead.head}
 
             {/* Anime / manga first, then the field, as on My lists; on a wide tablet side by side (r16, Nick 10.11., not in 2.0.33) */}
             <View className="gap-3">
@@ -338,7 +350,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
                             placeholder={state.type === "anime" ? t("Search anime", "Anime suchen") : t("Search manga", "Manga suchen")} />
                     </View>
                 </View>
-                {fieldEmpty && recent.length > 0 && <RecentSearches t={t} terms={recent} onSearch={searchRecent}
+                {fieldEmpty && recent.length > 0 && <RecentSearches list={newHead} t={t} terms={recent} onSearch={searchRecent}
                     onRemove={term => setRecent(list => withoutRecentSearch(list, term))} onClear={() => setRecent([])} />}
                 <ChipRow label={t("Sort by", "Sortieren nach")} selected={[sort]}
                     chips={searchSortChips(state.type, !!title).map(option => ({ value: option.value, label: t(option.en, option.de) }))}
@@ -422,6 +434,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
                 </SwapContext>
                 </StaleContext>
             </View>
+            {pageHead.overlay}
             {/* After two screens of results, a button above the bottom bar goes back to the field, sort and filters */}
             {farDown && (
                 <Animated.View entering={swapIn(isTablet)} style={{ bottom: (rail ? 16 : barHeight + 16) + insets.bottom }} className="absolute right-4">
@@ -523,10 +536,33 @@ function SearchTitleInput({ title, onCommit, onSubmit, onEmptyChange, inputRef, 
 }
 
 /** The last searches under the empty field: a tap searches again, the ✕ forgets one, "Clear" all (recent-searches.ts) */
-function RecentSearches({ t, terms, onSearch, onRemove, onClear }: {
+function RecentSearches({ t, terms, onSearch, onRemove, onClear, list }: {
     t: Translate, terms: string[], onSearch: (term: string) => void, onRemove: (term: string) => void, onClear: () => void
+    /** New (Stresstest 22): a "Recent" list as iOS 27's search, so an old word does not look like a running filter chip */
+    list?: boolean
 }) {
     const colors = useThemeColors()
+    if (list) return (
+        <View accessibilityLabel={t("Recent searches", "Letzte Suchen")}>
+            <View className="min-h-10 flex-row items-center justify-between">
+                <Text className="text-[15px] font-semibold text-sm-text-muted">{t("Recent", "Zuletzt gesucht")}</Text>
+                <View className="-mr-2"><TextAction label={t("Clear", "Leeren")} onPress={onClear} /></View>
+            </View>
+            {terms.slice(0, 5).map(term => (
+                <View key={term} className="min-h-12 flex-row items-center">
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Search ${term}`, `${term} suchen`)} onPress={() => onSearch(term)}
+                        className="min-h-12 flex-1 flex-row items-center gap-3 rounded-xl active:bg-sm-surface-control">
+                        <History size={18} color={colors.smTextMuted} />
+                        <Text numberOfLines={1} className="shrink text-base">{term}</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Remove ${term} from recent searches`, `${term} aus den letzten Suchen entfernen`)}
+                        onPress={() => onRemove(term)} className="-mr-3 min-h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
+                        <X size={16} color={colors.smTextMuted} />
+                    </Pressable>
+                </View>
+            ))}
+        </View>
+    )
     return (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Recent searches", "Letzte Suchen")}
             keyboardShouldPersistTaps="handled" className="-mx-4 grow-0" contentContainerClassName="items-center gap-2 px-4">

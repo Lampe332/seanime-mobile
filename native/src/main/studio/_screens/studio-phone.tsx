@@ -1,3 +1,4 @@
+import { usePageHead } from "@/components/shared/floating-head"
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime } from "@/api/generated/types"
 import { useGetAnilistStudioDetails } from "@/api/hooks/anilist.hooks"
@@ -58,12 +59,19 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
     // while more pages follow the count is a floor ("25+")
     const count = hasNextPage ? `${items.length}+` : String(items.length)
     const subtitle = items.length ? t(`${count} anime · newest first`, `${count} Anime · neueste zuerst`) : undefined
-    const header = <View className="gap-4 pb-4" style={{ paddingHorizontal: grid.gap / 2 }}>
+    // part "headers": Classic keeps the plain head, New the large title with the floating Back (Stresstest 1)
+    const pageHead = usePageHead({
+        title, subtitle, tray: true,
+        classic: (
         <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
             <Heading className="min-w-0 flex-1" accessibilityRole="header">{title}</Heading>
             <View style={HEAD_ACTIONS_STYLE}><PhoneHeadTray /></View>
             {!!subtitle && <Muted className="mt-[3px] w-full">{subtitle}</Muted>}
         </View>
+        ),
+    })
+    const header = <View className="gap-4 pb-4" style={{ paddingHorizontal: grid.gap / 2 }}>
+        {pageHead.head}
         {loading && <GridBones label={t("Loading the studio's anime", "Anime des Studios laden")} contentWidth={contentWidth || windowWidth - gutter * 2} />}
         {failed && <Notice text={valid ? t("The studio's anime could not be loaded.", "Die Anime des Studios konnten nicht geladen werden.") : t("This studio link is not valid.", "Dieser Studio-Link ist ungültig.")}>
             {valid && <TextAction label={isRefetching ? t("Trying again…", "Erneuter Versuch…") : t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />}
@@ -92,6 +100,7 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
                     contentContainerStyle={{ paddingTop: top, paddingBottom: pageBottom }}
                 />
             </View>
+            {pageHead.overlay}
         </View>
     )
 }

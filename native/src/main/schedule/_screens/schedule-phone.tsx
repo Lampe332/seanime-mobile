@@ -1,3 +1,5 @@
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { headSlots } from "@/components/shared/page-head"
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_MediaListStatus, Anime_ScheduleItem } from "@/api/generated/types"
 import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
@@ -135,6 +137,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
     const colors = useThemeColors()
     const { days, eventsOn, isAllAnime, statuses, currentDate, selectedDate, loading, error } = props
     const t = useTr()
+    const newHead = headSlots(usePart("headers")).floating
     const { date } = useDateLocale()
     const { isTablet } = useTabletLayout()
     const [view, setView] = useAtom(phoneViewAtom)
@@ -217,10 +220,13 @@ function PhoneSchedule(props: PhoneScheduleProps) {
         <View className="gap-5">
             {/* r16 (Nick 10.11., on purpose unlike 2.0.32's 32dp extrabold): the head of every tab, title 28/32 bold, facts 3dp under it,
                 24dp to the first block (this column's gap is 20) */}
-            <View className="mb-1 pt-1">
-                <Heading>{t("Schedule", "Sendeplan")}</Heading>
-                <Muted className="mt-[3px]" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Muted>
-            </View>
+            {newHead
+                // New: PhoneScreen shows the title, the facts stand 3dp under it as on every New page
+                ? <Muted className="-mt-[17px] mb-1" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Muted>
+                : <View className="mb-1 pt-1">
+                    <Heading>{t("Schedule", "Sendeplan")}</Heading>
+                    <Muted className="mt-[3px]" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Muted>
+                </View>}
 
             <Pressable accessibilityRole="button" accessibilityLabel={`${isAllAnime ? t("All anime", "Alle Anime") : t("My AniList", "Meine AniList")}, ${statusSummary}`}
                 accessibilityHint={t("Change filter", "Filter ändern")} onPress={() => setFiltersOpen(true)}

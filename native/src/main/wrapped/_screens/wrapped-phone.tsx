@@ -1,3 +1,5 @@
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { headSlots } from "@/components/shared/page-head"
 import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
 import { ChipRow, PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
@@ -36,6 +38,7 @@ import { BackHandler, View } from "react-native"
  */
 export function WrappedPhone() {
     const t = useTr()
+    const newHead = headSlots(usePart("headers")).floating
     const router = useRouter()
     const offlineAware = useOfflineAware()
     const serverStatus = useServerStatus()
@@ -82,10 +85,11 @@ export function WrappedPhone() {
     const refresh = () => Promise.all([animeQuery.refetch(), enableManga ? mangaQuery.refetch() : null])
 
     return (
-        <PhoneScreen key={visit} onRefresh={hasUser ? refresh : undefined}>
+        // part "headers" New: the large title with the floating round Back of every page under a tab (Stresstest 1)
+        <PhoneScreen key={visit} onRefresh={hasUser ? refresh : undefined} title={newHead ? t("Your year", "Dein Jahr") : undefined}>
             <View className="gap-1">
-                <BackRow label={t("Back", "Zurück")} onPress={goBack} />
-                <Heading>{t("Your year", "Dein Jahr")}</Heading>
+                {!newHead && <BackRow label={t("Back", "Zurück")} onPress={goBack} />}
+                {!newHead && <Heading>{t("Your year", "Dein Jahr")}</Heading>}
                 <Muted>{view && !view.empty
                     ? t(`What you finished in ${view.year}, counted from your lists.`, `Was du ${view.year} abgeschlossen hast, gezählt aus deinen Listen.`)
                     : t("What you finished in a year, counted from your lists.", "Was du in einem Jahr abgeschlossen hast, gezählt aus deinen Listen.")}</Muted>

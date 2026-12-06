@@ -23,6 +23,9 @@ export function sectionFromTab(tab: string | null | undefined): SettingsSectionI
     return Object.prototype.hasOwnProperty.call(TAB_SECTIONS, tab) ? TAB_SECTIONS[tab] : null
 }
 
+/** The link word that opens the settings on their overview, also when an area was left open (Stresstest 14) */
+export const SETTINGS_OVERVIEW_TAB = "overview"
+
 /** The link that opens the settings on an area (`/settings?tab=…`) */
 export function settingsHref(tab: string) {
     return `/settings?tab=${encodeURIComponent(tab)}`

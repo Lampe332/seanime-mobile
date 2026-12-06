@@ -1,3 +1,6 @@
+import { headSlots } from "@/components/shared/page-head"
+import { useTr } from "@/lib/app-language"
+import { usePart } from "@/lib/theme/use-ui-settings"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -14,13 +17,17 @@ import { useLocalSearchParams } from "expo-router"
 // Pull to refresh loads the shown schedule again (my list's or AniList's whole one; read only).
 export default function ScheduleScreen() {
     const { rail } = useTabletLayout()
+    const t = useTr()
+    const newHead = headSlots(usePart("headers")).floating
     const { source, at } = useLocalSearchParams<{ source?: string, at?: string }>()
     const initialSource = source === "all" || source === "list" ? source : undefined
     const queryClient = useQueryClient()
     const refresh = () => Promise.all([API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key, "schedule-global-day", "schedule-global-counts"]
         .map(key => queryClient.refetchQueries({ queryKey: [key], type: "active" })))
     return (
-        <PhoneScreen className={rail ? undefined : "max-w-[672px]"} onRefresh={refresh}>
+        <PhoneScreen className={rail ? undefined : "max-w-[672px]"} onRefresh={refresh}
+            // part "headers" New: the large title with the floating Back like every page under a tab (Stresstest 1)
+            title={newHead ? t("Schedule", "Sendeplan") : undefined}>
             <PluginWebviewSlot slot="schedule-screen-top" />
             <ScheduleCalendar key={at ?? "saved"} initialSource={initialSource} />
             <PluginWebviewSlot slot="schedule-screen-bottom" />

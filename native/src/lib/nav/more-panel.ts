@@ -95,3 +95,6 @@ export function moreBackdropInsets(rail: boolean, railWidth: number, barHeight: 
 
 /** The More sheet stands open: the page's floating head buttons step aside meanwhile (Kritik 8) */
 export const moreOpenAtom = atom(false)
+
+/** The page the More panel opened last (its path), cleared once the user leaves it: the New bar keeps More lit there */
+export const menuPageAtom = atom<string | null>(null)

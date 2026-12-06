@@ -157,6 +157,21 @@ export function navHighlight(items: NavItem[], pathname: string, menuOpen: boole
  */
 const PARENT_PAGES: Record<string, string> = { "/search": "/discover", "/wrapped": "/lists", "/custom-sources": "/extensions" }
 
+/**
+ * New (pill, rail): the entry that stays lit as iOS 27 does it. A page without an entry of its own keeps the one it was
+ * opened from: More when the More panel opened it (`menuPage`, Stresstest 13/22: Search from More lit Discover), the tab
+ * whose head opened Search, else the last lit entry (`origin`).
+ */
+export function keptHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null): string | null {
+    const lit = navHighlight(items, pathname, menuOpen)
+    if (menuOpen) return lit
+    if (items.some(item => item.placement === "nav" && isActive(item, pathname))) return lit
+    const more = items.find(item => item.isMenu)?.id ?? null
+    if (menuPage && more && (pathname === menuPage || pathname.startsWith(menuPage + "/"))) return more
+    if (parentPage(pathname) && origin) return origin
+    return lit ?? origin
+}
+
 function parentPage(pathname: string): string | null {
     const key = Object.keys(PARENT_PAGES).find(page => pathname === page || pathname.startsWith(page + "/"))
     return key ? PARENT_PAGES[key] : null

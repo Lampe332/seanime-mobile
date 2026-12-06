@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { APP_LANGUAGES } from "@/lib/app-language"
 import {
     DEFAULT_NAV_ITEMS,
+    keptHighlight,
     isActive,
     MAX_NAV_ITEMS,
     menuTargets,
@@ -250,5 +251,22 @@ describe("which entry the bar and the rail light up", () => {
         expect(navHighlight(withExtensions, "/custom-sources", false)).toBe("extensions")
         // a staff's, studio's or episode list page is opened from an anime page
         for (const page of ["/staff", "/studio", "/medialinks"]) expect(navHighlight(items, page, false)).toBeNull()
+    })
+})
+
+describe("keptHighlight (New bar, Stresstest 13/22)", () => {
+    const items = DEFAULT_NAV_ITEMS
+    const more = items.find(item => item.isMenu)!.id
+    it("keeps More lit on Search opened from the More panel", () => {
+        expect(keptHighlight(items, "/search", false, "lists", "/search")).toBe(more)
+    })
+    it("keeps the tab whose head opened Search", () => {
+        expect(keptHighlight(items, "/search", false, "home", null)).toBe("home")
+    })
+    it("lights the own entry on a tab root, whatever the origin", () => {
+        expect(keptHighlight(items, "/lists", false, "more", "/search")).toBe("lists")
+    })
+    it("keeps the origin on a page without an entry", () => {
+        expect(keptHighlight(items, "/entry", false, "discover", null)).toBe("discover")
     })
 })

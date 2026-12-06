@@ -45,7 +45,8 @@ import { ServerDataWrapper } from "@/main/server-data-wrapper"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import { usePathname } from "expo-router"
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
-import { customizeInHomeHead } from "@/lib/nav/more-panel"
+import { customizeInHomeHead, menuPageAtom } from "@/lib/nav/more-panel"
+import { SETTINGS_OVERVIEW_TAB, settingsHref } from "@/main/settings/_lib/settings-phone"
 import { __home_settingsModalOpen } from "@/main/_features/home/home-settings-sheet"
 import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
 import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
@@ -156,6 +157,17 @@ function MainFrame() {
         setMenuOpen(false)
         if (href !== pathname) router.push(href)
     }
+    // the page the More panel opened keeps More lit in the New bar until the user leaves it (Stresstest 13/22)
+    const setMenuPage = useSetAtom(menuPageAtom)
+    React.useEffect(() => {
+        setMenuPage(page => page && (pathname === page || pathname.startsWith(page + "/")) ? page : null)
+    }, [pathname, setMenuPage])
+    const openFromMenu = (href: string) => {
+        const path = href.split("?")[0]
+        setMenuPage(path)
+        // Stresstest 14: Settings from More always opens on the overview, not on the area left open last (the screen stays mounted)
+        go(href === "/settings" ? settingsHref(SETTINGS_OVERVIEW_TAB) : href)
+    }
     // glass level B (4.6.0 package 4b): the pages are the blur source of the phone bar and the sheet scrim
     const glass = useGlass()
     const glassSource = glass.blurs
@@ -191,7 +203,11 @@ function MainFrame() {
         items,
         pathname,
         menuOpen,
-        onNavigate: (item: { href: string | null }) => item.href && go(item.href),
+        onNavigate: (item: { href: string | null }) => {
+            if (!item.href) return
+            setMenuPage(null)
+            go(item.href)
+        },
         onMenu: () => setMenuOpen(open => !open),
     }
 
@@ -202,7 +218,7 @@ function MainFrame() {
         open: menuOpen,
         onClose: () => setMenuOpen(false),
         pathname,
-        onOpen: go,
+        onOpen: openFromMenu,
         onSignIn: () => setLoginModal(true),
         rail,
         barItems: items,

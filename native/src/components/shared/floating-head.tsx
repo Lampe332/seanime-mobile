@@ -5,6 +5,9 @@ import { moreOpenAtom } from "@/lib/nav/more-panel"
 import { useAtomValue } from "jotai"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
+import { isActive } from "@/lib/nav/nav-items"
+import { useAllNavItems } from "@/lib/nav/nav-store"
+import { usePathname } from "expo-router"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { glowGround } from "@/lib/theme/palette"
 import { usePart } from "@/lib/theme/use-ui-settings"
@@ -109,6 +112,7 @@ function useFloatingGround() {
 function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "actions" | "search" | "bell" | "tray" | "edge">) {
     const top = useFloatingTop()
     const { rail } = useTabletLayout()
+    const root = useTabRoot()
     // the tray button draws nothing without plugins: then no empty capsule (Kritik 4)
     const trayShown = usePluginTrayShown()
     const showTray = tray && !rail && trayShown
@@ -120,7 +124,8 @@ function FloatingHead({ actions, search, bell, tray, edge }: Pick<HeadOptions, "
         <View pointerEvents="box-none" className="absolute inset-x-0 top-0">
             <ScrollEdge top={top} shown={edge} />
             <Animated.View pointerEvents={moreOpen ? "none" : "box-none"} style={[{ paddingTop: top }, aside]} className="flex-row items-center gap-2 px-4">
-                <AvatarButton />
+                {/* Stresstest 1: the avatar only on the tab roots, every other page gets the round Back of the detail pages */}
+                {root ? <AvatarButton /> : <PageBackButton />}
                 <View className="flex-1" pointerEvents="none" />
                 {capsule && (
                     <FloatingGround className="flex-row items-center px-0.5">
@@ -158,6 +163,19 @@ export function FloatingBackHead({ onBack, actions, middle, edgeStyle }: {
             </View>
         </View>
     )
+}
+
+/** Whether the shown page is one of the bar's own entries (Home, My Lists, Discover, Downloads or what the user put there) */
+function useTabRoot() {
+    const pathname = usePathname()
+    const items = useAllNavItems()
+    return items.some(item => item.placement === "nav" && !item.isMenu && isActive(item, pathname))
+}
+
+/** Back to where the page was opened from; opened from outside (a link), to Home */
+function PageBackButton() {
+    const router = useRouter()
+    return <HeadBackButton onBack={() => router.canGoBack() ? router.back() : router.replace("/")} />
 }
 
 /** The round glass Back of the New heads (detail pages, Settings' areas) */
