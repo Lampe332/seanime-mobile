@@ -550,8 +550,9 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
             scrollEventThrottle={64}
             accessibilityLabel={label}
             accessibilityRole={multiple ? undefined : "radiogroup"}
-            className="-mx-4 grow-0"
-            contentContainerClassName="gap-2 px-4"
+            // room above and below for the chosen capsule's glow, which the row would otherwise clip into a box (#19)
+            className="-mx-4 -my-2 grow-0"
+            contentContainerClassName="gap-2 px-4 py-2"
         >
             {chips.map(chip => {
                 const chosen = selected.includes(chip.value)

@@ -40,8 +40,7 @@ import {
 import { usePlayOffline } from "../_lib/use-offline"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
 import { type DownloadsLook, downloadsLook } from "@/main/android-downloads/_lib/downloads-look"
-import { GlassTile } from "@/components/shared/glass-tile"
-import { tileInner } from "@/components/shared/glass-tile-metrics"
+import { newCoverRadius } from "@/components/shared/card-look"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line"
 import { MangaDownloads, useNoMangaDownloads } from "./manga-downloads"
@@ -295,11 +294,11 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 grow-0" contentContainerClassName="gap-3 px-4">
                 {started.map(item => {
                     const share = watchedShare(item)
-                    // New: the 256dp card on a glass tile of the same width, the picture inset like Discover New's covers
+                    // New (#17): no tile, the picture is the card, rounded like the posters, its title 12dp below
                     const card = <Pressable key={item.id} accessibilityRole="button" onPress={() => onPlay(item)}
-                        className={cn("gap-1 active:opacity-85", !look.fresh && "w-64")} style={look.fresh ? { width: tileInner(256) } : undefined}
+                        className="w-64 gap-1 active:opacity-85"
                         accessibilityLabel={t(`${item.title}: resume episode ${item.episode} at ${clock(item.position)}`, `${item.title}: Folge ${item.episode} bei ${clock(item.position)} fortsetzen`)}>
-                        <View className="mb-1 aspect-video overflow-hidden rounded-surface-sm">
+                        <View className={cn("aspect-video overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm")} style={look.fresh ? { borderRadius: newCoverRadius(256), marginBottom: 8 } : undefined}>
                             <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl} className="absolute inset-0" />
                             <PlayMark size={44} />
                             {share !== undefined && <ProgressLine overlay value={share * 100} label={t("Watched", "Gesehen")} />}
@@ -307,7 +306,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         <Text numberOfLines={1} className="text-[15px] font-semibold">{item.title}</Text>
                         <Muted className="text-[13px]">{t("Episode", "Folge")} {item.episode} · {t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`)}</Muted>
                     </Pressable>
-                    return look.fresh ? <GlassTile key={item.id} width={256}>{card}</GlassTile> : card
+                    return card
                 })}
             </ScrollView>
         </PhoneSection>}
@@ -337,11 +336,12 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         const ready = group.items.filter(entry => entry.ready).length
                         const pending = group.items.length - ready
                         const isPicked = picked.has(group.key)
-                        const cover = <Pressable key={group.key} style={{ width: look.fresh ? tileInner(cardWidth) : cardWidth }} className="gap-1 active:opacity-85"
+                        const cover = <Pressable key={group.key} style={{ width: cardWidth }} className="gap-1 active:opacity-85"
                             accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
                             accessibilityLabel={t(`${item.title} – open downloaded episodes`, `${item.title} – heruntergeladene Folgen öffnen`)}
                             onPress={() => selecting ? toggle(group.key) : onOpen(group.key)}>
-                            <View className={cn("mb-1 aspect-[2/3] overflow-hidden rounded-surface-sm", isPicked && "border-2 border-sm-accent")}>
+                            <View className={cn("aspect-[2/3] overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm", isPicked && "border-2 border-sm-accent")}
+                                style={look.fresh ? { borderRadius: newCoverRadius(cardWidth), marginBottom: 8 } : undefined}>
                                 <Artwork asset={item.coverAsset} url={item.coverUrl} className="absolute inset-0" iconSize={28} />
                                 {selecting && <View className={cn("absolute right-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-full",
                                     isPicked ? "bg-sm-accent-strong" : "border-2 border-white/70 bg-[rgba(12,12,14,0.78)]")}>
@@ -354,7 +354,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                             </Text>
                             {pending > 0 && <Text className="text-xs text-sm-accent">{pending} {t("pending", "ausstehend")}</Text>}
                         </Pressable>
-                        return look.fresh ? <GlassTile key={group.key} width={cardWidth}>{cover}</GlassTile> : cover
+                        return cover
                     })}
                 </View>
                 : <DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
