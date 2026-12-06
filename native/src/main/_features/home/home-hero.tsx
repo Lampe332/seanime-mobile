@@ -74,7 +74,7 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
     const light = palette.mode === "light"
     // the fade ends in the ground right below the hero: Home's accent tint at that depth (the screen glow is clear there)
     const ground = glowGround(tinted ? homeTintAlpha(offset + height) : 0, palette)
-    const fade = heroFade(ground, light)
+    const fade = heroFade(ground, light, height)
     return (
         <View style={{ height }} onLayout={event => {
             setWidth(event.nativeEvent.layout.width)

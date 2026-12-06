@@ -50,11 +50,23 @@ export const HERO_FADE_FROM = 55
  * The hero's ground (Kritik 9/11): the picture stays sharp and unveiled down to HERO_FADE_FROM %, then fades into the page so
  * the words and the button stand on the page's own colour in both modes. No colour wash over the picture.
  */
-export function heroFade(page: string | RGB, light: boolean): string {
+export function heroFade(page: string | RGB, light: boolean, height?: number): string {
     const p = (typeof page === "string" ? colorChannels(page) : [page[0], page[1], page[2]] as [number, number, number]) ?? (light ? [243, 243, 246] : [7, 7, 7])
     const rgba = (a: number) => `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${a})`
+    if (light && height && height > 0) {
+        const stops = HERO_LIGHT_SCRIM.map(([up, alpha]) => `${rgba(alpha)} ${Math.max(0, Math.round((height - up) / height * 1000) / 10)}%`)
+        return `linear-gradient(180deg, ${rgba(0)} 0%, ${stops.join(", ")}, ${rgba(1)} 100%)`
+    }
     return `linear-gradient(180deg, ${rgba(0)} 0%, ${rgba(0)} ${HERO_FADE_FROM}%, ${rgba(0.62)} 70%, ${rgba(0.9)} 84%, ${rgba(1)} 100%)`
 }
+
+/**
+ * N3: in light mode the dark title and meta need a light ground under them whatever the picture is, so the light fade is
+ * set in dp up from the hero's foot (where the words stand), not in % of its height: [dp above the foot, page alpha].
+ * Over a black picture: alpha 0.62 at the title's first line gives the dark title over 4.5:1, alpha 0.88 at the meta row
+ * gives smTextMuted (74, 74, 82) over 4.5:1 on the page colour #f3f3f6.
+ */
+export const HERO_LIGHT_SCRIM: readonly (readonly [number, number])[] = [[270, 0], [215, 0.62], [140, 0.88], [90, 0.97]]
 
 /** Home's faint accent tint from the top of its content (home-screen.tsx, accentGlow): [alpha, dp], clear at HOME_TINT_CLEAR */
 const TINT_HEAD = 110

@@ -218,10 +218,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     // Kritik 14: the pill lights the tapped entry at once and the page follows a frame later (tapPill); until the route
     // gets there the tapped entry stays lit, so no in-between route puts the capsule on a wrong tab
     const [tapped, setTapped] = React.useState<string | null>(null)
-    // Kritik 20: an anime's (staff's, studio's) page has no entry of its own; the pill keeps the tab it was opened from lit
-    const origin = React.useRef<string | null>(null)
-    if (routeLit && !menuOpen) origin.current = routeLit
-    const pageLit = pill && !routeLit ? origin.current : routeLit
+    const pageLit = useOriginLit(routeLit, menuOpen, !!pill)
     const lit = tapped && !menuOpen ? tapped : pageLit
     React.useEffect(() => {
         if (!tapped) return
@@ -336,10 +333,21 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
  * here (tint, no blur, no liquid lens): the rail lies beside the pages, a blur behind it shows nothing and cost the tablet
  * +1.4 pp janky frames in package 0 (glass-rules BLUR_SURFACES / LIQUID_SURFACES `rail: false`).
  */
+/**
+ * Kritik 20: an anime's (staff's, studio's) page has no entry of its own; with `keep` (the New pill and rail, as iOS 27)
+ * the entry of the tab it was opened from stays lit, else none
+ */
+function useOriginLit(routeLit: string | null, menuOpen: boolean, keep: boolean): string | null {
+    const origin = React.useRef<string | null>(null)
+    if (routeLit && !menuOpen) origin.current = routeLit
+    return keep && !routeLit ? origin.current : routeLit
+}
+
 export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, floating }: NavProps & { short: boolean, floating?: boolean }) {
     const insets = useSafeAreaInsets()
     // one entry lit, as in the bar: the open More (its own pill, below), else the page's entry with the gliding pill
-    const lit = navHighlight(items, pathname, menuOpen)
+    // R7a: the New rail, as the pill, keeps the entry a sub page (an anime's page) was opened from lit
+    const lit = useOriginLit(navHighlight(items, pathname, menuOpen), menuOpen, !!floating)
     const glass = useGlass().on
     // R6c: as the bar, the New rail and the glass rail glide their capsule to More and back
     const glideMore = !!floating || glass
