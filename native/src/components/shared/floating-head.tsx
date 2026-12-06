@@ -82,13 +82,14 @@ type EdgeStyle = React.ComponentProps<typeof Animated.View>["style"]
 /**
  * New: the scroll edge of iOS 26/27 (Kritik 5). The page ground covers the status bar and the buttons' row and fades out
  * where the title starts, so content scrolling up is gone before it reaches the buttons. No blur: a live blur over every
- * page costs frames on the phone (gfx budget), the near-opaque ground hides the content as well.
+ * page costs frames on the phone (gfx budget), the opaque ground hides the content as well (r10c: full under the clock, so no
+ * line reads through).
  */
 function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeStyle, shown?: boolean }) {
     const fadeIn = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }), [shown])
     const palette = usePalette()
     const ground = glowGround(0.16, palette).join(",")
-    const fade = `linear-gradient(180deg, rgba(${ground},0.97) 0px, rgba(${ground},0.94) ${top + HEAD_ACTION_SIZE}px, rgba(${ground},0) 100%)`
+    const fade = `linear-gradient(180deg, rgba(${ground},1) 0px, rgba(${ground},0.97) ${top + HEAD_ACTION_SIZE}px, rgba(${ground},0) 100%)`
     return <Animated.View pointerEvents="none"
         style={[{ position: "absolute", left: 0, right: 0, top: 0, height: top + FLOATING_HEAD_ROW, experimental_backgroundImage: fade }, fadeIn, style]} />
 }

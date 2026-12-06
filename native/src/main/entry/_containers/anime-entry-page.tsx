@@ -189,6 +189,7 @@ export function AnimeEntryPage() {
     const columnRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     const scrollSignal = useEntryScrollSignal()
     const episodesY = React.useRef(0)
+    const episodesRef = React.useRef<React.ComponentRef<typeof View>>(null)
     const insets = useSafeAreaInsets()
     const top = usePageTop()
     const barHeight = useNavBarHeight()
@@ -233,7 +234,11 @@ export function AnimeEntryPage() {
     const inlineTabs = useAnimatedStyle(() => ({
         opacity: tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - tabsLift.get() ? 0 : 1,
     }))
-    const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
+    // r10c: once the switch is pinned the edge is full, so nothing above the switch reads through under the clock
+    const edgeStyle = useAnimatedStyle(() => ({
+        opacity: tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - tabsLift.get() ? 1
+            : interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP),
+    }))
     const scrollShown = !isLoading && !!entry?.media
     React.useEffect(() => {
         if (!scrollShown) pageScroll.set(0)
@@ -364,9 +369,13 @@ export function AnimeEntryPage() {
         <PluginWebviewSlot slot="after-anime-entry-episode-list" />
     </View>
 
-    const toEpisodes = () => scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated: !reduceMotion })
     const fresh = headSlots.fresh && !foreign
+    // r10c New: the episodes' top lands right under the floating row (measured on screen), so the source starts 12dp below it
+    const toEpisodes = () => fresh && !wide
+        ? episodesRef.current?.measureInWindow((_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + y - headTop - HEAD_ACTION_SIZE), animated: !reduceMotion }))
+        : scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated: !reduceMotion })
     const Head = fresh ? NewEntryHeader : EntryHeader
+    const inlineSwitch = !wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>
     const header = <Head entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
         onEpisodes={fresh ? toEpisodes : wide ? undefined : toEpisodes}
         view={pageView} sources={tabs} onPickView={pickView}
@@ -385,9 +394,11 @@ export function AnimeEntryPage() {
         </View>}
         after={<>
             <PluginWebviewSlot slot="after-media-entry-details" />
-            {!wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>}
+            {/* r10c New: the switch comes last, right above the episodes, so no band opens between the pinned row and the source */}
+            {!fresh && inlineSwitch}
             {!wide && <NextAiringEpisode entry={entry} glass={fresh} />}
             <EntryNotes entry={entry} />
+            {fresh && inlineSwitch}
         </>} />
 
     // the same top as every page (page-top.ts; Nick 10.11.: no dark 80dp strip as in 2.0.32) + `[data-mobile-anime]`'s 1rem
@@ -426,10 +437,10 @@ export function AnimeEntryPage() {
                 <View ref={setContent} collapsable={false} onLayout={e => onContentLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.y)}>
                     {fresh && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
                         style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
-                    {!wide && <View className={rail ? "pb-2" : "px-4 pb-2 pt-4"}>{header}</View>}
+                    {!wide && <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>}
                     {/* "Episodes & playback" glides to it (its place in the wrapper + the wrapper's in the scroll content) */}
                     {/* phone: the content container's 1rem, below it the page's and the view's `pb-10` (anime-entry-page.tsx 2.0.32) */}
-                    <View className={wide ? "gap-4" : rail ? (fresh ? "pt-2" : "pt-4") : fresh ? "px-4 pb-24 pt-1" : "p-4 pb-24"} onLayout={event => { episodesY.current = event.nativeEvent.layout.y }}>
+                    <View className={wide ? "gap-4" : rail ? (fresh ? "pt-2" : "pt-4") : fresh ? "px-4 pb-24 pt-1" : "p-4 pb-24"} ref={episodesRef} collapsable={false} onLayout={event => { episodesY.current = event.nativeEvent.layout.y }}>
                         {wide && tabsRow}
                         {wide && <NextAiringEpisode entry={entry} glass={fresh} />}
                         {episodes}

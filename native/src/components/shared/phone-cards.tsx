@@ -500,10 +500,11 @@ export function PhoneSection({ title, count, action, note, titleClassName, child
 }
 
 /** `.ps-chips`: one row of pills that scrolls sideways; the chosen chip scrolls into sight when it changes. */
-export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
+export function ChipRow({ label, chips, selected, onSelect, multiple, fill, links }: {
     label: string
-    /** `count` shows quietly after the label (`.ps-tabs` with counts: My lists' status pills) */
-    chips: { value: string, label: string, count?: number }[]
+    /** `count` shows quietly after the label (`.ps-tabs` with counts: My lists' status pills); `icon`/`trailing` sit around
+     *  the label, `hint` is its spoken label, `inert` a fact chip that does nothing (with `links`) */
+    chips: { value: string, label: string, count?: number, icon?: React.ReactNode, trailing?: React.ReactNode, hint?: string, inert?: boolean }[]
     selected: string[]
     onSelect: (value: string) => void
     /** several chosen (toggles with a check mark) instead of one (a radio group) */
@@ -511,6 +512,8 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
     /** part "lists" New: the chosen chip is the chosen segment's neutral plate (R7b, Kritik 6: one "chosen" look in New,
      *  the accent only on its check); with glass on the neutral glass capsule already does it */
     fill?: boolean
+    /** r10c: the chips are links and facts (the New anime head), not a choice: buttons without a chosen state */
+    links?: boolean
 }) {
     const colors = useThemeColors()
     const scroll = React.useRef<ScrollViewInstance>(null)
@@ -552,31 +555,34 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
             }}
             scrollEventThrottle={64}
             accessibilityLabel={label}
-            accessibilityRole={multiple ? undefined : "radiogroup"}
+            accessibilityRole={multiple || links ? undefined : "radiogroup"}
             // room above and below for the chosen capsule's glow, which the row would otherwise clip into a box (#19)
             className="-mx-4 -my-2 grow-0"
             contentContainerClassName="gap-2 px-4 py-2"
         >
             {chips.map(chip => {
-                const chosen = selected.includes(chip.value)
+                const chosen = !links && selected.includes(chip.value)
                 const plate = !!fill && chosen && !glass
                 return (
                     <Pressable
                         key={chip.value}
                         onLayout={event => places.current.set(chip.value, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
-                        accessibilityRole={multiple ? "togglebutton" : "radio"}
-                        accessibilityState={multiple ? { checked: chosen } : { selected: chosen, checked: chosen }}
-                        accessibilityLabel={chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`}
+                        accessibilityRole={links ? (chip.inert ? "text" : "button") : multiple ? "togglebutton" : "radio"}
+                        accessibilityState={links ? undefined : multiple ? { checked: chosen } : { selected: chosen, checked: chosen }}
+                        accessibilityLabel={chip.hint ?? (chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`)}
+                        disabled={links && chip.inert}
                         onPress={() => onSelect(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
                             plate ? "border border-sm-segment-line bg-sm-segment shadow-segment active:bg-sm-surface-control" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
                         style={glass ? chosen ? glass.capsule : glass.small : undefined}
                     >
                         {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
+                        {chip.icon}
                         <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
                             style={glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : undefined}>{chip.label}</Text>
                         {chip.count !== undefined && <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
                             style={[{ fontVariant: ["tabular-nums"] }, glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : null]}>{chip.count}</Text>}
+                        {chip.trailing}
                     </Pressable>
                 )
             })}
