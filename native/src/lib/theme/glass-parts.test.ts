@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest"
 import { glassParts, partClass, PARTS, type GlassPart } from "./glass-parts"
 import { buildGlass, type GlassStop, type Rgba, type RGB } from "./palette"
 
+const TONE = { light: false, accent: "rgb(200,150,60)" }
+
 /** The blocks' classes before package 4c (fc7fb9b7); glass off must give exactly these */
 const BEFORE: Record<GlassPart, string> = {
     buttonSecondary: "bg-sm-surface-control active:bg-sm-line-strong",
@@ -55,7 +57,7 @@ describe("labels on small-part glass hold 4.5:1", () => {
                 }
             }
             // the level A tint without a blur, the level B tint over one
-            expect(glassParts(g, false).small.backgroundColor).not.toBe(glassParts(g, true).small.backgroundColor)
+            expect(glassParts(g, false, TONE).small.backgroundColor).not.toBe(glassParts(g, true, TONE).small.backgroundColor)
         })
     }
 })

@@ -1,6 +1,7 @@
 import { PhoneHeadTray } from "@/components/shared/phone-screen"
 import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -63,8 +64,12 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
     // the tablet shows the word in the tile beside Anime | Manga too (2.0.33: "Stats" there), the tile then grows to fit
     const withLabel = rail
     const color = pressed ? colors.smAccent : colors.smTextMuted
+    // Kritik 25: beside the glass Anime | Manga segment a square tile wears the segment track's glass (pressed: its chosen glass)
+    const glass = useGlassParts()
+    const tileGlass = square && glass ? pressed ? glass.capsule : glass.track : null
     return (
         <Pressable
+            style={tileGlass ?? undefined}
             accessibilityRole={pressed === undefined ? "button" : "togglebutton"}
             accessibilityLabel={accessibilityLabel ?? label}
             accessibilityHint={accessibilityHint}
@@ -73,8 +78,8 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
             onPress={onPress}
             className={cn("flex-row items-center justify-center",
                 square ? cn("h-14 rounded-surface-sm", withLabel ? "min-w-14" : "w-14") : "h-12 min-w-12 rounded-full",
-                square && !pressed && "bg-sm-surface-sunken",
-                pressed ? "bg-sm-accent-soft" : "active:bg-sm-surface-control",
+                square && !pressed && !tileGlass && "bg-sm-surface-sunken",
+                tileGlass ? null : pressed ? "bg-sm-accent-soft" : "active:bg-sm-surface-control",
                 withLabel && "gap-2 pl-3.5 pr-[18px]",
                 disabled && "opacity-50")}
         >

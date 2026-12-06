@@ -4,6 +4,7 @@ import { useGetMobileOfflineSnapshot, useMobileOfflineBatch } from "@/api/hooks/
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
+import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -35,6 +36,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     currentEpisode: number | null
 }) {
     const colors = useThemeColors()
+    const glass = useGlassParts()
     const t = useTr()
     const router = useRouter()
     const [open, setOpen] = React.useState(false)
@@ -88,8 +90,10 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     return <>
         {/* `.mobile-source-line [data-download-season]`: a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
             the UI Button's icon is 1em (14dp) */}
+        {/* Kritik 24: with glass the button takes the Sub/Dub track's height and its glass, so the row reads as one */}
         <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}
-            className="rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control" labelClassName="text-sm"
+            wrapperClassName={glass ? "self-stretch" : undefined} style={glass?.track}
+            className={cn("rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control", glass && "flex-1")} labelClassName="text-sm"
             accessibilityLabel={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
             {t("Download", "Download")}
         </Button>

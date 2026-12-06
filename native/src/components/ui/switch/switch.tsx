@@ -4,7 +4,7 @@ import { partClass } from "@/lib/theme/glass-parts"
 import { Muted, Text } from "@/components/ui/text/text"
 import { haptic } from "@/lib/feedback"
 import { DURATION, MOTION_EASE_OUT } from "@/lib/motion"
-import { useThemeColors } from "@/lib/theme/appearance"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import * as SwitchPrimitive from "@rn-primitives/switch"
 import React from "react"
 import { Pressable, View } from "react-native"
@@ -15,7 +15,10 @@ import Animated, { Easing, ReduceMotion, useAnimatedStyle, useDerivedValue, with
  * knob; on: the accent track and a white knob 20dp to the right. The knob slides on the strong ease-out in 180 ms
  * (transform); the colours follow in the same time. Reanimated moves only position and opacity: the colours are plain styles
  * of two layers that cross-fade, so a new palette shows at once.
+ * Light mode (Kritik 23, iOS 27): a white knob with a soft shadow in both states on a #E9E9EA track; on is the accent.
  */
+const LIGHT_TRACK = "#E9E9EA"
+const LIGHT_KNOB_SHADOW = "0px 2px 4px 0px rgba(0,0,0,0.18), 0px 0px 1px 0px rgba(0,0,0,0.12)"
 const KNOB_TRAVEL = 20
 const TOGGLE_EASING = Easing.bezier(...MOTION_EASE_OUT)
 
@@ -29,8 +32,9 @@ export type SwitchProps = {
 
 export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel, className }: SwitchProps) {
     const colors = useThemeColors()
-    // glass (package 4c): off a tinted track, on the accent capsule with its glow
+    // glass (package 4c): off a tinted track, on the one accent without glow (Kritik 6)
     const glass = useGlassParts()
+    const light = usePalette().mode === "light"
     const progress = useDerivedValue(() => withTiming(checked ? 1 : 0, {
         duration: DURATION.toggle,
         easing: TOGGLE_EASING,
@@ -50,11 +54,13 @@ export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel,
             accessibilityLabel={accessibilityLabel}
             className={cn("h-7 w-12", disabled && "opacity-60", className)}
         >
-            <View className="h-7 w-12 rounded-full border" style={glass ? { ...glass.track, borderColor: "transparent" } : { backgroundColor: colors.smSurfaceControl, borderColor: colors.smLineStrong }} />
-            <Animated.View className="absolute inset-0 rounded-full border" style={[glass ? { ...glass.capsule, borderColor: "transparent" } : { backgroundColor: colors.smAccentStrong, borderColor: colors.smAccentClear }, onStyle]} />
+            <View className="h-7 w-12 rounded-full border" style={light ? { backgroundColor: LIGHT_TRACK, borderColor: "transparent" }
+                : glass ? { ...glass.track, borderColor: "transparent" } : { backgroundColor: colors.smSurfaceControl, borderColor: colors.smLineStrong }} />
+            <Animated.View className="absolute inset-0 rounded-full border" style={[glass || light ? { backgroundColor: colors.smAccentStrong, borderColor: "transparent" }
+                : { backgroundColor: colors.smAccentStrong, borderColor: colors.smAccentClear }, onStyle]} />
             <SwitchPrimitive.Thumb asChild>
-                <Animated.View style={knobStyle} className="absolute left-1 top-1 h-5 w-5 rounded-full">
-                    <View className="absolute inset-0 rounded-full" style={{ backgroundColor: colors.smTextMuted }} />
+                <Animated.View style={[knobStyle, light && { boxShadow: LIGHT_KNOB_SHADOW }]} className="absolute left-1 top-1 h-5 w-5 rounded-full">
+                    <View className="absolute inset-0 rounded-full" style={{ backgroundColor: light ? "#FFFFFF" : colors.smTextMuted }} />
                     <Animated.View className="absolute inset-0 rounded-full bg-white" style={onStyle} />
                 </Animated.View>
             </SwitchPrimitive.Thumb>

@@ -18,7 +18,7 @@ describe("UI round 5", () => {
 
     it("draws the online page's Download as the raised .mobile-source-line block, not a pill", () => {
         expect(read("onlinestream/_containers/episode-download-sheet.tsx"))
-            .toMatch(/className="rounded-\[0\.75rem\] bg-sm-surface-raised px-4 active:bg-sm-surface-control" labelClassName="text-sm"/)
+            .toMatch(/className=\{cn\("rounded-\[0\.75rem\] bg-sm-surface-raised px-4 active:bg-sm-surface-control", glass && "flex-1"\)\} labelClassName="text-sm"/)
     })
 
     it("pads the home Filter like the UI Button (12dp)", () => {

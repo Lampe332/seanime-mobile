@@ -1,4 +1,5 @@
 import { usePalette } from "@/lib/theme/appearance"
+import { themeColorsOf } from "@/lib/theme/tokens"
 import { glassParts, type GlassParts } from "@/lib/theme/glass-parts"
 import { type BlurSurface, glassBlurs, glassOn, LIQUID_CAPSULE, surfaceBlurs } from "@/lib/theme/glass-rules"
 import { glassGradient, rgbaText, type GlassFlavor, type GlassStop } from "@/lib/theme/palette"
@@ -122,7 +123,10 @@ export function GlassSurface({ surface, blurTarget, overBlur, shape, flat, flavo
 /** The glass styles of the small blocks (glass-parts.ts, package 4c); null while glass is off */
 export function useGlassParts(): GlassParts | null {
     const { on, blurs, set } = useGlass()
-    return React.useMemo(() => on ? glassParts(set, blurs) : null, [on, blurs, set])
+    const palette = usePalette()
+    const light = palette.mode === "light"
+    const accent = themeColorsOf(palette).smAccentStrong
+    return React.useMemo(() => on ? glassParts(set, blurs, { light, accent }) : null, [on, blurs, set, light, accent])
 }
 
 /**
