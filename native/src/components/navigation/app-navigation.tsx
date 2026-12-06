@@ -474,7 +474,7 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
                 onPressIn={pressIn}
                 onPressOut={pressOut}
                 style={current ? { backgroundImage: highlight.row } : undefined}
-                className={cn(compact ? "min-h-12" : "min-h-14", "flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight")}
+                className={cn(compact ? "min-h-11" : "min-h-14", "flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight")}
             >
                 <View
                     style={current ? {
@@ -760,7 +760,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                 // the clip keeps rows and the scroll edge inside the rounded corners
                 className="overflow-hidden rounded-menu border-menu-border p-2"
             >
-                {!liquid && <GlassFill surface="morePanel" blurOn={open} shape={{ borderRadius: radii.menu }} flat />}
+                {!liquid && <GlassFill surface="morePanel" blurOn={open && !layer} shape={{ borderRadius: radii.menu }} flat />}
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     {/* who is signed in (AniList, the Seanime account); opens Settings › Account, without AniList its sign-in */}
                     {/* 4.6.0: the head opens the AniList accounts (switch, add, sign out; anilist-accounts-sheet.tsx) */}

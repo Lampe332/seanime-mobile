@@ -206,7 +206,7 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
       movePanel()
     } else {
       panelKey = null
-      layer.setPanel(null, null, false)
+      layer.setPanel(null, null, false, keep = true)
       layer.dimOn = false
     }
     // the pill: the open one gives the layer's top, the shrunk one is the same capsule scaled around its bottom centre
@@ -230,7 +230,9 @@ class LiquidGlassView(context: Context, appContext: AppContext) : ExpoView(conte
     if (!pillTop.isNaN()) top = minOf(top, pillTop)
     // the bar keeps its strip with the panel too (the panel has its own layer, drawn over it with its shadow and the dim
     // under both: page * (1 - dim) * (1 - shadow), as the shader's dim did)
-    val strip = maxOf(0f, top - (14f + 3f * blurDp) * density).toInt()
+    // R8: always the panel's 12 dp margin, so the strip keeps its size when the panel opens and closes (a new size made
+    // HWUI allocate the glass layer anew in the open's first frame: S22 trace, flush layers 27 ms, allocateImageMemory 15 ms)
+    val strip = maxOf(0f, top - (14f + 3f * 12f) * density).toInt()
     for (i in 0 until n) {
       s[i * 6 + 1] -= strip
       s[i * 6 + 3] -= strip
@@ -350,11 +352,12 @@ private class GlassLayer {
   private var panelEffect: RenderEffect? = null
   private var panelDirty = false
 
-  /** [rect] l, t, r, b in px (null: no panel); a new [effect] only when [changed] */
-  fun setPanel(rect: IntArray?, effect: RenderEffect?, changed: Boolean) {
+  /** [rect] l, t, r, b in px (null: no panel); a new [effect] only when [changed]. A closed panel [keep]s its nodes, so
+   *  HWUI keeps their layers for the next open instead of allocating them anew in its first frame */
+  fun setPanel(rect: IntArray?, effect: RenderEffect?, changed: Boolean, keep: Boolean = false) {
     panelRect = rect
     if (rect == null) {
-      if (panelEffect != null || snap != null) {
+      if (!keep && (panelEffect != null || snap != null || panelMover.hasDisplayList())) {
         panelFx.discardDisplayList()
         panelBaked.discardDisplayList()
         panelMover.discardDisplayList()
@@ -401,6 +404,10 @@ private class GlassLayer {
     if (rect != null && panelEffect != null) {
       if (panelDirty || !panelFx.hasDisplayList()) recordPanel(rect)
       canvas.drawRenderNode(panelMover)
+    } else if (panelMover.hasDisplayList()) {
+      // closed: kept in the tree at alpha 0 (nothing drawn, its layers stay for the next open)
+      panelMover.setAlpha(0f)
+      canvas.drawRenderNode(panelMover)
     }
   }
 
@@ -408,7 +415,7 @@ private class GlassLayer {
     recordBar(width, height)
     val rect = panelRect
     // a snapshot does not change while the panel is open: re-recording it would render the panel layer anew
-    if (withPanel && rect != null && panelEffect != null && snap == null) recordPanel(rect)
+    if (withPanel && rect != null && panelEffect != null && (snap == null || panelDirty)) recordPanel(rect)
   }
 
   private fun recordBar(width: Int, height: Int) {

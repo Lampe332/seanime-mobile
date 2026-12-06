@@ -209,7 +209,8 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
                 {/* tinted glass has no blur behind the sheet: a frost of the surface under the glass keeps the page's text from
                     reading through between the rows (the glass's rim and sheen stay on top) */}
                 {glass.on && !liquid && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: sheetFrost(palette.surfaces.smSurface) }]} />}
-                {glass.on && !liquid && <GlassFill surface="morePanel" blurOn={open} shape={{ borderRadius: SHEET_RADIUS }} flat />}
+                {/* R8: the blur only once the sheet stands; while it moves (a GPU layer) it was blurred anew every frame, tablet GPU 18 vs 15 ms */}
+                {glass.on && !liquid && <GlassFill surface="morePanel" blurOn={open && !layer} shape={{ borderRadius: SHEET_RADIUS }} flat />}
                 <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} bounces={false}>
                     <View className="flex-row items-center">
                         <View className="flex-1">
