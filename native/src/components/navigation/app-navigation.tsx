@@ -157,6 +157,8 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.88}
+                // Rest 6: the pill's capsule is 52 dp; a large system font let the label run out under it, so it grows 10 % at most
+                maxFontSizeMultiplier={pill ? 1.1 : undefined}
                 className={cn(
                     "font-semibold leading-[1.2]",
                     dense && !rail ? "text-[10px] tracking-[-0.1px]" : "text-[11px] tracking-[-0.22px]",
@@ -523,7 +525,7 @@ export type NavMenuAction = { id: string, label: string, icon: MobileIconName, o
 /** The panel's unfold and fold, as menuIn/menuOut (animations.ts) did on mount and unmount */
 const MENU_OUT_MS = 160
 /** the sheet's rows start at this share of its progress, so the liquid glass (it leads, LiquidGlassView GLASS_LEAD) is under them first and still under them as they go */
-const SHEET_ROWS_LAG = 0.3
+const SHEET_ROWS_LAG = 0.12
 /** leaving, the rows reach 0 at this share of the progress (the glass stays full down to 0.35) */
 const SHEET_ROWS_OUT_END = 0.5
 const MENU_PREBUILD_MS = 2500

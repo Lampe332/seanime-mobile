@@ -51,7 +51,7 @@ import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
 import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
 import { LiquidGlassHost, liquidGlassSupported } from "../../../modules/liquid-glass"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { navBarShape, navPillGlass, navPillReset, useNavPillCompact } from "@/lib/nav/nav-pill"
+import { navBarShape, navPillGlass, navPillReset, setNavPillShown, useNavPillCompact } from "@/lib/nav/nav-pill"
 import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
@@ -183,6 +183,7 @@ function MainFrame() {
     const navNew = navBarShape(usePart("navigation-bar")) === "pill"
     const pill = !rail && navNew
     const compact = useNavPillCompact() && pill
+    React.useEffect(() => setNavPillShown(pill), [pill])
     const pillInset = useSafeAreaInsets().bottom
     const pillWindow = windowWidth
     React.useEffect(() => navPillReset(), [pathname])

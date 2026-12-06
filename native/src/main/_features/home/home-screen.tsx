@@ -56,7 +56,7 @@ import { VideoLibraryIcon } from "@/components/shared/legacy-icons"
 import React from "react"
 import { SetupSourcesCard } from "@/main/_features/tour/mobile-tutorial"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
-import { navPillScrolled } from "@/lib/nav/nav-pill"
+import { homePillRoom, navPillScrolled, useNavPillCompact, useNavPillShown } from "@/lib/nav/nav-pill"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { PluginWebviewSlot } from "@/main/_features/plugin/plugin-webview"
@@ -95,8 +95,10 @@ export function HomeScreen() {
     const { rail } = useTabletLayout()
     // like every other page: a 3-button navigation bar would otherwise cover the end of Home
     const insets = useSafeAreaInsets()
-    // #35: the page ends 24dp over the pill (the last section brings no gap of its own below)
-    const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 24) + insets.bottom)
+    // #35: the page ends 24dp over the pill, the big one and the shrunk one alike (the last section brings no gap of its own)
+    const pillCompact = useNavPillCompact()
+    const pill = useNavPillShown()
+    const pageBottom = usePageBottomPad((rail ? 32 : pill ? homePillRoom(pillCompact) : barHeight + 24) + insets.bottom)
     const { data: savedItems, isLoading: loadingItems, isError: itemsError, refetch: retryItems } = useGetHomeItems()
     const { isError: collectionError, refetch: retryCollection } = useGetLibraryCollection()
     const library = useHandleLibraryCollection()
@@ -157,9 +159,10 @@ export function HomeScreen() {
                 {!myShows && <MyShowsRow className="pb-6 pt-3" />}
                 {homeItems.filter(item => item.type !== "discover-header" && item.type !== "anime-continue-watching-header").map((item, index) => (
                     <React.Fragment key={item.id}>
-                        {hasSectionGapBefore(item.type, index) && <View className="h-6" />}
-                        <HomeScreenItem item={item} index={homeItems.findIndex(i => i.id === item.id)} library={library}
-                            myShows={myShows?.after === item.id && myShows.inLibrary ? <MyShowsRow className="pt-5" /> : undefined} />
+                        <HomeSection gap={hasSectionGapBefore(item.type, index)} measured={pill}>
+                            <HomeScreenItem item={item} index={homeItems.findIndex(i => i.id === item.id)} library={library}
+                                myShows={myShows?.after === item.id && myShows.inLibrary ? <MyShowsRow className="pt-5" /> : undefined} />
+                        </HomeSection>
                         {myShows?.after === item.id && !myShows.inLibrary && <MyShowsRow className="pt-6" />}
                     </React.Fragment>
                 ))}
@@ -286,6 +289,21 @@ function EmptyHome() {
             )}
             <View className="h-6" />
         </View>
+    )
+}
+
+/**
+ * A saved section with its 24 dp gap above. Rest 5 (#35): on the pill (New) a section that draws nothing (an empty
+ * list returns null) takes its gap along, so no empty 24 dp stays between sections or at the page's end. Classic as it was.
+ */
+function HomeSection({ gap, measured, children }: { gap: boolean, measured: boolean, children: React.ReactNode }) {
+    const [empty, setEmpty] = React.useState(false)
+    if (!measured) return <>{gap && <View className="h-6" />}{children}</>
+    return (
+        <>
+            {gap && !empty && <View className="h-6" />}
+            <View onLayout={event => setEmpty(event.nativeEvent.layout.height < 1)}>{children}</View>
+        </>
     )
 }
 

@@ -120,7 +120,28 @@ const subscribe = (fn: () => void) => {
     return () => { listeners.delete(fn) }
 }
 
+/** #35: a page's room under its content so it ends 24 dp over the pill (big or shrunk), without the safe bottom */
+// (the last card row brings 12 dp under its cards itself, media-card-row.tsx `bottom`)
+export const homePillRoom = (compact: boolean) => NAV_PILL.gap + (compact ? NAV_PILL.compactHeight : NAV_PILL.height) + 24 - 12
+
 /** Whether the pill is shrunk right now */
 export function useNavPillCompact(): boolean {
     return React.useSyncExternalStore(subscribe, () => shrink.compact)
+}
+
+// the main layout (the part's one switch point) tells the pages whether the bar is the floating pill
+let pillShown = false
+const shownListeners = new Set<() => void>()
+export function setNavPillShown(shown: boolean) {
+    if (shown === pillShown) return
+    pillShown = shown
+    shownListeners.forEach(fn => fn())
+}
+const subscribeShown = (fn: () => void) => {
+    shownListeners.add(fn)
+    return () => { shownListeners.delete(fn) }
+}
+/** Whether the bar is the floating pill (part "navigation-bar" New, no rail) */
+export function useNavPillShown(): boolean {
+    return React.useSyncExternalStore(subscribeShown, () => pillShown)
 }
