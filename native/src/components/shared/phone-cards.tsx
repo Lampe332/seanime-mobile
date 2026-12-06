@@ -534,7 +534,9 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
         const x = Math.max(0, Math.min(contentWidth - rowWidth, place.x + place.width / 2 - rowWidth / 2))
         if (Math.abs(x - offset.current) > 1) scroll.current?.scrollTo({ x, animated: true })
     }, [first, rowWidth, contentWidth])
+    // #19: the fade's clear end is the ground itself at alpha 0 (a "#rrggbb00" suffix breaks on rgb()/short hex grounds)
     const ground = colors.background
+    const clear = clearOf(ground)
     return (
         <View>
         <ScrollView
@@ -578,10 +580,21 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
                 )
             })}
         </ScrollView>
-        {edges.start && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -16, width: 24, experimental_backgroundImage: `linear-gradient(90deg, ${ground}, ${ground}00)` }} />}
-        {edges.end && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -16, width: 24, experimental_backgroundImage: `linear-gradient(270deg, ${ground}, ${ground}00)` }} />}
+        {edges.start && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -16, width: 32, experimental_backgroundImage: `linear-gradient(90deg, ${ground}, ${clear})` }} />}
+        {edges.end && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -16, width: 32, experimental_backgroundImage: `linear-gradient(270deg, ${ground}, ${clear})` }} />}
         </View>
     )
+}
+
+/** A colour at alpha 0 ("#rgb", "#rrggbb", "#rrggbbaa", "rgb()" or "rgba()"), for a fade into the ground */
+export function clearOf(color: string): string {
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(color)?.[1]
+    if (hex) {
+        const full = hex.length === 3 ? hex.split("").map(c => c + c).join("") : hex.slice(0, 6)
+        return `#${full}00`
+    }
+    const rgb = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/i.exec(color)
+    return rgb ? `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, 0)` : "transparent"
 }
 
 /** `.ps-empty`: centred, on the raised surface; title, why, and the ways on as buttons under it. */

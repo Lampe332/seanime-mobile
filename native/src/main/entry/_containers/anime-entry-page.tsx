@@ -222,6 +222,10 @@ export function AnimeEntryPage() {
         const pinned = tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - HEAD_ACTION_SIZE
         return { opacity: pinned ? 1 : 0, transform: [{ translateY: pinned ? 0 : -400 }] }
     })
+    // Rest 2: while pinned, the switch in the page steps out, so only one shows (light mode let it read through the edge)
+    const inlineTabs = useAnimatedStyle(() => ({
+        opacity: tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - HEAD_ACTION_SIZE ? 0 : 1,
+    }))
     const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
     const scrollShown = !isLoading && !!entry?.media
     React.useEffect(() => {
@@ -372,7 +376,7 @@ export function AnimeEntryPage() {
         </View>}
         after={<>
             <PluginWebviewSlot slot="after-media-entry-details" />
-            {!wide && tabs.length > 0 && <View ref={tabsAnchor} collapsable={false} onLayout={measureTabs}>{tabsRow}</View>}
+            {!wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>}
             {!wide && <NextAiringEpisode entry={entry} />}
             <EntryNotes entry={entry} />
         </>} />

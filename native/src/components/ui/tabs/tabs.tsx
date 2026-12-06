@@ -44,14 +44,17 @@ function TabTrigger({ item, selected, variant, onLayout, glide, glass }: {
             accessibilityState={{ selected }}
             // the chosen option's background is the gliding bubble (GlidePill in Tabs)
             className={variant === "segment"
-                ? "min-h-12 flex-1 flex-row items-center justify-center gap-1.5 rounded-[8px] px-2 py-1"
+                ? "min-h-12 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-[8px] px-1.5 py-1"
                 : cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
                     !selected && partClass(!!glass, "pillIdle"))}
             style={glass && variant === "pills" && !selected ? glass.small : undefined}
         >
             <GlideStandIn glide={glide} optionKey={item.value} className={bubble(variant, !!glass)} style={glass?.capsule} />
+            {/* Rest 1: a narrow segment (the anime page's pinned switch) shrinks its label a little instead of cutting it */}
             <Text
                 numberOfLines={1}
+                adjustsFontSizeToFit={variant === "segment"}
+                minimumFontScale={0.8}
                 style={tone}
                 className={variant === "segment"
                     ? cn("text-[15px]", selected ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")
