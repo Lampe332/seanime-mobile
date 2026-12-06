@@ -6,6 +6,8 @@
   - Liquid Glass: Three levels, Off, Tinted for every device and Liquid for Android 13 and newer. More opens as a glass sheet, and glass headers fade softly where the page scrolls under them
   - Light and dark: Both modes cover every screen, with a single accent colour. Selected segments and chips show as light glass
   - Home and Anime page: The hero shows the big, sharp cover instead of a stretched banner
+  - Anime page: A calm header with the sharp cover, sub and dub counts, studio, rankings and genres as chips, your progress with an edit button and one Continue button. The source sits in one place and the controls take less room
+  - Light start: With Color set to Light the app now starts light, splash and intro included
 - 🎉 MyAnimeList: Sign in to MyAnimeList and use it as your list instead of AniList. Progress, scores and the list editor write to MAL
 - 🎉 List import: Bring in a MAL XML export for anime or manga from Settings, Account. Exports from MyAnimeList, Shikimori (also for AniLabX users), Kitsu and others work
   - A preview shows what was found, what is unsure and what is missing before anything is written

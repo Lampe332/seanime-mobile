@@ -10,6 +10,8 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
   - Liquid Glass: Three levels, Off, Tinted for every device and Liquid for Android 13 and newer. More opens as a glass sheet, and glass headers fade softly where the page scrolls under them
   - Light and dark: Both modes cover every screen, with a single accent colour. Selected segments and chips show as light glass
   - Home and Anime page: The hero shows the big, sharp cover instead of a stretched banner
+  - Anime page: A calm header with the sharp cover, sub and dub counts, studio, rankings and genres as chips, your progress with an edit button and one Continue button. The source sits in one place and the controls take less room
+  - Light start: With Color set to Light the app now starts light, splash and intro included
 - 🎉 MyAnimeList: Sign in to MyAnimeList and use it as your list instead of AniList. Progress, scores and the list editor write to MAL
 - 🎉 List import: Bring in a MAL XML export for anime or manga from Settings, Account. Exports from MyAnimeList, Shikimori (also for AniLabX users), Kitsu and others work
   - A preview shows what was found, what is unsure and what is missing before anything is written
@@ -35,6 +37,10 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - ⚡️ Player: The settings sheet has a title and a close button, fits a landscape screen and stays open when you turn the phone
 - ⚡️ Player: Subtitles sit lower in the small player and the bars hide while paused
 - ⚡️ Stream addons: The next episode keeps the stream with the same name
+- ⚡️ Cards: Cards in a row are now the same height, and chip rows fade out softly at the edges
+- ⚡️ Downloads: An empty list shows a compact card, and on a tablet the page uses the full width
+- ⚡️ Settings: The UI section is easier to read
+- ⚡️ More: The More sheet opens more smoothly, and switching tabs feels smoother too
 - 🦺 Online streaming: Tapping an episode of a stream addon no longer plays the first link blindly; nothing plays until you pick a stream
 - 🦺 Online streaming: Switching Sub/Dub, provider, server or quality keeps a paused stream paused
 - 🦺 Online streaming: Switching to Dub when the dub lacks the episode keeps Sub and tells you, instead of jumping to episode 1
@@ -947,10 +953,6 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 
 - 🦺 Updates: The update popup now compares the installed Android app version against stable releases of `Lampe332/seanime-mobile` instead of desktop Seanime releases
 - ⚡️ Updates: The download button saves the matching `Seanime-Mobile-<version>.apk` directly to Downloads
-- ⚡️ Cards: Cards in a row are now the same height, and chip rows fade out softly at the edges
-- ⚡️ Downloads: An empty list shows a compact card, and on a tablet the page uses the full width
-- ⚡️ Settings: The UI section is easier to read
-- ⚡️ More: The More sheet opens more smoothly, and switching tabs feels smoother too
 - 🏗️ Updates: Desktop server updates, their changelogs and announcements are no longer fetched on the phone, and the desktop update channels are hidden
 
 ## 1.8.2 — 17.10.2026 (versionCode 31017)
