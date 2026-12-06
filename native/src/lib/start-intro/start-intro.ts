@@ -8,7 +8,26 @@ export const START_ANIMATION_KEY = "sea-ui-settings-start-animation"
 
 /** The system splash of app.json (expo-splash-screen): the video starts on exactly this picture. */
 export const SPLASH_BACKGROUND = "#0c0c0c"
+/** The light splash (app.json expo-splash-screen backgroundColor, values-night keeps the dark one): palette.ts light background */
+export const SPLASH_BACKGROUND_LIGHT = "#f3f3f6"
 export const SPLASH_LOGO_WIDTH = 76
+
+/** Settings → UI → Color, resolved: Dark and Light are forced, System (and anything unknown but "light") follows the device */
+export function colorSchemeOf(mode: unknown, system: string | null | undefined): "dark" | "light" {
+    if (mode === "light") return "light"
+    if (mode === "system") return system === "light" ? "light" : "dark"
+    return "dark"
+}
+
+/**
+ * The film's look for the app's scheme: dark is the film as it always was; light is intro-light.mp4, the same film
+ * re-rendered onto the light splash (glows as deep violet instead of white light, logo and wordmark unchanged).
+ */
+export function introLook(scheme: "dark" | "light"): { background: string, video: "dark" | "light" } {
+    return scheme === "light"
+        ? { background: SPLASH_BACKGROUND_LIGHT, video: "light" }
+        : { background: SPLASH_BACKGROUND, video: "dark" }
+}
 
 /** The setting "Start sound" (settings → Appearance → Screen), only on this device. Missing = on. */
 export const START_SOUND_KEY = "sea-ui-settings-start-sound"

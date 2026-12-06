@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import {
     appIsReady, fadedVolume, FILM_START, firstFrame, firstFrameMissed, forgetIntroRan, homeQueriesDone, INTRO_LONGEST_MS, INTRO_TIMELINE, INTRO_TOTAL_MS, INTRO_VIDEO, introAlreadyRan,
     INTRO_REVEAL, introStep, introVideoSize, loopTurn, revealFrame, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, shouldHoldSplash, shouldPlayIntro,
-    shouldPlaySound, SPLASH_BACKGROUND, SPLASH_LOGO_WIDTH, startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
+    shouldPlaySound, SPLASH_BACKGROUND, SPLASH_BACKGROUND_LIGHT, SPLASH_LOGO_WIDTH, colorSchemeOf, introLook, startAnimationEnabled, type FilmAction, type FilmEvent, type FilmState,
 } from "./start-intro"
 
 const NATIVE = path.resolve(__dirname, "..", "..", "..")
@@ -150,11 +150,34 @@ describe("start animation: timeline", () => {
         expect(fs.existsSync(path.join(NATIVE, "assets", "sounds", "intro-sting.mp3"))).toBe(false)
     })
 
-    it("starts on the system splash of app.json: same background, same logo width", () => {
+    it("starts on the system splash of app.json: same background per scheme, same logo width", () => {
         const config = JSON.parse(fs.readFileSync(path.join(NATIVE, "app.json"), "utf8")) as { expo: { plugins: unknown[] } }
-        const plugin = config.expo.plugins.find(entry => Array.isArray(entry) && entry[0] === "expo-splash-screen") as [string, { backgroundColor: string, imageWidth: number }]
-        expect(plugin[1].backgroundColor).toBe(SPLASH_BACKGROUND)
+        const plugin = config.expo.plugins.find(entry => Array.isArray(entry) && entry[0] === "expo-splash-screen") as
+            [string, { backgroundColor: string, imageWidth: number, image: string, dark: { backgroundColor: string, image: string } }]
+        expect(plugin[1].backgroundColor).toBe(SPLASH_BACKGROUND_LIGHT)
+        expect(plugin[1].dark.backgroundColor).toBe(SPLASH_BACKGROUND)
+        expect(plugin[1].dark.image).toBe(plugin[1].image)
         expect(plugin[1].imageWidth).toBe(SPLASH_LOGO_WIDTH)
+    })
+
+    it("Color Light starts light, Dark dark, System as the device", () => {
+        expect(colorSchemeOf("light", "dark")).toBe("light")
+        expect(colorSchemeOf("dark", "light")).toBe("dark")
+        expect(colorSchemeOf("system", "light")).toBe("light")
+        expect(colorSchemeOf("system", "dark")).toBe("dark")
+        expect(colorSchemeOf("system", null)).toBe("dark")
+        // nothing stored or something broken: the app as it always was
+        expect(colorSchemeOf(undefined, "light")).toBe("dark")
+        expect(colorSchemeOf("purple", "light")).toBe("dark")
+    })
+
+    it("the film follows the scheme: light splash and light film, dark exactly as before", () => {
+        expect(introLook("dark")).toEqual({ background: "#0c0c0c", video: "dark" })
+        expect(introLook("light")).toEqual({ background: SPLASH_BACKGROUND_LIGHT, video: "light" })
+        expect(introLook(colorSchemeOf("system", "light")).background).toBe(SPLASH_BACKGROUND_LIGHT)
+        expect(fs.existsSync(path.join(NATIVE, "assets", "intro", "intro-light.mp4"))).toBe(true)
+        const component = fs.readFileSync(path.join(NATIVE, "src", "components", "shared", "start-intro.tsx"), "utf8")
+        expect(component).toContain("assets/intro/intro-light.mp4")
     })
 
     it("covers the video with the splash's own image of app.json until its first frame", () => {

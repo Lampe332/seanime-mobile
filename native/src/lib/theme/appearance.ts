@@ -1,4 +1,6 @@
 import { atomWithStorage, readStoredJSON } from "@/lib/storage"
+import { colorSchemeOf } from "@/lib/start-intro/start-intro"
+import appNightMode from "../../../modules/app-night-mode"
 import { useAtomValue } from "jotai"
 import { useLayoutEffect, useSyncExternalStore } from "react"
 import { Appearance, useColorScheme } from "react-native"
@@ -29,20 +31,31 @@ const COLOR_MODE_KEY = "sea-ui-settings-color-mode"
 
 const isColorMode = (value: unknown): value is ColorMode => value === "dark" || value === "light" || value === "system"
 
+/** What Android was told last (modules/app-night-mode): it keeps it across restarts, so only a change goes out */
+let toldAndroid: ColorMode | null = null
+
 /**
  * Hands the choice to Android (night mode of the activity: system dialogs, keyboard, status bar icons follow it) and
- * returns the scheme to draw. Dark and light are forced; System lets the device decide. app.json userInterfaceStyle is
+ * returns the scheme to draw. Android also keeps it for the next cold start's system splash (modules/app-night-mode).
+ * Dark and light are forced; System lets the device decide. app.json userInterfaceStyle is
  * "automatic" so the system's own scheme reaches the app at all.
  */
 function resolveColorMode(mode: unknown, system?: string | null): ColorScheme {
     const chosen = isColorMode(mode) ? mode : "dark"
     try {
+        // first, so a System choice reads the device's scheme below and not the app's old forced one
+        if (chosen !== toldAndroid) appNightMode?.setNightMode(chosen)
+        toldAndroid = chosen
+    } catch {
+        // no module (not Android) or no context yet: the next call tries again
+        toldAndroid = null
+    }
+    try {
         Appearance.setColorScheme(chosen === "system" ? "unspecified" : chosen)
     } catch {
         // the widget renders without the activity: the stored choice still decides below
     }
-    if (chosen !== "system") return chosen
-    return (Appearance.getColorScheme() ?? system) === "light" ? "light" : "dark"
+    return colorSchemeOf(chosen, Appearance.getColorScheme() ?? system)
 }
 
 /**
@@ -68,7 +81,7 @@ export function applyStoredAppearance() {
 export function storedPalette() {
     const accent = readStoredJSON<unknown>(ACCENT_KEY, DEFAULT_ACCENT)
     const mode = readStoredJSON<unknown>(COLOR_MODE_KEY, "dark")
-    const scheme: ColorScheme = mode === "light" ? "light" : mode === "system" && Appearance.getColorScheme() === "light" ? "light" : "dark"
+    const scheme: ColorScheme = colorSchemeOf(mode, Appearance.getColorScheme())
     return buildPalette(isAccentId(accent) ? accent : DEFAULT_ACCENT, readStoredJSON<unknown>(AMOLED_KEY, false) === true, scheme)
 }
 

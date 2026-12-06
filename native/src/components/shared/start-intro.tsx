@@ -1,8 +1,8 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { haptic } from "@/lib/feedback"
 import {
-    appIsReady, fadedVolume, firstFrame, firstFrameMissed, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introStep, introVideoSize,
-    loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, revealFrame, shouldHoldSplash, shouldPlayIntro, SPLASH_BACKGROUND,
+    appIsReady, fadedVolume, firstFrame, firstFrameMissed, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introLook, introStep, introVideoSize,
+    loopTurn, mainPartOver, markIntroRan, nextIntroPhase, nextQuietSince, querySettled, revealFrame, shouldHoldSplash, shouldPlayIntro,
     SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, START_SOUND_KEY, startAnimationEnabled, FILM_START, type FilmEvent, type FilmState, type IntroPhase,
     type LoopPlayer,
 } from "@/lib/start-intro/start-intro"
@@ -15,6 +15,7 @@ import React from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
+import { usePalette } from "@/lib/theme/appearance"
 import { scheduleOnRN } from "react-native-worklets"
 
 /*
@@ -27,7 +28,11 @@ import { scheduleOnRN } from "react-native-worklets"
  * scheduleOnRN (an imported non-worklet function called there crashed every cold start once); revealFrame is a worklet.
  */
 
-const INTRO_SOURCE = require("../../../assets/intro/intro.mp4")
+/** The film per scheme (introLook): intro-light.mp4 is intro.mp4 re-rendered onto the light splash, frame for frame */
+const INTRO_SOURCES = {
+    dark: require("../../../assets/intro/intro.mp4"),
+    light: require("../../../assets/intro/intro-light.mp4"),
+}
 /** The splash image of app.json (expo-splash-screen "image") */
 const SPLASH_ICON = require("../../../assets/images/splash-icon.png")
 const VIDEO_SIZE = introVideoSize()
@@ -154,7 +159,11 @@ export function IntroStage({ children }: { children: React.ReactNode }) {
 function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
     // a: loads paused and muted below the cover, plays from frame 0 (with sound) once that frame is drawn (start);
     // b: the loop's second player, loaded only once the loop is needed
-    const a = useVideoPlayer(INTRO_SOURCE, player => {
+    // the scheme of the start (applyStoredAppearance ran before the first render) holds for the film's life: no swap mid-film
+    const { mode } = usePalette()
+    const [look] = React.useState(() => introLook(mode))
+    const source = INTRO_SOURCES[look.video]
+    const a = useVideoPlayer(source, player => {
         setupPlayer(player, true)
         player.timeUpdateEventInterval = 0.05
     })
@@ -212,7 +221,7 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
         film.current = state
         if (action === "idle") {
             // the loop: b waits paused on frame 270, decoded, until a reaches the end (loopTurn)
-            b.replaceAsync(INTRO_SOURCE).then(() => {
+            b.replaceAsync(source).then(() => {
                 b.currentTime = INTRO_VIDEO.loopStart
             }).catch(() => {})
         } else if (action === "leave" || action === "skipLeave") {
@@ -224,7 +233,7 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
                 if (finished) scheduleOnRN(faded)
             }))
         }
-    }, [b, faded, fadeSound])
+    }, [b, faded, fadeSound, source])
 
     // the first frame is drawn: only now the cover goes and the film plays, with its sound
     const start = React.useCallback(() => {
@@ -349,14 +358,14 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
      * once and faded as a whole; the offscreen layer exists only while the opacity is below 1 (the way in).
      */
     return (
-        <Animated.View style={[styles.veil, veilStyle]} needsOffscreenAlphaCompositing accessibilityElementsHidden
+        <Animated.View style={[styles.veil, { backgroundColor: look.background }, veilStyle]} needsOffscreenAlphaCompositing accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants">
             <Pressable style={[styles.fill, styles.center]} onPressIn={skip}>
                 {/* the screen's centre = the video's centre = the splash logo's centre (size: introVideoSize) */}
                 <View style={styles.anchor} pointerEvents="none">
-                    <VideoView player={a} style={styles.video} nativeControls={false} contentFit="contain" surfaceType="textureView"
+                    <VideoView player={a} style={[styles.video, { backgroundColor: look.background }]} nativeControls={false} contentFit="contain" surfaceType="textureView"
                         allowsPictureInPicture={false} onFirstFrameRender={start} />
-                    <Animated.View style={[styles.video, bStyle]}>
+                    <Animated.View style={[styles.video, { backgroundColor: look.background }, bStyle]}>
                         <VideoView player={b} style={styles.fill} nativeControls={false} contentFit="contain" surfaceType="textureView"
                             allowsPictureInPicture={false} />
                     </Animated.View>
@@ -371,13 +380,12 @@ function IntroFilm({ onEnd, ready }: { onEnd: () => void, ready: boolean }) {
 }
 
 const styles = StyleSheet.create({
-    veil: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: SPLASH_BACKGROUND },
+    veil: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
     fill: { flex: 1 },
     center: { alignItems: "center", justifyContent: "center" },
     anchor: { width: 0, height: 0 },
     video: {
         position: "absolute", left: -VIDEO_SIZE / 2, top: -VIDEO_SIZE / 2, width: VIDEO_SIZE, height: VIDEO_SIZE,
-        backgroundColor: SPLASH_BACKGROUND,
     },
     logo: {
         position: "absolute", left: -SPLASH_LOGO_WIDTH / 2, top: -SPLASH_LOGO_WIDTH / 2, width: SPLASH_LOGO_WIDTH, height: SPLASH_LOGO_WIDTH,
