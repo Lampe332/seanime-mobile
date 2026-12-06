@@ -15,7 +15,11 @@ import { EPISODE_LIST_SLOW_MS, episodeListWait } from "@/main/onlinestream/_lib/
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Select } from "@/components/ui/select/select"
-import { Dialog } from "@/components/ui/sheet/sheet"
+import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
+import { RoundButton } from "@/components/shared/floating-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
+import List from "lucide-react-native/icons/list"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
@@ -659,10 +663,59 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     // ── Page ──
     const playing =useAtomValue(player_onlineAtom)?.events === eventsRef && active
+    // r10a: New's anime page (part "anime-header"): compact glass controls and the next episode as a small card
+    const fresh = usePart("anime-header") === "new"
+    const [optionsOpen, setOptionsOpen] = React.useState(false)
+    const canMatch = !!provider && !isStremioProvider(provider)
     // the player lies over the box (its stream is there); before, the box shows the episode and what the source does
     const playerOver = playing && !!url
 
-    const sourceOptions = <View accessibilityLabel={t("Sources & playback options", "Quellen & Wiedergabeoptionen")} className="gap-2 pb-3 pt-4">
+    const serverOptions = servers.map(name => {
+        const status = serverStatuses.find(item => item.server === name)
+        return { value: name, label: status?.status === "unavailable" ? t(`${name} (not directly playable)`, `${name} (nicht direkt abspielbar)`) : name }
+    })
+    const tryAll = cycler.showButton && <QuietAction icon={RefreshCw} tone="warning" disabled={false}
+        label={cycler.isTrying ? t("Cancel trying", "Abbrechen") : t("Try all available sources", "Alle verfügbaren Quellen probieren")}
+        onPress={() => {
+            if (cycler.isTrying) {
+                cycler.cancel()
+                return
+            }
+            cycler.tryAllProviders()
+            // the trial needs the player: a provider counts as working once its stream plays
+            start()
+        }} />
+    // r10a New: source and server as two compact pills with their caption inside, then Sub/Dub and round glass buttons
+    // (Download, the options with Manual match and the cache, list/grid); every action of Classic's rows stays
+    const freshOptions = <View accessibilityLabel={t("Sources & playback options", "Quellen & Wiedergabeoptionen")} className="gap-2.5 pb-3 pt-2">
+        <View className="flex-row gap-2">
+            <Select accessibilityLabel={t("Source", "Quelle")} prefix={t("Source", "Quelle")} value={provider || ""} placeholder={t("Select source", "Quelle auswählen")}
+                options={[...providerExtensionOptions, { value: "add-provider", label: t("Find more sources", "Weitere Quellen finden") }]}
+                onValueChange={changeProvider} className="min-w-0 flex-1" triggerClassName="min-h-11 rounded-full pl-4 pr-3" valueClassName="font-semibold" />
+            {!!servers.length && <Select accessibilityLabel={t("Server", "Server")} prefix={t("Server", "Server")} value={server} placeholder={t("Server", "Server")}
+                disabled={servers.length <= 1} options={serverOptions} onValueChange={changeServer}
+                className="min-w-0 flex-1" triggerClassName="min-h-11 rounded-full pl-4 pr-3" valueClassName="font-semibold" />}
+        </View>
+        <View className="flex-row items-center gap-2">
+            <View accessibilityLabel={t("Audio", "Audio")} className="w-[148px]">
+                <Tabs value={dubbed ? "dub" : "sub"} onValueChange={value => changeDubbed(value === "dub")}
+                    items={[{ value: "sub", label: "Sub" }, { value: "dub", label: "Dub" }]} />
+            </View>
+            <View className="flex-1" />
+            <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} dubbed={dubbed}
+                currentEpisode={currentEpisodeNumber} />
+            <RoundButton size={44} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
+                <SlidersHorizontal size={19} color={colors.smText} />
+            </RoundButton>
+            <RoundButton size={44} onPress={() => setViewMode(mode => mode === "list" ? "grid" : "list")}
+                label={viewMode === "list" ? t("Switch to grid view", "Zur Rasteransicht wechseln") : t("Switch to list view", "Zur Listenansicht wechseln")}>
+                {viewMode === "list" ? <Grid3x3 size={19} color={colors.smText} /> : <List size={19} color={colors.smText} />}
+            </RoundButton>
+        </View>
+        {!!tryAll && <View className="-mx-2 flex-row">{tryAll}</View>}
+    </View>
+
+    const sourceOptions = fresh ? freshOptions : <View accessibilityLabel={t("Sources & playback options", "Quellen & Wiedergabeoptionen")} className="gap-2 pb-3 pt-4">
             <View className="flex-row flex-wrap gap-2">
                 {/* a small caption over each field, as the manga page's SourceField (`.mobile-source-field`) */}
                 <View className="min-w-[136px] flex-1 gap-1">
@@ -724,13 +777,15 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         <StreamPageSkeleton />
     </View>
 
+    // New: the box is the 16:9 player place once the episode loads or plays; before that a compact card (r10a)
+    const boxOpen = playing || episodeLoading
     const heading = currentEpisodeNumber !== null ? t(`Episode ${currentEpisodeNumber}`, `Folge ${currentEpisodeNumber}`) : t("Episodes", "Episoden")
     const card = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : currentEpisode?.image || currentEpisode?.metadata?.episodeMetadata?.image) || backdropImageOf(media, entry.fanartImage)
 
     return <View className="min-w-0">
         {sourceOptions}
 
-        <View className="mb-2 mt-1 flex-row items-center gap-2">
+        {!(fresh && !boxOpen) && <View className="mb-2 mt-1 flex-row items-center gap-2">
             <Text numberOfLines={2} className="min-w-0 flex-1 text-[17px] font-bold leading-[23px]">{heading}{currentEpisode?.title && !spoiler.hideFileName ? ` · ${currentEpisode.title}` : ""}</Text>
             <View className="flex-row overflow-hidden rounded-surface-sm" style={{ gap: 2 }}>
                 <NavButton label={t("Previous episode", "Vorherige Folge")} disabled={episodeLoading || !hasPrevious} onPress={() => handlePlayEpisode("previous")}>
@@ -740,7 +795,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     <ChevronRight size={20} color={colors.smText} />
                 </NavButton>
             </View>
-        </View>
+        </View>}
 
         {!provider ? <PhoneEmpty title={t("No streaming source", "Keine Streaming-Quelle")}
             text={t("Install a streaming source under Extensions to watch here.", "Installiere unter Erweiterungen eine Streaming-Quelle, um hier zu schauen.")}>
@@ -760,7 +815,34 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 episode with a play button and what the source is doing */}
             {/* While the player lies over the box it is black under it: the player is never drawn under the status bar, so a
                 box scrolled up under it showed the episode picture over the video there (P15, 4.6.0) */}
-            <PlayerBoxSlot owner="online" active={playing} className={`aspect-video w-full overflow-hidden rounded-surface ${playerOver ? "bg-black" : "bg-sm-surface-raised"}`}>
+            {fresh && !boxOpen ? <PlayerBoxSlot owner="online" active={playing} className="w-full flex-row items-center overflow-hidden rounded-surface bg-sm-surface-raised/90 p-2 pr-1">
+                <Pressable accessibilityRole="button" accessibilityLabel={`${t("Play", "Abspielen")}: ${heading}`} disabled={currentEpisodeNumber === null}
+                    onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
+                    className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
+                    <View className="aspect-video w-[128px] items-center justify-center overflow-hidden rounded-[10px] bg-sm-surface-control">
+                        {!!card && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
+                        <View className="h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/45">
+                            <Play size={16} color="#fff" fill="#fff" />
+                        </View>
+                    </View>
+                    <View className="min-w-0 flex-1 gap-0.5">
+                        <Text numberOfLines={1} className="text-[16px] font-bold leading-[21px] text-sm-text">{heading}</Text>
+                        {!!currentEpisode?.title && !spoiler.hideFileName && <Muted numberOfLines={2} className="text-[14px] leading-[19px]">{currentEpisode.title}</Muted>}
+                    </View>
+                </Pressable>
+                <View className="flex-row">
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Previous episode", "Vorherige Folge")} accessibilityState={{ disabled: episodeLoading || !hasPrevious }}
+                        disabled={episodeLoading || !hasPrevious} onPress={() => handlePlayEpisode("previous")}
+                        className={cn("h-12 w-10 items-center justify-center rounded-full active:bg-sm-surface-control", (episodeLoading || !hasPrevious) && "opacity-35")}>
+                        <ChevronLeft size={20} color={colors.smText} />
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Next episode", "Nächste Folge")} accessibilityState={{ disabled: episodeLoading || !hasNext }}
+                        disabled={episodeLoading || !hasNext} onPress={() => handlePlayEpisode("next")}
+                        className={cn("h-12 w-10 items-center justify-center rounded-full active:bg-sm-surface-control", (episodeLoading || !hasNext) && "opacity-35")}>
+                        <ChevronRight size={20} color={colors.smText} />
+                    </Pressable>
+                </View>
+            </PlayerBoxSlot> : <PlayerBoxSlot owner="online" active={playing} className={`aspect-video w-full overflow-hidden rounded-surface ${playerOver ? "bg-black" : "bg-sm-surface-raised"}`}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${t("Play", "Abspielen")}: ${heading}`} disabled={currentEpisodeNumber === null}
                 onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
                 className="flex-1 active:opacity-90">
@@ -775,7 +857,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     </View>}
                 </View>
             </Pressable>
-            </PlayerBoxSlot>
+            </PlayerBoxSlot>}
             {!!sourceFailure && !cycler.isTrying && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
             {(episodeSourceError || !!playbackError || (!episodeLoading && !!episodeSource && !videoSource)) &&
                 <Button intent="secondary" wrapperClassName="mt-3 self-start" disabled={episodeLoading} onPress={retrySource}>{t("Retry source", "Quelle erneut laden")}</Button>}
@@ -800,6 +882,20 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         {stremio && <OnlinestreamStreamPicker open={picker !== null} onOpenChange={next => !next && setPicker(null)} episodeTitle={heading}
             choices={choices} current={active ? videoSource?.quality : undefined} loading={episodeLoading || (!episodeSource && !episodeSourceError)} onPick={pickStream} />}
         {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} providerName={extension?.name || provider} open={matchOpen} onOpenChange={setMatchOpen} />}
+        {fresh && <Sheet compact open={optionsOpen} onOpenChange={setOptionsOpen} title={t("Source options", "Quellen-Optionen")}>
+            <View className="gap-1">
+                {canMatch && <Pressable accessibilityRole="button" onPress={() => { setOptionsOpen(false); setMatchOpen(true) }}
+                    className="min-h-12 flex-row items-center gap-3 rounded-surface-sm px-3 active:bg-sm-surface-control">
+                    <Search size={19} color={colors.smTextMuted} />
+                    <Text className="flex-1 text-[16px] text-sm-text">{t("Manual match", "Manuell zuordnen")}</Text>
+                </Pressable>}
+                <Pressable accessibilityRole="button" onPress={() => { setOptionsOpen(false); setCacheOpen(true) }}
+                    className="min-h-12 flex-row items-center gap-3 rounded-surface-sm px-3 active:bg-sm-surface-control">
+                    <Settings size={19} color={colors.smTextMuted} />
+                    <Text className="flex-1 text-[16px] text-sm-text">{t("Stream cache", "Stream-Cache")}</Text>
+                </Pressable>
+            </View>
+        </Sheet>}
         <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Stream cache", "Stream-Cache")}
             description={t("Clears the saved sources of this anime. Use it when an episode does not load or stops.",
                 "Leert die gespeicherten Quellen dieses Anime. Hilft, wenn eine Folge nicht lädt oder hängt.")}>

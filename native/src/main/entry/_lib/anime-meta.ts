@@ -71,6 +71,18 @@ export function airingPeriod(t: Translate, media: PeriodMedia): string {
     return `${pointLabel(t, start)} – ${pointLabel(t, end)}`
 }
 
+/**
+ * r10a (New head): the period in years only, so it fits the one meta line ("2017–2021", "Since 2024", "2019"); a title not
+ * out yet keeps airingPeriod's season or "TBA"
+ */
+export function airingYears(t: Translate, media: PeriodMedia): string {
+    const start = startPoint(media)
+    if (!start || media.status === "NOT_YET_RELEASED") return airingPeriod(t, media)
+    const end = endPoint(media)
+    if (!end) return media.status === "RELEASING" || media.status === "HIATUS" ? t(`Since ${start.year}`, `Seit ${start.year}`) : `${start.year}`
+    return end.year === start.year ? `${start.year}` : `${start.year}–${end.year}`
+}
+
 export type Ranking = {
     type: string
     rank: number

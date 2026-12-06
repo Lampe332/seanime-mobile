@@ -30,7 +30,7 @@ function Chevron() {
     )
 }
 
-export function Select({ value, onValueChange, options, placeholder, disabled, className, triggerClassName, valueClassName, accessibilityLabel }: {
+export function Select({ value, onValueChange, options, placeholder, disabled, className, triggerClassName, valueClassName, accessibilityLabel, prefix }: {
     value: string | undefined
     onValueChange: (value: string) => void
     options: SelectOption[]
@@ -42,6 +42,8 @@ export function Select({ value, onValueChange, options, placeholder, disabled, c
     /** the shown value's text, e.g. the smaller `.mobile-source-fields` combobox */
     valueClassName?: string
     accessibilityLabel?: string
+    /** a quiet caption inside the trigger before the value (r10a: "Source Anikoto" in one compact pill) */
+    prefix?: string
 }) {
     const colors = useThemeColors()
     const insets = useSafeAreaInsets()
@@ -65,6 +67,7 @@ export function Select({ value, onValueChange, options, placeholder, disabled, c
                 className={cn("min-h-[52px] flex-row items-center justify-between gap-2 rounded-surface bg-sm-surface-raised pl-4 pr-4",
                     "active:bg-sm-surface-control", disabled && "opacity-60", triggerClassName)}
             >
+                {!!prefix && <Text numberOfLines={1} className="font-sans text-[13px] text-sm-text-muted">{prefix}</Text>}
                 <SelectPrimitive.Value
                     placeholder={placeholder}
                     numberOfLines={1}

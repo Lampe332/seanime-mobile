@@ -175,11 +175,14 @@ function FloatingGround({ className, children }: { className?: string, children:
     return <View className={className} style={[{ height: HEAD_ACTION_SIZE, minWidth: HEAD_ACTION_SIZE, borderRadius: HEAD_ACTION_SIZE / 2 }, ground]}>{children}</View>
 }
 
-function RoundButton({ label, onPress, children }: { label: string, onPress: () => void, children: React.ReactNode }) {
+/** The round glass button of the New heads; `size` for the smaller ones in a page (r10a: the anime page's side actions) */
+export function RoundButton({ label, onPress, children, size = HEAD_ACTION_SIZE, disabled }: {
+    label: string, onPress: () => void, children: React.ReactNode, size?: number, disabled?: boolean
+}) {
     const ground = useFloatingGround()
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-            style={({ pressed }) => [{ width: HEAD_ACTION_SIZE, height: HEAD_ACTION_SIZE, borderRadius: HEAD_ACTION_SIZE / 2, opacity: pressed ? 0.7 : 1 }, ground]}
+        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+            style={({ pressed }) => [{ width: size, height: size, borderRadius: size / 2, opacity: disabled ? 0.45 : pressed ? 0.7 : 1 }, ground]}
             className="items-center justify-center overflow-hidden">
             {children}
         </Pressable>

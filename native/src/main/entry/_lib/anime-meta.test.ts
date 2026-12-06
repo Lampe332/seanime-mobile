@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { airingPeriod, rankingBadges, rankingLabel, seasonOfMonth } from "./anime-meta"
+import { airingPeriod, airingYears, rankingBadges, rankingLabel, seasonOfMonth } from "./anime-meta"
 
 const en = (e: string, _d: string) => e
 const de = (_e: string, d: string) => d
@@ -107,5 +107,14 @@ describe("rankingBadges", () => {
             { type: "RATED", rank: 12, allTime: true },
             { type: "RATED", rank: 1, allTime: false, year: 2020 },
         ])).toHaveLength(1)
+    })
+})
+
+describe("airingYears", () => {
+    it("years only for the New head's one meta line", () => {
+        expect(airingYears(en, { status: "FINISHED", startDate: { year: 2017, month: 10 }, endDate: { year: 2021, month: 3 } })).toBe("2017–2021")
+        expect(airingYears(en, { status: "FINISHED", startDate: { year: 2019, month: 1 }, endDate: { year: 2019, month: 9 } })).toBe("2019")
+        expect(airingYears(de, { status: "RELEASING", startDate: { year: 2024, month: 4 } })).toBe("Seit 2024")
+        expect(airingYears(en, { status: "NOT_YET_RELEASED", season: "SPRING", seasonYear: 2027, startDate: {} })).toBe("Spring 2027")
     })
 })

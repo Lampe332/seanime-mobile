@@ -1,4 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
+import { RoundButton } from "@/components/shared/floating-head"
 import type { AL_BaseAnime, Onlinestream_Episode } from "@/api/generated/types"
 import { useGetMobileOfflineSnapshot, useMobileOfflineBatch } from "@/api/hooks/mobile_offline.hooks"
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
@@ -26,7 +27,7 @@ import { Pressable, View } from "react-native"
  * Mounted by the online stream screen (E2 2.15) with the provider, server, quality and audio it plays with.
  */
 
-export function EpisodeDownloadButton({ media, episodes, provider, server, quality, dubbed, currentEpisode }: {
+export function EpisodeDownloadButton({ media, episodes, provider, server, quality, dubbed, currentEpisode, compact }: {
     media: AL_BaseAnime
     episodes?: Onlinestream_Episode[]
     provider?: string | null
@@ -34,6 +35,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     quality?: string | null
     dubbed: boolean
     currentEpisode: number | null
+    /** r10a (New anime page): a small round glass button with only the icon, the same sheet */
+    compact?: boolean
 }) {
     const colors = useThemeColors()
     const glass = useGlassParts()
@@ -91,12 +94,14 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
         {/* `.mobile-source-line [data-download-season]`: a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
             the UI Button's icon is 1em (14dp) */}
         {/* Kritik 24: with glass the button takes the Sub/Dub track's height and its glass, so the row reads as one */}
-        <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}
+        {compact ? <RoundButton size={44} disabled={!provider || !all.length} onPress={show} label={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
+            <Download size={19} color={colors.smText} />
+        </RoundButton> : <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}
             wrapperClassName={glass ? "self-stretch" : undefined} style={glass?.track}
             className={cn("rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control", glass && "flex-1")} labelClassName="text-sm"
             accessibilityLabel={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
             {t("Download", "Download")}
-        </Button>
+        </Button>}
         <Sheet compact title={t("Download episodes", "Folgen herunterladen")} open={open} onOpenChange={setOpen}
             footer={<Button wrapperClassName="flex-1" disabled={!selected.size || busy} loading={busy} onPress={submit}>
                 {busy ? t("Queuing …", "Wird eingeplant …")

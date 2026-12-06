@@ -217,15 +217,21 @@ export function AnimeEntryPage() {
     // fades in as the banner leaves, so nothing reads sharp under the buttons
     const headTop = useFloatingTop()
     const tabsY = useSharedValue(-1)
+    // r10a: the switch pins where it meets the pinned copy's place (centred in the buttons' row), not once it passed under
+    // the row: the hidden inline switch then sits under the pinned one, so no empty band shows under the head
+    const tabsLift = useSharedValue(HEAD_ACTION_SIZE)
     const tabsAnchor = React.useRef<React.ComponentRef<typeof View>>(null)
-    const measureTabs = () => tabsAnchor.current?.measureInWindow((_x, y) => { tabsY.set(y + pageScroll.get()) })
+    const measureTabs = () => tabsAnchor.current?.measureInWindow((_x, y, _w, h) => {
+        tabsY.set(y + pageScroll.get())
+        tabsLift.set(headerNew && h > 0 ? Math.max(0, (HEAD_ACTION_SIZE - h) / 2) : HEAD_ACTION_SIZE)
+    })
     const pinnedTabs = useAnimatedStyle(() => {
-        const pinned = tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - HEAD_ACTION_SIZE
+        const pinned = tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - tabsLift.get()
         return { opacity: pinned ? 1 : 0, transform: [{ translateY: pinned ? 0 : -400 }] }
     })
     // Rest 2: while pinned, the switch in the page steps out, so only one shows (light mode let it read through the edge)
     const inlineTabs = useAnimatedStyle(() => ({
-        opacity: tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - HEAD_ACTION_SIZE ? 0 : 1,
+        opacity: tabsY.get() > 0 && pageScroll.get() > tabsY.get() - headTop - tabsLift.get() ? 0 : 1,
     }))
     const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
     const scrollShown = !isLoading && !!entry?.media
@@ -380,7 +386,7 @@ export function AnimeEntryPage() {
         after={<>
             <PluginWebviewSlot slot="after-media-entry-details" />
             {!wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>}
-            {!wide && <NextAiringEpisode entry={entry} />}
+            {!wide && <NextAiringEpisode entry={entry} glass={fresh} />}
             <EntryNotes entry={entry} />
         </>} />
 
@@ -423,9 +429,9 @@ export function AnimeEntryPage() {
                     {!wide && <View className={rail ? "pb-2" : "px-4 pb-2 pt-4"}>{header}</View>}
                     {/* "Episodes & playback" glides to it (its place in the wrapper + the wrapper's in the scroll content) */}
                     {/* phone: the content container's 1rem, below it the page's and the view's `pb-10` (anime-entry-page.tsx 2.0.32) */}
-                    <View className={wide ? "gap-4" : rail ? "pt-4" : "p-4 pb-24"} onLayout={event => { episodesY.current = event.nativeEvent.layout.y }}>
+                    <View className={wide ? "gap-4" : rail ? (fresh ? "pt-2" : "pt-4") : fresh ? "px-4 pb-24 pt-1" : "p-4 pb-24"} onLayout={event => { episodesY.current = event.nativeEvent.layout.y }}>
                         {wide && tabsRow}
-                        {wide && <NextAiringEpisode entry={entry} />}
+                        {wide && <NextAiringEpisode entry={entry} glass={fresh} />}
                         {episodes}
                     </View>
                     {(wide || rail) && <View className="gap-6 pt-6">{moreSection}</View>}
@@ -617,7 +623,7 @@ function LockFilesToggle({ mediaId, allFilesLocked }: { mediaId: number, allFile
 }
 
 /** "Episode 9 in 3 days · Friday" (next-airing-episode.tsx) */
-function NextAiringEpisode({ entry }: { entry: Anime_Entry }) {
+function NextAiringEpisode({ entry, glass }: { entry: Anime_Entry, glass?: boolean }) {
     const colors = useThemeColors()
     const t = useTr()
     const next = entry.media?.nextAiringEpisode
@@ -625,6 +631,13 @@ function NextAiringEpisode({ entry }: { entry: Anime_Entry }) {
     const locale = dateFnsLocale(getAppLanguage())
     // airingAt is the fixed moment; timeUntilAiring was only right when the entry was fetched
     const at = next.airingAt ? new Date(next.airingAt * 1000) : addSeconds(new Date(), next.timeUntilAiring || 0)
+    // r10a New: a calm pill on its own ground, legible over the banner's light part in light mode too
+    if (glass) return <View className="flex-row flex-wrap items-center gap-2 self-start rounded-full bg-sm-surface-raised/95 px-4 py-2.5">
+        <CalendarDays size={16} color={colors.smTextMuted} />
+        <Text className="text-[15px] font-semibold text-sm-text">{t("Episode", "Folge")} {next.episode}</Text>
+        <Text className="text-[15px] text-sm-text">{formatDistanceToNow(at, { addSuffix: true, ...locale })}</Text>
+        <Text className="text-[15px] text-sm-text-muted">{format(at, "EEEE", locale)}</Text>
+    </View>
     return <View className="flex-row flex-wrap items-center gap-2">
         <Text className="text-lg font-semibold">{t("Episode", "Folge")} {next.episode}</Text>
         <Text className="text-lg">{formatDistanceToNow(at, { addSuffix: true, ...locale })}</Text>

@@ -2,7 +2,7 @@ import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/typ
 import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { cn } from "@/components/ui/core/styling"
-import { Sheet } from "@/components/ui/sheet/sheet"
+import { RoundButton } from "@/components/shared/floating-head"
 import type { TabItem } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
@@ -15,15 +15,15 @@ import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_fe
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { listStatusLabel } from "@/main/discover/_lib/discover-phone"
 import { hexToRgb, scoreRankParts } from "@/main/entry/_lib/anime-head"
-import { airingPeriod, rankingBadges } from "@/main/entry/_lib/anime-meta"
+import { airingYears, rankingBadges } from "@/main/entry/_lib/anime-meta"
 import type { AnimeEntryView } from "@/main/entry/_lib/anime-entry-view"
 import { useHandleEpisodeSection } from "@/main/entry/_lib/handle-episode-section"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { Image } from "expo-image"
 import { isTallHero } from "@/lib/helpers/media-images"
-import Check from "lucide-react-native/icons/check"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
+import ListChecks from "lucide-react-native/icons/list-checks"
 import Play from "lucide-react-native/icons/play"
 import Star from "lucide-react-native/icons/star"
 import React from "react"
@@ -74,13 +74,13 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Medi
     )
 }
 
-export function NewEntryHeader({ entry, details, wide, tablet, view, sources, onPickView, onEpisodes, actions, after, aboutMore }: {
+export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes, actions, after, aboutMore }: {
     entry: Anime_Entry
     details?: AL_AnimeDetailsById_Media
     wide: boolean
     tablet: boolean
     view: AnimeEntryView
-    /** the page's sources (its view tabs): the source row under the primary button picks one in a sheet */
+    /** the page's sources: r10a picks them only in the view switch (once on the page), so New no longer repeats them here */
     sources: TabItem[]
     onPickView: (view: AnimeEntryView) => void
     onEpisodes?: () => void
@@ -99,29 +99,33 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     const listData = entry.listData
     const title = media.title?.userPreferred || media.title?.romaji || media.title?.english || "Anime"
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
-    const coverWidth = wide ? (width >= 1400 ? 176 : 152) : tablet ? 144 : 112
+    const coverWidth = wide ? (width >= 1400 ? 176 : 152) : tablet ? 144 : 104
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
     const fade = useImageFade()
     const [synopsisOpen, setSynopsisOpen] = React.useState(false)
-    const [sourceOpen, setSourceOpen] = React.useState(false)
     const [editOpen, setEditOpen] = React.useState(false)
 
-    // the primary button plays the next library episode (the episode list's own play); elsewhere it leads to the episodes
+    // the primary button plays the next library episode (the episode list's own play); elsewhere it glides to the episodes,
+    // where the next one waits with its play button
     const { episodesToWatch } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
     const next = view === "library" && IN_APP_PLAYER_READY && !entry._isNakamaEntry ? episodesToWatch[0] : undefined
 
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
     const format = media.format && FORMAT_LABELS[media.format] ? t(...FORMAT_LABELS[media.format]) : media.format
-    const meta = [format, airingPeriod(t, media), status].filter(Boolean).join(" · ")
+    // r10a: one meta line as on a TV app's show page, the period in years
+    const meta = [format, airingYears(t, media), status].filter(Boolean).join(" · ")
     const total = media.episodes
     const progress = listData?.progress ?? 0
+    const upNext = progress > 0 && (!total || progress < total) ? progress + 1 : null
     const scoreRank = scoreRankParts(media.meanScore, rankingBadges(details?.rankings))
     const genres = (media.genres?.length ? media.genres : details?.genres) ?? []
     const synopsis = plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")
-    const source = sources.find(s => s.value === view)
+    const primaryLabel = next
+        ? (progress > 0 ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
+        : upNext ? t(`Continue with episode ${upNext}`, `Weiter mit Folge ${upNext}`) : t("Episodes & playback", "Folgen & Wiedergabe")
 
-    return <View className="gap-5">
+    return <View className="gap-4">
         <View className={wide ? "gap-4" : "flex-row items-end gap-4"}>
             <View ref={coverRef} collapsable={false} style={{ width: coverWidth, aspectRatio: 23 / 33, elevation: 12, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 16, shadowOffset: { width: 0, height: 10 } }}
                 className="items-center justify-center overflow-hidden rounded-surface-sm bg-sm-surface-control">
@@ -129,27 +133,22 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
                     onLoad={onCoverLoad} transition={coverHidden ? null : fade} accessibilityLabel={title} accessibilityIgnoresInvertColors />
                     : <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>}
             </View>
-            <View className={cn("min-w-0", !wide && "flex-1")}>
-                <Text accessibilityRole="header" numberOfLines={3} className={cn("font-bold text-sm-text", tablet ? "text-[30px] leading-[36px] tracking-[-0.6px]" : "text-[24px] leading-[30px] tracking-[-0.48px]")}>{title}</Text>
-                {!!meta && <Muted className="mt-1.5">{meta}</Muted>}
+            <View className={cn("min-w-0 gap-1", !wide && "flex-1 pb-1")}>
+                <Text accessibilityRole="header" numberOfLines={3} className={cn("font-bold text-sm-text", tablet ? "text-[30px] leading-[36px] tracking-[-0.6px]" : "text-[26px] leading-[31px] tracking-[-0.52px]")}>{title}</Text>
+                {!!meta && <Muted numberOfLines={1} className="text-[14px]">{meta}</Muted>}
             </View>
         </View>
 
-        <View className="gap-1">
+        {/* r10a: one clear primary action, the side action as a small glass circle beside it */}
+        <View className="flex-row items-center gap-3">
             <Pressable accessibilityRole="button" onPress={next ? () => playMediaFile({ path: next.localFile?.path ?? "", mediaId: entry.mediaId, episode: next }) : onEpisodes}
-                className="min-h-[52px] flex-row items-center justify-center gap-2 rounded-full bg-brand-500 px-5 active:bg-brand-600">
-                {next ? <Play size={18} color="#fff" fill="#fff" /> : null}
-                <Text className="text-[16px] font-semibold text-white">{next
-                    ? (progress > 0 ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
-                    : t("Episodes & playback", "Folgen & Wiedergabe")}</Text>
+                className="min-h-[50px] flex-1 flex-row items-center justify-center gap-2 rounded-full bg-brand-500 px-5 active:bg-brand-600">
+                {next ? <Play size={18} color="#fff" fill="#fff" /> : <ChevronDown size={18} color="#fff" strokeWidth={2.5} />}
+                <Text numberOfLines={1} className="text-[16px] font-semibold text-white">{primaryLabel}</Text>
             </Pressable>
-            {!!source && <Pressable accessibilityRole="button" accessibilityLabel={t(`Source: ${source.label}. Change`, `Quelle: ${source.label}. Ändern`)}
-                disabled={sources.length < 2} onPress={() => setSourceOpen(true)}
-                className="min-h-12 flex-row items-center justify-center gap-1.5 rounded-full px-4 active:bg-sm-surface-control">
-                <Muted>{t("Source", "Quelle")}</Muted>
-                <Text className="text-[15px] font-semibold text-sm-text">{source.label}</Text>
-                {sources.length > 1 && <ChevronDown size={16} color={colors.smTextMuted} />}
-            </Pressable>}
+            {!!listData?.status && <RoundButton size={50} label={t("Edit your list entry", "Listeneintrag bearbeiten")} onPress={() => setEditOpen(true)}>
+                <ListChecks size={21} color={colors.smText} />
+            </RoundButton>}
         </View>
 
         {/* not on the list: the list's own Add (it adds as Planning, as Classic's button does) */}
@@ -157,52 +156,40 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
             <Text className="flex-1 text-[15px] text-sm-text-muted">{t("Not on your list", "Nicht auf deiner Liste")}</Text>
             <AnilistMediaEntryButton media={media} listData={listData} type="anime" />
         </View>}
+        {/* the progress as one slim line (no card): still opens the list entry */}
         {!!listData?.status && <Pressable accessibilityRole="button" accessibilityHint={t("Edit your list entry", "Listeneintrag bearbeiten")} onPress={() => setEditOpen(true)}
-            className="min-h-14 flex-row items-center gap-3 rounded-surface-sm bg-sm-surface-control/60 px-4 py-2.5 active:bg-sm-surface-control">
-            <View className="min-w-0 flex-1 gap-1.5">
-                <Text className="text-[15px] text-sm-text" numberOfLines={1}>
-                    <Text className="font-bold text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>{progress}/{total || "–"}</Text>
-                    <Text className="text-sm-text-muted">{`  ${listStatusLabel(t, "anime", listData.status)}`}</Text>
-                    {!!listData.score && <Text className="text-sm-text-muted">{`  ★ ${listData.score / 10}`}</Text>}
-                </Text>
-                {!!total && <View className="h-1 overflow-hidden rounded-full bg-sm-line">
-                    <View className="h-1 rounded-full bg-sm-text-muted" style={{ width: `${Math.min(100, Math.round(progress / total * 100))}%` }} />
-                </View>}
+            className="min-h-12 flex-row items-center gap-3 rounded-surface-sm active:opacity-70">
+            <Text className="text-[14px] text-sm-text" numberOfLines={1}>
+                <Text className="font-bold text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>{progress}/{total || "–"}</Text>
+                <Text className="text-sm-text-muted">{`  ${listStatusLabel(t, "anime", listData.status)}`}</Text>
+                {!!listData.score && <Text className="text-sm-text-muted">{`  ★ ${listData.score / 10}`}</Text>}
+            </Text>
+            <View className="h-1 flex-1 overflow-hidden rounded-full bg-sm-line">
+                {!!total && <View className="h-1 rounded-full bg-brand-500" style={{ width: `${Math.min(100, Math.round(progress / total * 100))}%` }} />}
             </View>
-            <Muted>{t("Edit", "Bearbeiten")}</Muted>
             <ChevronRight size={16} color={colors.smTextSubtle} />
         </Pressable>}
 
-        {(scoreRank.length > 0 || genres.length > 0) && <View className="gap-1">
-            {scoreRank.length > 0 && <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-                {scoreRank.map(p => <View key={p.kind} className="flex-row items-center gap-1">
-                    {p.kind === "score" && <Star size={14} color={colors.smText} fill={colors.smText} />}
-                    <Text className="text-[15px] font-semibold text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>{p.value}</Text>
-                    {p.kind !== "score" && <Muted>{p.kind === "RATED" ? t("Highest rated", "Bestbewertet") : t("Popular", "Beliebt")}</Muted>}
-                </View>)}
-            </View>}
-            {genres.length > 0 && <Muted numberOfLines={2}>{genres.join(", ")}</Muted>}
-        </View>}
-
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: synopsisOpen }} onPress={() => setSynopsisOpen(v => !v)} className="gap-1">
-            <Text className="text-[15px] leading-[22px] text-sm-text-muted" numberOfLines={synopsisOpen ? undefined : 3}>{synopsis}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: synopsisOpen }} onPress={() => setSynopsisOpen(v => !v)} className="gap-0.5">
+            <Text className="text-[15px] leading-[21px] text-sm-text-muted" numberOfLines={synopsisOpen ? undefined : 2}>{synopsis}</Text>
             <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{synopsisOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
         </Pressable>
         {synopsisOpen && aboutMore}
 
-        {actions}
-        <View className="gap-4">{after}</View>
+        {(scoreRank.length > 0 || genres.length > 0) && <View className="gap-0.5">
+            {scoreRank.length > 0 && <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
+                {scoreRank.map(p => <View key={p.kind} className="flex-row items-center gap-1">
+                    {p.kind === "score" && <Star size={13} color={colors.smText} fill={colors.smText} />}
+                    <Text className="text-[14px] font-semibold text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>{p.value}</Text>
+                    {p.kind !== "score" && <Muted className="text-[14px]">{p.kind === "RATED" ? t("Highest rated", "Bestbewertet") : t("Popular", "Beliebt")}</Muted>}
+                </View>)}
+            </View>}
+            {genres.length > 0 && <Muted numberOfLines={1} className="text-[14px]">{genres.join(", ")}</Muted>}
+        </View>}
 
-        <Sheet open={sourceOpen} onOpenChange={setSourceOpen} title={t("Play from", "Abspielen über")} compact={tablet}>
-            <View className="gap-1">
-                {sources.map(s => <Pressable key={s.value} accessibilityRole="radio" accessibilityState={{ checked: s.value === view }}
-                    onPress={() => { onPickView(s.value as AnimeEntryView); setSourceOpen(false) }}
-                    className="min-h-12 flex-row items-center gap-3 rounded-surface-sm px-3 active:bg-sm-surface-control">
-                    <Text className={cn("flex-1 text-[16px]", s.value === view ? "font-semibold text-sm-text" : "text-sm-text-muted")}>{s.label}</Text>
-                    {s.value === view && <Check size={18} color={colors.smText} />}
-                </Pressable>)}
-            </View>
-        </Sheet>
+        {actions}
+        <View className="gap-3">{after}</View>
+
         {editOpen && !!listData && <AnilistMediaEntrySheet media={media} listData={listData} type="anime" open={editOpen} onOpenChange={setEditOpen} />}
     </View>
 }
