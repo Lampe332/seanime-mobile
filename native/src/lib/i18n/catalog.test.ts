@@ -1,8 +1,8 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { PLURAL_CATEGORIES as SCRIPT_PLURALS, valueProblem } from "../../../scripts/i18n-extract.mjs"
-import { compileCatalog, type CatalogJSON, formsOf, numberOf, placeholdersOf, translateText } from "./catalog"
+import { extract, PLURAL_CATEGORIES as SCRIPT_PLURALS, valueProblem } from "../../../scripts/i18n-extract.mjs"
+import { compileCatalog, type CatalogJSON, formsOf, isTranslated, numberOf, placeholdersOf, translateText } from "./catalog"
 import { PLURAL_CATEGORIES, pluralCategory } from "./plural"
 
 describe("translateText", () => {
@@ -120,9 +120,18 @@ describe("language catalogs", () => {
         expect(files.sort()).toEqual(["es.json", "fr.json", "ja.json", "ko.json", "pt-BR.json", "ru.json", "zh-Hans.json"])
     })
 
+    // Every text of a t(en, de) call in the source (the extractor skips *.test.* files) must be translated in every catalog.
+    // A text that is no display text (a design token name) is entered unchanged, as the glossary says, so it needs no exception.
+    const sourceKeys = [...extract().keys.keys()] as string[]
+
     for (const file of files) {
         const json = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")) as CatalogJSON
         const language = file.replace(/\.json$/, "")
+
+        it(`${file}: every text of the source is in the catalog and translated`, () => {
+            const missing = sourceKeys.filter(key => !isTranslated(json[key], language))
+            expect(missing, `${missing.length} texts of the source have no ${language} translation; run node scripts/i18n-extract.mjs, then fill them`).toEqual([])
+        })
 
         it(`${file}: every translation has the placeholders of its English key, in every plural form`, () => {
             const bad = Object.entries(json).filter(([key, value]) => valueProblem(key, value, language) ||
