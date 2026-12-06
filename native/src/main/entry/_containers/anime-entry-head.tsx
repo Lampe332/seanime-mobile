@@ -128,7 +128,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
     // r10c: Classic's facts (EntryFacts: studios, ranking badges, genres; the same links) plus the mean score, in one row
     // that scrolls sideways with a soft edge instead of a block of wrapped chips
     const badges = rankingBadges(details?.rankings)
-    const score = scoreRankParts(media.meanScore, []).find(p => p.kind === "score")?.value
+    const score = scoreRankParts(media.meanScore, [], t("en", "de") === "de").find(p => p.kind === "score")?.value
     const genres = (media.genres?.length ? media.genres : details?.genres) ?? []
     const studios = details?.studios?.nodes?.flatMap(s => s?.id && s.name ? [{ id: s.id, name: s.name }] : []) ?? []
     const factChips = [

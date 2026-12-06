@@ -1,4 +1,5 @@
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
+import { formatAverageScore } from "@/lib/helpers/score"
 
 /*
  * 4.6.0 package 11a, part "anime-header": the one decision of the anime page's head. Classic keeps its own head (cover beside
@@ -21,9 +22,12 @@ export function animeHeadSlots(variant: "classic" | "new"): AnimeHeadSlots {
 }
 
 /** "#12 Highest Rated" first, then "#45 Popular": the line under the title shows score and rank together */
-export function scoreRankParts(meanScore: number | null | undefined, badges: { type: "POPULAR" | "RATED", rank: number }[]) {
+export function scoreRankParts(meanScore: number | null | undefined, badges: { type: "POPULAR" | "RATED", rank: number }[],
+    decimalComma = false) {
     const parts: { kind: "score" | "RATED" | "POPULAR", value: string }[] = []
-    if (meanScore && meanScore > 0) parts.push({ kind: "score", value: `${meanScore}%` })
+    // 0-10 like the cover tabs (Nick: never "88%")
+    const score = formatAverageScore(meanScore, decimalComma)
+    if (score) parts.push({ kind: "score", value: score })
     for (const type of ["RATED", "POPULAR"] as const) {
         const b = badges.find(x => x.type === type)
         if (b) parts.push({ kind: type, value: `#${b.rank}` })

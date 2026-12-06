@@ -1,4 +1,5 @@
 import { localStore } from "@/lib/storage"
+import { formatAverageScore } from "@/lib/helpers/score"
 import React from "react"
 
 /*
@@ -8,9 +9,7 @@ import React from "react"
 
 /** AniList's mean score (0–100) as an IMDb-style 0–10 with one decimal: 87 → "8.7" (German "8,7"); none → null */
 export function coverScore(meanScore: number | null | undefined, decimalComma: boolean): string | null {
-    if (!meanScore || meanScore <= 0) return null
-    const text = (Math.round(meanScore) / 10).toFixed(1)
-    return decimalComma ? text.replace(".", ",") : text
+    return formatAverageScore(meanScore, decimalComma)
 }
 
 const ROMAN: Record<string, number> = { II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10 }

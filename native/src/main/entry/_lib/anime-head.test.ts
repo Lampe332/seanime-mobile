@@ -14,7 +14,11 @@ describe("animeHeadSlots (part anime-header)", () => {
 describe("scoreRankParts", () => {
     it("puts score, rated and popular into one line, rated before popular", () => {
         expect(scoreRankParts(84, [{ type: "POPULAR", rank: 45 }, { type: "RATED", rank: 12 }]))
-            .toEqual([{ kind: "score", value: "84%" }, { kind: "RATED", value: "#12" }, { kind: "POPULAR", value: "#45" }])
+            .toEqual([{ kind: "score", value: "8.4" }, { kind: "RATED", value: "#12" }, { kind: "POPULAR", value: "#45" }])
+    })
+    it("shows the score as 0-10, never as a percent", () => {
+        expect(scoreRankParts(79, [])).toEqual([{ kind: "score", value: "7.9" }])
+        expect(scoreRankParts(79, [], true)).toEqual([{ kind: "score", value: "7,9" }])
     })
     it("leaves out what is missing", () => {
         expect(scoreRankParts(null, [])).toEqual([])

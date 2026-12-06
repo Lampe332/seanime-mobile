@@ -1,5 +1,6 @@
 import type { AL_ListRecentAnime_Page_AiringSchedules, AL_MediaListStatus } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
+import { formatAverageScore } from "@/lib/helpers/score"
 
 /** Pure helpers of the Android phone Discover tab: tabs, season math, "See all" links, labels, the line to the schedule. */
 
@@ -129,8 +130,8 @@ export function byMeanScore<T extends { meanScore?: number | null }>(media: T[] 
 /** AniList's mean score as 0–10 like the cover tabs (4.5.1, Nick: no percent): "★ 8.2" / "★ 8,2" */
 export function scoreLabel(t: Translate, score: number | null | undefined, hidden = false) {
     // "Hide audience score" (anilist.hideAudienceScore) leaves it out
-    if (!score || hidden) return ""
-    const tenth = (Math.round(score) / 10).toFixed(1)
+    const tenth = hidden ? null : formatAverageScore(score)
+    if (!tenth) return ""
     return t(`★ ${tenth}`, `★ ${tenth.replace(".", ",")}`)
 }
 
