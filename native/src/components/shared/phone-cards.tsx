@@ -508,7 +508,8 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
     onSelect: (value: string) => void
     /** several chosen (toggles with a check mark) instead of one (a radio group) */
     multiple?: boolean
-    /** the chosen chip filled with the accent (part "lists" New); with glass on the accent capsule already fills it */
+    /** part "lists" New: the chosen chip is the chosen segment's neutral plate (R7b, Kritik 6: one "chosen" look in New,
+     *  the accent only on its check); with glass on the neutral glass capsule already does it */
     fill?: boolean
 }) {
     const colors = useThemeColors()
@@ -558,7 +559,7 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
         >
             {chips.map(chip => {
                 const chosen = selected.includes(chip.value)
-                const filled = !!fill && chosen && !glass
+                const plate = !!fill && chosen && !glass
                 return (
                     <Pressable
                         key={chip.value}
@@ -568,13 +569,13 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill }: {
                         accessibilityLabel={chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`}
                         onPress={() => onSelect(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
-                            filled ? "bg-brand-500 active:bg-brand-600" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
+                            plate ? "border border-sm-segment-line bg-sm-segment shadow-segment active:bg-sm-surface-control" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
                         style={glass ? chosen ? glass.capsule : glass.small : undefined}
                     >
                         {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
-                        <Text className={cn("text-sm", filled ? "font-semibold text-white" : chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
+                        <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
                             style={glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : undefined}>{chip.label}</Text>
-                        {chip.count !== undefined && <Text className={cn("text-sm", filled ? "font-semibold text-white" : chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
+                        {chip.count !== undefined && <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
                             style={[{ fontVariant: ["tabular-nums"] }, glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : null]}>{chip.count}</Text>}
                     </Pressable>
                 )

@@ -147,12 +147,12 @@ describe("sheetMotion (Kritik 15, 29)", async () => {
     const { sheetMotion } = await import("@/lib/motion")
     it("grows from the More button in a spring's time and leaves as a whole quicker", () => {
         const m = sheetMotion("liquid", false, false)
-        expect(m).toMatchObject({ scaleIn: 0.9, scaleOut: 0.96, originX: 1, dim: 0.35 })
+        expect(m).toMatchObject({ scaleIn: 0.9, scaleOut: 0.96, originX: 1, dim: 0.5 })
         expect(m.inMs).toBeGreaterThanOrEqual(300)
         expect(m.inMs).toBeLessThanOrEqual(350)
         expect(m.outMs).toBeGreaterThanOrEqual(220)
         expect(m.outMs).toBeLessThanOrEqual(250)
-        expect(sheetMotion("standard", true, true)).toMatchObject({ originX: 0, dim: 0.3 })
+        expect(sheetMotion("standard", true, true)).toMatchObject({ originX: 0, dim: 0.38 })
     })
     it("only fades quickly under Reduced", () => {
         expect(sheetMotion("reduced", false, false)).toMatchObject({ scaleIn: 1, scaleOut: 1 })

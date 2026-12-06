@@ -199,7 +199,8 @@ export function AnimeEntryPage() {
     // The jump glides down the page instead of cutting (mobile-anime-header.tsx glideToEpisodes), except with reduced motion
     const reduceMotion = useReducedMotion()
     // part "anime-header" (4.6.0 package 11a): its one switch point, Classic head or New head with floating buttons
-    const headSlots = animeHeadSlots(usePart("anime-header"))
+    const headerNew = usePart("anime-header") === "new"
+    const headSlots = animeHeadSlots(headerNew ? "new" : "classic")
 
     // The page's first view, once per anime: the link's tab, the default source, the automatic view.
     // The page is a tab of the main navigator and stays mounted while another one shows: coming back after leaving it
@@ -328,6 +329,8 @@ export function AnimeEntryPage() {
 
     const tabs = getAnimeEntryTabs(t, entry, serverStatus, hidden)
     const tabsRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)} items={tabs} />
+    // N1: the pinned copy in New's narrow head slot sizes its segments by their labels (Classic keeps the even split)
+    const pinnedRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)} items={tabs} fit={headerNew} />
     // gap-6 as on the manga page, so "Relations" does not sit right under the last character
     const moreSection = foreign || !moreReady || moreStage < CHARACTERS_STAGE ? null : <View className="gap-6">
         <MediaEntryCharactersSection details={details} loading={detailsLoading} />
@@ -431,7 +434,7 @@ export function AnimeEntryPage() {
             </Animated.ScrollView>
         </View>
         {fresh && <FloatingBackHead onBack={() => trail.length > 0 ? trailBack() : router.back()} edgeStyle={edgeStyle}
-            middle={!wide && tabs.length > 0 ? <Animated.View style={pinnedTabs}>{tabsRow}</Animated.View> : undefined}
+            middle={!wide && tabs.length > 0 ? <Animated.View style={pinnedTabs}>{pinnedRow}</Animated.View> : undefined}
             actions={<MoreButton tablet={false} floating onPress={() => setMoreOpen(true)} />} />}
         {!foreign && <AnimeEntryPhoneMenu entry={entry} details={details} open={moreOpen} onOpenChange={setMoreOpen} isLibraryView={view === "library"} />}
         <TorrentSearchPhone entry={entry} />

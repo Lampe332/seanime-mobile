@@ -25,13 +25,16 @@ export type TabsProps = {
     children?: React.ReactNode
     /** a switch built anew for its own choice takes over its old bubble under this name, so it still glides (glide.tsx) */
     glideMemory?: string
+    /** R7b (N1): a narrow row (the anime page's pinned switch in New): each segment as wide as its label plus an even share
+     *  of the rest, one 13 px size and weight for the whole row, so no label is set smaller than its neighbour */
+    fit?: boolean
 }
 
 /** The chosen option's bubble; with glass the accent capsule (package 4c) */
 const bubble = (variant: "segment" | "pills", on: boolean) => partClass(on, variant === "segment" ? "segmentBubble" : "pillBubble")
 
-function TabTrigger({ item, selected, variant, onLayout, glide, glass }: {
-    item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide, glass: GlassParts | null
+function TabTrigger({ item, selected, variant, onLayout, glide, glass, fit }: {
+    item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide, glass: GlassParts | null, fit?: boolean
 }) {
     const tone = glass ? { color: selected ? glass.capsuleLabel : glass.labelMuted } : undefined
     const tourRef = useTourTarget(item.tourTarget ?? null)
@@ -44,20 +47,18 @@ function TabTrigger({ item, selected, variant, onLayout, glide, glass }: {
             accessibilityState={{ selected }}
             // the chosen option's background is the gliding bubble (GlidePill in Tabs)
             className={variant === "segment"
-                ? "min-h-12 min-w-0 flex-1 flex-row items-center justify-center gap-1.5 rounded-[8px] px-1.5 py-1"
+                ? cn("min-h-12 min-w-0 flex-row items-center justify-center gap-1.5 rounded-[8px] px-1.5 py-1", fit ? "flex-auto" : "flex-1")
                 : cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
                     !selected && partClass(!!glass, "pillIdle"))}
             style={glass && variant === "pills" && !selected ? glass.small : undefined}
         >
             <GlideStandIn glide={glide} optionKey={item.value} className={bubble(variant, !!glass)} style={glass?.capsule} />
-            {/* Rest 1: a narrow segment (the anime page's pinned switch) shrinks its label a little instead of cutting it */}
+            {/* N1: every label of a row in one size; a label too long for its room is cut, never set smaller */}
             <Text
                 numberOfLines={1}
-                adjustsFontSizeToFit={variant === "segment"}
-                minimumFontScale={0.8}
                 style={tone}
                 className={variant === "segment"
-                    ? cn("text-[15px]", selected ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")
+                    ? cn(fit ? "text-[13px] font-semibold" : "text-[15px]", selected ? cn(!fit && "font-semibold", "text-sm-text") : cn(!fit && "font-medium", "text-sm-text-muted"))
                     : cn("text-sm", selected ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
             >
                 {item.label}
@@ -71,11 +72,11 @@ function TabTrigger({ item, selected, variant, onLayout, glide, glass }: {
     )
 }
 
-export function Tabs({ value, onValueChange, items, variant = "segment", className, children, glideMemory }: TabsProps) {
+export function Tabs({ value, onValueChange, items, variant = "segment", className, children, glideMemory, fit }: TabsProps) {
     const glide = useGlide(items.some(item => item.value === value) ? value : null, glideMemory)
     const glass = useGlassParts()
     const triggers = items.map(item => <TabTrigger key={item.value} item={item} selected={item.value === value} variant={variant}
-        onLayout={glide.onOptionLayout(item.value)} glide={glide} glass={glass} />)
+        onLayout={glide.onOptionLayout(item.value)} glide={glide} glass={glass} fit={fit} />)
 
     return (
         <TabsPrimitive.Root value={value} onValueChange={next => {

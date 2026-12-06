@@ -38,8 +38,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
 /** iOS 27's large sheets: a rounder corner than the Classic panel (radii.menu 24), inset from the screen edge */
 const SHEET_RADIUS = 30
 const SHEET_SIDE = 10
-/** Kritik 8: the sheet ends 12 dp over the pill */
-const SHEET_GAP = 12
+/** Kritik 8 (12 px), R7b: the sheet ends 6 dp over the pill, too narrow a strip for a line of the dimmed page to read */
+const SHEET_GAP = 6
 
 /** the frost under the tinted sheet: the surface at 80 %, so the page under it stays a soft shape */
 const sheetFrost = (s: readonly number[]) => `rgba(${s[0]},${s[1]},${s[2]},0.8)`

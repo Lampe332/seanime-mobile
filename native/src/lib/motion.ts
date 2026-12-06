@@ -403,11 +403,11 @@ export const SHEET_EASE_OUT = [0.4, 0, 0.2, 1] as const
 
 /**
  * Kritik 15, 29: the sheet grows out of the More button (0.9 to 1, from its corner) in 320 ms and leaves as a whole
- * (opacity and 1 to 0.96) in 240 ms towards it; Reduced only fades, quickly. The page under it dims (Kritik 8): 35 % dark,
- * 30 % light. `rail`: the tablet's More sits in the left rail, so the sheet grows from its bottom left.
+ * (opacity and 1 to 0.96) in 240 ms towards it; Reduced only fades, quickly. The page under it dims (Kritik 8; R7b: 50 % dark,
+ * 38 % light, so no page text reads between the sheet and the pill). `rail`: the tablet's More sits in the left rail, so the sheet grows from its bottom left.
  */
 export function sheetMotion(mode: MotionModeName, rail: boolean, light: boolean): SheetMotion {
-    const dim = light ? 0.3 : 0.35
+    const dim = light ? 0.38 : 0.5
     const originX = rail ? 0 : 1
     if (mode === "reduced") return { inMs: 120, outMs: 100, scaleIn: 1, scaleOut: 1, originX, dim }
     return { inMs: 320, outMs: 240, scaleIn: 0.9, scaleOut: 0.96, originX, dim }

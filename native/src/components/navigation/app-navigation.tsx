@@ -207,8 +207,9 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     const pillScale = useAnimatedStyle(() => ({ transform: [{ scale: 1 - shrink.value * (1 - NAV_PILL_COMPACT_SCALE) }] }))
     // the liquid bar's active entry: iOS 27's neutral capsule (LIQUID_CAPSULE), the accent only on icon and label
     const lightMode = usePalette().mode === "light"
-    // the pill with glass off: iOS 27's neutral capsule as a plain film
-    const capsule = useGlassCapsule(liquid || pill ? { neutral: lightMode ? "light" : "dark" } : undefined)
+    // the pill with glass off: iOS 27's neutral capsule as a plain film; R7b (Kritik 7): Classic on Tinted/Blur glass the
+    // same neutral capsule, no gold gradient (glass off: null, the 4.5 bar)
+    const capsule = useGlassCapsule({ neutral: lightMode ? "light" : "dark" })
         ?? (pill ? { backgroundColor: lightMode ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.1)" } : null)
     const insets = useSafeAreaInsets()
     const barHeight = useNavBarHeight()
@@ -311,6 +312,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                         dense={dense}
                         rail={false}
                         liquid={liquid}
+                        neutral={!!capsule}
                         railHeight={0}
                         // the one lit entry (navHighlight): More while its panel is open, else the page's entry
                         active={item.id === lit}
@@ -716,7 +718,8 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     )
     const panelStyle = rail
         ? { left: sizes.tabletRail + 12, bottom: insets.bottom + 16, width: Math.min(352, width - sizes.tabletRail - 24), maxHeight: height - insets.top - insets.bottom - 32, transformOrigin: "0% 100%" }
-        : { left: 8, right: 8, bottom: insets.bottom + barHeight + 12, maxHeight: height - insets.top - insets.bottom - 144, transformOrigin: "50% 100%" }
+        // R7b (N2): on glass the groups' gaps make the panel taller, so it may reach up to 12 dp under the status bar
+        : { left: 8, right: 8, bottom: insets.bottom + barHeight + 12, maxHeight: height - insets.top - insets.bottom - (glass.on ? barHeight + 24 : 144), transformOrigin: "50% 100%" }
 
     return (
         <View pointerEvents={open ? "box-none" : "none"} style={StyleSheet.absoluteFill}>
