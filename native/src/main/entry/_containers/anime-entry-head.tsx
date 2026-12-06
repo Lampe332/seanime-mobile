@@ -173,7 +173,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
             </View>
         </View>
 
-        {factChips.length > 0 && <ChipRow links label={t("About this anime", "Über diesen Anime")} chips={factChips} selected={[]} onSelect={openFact} />}
+        {factChips.length > 0 && <ChipRow links bleed={!wide} label={t("About this anime", "Über diesen Anime")} chips={factChips} selected={[]} onSelect={openFact} />}
 
         {/* r10a: one clear primary action; r10c: the list entry's edit sits with the progress below */}
         <View className="flex-row items-center">

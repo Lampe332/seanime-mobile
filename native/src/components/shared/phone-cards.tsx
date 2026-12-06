@@ -500,7 +500,7 @@ export function PhoneSection({ title, count, action, note, titleClassName, child
 }
 
 /** `.ps-chips`: one row of pills that scrolls sideways; the chosen chip scrolls into sight when it changes. */
-export function ChipRow({ label, chips, selected, onSelect, multiple, fill, links }: {
+export function ChipRow({ label, chips, selected, onSelect, multiple, fill, links, bleed = true }: {
     label: string
     /** `count` shows quietly after the label (`.ps-tabs` with counts: My lists' status pills); `icon`/`trailing` sit around
      *  the label, `hint` is its spoken label, `inert` a fact chip that does nothing (with `links`) */
@@ -514,6 +514,9 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
     fill?: boolean
     /** r10c: the chips are links and facts (the New anime head), not a choice: buttons without a chosen state */
     links?: boolean
+    /** the row runs 16dp past its column to the edge (the page's padding); off where the column itself clips (r12: the wide
+     *  tablet's left column), so the soft edge sits inside it */
+    bleed?: boolean
 }) {
     const colors = useThemeColors()
     const scroll = React.useRef<ScrollViewInstance>(null)
@@ -557,8 +560,11 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
             accessibilityLabel={label}
             accessibilityRole={multiple || links ? undefined : "radiogroup"}
             // room above and below for the chosen capsule's glow, which the row would otherwise clip into a box (#19)
-            className="-mx-4 -my-2 grow-0"
-            contentContainerClassName="gap-2 px-4 py-2"
+            className={cn("-my-2 grow-0", bleed && "-mx-4")}
+            contentContainerClassName={cn("gap-2 py-2", bleed && "px-4")}
+            // r12 (#19): the link row lies on the hero image, where a ground-coloured fade would smear; there the chips themselves
+            // fade out (Android's own fading edge: a small layer per edge, none per chip), only at an edge where more chips wait
+            fadingEdgeLength={links ? { start: edges.start ? 32 : 0, end: edges.end ? 32 : 0 } : undefined}
         >
             {chips.map(chip => {
                 const chosen = !links && selected.includes(chip.value)
@@ -587,8 +593,8 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
                 )
             })}
         </ScrollView>
-        {edges.start && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -16, width: 32, experimental_backgroundImage: `linear-gradient(90deg, ${ground}, ${clear})` }} />}
-        {edges.end && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -16, width: 32, experimental_backgroundImage: `linear-gradient(270deg, ${ground}, ${clear})` }} />}
+        {!links && edges.start && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -16, width: 32, experimental_backgroundImage: `linear-gradient(90deg, ${ground}, ${clear})` }} />}
+        {!links && edges.end && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -16, width: 32, experimental_backgroundImage: `linear-gradient(270deg, ${ground}, ${clear})` }} />}
         </View>
     )
 }
