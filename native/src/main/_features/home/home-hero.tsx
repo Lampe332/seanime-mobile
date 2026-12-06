@@ -13,6 +13,7 @@ import { glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
+import { heroPictureOf, isTallHero } from "@/lib/helpers/media-images"
 import { Image } from "expo-image"
 import { atom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
@@ -108,13 +109,16 @@ function HeroSlide({ page, width, height, topPad, fade, near, position }: {
     const router = useRouter()
     const ts = useThemeSettings()
     const { media } = page
-    // ani.zip's Fanart for the page in view and its neighbours, the AniList banner for the rest (hero-fanart.ts)
-    const { uri } = useHeroBackdrop(media, near ? "ask" : "skip")
+    // R6c: a tall hero (the phone) shows the extraLarge cover's upper part and asks ani.zip nothing; a wide one (a tablet
+    // across) ani.zip's Fanart for the page in view and its neighbours, the AniList banner for the rest (hero-fanart.ts)
+    const tall = isTallHero({ width, height })
+    const backdrop = useHeroBackdrop(media, near && !tall ? "ask" : "skip")
+    const picture = heroPictureOf(media, { width, height }, backdrop)
     // Kritik 9: always a sharp picture. With spoiler pictures hidden the scene picture gives way to the cover (key art, no
     // spoiler) instead of a blurred colour fog; the cover shows its upper part (faces, logo)
     const hideScene = !!ts.hideAnimeSpoilers && !!ts.hideAnimeSpoilerThumbnails
     const cover = media.coverImage?.extraLarge || media.coverImage?.large || ""
-    const shown = hideScene ? cover : uri
+    const shown = hideScene ? cover : picture.uri
     const title = media.title?.userPreferred ?? media.title?.romaji ?? ""
     const lead = page.kind === "list" ? t(`Episode ${page.episode}`, `Folge ${page.episode}`) : t("Trending", "Im Trend")
     const facts = [lead, media.format ? FORMATS[media.format] ?? media.format : null, media.seasonYear ? String(media.seasonYear) : null, media.genres?.[0]]
@@ -125,7 +129,7 @@ function HeroSlide({ page, width, height, topPad, fade, near, position }: {
         <View style={{ width, height, overflow: "hidden" }} accessibilityLabel={`${title}, ${position}`}>
             {!!shown && (
                 <Image source={getImageUrl(shown)} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
-                    contentPosition={shown === cover ? "top" : "center"}
+                    contentPosition={shown === cover || picture.top ? "top" : "center"}
                     transition={{ duration: 280, effect: "cross-dissolve" }}
                     style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />
             )}

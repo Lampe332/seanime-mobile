@@ -20,6 +20,7 @@ import type { AnimeEntryView } from "@/main/entry/_lib/anime-entry-view"
 import { useHandleEpisodeSection } from "@/main/entry/_lib/handle-episode-section"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { Image } from "expo-image"
+import { isTallHero } from "@/lib/helpers/media-images"
 import Check from "lucide-react-native/icons/check"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -51,9 +52,12 @@ function useBannerTint(media: Media) {
  */
 export function AnimeEntryBanner({ media, height, style, follow }: { media: Media, height: number, style?: object, follow?: SharedValue<number> }) {
     const { tint, ground } = useBannerTint(media)
-    const banner = media.bannerImage
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
-    const source = banner || cover
+    // R6c: the phone's head is tall, so the sharp extraLarge cover (its upper part) instead of the flat banner blown up;
+    // the wide page keeps the banner, and only without one the cover blurred as a backdrop
+    const tall = isTallHero({ width: useWindowDimensions().width, height }) && !!cover
+    const banner = tall ? null : media.bannerImage
+    const source = tall ? cover : banner || cover
     // Kritik 10/11: no veil and no colour wash over the picture; it stays clear to the middle, then fades softly into the page
     const wash = `linear-gradient(180deg, rgba(${ground},0) 0%, rgba(${ground},0) 48%, rgba(${ground},0.45) 64%, rgba(${ground},0.82) 80%, rgba(${ground},1) 100%)`
     const followStyle = useAnimatedStyle(() => follow
@@ -62,7 +66,8 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Medi
     return (
         <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, right: 0, top: 0, height, overflow: "hidden" }, style, followStyle]}>
             <View style={[StyleSheet.absoluteFill, { backgroundColor: `rgb(${tint})` }]} />
-            {!!source && <Image source={getImageUrl(source)} cachePolicy="memory-disk" contentFit="cover" blurRadius={banner ? 0 : 28}
+            {!!source && <Image source={getImageUrl(source)} cachePolicy="memory-disk" contentFit="cover" blurRadius={tall || banner ? 0 : 28}
+                contentPosition={tall ? "top" : "center"}
                 accessibilityIgnoresInvertColors style={StyleSheet.absoluteFill} />}
             <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: wash }]} />
         </Animated.View>

@@ -31,7 +31,7 @@ import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
-import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navPillLabels } from "@/lib/nav/nav-pill"
+import { NAV_PILL, NAV_PILL_CAPSULE, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navPillLabels } from "@/lib/nav/nav-pill"
 import { DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, PHONE_EASE, SCALE, SHEET_EASE_IN, SHEET_EASE_OUT, type SheetMotion } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -125,11 +125,12 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
             onPressOut={onPressOut}
             onLayout={onLayout}
             // UIBottomNav.kt's 4px item margin stays on the rail: entries 76dp apart (4rem + 2 × 4px + the rail's .25rem gap)
-            style={rail ? { width: neutral ? sizes.tabletRail - 2 * (NAV_RAIL_FLOAT.inset + NAV_RAIL_FLOAT.capsuleInset) : sizes.tabletRailItemWidth, height: railHeight, marginVertical: 4 } : undefined}
+            style={rail ? { width: neutral ? sizes.tabletRail - 2 * (NAV_RAIL_FLOAT.inset + NAV_RAIL_FLOAT.capsuleInset) : sizes.tabletRailItemWidth, height: railHeight, marginVertical: 4 }
+                : pill ? { borderRadius: NAV_PILL_CAPSULE.radius } : undefined}
             // the active entry's pill is the gliding bubble under the entries (GlidePill)
             className={cn(
                 "items-center justify-center",
-                rail ? "rounded-rail gap-[3.5px]" : cn("my-1 min-h-12 flex-1", pill ? "rounded-full" : "rounded-nav"),
+                rail ? "rounded-rail gap-[3.5px]" : cn("my-1 min-h-12 flex-1", !pill && "rounded-nav"),
                 !rail && (dense ? "mx-[0.5px] gap-[3.2px]" : "mx-px gap-[3.5px] px-px"),
                 "active:bg-nav-item-pressed",
             )}
@@ -156,8 +157,9 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
             {showLabel && wrapPill(pill, labelFade, <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
-                minimumFontScale={0.88}
-                // Rest 6: the pill's capsule is 52 dp; a large system font let the label run out under it, so it grows 10 % at most
+                // the pill's label keeps NAV_PILL_CAPSULE.labelInset off the capsule's round corners, so it may shrink a little more
+                minimumFontScale={pill ? NAV_PILL_CAPSULE.minFontScale : 0.88}
+                // Rest 6: a large system font let the label run out under the capsule, so it grows 10 % at most
                 maxFontSizeMultiplier={pill ? 1.1 : undefined}
                 className={cn(
                     "font-semibold leading-[1.2]",
@@ -178,7 +180,7 @@ const TAPPED_HOLD_MS = 1500
 
 /** Phone: the bar along the bottom edge */
 const wrapPill = (pill: boolean | undefined, style: ReturnType<typeof useAnimatedStyle>, child: React.ReactNode) =>
-    pill ? <Animated.View style={style}>{child}</Animated.View> : child
+    pill ? <Animated.View style={[{ paddingHorizontal: NAV_PILL_CAPSULE.labelInset }, style]}>{child}</Animated.View> : child
 
 /** the icon's way down to the shrunk pill's middle once the label is gone (half the label's line and gap) */
 const PILL_ICON_SHIFT = 7
@@ -230,7 +232,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
         const timer = setTimeout(() => setTapped(null), TAPPED_HOLD_MS)
         return () => clearTimeout(timer)
     }, [tapped, pageLit])
-    const glide = useGlide(menuOpen ? null : lit)
+    // R6c: the pill (every glass level) and the glass bar glide their capsule to More and back; Classic without glass
+    // keeps More's own static pill (unchanged)
+    const glideMore = !!pill || glass
+    const glide = useGlide(menuOpen && !glideMore ? null : lit)
     const liquidMotion = useMotionMode() === "liquid"
     const tapPill = (item: NavItem) => {
         if (item.isMenu) return onMenu()
@@ -243,7 +248,9 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
         // ms); deferring the navigation a frame made the page come ~100 ms later (S22), so it starts in this tap too
         onNavigate(item)
     }
-    const round = pill ? "rounded-full" : "rounded-nav"
+    // the pill's capsule: a rounded box, not a circle, so the active label stays inside it (NAV_PILL_CAPSULE)
+    const round = pill ? undefined : "rounded-nav"
+    const capsuleStyle = pill ? [capsule, { borderRadius: NAV_PILL_CAPSULE.radius }] : capsule
     // the pill's frame (centred, at most 480 dp in landscape) and its overflow rule: only the active label when crowded
     const frame = navPillFrame(useWindowDimensions().width)
     const language = useAtomValue(appLanguageAtom)
@@ -266,9 +273,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             onPressIn={pill && liquidMotion && item.id === lit ? () => pressGlide(glide, true) : undefined}
             onPressOut={pill && liquidMotion ? () => pressGlide(glide, false) : undefined}
             onLayout={glide.onOptionLayout(item.id)}
-            standIn={item.isMenu
-                ? menuOpen && <View pointerEvents="none" style={capsule} className={cn("absolute inset-0", round, !capsule && "bg-nav-active-bg")} />
-                : <GlideStandIn glide={glide} optionKey={item.id} style={capsule} className={cn(round, !capsule && "bg-nav-active-bg")} />}
+            standIn={<GlideStandIn glide={glide} optionKey={item.id} style={capsuleStyle} className={cn(round, !capsule && "bg-nav-active-bg")} />}
         />
     ))
     if (pill) {
@@ -285,7 +290,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                 {/* the liquid glass draws the pill in the pages' layer (LiquidGlassView); level A/B fill it here */}
                 {glass && !liquid && <GlassFill blurTarget={blurTarget} shape={{ borderRadius: NAV_PILL.radius }} />}
                 <View className="flex-1 flex-row items-stretch">
-                    <GlidePill glide={glide} className={cn(round, !capsule && "bg-nav-active-bg")} style={capsule} />
+                    <GlidePill glide={glide} className={cn(round, !capsule && "bg-nav-active-bg")} style={capsuleStyle} />
                     {entries}
                 </View>
             </Animated.View>
@@ -314,7 +319,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                         active={item.id === lit}
                         onPress={() => item.isMenu ? onMenu() : onNavigate(item)}
                         onLayout={glide.onOptionLayout(item.id)}
-                        standIn={item.isMenu
+                        standIn={item.isMenu && !glideMore
                             ? menuOpen && <View pointerEvents="none" style={capsule} className={capsule ? "absolute inset-0 rounded-nav" : "absolute inset-0 rounded-nav bg-nav-active-bg"} />
                             : <GlideStandIn glide={glide} optionKey={item.id} style={capsule} className={capsule ? "rounded-nav" : "rounded-nav bg-nav-active-bg"} />}
                     />
@@ -335,8 +340,10 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
     const insets = useSafeAreaInsets()
     // one entry lit, as in the bar: the open More (its own pill, below), else the page's entry with the gliding pill
     const lit = navHighlight(items, pathname, menuOpen)
-    const glide = useGlide(menuOpen ? null : lit)
     const glass = useGlass().on
+    // R6c: as the bar, the New rail and the glass rail glide their capsule to More and back
+    const glideMore = !!floating || glass
+    const glide = useGlide(menuOpen && !glideMore ? null : lit)
     const lightMode = usePalette().mode === "light"
     // floating: iOS 27's neutral capsule, with glass off as a plain film (as the pill); Classic on glass the same lightened
     // glass (as Kritik 31), the tinted gradient capsule hardly showed on the rail's tint (glass off: unchanged, null)
@@ -374,7 +381,7 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
                             else onNavigate(item)
                         }}
                         onLayout={glide.onOptionLayout(item.id)}
-                        standIn={item.isMenu
+                        standIn={item.isMenu && !glideMore
                             ? menuOpen && <View pointerEvents="none" style={capsule} className={capsule ? "absolute inset-0 rounded-rail" : "absolute inset-0 rounded-rail bg-nav-active-bg"} />
                             : <GlideStandIn glide={glide} optionKey={item.id} style={capsule} className={capsule ? "rounded-rail" : "rounded-rail bg-nav-active-bg"} />}
                     />

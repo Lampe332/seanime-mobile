@@ -56,3 +56,23 @@ export function keptHeroBackdrop(kept: Kept, id: number, candidate: string | nul
     if (kept && kept.id === id) return kept
     return candidate === null ? null : { id, uri: candidate }
 }
+
+type Box = { width: number, height: number }
+
+/** A box at least this high for its width is a tall hero: it shows the cover, whatever the box's size */
+export const TALL_HERO_RATIO = 0.75
+
+/** A hero box 3:4 or taller (Home's hero, the anime page's head on a phone) */
+export const isTallHero = (box: Box) => box.width > 0 && box.height >= box.width * TALL_HERO_RATIO
+
+/**
+ * R6c: no hero enlarges a small picture. A tall hero shows the extraLarge cover's upper part (`top`): AniList's banner
+ * (1900x400) would be blown up there 3-4 times and ani.zip's Fanart cropped to a narrow middle strip. A wide hero keeps
+ * its picture (`backdrop`, from useHeroBackdrop or backdropImageOf): filling a box flatter than 3:4, the banner is
+ * enlarged less than the 460 px wide cover would be (the two meet at about 0.87 high per wide), the Fanart least.
+ */
+export function heroPictureOf(anime: Backdropped, box: Box, backdrop: { uri: string, fanart: boolean }): { uri: string, top: boolean } {
+    const cover = posterImageOf(anime?.coverImage)
+    if (cover && isTallHero(box)) return { uri: cover, top: true }
+    return { uri: backdrop.uri, top: !backdrop.fanart && !!cover && backdrop.uri === cover }
+}

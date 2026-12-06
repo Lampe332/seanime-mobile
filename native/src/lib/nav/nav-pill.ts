@@ -22,6 +22,21 @@ export const NAV_PILL = {
     growAfter: 16,
 } as const
 
+/**
+ * The active entry's capsule in the pill (R6c). An entry is about 53 x 54 dp (six entries on a phone), so a fully round
+ * capsule became a circle and the active label, the widest thing at its bottom, ran out of it at both lower corners. A
+ * rounded box of radius 16 cuts at most capsuleCornerInset(16, 6.6) ≈ 3 dp off the corners at the label's lowest line,
+ * and the label keeps `labelInset` off both sides (shrinking to `minFontScale` if it must) so it stays whole inside.
+ */
+export const NAV_PILL_CAPSULE = { radius: 16, labelInset: 3, minFontScale: 0.8 } as const
+
+/** How far (dp) a rounded corner of `radius` cuts into a box at `gap` dp above its bottom edge */
+export function capsuleCornerInset(radius: number, gap: number): number {
+    if (gap >= radius) return 0
+    const dy = radius - gap
+    return radius - Math.sqrt(radius * radius - dy * dy)
+}
+
 /** The pill's widest frame (dp): in landscape (S22 about 850 dp) it stays a centred capsule, as iOS 27's tab bar */
 export const NAV_PILL_MAX_WIDTH = 480
 
@@ -31,10 +46,9 @@ export function navPillFrame(windowWidth: number): { left: number, width: number
     return { left: Math.round((windowWidth - width) / 2), width }
 }
 
-/** The labels' room: the pill's 4 dp padding on both sides, 1 dp margin around each entry, 2 dp breathing room */
+/** The labels' room: the pill's 4 dp padding on both sides, 1 dp margin around each entry, the label's inset (NAV_PILL_CAPSULE) */
 const PILL_PADDING = 4
 const ENTRY_MARGIN = 2
-const LABEL_SLACK = 2
 /** adjustsFontSizeToFit may shrink a label to 88 % (NavEntry's minimumFontScale) */
 const LABEL_MIN_SCALE = 0.88
 /** From this many entries the pill shows only the active label (plan, decision 1; the editor allows up to 7) */
@@ -67,7 +81,7 @@ export function navLabelWidth(text: string, fontSize = 11): number {
 export function navPillLabels(labels: readonly string[], active: number, pillWidth: number): boolean[] {
     const n = labels.length
     if (!n) return []
-    const room = (pillWidth - 2 * PILL_PADDING) / n - ENTRY_MARGIN - LABEL_SLACK
+    const room = (pillWidth - 2 * PILL_PADDING) / n - ENTRY_MARGIN - 2 * NAV_PILL_CAPSULE.labelInset
     const fits = n < PILL_LABELS_MAX_ENTRIES && labels.every(label => navLabelWidth(label) * LABEL_MIN_SCALE <= room)
     return labels.map((_, i) => fits || i === active)
 }

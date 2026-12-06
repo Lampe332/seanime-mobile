@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { backdropImageOf, heroBackdropOf, heroFanartIds, keptHeroBackdrop, posterImageOf } from "./media-images"
+import { backdropImageOf, heroBackdropOf, heroFanartIds, heroPictureOf, isTallHero, keptHeroBackdrop, posterImageOf } from "./media-images"
 
 describe("posterImageOf", () => {
     it("takes extraLarge before large and medium", () => {
@@ -91,5 +91,31 @@ describe("keptHeroBackdrop", () => {
         expect(keptHeroBackdrop(null, 1, null)).toBeNull()
         expect(keptHeroBackdrop({ id: 1, uri: "banner.jpg" }, 2, null)).toBeNull()
         expect(keptHeroBackdrop({ id: 1, uri: "banner.jpg" }, 2, "fanart2.jpg")).toEqual({ id: 2, uri: "fanart2.jpg" })
+    })
+})
+
+describe("heroPictureOf (R6c: no hero enlarges a small picture)", () => {
+    const anime = { bannerImage: "banner", coverImage: { extraLarge: "xl", large: "l" } }
+    const phoneHero = { width: 384, height: 520 }
+    it("shows the extraLarge cover's upper part on a tall hero, never the banner or the Fanart", () => {
+        expect(heroPictureOf(anime, phoneHero, { uri: "banner", fanart: false })).toEqual({ uri: "xl", top: true })
+        expect(heroPictureOf(anime, phoneHero, { uri: "fanart", fanart: true })).toEqual({ uri: "xl", top: true })
+        expect(heroPictureOf({ ...anime, coverImage: { large: "l" } }, phoneHero, { uri: "", fanart: false })).toEqual({ uri: "l", top: true })
+    })
+    it("keeps the Fanart and a fitting banner on a wide card", () => {
+        expect(heroPictureOf(anime, { width: 336, height: 216 }, { uri: "fanart", fanart: true })).toEqual({ uri: "fanart", top: false })
+        expect(heroPictureOf(anime, { width: 1280, height: 440 }, { uri: "banner", fanart: false })).toEqual({ uri: "banner", top: false })
+    })
+    it("shows a wide card's cover fallback from its upper part", () => {
+        expect(heroPictureOf(anime, { width: 336, height: 216 }, { uri: "xl", fanart: false })).toEqual({ uri: "xl", top: true })
+    })
+    it("keeps the backdrop without a cover and stays empty while the Fanart is awaited", () => {
+        expect(heroPictureOf({ bannerImage: "banner" }, phoneHero, { uri: "banner", fanart: false })).toEqual({ uri: "banner", top: false })
+        expect(heroPictureOf(anime, { width: 336, height: 216 }, { uri: "", fanart: false })).toEqual({ uri: "", top: false })
+    })
+    it("calls a box tall from 3:4 on", () => {
+        expect(isTallHero({ width: 400, height: 300 })).toBe(true)
+        expect(isTallHero({ width: 400, height: 299 })).toBe(false)
+        expect(isTallHero({ width: 0, height: 0 })).toBe(false)
     })
 })
