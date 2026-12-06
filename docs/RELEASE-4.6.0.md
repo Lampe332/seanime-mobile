@@ -1,5 +1,11 @@
 ## What's new?
 
+- 🎉 New look: A second layout called New now sits next to Classic. Switch in Settings, UI, Layout. Classic without glass looks like it did in 4.5, so if you change nothing you will barely notice
+  - Custom: Choose Classic or New for each of 14 parts, such as the navigation bar, page headers and the Home header. The player controls have no New version yet and stay greyed out
+  - Navigation: A floating pill bar at the bottom, with a glass capsule that glides to the tab you tap, More included. It shrinks to a small pill while you scroll. On a tablet it becomes a floating side bar
+  - Liquid Glass: Three levels, Off, Tinted for every device and Liquid for Android 13 and newer. More opens as a glass sheet, and glass headers fade softly where the page scrolls under them
+  - Light and dark: Both modes cover every screen, with a single accent colour. Selected segments and chips show as light glass
+  - Home and Anime page: The hero shows the big, sharp cover instead of a stretched banner
 - 🎉 MyAnimeList: Sign in to MyAnimeList and use it as your list instead of AniList. Progress, scores and the list editor write to MAL
 - 🎉 List import: Bring in a MAL XML export for anime or manga from Settings, Account. Exports from MyAnimeList, Shikimori (also for AniLabX users), Kitsu and others work
   - A preview shows what was found, what is unsure and what is missing before anything is written
@@ -25,6 +31,10 @@
 - ⚡️ Player: The settings sheet has a title and a close button, fits a landscape screen and stays open when you turn the phone
 - ⚡️ Player: Subtitles sit lower in the small player and the bars hide while paused
 - ⚡️ Stream addons: The next episode keeps the stream with the same name
+- ⚡️ Cards: Cards in a row are now the same height, and chip rows fade out softly at the edges
+- ⚡️ Downloads: An empty list shows a compact card, and on a tablet the page uses the full width
+- ⚡️ Settings: The UI section is easier to read
+- ⚡️ More: The More sheet opens more smoothly, and switching tabs feels smoother too
 - 🦺 Online streaming: Tapping an episode of a stream addon no longer plays the first link blindly; nothing plays until you pick a stream
 - 🦺 Online streaming: Switching Sub/Dub, provider, server or quality keeps a paused stream paused
 - 🦺 Online streaming: Switching to Dub when the dub lacks the episode keeps Sub and tells you, instead of jumping to episode 1

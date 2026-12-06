@@ -4,6 +4,12 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 
 ## 4.6.0 (versionCode 40600)
 
+- 🎉 New look: A second layout called New now sits next to Classic. Switch in Settings, UI, Layout. Classic without glass looks like it did in 4.5, so if you change nothing you will barely notice
+  - Custom: Choose Classic or New for each of 14 parts, such as the navigation bar, page headers and the Home header. The player controls have no New version yet and stay greyed out
+  - Navigation: A floating pill bar at the bottom, with a glass capsule that glides to the tab you tap, More included. It shrinks to a small pill while you scroll. On a tablet it becomes a floating side bar
+  - Liquid Glass: Three levels, Off, Tinted for every device and Liquid for Android 13 and newer. More opens as a glass sheet, and glass headers fade softly where the page scrolls under them
+  - Light and dark: Both modes cover every screen, with a single accent colour. Selected segments and chips show as light glass
+  - Home and Anime page: The hero shows the big, sharp cover instead of a stretched banner
 - 🎉 MyAnimeList: Sign in to MyAnimeList and use it as your list instead of AniList. Progress, scores and the list editor write to MAL
 - 🎉 List import: Bring in a MAL XML export for anime or manga from Settings, Account. Exports from MyAnimeList, Shikimori (also for AniLabX users), Kitsu and others work
   - A preview shows what was found, what is unsure and what is missing before anything is written
@@ -941,6 +947,10 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 
 - 🦺 Updates: The update popup now compares the installed Android app version against stable releases of `Lampe332/seanime-mobile` instead of desktop Seanime releases
 - ⚡️ Updates: The download button saves the matching `Seanime-Mobile-<version>.apk` directly to Downloads
+- ⚡️ Cards: Cards in a row are now the same height, and chip rows fade out softly at the edges
+- ⚡️ Downloads: An empty list shows a compact card, and on a tablet the page uses the full width
+- ⚡️ Settings: The UI section is easier to read
+- ⚡️ More: The More sheet opens more smoothly, and switching tabs feels smoother too
 - 🏗️ Updates: Desktop server updates, their changelogs and announcements are no longer fetched on the phone, and the desktop update channels are hidden
 
 ## 1.8.2 — 17.10.2026 (versionCode 31017)
