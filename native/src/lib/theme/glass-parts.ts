@@ -61,6 +61,9 @@ export function glassParts(g: GlassSet, blurs: boolean, { light, accent }: { lig
         track: { backgroundColor: rgbaText(blurs ? s.tint : s.tintA), boxShadow: hair(s.hairline) } satisfies PartStyle,
         /** the slider's filled part and the switch's on track: the one accent */
         range: { backgroundColor: accent } satisfies PartStyle,
+        /** r11: a fact chip in scrolling content (New anime head): the small tint with a plain 1 px border instead of two inset
+         *  shadows, so a row of them adds no shadow layers to every scrolled frame */
+        fact: { backgroundColor: rgbaText(blurs ? s.tint : s.tintA), borderWidth: 1, borderColor: rgbaText(s.hairline) },
         label: rgbaText(g.label), labelMuted: rgbaText(g.labelMuted), capsuleLabel: rgbaText(g.label),
     }
 }

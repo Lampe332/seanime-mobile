@@ -574,7 +574,7 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
                         onPress={() => onSelect(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
                             plate ? "border border-sm-segment-line bg-sm-segment shadow-segment active:bg-sm-surface-control" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
-                        style={glass ? chosen ? glass.capsule : glass.small : undefined}
+                        style={glass ? chosen ? glass.capsule : links ? glass.fact : glass.small : undefined}
                     >
                         {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
                         {chip.icon}

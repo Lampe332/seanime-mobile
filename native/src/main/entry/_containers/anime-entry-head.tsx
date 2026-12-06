@@ -110,6 +110,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
     const fade = useImageFade()
     const [synopsisOpen, setSynopsisOpen] = React.useState(false)
     const [editOpen, setEditOpen] = React.useState(false)
+    const [actionsShown, setActionsShown] = React.useState(false)
 
     // the primary button plays the next library episode (the episode list's own play); elsewhere it glides to the episodes,
     // where the next one waits with its play button
@@ -155,7 +156,8 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
         ? (progress > 0 ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
         : upNext ? t(`Continue with episode ${upNext}`, `Weiter mit Folge ${upNext}`) : t("Episodes & playback", "Folgen & Wiedergabe")
 
-    return <View className="gap-4">
+    return <View>
+        <View className="gap-4">
         <View className={wide ? "gap-4" : "flex-row items-end gap-4"}>
             <View ref={coverRef} collapsable={false} style={{ width: coverWidth, aspectRatio: 23 / 33, elevation: 12, shadowColor: "#000", shadowOpacity: 0.6, shadowRadius: 16, shadowOffset: { width: 0, height: 10 } }}
                 className="items-center justify-center overflow-hidden rounded-surface-sm bg-sm-surface-control">
@@ -216,9 +218,13 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
             <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{synopsisOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
         </Pressable>
         {synopsisOpen && aboutMore}
+        </View>
 
-        {actions}
-        <View className="gap-3">{after}</View>
+        {/* r11: an empty actions row takes no gap, so the next section sits one section step below "More" */}
+        <View style={actionsShown ? { paddingTop: 16 } : undefined}>
+            <View onLayout={event => setActionsShown(event.nativeEvent.layout.height > 0)}>{actions}</View>
+        </View>
+        <View className="gap-3" style={{ paddingTop: actionsShown ? 16 : 8 }}>{after}</View>
 
         {editOpen && !!listData && <AnilistMediaEntrySheet media={media} listData={listData} type="anime" open={editOpen} onOpenChange={setEditOpen} />}
     </View>
