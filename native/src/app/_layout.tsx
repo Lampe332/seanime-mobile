@@ -1,6 +1,7 @@
 import '../global.css';
 
 import { AppServices } from '@/main/app-services';
+import { PathnameTracker } from '@/lib/navigation';
 import { ClientProviders } from '@/main/client-providers';
 import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
@@ -60,6 +61,8 @@ export default function RootLayout() {
       <HiddenBrowserHost />
       <ClientProviders>
         <AppServices />
+        {/* the path for "?" links, kept here so a navigation re-renders no page (lib/navigation.ts) */}
+        <PathnameTracker />
         {/* Full screen like the old app (MainActivity.hideSystemBars): status and navigation bar hidden, a swipe from the
             edge shows them for a moment. app.json hides them already at start (expo-status-bar/-navigation-bar plugins).
             Either bar can be shown outside the fullscreen player (settings → Appearance). */}
