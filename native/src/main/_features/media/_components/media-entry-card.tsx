@@ -74,6 +74,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const look = useCardLook()
     const tiled = look.tile && !useOnTile()
     const width = tiled ? tileInner(outerWidth) : outerWidth
+    const coverRadius = look.fresh ? look.coverRadius(width) : undefined
     const serverStatus = useServerStatus()
     const ts = useThemeSettings()
     const total = cardProgressTotal(type, media)
@@ -134,8 +135,9 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                         onPress: () => openDirInLibraryExplorer(libraryData.sharedPath) }] : []),
                     ...(playlistItem ? [playlistItem] : []), ...pluginItems]} />
             <View>
-            <View ref={coverRef} collapsable={false} className={cn("aspect-[3/4] w-full overflow-hidden bg-sm-surface-raised", !look.fresh && "rounded-surface-sm")}
-                style={look.fresh ? { borderRadius: look.coverRadius(width) } : undefined}>
+            {/* New: the picture, shade and veil round themselves (no clipping frame: a rounded clip costs every scroll frame) */}
+            <View ref={coverRef} collapsable={false} className={cn("aspect-[3/4] w-full bg-sm-surface-raised", !look.fresh && "overflow-hidden rounded-surface-sm")}
+                style={coverRadius != null ? { borderRadius: coverRadius } : undefined}>
                 <Image cachePolicy="memory-disk"
                     source={coverUri}
                     recyclingKey={String(media.id)}
@@ -143,13 +145,14 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                     transition={fade}
                     onLoad={onCoverLoad}
                     blurRadius={veiled ? 24 : 0}
-                    style={{ position: "absolute", inset: 0, opacity: coverHidden ? 0 : veiled ? 0.8 : 1 }}
+                    style={{ position: "absolute", inset: 0, borderRadius: coverRadius, opacity: coverHidden ? 0 : veiled ? 0.8 : 1 }}
                     accessibilityIgnoresInvertColors
                 />
                 {/* MediaCardBodyBottomGradient: the lower 40% fades to #0c0c0c at .8 */}
-                <View pointerEvents="none" className="absolute inset-x-0 -bottom-1 h-[40%]"
-                    style={{ opacity: 0.8, backgroundImage:"linear-gradient(0deg, #0c0c0c, rgba(12,12,12,0))" }} />
-                {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" />}
+                {coverRadius != null ? <View pointerEvents="none" style={coverShade(width, coverRadius)} />
+                    : <View pointerEvents="none" className="absolute inset-x-0 -bottom-1 h-[40%]"
+                        style={{ opacity: 0.8, backgroundImage:"linear-gradient(0deg, #0c0c0c, rgba(12,12,12,0))" }} />}
+                {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" style={coverRadius != null ? { borderRadius: coverRadius } : undefined} />}
                 {/* one tab per corner (coverCorners): score and library, season, the progress or episode, SUB/DUB */}
                 <CoverBadges media={media} type={type} inLibrary={!!showLibraryBadge && !!libraryData}
                     badge={shownCount ? String(shownCount) : undefined} badgeIcon={shownCount ? (type === "anime" ? CirclePlay : BookOpen) : undefined}
@@ -193,4 +196,18 @@ function useUnreadCount(type: "anime" | "manga", mediaId: number, progress: numb
         ? getMangaEntryUnreadState(mediaId, progress || 0, mangaData.latestChapterNumbers, mangaData.storedProviders, mangaData.storedFilters)
         : null
     return unread?.known && unread.unread > 0 ? unread.unread : 0
+}
+
+/**
+ * Classic's shade (the lower 40% of the 3:4 cover, reaching 4 dp past its foot, fading to #0c0c0c at .8) without the clip:
+ * only the part inside the cover, its foot rounded with the cover, starting at the shade's alpha at that height.
+ */
+function coverShade(width: number, radius: number) {
+    const length = (width * 4) / 3 * 0.4
+    const foot = Math.max(0, 1 - 4 / length)
+    return {
+        position: "absolute" as const, left: 0, right: 0, bottom: 0, height: length - 4, opacity: 0.8,
+        borderBottomLeftRadius: radius, borderBottomRightRadius: radius,
+        backgroundImage: `linear-gradient(0deg, rgba(12,12,12,${foot.toFixed(4)}), rgba(12,12,12,0))`,
+    }
 }
