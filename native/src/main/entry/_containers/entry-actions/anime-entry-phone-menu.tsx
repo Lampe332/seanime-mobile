@@ -156,7 +156,7 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
                         note={t("In Settings › UI, for every anime page on this device", "In Einstellungen › UI, für jede Anime-Seite auf diesem Gerät")}
                         onPress={() => {
                             close(false)
-                            router.push("/settings?tab=ui")
+                            router.push("/settings?tab=interface")
                         }} />
                 </RowGroup>
             </SheetGroup>}

@@ -87,7 +87,7 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
         <SettingsGroup title={t("Layout", "Layout")}>
             <LinkRow label={t("Layout, glass and motion", "Layout, Glas und Bewegung")}
                 note={t("Style, parts and Liquid Glass are in Settings › UI.", "Stil, Teile und Liquid Glass sind in Einstellungen › UI.")}
-                onPress={() => router.push("/settings?tab=ui")} />
+                onPress={() => router.push("/settings?tab=interface")} />
         </SettingsGroup>
         {<>
         <ColorsGroup t={t} />

@@ -183,7 +183,7 @@ function HiddenTitle() {
     const t = useTr()
     return <View className="flex-row items-center gap-1.5 py-0.5">
         <EyeOff size={14} color={colors.smTextSubtle} />
-        <Text numberOfLines={1} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Hidden to avoid spoilers", "Verborgen wegen Spoilern")}</Text>
+        <Text numberOfLines={2} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Hidden to avoid spoilers", "Verborgen wegen Spoilern")}</Text>
     </View>
 }
 
