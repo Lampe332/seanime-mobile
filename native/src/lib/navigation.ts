@@ -1,4 +1,5 @@
 import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
+import { usePagePreview } from "@/lib/page-preview"
 import { preloadMediaEntry } from "@/lib/entry-preloader"
 import { __navigationPreloadModeAtom, isNavigationPreloadingEnabled } from "@/lib/navigation-preload-settings"
 import { type Href, useGlobalSearchParams, usePathname as useRouterPathname, useRouter as useExpoRouter } from "expo-router"
@@ -30,8 +31,11 @@ export function useRouter() {
     const router = useExpoRouter()
     const navigationPreloadMode = useAtomValue(__navigationPreloadModeAtom)
     const isSimulatedUser = useIsSimulatedUser()
+    // R22: a page in Settings → UI's live preview never navigates
+    const preview = usePagePreview()
 
     const handleNavigation = (href: string, method: "push" | "replace") => {
+        if (preview) return
         // if href starts with "?", it targets the current screen
         const target = href.startsWith("?") ? currentPathname + href : href
 
@@ -48,8 +52,8 @@ export function useRouter() {
     return {
         push: (href: string, _options?: { resetScroll?: boolean; scroll?: boolean }) => handleNavigation(href, "push"),
         replace: (href: string, _options?: { resetScroll?: boolean; scroll?: boolean }) => handleNavigation(href, "replace"),
-        back: () => router.back(),
-        canGoBack: () => router.canGoBack(),
+        back: () => { if (!preview) router.back() },
+        canGoBack: () => !preview && router.canGoBack(),
     }
 }
 

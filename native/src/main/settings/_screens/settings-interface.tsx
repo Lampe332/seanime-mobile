@@ -8,6 +8,7 @@ import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { __anime_hiddenEntryViewsAtom, getEntryTabSettings } from "@/main/entry/_lib/anime-entry-view"
 import { thisDeviceGlassLevel } from "@/lib/theme/use-ui-settings"
 import { InfoRow, LinkRow, LocalSwitch, SelectRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { UiLivePreview } from "@/main/settings/_components/ui-live-preview"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 
 /*
@@ -15,8 +16,10 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai"
  * R19 (V9): Appearance only links here, so every setting has one place. The anime page's banner and tabs (were in the
  * page's More sheet, V11) apply to every anime page and live here too.
  */
-export function SettingsInterfaceSection({ t }: { t: Translate }) {
+export function SettingsInterfaceSection({ t, previewColumn = false }: { t: Translate, previewColumn?: boolean }) {
     return <>
+        {/* R22: the live preview of the real pages; on a wide tablet it stands in its own column beside the area (settings-phone.tsx) */}
+        {!previewColumn && <UiLivePreview t={t} />}
         <LayoutGroups t={t} />
         <AnimePageGroup t={t} />
         <GlassGroup t={t} />

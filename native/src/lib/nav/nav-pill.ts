@@ -1,3 +1,4 @@
+import type { GlowStop } from "@/lib/theme/palette"
 import type { PartVariant } from "@/lib/theme/ui-settings"
 import React from "react"
 
@@ -170,4 +171,13 @@ const subscribeShown = (fn: () => void) => {
 /** Whether the bar is the floating pill (part "navigation-bar" New, no rail) */
 export function useNavPillShown(): boolean {
     return React.useSyncExternalStore(subscribeShown, () => pillShown)
+}
+
+/** The tablet's page ground behind the rail: the accent's glow fading down the screen (accentGlow stops) */
+export const TABLET_GROUND: GlowStop[] = [[0.16, 0], [0.13, 74], [0.102, 147], [0.078, 221], [0.058, 294], [0.04, 368], [0.026, 442], [0.014, 515], [0.0064, 589], [0.0016, 662], [0, 736]]
+
+/** The pill's scrim: the page ground from clear to 0.85 at the screen's foot (#rrggbb + alpha) */
+export function pillScrim(ground: string) {
+    const base = ground.length === 7 ? ground : "#000000"
+    return `linear-gradient(to bottom, ${base}00, ${base}99 55%, ${base}D9)`
 }

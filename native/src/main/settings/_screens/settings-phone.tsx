@@ -39,6 +39,7 @@ import { SettingsMangaSection, SettingsNakamaSection, SettingsOnlinestreamSectio
 import { SettingsPlaybackSection } from "@/main/settings/_screens/settings-playback"
 import { SettingsTorrentsSection } from "@/main/settings/_screens/settings-torrents"
 import { SettingsInterfaceSection } from "@/main/settings/_screens/settings-interface"
+import { PREVIEW_COLUMN_WIDTH, UiLivePreview } from "@/main/settings/_components/ui-live-preview"
 import { SettingsUISection } from "@/main/settings/_screens/settings-ui"
 import { useQueryClient } from "@tanstack/react-query"
 import Constants from "expo-constants"
@@ -272,6 +273,7 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
     const wide = window.width >= 1024
     const listWidth = window.width >= 1400 ? 336 : wide ? 304 : 224
     const gap = wide ? 32 : 20
+    const previewColumn = shown === "interface" && wide
     const open = onOpen
     const current = SECTIONS[shown]
     // V3 (R21a): opened anew from More the list of areas starts at its top too (the area beside it resets itself)
@@ -293,13 +295,20 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
             {/* Keyed by area: a new area starts at its top (the page also resets the reused native scroll view) */}
             <SettingsPage key={shown} pane icon={current.icon} title={t(current.titleEn, current.titleDe)} summary={t(...summaryPair(current, true))}
                 bottomPad={paneBottom} focus={focus}>
-                <SectionContent id={shown} t={t} onOpen={open} tablet />
+                <SectionContent id={shown} t={t} onOpen={open} tablet previewColumn={previewColumn} />
             </SettingsPage>
+            {/* R22: the live preview of UI stays in view beside the area on a wide tablet */}
+            {previewColumn && <ScrollView style={{ width: PREVIEW_COLUMN_WIDTH, flexGrow: 0 }} showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
+                <UiLivePreview t={t} column />
+            </ScrollView>}
         </View>
     </View>
 }
 
-function SectionContent({ id, t, onOpen, tablet }: { id: SettingsSectionId, t: Translate, onOpen: (id: SettingsSectionId) => void, tablet: boolean }) {
+function SectionContent({ id, t, onOpen, tablet, previewColumn = false }: {
+    id: SettingsSectionId, t: Translate, onOpen: (id: SettingsSectionId) => void, tablet: boolean, previewColumn?: boolean
+}) {
     const router = useRouter()
     const extensionsReady = MENU_ENTRIES.some(e => e.id === "extensions" && e.ready)
     switch (id) {
@@ -312,7 +321,7 @@ function SectionContent({ id, t, onOpen, tablet }: { id: SettingsSectionId, t: T
         case "ui":
             return <SettingsUISection t={t} tablet={tablet} />
         case "interface":
-            return <SettingsInterfaceSection t={t} />
+            return <SettingsInterfaceSection t={t} previewColumn={previewColumn} />
         case "playback":
             return <SettingsPlaybackSection t={t} />
         case "library":

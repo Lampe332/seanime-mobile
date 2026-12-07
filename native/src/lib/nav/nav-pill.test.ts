@@ -12,13 +12,13 @@ describe("part navigation-bar", () => {
         expect(navBarShape("new")).toBe("pill")
     })
 
-    it("has exactly one switch point, in the main layout", () => {
+    it("has exactly one switch point, shared by the main layout and the UI preview (R22)", () => {
         const src = resolve(__dirname, "../..")
         const hits = (readdirSync(src, { recursive: true }) as string[])
             .filter(f => /\.tsx?$/.test(f) && !f.endsWith(".test.ts"))
             .filter(f => readFileSync(join(src, f), "utf8").includes(`usePart("navigation-bar")`))
             .map(f => f.replace(/\\/g, "/"))
-        expect(hits).toEqual(["app/(main)/_layout.tsx"])
+        expect(hits).toEqual(["lib/nav/nav-frame.ts"])
     })
 
     it("the pill's glass: 12 dp sides, 8 dp over the safe bottom, 62 dp high, radius 31; shrunk to a 48 dp capsule", () => {

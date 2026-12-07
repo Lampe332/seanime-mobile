@@ -77,6 +77,7 @@ import { format } from "date-fns/format"
 import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
+import { usePagePreview } from "@/lib/page-preview"
 import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { useSetRouteParams } from "@/lib/route-params"
 import { Image } from "expo-image"
@@ -179,13 +180,19 @@ export function AnimeEntryPage() {
     const router = useRouter()
     const setRouteParams = useSetRouteParams()
     const serverStatus = useServerStatus()
-    const params = useLocalSearchParams<{ id?: string, tab?: string }>()
+    // R22: inside Settings → UI's live preview the page shows the preview's anime, keeps its view to itself and takes no player
+    const preview = usePagePreview()
+    const routeParams = useLocalSearchParams<{ id?: string, tab?: string }>()
+    const params: { id?: string, tab?: string } = preview ? { id: preview.params.id } : routeParams
     const mediaId = params.id ? params.id : null
     // a title of TVmaze (negative id): no AniList list, characters, relations or streaming sources yet, only its episodes
     const foreign = !!mediaId && isTvmazeId(Number(mediaId))
     const { data: entry, isLoading, isError, refetch, isFetching } = useGetAnimeEntry(mediaId)
     const { data: details, isLoading: detailsLoading } = useGetAnilistAnimeDetails(mediaId)
-    const [storedView, setView] = useAtom(__anime_entryPageViewAtom)
+    const [atomView, setAtomView] = useAtom(__anime_entryPageViewAtom)
+    const [previewView, setPreviewView] = React.useState<AnimeEntryView>(atomView)
+    const storedView = preview ? previewView : atomView
+    const setView = preview ? setPreviewView : setAtomView
     const storedHidden = useAtomValue(__anime_hiddenEntryViewsAtom)
     const bannerOn = useAtomValue(entryBannerAtom)
     const hidden = React.useMemo(() => [...storedHidden, ...NOT_READY_VIEWS], [storedHidden])
@@ -217,7 +224,7 @@ export function AnimeEntryPage() {
     const reportPill = useNavPillReport()
     // r22: an Animated.ScrollView, its offset drives the player's box on the UI thread (player-box.tsx)
     const { scrollRef, host: boxHost, onScroll: onBoxScroll, onScrollViewLayout, onContentSizeChange, setContent, onContentLayout } =
-        useBoxHost({ focused, topInset: insets.top, onScrollSignal: scrollSignal.emit, onScrollY: reportPill, signalMs: SCROLL_SIGNAL_MS })
+        useBoxHost({ focused: focused && !preview, topInset: insets.top, onScrollSignal: scrollSignal.emit, onScrollY: reportPill, signalMs: SCROLL_SIGNAL_MS })
     // the right column's own offset for the wide banner (written only by this ScrollView's events, so right when the page shows
     // again); a ScrollView mounted anew (after the loading state) starts at the top without an event
     const pageScroll = useScrollOffset(scrollRef)

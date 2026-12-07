@@ -1,0 +1,159 @@
+import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
+import { NavBar, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
+import { cn } from "@/components/ui/core/styling"
+import { useGlass } from "@/components/ui/glass/glass-surface"
+import { Muted, Text } from "@/components/ui/text/text"
+import { type Translate } from "@/lib/app-language"
+import { useNavBarNew } from "@/lib/nav/nav-frame"
+import { navPillGlass, pillScrim, TABLET_GROUND } from "@/lib/nav/nav-pill"
+import { type PagePreview, PagePreviewContext } from "@/lib/page-preview"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
+import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
+import { accentGlow } from "@/lib/theme/palette"
+import { uiPartsAtom } from "@/lib/theme/ui-settings"
+import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { HomeScreen } from "@/main/_features/home/home-screen"
+import { AnimeEntryPage } from "@/main/entry/_containers/anime-entry-page"
+import { ListsPhone } from "@/main/lists/_screens/lists-phone"
+import { SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { pageForChangedParts, PREVIEW_PAGES, type PreviewPage, previewAnimeId, previewBox, previewLive } from "@/main/settings/_lib/ui-preview"
+import { BlurTargetView } from "expo-blur"
+import { useIsFocused } from "expo-router"
+import { useAtomValue } from "jotai"
+import React from "react"
+import { AppState, Platform, Pressable, useWindowDimensions, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { LiquidGlassHost, liquidGlassSupported } from "../../../../modules/liquid-glass"
+
+/*
+ * R22: the live preview on top of Settings → UI. It renders the app's real pages (Home, the anime page of the title in
+ * Continue watching, My lists) with the user's own data from the same hooks and cache, inside the same frame the main
+ * layout gives them (bar or pill, rail, the page holder with the liquid glass), at the window's size scaled down to the
+ * card. Nothing in it can be touched or focused by a screen reader, and its router goes nowhere (lib/page-preview.ts).
+ * It renders only while Settings shows and after the area came in (ui-preview.ts previewLive).
+ */
+
+/** How long the area takes to come in before the page renders, so opening Settings → UI stays smooth */
+const ENTER_DELAY_MS = 350
+/** The tablet's preview column */
+export const PREVIEW_COLUMN_WIDTH = 320
+
+export function UiLivePreview({ t, column = false }: { t: Translate, column?: boolean }) {
+    const window = useWindowDimensions()
+    const colors = useThemeColors()
+    const focused = useIsFocused()
+    const [appActive, setAppActive] = React.useState(AppState.currentState === "active")
+    React.useEffect(() => {
+        const sub = AppState.addEventListener("change", state => setAppActive(state === "active"))
+        return () => sub.remove()
+    }, [])
+    const [entered, setEntered] = React.useState(false)
+    React.useEffect(() => {
+        const timer = setTimeout(() => setEntered(true), ENTER_DELAY_MS)
+        return () => clearTimeout(timer)
+    }, [])
+    const live = previewLive({ focused, appActive, entered })
+
+    const { data: collection } = useGetLibraryCollection()
+    const animeId = previewAnimeId(collection)
+    const [page, setPage] = React.useState<PreviewPage>("home")
+    const shown: PreviewPage = page === "anime" && animeId == null ? "home" : page
+
+    // one part switched that lives on another page brings that page
+    const parts = useAtomValue(uiPartsAtom)
+    const lastParts = React.useRef(parts)
+    React.useEffect(() => {
+        if (lastParts.current === parts) return
+        const next = pageForChangedParts(lastParts.current, parts, shown, animeId != null)
+        lastParts.current = parts
+        if (next !== shown) setPage(next)
+    }, [parts, shown, animeId])
+
+    const cardWidth = column ? PREVIEW_COLUMN_WIDTH : Math.round((window.width - 32) * 0.4)
+    const box = previewBox(cardWidth, window)
+    const labels: Record<PreviewPage, string> = {
+        home: t("Home", "Home"),
+        anime: t("Anime page", "Anime-Seite"),
+        lists: t("Lists", "Listen"),
+    }
+    const note = animeId == null
+        ? t("The anime page shows once a title is in Continue watching.", "Die Anime-Seite erscheint, sobald ein Titel in Weiterschauen ist.")
+        : t("Your own pages and list. Every change shows here at once.", "Deine eigenen Seiten und deine Liste. Jede Änderung zeigt sich hier sofort.")
+
+    const switcher = <View accessibilityRole="radiogroup" accessibilityLabel={t("Page in the preview", "Seite in der Vorschau")}
+        className={column ? "flex-row gap-1 rounded-ui bg-sm-surface-raised p-1" : "gap-1"}>
+        {PREVIEW_PAGES.map(id => {
+            const selected = id === shown
+            const disabled = id === "anime" && animeId == null
+            return <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected, disabled }} disabled={disabled}
+                onPress={() => setPage(id)}
+                className={cn("min-h-11 justify-center rounded-ui px-3 active:bg-sm-surface-control",
+                    column && "flex-1 items-center", selected ? "bg-sm-surface-control" : !column && "bg-sm-surface-raised", disabled && "opacity-40")}>
+                <Text numberOfLines={1} className={cn("text-[15px]", selected && "font-semibold")}>{labels[id]}</Text>
+            </Pressable>
+        })}
+    </View>
+
+    const card = <View accessibilityLabel={t("Preview of the app", "Vorschau der App")}
+        style={{ width: cardWidth, height: box.height, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: colors.smLine }}
+        className="bg-background">
+        {live && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" focusable={false}
+            style={{ position: "absolute", left: 0, top: 0, width: window.width, height: window.height,
+                transform: [{ scale: box.scale }], transformOrigin: "0 0" }}>
+            <PreviewFrame page={shown} animeId={animeId} />
+        </View>}
+    </View>
+
+    return <SettingsGroup title={t("Preview", "Vorschau")}>
+        {column
+            ? <View className="gap-3">{switcher}{card}<Muted className="text-[13px] leading-[19px]">{note}</Muted></View>
+            : <View className="flex-row gap-3">
+                {card}
+                <View className="min-w-0 flex-1 justify-between gap-3">
+                    {switcher}
+                    <Muted className="text-[13px] leading-[19px]">{note}</Muted>
+                </View>
+            </View>}
+    </SettingsGroup>
+}
+
+const NO_OP = () => {}
+const NO_PARAMS: Readonly<Record<string, string>> = {}
+
+/** The main layout's frame around one real page (app/(main)/_layout.tsx): rail or bar/pill, the glass, the pill's scrim */
+function PreviewFrame({ page, animeId }: { page: PreviewPage, animeId: number | null }) {
+    const window = useWindowDimensions()
+    const insets = useSafeAreaInsets()
+    const palette = usePalette()
+    const colors = useThemeColors()
+    const { rail, shortRail } = useTabletLayout()
+    const items = useNavItems()
+    const glass = useGlass()
+    const navNew = useNavBarNew()
+    const pill = !rail && navNew
+    const glassBar = surfaceBlurs(glass.level, "bar") && !rail
+    const liquidBar = !rail && surfaceLiquid(glass.level, "bar", Number(Platform.Version), liquidGlassSupported)
+    const light = palette.mode === "light"
+    const liquidHeight = useNavBarHeight() + insets.bottom
+    const ground = rail ? accentGlow(TABLET_GROUND, undefined, palette) : undefined
+    const blurTarget = React.useRef<React.ComponentRef<typeof View>>(null)
+    const value = React.useMemo<PagePreview>(() => ({ params: animeId != null ? { id: String(animeId) } : NO_PARAMS }), [animeId])
+    const navProps = { items, pathname: page === "home" ? "/" : page === "lists" ? "/lists" : "/entry", menuOpen: false, onNavigate: NO_OP, onMenu: NO_OP }
+    return <PagePreviewContext.Provider value={value}>
+        <View className="flex-1 flex-row bg-background" style={ground ? { backgroundImage: ground } : undefined}>
+            {rail && <NavRail {...navProps} short={shortRail} floating={navNew} />}
+            <BlurTargetView ref={glassBar ? blurTarget : undefined} style={{ flex: 1 }}>
+                <LiquidGlassHost barHeight={liquidHeight} active={liquidBar} light={light}
+                    readable={light ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
+                    pill={pill ? navPillGlass(insets.bottom, window.width) : undefined} style={{ flex: 1 }}>
+                    {page === "home" ? <HomeScreen /> : page === "lists" ? <ListsPhone /> : <AnimeEntryPage />}
+                    {pill && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: liquidHeight + 32,
+                        backgroundImage: pillScrim(colors.background) }} />}
+                </LiquidGlassHost>
+            </BlurTargetView>
+        </View>
+        {!rail && <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
+            <NavBar {...navProps} blurTarget={glassBar ? blurTarget : undefined} liquid={liquidBar} pill={pill} compact={false} />
+        </View>}
+    </PagePreviewContext.Provider>
+}

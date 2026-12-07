@@ -6,7 +6,7 @@ import { CoverFlightHost } from "@/components/shared/cover-flight"
 import { PageCrossfadeContext, renderPage } from "@/components/ui/core/page-transition"
 import { useRouter } from "@/lib/navigation"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
-import { accentGlow, type GlowStop } from "@/lib/theme/palette"
+import { accentGlow } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
 import { LibraryStatus } from "@/main/_features/anime-library/_containers/library-status"
@@ -52,7 +52,8 @@ import { glassBlurTarget, useGlass } from "@/components/ui/glass/glass-surface"
 import { LIQUID_READABLE, surfaceBlurs, surfaceLiquid } from "@/lib/theme/glass-rules"
 import { LiquidGlassHost, liquidGlassSupported } from "../../../modules/liquid-glass"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { navBarShape, navPillGlass, navPillReset, setNavPillShown, useNavPillCompact } from "@/lib/nav/nav-pill"
+import { useNavBarNew } from "@/lib/nav/nav-frame"
+import { navPillGlass, navPillReset, pillScrim, setNavPillShown, TABLET_GROUND, useNavPillCompact } from "@/lib/nav/nav-pill"
 import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
@@ -67,7 +68,6 @@ import { type LayoutChangeEvent, Platform, useWindowDimensions, View } from "rea
  * Phone: the bar over the bottom edge. Tablet (smaller screen side ≥ 600dp, window ≥ 600dp wide): the rail on the left,
  * on the shared ground with its brand tint easing out from the top (tablet.css).
  */
-const TABLET_GROUND: GlowStop[] = [[0.16, 0], [0.13, 74], [0.102, 147], [0.078, 221], [0.058, 294], [0.04, 368], [0.026, 442], [0.014, 515], [0.0064, 589], [0.0016, 662], [0, 736]]
 
 export default function MainLayout() {
     return (
@@ -192,7 +192,7 @@ function MainFrame() {
     // part "navigation-bar" (package 7), its one switch point: New floats the phone's bar as iOS 27's pill, which shrinks
     // while a page scrolls down (nav-pill.ts); the liquid glass draws the pill instead of the strip
     // On the tablet New keeps the rail and floats it as iOS 27's sidebar instead (package 7b, plan decision 11)
-    const navNew = navBarShape(usePart("navigation-bar")) === "pill"
+    const navNew = useNavBarNew()
     const pill = !rail && navNew
     const compact = useNavPillCompact() && pill
     React.useEffect(() => setNavPillShown(pill), [pill])
@@ -318,10 +318,4 @@ function MainFrame() {
             </TabList>
         </Tabs>
     )
-}
-
-/** The pill's scrim: the page ground from clear to 0.85 at the screen's foot (#rrggbb + alpha) */
-function pillScrim(ground: string) {
-    const base = ground.length === 7 ? ground : "#000000"
-    return `linear-gradient(to bottom, ${base}00, ${base}99 55%, ${base}D9)`
 }

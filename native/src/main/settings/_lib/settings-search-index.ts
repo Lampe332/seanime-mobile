@@ -156,6 +156,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "ui", group: ["Screen", "Bildschirm"], label: ["Show navigation bar", "Navigationsleiste anzeigen"], note: ["Android's gesture bar or buttons at the bottom. Always hidden in the player. Only on this device.", "Gestenleiste oder Tasten von Android unten. Im Player immer ausgeblendet. Nur auf diesem Gerät."] },
     { section: "ui", group: ["Screen", "Bildschirm"], label: ["Start animation", "Startanimation"], note: ["A short logo animation when the app opens. Tap to skip it. Only on this device.", "Eine kurze Logo-Animation beim Öffnen der App. Tippen überspringt sie. Nur auf diesem Gerät."] },
     { section: "ui", group: ["Screen", "Bildschirm"], label: ["Start sound", "Startton"], note: ["A short sound with the start animation. Only on this device.", "Ein kurzer Ton zur Startanimation. Nur auf diesem Gerät."] },
+    { section: "interface", group: ["Preview", "Vorschau"] },
     { section: "interface", group: ["Layout", "Layout"], note: ["Pick the look of each part. Changing one part makes the style Custom.", "Wähle das Aussehen jedes Teils. Änderst du ein Teil, wird der Stil zu Eigene."] },
     { section: "interface", group: ["Layout", "Layout"], label: ["Style", "Stil"], note: ["Only on this device.", "Nur auf diesem Gerät."] },
     { section: "interface", group: ["Parts", "Teile"] },
