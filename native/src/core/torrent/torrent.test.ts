@@ -434,3 +434,35 @@ describe("a torrent whose provider names its .torrent file (phase 6b-3)", () => 
         expect(torrentFileAddressOf({})).toBe("")
     })
 })
+
+describe("picking the file in a season pack (4.6.0 PL4, EMBER's Frieren BDRip pack on the tablet)", () => {
+    const PACK = "[EMBER] Sousou no Frieren (2023) (Season 1) [BDRip] [1080p Dual Audio HEVC 10 bits DDP] (Frieren Beyond Journey's End) (Batch)"
+    const ember = [
+        video(0, `${PACK}/S01E01-The Journey's End [6F2C9A1B].mkv`, 620_000_000),
+        video(1, `${PACK}/S01E02-It Didn't Have to Be Magic... [0A1B2C3D].mkv`, 610_000_000),
+        video(2, `${PACK}/S01E10-A Powerful Mage [1234ABCD].mkv`, 600_000_000),
+        video(3, `${PACK}/Extras/NCOP1 [AB12CD34].mkv`, 90_000_000),
+    ]
+
+    it("reads S01E01 when a title follows without a space", () => {
+        expect(episodeOfName(ember[0]!.path)).toEqual({ episode: 1, season: 1, extra: false })
+        expect(episodeOfName(ember[2]!.path)).toEqual({ episode: 10, season: 1, extra: false })
+        expect(chooseFile(ember, { episodeNumber: 1, season: 1, episodeCount: 28 })?.index).toBe(0)
+        expect(chooseFile(ember, { episodeNumber: 10, season: 1, episodeCount: 28 })?.index).toBe(2)
+        expect(chooseFile(ember, { episodeNumber: 3, season: 1, episodeCount: 28 })).toBeNull()
+    })
+
+    it("reads the other usual names of a pack's episodes", () => {
+        for (const [path, episode] of [
+            ["Frieren/[EMBER] Sousou no Frieren - 01 [BDRip 1080p].mkv", 1],
+            ["Frieren/Sousou no Frieren - S01E01 - The Journey's End.mkv", 1],
+            ["Frieren/Sousou.no.Frieren.S01E07.1080p.BluRay.x265.mkv", 7],
+            ["Frieren/[Group] Sousou no Frieren [04][1080p].mkv", 4],
+            ["Frieren/Sousou no Frieren E05 [1080p].mkv", 5],
+            ["Frieren/Sousou no Frieren 06.mkv", 6],
+            ["Frieren/S1 E09 - Aura the Guillotine.mkv", 9],
+        ] as const) expect(episodeOfName(path).episode, path).toBe(episode)
+        // a resolution or a year in brackets is no episode
+        expect(episodeOfName("Frieren/[Group] Sousou no Frieren [1080][2023].mkv").episode).toBe(0)
+    })
+})

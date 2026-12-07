@@ -281,6 +281,11 @@ const EXTRA_NAME = /(?:^|[^a-z0-9])(?:nc ?(?:op|ed)\d*|(?:op|ed)\d+|sp\d*|specia
 /** A season in a folder's name ("Season 2", "S02", "Show S2 [1080p]") */
 const SEASON_FOLDER = /(?:^|[^a-z0-9])(?:season ?|s)0*(\d{1,2})(?:$|[^a-z0-9])/i
 
+/** "S01E01-The Journey's End" (EMBER's season packs): the parser reads no episode when a word follows without a space */
+const SEASON_EPISODE = /(?:^|[^a-z0-9])s(\d{1,2})[ ._-]?e(\d{1,4})(?:v\d)?(?=$|[^0-9])/i
+/** The episode alone in brackets ("Show [01][1080p]") */
+const BRACKET_NUMBER = /\[(\d{1,4})(?:v\d)?\]/i
+
 const positive = (value: unknown) => {
     const number = Number(value)
     return Number.isInteger(number) && number > 0 ? number : 0
@@ -304,12 +309,21 @@ export function episodeOfName(path: string): { episode: number, season: number, 
     const read = readName(name)
     let episode = positive(read.parsed.episode)
     let extra = read.kinds.some(kind => EXTRA_KINDS.has(kind)) || EXTRA_NAME.test(name) || folders.some(folder => EXTRA_FOLDER.test(folder))
-    if (!episode && read.parsed.episode === undefined) {
-        const left = numberLeftInTitle(name.slice(0, name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length))
-        episode = left.episode
-        extra ||= left.extra
-    }
     let season = positive(read.parsed.season)
+    if (!episode && read.parsed.episode === undefined) {
+        const stem = name.slice(0, name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length)
+        const both = SEASON_EPISODE.exec(stem)
+        if (both) {
+            episode = positive(both[2])
+            season ||= positive(both[1])
+        } else {
+            const left = numberLeftInTitle(stem)
+            episode = left.episode
+            extra ||= left.extra
+            const bracket = episode ? null : BRACKET_NUMBER.exec(stem)?.[1]
+            if (bracket && !/^(?:19|20)\d\d$|^(?:480|540|576|720|1080|2160)$/.test(bracket)) episode = positive(Number.parseInt(bracket, 10))
+        }
+    }
     for (const folder of folders) {
         if (season) break
         season = positive(SEASON_FOLDER.exec(folder)?.[1])
