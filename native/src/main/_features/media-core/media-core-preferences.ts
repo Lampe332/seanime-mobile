@@ -16,8 +16,9 @@ export interface MediaCorePreferences {
 }
 
 const mediaCoreDefaultPreferences: MediaCorePreferences = {
-    version: 2,
-    autoPlay: true,
+    version: 3,
+    // off: an episode opened on a page waits for a tap on play (PL1 A2); Continue and next episode still play
+    autoPlay: false,
     autoNext: true,
     volume: 1.0,
     volumeBoost: 1.0,
@@ -33,12 +34,14 @@ const PREFERENCES_KEY = "sea-media-core-preferences"
 function parsePreferences(value: unknown): MediaCorePreferences | null {
     if (!value || typeof value !== "object") return null
     const parsed = value as Partial<MediaCorePreferences>
-    if (parsed.version !== 1 && parsed.version !== 2) return null
+    if (parsed.version !== 1 && parsed.version !== 2 && parsed.version !== 3) return null
 
     return {
         ...mediaCoreDefaultPreferences,
         ...parsed,
-        version: 2,
+        // before version 3 "Auto play" was on by default: once set to the new default
+        ...(parsed.version !== 3 ? { autoPlay: false } : {}),
+        version: 3,
         skipPatterns: typeof parsed.skipPatterns === "string" ? parsed.skipPatterns : "",
         volumeBoost: typeof parsed.volumeBoost === "number" ? parsed.volumeBoost : mediaCoreDefaultPreferences.volumeBoost,
     }
@@ -52,7 +55,7 @@ const customStorage = {
                 const parsed = JSON.parse(raw) as any
                 const preferences = parsePreferences(parsed)
                 if (preferences) {
-                    if (parsed.version !== 2 || typeof parsed.skipPatterns !== "string") {
+                    if (parsed.version !== 3 || typeof parsed.skipPatterns !== "string") {
                         localStore.setItem(key, JSON.stringify(preferences))
                     }
                     return preferences
@@ -76,7 +79,7 @@ const customStorage = {
         }
 
         const migrated: MediaCorePreferences = {
-            version: 2,
+            version: 3,
             autoPlay: getLegacyValue("sea-video-core-auto-play", "sea-mpv-core-auto-play", mediaCoreDefaultPreferences.autoPlay),
             autoNext: getLegacyValue("sea-video-core-auto-next", "sea-mpv-core-auto-next", mediaCoreDefaultPreferences.autoNext),
             volume: getLegacyValue("sea-video-core-volume", "sea-mpv-core-volume", mediaCoreDefaultPreferences.volume),

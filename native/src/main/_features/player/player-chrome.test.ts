@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
-    boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown,
+    askPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
     pageBottomPad, placeStep, playlistButtonBottom, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, viewTurn,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
@@ -215,6 +215,11 @@ describe("player frame (r21)", () => {
         expect(loadStart(true, false)).toBe("keep")
         expect(loadStart(false, true)).toBe("pause")
         expect(loadStart(false, false)).toBe("pause")
+        // a play the user asked for is taken by one load only
+        expect(takePlayOnLoad()).toBe(false)
+        askPlayOnLoad()
+        expect(takePlayOnLoad()).toBe(true)
+        expect(takePlayOnLoad()).toBe(false)
     })
 
     it("a stream switched while paused loads paused, one switched while playing plays on", () => {

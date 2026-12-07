@@ -130,7 +130,7 @@ import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxOwner, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, type PlaceEvent, placeStep,
+    boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep,
     HUD_PLACE, playerView, progressFraction,
 } from "./player-chrome"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
@@ -682,8 +682,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     // ── Auto next countdown and sleep timer ──
     // Progress re-renders several times a second; the timers below depend only on their own value so they keep running
+    // an episode switch is the user's (button, remote, auto next): it plays on load whatever "Auto play" says
+    const switchEpisode = (which: "next" | "previous") => {
+        askPlayOnLoad()
+        playlist.playEpisode(which)
+    }
     const playNext = React.useEffectEvent(() => {
-        if (!closingRef.current) playlist.playEpisode("next")
+        if (!closingRef.current) switchEpisode("next")
     })
     React.useEffect(() => {
         if (countdown === null) return
@@ -729,7 +734,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 setCountdown(AUTO_NEXT_SECONDS)
                 break
             case "play-next":
-                playlist.playEpisode("next")
+                switchEpisode("next")
                 break
         }
     }
@@ -1103,7 +1108,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 // lock screen, notification and headset next/previous: the same as the bar buttons
                 onRemoteCommand={({ nativeEvent }) => {
                     const which = remoteEpisode(nativeEvent.command, playlist.hasNextEpisode, playlist.hasPreviousEpisode)
-                    if (which) playlist.playEpisode(which)
+                    if (which) switchEpisode(which)
                 }}
                 pictureInPictureEnabled={canEnterPip(casting, hasVideo) && view !== "mini"}
                 onPictureInPictureChange={({ nativeEvent }) => {
@@ -1117,7 +1122,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 onLoad={({ nativeEvent }) => {
                     setLoaded(true)
                     setBuffering(false)
-                    const start = loadStart(autoPlay, playOnLoad.current, !!online?.startPaused)
+                    // "Auto play" only decides for the card on a page (PL1 A2: an episode there started without a tap);
+                    // fullscreen and an episode switch the user asked for play on load
+                    const asked = takePlayOnLoad()
+                    const start = loadStart(autoPlay || asked || view === "full", playOnLoad.current, !!online?.startPaused)
                     playOnLoad.current = false
                     if (start === "pause") void mpv.current?.pause().then(syncPlaying).catch(() => {})
                     else if (start === "play") void mpv.current?.play().then(syncPlaying).catch(() => {})
@@ -1273,10 +1281,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         <BarSizeContext value={topButton}>
                         <View className="flex-row items-center gap-0.5" style={{ minHeight: vc.button }}>
                             {playlist.hasPreviousEpisode && (
-                                <BarButton label={t("Previous episode", "Vorige Folge")} onPress={() => playlist.playEpisode("previous")}><SkipBack size={barIcon} color="#fff" /></BarButton>
+                                <BarButton label={t("Previous episode", "Vorige Folge")} onPress={() => switchEpisode("previous")}><SkipBack size={barIcon} color="#fff" /></BarButton>
                             )}
                             {playlist.hasNextEpisode && (
-                                <BarButton label={t("Next episode", "Nächste Folge")} onPress={() => playlist.playEpisode("next")}><SkipForward size={barIcon} color="#fff" /></BarButton>
+                                <BarButton label={t("Next episode", "Nächste Folge")} onPress={() => switchEpisode("next")}><SkipForward size={barIcon} color="#fff" /></BarButton>
                             )}
                             <View className="min-w-0 flex-1 px-2" pointerEvents="none">
                                 {frameWidth >= 560 && <View style={{ maxWidth: frameWidth * 0.46 }}>
@@ -1365,7 +1373,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             <Pressable accessibilityRole="button" onPress={() => setCountdown(null)} hitSlop={6} className="rounded-full px-3 py-2 active:bg-white/15">
                                 <Text className="text-sm text-white/80">{t("Cancel", "Abbrechen")}</Text>
                             </Pressable>
-                            <Pressable accessibilityRole="button" onPress={() => { setCountdown(null); playlist.playEpisode("next") }} hitSlop={6} className="rounded-full bg-white px-3 py-2 active:bg-white/80">
+                            <Pressable accessibilityRole="button" onPress={() => { setCountdown(null); switchEpisode("next") }} hitSlop={6} className="rounded-full bg-white px-3 py-2 active:bg-white/80">
                                 <Text className="text-sm font-semibold text-black">{t("Play now", "Jetzt abspielen")}</Text>
                             </Pressable>
                         </Animated.View>
@@ -1435,7 +1443,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
         {/* Menus over the whole window, also from the box (r22); above the bar and rail while open */}
         <View ref={rootRef} collapsable={false} pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: menuOpen ? 60 : 0 }]}>
-            <CastSheet cast={playerCast} title={castTitle(animeTitle, title)} hasNext={playlist.hasNextEpisode} onNext={() => playlist.playEpisode("next")} />
+            <CastSheet cast={playerCast} title={castTitle(animeTitle, title)} hasNext={playlist.hasNextEpisode} onNext={() => switchEpisode("next")} />
 
             <PlayerMenu
                 open={menuOpen}

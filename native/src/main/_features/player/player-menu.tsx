@@ -335,7 +335,7 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
             <MenuGroup key="playback" width={groupWidth} title={t("Playback", "Wiedergabe")}>
                 <LinkRow icon={Gauge} label={t("Speed", "Geschwindigkeit")} value={`${speed.toFixed(2)}x`} onPress={() => onPageChange("speed")} />
                 <LinkRow icon={Ratio} label={t("Picture", "Bildformat")} value={fitLabel(fit, t)} onPress={() => onPageChange("fit")} />
-                <SwitchRow icon={CirclePlay} label={t("Auto play", "Automatisch abspielen")} checked={autoPlay} onChange={setAutoPlay} />
+                <SwitchRow icon={CirclePlay} label={t("Play as soon as it opens", "Sofort beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
                 <SwitchRow icon={FastForward} label={t("Auto next", "Nächste Folge automatisch")} checked={autoNext} onChange={setAutoNext} />
                 <SwitchRow icon={Redo2} label={t("Skip OP/ED", "OP/ED überspringen")} checked={autoSkip} onChange={setAutoSkip} />
                 <LinkRow icon={Volume2} label={t("Volume boost", "Lautstärke-Boost")} value={boostLabel} onPress={() => onPageChange("boost")} />
