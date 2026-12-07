@@ -69,6 +69,13 @@ export function presetForParts(parts: UiParts): LayoutPreset {
     return "custom"
 }
 
+/** PL5 4: the look the parts follow (the preset; for Custom the one most parts show), so "Changed" marks only the others */
+export function partsBaseline(preset: LayoutPreset, parts: UiParts): Exclude<LayoutPreset, "custom"> {
+    if (preset !== "custom") return preset
+    const shownNew = UI_PARTS.filter(part => effectivePart(part, parts) === "new").length
+    return shownNew * 2 > UI_PARTS.length ? "new" : "classic"
+}
+
 /** Changing one part makes the preset Custom; back to all alike, it is Classic or New again */
 export const setUiPartAtom = atom(null, (get, set, part: UiPart, variant: PartVariant) => {
     set(partAtoms[part], variant)

@@ -1,7 +1,7 @@
 import { type Translate } from "@/lib/app-language"
 import {
     chooseLayoutPresetAtom, glassLevelAtom, type GlassLevel, isPartAvailable, layoutPresetAtom, type LayoutPreset,
-    entryBannerAtom, motionSettingAtom, type MotionSetting, setUiPartAtom, styleChoices, type UiPart, uiPartsAtom,
+    entryBannerAtom, motionSettingAtom, type MotionSetting, partsBaseline, setUiPartAtom, styleChoices, type UiPart, uiPartsAtom,
 } from "@/lib/theme/ui-settings"
 import { useRouter } from "@/lib/navigation"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -71,9 +71,12 @@ export function LayoutGroups({ t }: { t: Translate }) {
 /** One part, Classic or New; a part that needs another one is greyed out until that one is New, one without a New look always */
 function PartRow({ t, part, label, note }: { t: Translate, part: UiPart, label: string, note?: string }) {
     const parts = useAtomValue(uiPartsAtom)
+    const preset = useAtomValue(layoutPresetAtom)
     const setPart = useSetAtom(setUiPartAtom)
     const available = isPartAvailable(part, parts)
-    return <SelectRow label={label} note={note} value={available ? parts[part] : "classic"} defaultValue="classic" disabled={!available}
+    // PL5 4: "Changed" against the style, not against Classic (Style New marked every New part); a greyed part never
+    const value = available ? parts[part] : "classic"
+    return <SelectRow label={label} note={note} value={value} defaultValue={available ? partsBaseline(preset, parts) : value} disabled={!available}
         options={[{ value: "classic", label: t("Classic", "Klassisch") }, { value: "new", label: t("New", "Neu") }]}
         onChange={value => setPart(part, value === "new" ? "new" : "classic")} />
 }

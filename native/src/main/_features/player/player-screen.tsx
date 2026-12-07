@@ -56,7 +56,7 @@ import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, 
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
-import { assStyleCount, colourProperties, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
+import { assStyleCount, colourProperties, landscapeMenuPlacement, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume, VolumeButton, VolumePanel } from "./player-volume"
 import { PICTURE_TEXT_SHADOW, PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
 import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
@@ -1356,7 +1356,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         {/* 2.0.32's row (video-core.tsx VideoCoreMobileControlBar), PL1: top left the way out (fullscreen
                             becomes small like Back, the card closes), then the title from 560dp; episode buttons, settings,
                             quality, subtitles, audio, cast, picture in picture and volume on the right. */}
-                        <BarSizeContext value={topButton}>
+                        <BarSizeContext value={topButton}><BarDiscContext value>
                         <View className="flex-row items-center gap-0.5" style={{ minHeight: vc.button }}>
                             {fullscreen ? (
                                 <BarButton label={t("Minimize player", "Player verkleinern")} onPress={() => movePlace({ kind: "back", overlayOpen: false })}>
@@ -1404,7 +1404,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                 setVolumeOpen(!volumeOpen)
                             }} />}
                         </View>
-                        </BarSizeContext>
+                        </BarDiscContext></BarSizeContext>
                     </Animated.View>
 
                     {volumeOpen && barsShown && showVolume && (
@@ -1428,7 +1428,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     {!!source && !errorText && (
                         <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} renderToHardwareTextureAndroid style={[fadeStyle, {
                             // the box: between its bars (the 214dp box has no room for them to overlap the centre)
-                            position: "absolute", left: 0, right: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
+                            // PL5 2: the landscape phone's side menu covered half the play button; while it is open the
+                            // centre stands in the free room to its left
+                            position: "absolute", left: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
+                            right: menuOpen && !box && !isTablet && window.width > window.height
+                                ? window.width - landscapeMenuPlacement(window, null, false, insets).left : 0,
                             alignItems: "center", justifyContent: "center",
                         }]}>
                             <View className="flex-row items-center" style={{ gap: vc.centerGap }} pointerEvents="box-none">
@@ -1584,10 +1588,13 @@ function KeepScreenOn() {
 
 /** `--vc-btn` of the bar around the buttons (44dp, a tablet 48dp); the mini player keeps 44dp */
 const BarSizeContext = React.createContext(44)
+/** PL5 6: the top row's icons get the centre's quiet dark disc (0fbe912c), so they read on a bright scene; no blur */
+const BarDiscContext = React.createContext(false)
 
 function BarButton({ label, onPress, children }: { label: string, onPress: (button: ViewRef | null) => void, children: React.ReactNode }) {
     const ref = React.useRef<ViewRef>(null)
     const size = React.use(BarSizeContext)
+    const disc = React.use(BarDiscContext)
     return (
         <Pressable
             ref={ref}
@@ -1595,7 +1602,7 @@ function BarButton({ label, onPress, children }: { label: string, onPress: (butt
             accessibilityLabel={label}
             onPress={() => onPress(ref.current)}
             hitSlop={barButtonHitSlop(size)}
-            className="items-center justify-center rounded-full active:bg-white/15"
+            className={disc ? "items-center justify-center rounded-full bg-black/30 active:bg-black/45" : "items-center justify-center rounded-full active:bg-white/15"}
             style={({ pressed }) => ({ width: size, height: size, transform: [{ scale: pressed ? 0.92 : 1 }] })}
         >
             {children}
