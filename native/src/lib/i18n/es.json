@@ -1206,6 +1206,7 @@
   "Forward {0} seconds": "Adelantar {0} segundos",
   "Open player": "Abrir reproductor",
   "Close player": "Cerrar reproductor",
+  "Minimize player": "Minimizar reproductor",
   "Volume": "Volumen",
   "Unmute": "Activar sonido",
   "Mute": "Silenciar",

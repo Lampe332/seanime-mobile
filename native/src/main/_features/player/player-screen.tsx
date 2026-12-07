@@ -10,7 +10,7 @@ import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-pla
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { showsRail } from "@/lib/tablet-ui"
-import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, SUB_MARGIN_Y, topPad } from "./control-sizes"
+import { barButtonHitSlop, barsSubtitleMarginY, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, SUB_MARGIN_Y, topPad } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
@@ -46,6 +46,7 @@ import PictureInPicture2 from "lucide-react-native/icons/picture-in-picture-2"
 import Settings from "lucide-react-native/icons/settings"
 import SkipBack from "lucide-react-native/icons/skip-back"
 import SkipForward from "lucide-react-native/icons/skip-forward"
+import ChevronDown from "lucide-react-native/icons/chevron-down"
 import X from "lucide-react-native/icons/x"
 import React from "react"
 import { createPlayerTimeStore, type PlayerTimeStore, usePlayerTime } from "./player-time"
@@ -485,7 +486,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const scheduleHide = React.useCallback(() => {
         if (hideTimer.current) clearTimeout(hideTimer.current)
         hideTimer.current = setTimeout(() => {
-            if (!overlayOpenRef.current) setVisible(false)
+            // PL1 B2/B3: paused, the bars stay (a tap on a button after a few seconds went to the picture)
+            if (!overlayOpenRef.current && playingRef.current) setVisible(false)
         }, HIDE_DELAY_MS)
     }, [])
     const showBars = React.useCallback(() => {
@@ -1035,6 +1037,16 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const barFadeBottom = box ? BOX_BAR_FADE : 28
     // the bottom bar's height (row + time bar + room under it): the centre buttons sit between the bars in the box
     const bottomBarHeight = barFadeBottom + vc.button + 44 + bottomPad(frameWidth, !mini && !box, edge.bottom)
+    // PL1: in fullscreen with the bars shown the subtitle line goes over the time bar, down again when they fade. Only
+    // sub-margin-y, set when the bars change (never per frame); after applySubtitleStyle, which sets the resting margin
+    const barsSubMarginY = fullscreen && visible ? barsSubtitleMarginY(window.height, bottomBarHeight - barFadeBottom) : null
+    React.useEffect(() => {
+        if (!loaded || barsSubMarginY === null) return
+        mpv.current?.setPropertyString("sub-margin-y", String(barsSubMarginY)).catch(() => {})
+        return () => {
+            mpv.current?.setPropertyString("sub-margin-y", String(Math.round(subMarginY))).catch(() => {})
+        }
+    }, [barsSubMarginY, loaded, subMarginY, applySubtitleStyle])
     const topBarHeight = topPad(frameWidth, fillsScreen, edge.top) + vc.button
     // Mini player (player-chrome miniFrame): a bar above the phone's navigation bar, 2.0.33's card beside the tablet's rail
     const navBar = useNavBarHeight()
@@ -1275,16 +1287,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         paddingTop: topPad(frameWidth, fillsScreen, edge.top), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX, paddingBottom: barFadeTop,
                         backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.62), rgba(0,0,0,0.26) 62%, transparent)",
                     }]}>
-                        {/* 2.0.32's row (video-core.tsx VideoCoreMobileControlBar): episode buttons and, from 560dp, the title on
-                            the left; settings, quality, subtitles, audio, cast, picture in picture and volume on the right.
-                            r22: no close arrow and no loading "minimise" (Nick 11.11.): the bottom-right button makes it small. */}
+                        {/* 2.0.32's row (video-core.tsx VideoCoreMobileControlBar), PL1: top left the way out (fullscreen
+                            becomes small like Back, the card closes), then the title from 560dp; episode buttons, settings,
+                            quality, subtitles, audio, cast, picture in picture and volume on the right. */}
                         <BarSizeContext value={topButton}>
                         <View className="flex-row items-center gap-0.5" style={{ minHeight: vc.button }}>
-                            {playlist.hasPreviousEpisode && (
-                                <BarButton label={t("Previous episode", "Vorige Folge")} onPress={() => switchEpisode("previous")}><SkipBack size={barIcon} color="#fff" /></BarButton>
-                            )}
-                            {playlist.hasNextEpisode && (
-                                <BarButton label={t("Next episode", "Nächste Folge")} onPress={() => switchEpisode("next")}><SkipForward size={barIcon} color="#fff" /></BarButton>
+                            {fullscreen ? (
+                                <BarButton label={t("Minimize player", "Player verkleinern")} onPress={() => movePlace({ kind: "back", overlayOpen: false })}>
+                                    <ChevronDown size={barIcon} color="#fff" />
+                                </BarButton>
+                            ) : (
+                                <BarButton label={t("Close player", "Player schließen")} onPress={() => void close()}><X size={barIcon} color="#fff" /></BarButton>
                             )}
                             <View className="min-w-0 flex-1 px-2" pointerEvents="none">
                                 {frameWidth >= 560 && <View style={{ maxWidth: frameWidth * 0.46 }}>
@@ -1292,6 +1305,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                     {!!title && <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: vc.titleText + 1 }}>{title}</Text>}
                                 </View>}
                             </View>
+                            {playlist.hasPreviousEpisode && (
+                                <BarButton label={t("Previous episode", "Vorige Folge")} onPress={() => switchEpisode("previous")}><SkipBack size={barIcon} color="#fff" /></BarButton>
+                            )}
+                            {playlist.hasNextEpisode && (
+                                <BarButton label={t("Next episode", "Nächste Folge")} onPress={() => switchEpisode("next")}><SkipForward size={barIcon} color="#fff" /></BarButton>
+                            )}
                             <BarButton label={t("Settings", "Einstellungen")} onPress={button => openMenu("main", button)}><Settings size={barIcon} color="#fff" /></BarButton>
                             {(online?.qualities?.length ?? 0) > 1 && (
                                 <BarButton label={t("Quality", "Qualität")} onPress={button => openMenu("quality", button)}><Film size={barIcon} color="#fff" /></BarButton>

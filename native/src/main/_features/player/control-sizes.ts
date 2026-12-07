@@ -106,6 +106,15 @@ export function boxSubtitleMarginY(width: number, height: number) {
     return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.5, bar / height) * 720))
 }
 
+/**
+ * Fullscreen with the bars shown (PL1: the line sat on the time bar and its knob): the subtitle goes over the bottom bar
+ * (row, time bar, room under it, `bars` dp) in mpv's 720-line units, at most 40 % up; back to SUB_MARGIN_Y once they fade.
+ */
+export function barsSubtitleMarginY(height: number, bars: number) {
+    if (height <= 0 || bars <= 0) return SUB_MARGIN_Y
+    return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.4, (bars + 8) / height) * 720))
+}
+
 /** The smallest bar button: 36dp plus the 4dp hit slop on each side is still a 44dp target. */
 export const MIN_BAR_BUTTON = 36
 

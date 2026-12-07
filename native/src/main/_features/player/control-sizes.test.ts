@@ -105,3 +105,13 @@ describe("barButtonHitSlop", () => {
         expect(barButtonHitSlop(56)).toBe(4)
     })
 })
+
+describe("subtitles over the shown bars (PL1)", () => {
+    it("lifts the line over the bottom bar in fullscreen, at most 40 % up, never under the resting margin", async () => {
+        const { barsSubtitleMarginY, SUB_MARGIN_Y } = await import("./control-sizes")
+        expect(barsSubtitleMarginY(400, 120)).toBe(Math.round((128 / 400) * 720))
+        expect(barsSubtitleMarginY(200, 190)).toBe(Math.round(0.4 * 720))
+        expect(barsSubtitleMarginY(2000, 10)).toBe(SUB_MARGIN_Y)
+        expect(barsSubtitleMarginY(0, 120)).toBe(SUB_MARGIN_Y)
+    })
+})

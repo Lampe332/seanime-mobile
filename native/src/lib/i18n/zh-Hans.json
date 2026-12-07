@@ -1203,6 +1203,7 @@
   "Forward {0} seconds": "快进 {0} 秒",
   "Open player": "打开播放器",
   "Close player": "关闭播放器",
+  "Minimize player": "缩小播放器",
   "Volume": "音量",
   "Unmute": "取消静音",
   "Mute": "静音",
