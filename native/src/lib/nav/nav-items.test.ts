@@ -298,4 +298,11 @@ describe("originHighlight (R17: V20, V21)", () => {
     it("the open More panel lights More", () => {
         expect(originHighlight(items, "/lists", true, "lists", null, false)).toBe(more)
     })
+    it("PL4 6: the tablet rail lights More on Settings and none on an anime page", () => {
+        for (const keep of [true, false]) {
+            expect(originHighlight(items, "/settings", false, "home", null, keep, true)).toBe(more)
+            expect(originHighlight(items, "/entry", false, "home", null, keep, true)).toBeNull()
+            expect(originHighlight(items, "/search", false, "discover", null, keep, true)).toBe("discover")
+        }
+    })
 })

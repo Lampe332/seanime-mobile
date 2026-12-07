@@ -162,13 +162,15 @@ const PARENT_PAGES: Record<string, string> = { "/search": "/discover", "/wrapped
  * opened from: More when the More panel opened it (`menuPage`, Stresstest 13/22: Search from More lit Discover), the tab
  * whose head opened Search, else the last lit entry (`origin`).
  */
-export function keptHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null): string | null {
+export function keptHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null, rail = false): string | null {
     const lit = navHighlight(items, pathname, menuOpen)
     if (menuOpen) return lit
     if (items.some(item => item.placement === "nav" && isActive(item, pathname))) return lit
     const more = items.find(item => item.isMenu)?.id ?? null
     if (menuPage && more && (pathname === menuPage || pathname.startsWith(menuPage + "/"))) return more
     if (parentPage(pathname) && origin) return origin
+    // PL4 6: the tablet rail shows the page's own entry (Settings lights More), an anime page lights none
+    if (rail) return lit
     // R17 (V21): a More page reached by a link (the avatar's Account on My lists) keeps the tab it was opened from
     if (lit === more && origin && origin !== more) return origin
     return lit ?? origin
@@ -178,8 +180,8 @@ export function keptHighlight(items: NavItem[], pathname: string, menuOpen: bool
  * R17 (V20): the entry lit for any style. New (`keep`) keeps the origin everywhere; Classic keeps it where a page has a
  * lit entry anyway (Search from More lights More, Account from My lists stays on My lists), an anime page lights none as in 4.5.
  */
-export function originHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null, keep: boolean): string | null {
-    const kept = keptHighlight(items, pathname, menuOpen, origin, menuPage)
+export function originHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null, keep: boolean, rail = false): string | null {
+    const kept = keptHighlight(items, pathname, menuOpen, origin, menuPage, rail)
     if (keep) return kept
     return navHighlight(items, pathname, menuOpen) === null ? null : kept
 }

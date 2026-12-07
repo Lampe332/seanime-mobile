@@ -338,10 +338,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
  * Kritik 20: an anime's (staff's, studio's) page has no entry of its own; with `keep` (the New pill and rail, as iOS 27)
  * the entry of the tab it was opened from stays lit, else none
  */
-function useOriginLit(menuOpen: boolean, keep: boolean, items: NavItem[], pathname: string): string | null {
+function useOriginLit(menuOpen: boolean, keep: boolean, items: NavItem[], pathname: string, rail = false): string | null {
     const origin = React.useRef<string | null>(null)
     const menuPage = useAtomValue(menuPageAtom)
-    const lit = originHighlight(items, pathname, menuOpen, origin.current, menuPage, keep)
+    const lit = originHighlight(items, pathname, menuOpen, origin.current, menuPage, keep, rail)
     if (lit && !menuOpen) origin.current = lit
     return lit
 }
@@ -349,8 +349,8 @@ function useOriginLit(menuOpen: boolean, keep: boolean, items: NavItem[], pathna
 export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, floating }: NavProps & { short: boolean, floating?: boolean }) {
     const insets = useSafeAreaInsets()
     // one entry lit, as in the bar: the open More (its own pill, below), else the page's entry with the gliding pill
-    // R7a: the New rail, as the pill, keeps the entry a sub page (an anime's page) was opened from lit
-    const lit = useOriginLit(menuOpen, !!floating, items, pathname)
+    // PL4 6 (replaces R7a): the rail lights the page's own entry, More on a More page, none on an anime page
+    const lit = useOriginLit(menuOpen, !!floating, items, pathname, true)
     const glass = useGlass().on
     // R6c: as the bar, the New rail and the glass rail glide their capsule to More and back
     const glideMore = !!floating || glass
