@@ -63,6 +63,8 @@ export function ExtensionList({ t }: { t: Translate }) {
                 <Notice text={t("Add a repo to see its extensions here.", "Füge ein Repo hinzu, dann siehst du hier seine Erweiterungen.")} />
             ) : (
                 <>
+                    {/* V19 (R21a): the chips below the repos said nothing of what they filter */}
+                    <Text accessibilityRole="header" className="pt-2 text-[15px] font-semibold">{t("Extensions in your repos", "Erweiterungen aus deinen Repos")}</Text>
                     {/* kind and language chips share one wrapping row, so a single language chip does not sit alone */}
                     <View className="flex-row flex-wrap gap-2">
                         <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
