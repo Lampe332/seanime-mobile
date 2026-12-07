@@ -92,8 +92,8 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
         <SettingsGroup title={t("Skipping", "Überspringen")}>
             <LocalSwitch label={t("Skip times from IntroDB", "Überspring-Zeiten von IntroDB")} checked={introDb} onCheckedChange={setIntroDb}
                 defaultChecked
-                note={t("When AniSkip has nothing, ask introdb.app. It gets the show's IMDb number, season and episode.",
-                    "Wenn AniSkip nichts hat, wird introdb.app gefragt. Es bekommt die IMDb-Nummer der Serie, Staffel und Folge.")} />
+                note={t("IntroDB (introdb.app) is a shared list of intro and outro times, asked when AniSkip has nothing. It gets the show's IMDb number, season and episode.",
+                    "IntroDB (introdb.app) ist eine gemeinsame Liste von Intro- und Outro-Zeiten, gefragt, wenn AniSkip nichts hat. Es bekommt die IMDb-Nummer der Serie, Staffel und Folge.")} />
         </SettingsGroup>
 
         <CaptionStyleGroup t={t} />

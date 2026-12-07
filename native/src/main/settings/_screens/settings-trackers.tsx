@@ -42,8 +42,8 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
         {/* The page's sentence above every service, styled as a group's note (under the Trakt heading it read as Trakt's) */}
         <Text className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
             {trakt.available
-                ? t("Send what you watch to Trakt, SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an Trakt, SIMKL und MDBList. AniList bleibt deine Hauptliste.")
-                : t("Send what you watch to SIMKL and MDBList. AniList stays your main list.", "Sende, was du schaust, an SIMKL und MDBList. AniList bleibt deine Hauptliste.")}
+                ? t("Trakt, SIMKL and MDBList are sites that log what you watch. The app sends them your progress; AniList stays your main list.", "Trakt, SIMKL und MDBList sind Seiten, die mitschreiben, was du schaust. Die App sendet ihnen deinen Fortschritt; AniList bleibt deine Hauptliste.")
+                : t("SIMKL and MDBList are sites that log what you watch. The app sends them your progress; AniList stays your main list.", "SIMKL und MDBList sind Seiten, die mitschreiben, was du schaust. Die App sendet ihnen deinen Fortschritt; AniList bleibt deine Hauptliste.")}
         </Text>
         {/* Trakt only with its client ID in the build (Production access comes after 4.5.0): without it the page looks as before Trakt */}
         {trakt.available && <SettingsGroup title="Trakt">

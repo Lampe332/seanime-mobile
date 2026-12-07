@@ -130,8 +130,8 @@ export function SettingsAppSection({ t }: { t: Translate }) {
         <SettingsGroup title={t("Metadata", "Metadaten")}
             note={t("How the app deals with AniList's data when AniList is slow or down.", "Wie die App mit den Daten von AniList umgeht, wenn AniList langsam ist oder ausfällt.")}>
             <SettingSwitch path="anilist.disableCacheLayer" label={t("Turn off AniList caching", "AniList-Zwischenspeicher ausschalten")} defaultChecked={false}
-                note={t("When AniList is down, pages show an error instead of the last saved data.",
-                    "Wenn AniList ausfällt, zeigen Seiten einen Fehler statt der zuletzt gespeicherten Daten.")} />
+                note={t("The app keeps a copy of AniList's data (the cache). With this on, pages show an error instead when AniList is down.",
+                    "Die App hält eine Kopie der AniList-Daten (den Cache). Ist das an, zeigen Seiten stattdessen einen Fehler, wenn AniList ausfällt.")} />
             {!cacheDisabled && <CacheOnlySwitch t={t} />}
         </SettingsGroup>
 
@@ -172,7 +172,7 @@ function DefaultSourceSelect({ t }: { t: Translate }) {
         }] : []),
         ...(debridstream ? [{
             value: "debridstream", label: t("Debrid streaming", "Debrid-Streaming"),
-            note: t("Streams through your debrid service.", "Streamt über deinen Debrid-Dienst."),
+            note: t("Streams through your debrid service, a paid service that loads torrents for you.", "Streamt über deinen Debrid-Dienst, einen kostenpflichtigen Dienst, der Torrents für dich lädt."),
         }] : []),
         ...Array.from(new Map((episodeTabs ?? []).map(ext => [`ext:${ext.id}`, {
             value: `ext:${ext.id}`,

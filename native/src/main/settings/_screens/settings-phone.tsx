@@ -81,8 +81,8 @@ type SectionInfo = { icon: LucideIcon, titleEn: string, titleDe: string, summary
 
 const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     account: { icon: CircleUserRound, titleEn: "Account", titleDe: "Konto", summaryEn: "Sync settings and watch history between devices", summaryDe: "Einstellungen und Verlauf zwischen Geräten synchronisieren" },
-    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: traktClientId() ? "Send what you watch to Trakt, SIMKL and MDBList" : "Send what you watch to SIMKL and MDBList",
-        summaryDe: traktClientId() ? "Gesehenes an Trakt, SIMKL und MDBList senden" : "Gesehenes an SIMKL und MDBList senden" },
+    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: traktClientId() ? "List source, MyAnimeList, and sites that log what you watch: Trakt, SIMKL, MDBList" : "List source, MyAnimeList, and sites that log what you watch: SIMKL, MDBList",
+        summaryDe: traktClientId() ? "Listenquelle, MyAnimeList und Seiten, die Gesehenes mitschreiben: Trakt, SIMKL, MDBList" : "Listenquelle, MyAnimeList und Seiten, die Gesehenes mitschreiben: SIMKL, MDBList" },
     seanime: { icon: WandSparkles, titleEn: "App", titleDe: "App", summaryEn: "Episodes, language, backup, navigation, AniList", summaryDe: "Folgen, Sprache, Sicherung, Navigation, AniList" },
     ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading pages", summaryDe: "Farben, Banner, Karten, Sortierung, vorab laden",
         // a tablet has no banner (settings-ui.tsx BannerGroup is phone only)
@@ -92,10 +92,10 @@ const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     library: { icon: Library, titleEn: "Local library", titleDe: "Lokale Bibliothek", summaryEn: "Folders, scanning, matching", summaryDe: "Ordner, Scannen, Zuordnung" },
     mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin, Emby, Silo or Plex sign-in, series, matching", summaryDe: "Jellyfin-, Emby-, Silo- oder Plex-Anmeldung, Serien, Zuordnung" },
     onlinestream: { icon: Globe, titleEn: "Online streaming", titleDe: "Online-Streaming", summaryEn: "Streaming and your anime lists", summaryDe: "Streaming und deine Anime-Listen" },
-    torrents: { icon: Magnet, titleEn: "Torrents & debrid", titleDe: "Torrents & Debrid", summaryEn: "Providers, torrent streaming, downloads, debrid", summaryDe: "Anbieter, Torrent-Streaming, Downloads, Debrid" },
+    torrents: { icon: Magnet, titleEn: "Torrents & debrid", titleDe: "Torrents & Debrid", summaryEn: "Providers, torrent streaming, downloads, debrid (a paid torrent service)", summaryDe: "Anbieter, Torrent-Streaming, Downloads, Debrid (ein kostenpflichtiger Torrent-Dienst)" },
     manga: { icon: BookOpen, titleEn: "Manga", titleDe: "Manga", summaryEn: "Reading progress, default source", summaryDe: "Lesefortschritt, Standardquelle" },
-    nakama: { icon: Users, titleEn: "Nakama", titleDe: "Nakama", summaryEn: "Stream from your PC or home server", summaryDe: "Vom PC oder Home-Server streamen" },
-    logs: { icon: BookKey, titleEn: "Cache", titleDe: "Cache", summaryEn: "Diagnostic report, manga and streaming cache", summaryDe: "Fehlerbericht, Manga- und Streaming-Cache" },
+    nakama: { icon: Users, titleEn: "Nakama", titleDe: "Nakama", summaryEn: "Connects to Seanime on your PC or home server to stream its library", summaryDe: "Verbindet mit Seanime auf PC oder Home-Server, um dessen Bibliothek zu streamen" },
+    logs: { icon: BookKey, titleEn: "Cache", titleDe: "Cache", summaryEn: "Diagnostic report, and saved manga and streaming data (cache) to clear", summaryDe: "Fehlerbericht und gespeicherte Manga- und Streaming-Daten (Cache) zum Leeren" },
     about: { icon: Info, titleEn: "About", titleDe: "Über", summaryEn: "Version, updates, Discord, legal", summaryDe: "Version, Updates, Discord, Rechtliches" },
 }
 

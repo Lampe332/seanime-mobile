@@ -108,7 +108,7 @@ export function SettingsNakamaSection({ t }: { t: Translate }) {
             note={t("Stream the anime library of Seanime on your PC or home server, or watch together.",
                 "Die Anime-Bibliothek von Seanime auf deinem PC oder Home-Server streamen oder gemeinsam schauen.")}>
             <SettingSwitch path="nakama.enabled" label={t("Nakama", "Nakama")} defaultChecked={false}
-                note={t("Connects this device to a Nakama host.", "Verbindet dieses Gerät mit einem Nakama-Host.")} />
+                note={t("Connects this device to a Nakama host: Seanime on your PC or home server, whose library you can stream.", "Verbindet dieses Gerät mit einem Nakama-Host: Seanime auf deinem PC oder Home-Server, dessen Bibliothek du streamen kannst.")} />
             <TextSettingRow label={t("Name", "Name")} value={username} empty={t("Random", "Zufällig")} placeholder={t("Your name", "Dein Name")}
                 note={t("How others see you. Empty gives a random ID.", "So sehen dich andere. Leer ergibt eine zufällige ID.")}
                 onApply={value => void save("nakama.username", value.trim())} />
