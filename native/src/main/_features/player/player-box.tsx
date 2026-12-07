@@ -64,10 +64,12 @@ export const BoxHostProvider = BoxHostContext.Provider
  * The anime page's side. `scrollRef` goes to its Animated.ScrollView; `onScroll` keeps the page's own JS signal (the long
  * online list, every `signalMs` as before) while the offset goes to the UI thread on every frame.
  */
-export function useBoxHost({ focused, topInset, onScrollSignal, signalMs }: {
+export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signalMs }: {
     focused: boolean
     topInset: number
     onScrollSignal: () => void
+    /** R17: the page's offset at each signal and scroll end (the floating pill, nav-pill.ts) */
+    onScrollY?: (y: number) => void
     signalMs: number
 }) {
     // the page's Animated.ScrollView (made here: a ref passed into a hook would make its whole result a ref for the compiler)
@@ -100,6 +102,7 @@ export function useBoxHost({ focused, topInset, onScrollSignal, signalMs }: {
             if (now - lastSignal.value >= signalMs) {
                 lastSignal.value = now
                 scheduleOnRN(onScrollSignal)
+                if (onScrollY) scheduleOnRN(onScrollY, e.contentOffset.y)
             }
         },
         onBeginDrag: () => {
@@ -109,11 +112,13 @@ export function useBoxHost({ focused, topInset, onScrollSignal, signalMs }: {
                 driving.value = false
             }
         },
-        onEndDrag: () => {
+        onEndDrag: e => {
             scheduleOnRN(onScrollSignal)
+            if (onScrollY) scheduleOnRN(onScrollY, e.contentOffset.y)
         },
-        onMomentumEnd: () => {
+        onMomentumEnd: e => {
             scheduleOnRN(onScrollSignal)
+            if (onScrollY) scheduleOnRN(onScrollY, e.contentOffset.y)
         },
     })
     // a drag or fling on the box moves the page from the UI thread

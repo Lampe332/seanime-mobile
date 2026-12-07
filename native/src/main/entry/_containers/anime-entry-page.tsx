@@ -75,7 +75,7 @@ import { format } from "date-fns/format"
 import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
-import { useOnFreshOpen } from "@/lib/nav/fresh-open"
+import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { useSetRouteParams } from "@/lib/route-params"
 import { Image } from "expo-image"
 import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } from "@/components/shared/cover-flight"
@@ -209,9 +209,11 @@ export function AnimeEntryPage() {
     // – also through a link with the same anime and tab, like a playlist's next online episode – picks the first view
     // again (web: a new page mount per visit). The hidden page keeps its view until then (shownAnimeEntryView).
     const focused = useIsFocused()
+    // R17 (Stresstest 7): the anime page shrinks the floating pill as every other page does
+    const reportPill = useNavPillReport()
     // r22: an Animated.ScrollView, its offset drives the player's box on the UI thread (player-box.tsx)
     const { scrollRef, host: boxHost, onScroll: onBoxScroll, onScrollViewLayout, onContentSizeChange, setContent, onContentLayout } =
-        useBoxHost({ focused, topInset: insets.top, onScrollSignal: scrollSignal.emit, signalMs: SCROLL_SIGNAL_MS })
+        useBoxHost({ focused, topInset: insets.top, onScrollSignal: scrollSignal.emit, onScrollY: reportPill, signalMs: SCROLL_SIGNAL_MS })
     // the right column's own offset for the wide banner (written only by this ScrollView's events, so right when the page shows
     // again); a ScrollView mounted anew (after the loading state) starts at the top without an event
     const pageScroll = useScrollOffset(scrollRef)

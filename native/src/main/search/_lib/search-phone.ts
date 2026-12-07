@@ -106,6 +106,11 @@ export function withSearchTitle(state: SearchPhoneState, title: string): SearchP
     return { ...state, title, titleSort: starts ? "SEARCH_MATCH" : state.titleSort }
 }
 
+/** R17 (Stresstest 22): Search opened anew starts with an empty field (the last term waits under Recent); a link's own title stays */
+export function freshSearchState(state: SearchPhoneState, linkTitle: string | null): SearchPhoneState {
+    return linkTitle?.trim() ? state : withSearchTitle(state, "")
+}
+
 /** The 18 genres of the desktop search, with German names. */
 export const SEARCH_GENRES: SearchOption[] = [
     { value: "Action", en: "[genre] Action", de: "Action" }, { value: "Adventure", en: "[genre] Adventure", de: "Abenteuer" },

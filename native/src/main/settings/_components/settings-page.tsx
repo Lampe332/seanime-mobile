@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/core/styling"
 import { useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { navPillScrolled } from "@/lib/nav/nav-pill"
+import { useNavPillReport } from "@/lib/nav/fresh-open"
 import { haptic } from "@/lib/feedback"
 import { fieldBlockOf, pageKeyboardRoom } from "@/lib/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -204,10 +204,11 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     }, [])
 
     // The throttled onScroll can miss where a fling settles; its end reports it, so the end of the rows lights the last chip
+    const reportPill = useNavPillReport()
     const readScroll = (event: JumpScrollEvent) => {
         const metrics = jumpScrollMetrics(event)
         offset.current = metrics.scrollY
-        navPillScrolled(metrics.scrollY)
+        reportPill(metrics.scrollY)
         if (metrics.viewportHeight > 0) viewport.current = metrics.viewportHeight
         if (metrics.contentHeight > 0) content.current = metrics.contentHeight
         if (showChips) refreshActive()

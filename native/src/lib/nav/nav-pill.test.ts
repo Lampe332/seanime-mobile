@@ -124,3 +124,15 @@ describe("the tour's anchors in the New layout", () => {
         expect(sheet).toContain("pressTourTarget(tourTarget)")
     })
 })
+
+import { navShrinkOpenAt as openAt, navShrinkStep as step } from "@/lib/nav/nav-pill"
+
+describe("R17 (Stresstest 7): a page coming to the front", () => {
+    it("opens the pill where the page stands", () => {
+        expect(openAt(800)).toEqual({ compact: false, anchor: 800 })
+        expect(openAt(-20)).toEqual({ compact: false, anchor: 0 })
+    })
+    it("does not shrink on the first small scroll after coming back scrolled down", () => {
+        expect(step(openAt(800), 806).compact).toBe(false)
+    })
+})

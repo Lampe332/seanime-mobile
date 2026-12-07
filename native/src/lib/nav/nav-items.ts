@@ -169,7 +169,19 @@ export function keptHighlight(items: NavItem[], pathname: string, menuOpen: bool
     const more = items.find(item => item.isMenu)?.id ?? null
     if (menuPage && more && (pathname === menuPage || pathname.startsWith(menuPage + "/"))) return more
     if (parentPage(pathname) && origin) return origin
+    // R17 (V21): a More page reached by a link (the avatar's Account on My lists) keeps the tab it was opened from
+    if (lit === more && origin && origin !== more) return origin
     return lit ?? origin
+}
+
+/**
+ * R17 (V20): the entry lit for any style. New (`keep`) keeps the origin everywhere; Classic keeps it where a page has a
+ * lit entry anyway (Search from More lights More, Account from My lists stays on My lists), an anime page lights none as in 4.5.
+ */
+export function originHighlight(items: NavItem[], pathname: string, menuOpen: boolean, origin: string | null, menuPage: string | null, keep: boolean): string | null {
+    const kept = keptHighlight(items, pathname, menuOpen, origin, menuPage)
+    if (keep) return kept
+    return navHighlight(items, pathname, menuOpen) === null ? null : kept
 }
 
 function parentPage(pathname: string): string | null {

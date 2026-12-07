@@ -334,3 +334,16 @@ describe("nextSwapFrom", () => {
         expect(nextSwapFrom(6, 6, 10)).toBe(Infinity)
     })
 })
+
+import { freshSearchState, SEARCH_DEFAULTS as DEFAULTS } from "@/main/search/_lib/search-phone"
+
+describe("freshSearchState (R17, Stresstest 22)", () => {
+    const last = { ...DEFAULTS, title: "frieren", genres: ["Fantasy"] }
+    it("empties the field of a search opened anew", () => {
+        expect(freshSearchState(last, null).title).toBe("")
+        expect(freshSearchState(last, "  ").title).toBe("")
+    })
+    it("keeps a link's own title", () => {
+        expect(freshSearchState(last, "bleach")).toBe(last)
+    })
+})

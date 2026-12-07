@@ -8,7 +8,7 @@ import { usePressScale } from "@/components/ui/core/press"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, translate } from "@/lib/app-language"
 import { MobileIcon, type MobileIconName } from "@/lib/mobile-icons"
-import { MAX_NAV_ITEMS, keptHighlight, navHighlight, menuTargets, navIcon, navItemLabel, navItemTabLabel, navLabel, type NavItem } from "@/lib/nav/nav-items"
+import { MAX_NAV_ITEMS, navHighlight, originHighlight, menuTargets, navIcon, navItemLabel, navItemTabLabel, navLabel, type NavItem } from "@/lib/nav/nav-items"
 import { menuPageAtom, moreBackdropInsets, moreSupportRow } from "@/lib/nav/more-panel"
 import { useAllNavItems } from "@/lib/nav/nav-store"
 import { openTab } from "@/lib/helpers/browser"
@@ -215,11 +215,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     const barHeight = useNavBarHeight()
     const dense = items.length >= MAX_NAV_ITEMS
     // one entry lit (4.2.0 E): the open More with a pill of its own, else the page's entry with the gliding pill
-    const routeLit = navHighlight(items, pathname, menuOpen)
     // Kritik 14: the pill lights the tapped entry at once and the page follows a frame later (tapPill); until the route
     // gets there the tapped entry stays lit, so no in-between route puts the capsule on a wrong tab
     const [tapped, setTapped] = React.useState<string | null>(null)
-    const pageLit = useOriginLit(routeLit, menuOpen, !!pill, items, pathname)
+    const pageLit = useOriginLit(menuOpen, !!pill, items, pathname)
     const lit = tapped && !menuOpen ? tapped : pageLit
     React.useEffect(() => {
         if (!tapped) return
@@ -339,10 +338,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
  * Kritik 20: an anime's (staff's, studio's) page has no entry of its own; with `keep` (the New pill and rail, as iOS 27)
  * the entry of the tab it was opened from stays lit, else none
  */
-function useOriginLit(routeLit: string | null, menuOpen: boolean, keep: boolean, items: NavItem[], pathname: string): string | null {
+function useOriginLit(menuOpen: boolean, keep: boolean, items: NavItem[], pathname: string): string | null {
     const origin = React.useRef<string | null>(null)
     const menuPage = useAtomValue(menuPageAtom)
-    const lit = keep ? keptHighlight(items, pathname, menuOpen, origin.current, menuPage) : routeLit
+    const lit = originHighlight(items, pathname, menuOpen, origin.current, menuPage, keep)
     if (lit && !menuOpen) origin.current = lit
     return lit
 }
@@ -351,7 +350,7 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
     const insets = useSafeAreaInsets()
     // one entry lit, as in the bar: the open More (its own pill, below), else the page's entry with the gliding pill
     // R7a: the New rail, as the pill, keeps the entry a sub page (an anime's page) was opened from lit
-    const lit = useOriginLit(navHighlight(items, pathname, menuOpen), menuOpen, !!floating, items, pathname)
+    const lit = useOriginLit(menuOpen, !!floating, items, pathname)
     const glass = useGlass().on
     // R6c: as the bar, the New rail and the glass rail glide their capsule to More and back
     const glideMore = !!floating || glass

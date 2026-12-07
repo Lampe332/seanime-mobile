@@ -3,6 +3,7 @@ import { APP_LANGUAGES } from "@/lib/app-language"
 import {
     DEFAULT_NAV_ITEMS,
     keptHighlight,
+    originHighlight,
     isActive,
     MAX_NAV_ITEMS,
     menuTargets,
@@ -268,5 +269,33 @@ describe("keptHighlight (New bar, Stresstest 13/22)", () => {
     })
     it("keeps the origin on a page without an entry", () => {
         expect(keptHighlight(items, "/entry", false, "discover", null)).toBe("discover")
+    })
+})
+
+describe("originHighlight (R17: V20, V21)", () => {
+    const items = DEFAULT_NAV_ITEMS
+    const more = items.find(item => item.isMenu)!.id
+    it("keeps My lists lit on Account opened by its avatar (New)", () => {
+        expect(originHighlight(items, "/settings", false, "lists", null, true)).toBe("lists")
+    })
+    it("lights More on Settings opened from the More panel", () => {
+        expect(originHighlight(items, "/settings", false, "lists", "/settings", true)).toBe(more)
+        expect(originHighlight(items, "/settings", false, "lists", "/settings", false)).toBe(more)
+    })
+    it("Classic: Search from More lights More, not Discover", () => {
+        expect(originHighlight(items, "/search", false, "home", "/search", false)).toBe(more)
+    })
+    it("Classic: Search from a tab's head keeps that tab", () => {
+        expect(originHighlight(items, "/search", false, "discover", null, false)).toBe("discover")
+    })
+    it("Classic: Account from My lists keeps My lists", () => {
+        expect(originHighlight(items, "/settings", false, "lists", null, false)).toBe("lists")
+    })
+    it("Classic: an anime page lights none, as in 4.5; New keeps the origin", () => {
+        expect(originHighlight(items, "/entry", false, "discover", null, false)).toBeNull()
+        expect(originHighlight(items, "/entry", false, "discover", null, true)).toBe("discover")
+    })
+    it("the open More panel lights More", () => {
+        expect(originHighlight(items, "/lists", true, "lists", null, false)).toBe(more)
     })
 })

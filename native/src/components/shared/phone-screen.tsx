@@ -13,7 +13,7 @@ import { useAtomValue } from "jotai"
 import React from "react"
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native"
 import { navPillScrolled } from "@/lib/nav/nav-pill"
-import { useOnFreshOpen } from "@/lib/nav/fresh-open"
+import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SearchHeadAction } from "@/main/_features/home/home-mobile-header"
 import { usePageHead } from "./floating-head"
@@ -115,6 +115,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
     const refreshControl = usePullRefresh(onRefresh, top)
     const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     const offset = React.useRef(initialOffset ?? 0)
+    const reportPill = useNavPillReport()
     const [startOffset] = React.useState(() => (initialOffset ? { x: 0, y: initialOffset } : undefined))
     const tourScroll = React.useMemo<TourScrollHost>(() => ({
         centre: rect => scrollRef.current?.scrollTo({ y: Math.max(0, offset.current + rect.top + rect.height / 2 - height / 2), animated: false }),
@@ -149,11 +150,11 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
                 onScroll={event => {
                     offset.current = event.nativeEvent.contentOffset.y
                     onOffset?.(offset.current)
-                    navPillScrolled(offset.current)
+                    reportPill(offset.current)
                 }}
                 // the throttled onScroll can miss where a fling settles; the drag's and the fling's ends report it
-                onScrollEndDrag={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
-                onMomentumScrollEnd={event => navPillScrolled(event.nativeEvent.contentOffset.y)}
+                onScrollEndDrag={event => reportPill(event.nativeEvent.contentOffset.y)}
+                onMomentumScrollEnd={event => reportPill(event.nativeEvent.contentOffset.y)}
                 scrollEventThrottle={64}
                 // a tap on a button or a result (the settings search) works while the keyboard is open; a tap on the page closes it
                 keyboardShouldPersistTaps="handled"

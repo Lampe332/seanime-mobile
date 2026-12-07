@@ -15,6 +15,7 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Text } from "@/components/ui/text/text"
 import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
+import { useNavPillReport } from "@/lib/nav/fresh-open"
 import { useRouter } from "@/lib/navigation"
 import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -241,6 +242,7 @@ type LibraryInfo = { local: boolean, unwatched: number | null }
 type CollectionProps = { type: ListType, typeSwitch: React.ReactNode, refreshButton: React.ReactNode, statsButton: React.ReactNode, swapOnMount: boolean, onRefresh: () => Promise<unknown> }
 
 function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnMount, onRefresh }: CollectionProps) {
+    const reportPill = useNavPillReport()
     const colors = useThemeColors()
     const t = useTr()
     const router = useRouter()
@@ -544,6 +546,10 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                 onLayout={event => setContentWidth(event.nativeEvent.layout.width - gutter * 2)}>
                 <FlashList
                     ref={list}
+                    // R17 (Stresstest 7): My lists shrinks the floating pill as every other page does
+                    onScroll={event => reportPill(event.nativeEvent.contentOffset.y)}
+                    onMomentumScrollEnd={event => reportPill(event.nativeEvent.contentOffset.y)}
+                    scrollEventThrottle={64}
                     data={body ? EMPTY : items}
                     keyExtractor={item => item.key}
                     getItemType={item => item.kind}

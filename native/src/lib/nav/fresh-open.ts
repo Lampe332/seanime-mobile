@@ -1,5 +1,6 @@
 import { useNavigation } from "expo-router"
 import React from "react"
+import { navPillOpenAt, navPillScrolled } from "@/lib/nav/nav-pill"
 
 /*
  * fresh-open.ts (Vollprüfung V3): every page is a tab that stays mounted (backBehavior "history"), so a page opened anew
@@ -39,4 +40,30 @@ export function useOnFreshOpen(onFresh: () => void) {
             offFocus()
         }
     }, [navigation])
+}
+
+/**
+ * R17 (Stresstest 7): only the page in front moves the pill. Tabs stay mounted, so a fling still running on the page just
+ * left (or a hidden page's late scroll end) shrank the pill of the page opened next; every page reports through this.
+ */
+export function useNavPillReport(): (y: number) => void {
+    const navigation = useNavigation()
+    const state = React.useRef({ focused: navigation.isFocused(), y: 0 })
+    React.useEffect(() => {
+        const offFocus = navigation.addListener("focus", () => {
+            state.current.focused = true
+            navPillOpenAt(state.current.y)
+        })
+        const offBlur = navigation.addListener("blur", () => {
+            state.current.focused = false
+        })
+        return () => {
+            offFocus()
+            offBlur()
+        }
+    }, [navigation])
+    return React.useCallback((y: number) => {
+        state.current.y = y
+        if (state.current.focused) navPillScrolled(y)
+    }, [])
 }

@@ -56,6 +56,7 @@ import {
     uniqueMedia,
     unseenCount,
     withSearchFilters,
+    freshSearchState,
     withSearchTitle,
     withoutAnilistMatches,
 } from "@/main/search/_lib/search-phone"
@@ -66,7 +67,10 @@ import History from "lucide-react-native/icons/rotate-ccw-clock"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import { useInfiniteQuery } from "@tanstack/react-query"
 import { atom, useAtom, useAtomValue } from "jotai"
+import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import ArrowUp from "lucide-react-native/icons/arrow-up"
+import { router } from "expo-router"
+import { useOnFreshOpen } from "@/lib/nav/fresh-open"
 import FolderOpen from "lucide-react-native/icons/folder-open"
 import Library from "lucide-react-native/icons/library"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
@@ -148,6 +152,9 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     // The magnifier of Home and Discover stamps its link (searchHeadLink): each tap puts the typing into the field, the
     // first one once the screen has slid in (the keyboard rising inside the page transition shared its frames: first
     // open on the tablet 28 % janky), a later one on the mounted screen at the same delay
+    // R17 (Stresstest 22): opened anew (More, a magnifier; not Back from a result) the field starts empty, the last term
+    // waits under Recent (it was remembered when the screen was left); a link's own title stays
+    useOnFreshOpen(() => update(current => freshSearchState(current, linkParams.get("q"))))
     const focusStamp = linkParams.get("focus")
     React.useEffect(() => {
         if (!focusStamp) return
@@ -319,6 +326,12 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
         title: t("Search", "Suche"), subtitle: searchTitle(t, state), actions: filterButton, tray: true,
         classic: (
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
+                {/* R17 (V20): Classic gets Back to where Search was opened from, as New's floating head */}
+                <View className="-ml-2">
+                    <Button intent="icon" accessibilityLabel={t("Back", "Zurück")} onPress={() => router.canGoBack() ? router.back() : router.replace("/discover")}>
+                        <ArrowLeft size={22} color={colors.smText} />
+                    </Button>
+                </View>
                 <Heading className="min-w-0 flex-1">{t("Search", "Suche")}</Heading>
                 {/* the buttons overhang the title's line, so this head is as tall as Discover's (page-head.ts) */}
                 <View className="-mr-2 flex-row items-center" style={HEAD_ACTIONS_STYLE}>

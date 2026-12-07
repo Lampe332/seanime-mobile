@@ -129,6 +129,18 @@ export function navPillReset() {
     navPillScrolled(0)
 }
 
+/** R17 (Stresstest 7): a page coming to the front opens the pill where it stands, so its first small scroll does not shrink it */
+export function navShrinkOpenAt(y: number): NavShrink {
+    return { compact: false, anchor: Math.max(0, y) }
+}
+
+/** The page in front came to the front at `y` (0 when opened anew) */
+export function navPillOpenAt(y: number) {
+    const changed = shrink.compact
+    shrink = navShrinkOpenAt(y)
+    if (changed) listeners.forEach(fn => fn())
+}
+
 const subscribe = (fn: () => void) => {
     listeners.add(fn)
     return () => { listeners.delete(fn) }
