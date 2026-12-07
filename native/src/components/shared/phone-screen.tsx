@@ -12,7 +12,7 @@ import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { useAtomValue } from "jotai"
 import React from "react"
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native"
-import { navPillScrolled } from "@/lib/nav/nav-pill"
+import { navPillScrolled, useNavPillShown } from "@/lib/nav/nav-pill"
 import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SearchHeadAction } from "@/main/_features/home/home-mobile-header"
@@ -59,9 +59,13 @@ export function useMiniPlayerFrame(): MiniFrame | null {
     return miniPlayerShown(small, now, slot?.owner) ? miniFrame({ width, rail, navBar, insets }) : null
 }
 
+/** Stresstest 6 (R21a): the floating pill's scrim reaches above the pill, so a page's end keeps this much more room there */
+export const PILL_END_ROOM = 16
+
 /** A page's room under its content (`base`), raised above the mini player while that shows (player-chrome pageBottomPad) */
 export function usePageBottomPad(base: number): number {
-    return pageBottomPad(base, useMiniPlayerFrame())
+    const pill = useNavPillShown()
+    return pageBottomPad(base + (pill ? PILL_END_ROOM : 0), useMiniPlayerFrame())
 }
 
 /**

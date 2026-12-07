@@ -5,7 +5,7 @@ import { MoreSheet } from "@/components/navigation/more-sheet"
 import { CoverFlightHost } from "@/components/shared/cover-flight"
 import { PageCrossfadeContext, renderPage } from "@/components/ui/core/page-transition"
 import { useRouter } from "@/lib/navigation"
-import { usePalette } from "@/lib/theme/appearance"
+import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
@@ -197,6 +197,7 @@ function MainFrame() {
     const compact = useNavPillCompact() && pill
     React.useEffect(() => setNavPillShown(pill), [pill])
     const pillInset = useSafeAreaInsets().bottom
+    const themeColors = useThemeColors()
     const pillWindow = windowWidth
     React.useEffect(() => navPillReset(), [pathname])
     const navProps = {
@@ -245,6 +246,10 @@ function MainFrame() {
                         </PageCrossfadeContext.Provider>
                         <PageWarmData />
                     </ContentGate>
+                    {/* Stresstest 6 (R21a): one still scrim of the page ground under the floating pill (no blur), so page text
+                        does not read through the bar; inside the pages' layer, so the liquid glass sees it as page */}
+                    {pill && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: liquidHeight + 32,
+                        backgroundImage: pillScrim(themeColors.background) }} />}
                     </LiquidGlassHost>
                 </BlurTargetView>
             </View>
@@ -313,4 +318,10 @@ function MainFrame() {
             </TabList>
         </Tabs>
     )
+}
+
+/** The pill's scrim: the page ground from clear to 0.85 at the screen's foot (#rrggbb + alpha) */
+function pillScrim(ground: string) {
+    const base = ground.length === 7 ? ground : "#000000"
+    return `linear-gradient(to bottom, ${base}00, ${base}99 55%, ${base}D9)`
 }
