@@ -45,7 +45,6 @@ import {
     __torrentSearchPhone_filtersOpenAtom,
     __torrentSearchPhone_languagesAtom,
     __torrentSearchPhone_providersAtom,
-    __torrentSearchPhone_sortAtom,
     activeFilterLabels,
     canSmartSelect,
     downloadError,
@@ -203,7 +202,8 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const [filtersOpen, setFiltersOpen] = useAtom(__torrentSearchPhone_filtersOpenAtom)
     const [showMore, setShowMore] = React.useState(false)
     const [resultText, setResultText] = React.useState("")
-    const [sort, setSort] = useAtom(__torrentSearchPhone_sortAtom)
+    // every opening starts at "Recommended" (PL2 B8: a kept "Largest" put an 86 GB pack first and scrolled the chips away)
+    const [sort, setSort] = React.useState<TorrentSort>("best")
     const flags = [
         { value: "batch", label: t("Whole season", "Ganze Staffel") },
         { value: "dual", label: "Dual Audio" },

@@ -3,7 +3,7 @@ import type { Translate } from "@/lib/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
 import { atomWithStorage, readStoredJSON, storage } from "@/lib/storage"
-import { isProviderBatch, type TorrentLanguage, type TorrentSort } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
+import { isProviderBatch, type TorrentLanguage } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
 import type { TorrentSelectionType } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { addDays } from "date-fns/addDays"
 import { addHours } from "date-fns/addHours"
@@ -37,7 +37,6 @@ export function initialTorrentLanguages(legacyGerman: string | undefined, stored
 export const __torrentSearchPhone_providersAtom = atomWithStorage<string[]>("sea-torrent-search-phone-providers", [])
 export const __torrentSearchPhone_languagesAtom = atomWithStorage<TorrentLanguage[]>(LANGUAGES_KEY,
     initialTorrentLanguages(storage.getString(LEGACY_GERMAN_KEY), readStoredJSON<TorrentLanguage[] | undefined>(LANGUAGES_KEY, undefined)))
-export const __torrentSearchPhone_sortAtom = atomWithStorage<TorrentSort>("sea-torrent-search-phone-sort", "best")
 /** 4.2.0 (A2): whether the search and its filters are open above the results; closed at first, so the cards come first */
 export const __torrentSearchPhone_filtersOpenAtom = atomWithStorage<boolean>("sea-torrent-search-phone-filters-open", false)
 

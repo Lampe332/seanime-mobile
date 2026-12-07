@@ -1,6 +1,7 @@
 import type { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import {
     filterTorrents,
+    heavyTorrentLimit,
     isBatchRelease,
     isGermanRelease,
     isLanguageRelease,
@@ -197,5 +198,35 @@ describe("toggleProvider", () => {
         expect(toggleProvider(["nyaa"], "animetosho")).toEqual(["nyaa", "animetosho"])
         expect(toggleProvider(["nyaa", "animetosho"], "nyaa")).toEqual(["animetosho"])
         expect(toggleProvider(["nyaa"], "nyaa")).toEqual(["nyaa"])
+    })
+})
+
+describe("Recommended keeps huge packages back (PL2 B8)", () => {
+    const GB = 1024 ** 3
+    it("an 86 GB pack with the most seeders goes below the episodes", () => {
+        const list = [
+            torrent("pack", { size: 86 * GB, seeders: 900 }),
+            torrent("ep a", { size: 1.4 * GB, seeders: 120 }),
+            torrent("ep b", { size: 1.3 * GB, seeders: 300 }),
+        ]
+        expect(sortTorrents(list, "best").map(t => t.name)).toEqual(["ep b", "ep a", "pack"])
+        // the other sorts stay as they were
+        expect(sortTorrents(list, "seeders")[0].name).toBe("pack")
+        expect(sortTorrents(list, "largest")[0].name).toBe("pack")
+    })
+
+    it("a list of batches only keeps its seeder order", () => {
+        const list = [torrent("b1", { size: 60 * GB, seeders: 10 }), torrent("b2", { size: 70 * GB, seeders: 50 })]
+        expect(sortTorrents(list, "best").map(t => t.name)).toEqual(["b2", "b1"])
+    })
+
+    it("a season batch of normal size is no huge package", () => {
+        expect(heavyTorrentLimit([torrent("s", { size: 15 * GB }), torrent("e", { size: 1.4 * GB })])).toBeGreaterThan(15 * GB)
+        expect(heavyTorrentLimit([torrent("x", { size: 0 })])).toBe(Number.POSITIVE_INFINITY)
+    })
+
+    it("the Best match stays first even when it is huge", () => {
+        const list = [torrent("ep", { size: GB, seeders: 500 }), torrent("best", { size: 90 * GB, seeders: 1, isBestRelease: true })]
+        expect(sortTorrents(list, "best")[0].name).toBe("best")
     })
 })

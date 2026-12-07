@@ -128,10 +128,22 @@ export function filterTorrents<T extends HibikeTorrent_AnimeTorrent>(torrents: T
         && matchesText(torrent, filters.text))
 }
 
+/** A package far bigger than the list's usual torrent (PL2 B8: an 86 GB pack above 1.4 GB episodes): over 20 GiB and 4x the median */
+const HEAVY_MIN_BYTES = 20 * 1024 ** 3
+
+export function heavyTorrentLimit(torrents: HibikeTorrent_AnimeTorrent[]): number {
+    const sizes = torrents.map(torrent => torrent.size).filter(size => size > 0).sort((a, b) => a - b)
+    if (sizes.length === 0) return Number.POSITIVE_INFINITY
+    const middle = sizes.length >> 1
+    const median = sizes.length % 2 ? sizes[middle] : (sizes[middle - 1] + sizes[middle]) / 2
+    return Math.max(HEAVY_MIN_BYTES, median * 4)
+}
+
 /**
  * "best": by `place` first (4.2.0 E, the auto-select reading: 0 the Best match, 1 the rest, 2 releases of another show
- * such as a film or the live action, which auto-select leaves out), then best releases, then the most seeded (the order
- * the providers rank by stays for equal ones). The other sorts ignore `place`.
+ * such as a film or the live action, which auto-select leaves out), then best releases, then packages of a sane size before
+ * huge ones (heavyTorrentLimit), then the most seeded (the order the providers rank by stays for equal ones). The other
+ * sorts ignore `place`.
  */
 export function sortTorrents<T extends HibikeTorrent_AnimeTorrent>(torrents: T[], sort: TorrentSort, place: (torrent: T) => number = () => 1): T[] {
     const list = [...torrents]
@@ -145,9 +157,13 @@ export function sortTorrents<T extends HibikeTorrent_AnimeTorrent>(torrents: T[]
         case "largest":
             // the best quality first for those who download it; an unknown size (0) goes last
             return list.sort((a, b) => (b.size || 0) - (a.size || 0))
-        default:
+        default: {
+            const heavy = heavyTorrentLimit(list)
+            const isHeavy = (torrent: T) => Number(torrent.size > heavy)
             // !! because providers may leave isBestRelease out, and Number(undefined) is NaN
-            return list.sort((a, b) => place(a) - place(b) || Number(!!b.isBestRelease) - Number(!!a.isBestRelease) || b.seeders - a.seeders)
+            return list.sort((a, b) => place(a) - place(b) || Number(!!b.isBestRelease) - Number(!!a.isBestRelease)
+                || isHeavy(a) - isHeavy(b) || b.seeders - a.seeders)
+        }
     }
 }
 
