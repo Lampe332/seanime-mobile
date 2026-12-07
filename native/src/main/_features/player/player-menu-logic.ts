@@ -44,7 +44,16 @@ export function narrowRows(groupWidth: number | undefined) {
  * tapped button 4dp below it, shifted back inside the screen; a tablet keeps 16dp to the edges (`collisionPadding`), which
  * also comes off the height it may take (Radix's available height), never more than the screen less 1rem.
  */
-export function landscapeMenuPlacement(screen: { width: number, height: number }, givenAnchor: { x: number, y: number, width: number, height: number } | null, isTablet: boolean) {
+export function landscapeMenuPlacement(screen: { width: number, height: number }, givenAnchor: { x: number, y: number, width: number, height: number } | null, isTablet: boolean,
+    insets: { top: number, right: number, bottom: number, left: number } = { top: 0, right: 0, bottom: 0, left: 0 }) {
+    // PL2 A4: a landscape phone (about 360dp high) cut the popover off at the bottom and laid it over the player's head;
+    // there the menu is a side panel at the right edge, inside the safe area, as high as the screen and scrolling
+    if (!isTablet) {
+        const width = Math.min(420, Math.max(300, Math.round(screen.width * 0.45)), screen.width - 16)
+        const top = Math.max(8, insets.top)
+        const left = screen.width - width - Math.max(8, insets.right)
+        return { width, top, left, maxHeight: screen.height - top - Math.max(8, insets.bottom), side: true }
+    }
     // a gear measured before a turn (opened in portrait, then landscape) can lie below or right of the screen: the sheet
     // then went off screen; such an anchor is dropped and the sheet hangs from the top
     const anchor = givenAnchor && givenAnchor.x + givenAnchor.width <= screen.width && givenAnchor.y + givenAnchor.height <= screen.height / 2
@@ -55,7 +64,7 @@ export function landscapeMenuPlacement(screen: { width: number, height: number }
     const center = anchor ? anchor.x + anchor.width / 2 : screen.width / 2
     const left = Math.min(Math.max(edge, center - width / 2), screen.width - width - edge)
     const maxHeight = Math.min(screen.height - top - edge, screen.height - 16)
-    return { width, top, left, maxHeight }
+    return { width, top, left, maxHeight, side: false }
 }
 
 /** The narrowest a group of the main page gets side by side (grid auto-fit, 14.5rem) */

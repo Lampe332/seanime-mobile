@@ -41,8 +41,10 @@ describe("the menu group with the row on phones and tablets", () => {
         expect(menuGroupLayout(800, false)).toEqual({ columns: 1, groupWidth: undefined })
     })
 
-    it("sits beside the others in landscape, never narrower than 14.5rem: S22, tablet, small tablet", () => {
-        for (const [screen, isTablet] of [[{ width: 823, height: 384 }, false], [{ width: 1280, height: 800 }, true], [{ width: 960, height: 600 }, true]] as const) {
+    it("sits beside the others in a landscape tablet's menu, never narrower than 14.5rem; one column in a phone's side panel", () => {
+        const phone = landscapeMenuPlacement({ width: 823, height: 384 }, { x: 723, y: 8, width: 48, height: 48 }, false)
+        expect(menuGroupLayout(phone.width, true).columns).toBe(1)
+        for (const [screen, isTablet] of [[{ width: 1280, height: 800 }, true], [{ width: 960, height: 600 }, true]] as const) {
             const { width } = landscapeMenuPlacement(screen, { x: screen.width - 100, y: 8, width: 48, height: 48 }, isTablet)
             const { columns, groupWidth } = menuGroupLayout(width, true)
             expect(columns).toBeGreaterThanOrEqual(2)

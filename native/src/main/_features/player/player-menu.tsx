@@ -227,13 +227,13 @@ export function PlayerMenu(props: {
     }, [open, back])
 
     // the surface's room and place; a tablet keeps it 16dp off the screen edges (media-core-menu.tsx `collisionPadding`)
-    const placed = landscapeMenuPlacement(window, anchor, isTablet)
+    const placed = landscapeMenuPlacement(window, anchor, isTablet, insets)
     const width = landscape ? placed.width : window.width
     const { top } = placed
     const left = landscape ? placed.left : 0
     const padBottom = landscape ? 8 : keyboard ? 12 : Math.max(12, insets.bottom)
     const room = landscape ? placed.maxHeight - keyboard : window.height - Math.max(48, insets.top + 8) - keyboard
-    const originX = anchor ? anchor.x + anchor.width / 2 - left : width / 2
+    const originX = placed.side ? width : anchor ? anchor.x + anchor.width / 2 - left : width / 2
 
     return (
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={e => {

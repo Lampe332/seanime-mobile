@@ -185,14 +185,16 @@ describe("landscapeMenuPlacement", () => {
 
     it("keeps the tablet menu 16dp inside the right edge and off the bottom (collisionPadding)", () => {
         // 1280×800 dp: 50rem wide, centred under the gear would end at 1524 → shifted to 1280 − 800 − 16
-        expect(landscapeMenuPlacement({ width: 1280, height: 800 }, gear, true)).toEqual({ width: 800, top: 66, left: 464, maxHeight: 718 })
+        expect(landscapeMenuPlacement({ width: 1280, height: 800 }, gear, true)).toEqual({ width: 800, top: 66, left: 464, maxHeight: 718, side: false })
     })
 
-    it("lets a phone's menu touch the screen edge as before", () => {
-        // S22 quer 823×384 dp: 800 wide → from 23 (screen − width), no padding off the height
+    it("puts a phone's menu at the right edge as a side panel inside the safe area (PL2 A4: cut off, over the head)", () => {
+        // S22 quer 823×384 dp: 45 % of the width, 8dp off the right edge, the whole height less 8dp top and bottom
         expect(landscapeMenuPlacement({ width: 823, height: 384 }, { x: 700, y: 4, width: 44, height: 44 }, false))
-            .toEqual({ width: 800, top: 52, left: 23, maxHeight: 332 })
-        expect(landscapeMenuPlacement({ width: 823, height: 384 }, { x: 0, y: 4, width: 44, height: 44 }, false).left).toBe(0)
+            .toEqual({ width: 370, top: 8, left: 445, maxHeight: 368, side: true })
+        // the gear's place does not move it; a camera cutout and the navigation bar stay free
+        const inset = landscapeMenuPlacement({ width: 823, height: 384 }, { x: 0, y: 4, width: 44, height: 44 }, false, { top: 0, right: 48, bottom: 24, left: 32 })
+        expect(inset).toEqual({ width: 370, top: 8, left: 405, maxHeight: 352, side: true })
     })
 
     it("drops a gear measured in portrait before the turn and hangs the sheet from the top (S22: sheet went off screen)", () => {
