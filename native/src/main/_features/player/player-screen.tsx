@@ -51,7 +51,7 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { createPlayerTimeStore, type PlayerTimeStore, usePlayerTime } from "./player-time"
 import { beginTrackLoad, createTrackLoadGuard, trackEpisodeKey, trackLoadCurrent } from "./track-load"
-import { ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
+import { AccessibilityInfo, ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
@@ -311,6 +311,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [visible, setVisible] = React.useState(true)
     // PL2: the bars' fade reads this on the UI thread; it changes with the touch, before React draws the new state
     const barsOn = useSharedValue(1)
+    // PL2 A6: with TalkBack on the bars never hide by themselves (hidden, their buttons are out of its reach)
+    const screenReader = useScreenReader()
+    const screenReaderRef = React.useRef(screenReader)
+    screenReaderRef.current = screenReader
     const setBars = React.useCallback((on: boolean) => {
         barsOn.set(on ? 1 : 0)
         setVisible(on)
@@ -510,7 +514,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (hideTimer.current) clearTimeout(hideTimer.current)
         hideTimer.current = setTimeout(() => {
             // PL1 B2/B3: paused, the bars stay (a tap on a button after a few seconds went to the picture)
-            if (!overlayOpenRef.current && playingRef.current) setBars(false)
+            if (!overlayOpenRef.current && playingRef.current && !screenReaderRef.current) setBars(false)
         }, HIDE_DELAY_MS)
     }, [setBars])
     const showBars = React.useCallback(() => {
@@ -521,6 +525,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (hideTimer.current) clearTimeout(hideTimer.current)
         setBars(false)
     }, [setBars])
+    React.useEffect(() => {
+        if (screenReader) showBars()
+    }, [screenReader, showBars])
     React.useEffect(() => () => {
         if (hideTimer.current) clearTimeout(hideTimer.current)
     }, [])
@@ -992,6 +999,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     // an open volume pill keeps the bars, like an open player menu did
     const barsShown = visible || volumeOpen
+    // hidden bars (opacity 0) leave the accessibility tree, the picture's button brings them back
+    const barsA11y = barsShown
+        ? { importantForAccessibility: "auto", accessibilityElementsHidden: false } as const
+        : { importantForAccessibility: "no-hide-descendants", accessibilityElementsHidden: true } as const
     // the frame the controls fill: the window, or the box (r22) with no system insets inside it
     const frameWidth = box ? box.geometry.content.width : window.width
     const edge = box ? { top: 0, bottom: 0, left: 0, right: 0 } : insets
@@ -1280,6 +1291,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             onResponderMove={onMove}
                             onResponderRelease={e => onEnd(e, false)}
                             onResponderTerminate={e => onEnd(e, true)}
+                            accessible
+                            accessibilityRole="button"
+                            accessibilityLabel={visible ? t("Hide controls", "Steuerelemente ausblenden") : t("Show controls", "Steuerelemente einblenden")}
+                            accessibilityActions={[{ name: "activate" }]}
+                            onAccessibilityAction={() => (visible ? hideBars() : showBars())}
                         />
                     </GestureDetector>
 
@@ -1327,7 +1343,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     )}
 
                     {/* Top bar */}
-                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[fadeStyle, {
+                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} style={[fadeStyle, {
                         position: "absolute", left: 0, right: 0, top: 0,
                         paddingTop: topPad(frameWidth, fillsScreen, edge.top), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX, paddingBottom: barFadeTop,
                         backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.62), rgba(0,0,0,0.26) 62%, transparent)",
@@ -1405,7 +1421,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Centre: −5, play/pause, +10 */}
                     {!!source && !errorText && (
-                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[fadeStyle, {
+                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} style={[fadeStyle, {
                             // the box: between its bars (the 214dp box has no room for them to overlap the centre)
                             position: "absolute", left: 0, right: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
                             alignItems: "center", justifyContent: "center",
@@ -1451,7 +1467,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Bottom bar: full fills the screen ([data-vc-inline="false"]), upright too: the 1.25rem room under it; the box
                         ([data-vc-inline="true"]) only its own padding */}
-                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[fadeStyle, {
+                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} style={[fadeStyle, {
                         position: "absolute", left: 0, right: 0, bottom: 0,
                         paddingTop: barFadeBottom, paddingBottom: bottomPad(frameWidth, !mini && !box, edge.bottom), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX,
                         backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0.3) 62%, transparent)",
@@ -1832,6 +1848,21 @@ function MiniPlayer({ frame, title, subtitle, playing, loading, error, progress,
             </View>
         </>
     )
+}
+
+/** Whether a screen reader (TalkBack) is on, kept up to date */
+function useScreenReader() {
+    const [on, setOn] = React.useState(false)
+    React.useEffect(() => {
+        let live = true
+        AccessibilityInfo.isScreenReaderEnabled().then(enabled => live && setOn(enabled)).catch(() => {})
+        const sub = AccessibilityInfo.addEventListener("screenReaderChanged", setOn)
+        return () => {
+            live = false
+            sub.remove()
+        }
+    }, [])
+    return on
 }
 
 /** How long close() waits for mpv to drop its surface before the player unmounts anyway. */

@@ -3784,5 +3784,8 @@
   "No internet connection. The later days load when you're back online.": "ネットに接続されていません。オンラインに戻ると先の日程が読み込まれます。",
   "Browse this source": "このソースを閲覧",
   "Dub": "吹き替え",
-  "Sub": "字幕"
+  "Sub": "字幕",
+  "Show controls": "コントロールを表示",
+  "Hide controls": "コントロールを隠す",
+  "Playback position": "再生位置"
 }

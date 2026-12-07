@@ -3784,5 +3784,8 @@
   "No internet connection. The later days load when you're back online.": "没有网络连接。联网后会加载之后的日期。",
   "Browse this source": "浏览此来源",
   "Dub": "配音",
-  "Sub": "字幕"
+  "Sub": "字幕",
+  "Show controls": "显示控件",
+  "Hide controls": "隐藏控件",
+  "Playback position": "播放位置"
 }

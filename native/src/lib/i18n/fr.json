@@ -3982,5 +3982,8 @@
   "No internet connection. The later days load when you're back online.": "Pas de connexion internet. Les jours suivants se chargeront dès que tu seras de nouveau en ligne.",
   "Browse this source": "Parcourir cette source",
   "Dub": "Doublage",
-  "Sub": "VOST"
+  "Sub": "VOST",
+  "Show controls": "Afficher les commandes",
+  "Hide controls": "Masquer les commandes",
+  "Playback position": "Position de lecture"
 }

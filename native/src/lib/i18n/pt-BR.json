@@ -3960,5 +3960,8 @@
   "No internet connection. The later days load when you're back online.": "Sem conexão com a internet. Os dias seguintes carregam quando você voltar a ficar online.",
   "Browse this source": "Explorar esta fonte",
   "Dub": "Dublagem",
-  "Sub": "Legendado"
+  "Sub": "Legendado",
+  "Show controls": "Mostrar controles",
+  "Hide controls": "Ocultar controles",
+  "Playback position": "Posição da reprodução"
 }
