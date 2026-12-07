@@ -58,7 +58,7 @@ import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
 import { assStyleCount, colourProperties, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume, VolumeButton, VolumePanel } from "./player-volume"
-import { PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
+import { PICTURE_TEXT_SHADOW, PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
 import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
 import {
     activeSkipSegment,
@@ -173,7 +173,7 @@ const BAR_EASE = Easing.bezier(0.23, 1, 0.32, 1)
 const POP_IN = FadeIn.duration(150).easing(BAR_EASE)
 const POP_OUT = FadeOut.duration(120)
 // the time over the picture: a soft dark shadow under the white digits
-const TIME_SHADOW = { textShadowColor: colors.smScrim, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }
+const TIME_SHADOW = PICTURE_TEXT_SHADOW
 
 type SurfaceGesture = {
     x: number, y: number, side: Side, kind: "boost" | "scroll" | null, moved: boolean,
@@ -1588,7 +1588,8 @@ function CenterSeek({ seconds, size, onSeek }: { seconds: number, size: number, 
             accessibilityRole="button"
             accessibilityLabel={back ? t(`Back ${-seconds} seconds`, `${-seconds} Sekunden zurück`) : t(`Forward ${seconds} seconds`, `${seconds} Sekunden vor`)}
             onPress={() => onSeek(seconds)}
-            className="items-center justify-center rounded-full active:bg-white/15"
+            // PL2: a quiet dark disc keeps the white arrow readable on a bright scene (the play button has its own)
+            className="items-center justify-center rounded-full bg-black/30 active:bg-black/45"
             style={({ pressed }) => ({ width: size, height: size, transform: [{ scale: pressed ? 0.92 : 1 }] })}
         >
             <Svg width={size * 0.64} height={size * 0.64} viewBox="0 0 24 24">

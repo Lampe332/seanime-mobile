@@ -1,5 +1,6 @@
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
+import { colors } from "@/lib/theme/tokens"
 import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { __torrentStream_autoSelectFileAtom, useTorrentSearchSelectedStreamEpisode } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { useAtomValue, useSetAtom } from "jotai"
@@ -7,6 +8,9 @@ import React from "react"
 import { ActivityIndicator, View } from "react-native"
 import { player_torrentStateAtom } from "./player.atoms"
 import { streamStateLines } from "./torrent-stream-state"
+
+/** White text on the picture: a soft dark shadow keeps it readable on a bright scene (PL2) */
+export const PICTURE_TEXT_SHADOW = { textShadowColor: colors.smScrim, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }
 
 /**
  * The player's loading screen: the spinner with the core's step text, and for a torrent stream its stage and numbers
@@ -27,18 +31,21 @@ export function PlayerLoading({ loadingState, torrent, midStream }: { loadingSta
 
     return (
         <View pointerEvents="none" className="absolute inset-0 items-center justify-center gap-3">
-            <ActivityIndicator color="#fff" size="large" />
+            {/* a dark disc behind the spinner, like the play button's (no blur) */}
+            <View className="items-center justify-center rounded-full bg-black/40" style={{ width: 60, height: 60 }}>
+                <ActivityIndicator color="#fff" size="large" />
+            </View>
             {lines && midStream ? (
-                <Text className="px-8 text-center text-[13px] text-white/70" style={{ fontVariant: ["tabular-nums"] }}>
+                <Text className="px-8 text-center text-[13px] text-white/70" style={{ fontVariant: ["tabular-nums"], ...PICTURE_TEXT_SHADOW }}>
                     {`${lines.stage} · ${lines.detail}`}
                 </Text>
             ) : lines ? (
                 <View className="items-center gap-1 px-8">
-                    <Text className="text-center text-[15px] text-white/80">{lines.stage}</Text>
-                    <Text className="text-center text-[13px] text-white/60" style={{ fontVariant: ["tabular-nums"] }}>{lines.detail}</Text>
+                    <Text className="text-center text-[15px] text-white/80" style={PICTURE_TEXT_SHADOW}>{lines.stage}</Text>
+                    <Text className="text-center text-[13px] text-white/60" style={{ fontVariant: ["tabular-nums"], ...PICTURE_TEXT_SHADOW }}>{lines.detail}</Text>
                 </View>
             ) : loadingState ? (
-                <Text className="px-8 text-center text-[15px] text-white/80">{loadingState}</Text>
+                <Text className="px-8 text-center text-[15px] text-white/80" style={PICTURE_TEXT_SHADOW}>{loadingState}</Text>
             ) : null}
         </View>
     )
