@@ -1,6 +1,7 @@
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-head"
 import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
+import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
 import { AnimeEntryBanner, AnimeEntryColumnVeil, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
@@ -186,6 +187,7 @@ export function AnimeEntryPage() {
     const { data: details, isLoading: detailsLoading } = useGetAnilistAnimeDetails(mediaId)
     const [storedView, setView] = useAtom(__anime_entryPageViewAtom)
     const storedHidden = useAtomValue(__anime_hiddenEntryViewsAtom)
+    const bannerOn = useAtomValue(entryBannerAtom)
     const hidden = React.useMemo(() => [...storedHidden, ...NOT_READY_VIEWS], [storedHidden])
     const switchedFor = React.useRef<string | null>(null)
     // the wide tablet's left column, which scrolls on its own (r16)
@@ -381,6 +383,8 @@ export function AnimeEntryPage() {
     </View>
 
     const fresh = headSlots.fresh && !foreign
+    // R19 (Nick): the banner can be turned off in Settings › UI; the head then stands on the calm page ground
+    const banner = entryBannerShown(fresh, bannerOn)
     // r10c New: the episodes' top lands right under the floating row (measured on screen), so the source starts 12dp below it
     const toEpisodes = () => fresh && !wide
         ? episodesRef.current?.measureInWindow((_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + y - headTop - HEAD_ACTION_SIZE), animated: !reduceMotion }))
@@ -435,7 +439,7 @@ export function AnimeEntryPage() {
     return <EntryScrollProvider value={scrollSignal}><BoxHostProvider value={boxHost}>
         {/* glass (package 5): the screen's one light from the cover, behind both columns */}
         <ScreenGlow color={entry?.media?.coverImage?.color} />
-        {fresh && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow={pageScroll} />}
+        {banner && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow={pageScroll} />}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
                 than the screen scrolls on its own. Characters and relations follow the episodes in the right column. */}
@@ -448,8 +452,8 @@ export function AnimeEntryPage() {
                 contentContainerStyle={wide ? scrollPadding
                     : { ...scrollPadding, width: "100%", alignSelf: "center", paddingHorizontal: rail ? 24 : 0, ...(!rail ? { backgroundImage: pageTint(0, palette) } : null) }}>
                 <View ref={setContent} collapsable={false} onLayout={e => onContentLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.y)}>
-                    {fresh && wide && <AnimeEntryColumnVeil height={Math.round(window.height * 0.55)} top={scrollPadding.paddingTop} />}
-                    {fresh && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
+                    {banner && wide && <AnimeEntryColumnVeil height={Math.round(window.height * 0.55)} top={scrollPadding.paddingTop} />}
+                    {banner && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
                         style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
                     {!wide && <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>}
                     {/* "Episodes & playback" glides to it (its place in the wrapper + the wrapper's in the scroll content) */}

@@ -193,7 +193,7 @@ function StreamingGroup({ t }: { t: Translate }) {
                 onChange={next => void save({ preferredResolution: next === "-" ? "" : next })} />}
             <RowSwitch kind="torrentstream" field="preloadNextStream" label={t("Preload the next episode", "Nächste Folge vorladen")} defaultChecked={false}
                 note={t("Starts downloading it in the background. Experimental, uses more data.", "Lädt sie im Hintergrund. Experimentell, braucht mehr Daten.")} sub />
-            <RowSwitch kind="torrentstream" field="includeInLibrary" label={t("Streaming titles in your anime lists", "Streaming-Titel in deinen Anime-Listen")} defaultChecked={false}
+            <RowSwitch kind="torrentstream" field="includeInLibrary" label={t("Torrent streaming titles in your anime lists", "Torrent-Streaming-Titel in deinen Anime-Listen")} defaultChecked={false}
                 note={t("Shows the titles you are streaming in your anime lists.", "Zeigt gestreamte Titel in deinen Anime-Listen.")} sub />
         </>}
     </SettingsGroup>
@@ -310,7 +310,7 @@ function DebridGroup({ t }: { t: Translate }) {
             {autoSelect && <SelectRow label={t("Preferred resolution", "Bevorzugte Auflösung")} value={resolution || "-"} options={resolutionOptions(t)} sub
                 note={t("The quality the automatic choice looks for first.", "Die Qualität, nach der die automatische Wahl zuerst sucht.")} defaultValue="-"
                 onChange={next => void save({ streamPreferredResolution: next === "-" ? "" : next })} />}
-            <RowSwitch kind="debrid" field="includeDebridStreamInLibrary" label={t("Streaming titles in your anime lists", "Streaming-Titel in deinen Anime-Listen")} defaultChecked={false}
+            <RowSwitch kind="debrid" field="includeDebridStreamInLibrary" label={t("Debrid streaming titles in your anime lists", "Debrid-Streaming-Titel in deinen Anime-Listen")} defaultChecked={false}
                 note={t("Shows the titles you are streaming in your anime lists.", "Zeigt gestreamte Titel in deinen Anime-Listen.")} sub />
         </>}
     </SettingsGroup></View>

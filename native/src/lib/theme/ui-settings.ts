@@ -98,3 +98,17 @@ export function resolveMotionMode(setting: MotionSetting, glass: GlassLevel, sys
     if (setting === "auto") return glass === "off" ? "standard" : "liquid"
     return setting
 }
+
+/** R19 (Nick): the banner behind the New anime and manga page's head; off leaves the calm page ground, only on this device */
+export const ENTRY_BANNER_KEY = "sea-ui-settings-entry-banner"
+export const entryBannerAtom = atomWithStorage<boolean>(ENTRY_BANNER_KEY, true)
+
+/** The banner (and on the wide tablet its veil behind the columns) only with the New head and the switch on */
+export function entryBannerShown(freshHead: boolean, bannerOn: boolean): boolean {
+    return freshHead && bannerOn
+}
+
+/** Layout preset as the Style row shows it: Custom is only a state (parts differ), never a choice */
+export function styleChoices(preset: LayoutPreset): { choices: Exclude<LayoutPreset, "custom">[], custom: boolean } {
+    return { choices: ["classic", "new"], custom: preset === "custom" }
+}

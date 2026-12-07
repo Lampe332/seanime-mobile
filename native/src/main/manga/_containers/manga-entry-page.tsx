@@ -53,6 +53,7 @@ import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle, useReducedMotion, useScrollOffset } from "react-native-reanimated"
 import { FloatingBackHead, RoundButton } from "@/components/shared/floating-head"
+import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
 import { AnimeEntryBanner, AnimeEntryColumnVeil } from "@/main/entry/_containers/anime-entry-head"
@@ -91,6 +92,8 @@ export function MangaEntryPage() {
     // R16 (Stresstest 2): New builds the page as the New anime page (glass Back, banner, NewMangaHeader); Classic stays
     const headSlots = animeHeadSlots(usePart("anime-header") === "new" ? "new" : "classic")
     const fresh = headSlots.fresh
+    // R19 (Nick): the banner can be turned off in Settings › UI
+    const banner = entryBannerShown(fresh, useAtomValue(entryBannerAtom))
     const pageScroll = useScrollOffset(scrollRef)
     const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
     // the wide tablet's left column, which scrolls on its own (r16)
@@ -152,14 +155,14 @@ export function MangaEntryPage() {
 
     const bannerHeight = Math.round(window.height * 0.55)
     return <>
-        {fresh && wide && <AnimeEntryBanner media={entry.media} height={bannerHeight} follow={pageScroll} />}
+        {banner && wide && <AnimeEntryBanner media={entry.media} height={bannerHeight} follow={pageScroll} />}
         {wide
             // tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
             // column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters
             ? <View className="flex-1 flex-row px-6" style={{ columnGap: window.width >= 1400 ? 48 : 40 }}>
                 <ScrollView ref={columnRef} style={{ width: entryColumnWidth(window.width), flexGrow: 0 }} contentContainerStyle={scrollPadding}
                     showsVerticalScrollIndicator={false}>
-                    {fresh && <AnimeEntryColumnVeil height={bannerHeight} top={scrollPadding.paddingTop} />}
+                    {banner && <AnimeEntryColumnVeil height={bannerHeight} top={scrollPadding.paddingTop} />}
                     {header}
                 </ScrollView>
                 <Animated.ScrollView ref={scrollRef} className="min-w-0 flex-1" contentContainerStyle={scrollPadding}>
@@ -171,7 +174,7 @@ export function MangaEntryPage() {
             : <Animated.ScrollView ref={scrollRef} className="flex-1"
                 contentContainerStyle={{ ...scrollPadding, ...(!rail && !fresh ? { backgroundImage: pageTint(0, palette) } : null) }}
                 contentContainerClassName={cn("w-full self-center", rail ? "px-6" : "")}>
-                {fresh && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
+                {banner && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
                     style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
                 <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>
                 {chapters}

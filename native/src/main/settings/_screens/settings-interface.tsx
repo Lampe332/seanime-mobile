@@ -1,19 +1,24 @@
 import { type Translate } from "@/lib/app-language"
 import {
     chooseLayoutPresetAtom, glassLevelAtom, type GlassLevel, isPartAvailable, layoutPresetAtom, type LayoutPreset,
-    motionSettingAtom, type MotionSetting, setUiPartAtom, type UiPart, uiPartsAtom,
+    entryBannerAtom, motionSettingAtom, type MotionSetting, setUiPartAtom, styleChoices, type UiPart, uiPartsAtom,
 } from "@/lib/theme/ui-settings"
+import { useRouter } from "@/lib/navigation"
+import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { __anime_hiddenEntryViewsAtom, getEntryTabSettings } from "@/main/entry/_lib/anime-entry-view"
 import { thisDeviceGlassLevel } from "@/lib/theme/use-ui-settings"
-import { InfoRow, SelectRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { InfoRow, LinkRow, LocalSwitch, SelectRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 
 /*
  * Settings → UI (4.6.0 plan, package 1): the layout kit, Liquid Glass and the animations, all only on this device.
- * LayoutGroups is also Appearance's "Layout" tab (settings-ui.tsx): one component, two ways in.
+ * R19 (V9): Appearance only links here, so every setting has one place. The anime page's banner and tabs (were in the
+ * page's More sheet, V11) apply to every anime page and live here too.
  */
 export function SettingsInterfaceSection({ t }: { t: Translate }) {
     return <>
         <LayoutGroups t={t} />
+        <AnimePageGroup t={t} />
         <GlassGroup t={t} />
         <MotionGroup t={t} />
     </>
@@ -23,6 +28,8 @@ export function SettingsInterfaceSection({ t }: { t: Translate }) {
 export function LayoutGroups({ t }: { t: Translate }) {
     const preset = useAtomValue(layoutPresetAtom)
     const choosePreset = useSetAtom(chooseLayoutPresetAtom)
+    // V23: Custom is a state (parts differ), never a segment to tap; then the row opens the sheet with Classic and New
+    const { custom } = styleChoices(preset)
     return <>
         <SettingsGroup title={t("Layout", "Layout")}
             note={t("Pick the look of each part. Changing one part makes the style Custom.",
@@ -32,9 +39,10 @@ export function LayoutGroups({ t }: { t: Translate }) {
                 options={[
                     { value: "classic", label: t("Classic", "Klassisch"), note: t("Every part as you know it.", "Jedes Teil wie gewohnt.") },
                     { value: "new", label: t("New", "Neu"), note: t("Every part in the new look.", "Jedes Teil im neuen Aussehen.") },
-                    { value: "custom", label: t("Custom", "Eigene"), note: t("Your own mix of parts.", "Deine eigene Mischung.") },
+                    ...(custom ? [{ value: "custom", label: t("Custom (parts differ)", "Eigene (Teile weichen ab)"),
+                        note: t("Pick Classic or New to set every part at once.", "Wähle Klassisch oder Neu, um alle Teile auf einmal zu setzen.") }] : []),
                 ]}
-                onChange={value => choosePreset(value as LayoutPreset)} />
+                onChange={value => { if (value !== "custom") choosePreset(value as LayoutPreset) }} />
         </SettingsGroup>
         <SettingsGroup title={t("Parts", "Teile")}>
             <PartRow t={t} part="navigation-bar" label={t("Navigation bar", "Navigationsleiste")} />
@@ -71,19 +79,20 @@ function PartRow({ t, part, label, note }: { t: Translate, part: UiPart, label: 
 function GlassGroup({ t }: { t: Translate }) {
     const [glass, setGlass] = useAtom(glassLevelAtom)
     const levels: Record<Exclude<GlassLevel, "off">, string> = {
-        a: t("Tinted (all devices)", "Getönt (alle Geräte)"),
-        b: t("Blur (Android 12 and newer)", "Unschärfe (ab Android 12)"),
-        c: t("Liquid (Android 13 and newer)", "Flüssig (ab Android 13)"),
+        a: t("Tinted", "Getönt"),
+        b: t("Blur", "Unschärfe"),
+        c: t("Liquid", "Flüssig"),
     }
+    // R19 (8): short values keep the note full width; what a level needs stands in the sheet
     return <SettingsGroup title={t("Liquid Glass", "Liquid Glass")}>
         <SelectRow label={t("Glass", "Glas")} value={glass} defaultValue="off"
             note={t("See-through glass on bars, sheets and cards. A device that cannot show a level uses the next lower one. Only on this device.",
                 "Durchscheinendes Glas auf Leisten, Blättern und Karten. Kann ein Gerät eine Stufe nicht, nimmt es die nächst kleinere. Nur auf diesem Gerät.")}
             options={[
                 { value: "off", label: t("Off", "Aus") },
-                { value: "a", label: levels.a },
-                { value: "b", label: levels.b },
-                { value: "c", label: levels.c },
+                { value: "a", label: levels.a, note: t("All devices", "Alle Geräte") },
+                { value: "b", label: levels.b, note: t("Android 12 and newer", "Ab Android 12") },
+                { value: "c", label: levels.c, note: t("Android 13 and newer", "Ab Android 13") },
             ]}
             onChange={value => setGlass(value as GlassLevel)} />
         <InfoRow label={t("Best level on this device", "Beste Stufe auf diesem Gerät")} value={levels[thisDeviceGlassLevel()]} />
@@ -104,5 +113,24 @@ function MotionGroup({ t }: { t: Translate }) {
                 { value: "reduced", label: t("Reduced", "Reduziert") },
             ]}
             onChange={value => setMotion(value as MotionSetting)} />
+    </SettingsGroup>
+}
+
+/** R19: the banner (Nick) and the tabs (V11, were in the page's More sheet) of every anime page on this device */
+function AnimePageGroup({ t }: { t: Translate }) {
+    const router = useRouter()
+    const [banner, setBanner] = useAtom(entryBannerAtom)
+    const [hiddenViews, setHiddenViews] = useAtom(__anime_hiddenEntryViewsAtom)
+    const tabs = getEntryTabSettings(t, useServerStatus())
+    return <SettingsGroup title={t("Anime page", "Anime-Seite")}
+        note={t("For every anime page on this device. The library tab always stays.", "Für jede Anime-Seite auf diesem Gerät. Der Bibliothek-Tab bleibt immer.")}>
+        <LocalSwitch label={t("Banner on anime page", "Banner auf der Anime-Seite")} checked={banner} onCheckedChange={setBanner} defaultChecked
+            note={t("The picture behind the head of anime and manga pages with the New page header. Off keeps a calm background.",
+                "Das Bild hinter dem Kopf von Anime- und Manga-Seiten mit dem neuen Kopf. Aus lässt einen ruhigen Hintergrund.")} />
+        {tabs.map(tab => tab.on
+            ? <LocalSwitch key={tab.view} label={tab.label} checked={!hiddenViews.includes(tab.view)}
+                onCheckedChange={shown => setHiddenViews(list => shown ? list.filter(v => v !== tab.view) : [...list, tab.view])} />
+            : <LinkRow key={tab.view} label={tab.label} note={t("Off in the settings. Tap to turn it on.", "In den Einstellungen aus. Tippen zum Einschalten.")}
+                onPress={() => router.push(`/settings?tab=${tab.settingsTab}`)} />)}
     </SettingsGroup>
 }

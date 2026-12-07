@@ -1,6 +1,6 @@
 import { isSyncDeviceKey } from "@/lib/app-backup-keys"
 import {
-    chooseLayoutPresetAtom, deviceGlassLevel, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
+    chooseLayoutPresetAtom, deviceGlassLevel, ENTRY_BANNER_KEY, entryBannerShown, styleChoices, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
     PARTS_WITHOUT_NEW, partsForPreset, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
 } from "@/lib/theme/ui-settings"
 import { createStore } from "jotai"
@@ -71,5 +71,24 @@ describe("UI settings (4.6.0 package 1)", () => {
         expect(resolveMotionMode("auto", "c", false)).toBe("liquid")
         expect(resolveMotionMode("reduced", "c", false)).toBe("reduced")
         expect(resolveMotionMode("reduced", "off", false)).toBe("reduced")
+    })
+})
+
+describe("entry banner switch (R19)", () => {
+    it("is stored per device and starts on", () => {
+        expect(ENTRY_BANNER_KEY).toBe("sea-ui-settings-entry-banner")
+        expect(isSyncDeviceKey(ENTRY_BANNER_KEY)).toBe(true)
+    })
+    it("shows the banner only with the New head and the switch on", () => {
+        expect(entryBannerShown(true, true)).toBe(true)
+        expect(entryBannerShown(true, false)).toBe(false)
+        expect(entryBannerShown(false, true)).toBe(false)
+    })
+})
+
+describe("style choices (R19 V23)", () => {
+    it("never offers Custom as a choice, only marks it", () => {
+        expect(styleChoices("custom")).toEqual({ choices: ["classic", "new"], custom: true })
+        expect(styleChoices("new")).toEqual({ choices: ["classic", "new"], custom: false })
     })
 })

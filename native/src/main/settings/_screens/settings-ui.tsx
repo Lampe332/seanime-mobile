@@ -15,7 +15,9 @@ import {
     useThemeValue,
     ImageChoiceRow,
     type ImageChoice,
+    LinkRow,
 } from "@/main/settings/_components/settings-kit"
+import { useRouter } from "@/lib/navigation"
 import { toast } from "@/components/ui/toast/toast-store"
 import { BANNER_PRESET_ASSETS, BANNER_PRESETS } from "@/lib/theme/banner-presets"
 import { BANNER_PRESET_PREFIX, resolveBanner } from "@/lib/theme/home-banner"
@@ -33,9 +35,7 @@ import { accentColorAtom, amoledAtom, usePalette } from "@/lib/theme/appearance"
 import { ACCENT_IDS, buildPalette, customColor, DEFAULT_ACCENT, isAccentId } from "@/lib/theme/palette"
 import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { CustomAccentSheet } from "@/main/settings/_components/custom-accent-sheet"
-import { LayoutGroups } from "@/main/settings/_screens/settings-interface"
 import { colorModeAtom, type ColorMode } from "@/lib/theme/ui-settings"
-import { Tabs } from "@/components/ui/tabs/tabs"
 import { View } from "react-native"
 
 /** The banner tile that opens the photo picker (never stored: the pick is stored as "file:<name>") */
@@ -81,17 +81,15 @@ const SORTING_DE: Record<string, string> = {
 }
 
 export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean }) {
-    // 4.6.0 plan: two tabs, General (as before) and Layout (the same component as settings → UI); the search finds the
-    // layout rows under UI, so layoutPage is never true for a search hit (settings-search.tsx)
-    const [page, setPage] = React.useState<"general" | "layout">("general")
-    const layoutPage = page === "layout"
+    // R19 (V9): the layout kit lives in Settings › UI only; Appearance links there instead of showing it a second time
+    const router = useRouter()
     return <>
-        <View className="mx-4 mb-4">
-            <Tabs value={page} onValueChange={value => setPage(value === "layout" ? "layout" : "general")}
-                items={[{ value: "general", label: t("General", "Allgemein") }, { value: "layout", label: t("Layout", "Layout") }]} />
-        </View>
-        {layoutPage && <LayoutGroups t={t} />}
-        {!layoutPage && <>
+        <SettingsGroup title={t("Layout", "Layout")}>
+            <LinkRow label={t("Layout, glass and motion", "Layout, Glas und Bewegung")}
+                note={t("Style, parts and Liquid Glass are in Settings › UI.", "Stil, Teile und Liquid Glass sind in Einstellungen › UI.")}
+                onPress={() => router.push("/settings?tab=ui")} />
+        </SettingsGroup>
+        {<>
         <ColorsGroup t={t} />
         {!tablet && <BannerGroup t={t} />}
         <SortingGroup t={t} />

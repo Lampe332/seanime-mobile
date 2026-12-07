@@ -313,7 +313,8 @@ function RowText({ label, note, scope, changed, tone, className }: {
             <Text accessibilityLabel={spoken(label, changedText(t, changed))}
                 className={cn("text-base", tone === "danger" && "text-sm-danger", tone === "accent" && "text-sm-accent")}>
                 {label}
-                {changed && <Text className="font-bold" style={{ color: colors.smAccent }}>{" •"}</Text>}
+                {/* R19 (V15): the word instead of an unexplained dot */}
+                {changed && <Text className="text-xs font-semibold" style={{ color: colors.smAccent }}>{"  " + t("Changed", "Geändert")}</Text>}
             </Text>
             {!!note && <Muted className="text-[13px] leading-[19px]">{note}</Muted>}
             {!!scope && <View className="mt-0.5 flex-row items-center gap-1.5">

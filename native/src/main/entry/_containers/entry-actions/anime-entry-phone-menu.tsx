@@ -4,7 +4,6 @@ import { useDeleteMediaMetadataParent, useGetMediaMetadataParent, useSaveMediaMe
 import { ActionRow, PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
-import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { plural, type Translate, useTr } from "@/lib/app-language"
@@ -15,8 +14,6 @@ import { useRouter } from "@/lib/navigation"
 import { isCustomSource } from "@/lib/server/utils"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { __anime_hiddenEntryViewsAtom, getEntryTabSettings } from "@/main/entry/_lib/anime-entry-view"
 import { isMediaServerEntry } from "@/main/entry/_lib/media-server-play"
 import { useMediaServerMapping } from "@/api/hooks/mediaserver.hooks"
 import { subjectOfMapping } from "@/main/entry/_lib/media-server-match"
@@ -25,7 +22,7 @@ import Link from "lucide-react-native/icons/link"
 import { shareEntry } from "@/main/entry/_lib/share-entry"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { __torrentSearch_selectionAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
-import { useAtom, useSetAtom } from "jotai"
+import { useSetAtom } from "jotai"
 import { usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import ArrowUpRight from "lucide-react-native/icons/arrow-up-right"
 import Copy from "lucide-react-native/icons/copy"
@@ -34,6 +31,7 @@ import Globe from "lucide-react-native/icons/globe"
 import ListChecks from "lucide-react-native/icons/list-checks"
 import Magnet from "lucide-react-native/icons/magnet"
 import Puzzle from "lucide-react-native/icons/puzzle"
+import Settings2 from "lucide-react-native/icons/settings-2"
 import Share2 from "lucide-react-native/icons/share-2"
 import Trash2 from "lucide-react-native/icons/trash"
 import React from "react"
@@ -76,14 +74,11 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
 }) {
     const t = useTr()
     const router = useRouter()
-    const serverStatus = useServerStatus()
     const [view, setView] = React.useState<MenuView>(null)
-    const [hiddenViews, setHiddenViews] = useAtom(__anime_hiddenEntryViewsAtom)
     // the file actions (open folder, bulk lock, unmatch) are for this device's files only, not Nakama's or the media server's
     const hasFiles = isLibraryView && !!entry.libraryData && !entry._isNakamaEntry && !isMediaServerEntry(entry) && !!entry.localFiles?.length
     const files = entry.localFiles?.length ?? 0
     const settingsReady = MENU_ENTRIES.some(e => e.id === "settings" && e.ready)
-    const tabs = getEntryTabSettings(t, serverStatus)
     const { data: torrentProviders } = useAnimeListTorrentProviderExtensions()
     const openTorrentSearch = useSetAtom(__torrentSearch_selectionAtom)
     const canDownloadTorrent = !!torrentProviders?.length && entry.media?.status !== "NOT_YET_RELEASED" && !entry._isNakamaEntry
@@ -154,20 +149,17 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
                         }} />)}
                 </RowGroup>
             </SheetGroup>}
-            <SheetGroup title={t("Tabs", "Tabs")}>
-                <Muted className="leading-[19.5px]">{t("For every anime page on this device. The library tab always stays.", "Für jede Anime-Seite auf diesem Gerät. Der Bibliothek-Tab bleibt immer.")}</Muted>
+            {/* R19 (V11): banner and tabs apply to every anime page, so they live in Settings › UI; here only the way there */}
+            {settingsReady && <SheetGroup title={t("Every anime page", "Jede Anime-Seite")}>
                 <RowGroup>
-                    {tabs.map(tab => tab.on
-                        ? <SwitchRow key={tab.view} label={tab.label} checked={!hiddenViews.includes(tab.view)}
-                            onCheckedChange={shown => setHiddenViews(list => shown ? list.filter(v => v !== tab.view) : [...list, tab.view])} />
-                        : <ActionRow key={tab.view} label={tab.label} chevron={settingsReady}
-                            note={settingsReady ? t("Off in the settings. Tap to turn it on.", "In den Einstellungen aus. Tippen zum Einschalten.") : t("Off in the settings.", "In den Einstellungen aus.")}
-                            onPress={settingsReady ? () => {
-                                close(false)
-                                router.push(`/settings?tab=${tab.settingsTab}`)
-                            } : undefined} />)}
+                    <ActionRow icon={Settings2} label={t("Banner and tabs", "Banner und Tabs")} chevron
+                        note={t("In Settings › UI, for every anime page on this device", "In Einstellungen › UI, für jede Anime-Seite auf diesem Gerät")}
+                        onPress={() => {
+                            close(false)
+                            router.push("/settings?tab=ui")
+                        }} />
                 </RowGroup>
-            </SheetGroup>
+            </SheetGroup>}
         </Sheet>
 
         <MetadataSheet t={t} entry={entry} details={details} open={shown === "metadata"} onOpenChange={close} />

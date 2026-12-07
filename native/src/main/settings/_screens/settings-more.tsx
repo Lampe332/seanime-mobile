@@ -28,7 +28,7 @@ export function SettingsOnlinestreamSection({ t }: { t: Translate }) {
             "Die Quellen kommen aus Streaming-Erweiterungen, die du unter Erweiterungen installierst.")}>
         <SettingSwitch path="library.enableOnlinestream" label={t("Online streaming", "Online-Streaming")} defaultChecked
             note={t("Watch episodes from online sources (streaming extensions).", "Folgen aus Online-Quellen schauen (Streaming-Erweiterungen).")} />
-        <SettingSwitch path="library.includeOnlineStreamingInLibrary" label={t("Streaming titles in your anime lists", "Streaming-Titel in deinen Anime-Listen")} defaultChecked
+        <SettingSwitch path="library.includeOnlineStreamingInLibrary" label={t("Online streaming titles in your anime lists", "Online-Streaming-Titel in deinen Anime-Listen")} defaultChecked
             note={t("Shows the titles you are watching online in your anime lists, even without files on this device.",
                 "Zeigt online geschaute Titel in deinen Anime-Listen, auch ohne Dateien auf diesem Gerät.")} />
     </SettingsGroup>

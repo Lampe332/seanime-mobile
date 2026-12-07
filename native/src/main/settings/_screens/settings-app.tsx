@@ -1,9 +1,9 @@
+import { useRouter } from "@/lib/navigation"
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { useIncognito, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
 import { useLogout } from "@/api/hooks/auth.hooks"
 import { useListAnimeEntryEpisodeTabExtensions } from "@/api/hooks/extensions.hooks"
-import { useGetMobileOfflineSnapshot, useMobileOfflineSettings } from "@/api/hooks/mobile_offline.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useAiringNotificationsSetting, useChapterNotificationsSetting, useTestAiringNotification } from "@/lib/airing/airing-hooks"
 import { usageCountEnabledAtom } from "@/lib/account/usage-ping-app"
@@ -17,7 +17,7 @@ import { useStartMobileTutorial } from "@/main/_features/tour/mobile-tutorial"
 import { BackupGroup } from "@/main/settings/_components/backup-group"
 import { TmdbGroup } from "@/main/settings/_screens/settings-more"
 import { NavigationEditor } from "@/main/settings/_components/navigation-editor"
-import { AiringRows, ChapterRow, FeedbackGroup, WidgetsGroup, WifiOnlyRow } from "@/main/settings/_components/settings-app-services"
+import { AiringRows, ChapterRow, FeedbackGroup, WidgetsGroup } from "@/main/settings/_components/settings-app-services"
 import {
     ConfirmSheet,
     LinkRow,
@@ -101,7 +101,8 @@ export function SettingsAppSection({ t }: { t: Translate }) {
 
         <SettingsGroup title={t("Episodes", "Folgen")}>
             <DefaultSourceSelect t={t} />
-            <WifiOnlySetting t={t} />
+            {/* R19 (V9): the switch lives on the Downloads page; here only the way there */}
+            <WifiOnlyLink t={t} />
         </SettingsGroup>
 
         <NotificationsGroup t={t} />
@@ -204,12 +205,12 @@ function NotificationsGroup({ t }: { t: Translate }) {
     </SettingsGroup>
 }
 
-/** Wi-Fi-only episode downloads (E4). The value lives in the download queue (queue.json); without its snapshot nothing to show yet */
-function WifiOnlySetting({ t }: { t: Translate }) {
-    const { data: snapshot } = useGetMobileOfflineSnapshot()
-    const { mutate: saveOffline } = useMobileOfflineSettings()
-    if (!snapshot) return null
-    return <WifiOnlyRow t={t} enabled={snapshot.wifiOnly} onChange={wifiOnly => saveOffline({ wifiOnly })} />
+/** Wi-Fi-only episode downloads (E4): set on the Downloads page (downloads-phone.tsx), so it has one place */
+function WifiOnlyLink({ t }: { t: Translate }) {
+    const router = useRouter()
+    return <LinkRow label={t("Download on Wi-Fi only", "Nur über WLAN herunterladen")}
+        note={t("Set on the Downloads page, with the storage.", "Auf der Downloads-Seite einstellbar, beim Speicher.")}
+        onPress={() => router.push("/android-downloads")} />
 }
 
 /** AppWidgetManager.requestPinAppWidget through the widget library; false when the launcher cannot pin widgets */
