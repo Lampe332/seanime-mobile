@@ -50,6 +50,7 @@ import ChevronDown from "lucide-react-native/icons/chevron-down"
 import X from "lucide-react-native/icons/x"
 import React from "react"
 import { createPlayerTimeStore, type PlayerTimeStore, usePlayerTime } from "./player-time"
+import { beginTrackLoad, createTrackLoadGuard, trackEpisodeKey, trackLoadCurrent } from "./track-load"
 import { ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, FadeIn, FadeOut, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -292,6 +293,20 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         setCountdown(null)
         setVideoError(null)
     }
+    // the tracks belong to one episode: the next one can keep the playback id ("file") and only change the address
+    const episodeKey = trackEpisodeKey(info?.id, info?.streamUrl)
+    const [trackEpisode, setTrackEpisode] = React.useState(episodeKey)
+    if (trackEpisode !== episodeKey) {
+        setTrackEpisode(episodeKey)
+        setTracks([])
+        setAudioId(0)
+        setSubId(0)
+        setTracksReady(false)
+    }
+    const episodeKeyRef = React.useRef(episodeKey)
+    React.useLayoutEffect(() => { episodeKeyRef.current = episodeKey }, [episodeKey])
+    // loads of an earlier episode (or an earlier load of this one) leave the tracks alone
+    const [trackLoad] = React.useState(createTrackLoadGuard)
 
     const [visible, setVisible] = React.useState(true)
     const [pip, setPip] = React.useState(false)
@@ -556,6 +571,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const loadTracks = React.useCallback(async () => {
         const view = mpv.current
         if (!view) return
+        const run = beginTrackLoad(trackLoad, episodeKeyRef.current)
+        const stillCurrent = () => mpv.current === view && trackLoadCurrent(trackLoad, run, episodeKeyRef.current)
         // A saved episode's own files: its separate audio track (HLS downloads) is the episode's sound, the subtitles
         // are offered like embedded ones
         if (offlineFiles?.audioUrl) await view.addAudio(offlineFiles.audioUrl, "select").catch(() => {})
@@ -574,11 +591,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (!src) continue
             await view.addSubtitle(src, online && sub.default ? "select" : "auto", sub.label, sub.language).catch(() => {})
         }
-        const list = (await readTrackList(() => view.getTrackList(), () => mpv.current === view))
+        if (!stillCurrent()) return
+        const list = (await readTrackList(() => view.getTrackList(), stillCurrent))
             .map(toPlayerTrack)
-        if (mpv.current !== view) return
+        if (!stillCurrent()) return
         setTracks(list)
         const current = await view.getCurrentTrackIds().catch(() => null)
+        if (!stillCurrent()) return
         const memory = mediaId ? trackMemory[String(mediaId)] : undefined
         const audio = pickTrack(list, "audio", memory?.audio, languageList(settings.preferredAudioLanguage))
         const sub = preferredOnlineSubtitle(list, online?.subtitlePreference)
@@ -587,12 +606,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             setAudioId(audio)
             if (audio !== current?.aid) await view.setAudioTrack(audio).catch(() => {})
         } else setAudioId(current?.aid ?? 0)
+        if (!stillCurrent()) return
         if (sub !== null) {
             setSubId(Math.max(0, sub))
             if (sub !== current?.sid) await view.setPropertyString("sid", mpvTrackValue(sub)).catch(() => {})
         } else setSubId(current?.sid ?? 0)
         setTracksReady(true)
-    }, [offlineFiles, audioFiles, info?.subtitleTracks, mediaId, trackMemory, settings.preferredAudioLanguage, settings.preferredSubtitleLanguage,
+    }, [trackLoad, offlineFiles, audioFiles, info?.subtitleTracks, mediaId, trackMemory, settings.preferredAudioLanguage, settings.preferredSubtitleLanguage,
         settings.preferredSubtitleBlacklist, online])
 
     // ── Translate subtitles: a translated track is an extra subtitle file in mpv (use-subtitle-translation) ──
