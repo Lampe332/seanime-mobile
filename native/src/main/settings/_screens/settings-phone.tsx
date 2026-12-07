@@ -45,6 +45,7 @@ import Constants from "expo-constants"
 import { useAtom, useSetAtom } from "jotai"
 import { useIsFocused, useLocalSearchParams } from "expo-router"
 import { useSetRouteParams } from "@/lib/route-params"
+import { useOnFreshOpen } from "@/lib/nav/fresh-open"
 import type { LucideIcon } from "lucide-react-native"
 import BookKey from "lucide-react-native/icons/book-key"
 import BookOpen from "lucide-react-native/icons/book-open"
@@ -273,6 +274,9 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
     const gap = wide ? 32 : 20
     const open = onOpen
     const current = SECTIONS[shown]
+    // V3 (R21a): opened anew from More the list of areas starts at its top too (the area beside it resets itself)
+    const listRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
+    useOnFreshOpen(() => listRef.current?.scrollTo({ y: 0, animated: false }))
     return <View className="flex-1" style={{ paddingTop: top }}>
         <View className="w-full gap-1 px-4 pb-4 pt-1">
             <Heading>{t("Settings", "Einstellungen")}</Heading>
@@ -280,7 +284,7 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
         </View>
         <View className="w-full flex-1 flex-row px-4" style={{ gap }}>
             {/* A tap on a hit counts while the keyboard is still up */}
-            <ScrollView style={{ width: listWidth, flexGrow: 0 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+            <ScrollView ref={listRef} style={{ width: listWidth, flexGrow: 0 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
                 contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
                 <SettingsSearch t={t} sections={TABLET_SEARCH_SECTIONS} query={query} onQuery={onQuery} onOpen={onHit} compact={!wide} tablet>
                     <SectionList t={t} onOpen={open} current={shown} notes={wide} compact={wide && window.height <= 900} />

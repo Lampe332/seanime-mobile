@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/core/styling"
 import { useSheetScroll } from "@/components/ui/sheet/sheet"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { useNavPillReport } from "@/lib/nav/fresh-open"
+import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { haptic } from "@/lib/feedback"
 import { fieldBlockOf, pageKeyboardRoom } from "@/lib/keyboard-room"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -20,7 +20,7 @@ import { Keyboard, Pressable, ScrollView, TextInput, useWindowDimensions, View }
 import { HeadBackButton } from "@/components/shared/floating-head"
 import { FLOATING_HEAD_ROW, headSlots } from "@/components/shared/page-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { useReducedMotion } from "react-native-reanimated"
+import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle, useReducedMotion, useScrollOffset, useSharedValue } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 /*
@@ -159,7 +159,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     const reducedMotion = useReducedMotion()
 
     const frameRef = React.useRef<ViewRef>(null)
-    const scrollRef = React.useRef<ScrollRef>(null)
+    const scrollRef = useAnimatedRef<Animated.ScrollView>()
     // The top of the rows' content: positions are taken against it, a stale offset cannot shift them (T1)
     const contentTopRef = React.useRef<ViewRef>(null)
     const chipRowRef = React.useRef<ScrollRef>(null)
@@ -205,6 +205,55 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
 
     // The throttled onScroll can miss where a fling settles; its end reports it, so the end of the rows lights the last chip
     const reportPill = useNavPillReport()
+
+    // V3 (tablet pane, R21a): opened anew from More (not by Back) the rows start at their top again
+    useOnFreshOpen(() => {
+        offset.current = 0
+        scrollRef.current?.scrollTo({ y: 0, animated: false })
+    })
+
+    /*
+     * Stresstest 12 (R21a): on the phone the big head folds to its one line (Back and title) as the rows scroll, on the UI
+     * thread; the chips below it stay. Only when the rows reach well past the fold, so a short page cannot rock at its end.
+     */
+    const scrollY = useScrollOffset(scrollRef)
+    const fold = useSharedValue(0)
+    const canFold = useSharedValue(false)
+    const foldStyle = useAnimatedStyle(() => {
+        if (fold.value === 0) return {}
+        if (!canFold.value) return { height: fold.value, opacity: 1 }
+        const y = Math.max(0, scrollY.value)
+        return {
+            height: interpolate(y, [0, fold.value], [fold.value, 0], Extrapolation.CLAMP),
+            opacity: interpolate(y, [0, fold.value * 0.6], [1, 0], Extrapolation.CLAMP),
+        }
+    })
+    const smallTitleStyle = useAnimatedStyle(() => ({
+        opacity: canFold.value && fold.value > 0 ? interpolate(scrollY.value, [fold.value * 0.5, fold.value], [0, 1], Extrapolation.CLAMP) : 0,
+    }))
+    const readFold = (height: number) => {
+        if (height > 0 && Math.abs(fold.value - height) > 0.5) fold.value = height
+        fitRoom()
+    }
+
+    /*
+     * Stresstest 20 (R21a): room under the rows so the last group can reach the top and its chip ("Motion") lights; the
+     * end room counts the folded head too. `endRoomShown`: the room in the content height last laid out.
+     */
+    const [endRoom, setEndRoom] = React.useState(0)
+    const endRoomShown = React.useRef(0)
+    // the rows' height with the head open (taken at the top): the fold's own growth must not move the end room
+    const viewportOpen = React.useRef(0)
+    const fitRoom = () => {
+        if (offset.current < 1 || viewportOpen.current === 0) viewportOpen.current = viewport.current
+        const tops = Object.values(topsRef.current)
+        const rows = content.current - endRoomShown.current
+        canFold.value = !pane && rows - viewportOpen.current > fold.value * 2 + 48
+        if (pane || tops.length < JUMP_MIN_TARGETS || viewportOpen.current === 0 || rows === 0) return
+        const lastTop = Math.max(...tops)
+        const room = Math.max(0, Math.ceil(lastTop + viewportOpen.current + fold.value + 8 - rows))
+        setEndRoom(previous => Math.abs(previous - room) < 2 ? previous : room)
+    }
     const readScroll = (event: JumpScrollEvent) => {
         const metrics = jumpScrollMetrics(event)
         offset.current = metrics.scrollY
@@ -241,6 +290,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 })
                 // unchanged tops run no effect; the offset may still have moved
                 refreshActive()
+                fitRoom()
             }
             for (const target of list) {
                 const node = target.ref.current
@@ -426,14 +476,21 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 </View>
             ) : floating && !!onBack ? (
                 <View style={column} className="gap-1 px-4 pb-4">
-                    <View style={{ height: FLOATING_HEAD_ROW }}>
+                    <View style={{ height: FLOATING_HEAD_ROW }} className="flex-row items-center gap-3">
                         <HeadBackButton onBack={onBack} label={t("Back to settings", "Zurück zu den Einstellungen")} />
+                        <Animated.View style={smallTitleStyle} className="min-w-0 flex-1" importantForAccessibility="no-hide-descendants">
+                            <Text numberOfLines={1} className="text-[17px] font-semibold">{title}</Text>
+                        </Animated.View>
                     </View>
-                    <Heading accessibilityRole="header" className="min-w-0">{title}</Heading>
-                    <View className="flex-row items-center gap-2">
-                        <Icon size={18} color={colors.smAccent} />
-                        <Muted className="min-w-0 flex-1 text-[13px] leading-[19px]">{summary}</Muted>
-                    </View>
+                    <Animated.View style={foldStyle} className="overflow-hidden">
+                        <View className="gap-1" onLayout={event => readFold(event.nativeEvent.layout.height)}>
+                            <Heading accessibilityRole="header" className="min-w-0">{title}</Heading>
+                            <View className="flex-row items-center gap-2">
+                                <Icon size={18} color={colors.smAccent} />
+                                <Muted className="min-w-0 flex-1 text-[13px] leading-[19px]">{summary}</Muted>
+                            </View>
+                        </View>
+                    </Animated.View>
                 </View>
             ) : (
                 <View style={column} className="gap-1 px-4 pb-4">
@@ -444,10 +501,12 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                         </Pressable>}
                         <Heading accessibilityRole="header" className="min-w-0 flex-1">{title}</Heading>
                     </View>
-                    <View className="flex-row items-center gap-2">
-                        <Icon size={18} color={colors.smAccent} />
-                        <Muted className="min-w-0 flex-1 text-[13px] leading-[19px]">{summary}</Muted>
-                    </View>
+                    <Animated.View style={foldStyle} className="overflow-hidden">
+                        <View className="flex-row items-center gap-2" onLayout={event => readFold(event.nativeEvent.layout.height)}>
+                            <Icon size={18} color={colors.smAccent} />
+                            <Muted className="min-w-0 flex-1 text-[13px] leading-[19px]">{summary}</Muted>
+                        </View>
+                    </Animated.View>
                 </View>
             )}
             {showChips && (
@@ -473,16 +532,21 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 </View>
             )}
             <View ref={frameRef} collapsable={false} className="flex-1" onLayout={readFrame}>
-                <ScrollView
+                <Animated.ScrollView
                     ref={scrollRef}
                     className="flex-1"
                     // a tap on a button reaches it while the keyboard is open, instead of only closing the keyboard (stress test 4.5.0 C-F6)
                     keyboardShouldPersistTaps="handled"
                     // A new area starts at its top: Android reuses the native scroll view of the area before, with its offset
                     contentOffset={AT_START}
-                    onLayout={event => { viewport.current = event.nativeEvent.layout.height }}
+                    onLayout={event => {
+                        viewport.current = event.nativeEvent.layout.height
+                        fitRoom()
+                    }}
                     onContentSizeChange={(_width, contentHeight) => {
                         content.current = contentHeight
+                        endRoomShown.current = endRoom
+                        fitRoom()
                         // the chips were picked with the old height: after a sign-in the end rule lit the last group ("Progress")
                         if (showChips) refreshActive()
                         if (!started.current) {
@@ -497,12 +561,12 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                     onScrollEndDrag={event => readScroll(event.nativeEvent)}
                     onMomentumScrollEnd={event => readScroll(event.nativeEvent)}
                     scrollEventThrottle={64}
-                    contentContainerStyle={{ ...column, paddingBottom: (bottomPad ?? ownBottom) + keyboardPad, ...(cardPad > 0 ? { paddingRight: Math.max(pane ? 0 : 16, cardPad) } : null) }}
+                    contentContainerStyle={{ ...column, paddingBottom: (bottomPad ?? ownBottom) + keyboardPad + endRoom, ...(cardPad > 0 ? { paddingRight: Math.max(pane ? 0 : 16, cardPad) } : null) }}
                     contentContainerClassName={`gap-6 ${side}`}
                 >
                     <View ref={contentTopRef} collapsable={false} pointerEvents="none" className="absolute left-0 top-0 h-px w-px" />
                     {children}
-                </ScrollView>
+                </Animated.ScrollView>
             </View>
         </View>
     )

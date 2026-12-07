@@ -183,7 +183,7 @@ function HiddenTitle() {
     const t = useTr()
     return <View className="flex-row items-center gap-1.5 py-0.5">
         <EyeOff size={14} color={colors.smTextSubtle} />
-        <Text numberOfLines={1} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Title hidden to avoid spoilers", "Titel verborgen, um Spoiler zu vermeiden")}</Text>
+        <Text numberOfLines={1} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Hidden to avoid spoilers", "Verborgen wegen Spoilern")}</Text>
     </View>
 }
 
@@ -528,7 +528,15 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
     const onPhone = useOfflineEpisodes(media.id)
     const episodes = downloadInfo?.episodesToDownload?.filter(ep => !onPhone.some(item => Number(item.episode) === ep.episodeNumber))
         .sort((a, b) => a.episodeNumber - b.episodeNumber)
+    // R21a (n): a long list (Black Clover 170, not in the library) shows 10 from the next unwatched one, then "Show all" in place
+    const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
+    const [page, setPage] = React.useState(1)
     if (!episodes?.length) return null
+    const windowed = episodeWindowBy(episodes, e => e.episodeNumber, watchedProgress ?? 0)
+    const allShown = allShownFor === media.id || windowed.length === episodes.length
+    const paginate = allShown && episodes.length >= PAGINATE_FROM
+    const pages = paginate ? Math.ceil(episodes.length / PAGE) : 1
+    const pageEpisodes = !allShown ? windowed : paginate ? episodes.slice((page - 1) * PAGE, page * PAGE) : episodes
     const text = !hasTorrentProvider ? t("The following episodes are not in your library:", "Diese Episoden sind nicht in deiner Bibliothek:")
         : downloadInfo?.rewatch ? t("You have not downloaded the following:", "Das hast du noch nicht heruntergeladen:")
             : t("You have not watched nor downloaded the following:", "Das hast du weder gesehen noch heruntergeladen:")
@@ -537,7 +545,7 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
     return <View className="gap-4">
         {!repeatsHeading && <Text className="text-base">{text}</Text>}
         <View>
-            {episodes.slice(0, Math.min(rows, UNDOWNLOADED_MAX)).map((ep, idx) => {
+            {pageEpisodes.slice(0, Math.min(rows, UNDOWNLOADED_MAX)).map((ep, idx) => {
                 if (!ep.episode) return null
                 const episode = ep.episode
                 return <EpisodeRow key={episode.localFile?.path || idx} media={media} image={episode.episodeMetadata?.image} isInvalid={episode.isInvalid}
@@ -560,7 +568,13 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
                 </EpisodeRow>
             })}
         </View>
-        {rows >= UNDOWNLOADED_MAX && episodes.length > UNDOWNLOADED_MAX && <Text className="text-lg font-semibold">{t("And more...", "Und mehr …")}</Text>}
+        {!allShown && <ShowAllEpisodes count={episodes.length} onPress={() => setAllShownFor(media.id)} />}
+        {pages > 1 && <View className="flex-row flex-wrap justify-center gap-1">
+            {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
+                onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
+                <Text className={n === page ? "font-semibold" : "text-sm-text-muted"}>{n}</Text>
+            </Pressable>)}
+        </View>}
         {!!info && <EpisodeInfoDialog episode={info} onClose={() => setInfo(null)} />}
     </View>
 }
