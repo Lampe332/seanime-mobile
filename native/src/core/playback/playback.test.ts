@@ -169,6 +169,29 @@ describe("the player's videocore messages", () => {
         expect(playingOf("ep4")).toBeUndefined()
     })
 
+    it("read \"update progress automatically\" again before every write: switched off during the episode, nothing is sent", async () => {
+        anilistDown = true
+        await signIn()
+        await hearPlayer(loaded("p"), environment)
+        library = { enableWatchContinuity: true, autoUpdateProgress: false }
+        await ask("POST", "/api/v1/start", { library })
+        expect(await hearPlayer(at("p", "video-completed", 1160), environment)).toBe("")
+        clock += SAVE_EVERY_MS
+        expect(await hearPlayer(at("p", "video-status", 1170), environment)).toBe("")
+        expect(await hearPlayer({ clientId: "c", type: "video-terminated", payload: { id: "p" } }, environment)).not.toContain("progress")
+    })
+
+    it("send the progress when the switch is turned on after the episode started", async () => {
+        anilistDown = true
+        await signIn()
+        library = { enableWatchContinuity: true, autoUpdateProgress: false }
+        await ask("POST", "/api/v1/start", { library })
+        await hearPlayer(loaded("p"), environment)
+        library = { enableWatchContinuity: true, autoUpdateProgress: true }
+        await ask("POST", "/api/v1/start", { library })
+        expect(await hearPlayer(at("p", "video-completed", 1160), environment)).toContain("progress 3")
+    })
+
     it("keep nothing with the watch history off", async () => {
         library = { enableWatchContinuity: false, autoUpdateProgress: true }
         await ask("POST", "/api/v1/start", { library })
@@ -224,5 +247,14 @@ describe("the screens' thread (8 ms watch, phase 5a-2b)", () => {
         expect(longest).toBeLessThanOrEqual(LONGEST_PIECE_MS)
         const [row] = await (await opened).select().from(watchPositions)
         expect(row.positionSeconds).toBe(1200)
+    })
+})
+
+describe("default of \"update progress automatically\"", () => {
+    it("is off in the core's shape and in the first-start settings", async () => {
+        const { SETTINGS_SHAPE } = await import("../settings/shape")
+        const { getDefaultSettings } = await import("@/lib/server/settings")
+        expect(SETTINGS_SHAPE.library.autoUpdateProgress).toBe(false)
+        expect(getDefaultSettings({ libraryPath: "" } as never).library?.autoUpdateProgress).toBe(false)
     })
 })

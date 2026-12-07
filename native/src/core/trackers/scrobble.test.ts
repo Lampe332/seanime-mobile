@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { anilistMedia, episodeMetadata, trackerAccounts } from "../database/schema"
+import { anilistMedia, episodeMetadata, settingsSections, trackerAccounts } from "../database/schema"
 import { updateProgressOf } from "../anilist/changes"
 import { forgetPlaying, hearPlayer, trackersHeard } from "../playback/playback"
 import type { CoreEnvironment } from "../registry"
@@ -51,11 +51,19 @@ const environment = {
 
 const SESSION = { access: invented.tokenDone.access_token, refresh: invented.tokenDone.refresh_token, expiresAt: null }
 
+/** "Update progress automatically": other trackers hear a watched episode only with it on */
+async function autoProgress(on: boolean) {
+    const db = await environment.database()
+    await db.insert(settingsSections).values({ section: "library", content: { autoUpdateProgress: on }, changedAt: clock })
+        .onConflictDoUpdate({ target: settingsSections.section, set: { content: { autoUpdateProgress: on }, changedAt: clock } })
+}
+
 async function connect(switches: { sendAuto?: boolean, sendManual?: boolean } = { sendAuto: true }) {
     await saveAccount("simkl", "tester", environment)
     await keepSession("simkl", SESSION, environment)
     const db = await environment.database()
     await db.update(trackerAccounts).set({ sendAuto: switches.sendAuto ?? false, sendManual: switches.sendManual ?? false })
+    await autoProgress(true)
     await db.insert(anilistMedia).values({ anilistId: 154587, kind: "ANIME", content: { id: 154587, idMal: 52991, format: "TV" }, changedAt: clock })
 }
 
@@ -114,6 +122,17 @@ describe("scrobble", () => {
         expect(calls[1].body.progress).toBe(30)
         expect(calls[3].body.progress).toBeGreaterThanOrEqual(80)
         expect((await trackerStatus("simkl", environment)).waiting).toBe(0)
+    })
+
+    it("sends no stop for a watched episode with \"update progress automatically\" off, read when the episode is watched", async () => {
+        await connect()
+        await load()
+        await play(10)
+        await autoProgress(false)
+        await play(800, "video-completed")
+        await tell("video-terminated", { id: "p1", currentTime: 900, duration: 1000 })
+        expect(calls.map(call => call.path)).not.toContain("/scrobble/stop")
+        expect(calls.map(call => call.path)).not.toContain("/sync/history")
     })
 
     it("pauses on closing before the end", async () => {
@@ -208,6 +227,7 @@ describe("scrobble to Trakt", () => {
         await keepSession("trakt", SESSION, environment)
         const db = await environment.database()
         await db.update(trackerAccounts).set({ sendAuto: true, sendManual: false })
+        await autoProgress(true)
         await db.insert(anilistMedia).values({ anilistId: 154587, kind: "ANIME", content: { id: 154587, idMal: 52991, format: "TV" }, changedAt: clock })
         await db.insert(episodeMetadata).values({ anilistId: 154587, content, fetchedAt: clock })
     }

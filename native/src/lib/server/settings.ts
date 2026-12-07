@@ -146,7 +146,7 @@ export const gettingStartedSchema = _gettingStartedSchema.extend(settingsSchema.
 export const getDefaultSettings = (data: z.infer<typeof gettingStartedSchema>): GettingStarted_Variables => ({
     library: {
         libraryPath: data.libraryPath,
-        autoUpdateProgress: true,
+        autoUpdateProgress: false,
         disableUpdateCheck: false,
         torrentProvider: data.torrentProvider || DEFAULT_TORRENT_PROVIDER,
         autoSelectTorrentProvider: "",

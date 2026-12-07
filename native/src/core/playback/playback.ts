@@ -48,7 +48,6 @@ type Playing = {
     duration: number
     savedAt: number
     keepHistory: boolean
-    autoProgress: boolean
     /** the player said 80 % (video-completed): the progress is due */
     completed: boolean
     /** the progress went out and was taken; until then a later message of this playback tries again */
@@ -245,7 +244,6 @@ async function announced(environment: Environment, payload: Json, clientId: stri
         duration: 0,
         savedAt: 0,
         keepHistory: library.enableWatchContinuity === true,
-        autoProgress: library.autoUpdateProgress === true,
         completed: false,
         progressSent: false,
         progressSending: false,
@@ -261,13 +259,20 @@ async function save(environment: Environment, now: Playing): Promise<void> {
     await keep(environment, now)
 }
 
+/** "Update progress automatically", read fresh from the settings (default off) */
+async function autoProgressOn(environment: Environment): Promise<boolean> {
+    return (await librarySettings(environment)).autoUpdateProgress === true
+}
+
 /**
  * The episode counts as watched (the player's 80 %): with "update progress automatically" on, AniList's progress
  * becomes this episode, never smaller than it is. Through the core's own changes with the area `anilist` on (queue,
  * events, §4f), otherwise through the server's interface, as the app's "mark as watched" goes.
  */
 async function watched(environment: Environment, now: Playing): Promise<string> {
-    if (!now.autoProgress || !now.completed || now.progressSent || now.progressSending) return ""
+    if (!now.completed || now.progressSent || now.progressSending) return ""
+    // read again before every write: switched off during the episode, nothing goes to AniList
+    if (!await autoProgressOn(environment)) return ""
     // counted as sent only once it was taken: a failed request (thrown on, the caller logs it) is tried again with the
     // playback's next message (status, pause, seek, close)
     now.progressSending = true
@@ -333,7 +338,8 @@ export async function hearPlayer(message: PlayerMessage, environment: Environmen
             return watched(environment, now)
         case "video-completed":
             now.completed = true
-            tellTrackers("completed", id, environment)
+            // other trackers mark an episode watched only with "update progress automatically" on, like AniList
+            if (await autoProgressOn(environment)) tellTrackers("completed", id, environment)
             await save(environment, now)
             return watched(environment, now)
         case "video-terminated": {

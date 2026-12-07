@@ -24,7 +24,7 @@ export const SAVED_SECTIONS = ["library", "mediaPlayer", "torrent", "anilist", "
 export const SETTINGS_SHAPE: Record<SettingsSection, Fields> = {
     library: {
         libraryPath: "",
-        autoUpdateProgress: true,
+        autoUpdateProgress: false,
         disableUpdateCheck: false,
         torrentProvider: "",
         autoSelectTorrentProvider: "",
