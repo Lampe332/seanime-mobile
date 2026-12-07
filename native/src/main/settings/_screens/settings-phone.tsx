@@ -117,6 +117,11 @@ const TABLET_SEARCH_SECTIONS = searchSections(true)
 /** The area a search hit opened and where in it (settings-page.tsx `focus`) */
 type SectionFocus = SettingsPageFocus & { section: SettingsSectionId }
 
+/** R22b: groups a link can open an area on (`/settings?tab=interface&group=anime-page`), by their titles as the area shows them */
+const LINK_GROUPS: Record<string, readonly [string, string]> = {
+    "anime-page": ["Anime page", "Anime-Seite"],
+}
+
 const appVersion = () => Constants.expoConfig?.version ?? ""
 
 /** The head line under "Settings": only the app's own version, never the Seanime desktop version */
@@ -128,7 +133,7 @@ function versionLine() {
 export function SettingsPhone() {
     const t = useTr()
     const status = useServerStatus()
-    const { tab } = useLocalSearchParams<{ tab?: string }>()
+    const { tab, group } = useLocalSearchParams<{ tab?: string, group?: string }>()
     const setRouteParams = useSetRouteParams()
     const { twoPanes } = useTabletLayout()
     const [section, setSection] = React.useState<SettingsSectionId | null>(() => sectionFromTab(tab))
@@ -165,7 +170,8 @@ export function SettingsPhone() {
         setHandledTab(tab)
         const target = sectionFromTab(tab)
         if (target) {
-            setFocus(null)
+            const title = group ? LINK_GROUPS[group] : undefined
+            setFocus(previous => title ? { section: target, group: t(...title), nonce: (previous?.nonce ?? 0) + 1 } : null)
             setSection(target)
             setLinked(true)
         } else if (tab === SETTINGS_OVERVIEW_TAB) {
@@ -177,7 +183,7 @@ export function SettingsPhone() {
     }
     // …and the address goes back to /settings, as on the desktop page, so the same link works again
     React.useEffect(() => {
-        if (tab) setRouteParams({ tab: undefined })
+        if (tab) setRouteParams({ tab: undefined, group: undefined })
     }, [tab, setRouteParams])
 
     const close = React.useCallback(() => {
