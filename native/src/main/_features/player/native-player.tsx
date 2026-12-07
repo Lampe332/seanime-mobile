@@ -14,6 +14,7 @@ import React from "react"
 import { player_miniAtom, player_offlineItemAtom, player_torrentStateAtom } from "./player.atoms"
 import { PlayerScreen } from "./player-screen"
 import { heardStreamState, offersOtherTorrent } from "./torrent-stream-state"
+import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed } from "./player-open-gate"
 import { useGetMobileOfflineSnapshot, useMobileOfflinePosition } from "@/api/hooks/mobile_offline.hooks"
 import { followingEpisode } from "@/main/android-downloads/_lib/offline-library"
 import { offlinePlayback, offlinePlaybackInfo } from "@/main/android-downloads/_lib/offline-playback"
@@ -41,6 +42,8 @@ export function NativePlayer() {
     const [offlineItem, setOfflineItem] = useAtom(player_offlineItemAtom)
     const [online, setOnline] = useAtom(player_onlineAtom)
     const abortTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+    // a stream the user closed while it loaded stays closed when the core's "watch" comes in later
+    const openGate = React.useRef(createPlayerOpenGate())
 
     // One player over all pages: a server stream or a saved episode takes the online stream's place; the online
     // stream page hears it (closed) so it does not write its stream back
@@ -70,6 +73,10 @@ export function NativePlayer() {
         setMini(false)
         setTorrentState(null)
     }, [setState, setMini, setTorrentState])
+    const closeByUser = React.useCallback(() => {
+        playerClosed(openGate.current)
+        reset()
+    }, [reset])
 
     // the core's torrent state, once per second while a torrent stream starts and plays (the loading screen's numbers)
     useWebsocketMessageListener({
@@ -86,6 +93,7 @@ export function NativePlayer() {
             switch (type) {
                 case "open-and-await":
                     log.info("Open and await", payload)
+                    openRequested(openGate.current)
                     if (abortTimer.current) clearTimeout(abortTimer.current)
                     if (!activeRef.current) {
                         setMini(false)
@@ -120,6 +128,10 @@ export function NativePlayer() {
                 case "watch": {
                     // never the stream link: it carries the server's token (library) or a debrid/provider address
                     log.info("Watch", playbackInfoSummary(payload))
+                    if (!acceptWatch(openGate.current)) {
+                        log.info("Watch dropped: closed while loading")
+                        break
+                    }
                     setOfflineItem(null)
                     endOnline()
                     const info = payload as NativePlayer_PlaybackInfo
@@ -166,7 +178,7 @@ export function NativePlayer() {
             info={state.playbackInfo}
             loadingState={state.loadingState}
             playbackError={state.playbackError}
-            onClose={reset}
+            onClose={closeByUser}
         />
     )
 }
