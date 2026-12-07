@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    pageBottomPad, placeStep, playlistButtonBottom, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, viewTurn,
+    pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, viewTurn,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -280,5 +280,21 @@ describe("boxSlotMeasures", () => {
         expect(boxSlotMeasures(true, true)).toBe(false)
         expect(boxSlotMeasures(false, false)).toBe(false)
         expect(boxSlotMeasures(false, true)).toBe(false)
+    })
+})
+
+describe("rotationStep (PL2 A3)", () => {
+    it("turning the phone with the box shown goes fullscreen and back", () => {
+        expect(rotationStep("box", false, true, false)).toEqual({ small: false, rotated: true })
+        expect(rotationStep("full", false, false, true)).toEqual({ small: true, rotated: false })
+    })
+
+    it("a fullscreen the user chose stays when the phone turns upright", () => {
+        expect(rotationStep("full", false, false, false)).toBeNull()
+    })
+
+    it("a tablet and the mini player do not move", () => {
+        expect(rotationStep("box", true, true, false)).toBeNull()
+        expect(rotationStep("mini", false, true, false)).toBeNull()
     })
 })

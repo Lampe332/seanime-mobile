@@ -130,9 +130,9 @@ import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
 import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
-import { endPlayerOrientation, turnForView } from "./player-system"
+import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep,
+    boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, rotationStep,
     HUD_PLACE, playerView, progressFraction,
 } from "./player-chrome"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
@@ -336,6 +336,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // re-render the whole player
     const routeRef = React.useRef<RouteSnapshot>({ pathname: "", id: undefined })
     const landscape = window.width > window.height
+    // the fullscreen came from turning the phone with the box shown (player-chrome rotationStep)
+    const rotatedRef = React.useRef(false)
     const [menuOpen, setMenuOpen] = React.useState(false)
     const [menuPage, setMenuPage] = React.useState<PlayerMenuPage>("main")
     // the bar button the menu hangs from in landscape (2.0.32: each menu is a popover out of its own button)
@@ -767,8 +769,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const movePlace = (event: PlaceEvent) => {
         const step = placeStep(view, place.origin, event)
         if (!step.handled) return false
-        // the turn starts with the press, not after the player's render (the frame and the turn land together)
-        turnForView(playerView(step.small, !!boxSlot), isTablet)
+        // the turn starts with the press, not after the player's render (the frame and the turn land together); a
+        // fullscreen the hand turned in goes upright and holds there until the phone is upright too
+        if (rotatedRef.current) {
+            rotatedRef.current = false
+            if (step.small) setVideoFullscreenOrientation(false, isTablet)
+        } else turnForView(playerView(step.small, !!boxSlot), isTablet)
         setMenuOpen(false)
         setVolumeOpen(false)
         setSmall(step.small)
@@ -779,8 +785,21 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // a phone turns to landscape for fullscreen and upright for the box/mini (only after the app turned it); a tablet
     // keeps its orientation (player-chrome viewTurn)
     React.useEffect(() => {
+        // a fullscreen the phone was turned into is not locked: turned upright again it goes back to the box
+        if (rotatedRef.current && view === "full") return
         turnForView(view, isTablet)
     }, [view, isTablet])
+    // PL2 A3: turning the phone to landscape while the box plays goes fullscreen, upright again back (player-chrome rotationStep)
+    const shownLandscape = React.useRef(landscape)
+    React.useEffect(() => {
+        if (shownLandscape.current === landscape) return
+        shownLandscape.current = landscape
+        const step = rotationStep(view, isTablet, landscape, rotatedRef.current)
+        if (!step) return
+        rotatedRef.current = step.rotated
+        setMenuOpen(false)
+        setSmall(step.small)
+    }, [landscape, view, isTablet, setSmall])
     const reportFullscreen = React.useEffectEvent((on: boolean) => events.fullscreen(on))
     React.useEffect(() => {
         reportFullscreen(fullscreen)

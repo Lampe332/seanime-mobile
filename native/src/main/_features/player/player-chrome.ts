@@ -42,6 +42,18 @@ export function viewTurn(view: PlayerView, isTablet: boolean): "landscape" | "up
     return view === "full" ? "landscape" : "upright"
 }
 
+/**
+ * PL2 A3: a phone turned to landscape (auto-rotate on) while the page's box plays goes fullscreen; turned upright again it
+ * goes back to the box. Only a fullscreen that came from such a turn goes back; a tablet and the mini player stay.
+ * Called when the window's orientation changes; `rotated` says whether the current fullscreen came from a turn.
+ */
+export function rotationStep(view: PlayerView, isTablet: boolean, landscape: boolean, rotated: boolean): { small: boolean, rotated: boolean } | null {
+    if (isTablet) return null
+    if (landscape && view === "box") return { small: false, rotated: true }
+    if (!landscape && view === "full" && rotated) return { small: true, rotated: false }
+    return null
+}
+
 /** Where the mini player was before it became the mini player: a tap on it goes back there. */
 export type MiniOrigin = "box" | "full"
 
