@@ -52,7 +52,7 @@ import React from "react"
 import { createPlayerTimeStore, type PlayerTimeStore, usePlayerTime } from "./player-time"
 import { beginTrackLoad, createTrackLoadGuard, trackEpisodeKey, trackLoadCurrent } from "./track-load"
 import { ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
-import Animated, { Easing, FadeIn, FadeOut, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
@@ -309,6 +309,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [trackLoad] = React.useState(createTrackLoadGuard)
 
     const [visible, setVisible] = React.useState(true)
+    // PL2: the bars' fade reads this on the UI thread; it changes with the touch, before React draws the new state
+    const barsOn = useSharedValue(1)
+    const setBars = React.useCallback((on: boolean) => {
+        barsOn.set(on ? 1 : 0)
+        setVisible(on)
+    }, [barsOn])
     const [pip, setPip] = React.useState(false)
     const pipRef = React.useRef(false)
     // the app lock does not count picture in picture as away; a player that goes while in it leaves no picture behind
@@ -504,17 +510,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (hideTimer.current) clearTimeout(hideTimer.current)
         hideTimer.current = setTimeout(() => {
             // PL1 B2/B3: paused, the bars stay (a tap on a button after a few seconds went to the picture)
-            if (!overlayOpenRef.current && playingRef.current) setVisible(false)
+            if (!overlayOpenRef.current && playingRef.current) setBars(false)
         }, HIDE_DELAY_MS)
-    }, [])
+    }, [setBars])
     const showBars = React.useCallback(() => {
-        setVisible(true)
+        setBars(true)
         scheduleHide()
-    }, [scheduleHide])
+    }, [scheduleHide, setBars])
     const hideBars = React.useCallback(() => {
         if (hideTimer.current) clearTimeout(hideTimer.current)
-        setVisible(false)
-    }, [])
+        setBars(false)
+    }, [setBars])
     React.useEffect(() => () => {
         if (hideTimer.current) clearTimeout(hideTimer.current)
     }, [])
@@ -1051,15 +1057,15 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const torrentStream = !offline && !online && (!info || info.streamType === "torrent")
     const pickAnotherTorrent = usePickAnotherTorrent()
 
-    const barTiming = { duration: reduceMotion ? 0 : barsShown ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }
-    const barStyle = useAnimatedStyle(() => ({
-        opacity: withTiming(barsShown ? 1 : 0, barTiming),
-        // reduced motion: only the fade, no scale
-        transform: [{ scale: withTiming(barsShown || reduceMotion ? 1 : 0.96, barTiming) }],
-    }), [barsShown, reduceMotion])
-    const fadeStyle = useAnimatedStyle(() => ({
-        opacity: withTiming(barsShown ? 1 : 0, barTiming),
-    }), [barsShown, reduceMotion])
+    // anything else that shows or keeps the bars (the volume pill) reaches the fade after the commit
+    React.useEffect(() => {
+        barsOn.set(barsShown ? 1 : 0)
+    }, [barsOn, barsShown])
+    // PL2 performance: showing and hiding the bars is only their opacity, on the UI thread (no scale, no layout)
+    const fadeStyle = useAnimatedStyle(() => {
+        const on = barsOn.get()
+        return { opacity: withTiming(on, { duration: reduceMotion ? 0 : on ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }) }
+    }, [reduceMotion])
     const pop = reduceMotion ? undefined : POP_IN
     const unpop = reduceMotion ? undefined : POP_OUT
 
@@ -1399,7 +1405,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Centre: −5, play/pause, +10 */}
                     {!!source && !errorText && (
-                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[barStyle, {
+                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} onTouchStart={scheduleHide} style={[fadeStyle, {
                             // the box: between its bars (the 214dp box has no room for them to overlap the centre)
                             position: "absolute", left: 0, right: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
                             alignItems: "center", justifyContent: "center",
@@ -1473,7 +1479,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             </BarButton>
                         </View>
                         </BarSizeContext>
-                        <LiveTimeBar
+                        <TimeBar
                             timeStore={timeStore}
                             duration={duration}
                             pieces={barPieces}
@@ -1483,7 +1489,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             onTouchDown={() => (playingAtBarTouch.current = playingRef.current)}
                             onScrubStart={() => {
                                 if (hideTimer.current) clearTimeout(hideTimer.current)
-                                setVisible(true)
+                                setBars(true)
                             }}
                             onScrubEnd={target => {
                                 if (target !== null) seekTo(target)
@@ -1620,21 +1626,18 @@ function LiveTimeText({ timeStore, duration, remainingMode }: { timeStore: Playe
     return usePlayerTime(timeStore, time => remainingMode ? `-${formatTime(duration - time.position)}` : formatTime(time.position))
 }
 
-function LiveTimeBar({ timeStore, ...props }: Omit<React.ComponentProps<typeof TimeBar>, "position" | "buffered"> & { timeStore: PlayerTimeStore }) {
-    const position = usePlayerTime(timeStore, time => time.position)
-    const buffered = usePlayerTime(timeStore, time => time.buffered)
-    return <TimeBar position={position} buffered={buffered} {...props} />
-}
-
 function LiveMiniPlayer({ timeStore, duration, ...props }: Omit<React.ComponentProps<typeof MiniPlayer>, "progress"> & { timeStore: PlayerTimeStore, duration: number }) {
     const progress = usePlayerTime(timeStore, time => progressFraction(time.position, duration))
     return <MiniPlayer progress={progress} {...props} />
 }
 
-function TimeBar({ position, duration, buffered, pieces, highlight, track, thumbSize, onTouchDown, onScrubStart, onScrubEnd }: {
-    position: number
+/**
+ * PL2 performance: the bar's progress, buffer, thumb and scrub label move on the UI thread (shared values), so neither the
+ * player's 500 ms ticks nor a drag draw it again in React; only the scrub label's text changes, once per second shown.
+ */
+function TimeBar({ timeStore, duration, pieces, highlight, track, thumbSize, onTouchDown, onScrubStart, onScrubEnd }: {
+    timeStore: PlayerTimeStore
     duration: number
-    buffered: number
     pieces: TimeBarPiece[]
     highlight: boolean
     track: number
@@ -1644,24 +1647,67 @@ function TimeBar({ position, duration, buffered, pieces, highlight, track, thumb
     onScrubEnd: (target: number | null) => void
 }) {
     const colors = useThemeColors()
-    const [scrub, setScrubState] = React.useState<ScrubState>(SCRUB_IDLE)
+    const t = useTr()
     // Touch moves arrive faster than React re-renders: the handlers read the latest state from the ref (with only the
     // state, the first moves saw "idle" and a drag never scrubbed – S22)
     const scrubRef = React.useRef<ScrubState>(SCRUB_IDLE)
+    const width = React.useRef(0)
+    const barWidth = useSharedValue(0)
+    const position = useSharedValue(timeStore.get().position)
+    const buffered = useSharedValue(timeStore.get().buffered)
+    const scrubbing = useSharedValue(0)
+    const scrubRatio = useSharedValue(0)
+    const [label, setLabel] = React.useState<string | null>(null)
+    const labelRef = React.useRef<string | null>(null)
+    const showLabel = (text: string | null) => {
+        if (text === labelRef.current) return
+        labelRef.current = text
+        setLabel(text)
+    }
+    React.useEffect(() => {
+        const read = () => {
+            const time = timeStore.get()
+            position.set(time.position)
+            buffered.set(time.buffered)
+        }
+        read()
+        return timeStore.subscribe(read)
+    }, [timeStore, position, buffered])
+    // TalkBack: the value in 10 s steps (a value per tick would announce all the time)
+    const spoken = usePlayerTime(timeStore, time => Math.floor(time.position / 10) * 10)
     const setScrub = (next: ScrubState) => {
         scrubRef.current = next
-        setScrubState(next)
+        if (next.phase === "scrubbing") {
+            scrubRatio.set(next.ratio)
+            scrubbing.set(1)
+            showLabel(formatTime(next.ratio * duration))
+        } else {
+            scrubbing.set(0)
+            showLabel(null)
+        }
     }
-    const width = React.useRef(0)
-    const ratio = scrub.phase === "scrubbing" ? scrub.ratio : duration > 0 ? position / duration : 0
-    const bufferedRatio = duration > 0 ? Math.min(1, buffered / duration) : 0
-    const thumb = scrub.phase === "scrubbing" ? Math.round(thumbSize * 1.35) : thumbSize
+    const step = (seconds: number) => {
+        if (duration <= 0) return
+        onTouchDown()
+        onScrubEnd(Math.min(duration, Math.max(0, timeStore.get().position + seconds)))
+    }
+    const thumbStyle = useAnimatedStyle(() => {
+        const on = scrubbing.get() === 1
+        const ratio = on ? scrubRatio.get() : duration > 0 ? Math.min(1, Math.max(0, position.get() / duration)) : 0
+        return { transform: [{ translateX: ratio * barWidth.get() - thumbSize / 2 }, { scale: on ? 1.35 : 1 }] }
+    }, [duration, thumbSize])
+    const labelStyle = useAnimatedStyle(() => ({
+        transform: [{ translateX: scrubRatio.get() * barWidth.get() - 28 }],
+    }))
 
     return (
         <View
             className="h-11 justify-center"
             style={{ marginHorizontal: thumbSize / 2 + 4 }}
-            onLayout={e => (width.current = e.nativeEvent.layout.width)}
+            onLayout={e => {
+                width.current = e.nativeEvent.layout.width
+                barWidth.set(e.nativeEvent.layout.width)
+            }}
             onStartShouldSetResponder={() => duration > 0}
             onResponderTerminationRequest={() => scrubRef.current.phase !== "scrubbing"}
             onResponderGrant={e => {
@@ -1684,33 +1730,55 @@ function TimeBar({ position, duration, buffered, pieces, highlight, track, thumb
                 onScrubEnd(null)
             }}
             accessibilityRole="adjustable"
-            accessibilityValue={{ min: 0, max: Math.round(duration), now: Math.round(position) }}
+            accessibilityLabel={t("Playback position", "Wiedergabeposition")}
+            accessibilityValue={{ min: 0, max: Math.round(duration), now: spoken, text: `${formatTime(spoken)} / ${formatTime(duration)}` }}
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+            onAccessibilityAction={e => step(e.nativeEvent.actionName === "increment" ? 10 : -10)}
         >
             {/* one rounded piece per chapter, 3 px apart (MediaCoreTimeRangeSegment): track, buffer, progress */}
             <View pointerEvents="none" className="flex-row" style={{ height: track }}>
-                {pieces.map((piece, i) => {
-                    const span = Math.max(piece.end - piece.start, 0.001)
-                    const fill = (to: number) => `${Math.min(1, Math.max(0, (to * Math.max(duration, 0.001) - piece.start) / span)) * 100}%` as const
-                    return (
-                        <View key={piece.start} className="h-full overflow-hidden rounded-lg"
-                            style={{ flexGrow: duration > 0 ? span : 1, flexBasis: 0, marginLeft: i > 0 ? 3 : 0,
-                                backgroundColor: highlight && piece.skip ? "rgba(253, 230, 138, 0.55)" : "rgba(255, 255, 255, 0.25)" }}>
-                            <View className="absolute bottom-0 left-0 top-0 bg-white/25" style={{ width: fill(bufferedRatio) }} />
-                            <View className="absolute bottom-0 left-0 top-0" style={{ width: fill(ratio), backgroundColor: colors.smAccent }} />
-                        </View>
-                    )
-                })}
+                {pieces.map((piece, i) => (
+                    <TimeBarPieceView key={piece.start} piece={piece} first={i === 0} duration={duration} highlight={highlight}
+                        position={position} buffered={buffered} scrubbing={scrubbing} scrubRatio={scrubRatio} accent={colors.smAccent} />
+                ))}
             </View>
-            <View pointerEvents="none" className="absolute rounded-full"
-                style={{ width: thumb, height: thumb, left: `${ratio * 100}%`, marginLeft: -thumb / 2, backgroundColor: colors.smAccent }} />
-            {scrub.phase === "scrubbing" && (
-                <View pointerEvents="none" className="absolute rounded-md bg-black/70 px-2 py-1" style={{ bottom: 40, left: `${ratio * 100}%`, transform: [{ translateX: -28 }] }}>
-                    <Text className="text-sm text-white">{formatTime(ratio * duration)}</Text>
-                </View>
+            <Animated.View pointerEvents="none" className="absolute left-0 rounded-full"
+                style={[{ width: thumbSize, height: thumbSize, backgroundColor: colors.smAccent }, thumbStyle]} />
+            {label !== null && (
+                <Animated.View pointerEvents="none" className="absolute left-0 rounded-md bg-black/70 px-2 py-1" style={[{ bottom: 40 }, labelStyle]}>
+                    <Text className="text-sm text-white">{label}</Text>
+                </Animated.View>
             )}
         </View>
     )
 }
+
+/** A chapter's piece of the time bar: its buffer and progress fills scale on the UI thread (no width, no layout) */
+function TimeBarPieceView({ piece, first, duration, highlight, position, buffered, scrubbing, scrubRatio, accent }: {
+    piece: TimeBarPiece, first: boolean, duration: number, highlight: boolean, accent: string
+    position: SharedValue<number>, buffered: SharedValue<number>, scrubbing: SharedValue<number>, scrubRatio: SharedValue<number>
+}) {
+    const span = Math.max(piece.end - piece.start, 0.001)
+    const total = Math.max(duration, 0.001)
+    const bufferStyle = useAnimatedStyle(() => {
+        const ratio = duration > 0 ? Math.min(1, buffered.get() / duration) : 0
+        return { transform: [{ scaleX: Math.min(1, Math.max(0, (ratio * total - piece.start) / span)) }] }
+    }, [duration, piece.start, span, total])
+    const progressStyle = useAnimatedStyle(() => {
+        const ratio = scrubbing.get() === 1 ? scrubRatio.get() : duration > 0 ? position.get() / duration : 0
+        return { transform: [{ scaleX: Math.min(1, Math.max(0, (ratio * total - piece.start) / span)) }] }
+    }, [duration, piece.start, span, total])
+    return (
+        <View className="h-full overflow-hidden rounded-lg"
+            style={{ flexGrow: duration > 0 ? span : 1, flexBasis: 0, marginLeft: first ? 0 : 3,
+                backgroundColor: highlight && piece.skip ? "rgba(253, 230, 138, 0.55)" : "rgba(255, 255, 255, 0.25)" }}>
+            <Animated.View className="absolute inset-0 bg-white/25" style={[FILL_FROM_LEFT, bufferStyle]} />
+            <Animated.View className="absolute inset-0" style={[FILL_FROM_LEFT, { backgroundColor: accent }, progressStyle]} />
+        </View>
+    )
+}
+
+const FILL_FROM_LEFT = { transformOrigin: "left center" } as const
 
 /**
  * The mini player around the picture (r21): the picture and titles open the player, play/pause and × sit beside them as
