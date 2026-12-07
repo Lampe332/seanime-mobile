@@ -3753,5 +3753,18 @@
   "Finished in {0}": "{0} 年看完",
   "All rated titles": "所有已评分作品",
   "mean score of {0}": "{0} 年平均评分",
-  "{0} on this device": "此设备上 {0} 部"
+  "{0} on this device": "此设备上 {0} 部",
+  "Scan your anime folder to show your series here.": "扫描你的动画文件夹，系列会显示在这里。",
+  "Series you watch show here once they are in your library.": "你在看的系列加入媒体库后会显示在这里。",
+  "Find an anime and set it to Watching. It shows here, saved on this device.": "找到一部动画并设为“在看”。它会显示在这里，并保存在此设备上。",
+  "Set an anime to Watching on your list and it shows here.": "在你的列表中把动画设为“在看”，它就会显示在这里。",
+  "Titles not loaded": "标题未加载",
+  "Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.": "历史记录中有条目，但无法加载其标题。联网后下拉重试。",
+  "{0} more titles show once their names load. Pull down to try again.": "名称加载后还会显示 {0} 个标题。下拉重试。",
+  "Manga you add to your list appear here, sorted by status. Your list stays on this device.": "你加入列表的漫画会按状态显示在这里。你的列表保存在此设备上。",
+  "My list": "我的列表",
+  "No episodes from your list in these 7 days": "这 7 天内没有你列表中的剧集",
+  "Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.": "你在此设备上加入列表的连载动画会显示在这里。在此之前，可以先看看所有动画的播出时间。",
+  "Airing anime on your AniList show here. See what airs from all anime meanwhile.": "你 AniList 上的连载动画会显示在这里。在此之前，可以先看看所有动画的播出时间。",
+  "Show all anime": "显示所有动画"
 }

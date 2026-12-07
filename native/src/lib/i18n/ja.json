@@ -3753,5 +3753,18 @@
   "Finished in {0}": "{0}年に完了",
   "All rated titles": "評価済みの全作品",
   "mean score of {0}": "{0}年の平均スコア",
-  "{0} on this device": "この端末に{0}件"
+  "{0} on this device": "この端末に{0}件",
+  "Scan your anime folder to show your series here.": "アニメフォルダをスキャンすると、ここにシリーズが表示されます。",
+  "Series you watch show here once they are in your library.": "視聴中のシリーズはライブラリに入るとここに表示されます。",
+  "Find an anime and set it to Watching. It shows here, saved on this device.": "アニメを探して「視聴中」にすると、この端末に保存されてここに表示されます。",
+  "Set an anime to Watching on your list and it shows here.": "リストでアニメを「視聴中」にすると、ここに表示されます。",
+  "Titles not loaded": "タイトルを読み込めません",
+  "Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.": "履歴はありますが、タイトルを読み込めませんでした。オンラインのときに下に引いて再試行してください。",
+  "{0} more titles show once their names load. Pull down to try again.": "名前が読み込まれると、さらに{0}件のタイトルが表示されます。下に引いて再試行してください。",
+  "Manga you add to your list appear here, sorted by status. Your list stays on this device.": "リストに追加したマンガがステータス順にここに表示されます。リストはこの端末に保存されます。",
+  "My list": "マイリスト",
+  "No episodes from your list in these 7 days": "この7日間にリストのエピソードはありません",
+  "Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.": "この端末のリストに追加した放送中のアニメがここに表示されます。それまではすべてのアニメの放送予定をご覧ください。",
+  "Airing anime on your AniList show here. See what airs from all anime meanwhile.": "AniListの放送中アニメがここに表示されます。それまではすべてのアニメの放送予定をご覧ください。",
+  "Show all anime": "すべてのアニメを表示"
 }

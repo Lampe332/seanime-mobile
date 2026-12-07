@@ -33,6 +33,7 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
     const valid = Number.isFinite(id) && id > 0
     const { data, isPending, isError, refetch, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useGetAnilistStudioDetails(id)
     const windowWidth = useWindowDimensions().width
+    const colors = useThemeColors()
 
     const gutter = 16
     // P2: the phone's width from the start (as onLayout will measure it), so the grid is not first laid out at 0 and
@@ -72,7 +73,14 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
     })
     const header = <View className="gap-4 pb-4" style={{ paddingHorizontal: grid.gap / 2 }}>
         {pageHead.head}
-        {loading && <GridBones label={t("Loading the studio's anime", "Anime des Studios laden")} contentWidth={contentWidth || windowWidth - gutter * 2} />}
+        {loading && <View className="gap-4">
+            {/* V13: a spinner with words next to the placeholder cards, so a slow first page reads as loading */}
+            <View className="flex-row items-center gap-2">
+                <ActivityIndicator color={colors.smAccent} />
+                <Muted>{t("Loading the studio's anime", "Anime des Studios laden")}</Muted>
+            </View>
+            <GridBones label={t("Loading the studio's anime", "Anime des Studios laden")} contentWidth={contentWidth || windowWidth - gutter * 2} />
+        </View>}
         {failed && <Notice text={valid ? t("The studio's anime could not be loaded.", "Die Anime des Studios konnten nicht geladen werden.") : t("This studio link is not valid.", "Dieser Studio-Link ist ungültig.")}>
             {valid && <TextAction label={isRefetching ? t("Trying again…", "Erneuter Versuch…") : t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />}
         </Notice>}
@@ -85,20 +93,24 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
             {!rail && <View pointerEvents="none" className="absolute inset-x-0 top-0 h-[568px]" style={{ backgroundImage: pageTint }} />}
             <View className={cn("w-full flex-1", !rail && "max-w-[1152px] self-center")} style={{ paddingHorizontal: gutter }}
                 onLayout={event => setContentWidth(event.nativeEvent.layout.width - gutter * 2)}>
-                <FlashList
+                {/* V13: loading, error and empty states sit in a plain view, not in the list's header: on the tablet the
+                    empty list (0 wide until measured) showed only the title, no loading sign */}
+                {!items.length || loading || failed ? (
+                    <View style={{ paddingTop: top, marginHorizontal: -grid.gap / 2 }}>{header}</View>
+                ) : <FlashList
                     ref={list}
-                    data={loading || failed ? [] : items}
+                    data={items}
                     keyExtractor={media => String(media.id)}
                     numColumns={Math.max(1, grid.columns)}
                     renderItem={renderItem}
                     ListHeaderComponent={header}
-                    ListFooterComponent={loading || failed ? null : <MorePagesFooter loading={loadingMore} failed={isFetchNextPageError} onRetry={retryMore} inset={grid.gap / 2} />}
-                    onEndReached={loading || failed ? undefined : loadMore}
+                    ListFooterComponent={<MorePagesFooter loading={loadingMore} failed={isFetchNextPageError} onRetry={retryMore} inset={grid.gap / 2} />}
+                    onEndReached={loadMore}
                     onEndReachedThreshold={1.5}
                     showsVerticalScrollIndicator={false}
                     style={{ marginHorizontal: -grid.gap / 2 }}
                     contentContainerStyle={{ paddingTop: top, paddingBottom: pageBottom }}
-                />
+                />}
             </View>
             {pageHead.overlay}
         </View>

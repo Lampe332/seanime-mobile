@@ -101,3 +101,32 @@ export function withoutManga(locations: Record<string, MangaReaderResumeLocation
     const { [String(mediaId)]: _gone, ...rest } = locations
     return rest
 }
+
+/** A title as the core keeps it (lists, details, History's own copy): any of AniList's names and covers may be missing */
+export type HistoryMedia = {
+    title?: { userPreferred?: string | null, romaji?: string | null, english?: string | null, native?: string | null } | null
+    coverImage?: { extraLarge?: string | null, large?: string | null, medium?: string | null } | null
+}
+
+/** V14: the name shown for a kept title: the preferred one, else romaji, English, native; "" when none is kept */
+export function historyTitle(media: HistoryMedia | null | undefined): string {
+    const title = media?.title
+    return title?.userPreferred || title?.romaji || title?.english || title?.native || ""
+}
+
+/** V14: its cover, the size the row needs first */
+export function historyCover(media: HistoryMedia | null | undefined): string {
+    const cover = media?.coverImage
+    return cover?.large || cover?.medium || cover?.extraLarge || ""
+}
+
+/**
+ * V14: the rows to show once the titles have loaded: an entry without a kept title (never opened, AniList out of reach)
+ * leaves the list instead of reading only "Anime" with a grey box; `hidden` says how many wait for their title.
+ * While the titles still load every entry stays.
+ */
+export function titledEntries(entries: HistoryEntry[], media: Record<string, HistoryMedia | null | undefined> | null | undefined, loaded: boolean): { shown: HistoryEntry[], hidden: number } {
+    if (!loaded) return { shown: entries, hidden: 0 }
+    const shown = entries.filter(entry => historyTitle(media?.[String(entry.mediaId)]) !== "")
+    return { shown, hidden: entries.length - shown.length }
+}

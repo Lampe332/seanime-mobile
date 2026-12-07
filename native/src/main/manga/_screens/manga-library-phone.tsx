@@ -21,7 +21,7 @@ import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useIsSimulatedUser, useServerStatus } from "@/main/_hooks/use-server-status"
 import { ListsAction, ListsHeader } from "@/main/lists/_screens/lists-phone-header"
 import { MangaSourceRefreshSheet } from "@/main/manga/_components/manga-source-refresh-sheet"
 import { __mangaLibrary_paramsAtom } from "@/main/manga/_lib/handle-manga-collection"
@@ -73,6 +73,7 @@ type Props = {
 export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, latestChapterNumbers, storedProviders, storedFilters }: Props) {
     const colors = useThemeColors()
     const t = useTr()
+    const signedOut = useIsSimulatedUser()
     const router = useRouter()
     const pluginItems = usePluginActions("mangaLibraryItems")
     const runPlugin = useRunPluginAction()
@@ -149,7 +150,10 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, la
         </View>
     } else if (total === 0) {
         body = <PhoneEmpty title={t("No manga in your list yet", "Noch keine Manga in deiner Liste")}
-            text={t("Manga you add on AniList appear here, sorted by status.", "Manga, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")}>
+            text={signedOut
+                // V17: without an account the list stays on this device
+                ? t("Manga you add to your list appear here, sorted by status. Your list stays on this device.", "Manga, die du deiner Liste hinzufügst, erscheinen hier nach Status sortiert. Deine Liste bleibt auf diesem Gerät.")
+                : t("Manga you add on AniList appear here, sorted by status.", "Manga, die du auf AniList hinzufügst, erscheinen hier nach Status sortiert.")}>
             <Button intent="secondary" onPress={() => router.push(`/discover?type=manga&at=${Date.now()}`)}>{t("Browse manga", "Manga entdecken")}</Button>
         </PhoneEmpty>
     }

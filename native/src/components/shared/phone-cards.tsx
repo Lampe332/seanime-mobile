@@ -9,7 +9,7 @@ import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { cardLook, chipInk, type CardLook } from "@/components/shared/card-look"
+import { cardLook, cardTextRoom, chipInk, type CardLook } from "@/components/shared/card-look"
 import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -23,7 +23,7 @@ import { useCardListItems } from "@/main/_features/media/_containers/use-card-li
 import type { CardListState } from "@/main/_features/media/_lib/card-list-actions"
 import { useAtomValue } from "jotai"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { cardSizeFactor, compactCard, featureCardWidth, featureGap, gridLayout, rowCoverWidth } from "@/components/shared/cover-layout"
+import { cardSizeFactor, compactCard, emptyStateHeight, featureCardWidth, featureGap, gridLayout, rowCoverWidth } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import { useRowFit } from "@/main/_features/media/_components/media-card-row"
 import { useNetInfo } from "@react-native-community/netinfo"
@@ -171,6 +171,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""))
     // a phone's small cards (four across): lower tabs and a smaller title, the tablet as before
     const compact = compactCard(width, useTabletLayout().isTablet)
+    const room = cardTextRoom(look, compact, { reserveTitle })
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
     // a title of TVmaze (negative id) has no AniList list, library or preview: a tap opens it, nothing more
@@ -220,8 +221,10 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
+            {/* Stresstest 15: New's text room is fixed (two title lines and the date line), the date right under the title */}
+            <View className="gap-1" style={room.box ? { minHeight: room.box } : undefined}>
             <Text numberOfLines={2} textBreakStrategy="simple" className={cn("font-medium", compact ? "text-[12px] leading-[16px]" : "text-[13px] leading-[18px]")}
-                style={look.titleTwoLines || reserveTitle ? { minHeight: compact ? 32 : 36 } : undefined}>{breakableTitle(title)}</Text>
+                style={room.title ? { minHeight: room.title } : undefined}>{breakableTitle(title)}</Text>
             {hasMeta && (
                 <View className="flex-row items-center">
                     {metaIcon}
@@ -231,6 +234,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                             style={TABULAR}>{meta}</Text>}
                 </View>
             )}
+            </View>
         </Pressable>
         </Animated.View>
     )
@@ -632,6 +636,17 @@ export function clearOf(color: string): string {
 
 /** `.ps-empty`: centred, on the raised surface; title, why, and the ways on as buttons under it. */
 export function PhoneEmpty({ title, text, children }: { title: string, text?: string, children?: React.ReactNode }) {
+    const { isTablet, window } = useTabletLayout()
+    // V18: on the tablet the empty state takes the page's middle (emptyStateHeight) in larger type; the phone keeps its card
+    if (isTablet) {
+        return (
+            <View className="items-center justify-center gap-2 rounded-surface bg-sm-surface-raised px-8 py-10" style={{ minHeight: emptyStateHeight(window.height) }}>
+                <Text className="text-center text-[20px] font-semibold leading-[26px]">{title}</Text>
+                {!!text && <Text className="max-w-[480px] text-center text-[16px] leading-[24px] text-sm-text-muted">{text}</Text>}
+                {!!children && <View className="mt-3 flex-row flex-wrap justify-center gap-2">{children}</View>}
+            </View>
+        )
+    }
     return (
         <View className="items-center gap-1.5 rounded-surface bg-sm-surface-raised px-4 py-6">
             <Text className="text-center text-[15px] font-semibold">{title}</Text>

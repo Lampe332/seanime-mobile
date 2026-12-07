@@ -18,9 +18,7 @@ import HatGlasses from "lucide-react-native/icons/hat-glasses"
 import X from "lucide-react-native/icons/x"
 import React from "react"
 import { Pressable, View } from "react-native"
-import { type HistoryEntry, animeHistory, entryLine, groupByDay, historyEntries, mangaHistory, timeOfDay, withoutManga } from "../_lib/history"
-
-type Media = { title?: { userPreferred?: string | null } | null, coverImage?: { large?: string | null, medium?: string | null } | null }
+import { type HistoryEntry, type HistoryMedia, animeHistory, entryLine, groupByDay, historyCover, historyEntries, historyTitle, mangaHistory, timeOfDay, titledEntries, withoutManga } from "../_lib/history"
 
 /**
  * History (Menu › History): what was watched and read last, by day. A tap goes on (anime: plays the next episode on its
@@ -38,12 +36,15 @@ export function HistoryPhone() {
     const [locations, setLocations] = useAtom(__manga_resumeLocationsAtom)
     const entries = React.useMemo(() => historyEntries(animeHistory(watchHistory), mangaHistory(locations)), [watchHistory, locations])
     const ids = React.useMemo(() => [...new Set(entries.map(entry => entry.mediaId))].sort((a, b) => a - b), [entries])
-    const { data: media, refetch: refetchMedia } = useHistoryMedia(ids)
+    const { data, isFetched: mediaLoaded, refetch: refetchMedia } = useHistoryMedia(ids)
+    const media = data as Record<string, HistoryMedia> | undefined
+    // V14: an entry shows with its title and cover from the core's kept copy; one without (never seen, offline) waits
+    const { shown, hidden } = React.useMemo(() => titledEntries(entries, media, mediaLoaded), [entries, media, mediaLoaded])
     // pull to refresh: the watch history and the titles again (read only); manga places live on this device
     const refresh = () => Promise.all([refetchHistory(), ids.length > 0 ? refetchMedia() : null])
     // the day the screen was opened ("Today"): read once, not on every render
     const [now] = React.useState(() => Date.now())
-    const days = React.useMemo(() => groupByDay(entries, now, language), [entries, now, language])
+    const days = React.useMemo(() => groupByDay(shown, now, language), [shown, now, language])
     const { mutate: removeAnime } = useRemoveWatchHistoryItem()
     const { mutate: clearAnime } = useClearWatchHistory()
     const [removing, setRemoving] = React.useState<HistoryEntry | null>(null)
@@ -62,12 +63,12 @@ export function HistoryPhone() {
         if (entry.kind === "manga") router.push(`/manga/entry?id=${entry.mediaId}`)
         else playNext.current(entry.mediaId, () => router.push(`/entry?id=${entry.mediaId}`))
     }, [router])
-    const titleOf = (entry: HistoryEntry) => (media?.[String(entry.mediaId)] as Media | undefined)?.title?.userPreferred
+    const titleOf = (entry: HistoryEntry) => historyTitle(media?.[String(entry.mediaId)])
         || (entry.kind === "anime" ? t("Anime", "Anime") : t("Manga", "Manga"))
 
     return (
         <PhoneScreen title={t("History", "Verlauf")} onRefresh={refresh}
-            subtitle={entries.length ? t(`${entries.length} titles`, `${entries.length} Titel`) : undefined}
+            subtitle={shown.length ? t(`${shown.length} titles`, `${shown.length} Titel`) : undefined}
             actions={entries.length ? <TextAction label={t("Clear history", "Verlauf löschen")} onPress={() => setClearing(true)} /> : undefined}>
             {incognito && (
                 <View accessibilityRole="text" className="flex-row items-center gap-2 self-start rounded-full bg-sm-accent-soft px-3 py-1.5">
@@ -80,7 +81,10 @@ export function HistoryPhone() {
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchHistory()} />
             </Notice>}
             {isLoading ? <LoadingRows label={t("Loading history", "Verlauf wird geladen")} count={4} />
-                : !entries.length ? isError && !watchHistory ? null : (
+                : !shown.length && hidden > 0 ? (
+                    <PhoneEmpty title={t("Titles not loaded", "Titel nicht geladen")}
+                        text={t("Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.", "Dein Verlauf hat Einträge, aber ihre Titel konnten nicht geladen werden. Zieh nach unten, um es online erneut zu versuchen.")} />
+                ) : !shown.length ? isError && !watchHistory ? null : (
                     <PhoneEmpty title={t("No history yet", "Noch kein Verlauf")}
                         text={t("Episodes you watch and chapters you read show up here.", "Folgen, die du schaust, und Kapitel, die du liest, erscheinen hier.")} />
                 ) : days.map(day => (
@@ -88,15 +92,17 @@ export function HistoryPhone() {
                         <Text accessibilityRole="header" className="px-1 text-[13px] font-semibold tracking-[0.26px] text-sm-text-muted">{day.label}</Text>
                         <View className="gap-0.5 overflow-hidden rounded-surface">
                             {day.entries.map(entry => {
-                                const cover = (media?.[String(entry.mediaId)] as Media | undefined)?.coverImage
-                                const title = titleOf(entry)
+                                                const title = titleOf(entry)
                                 const line = entryLine(entry, language)
                                 return <HistoryRow key={`${entry.kind}-${entry.mediaId}`} t={t} entry={entry} title={title} line={line}
-                                    time={timeOfDay(entry.at, language)} cover={cover?.large || cover?.medium || ""} onOpen={open} onRemove={setRemoving} />
+                                    time={timeOfDay(entry.at, language)} cover={historyCover(media?.[String(entry.mediaId)])} onOpen={open} onRemove={setRemoving} />
                             })}
                         </View>
                     </View>
                 ))}
+            {shown.length > 0 && hidden > 0 && <Text className="px-1 text-[13px] text-sm-text-muted">
+                {t(`${hidden} more titles show once their names load. Pull down to try again.`, `${hidden} weitere Titel erscheinen, sobald ihre Namen geladen sind. Zum Wiederholen nach unten ziehen.`)}
+            </Text>}
             <ConfirmSheet open={!!removing} onOpenChange={open => { if (!open) setRemoving(null) }}
                 title={t("Remove from history?", "Aus dem Verlauf entfernen?")}
                 text={removing ? t(`${titleOf(removing)} leaves your history on this device. Your AniList stays as it is.`,

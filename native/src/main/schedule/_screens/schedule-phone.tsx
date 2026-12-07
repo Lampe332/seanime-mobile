@@ -6,6 +6,8 @@ import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hook
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
+import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
 import { stepIn } from "@/components/ui/core/animations"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
@@ -125,6 +127,12 @@ type PhoneScheduleProps = {
     onRetry: () => void
 }
 
+/** V17: the own list's name: "My AniList" with an account, "My list" (kept on this device) without one */
+function useListLabel() {
+    const t = useTr()
+    return useIsSimulatedUser() ? t("My list", "Meine Liste") : t("My AniList", "Meine AniList")
+}
+
 function useDateLocale() {
     const language = useAtomValue(appLanguageAtom)
     /** A date in the app language, in one of the app's date forms (lib/i18n/format.ts) */
@@ -137,6 +145,8 @@ function PhoneSchedule(props: PhoneScheduleProps) {
     const colors = useThemeColors()
     const { days, eventsOn, isAllAnime, statuses, currentDate, selectedDate, loading, error } = props
     const t = useTr()
+    const listLabel = useListLabel()
+    const signedOut = useIsSimulatedUser()
     const newHead = headSlots(usePart("headers")).floating
     const { date } = useDateLocale()
     const { isTablet } = useTabletLayout()
@@ -228,11 +238,11 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                     <Muted className="mt-[3px]" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Muted>
                 </View>}
 
-            <Pressable accessibilityRole="button" accessibilityLabel={`${isAllAnime ? t("All anime", "Alle Anime") : t("My AniList", "Meine AniList")}, ${statusSummary}`}
+            <Pressable accessibilityRole="button" accessibilityLabel={`${isAllAnime ? t("All anime", "Alle Anime") : listLabel}, ${statusSummary}`}
                 accessibilityHint={t("Change filter", "Filter ändern")} onPress={() => setFiltersOpen(true)}
                 className="min-h-16 flex-row items-center gap-3 rounded-surface bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control">
                 <View className="min-w-0 flex-1 gap-0.5">
-                    <Text className="text-[15px] font-semibold">{isAllAnime ? t("All anime", "Alle Anime") : t("My AniList", "Meine AniList")}</Text>
+                    <Text className="text-[15px] font-semibold">{isAllAnime ? t("All anime", "Alle Anime") : listLabel}</Text>
                     <Text numberOfLines={1} className="text-[13px] text-sm-text-muted">{statusSummary}</Text>
                 </View>
                 <SlidersHorizontal size={20} color={colors.smTextMuted} />
@@ -259,7 +269,13 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                             {status ?? <DayList key={selectedDate} title={dayTitle(parseISO(selectedDate))} events={eventsOn(parseISO(selectedDate))}
                                 indicateWatched={props.indicateWatched} episodes={episodes} />}
                         </> : status ?? (weekCount === 0
-                            ? <Note>{t("No episodes from your list in these 7 days.", "In diesen 7 Tagen keine Folgen aus deiner Liste.")}</Note>
+                            // V17: a real empty state with its next step, worded for an account or a list on this device
+                            ? <PhoneEmpty title={t("No episodes from your list in these 7 days", "In diesen 7 Tagen keine Folgen aus deiner Liste")}
+                                text={signedOut
+                                    ? t("Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.", "Laufende Anime, die du deiner Liste auf diesem Gerät hinzufügst, erscheinen hier. Sieh dir solange an, was von allen Anime läuft.")
+                                    : t("Airing anime on your AniList show here. See what airs from all anime meanwhile.", "Laufende Anime auf deiner AniList erscheinen hier. Sieh dir solange an, was von allen Anime läuft.")}>
+                                <Button intent="secondary" onPress={() => props.onSource("all")}>{t("Show all anime", "Alle Anime zeigen")}</Button>
+                            </PhoneEmpty>
                             : <DayColumns>
                                 {weekEvents.filter(d => d.events.length > 0).map(d =>
                                     <DayList key={d.day.toISOString()} title={dayTitle(d.day)} today={isToday(d.day)} events={d.events}
@@ -441,13 +457,14 @@ function EventRow({ run, indicateWatched }: { run: EpisodeRun<CalendarEvent>, in
 
 function FilterSheet(props: PhoneScheduleProps & { open: boolean, onOpenChange: (open: boolean) => void }) {
     const t = useTr()
+    const listLabel = useListLabel()
     const { statuses, isAllAnime } = props
     const toggle = (value: AL_MediaListStatus) => props.onStatuses(statuses.includes(value) ? statuses.filter(s => s !== value) : [...statuses, value])
     return (
         <Sheet title={t("Calendar filter", "Kalenderfilter")} open={props.open} onOpenChange={props.onOpenChange}
             footer={<Button wrapperClassName="flex-1" onPress={() => props.onOpenChange(false)}>{t("Done", "Fertig")}</Button>}>
             <Tabs variant="segment" value={props.source} onValueChange={value => props.onSource(value as "list" | "all")}
-                items={[{ value: "list", label: t("My AniList", "Meine AniList") }, { value: "all", label: t("All anime", "Alle Anime") }]} />
+                items={[{ value: "list", label: listLabel }, { value: "all", label: t("All anime", "Alle Anime") }]} />
 
             {isAllAnime
                 ? <Muted className="text-sm leading-[21px]">{t("Every episode AniList knows, regardless of your list. The calendar shows how many air each day; pick a day to see them.",

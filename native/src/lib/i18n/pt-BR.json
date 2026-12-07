@@ -3929,5 +3929,18 @@
   "Finished in {0}": "Concluídos em {0}",
   "All rated titles": "Todos os títulos avaliados",
   "mean score of {0}": "nota média de {0}",
-  "{0} on this device": "{0} neste dispositivo"
+  "{0} on this device": "{0} neste dispositivo",
+  "Scan your anime folder to show your series here.": "Escaneie sua pasta de anime para mostrar suas séries aqui.",
+  "Series you watch show here once they are in your library.": "As séries que você assiste aparecem aqui quando estão na sua biblioteca.",
+  "Find an anime and set it to Watching. It shows here, saved on this device.": "Encontre um anime e marque como Assistindo. Ele aparece aqui, salvo neste dispositivo.",
+  "Set an anime to Watching on your list and it shows here.": "Marque um anime como Assistindo na sua lista e ele aparece aqui.",
+  "Titles not loaded": "Títulos não carregados",
+  "Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.": "Seu histórico tem entradas, mas os títulos não puderam ser carregados. Puxe para baixo para tentar de novo quando estiver online.",
+  "{0} more titles show once their names load. Pull down to try again.": "Mais {0} títulos aparecem quando os nomes carregarem. Puxe para baixo para tentar de novo.",
+  "Manga you add to your list appear here, sorted by status. Your list stays on this device.": "Os mangás que você adicionar à lista aparecem aqui, ordenados por status. Sua lista fica neste dispositivo.",
+  "My list": "Minha lista",
+  "No episodes from your list in these 7 days": "Nenhum episódio da sua lista nestes 7 dias",
+  "Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.": "Animes em exibição que você adicionar à lista neste dispositivo aparecem aqui. Enquanto isso, veja o que vai ao ar de todos os animes.",
+  "Airing anime on your AniList show here. See what airs from all anime meanwhile.": "Animes em exibição no seu AniList aparecem aqui. Enquanto isso, veja o que vai ao ar de todos os animes.",
+  "Show all anime": "Mostrar todos os animes"
 }

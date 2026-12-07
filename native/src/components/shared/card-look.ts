@@ -43,3 +43,22 @@ export function chipInk(accent: string): string {
     const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
     return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.4 ? "#141418" : "#ffffff"
 }
+
+/** A card title's line in dp (13dp text on 18, compact 12dp on 16) and the season/date line's (text-xs on 16), with the 4dp gap */
+const TITLE_LINE = { normal: 18, compact: 16 }
+const META_LINE = 16
+const TEXT_GAP = 4
+
+/**
+ * Stresstest 15: the room under a card's cover, fixed so a row's cards end level without measuring a card. New keeps two
+ * title lines plus the season line as one box (`box`): the date sits right under a one-line title and the spare room
+ * falls below it, also when a card has no date. Classic keeps its title box only where asked (`title`, reserveTitle).
+ */
+export function cardTextRoom(look: Pick<CardLook, "titleTwoLines">, compact: boolean, extra: { reserveTitle?: boolean, note?: boolean, seasonTop?: number } = {}): { box?: number, title?: number } {
+    const title = 2 * (compact ? TITLE_LINE.compact : TITLE_LINE.normal)
+    if (look.titleTwoLines) {
+        const note = extra.note ? TEXT_GAP + META_LINE : 0
+        return { box: title + note + TEXT_GAP + (extra.seasonTop ?? 0) + META_LINE }
+    }
+    return extra.reserveTitle ? { title } : {}
+}

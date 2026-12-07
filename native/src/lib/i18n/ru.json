@@ -3943,5 +3943,18 @@
   "Finished in {0}": "Завершено в {0}",
   "All rated titles": "Все оценённые тайтлы",
   "mean score of {0}": "средняя оценка за {0}",
-  "{0} on this device": "{0} на этом устройстве"
+  "{0} on this device": "{0} на этом устройстве",
+  "Scan your anime folder to show your series here.": "Просканируйте папку с аниме, чтобы ваши сериалы появились здесь.",
+  "Series you watch show here once they are in your library.": "Сериалы, которые вы смотрите, появятся здесь, когда будут в библиотеке.",
+  "Find an anime and set it to Watching. It shows here, saved on this device.": "Найдите аниме и отметьте «Смотрю». Оно появится здесь и сохранится на этом устройстве.",
+  "Set an anime to Watching on your list and it shows here.": "Отметьте аниме «Смотрю» в своём списке, и оно появится здесь.",
+  "Titles not loaded": "Названия не загружены",
+  "Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.": "В истории есть записи, но их названия не загрузились. Потяните вниз, чтобы повторить, когда будете онлайн.",
+  "{0} more titles show once their names load. Pull down to try again.": "Ещё {0} названий появятся, когда загрузятся. Потяните вниз, чтобы повторить.",
+  "Manga you add to your list appear here, sorted by status. Your list stays on this device.": "Манга из вашего списка появляется здесь, по статусу. Список хранится на этом устройстве.",
+  "My list": "Мой список",
+  "No episodes from your list in these 7 days": "Нет эпизодов из вашего списка за эти 7 дней",
+  "Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.": "Онгоинги из вашего списка на этом устройстве появятся здесь. А пока посмотрите расписание всех аниме.",
+  "Airing anime on your AniList show here. See what airs from all anime meanwhile.": "Онгоинги из вашего AniList появятся здесь. А пока посмотрите расписание всех аниме.",
+  "Show all anime": "Показать все аниме"
 }

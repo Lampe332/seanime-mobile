@@ -22,6 +22,7 @@ import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { compactCard } from "@/components/shared/cover-layout"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { cardTextRoom } from "@/components/shared/card-look"
 import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCardLook, useCoverDub, YearEndText } from "@/components/shared/phone-cards"
 import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
@@ -94,6 +95,14 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     // a narrow card lets the count go, then the total, so the lower left tab keeps clear of SUB/DUB (cardPillFit)
     // a compact card measures its smaller tabs and the audio tab as shown: SUB alone or SUB DUB
     const compact = compactCard(width, useTabletLayout().isTablet)
+    // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
+    const glassParts = useGlassParts()
+    // on a tile the tile is the carrier; the card adds none of its own
+    // New (#17): the poster is the card, no carrier around it
+    const glass = tiled || look.fresh ? null : glassParts
+    // the box's top padding counts in its height (pt-2 / pt-3)
+    const room = cardTextRoom(look, compact, { note: !!note, seasonTop })
+    const textBox = room.box ? { minHeight: room.box + (!glass && look.fresh ? 12 : 8) } : undefined
     const dub = useCoverDub(media, type === "anime")
     const audio = type !== "anime" ? 0 : compact ? cardAudioTabWidth(dub, fontScale) : AUDIO_TAB
     const fit = cardPillFit(width, count ? String(count) : null, label, fontScale, audio, compact)
@@ -113,11 +122,6 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri)
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
-    // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
-    const glassParts = useGlassParts()
-    // on a tile the tile is the carrier; the card adds none of its own
-    // New (#17): the poster is the card, no carrier around it
-    const glass = tiled || look.fresh ? null : glassParts
 
     const card = (
         <Animated.View style={[{ width }, glass ? [glass.carrier, { borderRadius: 17, paddingBottom: 7 }] : null, press.animatedStyle]}>
@@ -166,9 +170,9 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 </View>
             )}
             </View>
-            <View className={glass ? "gap-1 px-2 pt-2" : look.fresh ? "gap-1 pt-3" : "gap-1 pt-2"}>
-                <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}
-                    style={look.titleTwoLines ? { minHeight: compact ? 32 : 36 } : undefined}>{breakableTitle(title)}</Text>
+            {/* Stresstest 15: New's text room is fixed (two title lines and the season line), the date right under the title */}
+            <View className={glass ? "gap-1 px-2 pt-2" : look.fresh ? "gap-1 pt-3" : "gap-1 pt-2"} style={textBox}>
+                <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}>{breakableTitle(title)}</Text>
                 {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
                 {(!!season || !!score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
                     <View className="min-w-0 shrink flex-row">{!!season && <YearEndText text={season} className="text-xs text-sm-text-subtle" />}</View>

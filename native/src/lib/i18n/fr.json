@@ -3951,5 +3951,18 @@
   "Finished in {0}": "Terminés en {0}",
   "All rated titles": "Tous les titres notés",
   "mean score of {0}": "note moyenne de {0}",
-  "{0} on this device": "{0} sur cet appareil"
+  "{0} on this device": "{0} sur cet appareil",
+  "Scan your anime folder to show your series here.": "Analysez votre dossier d'anime pour afficher vos séries ici.",
+  "Series you watch show here once they are in your library.": "Les séries que vous regardez apparaissent ici une fois dans votre bibliothèque.",
+  "Find an anime and set it to Watching. It shows here, saved on this device.": "Trouvez un anime et mettez-le en cours. Il apparaît ici, enregistré sur cet appareil.",
+  "Set an anime to Watching on your list and it shows here.": "Mettez un anime en cours dans votre liste et il apparaîtra ici.",
+  "Titles not loaded": "Titres non chargés",
+  "Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.": "Votre historique contient des entrées, mais leurs titres n'ont pas pu être chargés. Tirez vers le bas pour réessayer une fois en ligne.",
+  "{0} more titles show once their names load. Pull down to try again.": "{0} titres de plus apparaissent dès que leurs noms sont chargés. Tirez vers le bas pour réessayer.",
+  "Manga you add to your list appear here, sorted by status. Your list stays on this device.": "Les manga ajoutés à votre liste apparaissent ici, triés par statut. Votre liste reste sur cet appareil.",
+  "My list": "Ma liste",
+  "No episodes from your list in these 7 days": "Aucun épisode de votre liste ces 7 jours",
+  "Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.": "Les anime en diffusion ajoutés à votre liste sur cet appareil apparaissent ici. En attendant, voyez ce qui est diffusé pour tous les anime.",
+  "Airing anime on your AniList show here. See what airs from all anime meanwhile.": "Les anime en diffusion de votre AniList apparaissent ici. En attendant, voyez ce qui est diffusé pour tous les anime.",
+  "Show all anime": "Afficher tous les anime"
 }

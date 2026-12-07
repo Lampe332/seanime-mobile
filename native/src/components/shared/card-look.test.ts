@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cardLook, chipInk } from "./card-look"
+import { cardLook, cardTextRoom, chipInk } from "./card-look"
 
 describe("cardLook (part cards)", () => {
     it("keeps Classic's corner tabs and bare cards", () => {
@@ -26,5 +26,18 @@ describe("cardLook (part cards)", () => {
         expect(chipInk("rgb(199, 194, 255)")).toBe("#141418")
         expect(chipInk("rgb(110, 72, 12)")).toBe("#ffffff")
         expect(chipInk("")).toBe("#ffffff")
+    })
+})
+
+describe("cardTextRoom (Stresstest 15)", () => {
+    it("New: one fixed box of two title lines and the date line, so the date sits under a one-line title", () => {
+        expect(cardTextRoom(cardLook("new"), false)).toEqual({ box: 36 + 4 + 16 })
+        expect(cardTextRoom(cardLook("new"), true)).toEqual({ box: 32 + 4 + 16 })
+        expect(cardTextRoom(cardLook("new"), false, { note: true, seasonTop: 6 })).toEqual({ box: 36 + 20 + 4 + 6 + 16 })
+    })
+
+    it("Classic stays as it was: a title box only where asked", () => {
+        expect(cardTextRoom(cardLook("classic"), false)).toEqual({})
+        expect(cardTextRoom(cardLook("classic"), true, { reserveTitle: true })).toEqual({ title: 32 })
     })
 })

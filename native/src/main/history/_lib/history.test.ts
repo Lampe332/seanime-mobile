@@ -1,7 +1,7 @@
 // geschrieben nach: history.ts; erfundene Werte
 
 import { describe, expect, it } from "vitest"
-import { animeHistory, entryLine, groupByDay, historyEntries, mangaHistory, withoutManga } from "./history"
+import { animeHistory, entryLine, groupByDay, historyCover, historyEntries, historyTitle, mangaHistory, titledEntries, withoutManga } from "./history"
 
 const at = (day: number, hour: number) => new Date(2026, 10, day, hour, 0).getTime()
 const NOW = at(15, 20)
@@ -47,5 +47,32 @@ describe("history", () => {
 
     it("removes one manga's page only", () => {
         expect(Object.keys(withoutManga(locations, 10))).toEqual(["11"])
+    })
+})
+
+describe("history titles (V14)", () => {
+    it("names a kept title by any of AniList's names, preferred first", () => {
+        expect(historyTitle({ title: { userPreferred: "Frieren", romaji: "Sousou no Frieren" } })).toBe("Frieren")
+        expect(historyTitle({ title: { userPreferred: null, romaji: "Sousou no Frieren" } })).toBe("Sousou no Frieren")
+        expect(historyTitle({ title: { english: "", native: "葬送のフリーレン" } })).toBe("葬送のフリーレン")
+        expect(historyTitle(undefined)).toBe("")
+    })
+
+    it("takes the cover the row needs first", () => {
+        expect(historyCover({ coverImage: { extraLarge: "xl", large: "l", medium: "m" } })).toBe("l")
+        expect(historyCover({ coverImage: { extraLarge: "xl" } })).toBe("xl")
+        expect(historyCover(null)).toBe("")
+    })
+
+    it("leaves out entries without a kept title once the titles loaded, keeps all while they load", () => {
+        const entries = [
+            { kind: "anime" as const, mediaId: 1, number: "2", at: 3 },
+            { kind: "manga" as const, mediaId: 2, number: "5", at: 2 },
+            { kind: "anime" as const, mediaId: 3, number: "1", at: 1 },
+        ]
+        const media = { "1": { title: { romaji: "Fool Night" } }, "2": { title: {} } }
+        expect(titledEntries(entries, media, false)).toEqual({ shown: entries, hidden: 0 })
+        expect(titledEntries(entries, media, true)).toEqual({ shown: [entries[0]], hidden: 2 })
+        expect(titledEntries(entries, undefined, true)).toEqual({ shown: [], hidden: 3 })
     })
 })

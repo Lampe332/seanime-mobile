@@ -199,10 +199,9 @@ export async function historyMedia(request: CoreRequest, environment: Environmen
             for (const media of titles) await keepAnswer(database, historyQuestion(media.id as number), withoutEmpty(media), environment.now())
         },
         async () => null,
-    ).catch(error => {
-        if (error instanceof CoreError) return []
-        throw error
-    })
+    // V14: whatever keeps AniList out of reach, the titles kept on this device still answer (one failed read left
+    // every History row as "Anime" with a grey box)
+    ).catch(() => [] as Json[])
     for (const media of read) found[String(media.id)] = withoutEmpty(media)
     return found
 }

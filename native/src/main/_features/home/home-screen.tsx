@@ -37,7 +37,7 @@ import { __scanner_modalIsOpen } from "@/main/_features/anime-library/library-ph
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
 import { MediaEntryCard } from "@/main/_features/media/_components/media-entry-card"
 import { airedAgoLabel, episodeTag } from "@/main/discover/_lib/discover-phone"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useIsSimulatedUser, useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleUserAnilistLists } from "@/main/lists/_lib/handle-user-anilist-lists"
 import { __mangaLibrary_paramsAtom, useHandleMangaCollection } from "@/main/manga/_lib/handle-manga-collection"
 import { subDays } from "date-fns/subDays"
@@ -134,6 +134,8 @@ export function HomeScreen() {
     })
 
     let body: React.ReactNode
+    // V6: an empty Home shows one hint; its hero then shows trending titles only, each marked "Trending"
+    let emptyHome = false
     if (itemsError || (collectionError && !library.hasEntries)) {
         body = (
             <View accessibilityRole="alert" className="mx-4 my-3 rounded-surface bg-sm-surface p-5">
@@ -152,6 +154,7 @@ export function HomeScreen() {
     } else if (homeItems.length === 0) {
         body = <NoSections />
     } else if (!library.hasEntries && isAnimeLibraryItemsOnly(homeItems)) {
+        emptyHome = true
         body = <EmptyHome />
     } else {
         body = (
@@ -200,7 +203,7 @@ export function HomeScreen() {
                 contentContainerStyle={{ flexGrow: 1, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >
                 {/* part "home-header": the head as it was or the hero (home-hero.tsx) */}
-                <HomeHead pageHead={pageHead} floatingHead={!!overlay} tinted={!rail && !!tint} list={library.continueWatchingList} />
+                <HomeHead pageHead={pageHead} floatingHead={!!overlay} tinted={!rail && !!tint} list={emptyHome ? undefined : library.continueWatchingList} />
                 <View className={cn("w-full px-4", !rail && "max-w-[1152px] self-center")}>
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
@@ -261,28 +264,27 @@ function EmptyHome() {
     const { data, isLoading } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
     const trending = data?.Page?.media?.filter(Boolean) ?? []
 
+    const signedOut = useIsSimulatedUser()
+    // V6: one hint with one next step (the title, one sentence, one button) instead of two texts saying the same
+    const hint = hasLibraryPath
+        ? { text: t("Scan your anime folder to show your series here.", "Scanne deinen Anime-Ordner, damit deine Serien hier erscheinen."),
+            label: t("Scan your anime library", "Anime-Bibliothek scannen"), icon: Search, onPress: () => setScanner(true) }
+        : !!allUserMedia?.length && !streaming
+            ? { text: t("Series you watch show here once they are in your library.", "Serien, die du schaust, erscheinen hier, sobald sie in deiner Bibliothek sind."),
+                label: t("Add currently watched series to the library", "Aktuell geschaute Serien zur Bibliothek hinzufügen"), icon: Plus, onPress: () => setCustomize(true) }
+            : { text: signedOut
+                    ? t("Find an anime and set it to Watching. It shows here, saved on this device.", "Such dir einen Anime und setze ihn auf „Schaue ich“. Er erscheint hier, gespeichert auf diesem Gerät.")
+                    : t("Set an anime to Watching on your list and it shows here.", "Setze einen Anime auf deiner Liste auf „Schaue ich“, dann erscheint er hier."),
+                label: t("Search anime", "Anime suchen"), icon: Search, onPress: () => router.push("/search") }
+    const Icon = hint.icon
+
     return (
         <View>
-            <View className="items-center gap-6 py-10">
+            <View className="items-center gap-3 py-10">
                 <SectionTitle className="text-center">{t("Your home screen is empty", "Deine Startseite ist leer")}</SectionTitle>
-                {hasLibraryPath && (
-                    <Button size="lg" intent="secondary" className="bg-sm-accent-soft" labelClassName="text-sm-accent" leftIcon={<Search size={18} color={colors.smAccent} />}
-                        onPress={() => setScanner(true)}>{t("Scan your anime library", "Anime-Bibliothek scannen")}</Button>
-                )}
-                {!hasLibraryPath && !allUserMedia?.length && (
-                    <Button intent="secondary" leftIcon={<Plus size={18} color={colors.smText} />} onPress={() => router.push("/discover")}>
-                        {t("Add series to your collection", "Serien zu deiner Sammlung hinzufügen")}
-                    </Button>
-                )}
-                {!hasLibraryPath && !!allUserMedia?.length && !streaming && (
-                    <Button intent="secondary" onPress={() => setCustomize(true)}>{t("Add currently watched series to the library", "Aktuell geschaute Serien zur Bibliothek hinzufügen")}</Button>
-                )}
-                {!hasLibraryPath && !!allUserMedia?.length && streaming && (
-                    <View className="items-center gap-1 rounded-xl border border-dashed border-sm-line-strong p-4">
-                        <Text className="text-center">{t("No series are currently being watched", "Du schaust gerade keine Serien")}</Text>
-                        <Text className="text-center text-sm-text-muted">{t("Add series to your \"Currently watching\" list to get started", "Setze Serien auf deine Liste „Schaue ich gerade“, um loszulegen")}</Text>
-                    </View>
-                )}
+                <Text className="max-w-[420px] text-center leading-[22px] text-sm-text-muted">{hint.text}</Text>
+                <Button size="lg" intent="secondary" className="mt-2 bg-sm-accent-soft" labelClassName="text-sm-accent" leftIcon={<Icon size={18} color={colors.smAccent} />}
+                    onPress={hint.onPress}>{hint.label}</Button>
             </View>
             <SectionTitle className="mb-3">{t("Trending right now", "Gerade beliebt")}</SectionTitle>
             {isLoading ? <MediaCardRowSkeleton /> : (

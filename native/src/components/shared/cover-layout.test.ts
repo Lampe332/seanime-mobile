@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { CARD_SIZE_FACTORS, cardSizeFactor, compactCard, coverColumns, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
+import { CARD_SIZE_FACTORS, cardSizeFactor, compactCard, coverColumns, emptyStateHeight, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
 
 const CARD_GAP = 12
 
@@ -331,5 +331,13 @@ describe("card size on a phone (P18)", () => {
         // a 360dp phone's normal grid (101dp) stays as it was
         expect(compactCard(gridLayout(328, false, 1).width, false)).toBe(false)
         expect(compactCard(0, false)).toBe(false)
+    })
+})
+
+describe("emptyStateHeight (V18)", () => {
+    it("fills half a tablet's window, within 280 to 560dp", () => {
+        expect(emptyStateHeight(800)).toBe(400)
+        expect(emptyStateHeight(400)).toBe(280)
+        expect(emptyStateHeight(1600)).toBe(560)
     })
 })

@@ -3768,5 +3768,18 @@
   "Finished in {0}": "Terminados en {0}",
   "All rated titles": "Todos los títulos puntuados",
   "mean score of {0}": "puntuación media de {0}",
-  "{0} on this device": "{0} en este dispositivo"
+  "{0} on this device": "{0} en este dispositivo",
+  "Scan your anime folder to show your series here.": "Escanea tu carpeta de anime para ver tus series aquí.",
+  "Series you watch show here once they are in your library.": "Las series que ves aparecen aquí cuando están en tu biblioteca.",
+  "Find an anime and set it to Watching. It shows here, saved on this device.": "Busca un anime y ponlo en Viendo. Aparece aquí, guardado en este dispositivo.",
+  "Set an anime to Watching on your list and it shows here.": "Pon un anime en Viendo en tu lista y aparecerá aquí.",
+  "Titles not loaded": "Títulos no cargados",
+  "Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.": "Tu historial tiene entradas, pero no se pudieron cargar sus títulos. Desliza hacia abajo para reintentar cuando tengas conexión.",
+  "{0} more titles show once their names load. Pull down to try again.": "{0} títulos más aparecen cuando carguen sus nombres. Desliza hacia abajo para reintentar.",
+  "Manga you add to your list appear here, sorted by status. Your list stays on this device.": "Los manga que añadas a tu lista aparecen aquí, ordenados por estado. Tu lista se queda en este dispositivo.",
+  "My list": "Mi lista",
+  "No episodes from your list in these 7 days": "No hay episodios de tu lista en estos 7 días",
+  "Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.": "Los anime en emisión que añadas a tu lista en este dispositivo aparecen aquí. Mientras, mira lo que se emite de todos los anime.",
+  "Airing anime on your AniList show here. See what airs from all anime meanwhile.": "Los anime en emisión de tu AniList aparecen aquí. Mientras, mira lo que se emite de todos los anime.",
+  "Show all anime": "Mostrar todos los anime"
 }
