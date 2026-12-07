@@ -3733,5 +3733,12 @@
   "Browse this source": "Explorar esta fuente",
   "Dub": "Doblaje",
   "Sub": "Sub",
-  "Recent": "Recientes"
+  "Recent": "Recientes",
+  "Video decoding": "Decodificación de vídeo",
+  "If the picture stays black or shows colored blocks, try Compatible.": "Si la imagen se queda en negro o muestra bloques de colores, prueba Compatible.",
+  "Hardware decoding, picked for this phone.": "Decodificación por hardware, elegida para este teléfono.",
+  "Compatible": "Compatible",
+  "Hardware decoding with an extra copy step. Works on more phones, a little more battery.": "Decodificación por hardware con un paso de copia extra. Funciona en más teléfonos, un poco más de batería.",
+  "Software": "Software",
+  "No hardware decoder. Most compatible, uses clearly more battery.": "Sin decodificador por hardware. La más compatible, gasta claramente más batería."
 }

@@ -3714,5 +3714,12 @@
   "Browse this source": "이 소스 둘러보기",
   "Dub": "더빙",
   "Sub": "자막",
-  "Recent": "최근 검색"
+  "Recent": "최근 검색",
+  "Video decoding": "동영상 디코딩",
+  "If the picture stays black or shows colored blocks, try Compatible.": "화면이 검게 나오거나 색 블록이 보이면 호환을 사용해 보세요.",
+  "Hardware decoding, picked for this phone.": "하드웨어 디코딩, 이 휴대폰에 맞게 선택됩니다.",
+  "Compatible": "호환",
+  "Hardware decoding with an extra copy step. Works on more phones, a little more battery.": "복사 단계를 더한 하드웨어 디코딩. 더 많은 휴대폰에서 작동하며 배터리를 조금 더 씁니다.",
+  "Software": "소프트웨어",
+  "No hardware decoder. Most compatible, uses clearly more battery.": "하드웨어 디코더를 쓰지 않습니다. 호환성이 가장 높지만 배터리를 확실히 더 씁니다."
 }

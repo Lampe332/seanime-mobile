@@ -48,6 +48,7 @@ const SYNC_DEVICE_KEYS = [
     /^sea-ui-settings-part-[a-z-]+$/,
     /^sea-playback-downloaded-media$/,
     /^sea-player-anime4k$/,
+    /^sea-player-decoding$/,
     /^sea-playback-external-player-link$/,
     /^sea-playback-external-player-link-encode-path$/,
 ]

@@ -3718,5 +3718,12 @@
   "Browse this source": "浏览此来源",
   "Dub": "配音",
   "Sub": "字幕",
-  "Recent": "最近搜索"
+  "Recent": "最近搜索",
+  "Video decoding": "视频解码",
+  "If the picture stays black or shows colored blocks, try Compatible.": "如果画面一直黑屏或出现彩色色块，请试试“兼容”。",
+  "Hardware decoding, picked for this phone.": "硬件解码，按此手机自动选择。",
+  "Compatible": "兼容",
+  "Hardware decoding with an extra copy step. Works on more phones, a little more battery.": "带额外复制步骤的硬件解码。适用于更多手机，耗电略多。",
+  "Software": "软件",
+  "No hardware decoder. Most compatible, uses clearly more battery.": "不使用硬件解码器。兼容性最好，耗电明显更多。"
 }

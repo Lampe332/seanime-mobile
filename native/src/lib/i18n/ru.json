@@ -3908,5 +3908,12 @@
   "Browse this source": "Открыть источник",
   "Dub": "Озвучка",
   "Sub": "Субтитры",
-  "Recent": "Недавние"
+  "Recent": "Недавние",
+  "Video decoding": "Декодирование видео",
+  "If the picture stays black or shows colored blocks, try Compatible.": "Если изображение остаётся чёрным или появляются цветные блоки, выберите «Совместимое».",
+  "Hardware decoding, picked for this phone.": "Аппаратное декодирование, подобранное для этого телефона.",
+  "Compatible": "Совместимое",
+  "Hardware decoding with an extra copy step. Works on more phones, a little more battery.": "Аппаратное декодирование с дополнительным копированием. Работает на большем числе телефонов, чуть больше расход батареи.",
+  "Software": "Программное",
+  "No hardware decoder. Most compatible, uses clearly more battery.": "Без аппаратного декодера. Самое совместимое, заметно больше расход батареи."
 }

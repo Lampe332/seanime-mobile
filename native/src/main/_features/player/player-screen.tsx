@@ -120,8 +120,9 @@ import {
     sourceMpvOptionValues,
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
-import { player_anime4kAtom, player_castingAtom, player_fullscreenAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
+import { player_anime4kAtom, player_castingAtom, player_decodingAtom, player_fullscreenAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
 import { anime4kModeOf } from "./player-anime4k"
+import { mpvHwdec, videoDecodingOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
@@ -421,6 +422,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // Anime4K shaders (settings → Playback) go in with the open options; a shader file that cannot be provided gives an
     // empty list and the episode plays without them (player-anime4k-files.ts)
     const anime4k = anime4kModeOf(useAtomValue(player_anime4kAtom))
+    const hwdec = mpvHwdec(videoDecodingOf(useAtomValue(player_decodingAtom)))
     React.useEffect(() => {
         const view = mpv.current
         if (!view) return
@@ -1090,6 +1092,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 animatedProps={mpvRate}
                 volume={mpvVolume(volume, volumeBoost)}
                 muted={muted}
+                hwdec={hwdec}
                 showNotificationControls={!!source}
                 metadata={{
                     title: title || animeTitle,

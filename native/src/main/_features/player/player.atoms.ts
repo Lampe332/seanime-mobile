@@ -3,6 +3,7 @@ import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"
 import { SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS, type SleepPick, type TrackMemory } from "./player-logic"
 import { ANIME4K_DEFAULT_MODE, type Anime4kMode } from "./player-anime4k"
+import { VIDEO_DECODING_DEFAULT, type VideoDecoding } from "./player-decoding"
 import type { HeardStreamState } from "./torrent-stream-state"
 
 /**
@@ -24,6 +25,8 @@ export const player_seekForwardAtom = atomWithStorage<number>("sea-player-seek-f
 
 /** Anime4K upscaling (settings → Playback), only on this device: it depends on the phone's GPU and battery. */
 export const player_anime4kAtom = atomWithStorage<Anime4kMode>("sea-player-anime4k", ANIME4K_DEFAULT_MODE)
+// video decoding (player-decoding.ts), per device: the right mode depends on the phone's GPU
+export const player_decodingAtom = atomWithStorage<VideoDecoding>("sea-player-decoding", VIDEO_DECODING_DEFAULT)
 
 export const player_trackMemoryAtom =atomWithStorage<TrackMemory>("sea-player-track-memory", {})
 

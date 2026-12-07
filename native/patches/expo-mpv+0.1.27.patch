@@ -1,3 +1,52 @@
+diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/AndroidDeviceEnvironment.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/AndroidDeviceEnvironment.kt
+index 30f9748..8abfafb 100644
+--- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/AndroidDeviceEnvironment.kt
++++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/AndroidDeviceEnvironment.kt
+@@ -13,6 +13,7 @@ internal data class AndroidDeviceEnvironment(
+     val model: String,
+     val manufacturer: String,
+     val product: String,
++    val socManufacturer: String = "",
+ ) {
+     // AOSP Build.IS_EMULATOR reads ro.boot.qemu, but is a hidden Java API.
+     // Firmware hosts, board names and generic fingerprints also occur on phones.
+@@ -24,7 +25,19 @@ internal data class AndroidDeviceEnvironment(
+             else -> null
+         }
+ 
+-    val defaultHwdec: String get() = if (emulatorReason != null) "no" else "mediacodec"
++    // MediaTek SoCs (Helio/Dimensity, mostly with Mali GPUs): mpv's direct MediaCodec path (AImageReader into GL) can
++    // leave the picture black or show garbled colored blocks while sound and time run on (Seanime Mobile report:
++    // Redmi Note 8 Pro, Helio G90T). The copying path draws the decoded frames like software video.
++    val isMediaTek: Boolean
++        get() = socManufacturer.lowercase(Locale.ROOT).contains("mediatek") ||
++            Regex("^mt\\d").containsMatchIn(hardware.lowercase(Locale.ROOT)) ||
++            Regex("^mt\\d").containsMatchIn(board.lowercase(Locale.ROOT))
++
++    val defaultHwdec: String get() = when {
++        emulatorReason != null -> "no"
++        isMediaTek -> "mediacodec-copy"
++        else -> "mediacodec"
++    }
+ 
+     fun resolveHwdec(requested: String): String = if (requested == "auto") defaultHwdec else requested
+ 
+@@ -34,6 +47,7 @@ internal data class AndroidDeviceEnvironment(
+         "bootQemu" to bootQemu,
+         "kernelQemu" to kernelQemu,
+         "defaultHwdec" to defaultHwdec,
++        "socManufacturer" to socManufacturer,
+         "hardware" to hardware,
+         "board" to board,
+         "host" to host,
+@@ -49,6 +63,7 @@ internal data class AndroidDeviceEnvironment(
+             return AndroidDeviceEnvironment(
+                 qemu[0], qemu[1], Build.HARDWARE, Build.BOARD, Build.HOST,
+                 Build.FINGERPRINT, Build.MODEL, Build.MANUFACTURER, Build.PRODUCT,
++                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER else "",
+             )
+         }
+     }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
 index 3dc1ab9..c5254f0 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt

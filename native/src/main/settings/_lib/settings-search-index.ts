@@ -223,6 +223,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "playback", group: ["ASS subtitles", "ASS-Untertitel"], label: ["Bold", "Fett"], when: ["SubtitleStyleGroup:enabled"] },
     { section: "playback", group: ["Picture", "Bild"], note: ["Applies to the next episode you open. Only on this device.", "Gilt ab der nächsten Folge, die du öffnest. Nur auf diesem Gerät."] },
     { section: "playback", group: ["Picture", "Bild"], label: ["Anime4K upscaling", "Anime4K-Hochskalierung"], note: ["Higher levels use more battery and can stutter.", "Höhere Stufen brauchen mehr Akku und können ruckeln."] },
+    { section: "playback", group: ["Picture", "Bild"], label: ["Video decoding", "Video-Dekodierung"], note: ["If the picture stays black or shows colored blocks, try Compatible.", "Bleibt das Bild schwarz oder zeigt es bunte Blöcke, wähle Kompatibel."] },
     { section: "playback", group: ["Seeking", "Spulen"], note: ["For the buttons next to Play and for double taps in the player.", "Für die Tasten neben Abspielen und für Doppeltipps im Player."] },
     { section: "playback", group: ["Seeking", "Spulen"], label: ["Back", "Zurück"], note: ["How far one tap jumps back.", "Wie weit ein Tipp zurückspringt."] },
     { section: "playback", group: ["Seeking", "Spulen"], label: ["Forward", "Vor"], note: ["How far one tap jumps ahead.", "Wie weit ein Tipp vorspringt."] },

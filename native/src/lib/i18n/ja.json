@@ -3718,5 +3718,12 @@
   "Browse this source": "このソースを閲覧",
   "Dub": "吹き替え",
   "Sub": "字幕",
-  "Recent": "最近の検索"
+  "Recent": "最近の検索",
+  "Video decoding": "動画のデコード",
+  "If the picture stays black or shows colored blocks, try Compatible.": "映像が黒いままか色のブロックが出る場合は「互換」を試してください。",
+  "Hardware decoding, picked for this phone.": "ハードウェアデコード。この端末に合わせて選択。",
+  "Compatible": "互換",
+  "Hardware decoding with an extra copy step. Works on more phones, a little more battery.": "コピー処理を挟むハードウェアデコード。より多くの端末で動作、電池消費は少し増えます。",
+  "Software": "ソフトウェア",
+  "No hardware decoder. Most compatible, uses clearly more battery.": "ハードウェアデコーダーを使いません。最も互換性が高く、電池消費は明らかに増えます。"
 }

@@ -4,7 +4,8 @@ import { ANDROID_PLAYER_PRESETS, androidPlayerLink, androidPlayerPresetOf } from
 import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } from "@/main/_features/player/player-logic"
 import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/main/_features/player/player-anime4k"
-import { player_anime4kAtom, player_seekBackAtom, player_seekForwardAtom } from "@/main/_features/player/player.atoms"
+import { player_anime4kAtom, player_decodingAtom, player_seekBackAtom, player_seekForwardAtom } from "@/main/_features/player/player.atoms"
+import { VIDEO_DECODING_DEFAULT, videoDecodingOf } from "@/main/_features/player/player-decoding"
 import { vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
 import { vc_autoNextAtom, vc_settings } from "@/main/_features/video-core/video-core.atoms"
 import { deviceScreen } from "@/main/_features/player/device-screen"
@@ -110,6 +111,8 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
 function Anime4kGroup({ t }: { t: Translate }) {
     const [stored, setMode] = useAtom(player_anime4kAtom)
     const mode = anime4kModeOf(stored)
+    const [storedDecoding, setDecoding] = useAtom(player_decodingAtom)
+    const decoding = videoDecodingOf(storedDecoding)
     const notes: Record<Anime4kMode, string> = {
         off: t("Plays the video as it is.", "Spielt das Video unverändert."),
         fast: t("Light shaders. Sharper lines, a little more battery.", "Leichte Shader. Schärfere Linien, etwas mehr Akku."),
@@ -125,6 +128,14 @@ function Anime4kGroup({ t }: { t: Translate }) {
                 { value: "quality", label: t("Quality", "Qualität"), note: notes.quality },
             ]}
             onChange={value => setMode(anime4kModeOf(value))} />
+        <SelectRow label={t("Video decoding", "Video-Dekodierung")} value={decoding} defaultValue={VIDEO_DECODING_DEFAULT}
+            note={t("If the picture stays black or shows colored blocks, try Compatible.", "Bleibt das Bild schwarz oder zeigt es bunte Blöcke, wähle Kompatibel.")}
+            options={[
+                { value: "auto", label: t("Auto", "Automatisch"), note: t("Hardware decoding, picked for this phone.", "Hardware-Dekodierung, passend zu diesem Handy gewählt.") },
+                { value: "compatible", label: t("Compatible", "Kompatibel"), note: t("Hardware decoding with an extra copy step. Works on more phones, a little more battery.", "Hardware-Dekodierung mit einem Kopierschritt. Läuft auf mehr Handys, etwas mehr Akku.") },
+                { value: "software", label: t("Software", "Software"), note: t("No hardware decoder. Most compatible, uses clearly more battery.", "Ohne Hardware-Decoder. Am verträglichsten, braucht deutlich mehr Akku.") },
+            ]}
+            onChange={value => setDecoding(videoDecodingOf(value))} />
     </SettingsGroup>
 }
 
