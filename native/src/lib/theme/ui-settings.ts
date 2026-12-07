@@ -60,10 +60,19 @@ export const chooseLayoutPresetAtom = atom(null, (_get, set, preset: LayoutPrese
     set(layoutPresetAtom, preset)
 })
 
-/** Changing one part makes the preset Custom */
-export const setUiPartAtom = atom(null, (_get, set, part: UiPart, variant: PartVariant) => {
+/** R22b: the preset the parts show; Custom only while they differ (a part that cannot show its New look counts as shown) */
+export function presetForParts(parts: UiParts): LayoutPreset {
+    for (const preset of ["classic", "new"] as const) {
+        const target = partsForPreset(preset)
+        if (UI_PARTS.every(part => effectivePart(part, parts) === effectivePart(part, target))) return preset
+    }
+    return "custom"
+}
+
+/** Changing one part makes the preset Custom; back to all alike, it is Classic or New again */
+export const setUiPartAtom = atom(null, (get, set, part: UiPart, variant: PartVariant) => {
     set(partAtoms[part], variant)
-    set(layoutPresetAtom, "custom")
+    set(layoutPresetAtom, presetForParts(get(uiPartsAtom)))
 })
 
 /** Liquid Glass: A tint on all devices, B blur from Android 12, C refraction from Android 13. Effect comes in package 2. */

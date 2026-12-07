@@ -1,7 +1,7 @@
 import { isSyncDeviceKey } from "@/lib/app-backup-keys"
 import {
     chooseLayoutPresetAtom, deviceGlassLevel, ENTRY_BANNER_KEY, entryBannerShown, styleChoices, effectiveGlassLevel, effectivePart, isPartAvailable, LAYOUT_KEY, layoutPresetAtom, partKey,
-    PARTS_WITHOUT_NEW, partsForPreset, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
+    PARTS_WITHOUT_NEW, partsForPreset, presetForParts, resolveMotionMode, setUiPartAtom, UI_PARTS, uiPartsAtom,
 } from "@/lib/theme/ui-settings"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
@@ -34,6 +34,23 @@ describe("UI settings (4.6.0 package 1)", () => {
         expect(store.get(uiPartsAtom).more).toBe("new")
         store.set(chooseLayoutPresetAtom, "classic")
         expect(store.get(uiPartsAtom)).toEqual(partsForPreset("classic"))
+    })
+
+    it("R22b: a part set back to the preset's value brings Classic or New back", () => {
+        const store = createStore()
+        store.set(chooseLayoutPresetAtom, "new")
+        store.set(setUiPartAtom, "anime-header", "classic")
+        expect(store.get(layoutPresetAtom)).toBe("custom")
+        store.set(setUiPartAtom, "anime-header", "new")
+        expect(store.get(layoutPresetAtom)).toBe("new")
+        store.set(chooseLayoutPresetAtom, "classic")
+        store.set(setUiPartAtom, "home-header", "new")
+        store.set(setUiPartAtom, "cover-color", "new")
+        expect(store.get(layoutPresetAtom)).toBe("custom")
+        // the cover's color cannot show with both heads Classic: the parts look Classic again
+        store.set(setUiPartAtom, "home-header", "classic")
+        expect(store.get(layoutPresetAtom)).toBe("classic")
+        expect(presetForParts({ ...partsForPreset("classic"), discover: "new" })).toBe("custom")
     })
 
     it("keeps the player controls Classic and greyed out: they have no New look yet", () => {
