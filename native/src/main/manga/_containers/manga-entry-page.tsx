@@ -244,7 +244,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
                     </View>}
                     <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white")}>
                         {listData?.progress ?? 0}
-                        <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", (!listData?.progress || listData.progress !== total) && (light ? "text-sm-text-muted" : "opacity-60"))}>/{total || "-"}</Text>
+                        <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", (!listData?.progress || listData.progress !== total) && (light ? "text-sm-text-muted" : "opacity-60"))}>{total ? `/${total}` : ""}</Text>
                     </Text>
                 </View>
             </View>

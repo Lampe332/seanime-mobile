@@ -46,7 +46,7 @@ function Spinning({ active: refreshing, children }: { active: boolean, children:
  * `.ps-icon-button` with its TabletLabel: a 48dp icon on the phone, icon and word as one pill on the tablet. `pressed`
  * (the stats switch) takes the accent; `square` is the 56dp tile beside Anime | Manga (`.pl-switch > .ps-icon-button`).
  */
-export function ListsAction({ icon: IconComponent, label, accessibilityLabel, accessibilityHint, onPress, pressed, disabled, dot, spinning, square }: {
+export function ListsAction({ icon: IconComponent, label, accessibilityLabel, accessibilityHint, onPress, pressed, disabled, dot, spinning, square, labeled }: {
     icon: Icon
     label: string
     accessibilityLabel?: string
@@ -58,11 +58,13 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
     dot?: boolean
     spinning?: boolean
     square?: boolean
+    /** V8: shows the word on the phone too, for actions whose icon alone does not say where it leads (Year, Stats) */
+    labeled?: boolean
 }) {
     const colors = useThemeColors()
     const { rail } = useTabletLayout()
     // the tablet shows the word in the tile beside Anime | Manga too (2.0.33: "Stats" there), the tile then grows to fit
-    const withLabel = rail
+    const withLabel = rail || !!labeled
     const color = pressed ? colors.smAccent : colors.smTextMuted
     // Kritik 25: beside the glass Anime | Manga segment a square tile wears the segment track's glass (pressed: its chosen glass)
     const glass = useGlassParts()
@@ -80,7 +82,7 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
                 square ? cn("h-14 rounded-surface-sm", withLabel ? "min-w-14" : "w-14") : "h-12 min-w-12 rounded-full",
                 square && !pressed && !tileGlass && "bg-sm-surface-sunken",
                 tileGlass ? null : pressed ? "bg-sm-accent-soft" : "active:bg-sm-surface-control",
-                withLabel && "gap-2 pl-3.5 pr-[18px]",
+                withLabel && (rail ? "gap-2 pl-3.5 pr-[18px]" : "gap-1.5 pl-3 pr-3.5"),
                 disabled && "opacity-50")}
         >
             <Spinning active={!!spinning}><IconComponent size={withLabel ? 18 : 22} color={color} /></Spinning>

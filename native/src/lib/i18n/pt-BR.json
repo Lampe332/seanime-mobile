@@ -3923,5 +3923,11 @@
   "No internet connection. The later days load when you're back online.": "Sem conexão com a internet. Os dias seguintes carregam quando você voltar a ficar online.",
   "Browse this source": "Explorar esta fonte",
   "Dub": "Dublagem",
-  "Sub": "Legendado"
+  "Sub": "Legendado",
+  "Random title": "Título aleatório",
+  "Opens a random title from this list": "Abre um título aleatório desta lista",
+  "Finished in {0}": "Concluídos em {0}",
+  "All rated titles": "Todos os títulos avaliados",
+  "mean score of {0}": "nota média de {0}",
+  "{0} on this device": "{0} neste dispositivo"
 }

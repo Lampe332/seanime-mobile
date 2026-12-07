@@ -13,7 +13,7 @@ import { usePalette } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { mediaEntryHref } from "@/main/_features/media/_lib/media-card"
 import type { WrappedCount, WrappedTitle, WrappedView } from "@/main/lists/_lib/wrapped"
-import { formatScore } from "@/main/lists/_lib/lists-phone"
+import { formatMeanScore, formatScore } from "@/main/lists/_lib/lists-phone"
 import { monthRatios, parseDay, shareRatios, watchTime } from "@/main/wrapped/_lib/wrapped-phone"
 import { Image } from "expo-image"
 import React from "react"
@@ -57,7 +57,7 @@ export function WrappedOverview({ t, view }: { t: Translate, view: WrappedView }
             key: "hours", value: f.number(time.hours), label: plural(t, time.hours, ["hour", "hours"], ["Stunde", "Stunden"]),
             note: time.days !== null ? f.days(time.days) : undefined,
         },
-        view.meanScore !== null && { key: "score", value: f.score(view.meanScore), label: t("mean score", "Ø-Bewertung") },
+        view.meanScore !== null && { key: "score", value: formatMeanScore(t, view.meanScore), label: t(`mean score of ${view.year}`, `Ø-Bewertung ${view.year}`) },
     ].filter(Boolean) as { key: string, value: string, label: string, note?: string }[]
 
     return (

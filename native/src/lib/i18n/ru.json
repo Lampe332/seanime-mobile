@@ -3937,5 +3937,11 @@
   "No internet connection. The later days load when you're back online.": "Нет интернета. Следующие дни загрузятся, когда сеть появится.",
   "Browse this source": "Открыть источник",
   "Dub": "Озвучка",
-  "Sub": "Субтитры"
+  "Sub": "Субтитры",
+  "Random title": "Случайный тайтл",
+  "Opens a random title from this list": "Открывает случайный тайтл из этого списка",
+  "Finished in {0}": "Завершено в {0}",
+  "All rated titles": "Все оценённые тайтлы",
+  "mean score of {0}": "средняя оценка за {0}",
+  "{0} on this device": "{0} на этом устройстве"
 }

@@ -3945,5 +3945,11 @@
   "No internet connection. The later days load when you're back online.": "Pas de connexion internet. Les jours suivants se chargeront dès que tu seras de nouveau en ligne.",
   "Browse this source": "Parcourir cette source",
   "Dub": "Doublage",
-  "Sub": "VOST"
+  "Sub": "VOST",
+  "Random title": "Titre au hasard",
+  "Opens a random title from this list": "Ouvre un titre au hasard de cette liste",
+  "Finished in {0}": "Terminés en {0}",
+  "All rated titles": "Tous les titres notés",
+  "mean score of {0}": "note moyenne de {0}",
+  "{0} on this device": "{0} sur cet appareil"
 }

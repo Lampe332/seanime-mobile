@@ -731,7 +731,7 @@ function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, 
             <Text className="text-[11px] leading-6 font-semibold uppercase tracking-[0.88px] text-sm-text-subtle">{t("Your progress", "Dein Fortschritt")}</Text>
             <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white")}>
                 {progress}
-                <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", progress !== total && (light ? "text-sm-text-muted" : "text-white/60"))}>/{total || "-"}</Text>
+                <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", progress !== total && (light ? "text-sm-text-muted" : "text-white/60"))}>{total ? `/${total}` : ""}</Text>
             </Text>
             {progress > 0 && (!total || next <= total) && <Muted>{t(`Continue with episode ${next}`, `Weiter mit Folge ${next}`)}</Muted>}
         </View>

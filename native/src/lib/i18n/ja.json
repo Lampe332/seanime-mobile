@@ -3747,5 +3747,11 @@
   "No internet connection. The later days load when you're back online.": "ネットに接続されていません。オンラインに戻ると先の日程が読み込まれます。",
   "Browse this source": "このソースを閲覧",
   "Dub": "吹き替え",
-  "Sub": "字幕"
+  "Sub": "字幕",
+  "Random title": "ランダムな作品",
+  "Opens a random title from this list": "このリストからランダムに作品を開きます",
+  "Finished in {0}": "{0}年に完了",
+  "All rated titles": "評価済みの全作品",
+  "mean score of {0}": "{0}年の平均スコア",
+  "{0} on this device": "この端末に{0}件"
 }

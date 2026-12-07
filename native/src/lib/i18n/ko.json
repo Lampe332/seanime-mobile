@@ -3743,5 +3743,11 @@
   "No internet connection. The later days load when you're back online.": "인터넷에 연결되지 않았어요. 다시 연결되면 이후 날짜를 불러와요.",
   "Browse this source": "이 소스 둘러보기",
   "Dub": "더빙",
-  "Sub": "자막"
+  "Sub": "자막",
+  "Random title": "무작위 작품",
+  "Opens a random title from this list": "이 목록에서 무작위 작품을 엽니다",
+  "Finished in {0}": "{0}년 완료",
+  "All rated titles": "평가한 모든 작품",
+  "mean score of {0}": "{0}년 평균 점수",
+  "{0} on this device": "이 기기에 {0}개"
 }

@@ -112,11 +112,11 @@ export function NewMangaHeader({ entry, details, wide, tablet, about }: {
         </View>}
         {!!listData?.status && <View className="flex-row items-center gap-4">
             <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)} className="min-w-0 flex-1 gap-2 active:opacity-70"
-                accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}/${total || "–"} ${chapters}, ${listStatusLabel(t, "manga", listData.status)}`}
+                accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${total ? `/${total}` : ""} ${chapters}, ${listStatusLabel(t, "manga", listData.status)}`}
                 accessibilityHint={t("Edit your list entry", "Listeneintrag bearbeiten")}>
                 <View className="flex-row items-baseline gap-2.5">
                     <Text className="text-[24px] font-bold leading-[30px] text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>
-                        {progress}<Text className="text-[24px] font-bold text-sm-text-muted">/{total || "–"}</Text>
+                        {progress}{!!total && <Text className="text-[24px] font-bold text-sm-text-muted">/{total}</Text>}
                         <Text className="text-[15px] font-medium text-sm-text-muted"> {chapters}</Text>
                     </Text>
                     <Text numberOfLines={1} className="shrink text-[15px] font-medium text-sm-text-muted">{listStatusLabel(t, "manga", listData.status)}</Text>

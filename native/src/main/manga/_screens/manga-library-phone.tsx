@@ -109,7 +109,8 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, la
         resumeLocations, latestChapterNumbers: latestChapterNumbers ?? {}, storedProviders, storedFilters, now,
     }), [rawReading, resumeLocations, latestChapterNumbers, storedProviders, storedFilters, now])
 
-    const total = rawLists?.reduce((n, list) => n + (list.entries?.length ?? 0), 0) ?? 0
+    // 16: each title once, like the count on "My lists" (a title in two lists counted twice before)
+    const total = React.useMemo(() => new Set(rawLists?.flatMap(list => (list.entries ?? []).map(entry => entry.mediaId))).size, [rawLists])
     const withNew = rawReading?.filter(entry => { const state = unreadOf(entry); return state.known && state.unread > 0 }).length ?? 0
     const activeFilters = (params.genre?.length ?? 0) + (params.unreadOnly ? 1 : 0)
     const facts = loading ? t("Loading your list…", "Deine Liste wird geladen …")

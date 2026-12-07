@@ -14,6 +14,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Text } from "@/components/ui/text/text"
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
 import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
 import { useNavPillReport } from "@/lib/nav/fresh-open"
 import { useRouter } from "@/lib/navigation"
@@ -67,10 +68,11 @@ import ChartColumn from "lucide-react-native/icons/chart-column"
 import Play from "lucide-react-native/icons/play"
 import RefreshCcw from "lucide-react-native/icons/refresh-ccw"
 import Shuffle from "lucide-react-native/icons/shuffle"
+import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import Sparkles from "lucide-react-native/icons/sparkles"
 import React from "react"
-import { BackHandler, View } from "react-native"
+import { BackHandler, Pressable, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { useSwapStyle } from "@/components/ui/core/swap"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -146,11 +148,11 @@ export function ListsPhone() {
             : (refreshing ? t("Refreshing AniList", "AniList wird aktualisiert") : t("Refresh AniList", "AniList aktualisieren"))}
         onPress={() => { if (!refreshing) refresh() }} />
     const statsButton = (square: boolean) => canStats
-        ? <ListsAction icon={ChartColumn} label={t("Stats", "Statistik")} pressed={stats} square={square} onPress={() => setStatsOpen(open => !open)} />
+        ? <ListsAction icon={ChartColumn} label={t("Stats", "Statistik")} labeled pressed={stats} square={square} onPress={() => setStatsOpen(open => !open)} />
         : null
     // "Your year" counts from the lists alone, so it shows for every account, the simulated one too
     const wrappedButton = (square: boolean) => serverStatus?.user
-        ? <ListsAction icon={Sparkles} label={t("Your year", "Dein Jahr")} square={square} onPress={() => router.push("/wrapped")}
+        ? <ListsAction icon={Sparkles} label={t("Year", "Jahr")} accessibilityLabel={t("Your year", "Dein Jahr")} labeled square={square} onPress={() => router.push("/wrapped")}
             accessibilityHint={t("Shows what you watched and read this year", "Zeigt, was du dieses Jahr geschaut und gelesen hast")} />
         : null
     // With Manga on, the stats switch sits next to Anime | Manga, whose choice it shows; without, it joins the header actions.
@@ -464,11 +466,28 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const headActions = (
         <>
             {refreshButton}
-            {!body && pickable.length >= 2 && <ListsAction icon={Shuffle} label={t("Random", "Zufällig")} onPress={openRandom}
-                accessibilityLabel={t("Open a random title from this list", "Zufälligen Titel aus dieser Liste öffnen")} />}
             <ListsAction icon={SlidersHorizontal} label={t("Filter", "Filter")} accessibilityLabel={filterLabel} dot={activeFilters > 0}
                 disabled={!ready || facts.total === 0} onPress={() => setSheetOpen(true)} />
             {statsButton}
+            {/* V8: "Random" opens a title at once, so it waits in the ⋮ menu with its full name instead of a bare icon */}
+            {!body && pickable.length >= 2 && <Popover>
+                <PopoverTrigger asChild>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("More actions", "Weitere Aktionen")}
+                        className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
+                        <EllipsisVertical size={22} color={colors.smTextMuted} />
+                    </Pressable>
+                </PopoverTrigger>
+                <PopoverContent align="end">
+                    <PopoverClose asChild>
+                        <Pressable accessibilityRole="menuitem" onPress={openRandom}
+                            accessibilityHint={t("Opens a random title from this list", "Öffnet einen zufälligen Titel aus dieser Liste")}
+                            className="min-h-12 flex-row items-center gap-3 rounded-[10px] px-3 active:bg-sm-surface-control">
+                            <Shuffle size={18} color={colors.smTextMuted} />
+                            <Text className="text-[15px]">{t("Random title", "Zufälliger Titel")}</Text>
+                        </Pressable>
+                    </PopoverClose>
+                </PopoverContent>
+            </Popover>}
         </>
     )
     // part "headers": Classic is the page's own head, New the title here and the buttons floating over the grid

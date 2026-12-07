@@ -273,6 +273,12 @@ export function formatInSpoken(t: Translate, ms: number) {
 }
 
 /** A score on the 10-point scale without a trailing ".0" ("8.5", German "8,5"). */
+/** A mean score (0..100) as "★ 9.8": always 0-10 with one decimal, the same on the stats and on "Your year" */
+export function formatMeanScore(t: Translate, score: number) {
+    const text = `★ ${(Math.round(score) / 10).toFixed(1)}`
+    return t(text, text.replace(".", ","))
+}
+
 export function formatScore(t: Translate, score: number) {
     const text = Number.isInteger(score) ? String(score) : score.toFixed(1)
     return t(text, text.replace(".", ","))
@@ -411,7 +417,7 @@ const byCount = <T extends { count: number }>(a: T, b: T) => b.count - a.count
  * `listPlanned` = the Planning titles of the list itself (`getListFacts`). The server's stats query carries no `statuses`
  * (seen on the S22: `statuses: []`), so without it the "N planned" next to AniList's count stayed empty.
  */
-export function getStatsView(type: ListType, stats: UserStats, thisYear: number, listPlanned?: number) {
+export function getStatsView(type: ListType, stats: UserStats, thisYear: number, listPlanned?: number, finished?: { thisYear: number, lastYear: number }) {
     const anime = type === "anime" ? stats as AL_AnimeStats : null
     const scores = (stats.scores ?? []).filter(item => (item.score ?? 0) > 0 && item.count > 0)
     const scale = scoreScale(scores)
@@ -435,8 +441,9 @@ export function getStatsView(type: ListType, stats: UserStats, thisYear: number,
         episodes: anime?.episodesWatched ?? 0,
         chapters: (stats as AL_MangaStats).chaptersRead ?? 0,
         meanScore: stats.meanScore ?? 0,
-        thisYear: startYears.find(item => item.startYear === thisYear)?.count ?? null,
-        lastYear: startYears.find(item => item.startYear === thisYear - 1)?.count ?? null,
+        /** Finished this / last year, counted from the list like "Your year" (`finishedCount`); null until the list is there */
+        finishedThisYear: finished?.thisYear ?? null,
+        finishedLastYear: finished?.lastYear ?? null,
         modeScore: mode ? { score: mode.score! / scale, count: mode.count } : null,
         completion: started > 0 ? { rate: Math.round(completed / started * 100), completed, started } : null,
         topGenre: genres[0] ? { genre: genres[0].genre!, count: genres[0].count, meanScore: genres[0].meanScore } : null,

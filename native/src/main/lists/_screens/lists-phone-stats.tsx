@@ -9,8 +9,9 @@ import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { formatScore, getListFacts, getPhoneLists, getStatsView, type ListType, type StatRow, statusLabel, type StatsView } from "@/main/lists/_lib/lists-phone"
+import { formatMeanScore, formatScore, getListFacts, getPhoneLists, getStatsView, type ListType, type StatRow, statusLabel, type StatsView } from "@/main/lists/_lib/lists-phone"
 import { WrappedEntry } from "@/main/wrapped/_components/wrapped-entry"
+import { finishedCount } from "@/main/lists/_lib/wrapped"
 import React from "react"
 import { Pressable, View } from "react-native"
 import Animated from "react-native-reanimated"
@@ -40,15 +41,20 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
     const mangaQuery = useGetRawAnilistMangaCollection()
     const rawLists = (type === "anime" ? animeQuery : mangaQuery).data?.MediaListCollection?.lists
     const [openedAt] = React.useState(() => Date.now()) // the planned count does not depend on the time
-    const listPlanned = React.useMemo(() => rawLists ? getListFacts(type, getPhoneLists(rawLists, showAdult), openedAt).planned : undefined,
+    const listFacts = React.useMemo(() => rawLists ? getListFacts(type, getPhoneLists(rawLists, showAdult), openedAt) : undefined,
         [type, rawLists, showAdult, openedAt])
-    const view = React.useMemo(() => stats ? getStatsView(type, stats, thisYear, listPlanned) : null, [type, stats, thisYear, listPlanned])
+    const listPlanned = listFacts?.planned
+    // V7: finished per year from the list, the way "Your year" counts, so both pages show the same number
+    const finished = React.useMemo(() => rawLists ? { thisYear: finishedCount(rawLists, thisYear, { showAdult }), lastYear: finishedCount(rawLists, thisYear - 1, { showAdult }) } : undefined,
+        [rawLists, thisYear, showAdult])
+    const view = React.useMemo(() => stats ? getStatsView(type, stats, thisYear, listPlanned, finished) : null, [type, stats, thisYear, listPlanned, finished])
     // A finished request without stats shows the empty state, not an endless load.
     const loading = query.isPending
     const failed = query.isError && !query.data
     const f = formats(t)
 
-    const total = view ? started(t, type, view.count) : ""
+    // V7/16: the head leads with the list's own total, the number "My lists" shows; AniList's started count stays below
+    const total = listFacts ? listTotal(t, type, listFacts.total) : view ? started(t, type, view.count) : ""
     const facts = loading ? t("Loading your stats…", "Deine Statistik wird geladen …")
         : failed ? t("Not loaded", "Nicht geladen")
             : !view?.count ? total
@@ -74,6 +80,11 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
     )
 }
 
+function listTotal(t: Translate, type: ListType, count: number) {
+    const n = formatNumber(count, getAppLanguage())
+    return type === "anime" ? t(`${n} anime`, `${n} Anime`) : t(`${n} manga`, `${n} Manga`)
+}
+
 function started(t: Translate, type: ListType, count: number) {
     const n = formatNumber(count, getAppLanguage())
     return type === "anime" ? t(`${n} anime started`, `${n} Anime begonnen`) : t(`${n} manga started`, `${n} Manga begonnen`)
@@ -92,7 +103,7 @@ function formats(t: Translate) {
         chapters: (value: number) => amount(value, ["1 chapter", "{0} chapters"], ["1 Kapitel", "{0} Kapitel"]),
         titles: (value: number) => amount(value, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"]),
         started: (value: number) => amount(value, ["1 title started", "{0} titles started"], ["1 Titel begonnen", "{0} Titel begonnen"]),
-        mean: (score: number | undefined) => score ? number(score / 10, 1) : "–",
+        mean: (score: number | undefined) => score ? formatMeanScore(t, score) : "–",
         avg: (score: number | undefined) => score ? t(`Score avg ${number(score / 10, 1)}`, `Ø-Bewertung ${number(score / 10, 1)}`) : "",
     }
 }
@@ -100,7 +111,6 @@ function formats(t: Translate) {
 function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListType, view: StatsView, thisYear: number }) {
     const f = formats(t)
     const hours = Math.round(view.minutes / 60)
-    const startedIn = (value: number | null, year: number) => ({ value: f.number(value ?? 0), note: value != null ? String(year) : t("No activity", "Keine Aktivität") })
     const meta = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" · ")
     const watched = (minutes: number | undefined) => t(`${f.number(Math.round((minutes ?? 0) / 60))} h watched`, `${f.number(Math.round((minutes ?? 0) / 60))} Std. geschaut`)
     const bars = {
@@ -114,8 +124,6 @@ function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListTyp
         releaseYears: view.releaseYears.map(row => bar(row, row.key, f.titles(row.count))),
         studios: view.studios.map(row => bar(row, row.label ?? row.key, f.titles(row.count), f.avg(row.meanScore))),
     }
-    const thisYearFacts = startedIn(view.thisYear, thisYear)
-    const lastYearFacts = startedIn(view.lastYear, thisYear - 1)
 
     return (
         <>
@@ -133,9 +141,9 @@ function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListTyp
                         { label: t("Episodes", "Folgen"), value: f.number(view.episodes) },
                         { label: t("Watch time", "Geschaute Zeit"), value: f.days(hours / 24, 1), note: f.hours(hours) },
                     ] : [{ label: t("Chapters", "Kapitel"), value: f.number(view.chapters) }]),
-                    { label: t("Mean score", "Durchschnittsbewertung"), value: f.mean(view.meanScore) },
-                    { label: t("Started this year", "Dieses Jahr begonnen"), ...thisYearFacts },
-                    { label: t("Started last year", "Letztes Jahr begonnen"), ...lastYearFacts },
+                    { label: t("Mean score", "Durchschnittsbewertung"), value: f.mean(view.meanScore), note: t("All rated titles", "Alle bewerteten Titel") },
+                    ...(view.finishedThisYear !== null ? [{ label: t(`Finished in ${thisYear}`, `${thisYear} beendet`), value: f.number(view.finishedThisYear) }] : []),
+                    ...(view.finishedLastYear !== null ? [{ label: t(`Finished in ${thisYear - 1}`, `${thisYear - 1} beendet`), value: f.number(view.finishedLastYear) }] : []),
                 ]} />
             </PhoneSection>
 

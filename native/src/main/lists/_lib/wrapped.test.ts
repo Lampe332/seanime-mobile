@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { getWrappedView, WrappedAnime, WrappedAnimeList, WrappedMangaList, wrappedUndated, wrappedYears } from "./wrapped"
+import { finishedCount, getWrappedView, WrappedAnime, WrappedAnimeList, WrappedMangaList, wrappedUndated, wrappedYears } from "./wrapped"
 
 type Entry = NonNullable<WrappedAnimeList["entries"]>[number]
 type Date3 = { year?: number, month?: number, day?: number }
@@ -189,5 +189,22 @@ describe("getWrappedView", () => {
         expect(fallback.longest).toBeUndefined()
         expect(fallback.topRated).toEqual([])
         expect(JSON.stringify(animeLists)).toBe(before)
+    })
+})
+
+describe("finishedCount (R20 V7: stats and Your year count alike)", () => {
+    it("counts the titles Your year shows for a year, each once, adult titles only when shown", () => {
+        for (const showAdult of [false, true]) {
+            for (const year of [2023, 2024, 2025]) {
+                expect(finishedCount(animeLists, year, { showAdult })).toBe(getWrappedView(animeLists, null, year, { showAdult }).titles)
+            }
+        }
+        expect(finishedCount(animeLists, 2024, { showAdult: false })).toBe(3)
+        expect(finishedCount(animeLists, 2024, { showAdult: true })).toBe(4)
+    })
+
+    it("counts manga lists the same way", () => {
+        const read = getWrappedView(animeLists, mangaLists, 2024, { showAdult: false }).manga?.titles ?? 0
+        expect(finishedCount(mangaLists, 2024, { showAdult: false })).toBe(read)
     })
 })

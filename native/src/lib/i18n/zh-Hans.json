@@ -3747,5 +3747,11 @@
   "No internet connection. The later days load when you're back online.": "没有网络连接。联网后会加载之后的日期。",
   "Browse this source": "浏览此来源",
   "Dub": "配音",
-  "Sub": "字幕"
+  "Sub": "字幕",
+  "Random title": "随机作品",
+  "Opens a random title from this list": "从此列表随机打开一部作品",
+  "Finished in {0}": "{0} 年看完",
+  "All rated titles": "所有已评分作品",
+  "mean score of {0}": "{0} 年平均评分",
+  "{0} on this device": "此设备上 {0} 部"
 }

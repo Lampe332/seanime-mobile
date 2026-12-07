@@ -210,11 +210,11 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
         {/* r10c: the progress as legible as Classic's (the number large, the status, a bar) with a clear Edit beside it */}
         {!!listData?.status && <View className="flex-row items-center gap-4">
             <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)} className="min-w-0 flex-1 gap-2 active:opacity-70"
-                accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}/${total || "–"}, ${listStatusLabel(t, "anime", listData.status)}`}
+                accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${total ? `/${total}` : ""}, ${listStatusLabel(t, "anime", listData.status)}`}
                 accessibilityHint={t("Edit your list entry", "Listeneintrag bearbeiten")}>
                 <View className="flex-row items-center gap-2.5">
                     <Text className="text-[24px] font-bold leading-[30px] text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>
-                        {progress}<Text className="text-[24px] font-bold text-sm-text-muted">/{total || "–"}</Text>
+                        {progress}{!!total && <Text className="text-[24px] font-bold text-sm-text-muted">/{total}</Text>}
                     </Text>
                     <Text numberOfLines={1} className="shrink text-[15px] font-medium text-sm-text-muted">{listStatusLabel(t, "anime", listData.status)}</Text>
                     {!!listData.score && <View className="flex-row items-center gap-1">

@@ -16,6 +16,7 @@ import {
     getListFacts,
     getListYears,
     getPhoneLists,
+    formatMeanScore,
     getStatsView,
     getStatusTabs,
     getTagChips,
@@ -261,7 +262,7 @@ describe("phone list stats", () => {
 
     it("uses the desktop math for facts and highlights", () => {
         const view = getStatsView("anime", animeStats, 2026)
-        expect(view).toMatchObject({ count: 10, episodes: 400, thisYear: 6, lastYear: 4, modeScore: { score: 8, count: 4 },
+        expect(view).toMatchObject({ count: 10, episodes: 400, finishedThisYear: null, finishedLastYear: null, modeScore: { score: 8, count: 4 },
             completion: { rate: 75, completed: 6, started: 8 }, topGenre: { genre: "Action", count: 7 }, peakYear: { year: 2026, count: 6 } })
     })
 
@@ -273,7 +274,7 @@ describe("phone list stats", () => {
         expect(view.releaseYears.map(row => row.key)).toEqual(Array.from({ length: 12 }, (_, i) => String(2013 - i)))
         expect(view.studios[0]).toMatchObject({ key: "1", label: "MAPPA", count: 2 })
         const manga = getStatsView("manga", { count: 3, chaptersRead: 120, meanScore: 0 } as AL_MangaStats, 2026)
-        expect(manga).toMatchObject({ chapters: 120, formats: [], studios: [], completion: null, thisYear: null })
+        expect(manga).toMatchObject({ chapters: 120, formats: [], studios: [], completion: null, finishedThisYear: null })
     })
 
     it("reads the score scale once per list: a 100-point 10 (1/10) stays apart from 100 (10/10)", () => {
@@ -294,5 +295,22 @@ describe("emptyListText", () => {
         expect(emptyListText(german, "manga", "mal")).toBe("Manga, die du auf MyAnimeList hinzufügst, erscheinen hier nach Status sortiert.")
         expect(emptyListText(english, "anime", "anilist")).toContain("on AniList")
         expect(emptyListText(english, "manga", "device")).toContain("stay on this device")
+    })
+})
+
+describe("stats numbers match the rest of the app (R20 V7, 16)", () => {
+    it("takes the finished counts of the list, not AniList's start years", () => {
+        const stats = { count: 318, startYears: [{ startYear: 2025, count: 4 }], statuses: [] } as unknown as AL_AnimeStats
+        const view = getStatsView("anime", stats, 2026, 24, { thisYear: 170, lastYear: 12 })
+        expect(view).toMatchObject({ finishedThisYear: 170, finishedLastYear: 12, planned: 24 })
+        // the start years still feed their own bars
+        expect(view.startYears.map(row => row.key)).toEqual(["2025"])
+    })
+
+    it("writes every mean score as ★ x.x on the 0-10 scale", () => {
+        expect(formatMeanScore(en, 98)).toBe("★ 9.8")
+        expect(formatMeanScore(en, 100)).toBe("★ 10.0")
+        expect(formatMeanScore(en, 75.4)).toBe("★ 7.5")
+        expect(formatMeanScore((_en: string, de: string) => de, 98)).toBe("★ 9,8")
     })
 })
