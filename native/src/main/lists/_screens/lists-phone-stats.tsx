@@ -63,7 +63,7 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
                         : t(`${f.chapters(view.chapters)} read`, `${f.chapters(view.chapters)} gelesen`)].filter(Boolean).join(" · ")
 
     return (
-        <PhoneScreen title={t("My lists", "Meine Listen")} subtitle={facts} actions={actions} onRefresh={onRefresh}>
+        <PhoneScreen title={t("My lists", "Meine Listen")} subtitle={facts} actions={actions} onRefresh={onRefresh} fadeTitle>
             {typeSwitch}
             <WrappedEntry />
             {failed ? <Notice text={offlineAware(["Your stats could not be loaded.", "Deine Statistik konnte nicht geladen werden."],

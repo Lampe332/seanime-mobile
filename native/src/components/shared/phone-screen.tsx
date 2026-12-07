@@ -11,6 +11,7 @@ import { type TourScrollHost, TourScrollContext } from "@/main/_features/tour/to
 import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
 import { useAtomValue } from "jotai"
 import React from "react"
+import Animated, { useAnimatedStyle, withTiming } from "react-native-reanimated"
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native"
 import { navPillScrolled, useNavPillShown } from "@/lib/nav/nav-pill"
 import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
@@ -95,7 +96,10 @@ export function usePullRefresh(onRefresh: (() => Promise<unknown>) | undefined, 
  * `initialOffset` opens the page at that scroll position (from its first layout, so it never flashes the top); `onOffset`
  * hears every scroll position, so a page that is rebuilt (the settings list after an area) can come back where it was.
  */
-export function PhoneScreen({ title, subtitle, actions, search, children, className, onRefresh, initialOffset, onOffset }: {
+/** How far the page scrolls before a fading title (fadeTitle) is gone: it reaches the scroll edge's tail at once */
+const TITLE_UNDER_OFFSET = 8
+
+export function PhoneScreen({ title, subtitle, actions, search, children, className, onRefresh, initialOffset, onOffset, fadeTitle }: {
     /** without a title (and actions) the screen has no head, e.g. the content gate */
     title?: string
     subtitle?: string
@@ -107,6 +111,8 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
     onRefresh?: () => Promise<unknown>
     initialOffset?: number
     onOffset?: (y: number) => void
+    /** New headers: the title fades out once it scrolls under the floating buttons, so it never shows through their edge as ghost text */
+    fadeTitle?: boolean
 }) {
     const insets = useSafeAreaInsets()
     const top = usePageTop()
@@ -119,6 +125,9 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
     const refreshControl = usePullRefresh(onRefresh, top)
     const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     const offset = React.useRef(initialOffset ?? 0)
+    // set only when the threshold is crossed, so scrolling re-renders nothing else
+    const [titleUnder, setTitleUnder] = React.useState(() => !!fadeTitle && (initialOffset ?? 0) > TITLE_UNDER_OFFSET)
+    const titleFade = useAnimatedStyle(() => ({ opacity: withTiming(titleUnder ? 0 : 1, { duration: 160 }) }), [titleUnder])
     const reportPill = useNavPillReport()
     const [startOffset] = React.useState(() => (initialOffset ? { x: 0, y: initialOffset } : undefined))
     const tourScroll = React.useMemo<TourScrollHost>(() => ({
@@ -127,6 +136,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
     // V3: opened anew (not by Back) the page starts at its top, not where the last visit left it
     useOnFreshOpen(() => {
         offset.current = 0
+        setTitleUnder(false)
         scrollRef.current?.scrollTo({ y: 0, animated: false })
         onOffset?.(0)
         navPillScrolled(0)
@@ -155,6 +165,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
                     offset.current = event.nativeEvent.contentOffset.y
                     onOffset?.(offset.current)
                     reportPill(offset.current)
+                    if (fadeTitle) setTitleUnder(offset.current > TITLE_UNDER_OFFSET)
                 }}
                 // the throttled onScroll can miss where a fling settles; the drag's and the fling's ends report it
                 onScrollEndDrag={event => reportPill(event.nativeEvent.contentOffset.y)}
@@ -172,7 +183,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
                 }}
                 contentContainerClassName={cn("w-full gap-6 px-4", !rail && "max-w-[1152px] self-center", className)}
             >
-                {head}
+                {fadeTitle && overlay ? <Animated.View style={titleFade}>{head}</Animated.View> : head}
                 {children}
             </ScrollView>
             {overlay}
