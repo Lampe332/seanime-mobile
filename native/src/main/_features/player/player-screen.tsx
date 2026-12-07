@@ -1073,6 +1073,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         barsOn.set(barsShown ? 1 : 0)
     }, [barsOn, barsShown])
     // PL2 performance: showing and hiding the bars is only their opacity, on the UI thread (no scale, no layout)
+    // PL4 1: the faded bars draw from a hardware layer (renderToHardwareTextureAndroid), so a fade frame only blends it; without
+    // it every frame re-rasterised each icon path (about 19 DrawAtlasPathOp a frame, slow issue draw commands)
     const fadeStyle = useAnimatedStyle(() => {
         const on = barsOn.get()
         return { opacity: withTiming(on, { duration: reduceMotion ? 0 : on ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }) }
@@ -1346,7 +1348,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     )}
 
                     {/* Top bar */}
-                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} style={[fadeStyle, {
+                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} renderToHardwareTextureAndroid style={[fadeStyle, {
                         position: "absolute", left: 0, right: 0, top: 0,
                         paddingTop: topPad(frameWidth, fillsScreen, edge.top), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX, paddingBottom: barFadeTop,
                         backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.62), rgba(0,0,0,0.26) 62%, transparent)",
@@ -1424,7 +1426,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Centre: −5, play/pause, +10 */}
                     {!!source && !errorText && (
-                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} style={[fadeStyle, {
+                        <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} renderToHardwareTextureAndroid style={[fadeStyle, {
                             // the box: between its bars (the 214dp box has no room for them to overlap the centre)
                             position: "absolute", left: 0, right: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
                             alignItems: "center", justifyContent: "center",
@@ -1470,7 +1472,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {/* Bottom bar: full fills the screen ([data-vc-inline="false"]), upright too: the 1.25rem room under it; the box
                         ([data-vc-inline="true"]) only its own padding */}
-                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} style={[fadeStyle, {
+                    <Animated.View pointerEvents={barsShown ? "box-none" : "none"} {...barsA11y} onTouchStart={scheduleHide} renderToHardwareTextureAndroid style={[fadeStyle, {
                         position: "absolute", left: 0, right: 0, bottom: 0,
                         paddingTop: barFadeBottom, paddingBottom: bottomPad(frameWidth, !mini && !box, edge.bottom), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX,
                         backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0.3) 62%, transparent)",
