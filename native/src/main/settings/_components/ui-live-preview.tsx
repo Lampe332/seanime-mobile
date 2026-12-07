@@ -16,13 +16,13 @@ import { HomeScreen } from "@/main/_features/home/home-screen"
 import { AnimeEntryPage } from "@/main/entry/_containers/anime-entry-page"
 import { ListsPhone } from "@/main/lists/_screens/lists-phone"
 import { SettingsGroup } from "@/main/settings/_components/settings-kit"
-import { pageForChangedParts, PREVIEW_PAGES, type PreviewPage, previewAnimeId, previewBox, previewLive } from "@/main/settings/_lib/ui-preview"
+import { pageForChangedParts, PREVIEW_PAGES, type PreviewPage, previewAnimeId, previewBox, previewInsets, previewLive, previewPathname } from "@/main/settings/_lib/ui-preview"
 import { BlurTargetView } from "expo-blur"
 import { useIsFocused } from "expo-router"
 import { useAtomValue } from "jotai"
 import React from "react"
-import { AppState, Platform, Pressable, useWindowDimensions, View } from "react-native"
-import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { AppState, Platform, Pressable, StatusBar, useWindowDimensions, View } from "react-native"
+import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context"
 import { LiquidGlassHost, liquidGlassSupported } from "../../../../modules/liquid-glass"
 
 /*
@@ -81,14 +81,14 @@ export function UiLivePreview({ t, column = false }: { t: Translate, column?: bo
         : t("Your own pages and list. Every change shows here at once.", "Deine eigenen Seiten und deine Liste. Jede Änderung zeigt sich hier sofort.")
 
     const switcher = <View accessibilityRole="radiogroup" accessibilityLabel={t("Page in the preview", "Seite in der Vorschau")}
-        className={column ? "flex-row gap-1 rounded-ui bg-sm-surface-raised p-1" : "gap-1"}>
+        className={column ? "flex-row flex-wrap gap-1 rounded-ui bg-sm-surface-raised p-1" : "gap-1"}>
         {PREVIEW_PAGES.map(id => {
             const selected = id === shown
             const disabled = id === "anime" && animeId == null
             return <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected, disabled }} disabled={disabled}
                 onPress={() => setPage(id)}
                 className={cn("min-h-11 justify-center rounded-ui px-3 active:bg-sm-surface-control",
-                    column && "flex-1 items-center", selected ? "bg-sm-surface-control" : !column && "bg-sm-surface-raised", disabled && "opacity-40")}>
+                    column && "grow items-center", selected ? "bg-sm-surface-control" : !column && "bg-sm-surface-raised", disabled && "opacity-40")}>
                 <Text numberOfLines={1} className={cn("text-[15px]", selected && "font-semibold")}>{labels[id]}</Text>
             </Pressable>
         })}
@@ -106,12 +106,12 @@ export function UiLivePreview({ t, column = false }: { t: Translate, column?: bo
 
     return <SettingsGroup title={t("Preview", "Vorschau")}>
         {column
-            ? <View className="gap-3">{switcher}{card}<Muted className="text-[13px] leading-[19px]">{note}</Muted></View>
+            ? <View className="gap-3">{switcher}{card}<Muted textBreakStrategy="simple" className="px-0.5 text-[13px] leading-[19px]">{note}</Muted></View>
             : <View className="flex-row gap-3">
                 {card}
                 <View className="min-w-0 flex-1 justify-between gap-3">
                     {switcher}
-                    <Muted className="text-[13px] leading-[19px]">{note}</Muted>
+                    <Muted textBreakStrategy="simple" className="px-0.5 text-[13px] leading-[19px]">{note}</Muted>
                 </View>
             </View>}
     </SettingsGroup>
@@ -123,7 +123,9 @@ const NO_PARAMS: Readonly<Record<string, string>> = {}
 /** The main layout's frame around one real page (app/(main)/_layout.tsx): rail or bar/pill, the glass, the pill's scrim */
 function PreviewFrame({ page, animeId }: { page: PreviewPage, animeId: number | null }) {
     const window = useWindowDimensions()
-    const insets = useSafeAreaInsets()
+    // R22b: the page gets the window's own top inset (the status bar), as the real page under it
+    const ownInsets = useSafeAreaInsets()
+    const insets = React.useMemo(() => previewInsets(ownInsets, StatusBar.currentHeight), [ownInsets])
     const palette = usePalette()
     const colors = useThemeColors()
     const { rail, shortRail } = useTabletLayout()
@@ -137,16 +139,20 @@ function PreviewFrame({ page, animeId }: { page: PreviewPage, animeId: number | 
     const liquidHeight = useNavBarHeight() + insets.bottom
     const ground = rail ? accentGlow(TABLET_GROUND, undefined, palette) : undefined
     const blurTarget = React.useRef<React.ComponentRef<typeof View>>(null)
-    const value = React.useMemo<PagePreview>(() => ({ params: animeId != null ? { id: String(animeId) } : NO_PARAMS }), [animeId])
-    const navProps = { items, pathname: page === "home" ? "/" : page === "lists" ? "/lists" : "/entry", menuOpen: false, onNavigate: NO_OP, onMenu: NO_OP }
-    return <PagePreviewContext.Provider value={value}>
+    const pathname = previewPathname(page)
+    const value = React.useMemo<PagePreview>(() => ({ params: animeId != null ? { id: String(animeId) } : NO_PARAMS, pathname }), [animeId, pathname])
+    const navProps = { items, pathname, menuOpen: false, onNavigate: NO_OP, onMenu: NO_OP }
+    // A (R22b): the page mounts once the glass host has its size, as after a page switch (first frame empty otherwise)
+    const [hostSized, setHostSized] = React.useState(false)
+    return <SafeAreaInsetsContext.Provider value={insets}><PagePreviewContext.Provider value={value}>
         <View className="flex-1 flex-row bg-background" style={ground ? { backgroundImage: ground } : undefined}>
             {rail && <NavRail {...navProps} short={shortRail} floating={navNew} />}
             <BlurTargetView ref={glassBar ? blurTarget : undefined} style={{ flex: 1 }}>
                 <LiquidGlassHost barHeight={liquidHeight} active={liquidBar} light={light}
                     readable={light ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
-                    pill={pill ? navPillGlass(insets.bottom, window.width) : undefined} style={{ flex: 1 }}>
-                    {page === "home" ? <HomeScreen /> : page === "lists" ? <ListsPhone /> : <AnimeEntryPage />}
+                    pill={pill ? navPillGlass(insets.bottom, window.width) : undefined} style={{ flex: 1 }}
+                    onLayout={event => setHostSized(event.nativeEvent.layout.height > 0)}>
+                    {hostSized && (page === "home" ? <HomeScreen /> : page === "lists" ? <ListsPhone /> : <AnimeEntryPage />)}
                     {pill && <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: liquidHeight + 32,
                         backgroundImage: pillScrim(colors.background) }} />}
                 </LiquidGlassHost>
@@ -155,5 +161,5 @@ function PreviewFrame({ page, animeId }: { page: PreviewPage, animeId: number | 
         {!rail && <View pointerEvents="box-none" style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}>
             <NavBar {...navProps} blurTarget={glassBar ? blurTarget : undefined} liquid={liquidBar} pill={pill} compact={false} />
         </View>}
-    </PagePreviewContext.Provider>
+    </PagePreviewContext.Provider></SafeAreaInsetsContext.Provider>
 }

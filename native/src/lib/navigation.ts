@@ -58,7 +58,9 @@ export function useRouter() {
 }
 
 export function usePathname() {
-    return useRouterPathname()
+    const pathname = useRouterPathname()
+    const preview = usePagePreview()
+    return preview ? preview.pathname : pathname
 }
 
 export function useSearchParams() {

@@ -1,6 +1,6 @@
 import { partsForPreset } from "@/lib/theme/ui-settings"
 import { describe, expect, it } from "vitest"
-import { pageForChangedParts, previewAnimeId, previewBox, previewLive } from "./ui-preview"
+import { pageForChangedParts, previewAnimeId, previewBox, previewInsets, previewLive, previewPathname } from "./ui-preview"
 
 describe("previewAnimeId", () => {
     it("takes the first title of Continue watching", () => {
@@ -50,5 +50,19 @@ describe("previewBox", () => {
     it("scales the window to the card's width", () => {
         expect(previewBox(160, { width: 400, height: 880 })).toEqual({ scale: 0.4, height: 352 })
         expect(previewBox(160, { width: 0, height: 0 })).toEqual({ scale: 0, height: 0 })
+    })
+})
+
+describe("R22b: the preview's page as a real tab root", () => {
+    it("gives Home and My lists their tab paths, the anime page its own", () => {
+        expect(previewPathname("home")).toBe("/")
+        expect(previewPathname("lists")).toBe("/lists")
+        expect(previewPathname("anime")).toBe("/entry")
+    })
+    it("keeps the status bar's room on top", () => {
+        const own = { top: 0, right: 0, bottom: 48, left: 0 }
+        expect(previewInsets(own, 24)).toEqual({ top: 24, right: 0, bottom: 48, left: 0 })
+        expect(previewInsets({ ...own, top: 30 }, 24)).toEqual({ ...own, top: 30 })
+        expect(previewInsets(own, undefined)).toEqual(own)
     })
 })

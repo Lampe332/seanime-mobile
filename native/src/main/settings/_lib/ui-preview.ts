@@ -55,3 +55,16 @@ export function previewBox(cardWidth: number, window: { width: number, height: n
     const scale = window.width > 0 ? cardWidth / window.width : 0
     return { scale, height: Math.round(window.height * scale) }
 }
+
+/** R22b: the path the shown page has in the app; Home and My lists are tab roots (avatar, no Back), the anime page is not */
+export function previewPathname(page: PreviewPage): string {
+    return page === "home" ? "/" : page === "lists" ? "/lists" : "/entry"
+}
+
+type Insets = { top: number, right: number, bottom: number, left: number }
+
+/** R22b: the insets a page in the preview gets: the status bar's height on top when the settings' own inset lacks it */
+export function previewInsets(own: Insets, statusBar: number | null | undefined): Insets {
+    const bar = typeof statusBar === "number" && Number.isFinite(statusBar) && statusBar > 0 ? statusBar : 0
+    return own.top >= bar ? own : { ...own, top: bar }
+}
