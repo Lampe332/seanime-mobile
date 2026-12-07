@@ -115,6 +115,15 @@ export function barsSubtitleMarginY(height: number, bars: number) {
     return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.4, (bars + 8) / height) * 720))
 }
 
+/**
+ * The box with its bars shown (PL4: the line covered "3:24 / 23:52" in the phone's compact box and touched it in the
+ * tablet's): over the bar's row with the time and the time bar (`bars` dp), as in fullscreen; never under the resting
+ * margin of boxSubtitleMarginY. Back to that once the bars fade.
+ */
+export function boxBarsSubtitleMarginY(width: number, height: number, bars: number) {
+    return Math.max(boxSubtitleMarginY(width, height), barsSubtitleMarginY(height, bars))
+}
+
 /** The smallest bar button: 36dp plus the 4dp hit slop on each side is still a 44dp target. */
 export const MIN_BAR_BUTTON = 36
 

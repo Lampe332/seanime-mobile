@@ -10,7 +10,7 @@ import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-pla
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { showsRail } from "@/lib/tablet-ui"
-import { barButtonHitSlop, barsSubtitleMarginY, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, SUB_MARGIN_Y, topPad } from "./control-sizes"
+import { barButtonHitSlop, barsSubtitleMarginY, BOX_BAR_FADE, boxBarsSubtitleMarginY, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, SUB_MARGIN_Y, topPad } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
@@ -1093,9 +1093,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const barFadeBottom = box ? BOX_BAR_FADE : 28
     // the bottom bar's height (row + time bar + room under it): the centre buttons sit between the bars in the box
     const bottomBarHeight = barFadeBottom + vc.button + 44 + bottomPad(frameWidth, !mini && !box, edge.bottom)
-    // PL1: in fullscreen with the bars shown the subtitle line goes over the time bar, down again when they fade. Only
-    // sub-margin-y, set when the bars change (never per frame); after applySubtitleStyle, which sets the resting margin
-    const barsSubMarginY = fullscreen && visible ? barsSubtitleMarginY(window.height, bottomBarHeight - barFadeBottom) : null
+    // PL1: in fullscreen with the bars shown the subtitle line goes over the time bar, down again when they fade; PL4: in
+    // the box too, over the row with the time. Only sub-margin-y, set when the bars change (never per frame); after
+    // applySubtitleStyle, which sets the resting margin
+    const barsSubMarginY = !visible ? null
+        : box ? boxBarsSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, bottomBarHeight - barFadeBottom)
+        : fullscreen ? barsSubtitleMarginY(window.height, bottomBarHeight - barFadeBottom) : null
     React.useEffect(() => {
         if (!loaded || barsSubMarginY === null) return
         mpv.current?.setPropertyString("sub-margin-y", String(barsSubMarginY)).catch(() => {})

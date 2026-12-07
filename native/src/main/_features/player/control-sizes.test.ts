@@ -115,3 +115,17 @@ describe("subtitles over the shown bars (PL1)", () => {
         expect(barsSubtitleMarginY(0, 120)).toBe(SUB_MARGIN_Y)
     })
 })
+
+describe("the box's subtitle with its bars shown (PL4)", () => {
+    it("goes over the time row too: phone's compact box and the tablet's box", async () => {
+        const { boxBarsSubtitleMarginY, barsSubtitleMarginY } = await import("./control-sizes")
+        // S22 upright: a 412 x 232 box, its bar 36 + 44 + room; the time text sat in the line
+        const phone = boxControlSizes(412, 232).button + TIME_BAR_ROW + bottomPad(412, false, 0)
+        expect(boxBarsSubtitleMarginY(412, 232, phone)).toBeGreaterThan(boxSubtitleMarginY(412, 232))
+        expect(boxBarsSubtitleMarginY(412, 232, phone) / 720 * 232).toBeGreaterThanOrEqual(phone)
+        // Pixel Tablet's box: never under the resting margin, and over the whole bar with room
+        const tablet = boxControlSizes(1100, 620).button + TIME_BAR_ROW + bottomPad(1100, false, 0)
+        expect(boxBarsSubtitleMarginY(1100, 620, tablet)).toBeGreaterThanOrEqual(boxSubtitleMarginY(1100, 620))
+        expect(boxBarsSubtitleMarginY(1100, 620, tablet)).toBeGreaterThanOrEqual(barsSubtitleMarginY(620, tablet))
+    })
+})
