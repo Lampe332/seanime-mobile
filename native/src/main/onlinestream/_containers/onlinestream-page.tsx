@@ -34,6 +34,7 @@ import { PlayerBoxSlot } from "@/main/_features/player/player-box"
 import { useServerHMACAuth } from "@/main/_hooks/use-server-status"
 import { EpisodeRow, IconAction } from "@/main/entry/_containers/episode-list/episode-section"
 import { WindowedRows } from "@/main/entry/_containers/episode-list/windowed-rows"
+import { episodeWindow } from "@/main/onlinestream/_lib/episode-window"
 import { StreamPageSkeleton } from "@/main/entry/_containers/torrent-stream/_components/stream-page-skeleton"
 import { EpisodeDownloadButton } from "@/main/onlinestream/_containers/episode-download-sheet"
 import { OnlinestreamManualMappingSheet } from "@/main/onlinestream/_containers/onlinestream-manual-matching"
@@ -79,6 +80,7 @@ import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useLocalSearchParams } from "expo-router"
 import { useSetRouteParams } from "@/lib/route-params"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
+import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import Ellipsis from "lucide-react-native/icons/ellipsis"
@@ -213,6 +215,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const episodeListError = episodeListFailed && !isNoEntryFound(episodeListFailure)
     const episodes = episodeListResponse?.episodes
     const sortedEpisodes = React.useMemo(() => [...(episodes ?? [])].filter(Boolean).sort((a, b) => a.number - b.number), [episodes])
+    // V1: ten episodes from the next unwatched one, the rest behind "Show all" in place (per anime)
+    const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
+    const windowed = React.useMemo(() => episodeWindow(sortedEpisodes, progress), [sortedEpisodes, progress])
+    const listed = allShownFor === media.id ? sortedEpisodes : windowed
     const ts = useThemeSettings()
     const currentEpisode = episodes?.find(e => e.number === currentEpisodeNumber)
     // the card above the list shows the chosen episode (often the next unwatched one): same spoiler rule as the rows
@@ -867,8 +873,14 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             <View className="mt-4">
                 {viewMode === "list" ? <>
                     {/* r18: only the rows near the screen are drawn (Black Clover 170, long series 1000+) */}
-                    <WindowedRows items={sortedEpisodes} keyOf={onlineEpisodeKey} estimate={ONLINE_ROW_ESTIMATE} renderItem={renderEpisodeRow} />
-                    {!!episodes?.length && <Muted className="py-2 text-center">{t("End", "Ende")}</Muted>}
+                    <WindowedRows items={listed} keyOf={onlineEpisodeKey} estimate={ONLINE_ROW_ESTIMATE} renderItem={renderEpisodeRow} />
+                    {listed.length < sortedEpisodes.length
+                        ? <Pressable accessibilityRole="button" onPress={() => setAllShownFor(media.id)}
+                            className="mt-2 min-h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-raised">
+                            <Text className="text-[15px] font-semibold">{t(`Show all ${sortedEpisodes.length} episodes`, `Alle ${sortedEpisodes.length} Folgen zeigen`)}</Text>
+                            <ChevronDown size={18} color={colors.smTextMuted} />
+                        </Pressable>
+                        : !!episodes?.length && <Muted className="py-2 text-center">{t("End", "Ende")}</Muted>}
                 </> : <View className="flex-row flex-wrap gap-2">
                     {sortedEpisodes.map(episode => <OnlineEpisodeTile key={episode.number} episode={episode}
                         selected={episode.number === currentEpisodeNumber} watched={!!progress && episode.number <= progress}

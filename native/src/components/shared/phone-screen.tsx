@@ -13,6 +13,7 @@ import { useAtomValue } from "jotai"
 import React from "react"
 import { RefreshControl, ScrollView, useWindowDimensions, View } from "react-native"
 import { navPillScrolled } from "@/lib/nav/nav-pill"
+import { useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { SearchHeadAction } from "@/main/_features/home/home-mobile-header"
 import { usePageHead } from "./floating-head"
@@ -118,6 +119,13 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
     const tourScroll = React.useMemo<TourScrollHost>(() => ({
         centre: rect => scrollRef.current?.scrollTo({ y: Math.max(0, offset.current + rect.top + rect.height / 2 - height / 2), animated: false }),
     }), [height])
+    // V3: opened anew (not by Back) the page starts at its top, not where the last visit left it
+    useOnFreshOpen(() => {
+        offset.current = 0
+        scrollRef.current?.scrollTo({ y: 0, animated: false })
+        onOffset?.(0)
+        navPillScrolled(0)
+    })
     const classicActions = actions || search ? <>{actions}{!!search && <SearchHeadAction href={search} />}</> : undefined
     // part "headers": Classic is the head below, New the title in the scroll view and the buttons floating over it
     const { head, overlay } = usePageHead({

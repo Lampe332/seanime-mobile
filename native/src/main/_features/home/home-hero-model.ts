@@ -53,10 +53,7 @@ export const HERO_FADE_FROM = 55
 export function heroFade(page: string | RGB, light: boolean, height?: number): string {
     const p = (typeof page === "string" ? colorChannels(page) : [page[0], page[1], page[2]] as [number, number, number]) ?? (light ? [243, 243, 246] : [7, 7, 7])
     const rgba = (a: number) => `rgba(${p[0]}, ${p[1]}, ${p[2]}, ${a})`
-    if (light && height && height > 0) {
-        const stops = HERO_LIGHT_SCRIM.map(([up, alpha]) => `${rgba(alpha)} ${Math.max(0, Math.round((height - up) / height * 1000) / 10)}%`)
-        return `linear-gradient(180deg, ${rgba(0)} 0%, ${stops.join(", ")}, ${rgba(1)} 100%)`
-    }
+    if (height && height > 0) return footScrim(p, height)
     return `linear-gradient(180deg, ${rgba(0)} 0%, ${rgba(0)} ${HERO_FADE_FROM}%, ${rgba(0.62)} 70%, ${rgba(0.9)} 84%, ${rgba(1)} 100%)`
 }
 
@@ -67,6 +64,19 @@ export function heroFade(page: string | RGB, light: boolean, height?: number): s
  * gives smTextMuted (74, 74, 82) over 4.5:1 on the page colour #f3f3f6.
  */
 export const HERO_LIGHT_SCRIM: readonly (readonly [number, number])[] = [[270, 0], [215, 0.62], [140, 0.88], [90, 0.97]]
+
+/**
+ * Stresstest 4: the same ground in dp up from the foot in dark mode too, for the hero and the anime page's banner, so the
+ * light title and the meta row get 4.5:1 over a white picture (alpha 0.62: smText; 0.88: smTextMuted 182, 182, 188).
+ */
+export function footScrim(ground: readonly [number, number, number] | readonly number[], height: number): string {
+    const rgba = (a: number) => `rgba(${ground[0]}, ${ground[1]}, ${ground[2]}, ${a})`
+    const stops = HERO_LIGHT_SCRIM.map(([up, alpha]) => `${rgba(alpha)} ${Math.max(0, Math.round((height - up) / height * 1000) / 10)}%`)
+    return `linear-gradient(180deg, ${rgba(0)} 0%, ${stops.join(", ")}, ${rgba(1)} 100%)`
+}
+
+/** V2: the wide anime page's banner under its right column, where words stand on it: 4.5:1 for smText in both modes */
+export const ENTRY_COLUMN_VEIL = 0.66
 
 /** Home's faint accent tint from the top of its content (home-screen.tsx, accentGlow): [alpha, dp], clear at HOME_TINT_CLEAR */
 const TINT_HEAD = 110

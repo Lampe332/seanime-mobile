@@ -34,6 +34,7 @@ import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated"
+import { ENTRY_COLUMN_VEIL, footScrim } from "@/main/_features/home/home-hero-model"
 
 type Media = NonNullable<Anime_Entry["media"]>
 
@@ -64,7 +65,10 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Medi
     const banner = tall ? null : media.bannerImage
     const source = tall ? cover : banner || cover
     // Kritik 10/11: no veil and no colour wash over the picture; it stays clear to the middle, then fades softly into the page
-    const wash = `linear-gradient(180deg, rgba(${ground},0) 0%, rgba(${ground},0) 48%, rgba(${ground},0.45) 64%, rgba(${ground},0.82) 80%, rgba(${ground},1) 100%)`
+    // Stresstest 4: the phone's and upright tablet's head stands at the banner's foot: the hero's dp scrim gives title and meta
+    // 4.5:1 in both modes; the wide banner keeps its wash (its right column has the veil below)
+    const wash = follow ? `linear-gradient(180deg, rgba(${ground},0) 0%, rgba(${ground},0) 48%, rgba(${ground},0.45) 64%, rgba(${ground},0.82) 80%, rgba(${ground},1) 100%)`
+        : footScrim(ground.split(",").map(Number), height)
     const followStyle = useAnimatedStyle(() => follow
         ? { transform: [{ translateY: -Math.min(Math.max(follow.value, 0), height) }] }
         : { transform: [] })
@@ -77,6 +81,17 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Medi
             <View style={[StyleSheet.absoluteFill, { experimental_backgroundImage: wash }]} />
         </Animated.View>
     )
+}
+
+/**
+ * V2: on the wide page the right column's words ("Not in your library", the sources) stand on the banner; a veil of the
+ * page's ground under that column (ENTRY_COLUMN_VEIL, 4.5:1 in both modes) scrolls with it, the left column keeps the picture
+ */
+export function AnimeEntryColumnVeil({ height, top }: { height: number, top: number }) {
+    const ground = glowGround(0, usePalette()).join(",")
+    const veil = `linear-gradient(180deg, rgba(${ground},${ENTRY_COLUMN_VEIL}) 0%, rgba(${ground},${ENTRY_COLUMN_VEIL}) 55%, rgba(${ground},1) 100%)`
+    return <View pointerEvents="none" style={{ position: "absolute", top: -top, left: 0, right: 0, height,
+        experimental_backgroundImage: veil }} />
 }
 
 export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes, actions, after, aboutMore }: {

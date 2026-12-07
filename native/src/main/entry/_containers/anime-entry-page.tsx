@@ -3,7 +3,7 @@ import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-h
 import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
-import { AnimeEntryBanner, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
+import { AnimeEntryBanner, AnimeEntryColumnVeil, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
 import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
 import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
 import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatus, useToggleAnimeEntrySilenceStatus } from "@/api/hooks/anime_entries.hooks"
@@ -75,6 +75,7 @@ import { format } from "date-fns/format"
 import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
+import { useOnFreshOpen } from "@/lib/nav/fresh-open"
 import { useSetRouteParams } from "@/lib/route-params"
 import { Image } from "expo-image"
 import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } from "@/components/shared/cover-flight"
@@ -292,6 +293,12 @@ export function AnimeEntryPage() {
         scrollRef.current?.scrollTo({ y: 0, animated: false })
         columnRef.current?.scrollTo({ y: 0, animated: false })
     }, [mediaId, scrollRef, pageScroll])
+    // V3: the same anime opened anew (not by Back) starts at the top too; the effect above only sees a new id
+    useOnFreshOpen(() => {
+        pageScroll.set(0)
+        scrollRef.current?.scrollTo({ y: 0, animated: false })
+        columnRef.current?.scrollTo({ y: 0, animated: false })
+    })
     // the cover flight's way back (registered later) lets these steps go first
     useCoverFlightPageBackSteps(trail.length > 0)
     const trailBack = () => {
@@ -435,6 +442,7 @@ export function AnimeEntryPage() {
                 contentContainerStyle={wide ? scrollPadding
                     : { ...scrollPadding, width: "100%", alignSelf: "center", paddingHorizontal: rail ? 24 : 0, ...(!rail ? { backgroundImage: pageTint(0, palette) } : null) }}>
                 <View ref={setContent} collapsable={false} onLayout={e => onContentLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.y)}>
+                    {fresh && wide && <AnimeEntryColumnVeil height={Math.round(window.height * 0.55)} top={scrollPadding.paddingTop} />}
                     {fresh && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
                         style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
                     {!wide && <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>}
