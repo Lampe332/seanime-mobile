@@ -50,6 +50,7 @@
 - **No ads, no price tag.** It's free software under the GPL-3.0, and the code is right here.
 - **One APK for phones and tablets.** Tablets get a layout of their own.
 - **Nine languages.** English, German, Spanish, Russian, Simplified Chinese, Brazilian Portuguese, French, Japanese and Korean.
+- **Two looks.** Classic, or the New look with Liquid Glass and a light mode. Settings → UI shows your real pages in a small preview while you choose.
 
 <p align="center">
   <img src="docs/images/readme/phone-discover.webp" alt="Discover with the season spotlight, genre chips and Trending now" width="24%">
@@ -71,7 +72,8 @@
   <tr><td><b>Watch</b></td><td>Stream from the sources you install, online with Sub or Dub, or by torrent. A debrid service (TorBox, Real-Debrid, AllDebrid, Premiumize or Offcloud) can be connected too. APK extensions and Stremio stream addons add more sources, and IntroDB gives skip times for files without chapters. The player is mpv, so AC3, DTS, ASS subtitles and every track of an MKV just play. Torrent results are cards with group, resolution, seeders and codec, and <i>Best match</i> marks the one auto select would pick.</td></tr>
   <tr><td><b>Download</b></td><td>Keep episodes and chapters on the device for when there's no connection. Streams protected by DRM can't be downloaded. Torrents download too, with speed limits, a queue and a choice of single files from a batch.</td></tr>
   <tr><td><b>Read</b></td><td>Manga, online or offline, as a long strip, page by page, or two pages side by side. The Manga tab picks up where you stopped.</td></tr>
-  <tr><td><b>Track</b></td><td>Your AniList lists and progress stay in sync. If AniList is down, or stops accepting your sign-in, your changes wait on the phone and go out later.</td></tr>
+  <tr><td><b>Track</b></td><td>Your AniList or MyAnimeList lists and progress stay in sync. If AniList is down, or stops accepting your sign-in, your changes wait on the phone and go out later.</td></tr>
+  <tr><td><b>Look</b></td><td>Pick Classic or New, mix the two part by part, add Liquid Glass and switch between light and dark. Turn off the big banner on anime pages if you prefer a calm page.</td></tr>
   <tr><td><b>Schedule</b></td><td>See what airs in the next two weeks, and get a notification when a new episode is out.</td></tr>
   <tr><td><b>Sync</b></td><td>An optional Seanime account keeps settings, watch positions, history, playlists, extensions and your profile picture the same on all your devices. Your devices encrypt everything before it is uploaded. <a href="#account-and-sync">How it works</a>.</td></tr>
   <tr><td><b>Cast</b></td><td>Send an episode to your TV over DLNA, or play your PC's Seanime library through Nakama.</td></tr>
