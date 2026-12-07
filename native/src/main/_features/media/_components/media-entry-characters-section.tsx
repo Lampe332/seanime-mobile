@@ -3,6 +3,7 @@ import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { getImageUrl } from "@/lib/server/assets"
+import { formatCharacterAge } from "@/main/_features/media/_lib/character-age"
 import { Image } from "expo-image"
 import Heart from "lucide-react-native/icons/heart"
 import React from "react"
@@ -31,6 +32,7 @@ export function MediaEntryCharactersSection({ details, loading }: {
         <View className="flex-row flex-wrap" style={{ rowGap: 8, columnGap: 8 }}>
             {characters.slice(0, 10).map(edge => {
                 const node = edge.node
+                const age = formatCharacterAge(node?.age)
                 return <View key={node?.id} className="min-w-0 flex-row gap-2.5 p-1" style={{ width: "48.5%" }}>
                     <View className="h-12 w-12 overflow-hidden rounded-full bg-sm-surface-raised">
                         {!!node?.image?.large && <Image cachePolicy="memory-disk" source={getImageUrl(node.image.large)} contentFit="cover" style={{ position: "absolute", inset: 0 }}
@@ -40,7 +42,7 @@ export function MediaEntryCharactersSection({ details, loading }: {
                         <Pressable accessibilityRole="link" disabled={!node?.siteUrl} onPress={() => node?.siteUrl && openInAppBrowser(node.siteUrl)}>
                             <Text numberOfLines={2} className="text-[12.8px] font-semibold leading-[17.6px]">{node?.name?.full}</Text>
                         </Pressable>
-                        {!!node?.age && <Text className="text-xs leading-[16.2px]">{t(`${node.age} years old`, `${node.age} Jahre alt`)}</Text>}
+                        {!!age && <Text className="text-xs leading-[16.2px]">{age.years ? t(`${age.text} years old`, `${age.text} Jahre alt`) : age.text}</Text>}
                         <Text className="text-xs leading-[16.2px] text-sm-text-subtle">{role(edge.role)}</Text>
                         {!!node?.isFavourite && <Heart size={16} color="#db2777" fill="#db2777" />}
                     </View>

@@ -38,7 +38,9 @@ import Check from "lucide-react-native/icons/check"
 import CalendarDays from "lucide-react-native/icons/calendar-days"
 import CircleAlert from "lucide-react-native/icons/circle-exclamation-point"
 import CircleCheck from "lucide-react-native/icons/circle-check"
+import ChevronDown from "lucide-react-native/icons/chevron-down"
 import Download from "lucide-react-native/icons/download"
+import EyeOff from "lucide-react-native/icons/eye-off"
 import Ellipsis from "lucide-react-native/icons/ellipsis"
 import FileVideo from "lucide-react-native/icons/file-play"
 import Info from "lucide-react-native/icons/info"
@@ -48,6 +50,7 @@ import PencilLine from "lucide-react-native/icons/pencil-line"
 import Puzzle from "lucide-react-native/icons/puzzle"
 import Unlink from "lucide-react-native/icons/unlink"
 import { successFeedback } from "@/lib/feedback"
+import { episodeWindowBy } from "@/main/onlinestream/_lib/episode-window"
 import React from "react"
 import { useAfterPageEnter } from "@/components/shared/cover-flight"
 import { FIRST_ROWS, ROW_STEP, useStagedCount } from "@/main/entry/_lib/staged-count"
@@ -79,6 +82,8 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
     const { playMediaFile } = useHandlePlayMedia()
     const { data: watchHistory } = useGetContinuityWatchHistory()
     const [page, setPage] = React.useState(1)
+    // R18 (V1): ten episodes from the next unwatched one, the rest (and the pages) behind "Show all" in place (per anime)
+    const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
     // the tap's frame builds only the rows on screen; the rest (below the fold) follows once the page has come in, a few
     // rows per frame (staged-count.ts), then the specials and others. Both lists hold at most UNDOWNLOADED_MAX rows
     // (a page of PAGE, or fewer than PAGINATE_FROM).
@@ -112,9 +117,11 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
         </View>
     }
 
-    const paginate = mainEpisodes.length >= PAGINATE_FROM
+    const windowed = episodeWindowBy(mainEpisodes, e => e.progressNumber, entry.listData?.progress ?? 0)
+    const allShown = allShownFor === entry.mediaId || windowed.length === mainEpisodes.length
+    const paginate = allShown && mainEpisodes.length >= PAGINATE_FROM
     const pages = paginate ? Math.ceil(mainEpisodes.length / PAGE) : 1
-    const pageEpisodes = paginate ? mainEpisodes.slice((page - 1) * PAGE, page * PAGE) : mainEpisodes
+    const pageEpisodes = !allShown ? windowed : paginate ? mainEpisodes.slice((page - 1) * PAGE, page * PAGE) : mainEpisodes
     const shown = pageEpisodes.slice(0, rows)
 
     return <View className="gap-6">
@@ -131,6 +138,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
                 {shown.map(episode => <EpisodeItem key={episode.localFile?.path || episode.episodeNumber} mobileEntry episode={episode} media={media}
                     isWatched={!!entry.listData?.progress && entry.listData.progress >= episode.progressNumber} watchedProgress={entry.listData?.progress}
                     onPlay={play} percentageComplete={getEpisodePercentageComplete(watchHistory, entry.mediaId, episode.episodeNumber)} />)}
+                {!allShown && <ShowAllEpisodes count={mainEpisodes.length} onPress={() => setAllShownFor(entry.mediaId)} />}
                 {pages > 1 && <View className="mt-6 flex-row flex-wrap justify-center gap-1">
                     {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
                         onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
@@ -155,6 +163,27 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
 
             {bottomSection}
         </View>
+    </View>
+}
+
+/** R18 (V1): the row under a shortened episode list that shows the whole list in place (as the online list's, R15) */
+export function ShowAllEpisodes({ count, onPress }: { count: number, onPress: () => void }) {
+    const colors = useThemeColors()
+    const t = useTr()
+    return <Pressable accessibilityRole="button" onPress={onPress}
+        className="mt-2 min-h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-raised">
+        <Text className="text-[15px] font-semibold">{t(`Show all ${count} episodes`, `Alle ${count} Folgen zeigen`)}</Text>
+        <ChevronDown size={18} color={colors.smTextMuted} />
+    </Pressable>
+}
+
+/** Stresstest 5: a spoiler title said plainly instead of grey bars that read as loading (the number stays above it) */
+function HiddenTitle() {
+    const colors = useThemeColors()
+    const t = useTr()
+    return <View className="flex-row items-center gap-1.5 py-0.5">
+        <EyeOff size={14} color={colors.smTextSubtle} />
+        <Text numberOfLines={1} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Title hidden to avoid spoilers", "Titel verborgen, um Spoiler zu vermeiden")}</Text>
     </View>
 }
 
@@ -221,7 +250,8 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
     const glass = useGlassParts()
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: media.id, episodeNumber, watchedProgress })
     const line = episodeRowLine({ title, episodeTitle, length, episodeNumber, watchedProgress, isWatched })
-    const shown = image || posterImageOf(media.coverImage)
+    // Stresstest 5 (Nick): a hidden episode picture shows the anime's cover sharp, not its own picture blurred
+    const shown = (spoiler.blurImage ? null : image) || posterImageOf(media.coverImage)
     const playable = !!onPress
     const progress = serverStatus?.settings?.library?.enableWatchContinuity && !!percentageComplete && !isWatched ? Math.min(100, percentageComplete) : 0
     const minutes = line.minutes ? ` · ${line.minutes} min` : ""
@@ -233,7 +263,7 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
             accessibilityLabel={`${t("Play", "Abspielen")}: ${line.label}${line.heading && !spoiler.blurTitle ? ` · ${line.heading}` : ""}`}
             className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
             <View className="min-h-[68px] w-[120px] self-stretch bg-sm-surface-control">
-                {!!shown && <Image source={getImageUrl(shown)} contentFit="cover" cachePolicy="memory-disk" blurRadius={spoiler.blurImage ? 24 : 0}
+                {!!shown && <Image source={getImageUrl(shown)} contentFit="cover" cachePolicy="memory-disk"
                     style={{ position: "absolute", inset: 0, opacity: isWatched ? 0.45 : 1 }} accessibilityIgnoresInvertColors />}
                 {episodeNumber != null && <View className="absolute bottom-1.5 left-1.5 rounded-[6px] bg-black/60 px-1.5">
                     <Text className="text-[12px] font-bold leading-[18px] text-white">{episodeNumber}</Text>
@@ -252,9 +282,7 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
                         {line.upNext && <Text className="text-xs font-semibold text-sm-accent">{` · ${t("Up next", "Als Nächstes")}`}</Text>}
                     </Text>}
                 {!!line.heading && (spoiler.blurTitle
-                    ? <View accessibilityLabel={t("Title hidden", "Titel verborgen")} className="gap-1.5 py-1">
-                        <View className={cn("h-3 rounded-full", light ? "bg-sm-line-strong" : "bg-white/10")} style={{ width: `${Math.min(92, 34 + line.heading.length * 2)}%` }} />
-                    </View>
+                    ? <HiddenTitle />
                     : <Text numberOfLines={2} className="text-[15px] font-semibold leading-[19px]">{line.heading}</Text>)}
                 {children}
             </View>
@@ -277,7 +305,8 @@ function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInv
     const ts = useThemeSettings()
     const serverStatus = useServerStatus()
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: media.id, episodeNumber, watchedProgress })
-    const shown = image || posterImageOf(media.coverImage)
+    // Stresstest 5 (Nick): a hidden episode picture shows the anime's cover sharp, not its own picture blurred
+    const shown = (spoiler.blurImage ? null : image) || posterImageOf(media.coverImage)
     const playable = !!onPress
     return <View className="flex-row items-center border-b border-sm-line py-[11px] pl-1 pr-1">
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !playable }} disabled={!playable} onPress={onPress}
@@ -285,7 +314,7 @@ function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInv
             className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
             <View className={cn("h-14 w-24 overflow-hidden rounded-[8px] bg-sm-surface-control", isInvalid && "border-2 border-sm-danger", isFiller && "border-2 border-sm-warning")}>
                 {/* memory-disk (r19): a row drawn again keeps its decoded thumbnail instead of reading the disk cache again */}
-                {!!shown && <Image source={getImageUrl(shown)} contentFit="cover" cachePolicy="memory-disk" blurRadius={spoiler.blurImage ? 24 : 0}
+                {!!shown && <Image source={getImageUrl(shown)} contentFit="cover" cachePolicy="memory-disk"
                     style={{ position: "absolute", inset: 0, opacity: isWatched ? 0.25 : 1 }} accessibilityIgnoresInvertColors />}
                 {serverStatus?.settings?.library?.enableWatchContinuity && !!percentageComplete && !isWatched &&
                     <View className="absolute bottom-0 left-0 h-1 w-full bg-white/10"><View style={{ width: `${Math.min(100, percentageComplete)}%` }} className="h-full bg-brand-500" /></View>}
@@ -297,11 +326,8 @@ function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInv
                     {title.replaceAll("`", "'")}{!!episodeTitle && !!length && `   ${length}m`}
                 </Text>
                 {!!episodeTitle && episodeTitle !== title && (spoiler.blurTitle
-                    // a spoiler title as grey bars of about its length: only the episode number stays readable (4.5.1, Nick)
-                    ? <View accessibilityLabel={t("Title hidden", "Titel verborgen")} className="gap-1.5 py-1">
-                        <View className={cn("h-3 rounded-full", light ? "bg-sm-line-strong" : "bg-white/10")} style={{ width: `${Math.min(92, 34 + episodeTitle.length * 2)}%` }} />
-                        {episodeTitle.length > 26 && <View className={cn("h-3 rounded-full", light ? "bg-sm-line-strong" : "bg-white/10")} style={{ width: `${Math.min(70, (episodeTitle.length - 26) * 3 + 20)}%` }} />}
-                    </View>
+                    // only the episode number stays readable (4.5.1, Nick); Stresstest 5: said plainly, not as grey bars
+                    ? <HiddenTitle />
                     : <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]">
                         {episodeTitle.replaceAll("`", "'")}
                     </Text>)}

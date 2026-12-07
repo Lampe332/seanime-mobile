@@ -190,16 +190,17 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
             </View>
         </View>
 
-        {factChips.length > 0 && <ChipRow links bleed={!wide} label={t("About this anime", "Über diesen Anime")} chips={factChips} selected={[]} onSelect={openFact} />}
+        {factChips.length > 0 && <ChipRow links bleed={!wide} wrap={wide} label={t("About this anime", "Über diesen Anime")} chips={factChips} selected={[]} onSelect={openFact} />}
 
-        {/* r10a: one clear primary action; r10c: the list entry's edit sits with the progress below */}
-        <View className="flex-row items-center">
+        {/* r10a: one clear primary action; r10c: the list entry's edit sits with the progress below. R18 (V12): the wide
+            tablet shows the episodes beside the head, so without an episode to play there is nothing to jump to */}
+        {(!!next || !!onEpisodes) && <View className="flex-row items-center">
             <Pressable accessibilityRole="button" onPress={next ? () => playMediaFile({ path: next.localFile?.path ?? "", mediaId: entry.mediaId, episode: next }) : onEpisodes}
                 className="min-h-[50px] flex-1 flex-row items-center justify-center gap-2 rounded-full bg-brand-500 px-5 active:bg-brand-600">
                 {next ? <Play size={18} color="#fff" fill="#fff" /> : <ChevronDown size={18} color="#fff" strokeWidth={2.5} />}
                 <Text numberOfLines={1} className="text-[16px] font-semibold text-white">{primaryLabel}</Text>
             </Pressable>
-        </View>
+        </View>}
 
         {/* not on the list: the list's own Add (it adds as Planning, as Classic's button does) */}
         {!listData?.status && <View className="min-h-14 flex-row items-center gap-3 rounded-surface-sm bg-sm-surface-control/60 py-1 pl-4 pr-1">

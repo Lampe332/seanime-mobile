@@ -2556,6 +2556,7 @@
   "The source may know this title under another name. Match it by hand or choose another source above.": "このソースでは別の名前で登録されている可能性があります。手動でマッチさせるか、上で別のソースを選んでください。",
   "Retry source": "ソースを再試行",
   "Show all {0} episodes": "全{0}話を表示",
+  "Title hidden to avoid spoilers": "ネタバレ防止のためタイトルを非表示",
   "End": "終了",
   "Stream cache": "ストリームキャッシュ",
   "Clears the saved sources of this anime. Use it when an episode does not load or stops.": "このアニメの保存済みソースを消去します。エピソードが読み込めないときや、途中で止まるときに使ってください。",

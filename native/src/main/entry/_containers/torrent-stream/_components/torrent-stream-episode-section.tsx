@@ -3,7 +3,8 @@ import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/ap
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
-import { EpisodeInfoDialog, EpisodeRow, IconAction, PluginEpisodeMenu, UpNextRow } from "@/main/entry/_containers/episode-list/episode-section"
+import { EpisodeInfoDialog, EpisodeRow, IconAction, PluginEpisodeMenu, ShowAllEpisodes, UpNextRow } from "@/main/entry/_containers/episode-list/episode-section"
+import { episodeWindowBy } from "@/main/onlinestream/_lib/episode-window"
 import { usePlayNextVideoOnMount } from "@/main/entry/_lib/handle-play-on-mount"
 import { FIRST_ROWS, ROW_STEP, useStagedCount } from "@/main/entry/_lib/staged-count"
 import Info from "lucide-react-native/icons/info"
@@ -41,7 +42,11 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
     }, !!episodesToWatch[0] && !!onEpisodeClick)
 
     const count = episodes?.length ?? 0
-    const paginate = count >= PAGINATE_FROM
+    // R18 (V1): ten episodes from the next unwatched one, the rest (and the pages) behind "Show all" in place (per anime)
+    const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
+    const windowed = episodeWindowBy(episodes ?? [], e => e.progressNumber || e.episodeNumber, progress ?? 0)
+    const allShown = allShownFor === entry.mediaId || windowed.length === count
+    const paginate = allShown && count >= PAGINATE_FROM
     const pages = paginate ? Math.ceil(count / PAGE) : 1
     // The page holding the next episode, as long as the anime and the progress stay the same
     const startPage = paginate && progress ? Math.min(Math.max(1, Math.ceil((progress + 1) / PAGE)), pages) : 1
@@ -51,7 +56,7 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
         setPageFor(startPage)
         setPage(startPage)
     }
-    const pageEpisodes = paginate ? (episodes ?? []).slice((page - 1) * PAGE, page * PAGE) : episodes ?? []
+    const pageEpisodes = !allShown ? windowed : paginate ? (episodes ?? []).slice((page - 1) * PAGE, page * PAGE) : episodes ?? []
     // a tab switch builds the rows on screen in its frame, the rest a few per frame (staged-count.ts); another page of
     // the list shows whole, so the scroll position by the page buttons stays
     const rows = useStagedCount(pageEpisodes.length, { first: FIRST_ROWS, step: ROW_STEP, key: entry.mediaId })
@@ -75,6 +80,7 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
                     <IconAction icon={Info} label={t("Episode info", "Infos zur Folge")} onPress={() => setInfo(episode)} />
                     <PluginEpisodeMenu type={pluginType} episode={episode} title={episode.displayTitle || episode.baseAnime?.title?.userPreferred || ""} />
                 </>} />)}
+            {!allShown && <ShowAllEpisodes count={count} onPress={() => setAllShownFor(entry.mediaId)} />}
             {pages > 1 && <View className="mt-6 flex-row flex-wrap justify-center gap-1">
                 {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
                     onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>

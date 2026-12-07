@@ -2733,6 +2733,7 @@
   "The source may know this title under another name. Match it by hand or choose another source above.": "La source connaît peut-être ce titre sous un autre nom. Associe-le à la main ou choisis une autre source ci-dessus.",
   "Retry source": "Réessayer la source",
   "Show all {0} episodes": "Afficher les {0} épisodes",
+  "Title hidden to avoid spoilers": "Titre masqué pour éviter les spoilers",
   "End": "Fin",
   "Stream cache": "Cache du streaming",
   "Clears the saved sources of this anime. Use it when an episode does not load or stops.": "Efface les sources enregistrées de cet anime. Utilise-le quand un épisode ne se charge pas ou s'arrête.",

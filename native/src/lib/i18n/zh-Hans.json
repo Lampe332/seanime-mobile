@@ -2556,6 +2556,7 @@
   "The source may know this title under another name. Match it by hand or choose another source above.": "该来源可能用其他名称收录此作品。请手动匹配，或在上方选择其他来源。",
   "Retry source": "重试来源",
   "Show all {0} episodes": "显示全部 {0} 集",
+  "Title hidden to avoid spoilers": "为避免剧透已隐藏标题",
   "End": "到底了",
   "Stream cache": "串流缓存",
   "Clears the saved sources of this anime. Use it when an episode does not load or stops.": "清除这部动画已保存的来源。剧集无法加载或中途停止时使用。",

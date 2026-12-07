@@ -516,7 +516,7 @@ export function PhoneSection({ title, count, action, note, titleClassName, child
 }
 
 /** `.ps-chips`: one row of pills that scrolls sideways; the chosen chip scrolls into sight when it changes. */
-export function ChipRow({ label, chips, selected, onSelect, multiple, fill, links, bleed = true }: {
+export function ChipRow({ label, chips, selected, onSelect, multiple, fill, links, bleed = true, wrap }: {
     label: string
     /** `count` shows quietly after the label (`.ps-tabs` with counts: My lists' status pills); `icon`/`trailing` sit around
      *  the label, `hint` is its spoken label, `inert` a fact chip that does nothing (with `links`) */
@@ -533,6 +533,8 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
     /** the row runs 16dp past its column to the edge (the page's padding); off where the column itself clips (r12: the wide
      *  tablet's left column), so the soft edge sits inside it */
     bleed?: boolean
+    /** R18 (V12): the chips wrap into lines instead of scrolling (the wide tablet's column, where a scrolling row cut a chip) */
+    wrap?: boolean
 }) {
     const colors = useThemeColors()
     const scroll = React.useRef<ScrollViewInstance>(null)
@@ -560,6 +562,33 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
     // #19: the fade's clear end is the ground itself at alpha 0 (a "#rrggbb00" suffix breaks on rgb()/short hex grounds)
     const ground = colors.background
     const clear = clearOf(ground)
+    const items = chips.map(chip => {
+        const chosen = !links && selected.includes(chip.value)
+        const plate = !!fill && chosen && !glass
+        return (
+            <Pressable
+                key={chip.value}
+                onLayout={event => places.current.set(chip.value, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
+                accessibilityRole={links ? (chip.inert ? "text" : "button") : multiple ? "togglebutton" : "radio"}
+                accessibilityState={links ? undefined : multiple ? { checked: chosen } : { selected: chosen, checked: chosen }}
+                accessibilityLabel={chip.hint ?? (chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`)}
+                disabled={links && chip.inert}
+                onPress={() => onSelect(chip.value)}
+                className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
+                    plate ? "border border-sm-segment-line bg-sm-segment shadow-segment active:bg-sm-surface-control" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
+                style={glass ? chosen ? glass.capsule : links ? glass.fact : glass.small : undefined}
+            >
+                {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
+                {chip.icon}
+                <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
+                    style={glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : undefined}>{chip.label}</Text>
+                {chip.count !== undefined && <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
+                    style={[{ fontVariant: ["tabular-nums"] }, glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : null]}>{chip.count}</Text>}
+                {chip.trailing}
+            </Pressable>
+        )
+    })
+    if (wrap) return <View accessibilityLabel={label} accessibilityRole={multiple || links ? undefined : "radiogroup"} className="flex-row flex-wrap gap-2">{items}</View>
     return (
         <View>
         <ScrollView
@@ -582,32 +611,7 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
             // fade out (Android's own fading edge: a small layer per edge, none per chip), only at an edge where more chips wait
             fadingEdgeLength={links ? { start: edges.start ? 32 : 0, end: edges.end ? 32 : 0 } : undefined}
         >
-            {chips.map(chip => {
-                const chosen = !links && selected.includes(chip.value)
-                const plate = !!fill && chosen && !glass
-                return (
-                    <Pressable
-                        key={chip.value}
-                        onLayout={event => places.current.set(chip.value, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
-                        accessibilityRole={links ? (chip.inert ? "text" : "button") : multiple ? "togglebutton" : "radio"}
-                        accessibilityState={links ? undefined : multiple ? { checked: chosen } : { selected: chosen, checked: chosen }}
-                        accessibilityLabel={chip.hint ?? (chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`)}
-                        disabled={links && chip.inert}
-                        onPress={() => onSelect(chip.value)}
-                        className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-4",
-                            plate ? "border border-sm-segment-line bg-sm-segment shadow-segment active:bg-sm-surface-control" : partClass(!!glass, chosen ? "chipChosen" : "chipIdle"))}
-                        style={glass ? chosen ? glass.capsule : links ? glass.fact : glass.small : undefined}
-                    >
-                        {multiple && chosen && <Check size={16} color={glass ? glass.capsuleLabel : colors.smAccent} strokeWidth={2.5} />}
-                        {chip.icon}
-                        <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
-                            style={glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : undefined}>{chip.label}</Text>
-                        {chip.count !== undefined && <Text className={cn("text-sm", plate ? "font-semibold text-sm-text" : chosen ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
-                            style={[{ fontVariant: ["tabular-nums"] }, glass ? { color: chosen ? glass.capsuleLabel : glass.labelMuted } : null]}>{chip.count}</Text>}
-                        {chip.trailing}
-                    </Pressable>
-                )
-            })}
+            {items}
         </ScrollView>
         {!links && edges.start && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: -16, width: 32, experimental_backgroundImage: `linear-gradient(90deg, ${ground}, ${clear})` }} />}
         {!links && edges.end && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: -16, width: 32, experimental_backgroundImage: `linear-gradient(270deg, ${ground}, ${clear})` }} />}

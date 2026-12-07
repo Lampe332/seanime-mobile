@@ -10,6 +10,7 @@ import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatu
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
+import { formatAverageScore } from "@/lib/helpers/score"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { getAppLanguage, plural, useTr } from "@/lib/app-language"
@@ -87,6 +88,7 @@ import Bell from "lucide-react-native/icons/bell"
 import BellOff from "lucide-react-native/icons/bell-off"
 import CalendarDays from "lucide-react-native/icons/calendar-days"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
+import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import Info from "lucide-react-native/icons/info"
@@ -386,11 +388,13 @@ export function AnimeEntryPage() {
     const Head = fresh ? NewEntryHeader : EntryHeader
     const inlineSwitch = !wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>
     const header = <Head entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
-        onEpisodes={fresh ? toEpisodes : wide ? undefined : toEpisodes}
+        onEpisodes={wide ? undefined : toEpisodes}
         view={pageView} sources={tabs} onPickView={pickView}
+        topRow={fresh || rail ? undefined : <ClassicTopRow onBack={() => trail.length > 0 ? trailBack() : router.back()}
+            more={foreign ? undefined : <MoreButton tablet={false} onPress={() => setMoreOpen(true)} />} />}
         aboutMore={<AboutAnime entry={entry} title={entry.media.title?.userPreferred || ""} details={details} more />}
         actions={<View className="flex-row flex-wrap items-center gap-2">
-            {!foreign && !fresh && <MoreButton tablet={rail} onPress={() => setMoreOpen(true)} />}
+            {!foreign && !fresh && rail && <MoreButton tablet onPress={() => setMoreOpen(true)} />}
             {!foreign && <PluginPageButtons kind="anime" media={entry.media} />}
             {pageView === "library" && !entry._isNakamaEntry && !isMediaServerEntry(entry) && !!entry.libraryData && <>
                 <SilenceToggle mediaId={entry.mediaId} />
@@ -451,7 +455,8 @@ export function AnimeEntryPage() {
                     {/* "Episodes & playback" glides to it (its place in the wrapper + the wrapper's in the scroll content) */}
                     {/* phone: the content container's 1rem, below it the page's and the view's `pb-10` (anime-entry-page.tsx 2.0.32) */}
                     <View className={wide ? "gap-4" : rail ? (fresh ? "pt-2" : "pt-4") : fresh ? "px-4 pb-24 pt-1" : "p-4 pb-24"} ref={episodesRef} collapsable={false} onLayout={event => { episodesY.current = event.nativeEvent.layout.y }}>
-                        {wide && tabsRow}
+                        {/* R18 (V12): New's floating More sits at the column's top right, so the switch ends before it */}
+                        {wide && (fresh ? <View style={{ marginRight: HEAD_ACTION_SIZE + 12 }}>{tabsRow}</View> : tabsRow)}
                         {wide && <NextAiringEpisode entry={entry} glass={fresh} />}
                         {episodes}
                     </View>
@@ -481,8 +486,10 @@ const AnimeEntryFacts = React.memo(function AnimeEntryFacts({ media, details, de
 })
 
 /** The header (mobile-anime-header.tsx): identity, progress with Edit, the jump to the episodes, About, the actions */
-function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, onEpisodes, actions, after }: {
+function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, onEpisodes, actions, after, topRow }: {
     entry: Anime_Entry
+    /** R18 (V4): Classic's phone head starts with Back and More (it had neither Back nor a place for More) */
+    topRow?: React.ReactNode
     /** New's (anime-entry-head.tsx); Classic shows its sources as the tabs and its About below */
     view?: AnimeEntryView
     sources?: unknown
@@ -516,7 +523,10 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
 
     // wide: the parts sit in tablet.css's page grid (no gap); the phone and a narrow tablet keep the header's 1rem gap
     const gaps = wide ? entryColumnGaps("anime") : null
+    // R18 (V4): the AniList average as New shows it, ★ x.x out of 10
+    const average = formatAverageScore(media.meanScore, t("en", "de") === "de")
     return <View className={gaps ? undefined : "gap-4"}>
+        {topRow}
         <View className={cn(wide ? "items-start gap-4" : "flex-row flex-wrap items-end gap-4")}>
             {/* The cover loads at once and first, not lazily (entry-cover-transition.ts: the flight waited for a lazy one) */}
             <View ref={coverRef} collapsable={false} style={{ width: coverWidth, aspectRatio: tablet ? 23 / 33 : 88 / 124, elevation: 10, shadowColor: "#000", shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 12 } }}
@@ -528,6 +538,13 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
                 <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" · ")}</Muted>
+                {!!average && <View className="mt-2 flex-row">
+                    <View accessibilityLabel={t(`Average score ${average}`, `Durchschnittswertung ${average}`)}
+                        className="h-7 flex-row items-center gap-1 rounded-full bg-sm-surface-raised px-2.5">
+                        <Star size={13} color={colors.smAccent} fill={colors.smAccent} />
+                        <Text className="text-[13px] font-semibold text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>{average}</Text>
+                    </View>
+                </View>}
                 <MdblistRatingLine mediaId={media.id} />
                 {/* episodes with subtitles and dubbed at the chosen online provider (4.5.1) */}
                 {!foreign && <SubDubCounts mediaId={media.id} />}
@@ -594,6 +611,19 @@ function AboutAnime({ entry, title, details, more }: { entry: Anime_Entry, title
         <EntryAboutLinks onOpen={openInAppBrowser}
             anilistUrl={isCustomSource(entry.mediaId) || isTvmazeId(entry.mediaId) ? undefined : `https://anilist.co/anime/${entry.mediaId}`}
             trailerUrl={media.trailer?.id && media.trailer.site === "youtube" ? `https://www.youtube.com/watch?v=${media.trailer.id}` : undefined} />
+    </View>
+}
+
+/** R18 (V4): Classic's phone head row, Back on the left and the anime's More on the right, in More's round buttons */
+function ClassicTopRow({ onBack, more }: { onBack: () => void, more?: React.ReactNode }) {
+    const colors = useThemeColors()
+    const t = useTr()
+    return <View className="-mt-2 flex-row items-center justify-between">
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Back", "Zurück")} onPress={onBack}
+            className="h-12 w-12 items-center justify-center rounded-full bg-sm-surface-raised active:bg-sm-accent-soft">
+            <ChevronLeft size={24} color={colors.smText} />
+        </Pressable>
+        {more}
     </View>
 }
 

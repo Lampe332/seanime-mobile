@@ -2714,6 +2714,7 @@
   "The source may know this title under another name. Match it by hand or choose another source above.": "Возможно, в источнике этот тайтл называется иначе. Сопоставьте его вручную или выберите другой источник выше.",
   "Retry source": "Повторить источник",
   "Show all {0} episodes": "Показать все серии ({0})",
+  "Title hidden to avoid spoilers": "Название скрыто, чтобы избежать спойлеров",
   "End": "Конец",
   "Stream cache": "Кэш потоков",
   "Clears the saved sources of this anime. Use it when an episode does not load or stops.": "Очищает сохранённые источники этого аниме. Пригодится, если серия не загружается или останавливается.",
