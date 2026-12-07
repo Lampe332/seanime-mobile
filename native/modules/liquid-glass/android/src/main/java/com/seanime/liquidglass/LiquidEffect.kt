@@ -252,11 +252,11 @@ float outside(float2 c, float4 R, float rad, float kind) {
     float sd = sdRoundedRect(cc, halfSize, rad);
     if (sd <= 0.0) return 0.0;
     float sheet = step(0.5, kind);
-    float edge = clamp(1.5 - sd / iDp, 0.0, 1.0) * mix(0.12, 0.06, iLight);
+    float edge = clamp(1.5 - sd / iDp, 0.0, 1.0) * mix(0.12, 0.0, iLight); // light: no dark ring (Stresstest 10)
     float so = sdRoundedRect(cc - float2(0.0, 8.0 * iDp), halfSize, rad);
     float f = 1.0 - clamp(so / (24.0 * iDp), 0.0, 1.0);
     // a sheet fades as a whole (kind 1 + (1 - opacity), Kritik 15/29), its shadow with it
-    return max(edge, mix(0.3, 0.12, iLight) * f * f) * (sheet > 0.5 ? clamp(2.0 - kind, 0.0, 1.0) : 1.0);
+    return max(edge, mix(0.3, 0.06, iLight) * f * f) * (sheet > 0.5 ? clamp(2.0 - kind, 0.0, 1.0) : 1.0);
 }
 
 half4 main(float2 c) {
@@ -286,8 +286,8 @@ half4 main(float2 c) {
 
     // Kyant's lens on the frosted page (the library passes the amount negated); iOS 27 bends only a thin edge strip without
     // rainbow fringes (Kritik 2): bar 10 dp high / 12 dp strong, sheet 12 / 14 (light 8 / 9: no grey band at its sides), dispersion .3 instead of 1
-    float3 col = float3(lens(c, centeredCoord, halfSize, radius, mix(mix(10.0, 12.0, sheet), 8.0, sheet * iLight) * iDp,
-        -mix(mix(12.0, 14.0, sheet), 9.0, sheet * iLight) * iDp, 0.0, 0.3).rgb);
+    float3 col = float3(lens(c, centeredCoord, halfSize, radius, mix(mix(10.0, 12.0, sheet), 8.0, iLight) * iDp,
+        -mix(mix(12.0, 14.0, sheet), 9.0, iLight) * iDp, 0.0, 0.3).rgb);
 
     // tint (Kritik 2, 16, 27): dark a fixed neutral dark film of at least .45 under the bend, bar .50 / .55 / .60 and sheet
     // .55 / .60 / .66 top to bottom; light a clear white film, bar .62 and sheet .68
@@ -314,7 +314,7 @@ half4 main(float2 c) {
     float3 held = iLight > 0.5
         ? mix(lin, float3(1.0), clamp((iReadable - lum) / max(1.0 - lum, 0.001), 0.0, 1.0))
         : lin * min(1.0, iReadable / max(lum, 0.0001));
-    col = mix(col, pow(held, float3(1.0 / 2.2)), smoothstep(4.0, 7.0, d));
+    col = mix(col, pow(held, float3(1.0 / 2.2)), smoothstep(mix(4.0, 0.5, iLight), mix(7.0, 2.5, iLight), d));
 
     // Kyant's highlight (Highlight.Default, angle 45 deg, falloff 1), only as a trace along the rim
     float hl = highlight(centeredCoord, halfSize, radius, 0.7853982, 1.0);
