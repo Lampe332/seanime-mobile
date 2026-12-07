@@ -39,6 +39,13 @@ export const player_boxSlotAtom = atom<BoxSlot | null>(null)
 /** What the player plays: its box owner (player-chrome boxOwner); the anime page shows a box for "media:<id>" (library, torrent, debrid, saved episode). */
 export const player_nowAtom = atom<{ owner: string | null } | null>(null)
 
+/** Whether the player sits in its box on the page on screen right now (a boolean, so readers do not redraw on box moves). */
+export const player_boxLiveAtom = atom(get => {
+    const slot = get(player_boxSlotAtom)
+    const now = get(player_nowAtom)
+    return !!slot && !!now && slot.owner === now.owner
+})
+
 type Rect = { x: number, y: number, width: number, height: number }
 type ViewRef = React.ComponentRef<typeof View>
 

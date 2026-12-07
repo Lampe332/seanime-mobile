@@ -23,6 +23,7 @@ import { __plugin_sidebarItemsAtom, PluginManager } from "@/main/_features/plugi
 import { NativePlayer } from "@/main/_features/player/native-player"
 import { pagesHiddenUnderPlayer } from "@/main/_features/player/player-chrome"
 import { player_fullscreenAtom } from "@/main/_features/player/player.atoms"
+import { player_boxLiveAtom } from "@/main/_features/player/player-box"
 import { MangaReader } from "@/main/manga/_containers/chapter-reader/manga-reader"
 import { MangaPreferencesSync, MangaSourceRefreshSync } from "@/main/manga/_lib/manga-preferences-sync"
 import { useAnimeCollectionLoader } from "@/main/_hooks/anilist-collection-loader"
@@ -115,6 +116,19 @@ function MainFrame() {
         const timer = setTimeout(() => setPagesHidden(false), 1500)
         return () => clearTimeout(timer)
     }, [playerFullscreen, pagesHidden])
+    // PL5 1: Android draws every view under the fullscreen player each frame, so the bars' fade redrew the whole page
+    // (its icon paths) under the video. Once the player has settled full, the pages and rail are not drawn (opacity 0
+    // skips them); they come back in the same render that leaves fullscreen
+    const [pagesCovered, setPagesCovered] = React.useState(false)
+    React.useEffect(() => {
+        if (!playerFullscreen) { setPagesCovered(false); return }
+        const timer = setTimeout(() => setPagesCovered(true), 500)
+        return () => clearTimeout(timer)
+    }, [playerFullscreen])
+    const pagesUnseen = playerFullscreen && pagesCovered
+    // PL5 1: with the player in its box on the page, the page (and a plain bar) draw from a hardware layer, so a frame
+    // of the bars' fade composites them as one picture instead of redrawing them
+    const boxLive = useAtomValue(player_boxLiveAtom) && !playerFullscreen
     const setCustomizeHome = useSetAtom(__home_settingsModalOpen)
     if (!customizeInHomeHead({ rail, windowWidth })) {
         menuActions.unshift({ id: "customize-home", label: "Customize Home", icon: "grip", onPress: () => {
@@ -230,7 +244,8 @@ function MainFrame() {
     return (
         // Back goes to the page the user came from (the old app's WebView history), not always to Home
         <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
-            <View className="flex-1 flex-row bg-background" style={rail && ground ? { backgroundImage: ground } : undefined}>
+            <View className="flex-1 flex-row bg-background" renderToHardwareTextureAndroid={boxLive}
+                style={[rail && ground ? { backgroundImage: ground } : undefined, pagesUnseen ? { opacity: 0 } : undefined]}>
                 {rail && <NavRail {...navProps} short={shortRail} floating={navNew} />}
                 <BlurTargetView ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
                     style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
@@ -260,7 +275,7 @@ function MainFrame() {
             {/* the fullscreen player's picture lies over the bar by elevation only, yet the S22 drew the bar over the video
                 (4.5.0); under fullscreen the bar is not drawn at all. The holder always exists, so only its opacity changes
                 (no view moves, nothing lays out) */}
-            {!rail && <View collapsable={false} pointerEvents="box-none"
+            {!rail && <View collapsable={false} pointerEvents="box-none" renderToHardwareTextureAndroid={boxLive && !glassBar && !liquidBar}
                 style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerFullscreen ? 0 : 1 }}>
                 <NavBar {...navProps} blurTarget={glassBar ? glassBlurTarget : undefined} liquid={liquidBar} pill={pill} compact={compact} />
             </View>}

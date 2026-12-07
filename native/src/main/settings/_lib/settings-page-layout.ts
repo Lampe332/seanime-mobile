@@ -50,6 +50,9 @@ export function activeJumpIndex({ tops, scrollY, viewportHeight, contentHeight, 
 function activeLine({ scrollY, viewportHeight, contentHeight, line }: { scrollY: number, viewportHeight: number, contentHeight: number, line: number }) {
     const maxScroll = contentHeight - viewportHeight
     if (viewportHeight <= 0 || maxScroll <= 0) return line
+    // PL5 5 (T5 H6): scrolled, a group's last rows still at the top no longer keep its chip once the next title sits in
+    // the upper quarter (Picture under the tail of "ASS subtitles" lit "ASS subtitles")
+    if (scrollY > 0) line = Math.max(line, viewportHeight / 4)
     const from = Math.max(0, maxScroll - viewportHeight)
     const progress = Math.min(1, Math.max(0, (scrollY - from) / (maxScroll - from)))
     return line + progress * Math.max(0, viewportHeight / 2 - line)

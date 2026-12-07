@@ -37,7 +37,8 @@ describe("the active jump chip", () => {
 
     it("is the first group at the top of the page", () => {
         expect(at(0)).toBe(0)
-        expect(at(300)).toBe(0)
+        // PL5 5: scrolled, the line sits a quarter down (150 here), so the next title 160 below the top is not yet in
+        expect(at(240)).toBe(0)
     })
 
     it("is the group whose top passed the line under the top edge", () => {
@@ -112,8 +113,8 @@ describe("focusChipId", () => {
     const chips = ["Colors", "Sorting", "Cards and episodes", "Carousel"]
 
     it("lights the hit's group after a jump, not the group the line at the top still crosses", () => {
-        // the row lands a third down: the line still crosses "Sorting", the chip must say "Cards and episodes"
-        expect(chips[activeJumpIndex({ tops: [0, 400, 900, 1600], scrollY: 700, viewportHeight: 1200, contentHeight: 3000 })]).toBe("Sorting")
+        // the row lands well down: the line still crosses "Sorting", the chip must say "Cards and episodes"
+        expect(chips[activeJumpIndex({ tops: [0, 400, 900, 1600], scrollY: 500, viewportHeight: 1200, contentHeight: 3000 })]).toBe("Sorting")
         expect(focusChipId(chips, "Cards and episodes")).toBe("Cards and episodes")
     })
 
