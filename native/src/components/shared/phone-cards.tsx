@@ -14,7 +14,7 @@ import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
-import { cardAudioTabWidth, cardPillFit, mediaEntryHref } from "@/main/_features/media/_lib/media-card"
+import { cardAudioTabWidth, cardPillFit, coverChipsFit, mediaEntryHref } from "@/main/_features/media/_lib/media-card"
 import { seasonYearLabel as mediaSeasonYearLabel } from "@/main/_features/media/_lib/media-labels"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
@@ -372,8 +372,19 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
     const height = compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, inner = compact ? TAB_INNER_COMPACT : TAB_INNER
     const tabText = compact ? TAB_TEXT_COMPACT : TAB_TEXT
     const tab = { height, backgroundColor: TAB_GROUND }
-    if (look.chips) return <CoverChips look={look} corners={corners} compact={compact} inLibrary={inLibrary} score={score} season={season}
-        badge={badge} BadgeIcon={BadgeIcon} tag={tag} smallTag={smallTag} dub={dub} />
+    if (look.chips) {
+        // Stresstest 3: the chips take the longest form that fits whole at this card's width (coverChipsFit), never "…"
+        const chipTag = counted ? fullTag ?? null : tag ?? null
+        const fitted = width > 0 ? coverChipsFit({ width, inset: look.chipInset, compact, fontScale, library: inLibrary, score, season: season ?? null,
+            badge: fullBadge ?? null, tag: chipTag, counted, audio: anime, dub }) : null
+        const chips = fitted ?? { library: inLibrary, score, season: season ?? null, badge: badge ?? null, tag: tag ?? null, topPad: undefined, bottomPad: undefined, audio: anime }
+        const chipKind = tagKind ?? (chips.tag && /^\d+(\/\S*)?$/.test(chips.tag) ? "progress" : "status")
+        const fittedCorners = coverCorners({ library: chips.library, score: !!chips.score, season: !!chips.season, badge: !!chips.badge,
+            [chipKind]: !!chips.tag, audio: chips.audio }).corners
+        return <CoverChips look={look} corners={fittedCorners} compact={compact} inLibrary={chips.library} score={chips.score} season={chips.season}
+            badge={chips.badge ?? undefined} BadgeIcon={BadgeIcon} tag={chips.tag ?? undefined} smallTag={narrow && !!chips.tag && chips.tag.length >= 6} dub={dub}
+            topPad={chips.topPad} bottomPad={chips.bottomPad} />
+    }
     return <>
         {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height }} className="absolute left-0 right-0 top-0 flex-row justify-between">
             {corners.topLeft ? <View accessibilityLabel={[inLibrary ? t("In library", "In Bibliothek") : "", score ? t(`Score ${score}`, `Bewertung ${score}`) : ""].filter(Boolean).join(", ")}
@@ -417,8 +428,11 @@ export function CoverBadges({ media, type, badge: fullBadge, badgeIcon: BadgeIco
  * its own capsule, the same corners as the tabs (coverCorners). The card's own mark (new episodes, unread chapters) is filled
  * in the accent; score, season, progress and SUB/DUB stay dark with a fine rim, so the accent marks the one thing to act on.
  */
-function CoverChips({ look, corners, compact, inLibrary, score, season, badge, BadgeIcon, tag, smallTag, dub }: {
+function CoverChips({ look, corners, compact, inLibrary, score, season, badge, BadgeIcon, tag, smallTag, dub, topPad, bottomPad }: {
     look: CardLook
+    /** the rows' padding as fitted (coverChipsFit); unset, the chip's own */
+    topPad?: number
+    bottomPad?: number
     corners: ReturnType<typeof coverCorners>["corners"]
     compact: boolean
     inLibrary: boolean
@@ -437,25 +451,27 @@ function CoverChips({ look, corners, compact, inLibrary, score, season, badge, B
     const pad = compact ? "px-[6px]" : "px-[8px]"
     const tabText = compact ? TAB_TEXT_COMPACT : TAB_TEXT
     const row = { left: look.chipInset, right: look.chipInset, height, gap: 4 }
+    const topChip = topPad != null ? { paddingHorizontal: topPad } : null
+    const bottomChip = bottomPad != null ? { paddingHorizontal: bottomPad } : null
     return <>
         {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ ...row, top: look.chipInset }} className="absolute flex-row justify-between">
             {corners.topLeft ? <View accessibilityLabel={[inLibrary ? t("In library", "In Bibliothek") : "", score ? t(`Score ${score}`, `Bewertung ${score}`) : ""].filter(Boolean).join(", ")}
-                style={{ ...chip, flexShrink: 1, minWidth: 0 }} className={cn("flex-row items-center gap-1", pad)}>
+                style={[{ ...chip, flexShrink: 1, minWidth: 0 }, topChip]} className={cn("flex-row items-center gap-1", pad)}>
                 {inLibrary && <Library size={compact ? 10 : 12} color="#ffffff" strokeWidth={2.5} />}
                 {!!score && <Star size={compact ? 9 : 11} color="#f5c518" fill="#f5c518" />}
                 {!!score && <Text className={tabText} style={TABULAR}>{score}</Text>}
             </View> : <View />}
-            {!!corners.topRight && <View style={{ ...chip, flexShrink: 0 }} className={cn("justify-center", pad)}>
+            {!!corners.topRight && <View style={[{ ...chip, flexShrink: 0 }, topChip]} className={cn("justify-center", pad)}>
                 <Text className={tabText} style={TABULAR}>{season}</Text>
             </View>}
         </View>}
         {(!!corners.bottomLeft || !!corners.bottomRight) && <View pointerEvents="none" style={{ ...row, bottom: look.chipInset }} className="absolute flex-row items-end justify-between">
             {corners.bottomLeft ? <View style={{ flexShrink: 1, minWidth: 0, gap: 4 }} className="flex-row items-center">
-                {!!badge && <View style={{ height, borderRadius: height / 2, flexShrink: 1, minWidth: 0 }} className={cn("flex-row items-center gap-1 bg-sm-accent", pad)}>
+                {!!badge && <View style={[{ height, borderRadius: height / 2, flexShrink: 1, minWidth: 0 }, bottomChip]} className={cn("flex-row items-center gap-1 bg-sm-accent", pad)}>
                     {!!BadgeIcon && <BadgeIcon size={compact ? 10 : 12} color={ink} />}
                     <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink font-bold", compact ? "text-[10px] leading-[12px]" : "text-[11px] leading-[14px]")} style={{ ...TABULAR, color: ink }}>{badge}</Text>
                 </View>}
-                {!!tag && <View style={{ ...chip, flexShrink: 0 }} className={cn("justify-center", pad)}><TabLabel text={tag} small={smallTag} compact={compact} /></View>}
+                {!!tag && <View style={[{ ...chip, flexShrink: 0 }, bottomChip]} className={cn("justify-center", pad)}><TabLabel text={tag} small={smallTag} compact={compact} /></View>}
             </View> : <View />}
             {!!corners.bottomRight && <View style={{ ...chip, flexShrink: 0 }} className={cn("flex-row items-center gap-1", compact ? "px-[5px]" : "px-[7px]")}>
                 <Text className={cn("font-bold text-white", compact ? "text-[9px]" : "text-[10px]")}>SUB</Text>

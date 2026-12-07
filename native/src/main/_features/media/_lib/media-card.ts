@@ -108,6 +108,99 @@ export function cardPillFit(cardWidth: number, top: string | null, label: string
     return badgeWidth > 0 && !compact ? { top: false, label: null, pad: 5, gap: 4 } : tries[tries.length - 1]!
 }
 
+/** Part "cards" New: the chips' sizes (phone-cards.tsx CoverChips); bold digits and capitals measured a little wide */
+export const COVER_CHIP = {
+    normal: { pad: 8, tight: 5, font: 11, star: 11, icon: 12, audioPad: 7, audioFont: 10 },
+    compact: { pad: 6, tight: 4, font: 10, star: 9, icon: 10, audioPad: 5, audioFont: 9 },
+    border: 1, gap: 4, charEm: 0.64, capsEm: 0.74,
+} as const
+
+export type CoverChipsInput = {
+    width: number
+    inset: number
+    compact: boolean
+    fontScale?: number
+    library: boolean
+    score: string | null
+    season: string | null
+    badge: string | null
+    tag: string | null
+    /** the tag is a count ("12/24"), so it may keep only its own number ("12") */
+    counted: boolean
+    audio: boolean
+    dub: boolean
+}
+export type CoverChipsFit = {
+    library: boolean
+    score: string | null
+    season: string | null
+    badge: string | null
+    tag: string | null
+    topPad: number
+    bottomPad: number
+    /** SUB/DUB stays (false when it gave way to the count) */
+    audio: boolean
+}
+
+/**
+ * Stresstest 3: the New chips of a card three across ran out of room and ended in "…" ("Relea…", a bare "…"). Each row
+ * takes the longest form that fits whole: tighter padding first, then the lower row lets the unread count go, then the
+ * count keeps only its own number ("12/24" → "12"); a mark that still does not fit stays off the cover, never cut.
+ */
+export function coverChipsFit(input: CoverChipsInput): CoverChipsFit {
+    const size = input.compact ? COVER_CHIP.compact : COVER_CHIP.normal
+    const scale = Math.max(1, input.fontScale ?? 1)
+    const { border, gap } = COVER_CHIP
+    const text = (s: string, font: number, em: number) => s.length * font * em * scale
+    const chip = (pad: number, inner: number) => 2 * border + 2 * pad + inner
+    const room = input.width - 2 * input.inset
+
+    const topLeft = (pad: number, library: boolean, score: string | null) => !library && !score ? 0
+        : chip(pad, (library ? size.icon : 0) + (library && score ? gap : 0) + (score ? size.star + gap + text(score, size.font, COVER_CHIP.charEm) : 0))
+    const topRight = (pad: number, season: string | null) => season ? chip(pad, text(season, size.font, COVER_CHIP.capsEm)) : 0
+    const row = (...widths: number[]) => {
+        const shown = widths.filter(w => w > 0)
+        return shown.reduce((a, b) => a + b, 0) + Math.max(0, shown.length - 1) * gap
+    }
+    type Top = { library: boolean, score: string | null, season: string | null, pad: number }
+    const { library, score, season } = input
+    const topTries: Top[] = [
+        { library, score, season, pad: size.pad },
+        { library, score, season, pad: size.tight },
+        { library: false, score, season, pad: size.tight },
+        { library, score, season: null, pad: size.tight },
+        { library: false, score, season: null, pad: size.tight },
+        { library: false, score: null, season, pad: size.tight },
+    ]
+    const top = topTries.find(o => row(topLeft(o.pad, o.library, o.score), topRight(o.pad, o.season)) <= room)
+        ?? { library: false, score: null, season: null, pad: size.tight }
+
+    const audioText = text("SUB", size.audioFont, COVER_CHIP.capsEm)
+    const audio = input.audio ? chip(size.audioPad, audioText + (input.dub ? 2 * gap + 1 + audioText : 0)) : 0
+    const lower = room - (audio > 0 ? audio + gap : 0)
+    const badgeChip = (pad: number, badge: string | null) => badge ? chip(pad, size.icon + gap + text(badge, size.font, COVER_CHIP.charEm)) : 0
+    const tagChip = (pad: number, tag: string | null) => tag ? chip(pad, text(tag, size.font, COVER_CHIP.charEm)) : 0
+    type Bottom = { badge: string | null, tag: string | null, pad: number }
+    const { badge, tag } = input
+    const done = input.counted && tag ? tag.split("/")[0]! : null
+    const bottomTries: Bottom[] = [
+        { badge, tag, pad: size.pad },
+        { badge, tag, pad: size.tight },
+        { badge: null, tag, pad: size.tight },
+        ...(done && done !== tag ? [{ badge: null, tag: done, pad: size.tight }] : []),
+        { badge, tag: null, pad: size.tight },
+    ]
+    const fits = (o: Bottom, space: number) => (!!o.badge || !!o.tag) && row(badgeChip(o.pad, o.badge), tagChip(o.pad, o.tag)) <= space
+    const beside = bottomTries.find(o => fits(o, lower))
+    // the card's own count (progress, unread) matters more than SUB/DUB: without room beside it, the audio chip gives way;
+    // a status word ("Releasing") does not
+    const alone = !beside && audio > 0 && (input.counted || !!badge) ? bottomTries.find(o => (!!o.badge || input.counted) && fits(o, room)) : undefined
+    const bottom = beside ?? alone ?? { badge: null, tag: null, pad: size.tight }
+
+    return { library: top.library, score: top.score, season: top.season, badge: bottom.badge, tag: bottom.tag, topPad: top.pad, bottomPad: bottom.pad,
+        audio: input.audio && !alone }
+}
+
 /** Unwatched episodes of a series being watched: from the local files when it is in the library, else from AniList. */
 export function cardUnwatchedCount(media: Nullish<AL_BaseAnime>, progress: Nullish<number>,
     libraryData?: Nullish<Anime_EntryLibraryData>, nakamaLibraryData?: Nullish<Anime_NakamaEntryLibraryData>) {

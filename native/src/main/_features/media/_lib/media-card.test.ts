@@ -1,7 +1,7 @@
 import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
 import { CARD_SIZE_FACTORS, fitRowWidth, gridLayout, rowCardWidth } from "@/components/shared/cover-layout"
-import { CARD_PILL, cardAudioTabWidth, cardPillFit, cardPillWidth, cardScoreWidth, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
+import { CARD_PILL, COVER_CHIP, coverChipsFit, cardAudioTabWidth, cardPillFit, cardPillWidth, cardScoreWidth, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
 
 describe("card link", () => {
     it("opens the anime page or the manga page at the web paths", () => {
@@ -141,5 +141,47 @@ describe("season line and score colour", () => {
     it("steps through the user score colours", () => {
         expect(userScoreColor(30)).toContain("220, 38, 38")
         expect(userScoreColor(90)).toContain("79, 70, 229")
+    })
+})
+
+describe("coverChipsFit (Stresstest 3)", () => {
+    const base = { inset: 6, compact: false, library: false, score: "7.9", season: "S1", badge: null, tag: null, counted: false, audio: true, dub: true }
+    const chipsWidth = (fit: ReturnType<typeof coverChipsFit>, s: string | null) => s ? s.length : 0
+
+    it("keeps everything whole on a wide card", () => {
+        const fit = coverChipsFit({ ...base, width: 180, badge: "3", tag: "12/24", counted: true })
+        expect(fit).toMatchObject({ score: "7.9", season: "S1", badge: "3", tag: "12/24", audio: true, topPad: COVER_CHIP.normal.pad })
+    })
+
+    it("tightens the top row three across instead of cutting score or season", () => {
+        const fit = coverChipsFit({ ...base, width: 104 })
+        expect(fit).toMatchObject({ score: "7.9", season: "S1", topPad: COVER_CHIP.normal.tight })
+    })
+
+    it("lets the unread count go, then keeps only the progress's own number", () => {
+        const fit = coverChipsFit({ ...base, width: 150, badge: "3", tag: "112/1100", counted: true })
+        expect(fit.badge).toBeNull()
+        expect(fit.tag).toBe("112")
+        expect(chipsWidth(fit, fit.tag)).toBeLessThan("112/1100".length)
+    })
+
+    it("gives SUB/DUB way to the progress on a narrow card, never shows a cut mark", () => {
+        const fit = coverChipsFit({ ...base, width: 104, tag: "12/24", counted: true })
+        expect(fit.audio).toBe(false)
+        expect(fit.tag).toBe("12/24")
+    })
+
+    it("drops a status word that does not fit beside SUB/DUB and keeps the audio chip", () => {
+        const fit = coverChipsFit({ ...base, width: 104, tag: "Releasing", counted: false })
+        expect(fit.tag).toBeNull()
+        expect(fit.audio).toBe(true)
+    })
+
+    it("never returns a mark wider than the row at any width", () => {
+        for (let width = 60; width <= 200; width += 4) {
+            const fit = coverChipsFit({ ...base, width, library: true, season: "SPC", badge: "12", tag: "1100/1100", counted: true, fontScale: 1.3 })
+            for (const mark of [fit.score, fit.season, fit.badge, fit.tag]) if (mark) expect(mark).not.toContain("…")
+            if (fit.tag) expect(fit.tag.length).toBeLessThanOrEqual(9)
+        }
     })
 })

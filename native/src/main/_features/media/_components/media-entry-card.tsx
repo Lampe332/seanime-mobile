@@ -97,8 +97,9 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const dub = useCoverDub(media, type === "anime")
     const audio = type !== "anime" ? 0 : compact ? cardAudioTabWidth(dub, fontScale) : AUDIO_TAB
     const fit = cardPillFit(width, count ? String(count) : null, label, fontScale, audio, compact)
-    const shownCount = fit.top && count ? count : 0
-    const shownLabel = fit.label ?? (count ? null : label)
+    // New chips fit themselves at the card's width (coverChipsFit), so they get the count and the progress whole
+    const shownCount = (look.chips || fit.top) && count ? count : 0
+    const shownLabel = look.chips ? label : fit.label ?? (count ? null : label)
     const status = releasing && !label && !count && type === "anime" && media.status && MEDIA_STATUS_LABELS[media.status]
         ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined
     const { setPreviewModalMediaId } = useMediaPreviewModal()

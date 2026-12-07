@@ -37,9 +37,11 @@ import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reani
 import { ENTRY_COLUMN_VEIL, footScrim } from "@/main/_features/home/home-hero-model"
 
 type Media = NonNullable<Anime_Entry["media"]>
+/** the banner needs only the pictures (the manga page uses it too, R16) */
+type BannerMedia = { bannerImage?: string | null, coverImage?: { color?: string | null, extraLarge?: string | null, large?: string | null } | null }
 
 /** The banner's colour: the cover's own (part "cover-color" New) or else the accent, as "r,g,b" */
-function useBannerTint(media: Media) {
+function useBannerTint(media: BannerMedia) {
     const palette = usePalette()
     const coverColor = usePart("cover-color") === "new"
     const accent = palette.ramp[500].join(",")
@@ -56,7 +58,7 @@ function useBannerTint(media: Media) {
  * `follow` (wide): the right column's own scroll offset; the banner rides up with it, so the characters below never pass over its
  * light part. The page's own value, not the player's global boxScroll: that one could be stale when the page showed again (11a).
  */
-export function AnimeEntryBanner({ media, height, style, follow }: { media: Media, height: number, style?: object, follow?: SharedValue<number> }) {
+export function AnimeEntryBanner({ media, height, style, follow }: { media: BannerMedia, height: number, style?: object, follow?: SharedValue<number> }) {
     const { tint, ground } = useBannerTint(media)
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
     // R6c: the phone's head is tall, so the sharp extraLarge cover (its upper part) instead of the flat banner blown up;

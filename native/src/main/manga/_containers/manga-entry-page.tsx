@@ -51,7 +51,12 @@ import Puzzle from "lucide-react-native/icons/puzzle"
 import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
-import { useReducedMotion } from "react-native-reanimated"
+import Animated, { Extrapolation, interpolate, useAnimatedRef, useAnimatedStyle, useReducedMotion, useScrollOffset } from "react-native-reanimated"
+import { FloatingBackHead, RoundButton } from "@/components/shared/floating-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
+import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
+import { AnimeEntryBanner, AnimeEntryColumnVeil } from "@/main/entry/_containers/anime-entry-head"
+import { NewMangaHeader } from "@/main/manga/_containers/manga-entry-head"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { __manga_selectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
 
@@ -82,7 +87,12 @@ export function MangaEntryPage() {
     const { data: entry, isLoading, isError, refetch, isFetching } = useGetMangaEntry(mediaId)
     const { data: details, isLoading: detailsLoading } = useGetMangaEntryDetails(mediaId)
     const { downloadData, downloadDataLoading } = useHandleMangaDownloadData(mediaId)
-    const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
+    const scrollRef = useAnimatedRef<Animated.ScrollView>()
+    // R16 (Stresstest 2): New builds the page as the New anime page (glass Back, banner, NewMangaHeader); Classic stays
+    const headSlots = animeHeadSlots(usePart("anime-header") === "new" ? "new" : "classic")
+    const fresh = headSlots.fresh
+    const pageScroll = useScrollOffset(scrollRef)
+    const edgeStyle = useAnimatedStyle(() => ({ opacity: interpolate(pageScroll.get(), [80, 200], [0, 1], Extrapolation.CLAMP) }))
     // the wide tablet's left column, which scrolls on its own (r16)
     const columnRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
     const chaptersY = React.useRef(0)
@@ -121,7 +131,10 @@ export function MangaEntryPage() {
     </View>
     if (!entry?.media || !mediaId) return null
 
-    const header = <MangaHeader entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
+    const header = fresh
+        ? <NewMangaHeader entry={entry} details={details} wide={wide} tablet={rail}
+            about={<AboutManga entry={entry} title={entry.media.title?.userPreferred || entry.media.title?.romaji || entry.media.title?.english || "Manga"} details={details} tablet={rail} />} />
+        : <MangaHeader entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
     const chapters = <View onLayout={event => { chaptersY.current = event.nativeEvent.layout.y }} className={wide ? "min-w-0" : rail ? "pt-4" : "p-4"}>
         <ChapterList key={mediaId} mediaId={mediaId} entry={entry} downloadData={downloadData} downloadDataLoading={downloadDataLoading} onJumpTo={jumpTo} />
         <PluginWebviewSlot slot="after-manga-entry-chapter-list" />
@@ -133,33 +146,42 @@ export function MangaEntryPage() {
 
     // the same top as every page (page-top.ts) + `[data-mobile-anime]`'s 1rem (on the phone the head's `pt-4`)
     const scrollPadding = {
-        paddingTop: top + (rail ? 16 : 0),
+        paddingTop: top + (rail ? 16 : 0) + (fresh ? headSlots.topRoom : 0),
         paddingBottom: pageBottom,
     }
 
+    const bannerHeight = Math.round(window.height * 0.55)
     return <>
+        {fresh && wide && <AnimeEntryBanner media={entry.media} height={bannerHeight} follow={pageScroll} />}
         {wide
             // tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
             // column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters
             ? <View className="flex-1 flex-row px-6" style={{ columnGap: window.width >= 1400 ? 48 : 40 }}>
                 <ScrollView ref={columnRef} style={{ width: entryColumnWidth(window.width), flexGrow: 0 }} contentContainerStyle={scrollPadding}
                     showsVerticalScrollIndicator={false}>
+                    {fresh && <AnimeEntryColumnVeil height={bannerHeight} top={scrollPadding.paddingTop} />}
                     {header}
                 </ScrollView>
-                <ScrollView ref={scrollRef} className="min-w-0 flex-1" contentContainerStyle={scrollPadding}>
+                <Animated.ScrollView ref={scrollRef} className="min-w-0 flex-1" contentContainerStyle={scrollPadding}>
                     {chapters}
                     {more}
                     <PluginWebviewSlot slot="manga-entry-screen-bottom" />
-                </ScrollView>
+                </Animated.ScrollView>
             </View>
-            : <ScrollView ref={scrollRef} className="flex-1"
-                contentContainerStyle={{ ...scrollPadding, ...(!rail ? { backgroundImage: pageTint(0, palette) } : null) }}
+            : <Animated.ScrollView ref={scrollRef} className="flex-1"
+                contentContainerStyle={{ ...scrollPadding, ...(!rail && !fresh ? { backgroundImage: pageTint(0, palette) } : null) }}
                 contentContainerClassName={cn("w-full self-center", rail ? "px-6" : "")}>
-                <View className={rail ? "pb-2" : "px-4 pb-2 pt-4"}>{header}</View>
+                {fresh && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
+                    style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
+                <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>
                 {chapters}
                 {more}
                 <View className={rail ? "" : "px-4"}><PluginWebviewSlot slot="manga-entry-screen-bottom" /></View>
-            </ScrollView>}
+            </Animated.ScrollView>}
+        {fresh && <FloatingBackHead onBack={() => router.back()} edgeStyle={edgeStyle}
+            actions={<RoundButton label={t("More for this manga", "Mehr zu diesem Manga")} onPress={() => setMoreOpen(true)}>
+                <EllipsisVertical size={22} color={colors.smText} />
+            </RoundButton>} />}
         <MangaEntryPhoneMenu entry={entry} open={moreOpen} onOpenChange={setMoreOpen} />
     </>
 }
