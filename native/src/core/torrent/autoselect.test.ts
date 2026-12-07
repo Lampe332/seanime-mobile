@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type AutoSelectProfile, type FoundTorrent, chooseTorrent, decodeEntities, emptyProfile, isMovieRelease, profileOf, readTorrent, resolutionHeight } from "./autoselect"
+import { type AutoSelectProfile, type FoundTorrent, chooseTorrent, decodeEntities, isOtherShow, seasonOfAnime, emptyProfile, isMovieRelease, profileOf, readTorrent, resolutionHeight } from "./autoselect"
 
 // 4.2.0 (Chamok): "Prefer larger files" and the minimum seeders, with release names as Nyaa lists them
 const HASH = "ab".repeat(20)
@@ -164,5 +164,38 @@ describe("auto-select: the preferred resolution from the settings", () => {
         expect(resolutionHeight("1920x1080")).toBe(1080)
         expect(resolutionHeight("4K")).toBe(2160)
         expect(resolutionHeight("")).toBe(0)
+    })
+})
+
+describe("auto-select: a pack of another season (4.6.0 PL4, Frieren season 1 episode 1 on the tablet)", () => {
+    // what the torrent list showed: Judas' season 2 pack was the Best match, SubsPlease's season 2 pack third
+    const JUDAS_S2 = nyaa("[Judas] Sousou no Frieren (Frieren: Beyond Journey's End) (Season 2) [1080p][HEVC x265 10bit][Multi-Subs] (Batch)", 6.2 * GiB, 210)
+    const SUBSPLEASE_S2 = nyaa("[SubsPlease] Sousou no Frieren S2 (01-10) (1080p) [Batch]", 13.9 * GiB, 180)
+    const ERAI_S2 = nyaa("[Erai-raws] Sousou no Frieren 2nd Season - 01 [1080p][Multiple Subtitle]", 1.4 * GiB, 300)
+    const JUDAS_S1 = nyaa("[Judas] Sousou no Frieren (Frieren: Beyond Journey's End) (Season 1) [1080p][HEVC x265 10bit][Multi-Subs] (Batch)", 11.8 * GiB, 105)
+    const SUBSPLEASE_01 = nyaa("[SubsPlease] Sousou no Frieren - 01 (1080p) [F02B9CEE].mkv", 1.4 * GiB, 90)
+    const frieren = (list: FoundTorrent[], season: number) =>
+        chooseTorrent(list, emptyProfile(), { episodeNumber: 1, preferredResolution: "", startYear: 2023, format: "TV", season })?.torrent.name ?? null
+
+    it("reads the anime's season from its titles, season 1 without a sign, unknown for a sequel numbered on", () => {
+        expect(seasonOfAnime(["Sousou no Frieren", "Frieren: Beyond Journey's End"])).toBe(1)
+        expect(seasonOfAnime(["Sousou no Frieren 2nd Season", "Frieren: Beyond Journey's End Season 2"])).toBe(2)
+        expect(seasonOfAnime([null, "SPY x FAMILY Season 2"])).toBe(2)
+        expect(seasonOfAnime(["Re:Zero kara Hajimeru Isekai Seikatsu Second Season"])).toBe(2)
+        expect(seasonOfAnime(["Kaijuu 8-gou", "Kaiju No. 8"])).toBe(1)
+        expect(seasonOfAnime(["Kimetsu no Yaiba: Katanakaji no Sato-hen"], 44)).toBe(0)
+    })
+
+    it("takes no season 2 pack for season 1 and puts them with the other shows", () => {
+        expect(frieren([JUDAS_S2, SUBSPLEASE_S2, ERAI_S2, JUDAS_S1, SUBSPLEASE_01], 1)).not.toMatch(/Season 2|S2|2nd Season/)
+        expect(frieren([JUDAS_S2, SUBSPLEASE_S2, ERAI_S2], 1)).toBeNull()
+        for (const other of [JUDAS_S2, SUBSPLEASE_S2, ERAI_S2]) expect(isOtherShow(readTorrent(other), { episodeNumber: 1, season: 1 })).toBe(true)
+        for (const own of [JUDAS_S1, SUBSPLEASE_01]) expect(isOtherShow(readTorrent(own), { episodeNumber: 1, season: 1 })).toBe(false)
+    })
+
+    it("takes the season 2 packs for season 2 and leaves everything in when the season is unknown", () => {
+        expect(frieren([JUDAS_S1, JUDAS_S2], 2)).toBe(JUDAS_S2.name)
+        expect(isOtherShow(readTorrent(JUDAS_S1), { episodeNumber: 1, season: 2 })).toBe(true)
+        expect(isOtherShow(readTorrent(JUDAS_S2), { episodeNumber: 1, season: 0 })).toBe(false)
     })
 })

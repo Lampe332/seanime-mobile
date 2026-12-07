@@ -11,7 +11,7 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import type { AutoSelectProfile } from "@/core/torrent/autoselect"
+import { type AutoSelectProfile, seasonOfAnime } from "@/core/torrent/autoselect"
 import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
@@ -348,18 +348,21 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     const wantedEpisode = kind === "download" ? (smart && !batchOnly ? smartSearchEpisode : 0) : torrentSearchStreamEpisode?.episodeNumber ?? 0
     const startYear = entry.media?.startDate?.year ?? 0
     const format = entry.media?.format ?? ""
+    // the anime's season by its titles (4.6.0 PL4): a pack of another season is no Best match and goes last
+    const animeSeason = React.useMemo(() => seasonOfAnime([entry.media?.title?.romaji, entry.media?.title?.english, ...(entry.media?.synonyms ?? [])],
+        downloadInfo?.absoluteOffset ?? 0), [entry.media?.title?.romaji, entry.media?.title?.english, entry.media?.synonyms, downloadInfo?.absoluteOffset])
     // the filtered list before sorting: a new sort order must not read again
     const shownKey = shown.map(torrentKey).join("\n")
     React.useEffect(() => {
         // after the frame that shows the cards: the rule reads every name once more
         const timer = setTimeout(() => setReading(profile && shownKey ? {
-            best: bestMatchKey(shown, profile as unknown as AutoSelectProfile, wantedEpisode, preferredResolution, startYear, format),
-            otherShow: new Set(otherShowKeys(shown, wantedEpisode, startYear, format)),
+            best: bestMatchKey(shown, profile as unknown as AutoSelectProfile, wantedEpisode, preferredResolution, startYear, format, animeSeason),
+            otherShow: new Set(otherShowKeys(shown, wantedEpisode, startYear, format, animeSeason)),
         } : NO_READING), 0)
         return () => clearTimeout(timer)
         // the joined keys stand for the shown list: a new array of the same torrents must not choose again
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [shownKey, profile, wantedEpisode, preferredResolution, startYear, format])
+    }, [shownKey, profile, wantedEpisode, preferredResolution, startYear, format, animeSeason])
     const best = reading.best
 
     const missing = downloadInfo?.episodesToDownload?.map(item => item.episodeNumber).sort((a, b) => a - b) ?? []

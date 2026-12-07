@@ -253,12 +253,13 @@ export function torrentKey(torrent: Pick<HibikeTorrent_AnimeTorrent, "infoHash" 
  * The torrent auto-select would take from these (autoselect.ts `chooseTorrent` with the user's profile), as its key;
  * "" when none fits. `episodeNumber` 0: any episode. `startYear`: the anime's (AniList `startDate.year`), so a name dated
  * for another show (the live-action series, a remake) is no match; 0: unknown. `format`: the anime's AniList format, so a
- * film is no match for a series; "": unknown.
+ * film is no match for a series; "": unknown. `season`: the anime's (seasonOfAnime), so a pack of another season is no
+ * match; 0: unknown.
  */
 export function bestMatchKey(torrents: HibikeTorrent_AnimeTorrent[], profile: AutoSelectProfile, episodeNumber: number, preferredResolution: string,
-    startYear = 0, format = ""): string {
+    startYear = 0, format = "", season = 0): string {
     if (!torrents.length) return ""
-    const chosen = chooseTorrent(torrents.map(foundOf), profile, { episodeNumber, preferredResolution, startYear, format })
+    const chosen = chooseTorrent(torrents.map(foundOf), profile, { episodeNumber, preferredResolution, startYear, format, season })
     return chosen ? torrentKey(chosen.torrent as unknown as HibikeTorrent_AnimeTorrent) : ""
 }
 
@@ -266,12 +267,12 @@ const foundOf = (torrent: HibikeTorrent_AnimeTorrent) => ({ ...torrent, provider
 
 /**
  * The keys of the torrents of another show than the anime (autoselect.ts `isOtherShow`: a name dated for another show,
- * a film for a series), which auto-select never takes; "Recommended" puts them last and their cards claim no episode.
+ * a film for a series, a pack of another season), which auto-select never takes; "Recommended" puts them last and their cards claim no episode.
  * Without the anime's start year and format nothing is read.
  */
-export function otherShowKeys(torrents: HibikeTorrent_AnimeTorrent[], episodeNumber: number, startYear = 0, format = ""): string[] {
-    if (!(startYear > 0) && !format) return []
-    return torrents.filter(torrent => isOtherShow(readTorrent(foundOf(torrent)), { episodeNumber, startYear, format })).map(torrentKey)
+export function otherShowKeys(torrents: HibikeTorrent_AnimeTorrent[], episodeNumber: number, startYear = 0, format = "", season = 0): string[] {
+    if (!(startYear > 0) && !format && !(season > 0)) return []
+    return torrents.filter(torrent => isOtherShow(readTorrent(foundOf(torrent)), { episodeNumber, startYear, format, season })).map(torrentKey)
 }
 
 /** The magnet link a card copies: the provider's, else one made of the info hash; "" when it has neither */

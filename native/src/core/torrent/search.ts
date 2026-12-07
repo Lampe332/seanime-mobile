@@ -7,7 +7,7 @@ import { parse } from "../extensions/helpers/prelude/habari"
 import { animeWithEpisodes } from "../library/library"
 import { animeMetadata } from "../library/metadata"
 import { type StreamEnvironment, failureOf, streamMediaOf } from "../streams/onlinestream"
-import { type FoundTorrent, type ReadTorrent, chooseTorrent, getAutoSelectProfile } from "./autoselect"
+import { type FoundTorrent, type ReadTorrent, chooseTorrent, getAutoSelectProfile, seasonOfAnime } from "./autoselect"
 
 /*
  * Torrent search in the core (phase 6c-1, area `torrent`). The work is the provider extension's, in its own sandbox:
@@ -216,7 +216,12 @@ export async function autoSelectTorrent(environment: StreamEnvironment, mediaId:
     const startDate = built.media.startDate as { year?: unknown } | undefined
     const startYear = typeof startDate?.year === "number" ? startDate.year : 0
     const format = typeof built.media.format === "string" ? built.media.format : ""
-    const read = chooseTorrent(torrents, profile, { episodeNumber, preferredResolution, startYear, format })
+    // the anime's season (4.6.0 PL4): a pack of another season ("… (Season 2)" for season 1) is no match
+    const title = (built.media.title ?? {}) as { romaji?: unknown, english?: unknown }
+    const synonyms = Array.isArray(built.media.synonyms) ? built.media.synonyms : []
+    const first = (built.metadata?.episodes as Record<string, { absoluteEpisodeNumber?: unknown }> | undefined)?.["1"]?.absoluteEpisodeNumber
+    const season = seasonOfAnime([title.romaji, title.english, ...synonyms], typeof first === "number" ? Math.max(0, first - 1) : 0)
+    const read = chooseTorrent(torrents, profile, { episodeNumber, preferredResolution, startYear, format, season })
     if (!read) throw new CoreError(`auto select found no torrent for episode ${episodeNumber} (${torrents.length} looked at)`, 404)
     return { torrent: read.torrent, read, asked, found: torrents.length }
 }

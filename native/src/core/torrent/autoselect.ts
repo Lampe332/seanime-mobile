@@ -5,6 +5,7 @@ import { inOrder } from "../database/database"
 import { torrentKept } from "../database/schema"
 import { CoreError } from "../errors"
 import { parse } from "../extensions/helpers/prelude/habari"
+import { plainTitle } from "../library/local-files"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 
 /*
@@ -142,7 +143,8 @@ export type FoundTorrent = Json & {
  * `startYear`: the year the anime began (AniList `startDate.year`); 0 or left out: the names' years are not read.
  * `format`: the anime's AniList format; any but "MOVIE" rules films out, "" or left out: unknown, nothing ruled out.
  */
-export type AutoSelectWanted = { episodeNumber: number, preferredResolution: string, startYear?: number, format?: string }
+/** `season`: the anime's own season (seasonOfAnime); a torrent that names only other seasons is no match. 0 or missing: unknown */
+export type AutoSelectWanted = { episodeNumber: number, preferredResolution: string, startYear?: number, format?: string, season?: number }
 
 const lower = (text: unknown) => (typeof text === "string" ? text.toLowerCase() : "")
 const listOf = (value: unknown): string[] => (Array.isArray(value) ? value.map(lower).filter(Boolean) : typeof value === "string" && value ? [value.toLowerCase()] : [])
@@ -245,12 +247,39 @@ export function namesOtherYear(read: Pick<ReadTorrent, "torrent" | "episodes" | 
     return !(read.seasons.some(season => season >= 2) && years.every(year => year < startYear))
 }
 
+const SEASON_WORDS: Record<string, number> = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6 }
+const SEASON_IN_TITLE = [/\b(?:season|saison|staffel) ?(\d{1,2})\b/, /\b(\d{1,2})(?:st|nd|rd|th) season\b/, /\bs(\d{1,2})\b/, /\b(first|second|third|fourth|fifth|sixth) season\b/]
+
 /**
- * Whether the torrent is of another show than the wanted anime (step 1's last two cases): a name dated for another show,
- * or a film for an anime whose format is known and not MOVIE. The torrent search's "Recommended" order puts these last.
+ * The season of an anime (4.6.0 PL4): the one its titles name ("Sousou no Frieren 2nd Season", "Spy x Family Season 2");
+ * a title without one is season 1, unless its episodes number on from earlier seasons (`absoluteOffset` > 0): then
+ * unknown (0), as for a sequel named by its arc.
  */
-export function isOtherShow(read: Pick<ReadTorrent, "torrent" | "episodes" | "seasons" | "movie">, wanted: Pick<AutoSelectWanted, "episodeNumber" | "startYear" | "format">): boolean {
+export function seasonOfAnime(titles: readonly unknown[], absoluteOffset = 0): number {
+    for (const title of titles) {
+        if (typeof title !== "string" || !title) continue
+        const plain = plainTitle(title)
+        for (const sign of SEASON_IN_TITLE) {
+            const found = sign.exec(plain)?.[1]
+            if (found) return SEASON_WORDS[found] ?? Number(found)
+        }
+    }
+    return absoluteOffset > 0 ? 0 : 1
+}
+
+/** Whether the name numbers seasons and none is the anime's (`season` 0: unknown, never) */
+export function namesOtherSeason(read: Pick<ReadTorrent, "seasons">, season = 0): boolean {
+    return season > 0 && read.seasons.length > 0 && !read.seasons.includes(season)
+}
+
+/**
+ * Whether the torrent is of another show than the wanted anime (step 1's last cases): a name dated for another show,
+ * a film for an anime whose format is known and not MOVIE, or (4.6.0) a name of other seasons only ("Judas … (Season 2)"
+ * for season 1). The torrent search's "Recommended" order puts these last.
+ */
+export function isOtherShow(read: Pick<ReadTorrent, "torrent" | "episodes" | "seasons" | "movie">, wanted: Pick<AutoSelectWanted, "episodeNumber" | "startYear" | "format" | "season">): boolean {
     return namesOtherYear(read, wanted.startYear ?? 0, wanted.episodeNumber) || (read.movie && !!wanted.format && wanted.format !== "MOVIE")
+        || namesOtherSeason(read, wanted.season)
 }
 
 const contains = (found: string[], wanted: string[]) => wanted.some(item => found.some(one => one.includes(item)))
@@ -261,7 +290,7 @@ const rankIn = (list: string[], value: string) => {
 /** The height a resolution names, so "1080p", "1080" and "1920x1080" are all 1080 ("4k": 2160); 0 when none */
 export function resolutionHeight(resolution: string): number {
     const text = resolution.toLowerCase()
-    const found = /(\d{3,4})[pi]/.exec(text) ?? /\d{3,4}\s*x\s*(\d{3,4})/.exec(text) ?? /(\d{3,4})/.exec(text)
+    const found = /(\d{3,4})[pi]b/.exec(text) ?? /\d{3,4}\s*x\s*(\d{3,4})/.exec(text) ?? /(\d{3,4})/.exec(text)
     if (found) return Number(found[1])
     return /4k|uhd/.test(text) ? 2160 : 0
 }
