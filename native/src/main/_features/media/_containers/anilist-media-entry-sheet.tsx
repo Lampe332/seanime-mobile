@@ -217,9 +217,11 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
             {t("Not saved. Your changes are still here.", "Nicht gespeichert. Deine Änderungen sind noch da.")}
         </Text>}
         <View className="flex-row items-center gap-2">
+            {/* Stresstest 19: the label sits under the symbol, so the button says what it does */}
             <Pressable accessibilityRole="button" accessibilityLabel={t("Remove from list", "Aus Liste entfernen")} onPress={() => setConfirmDelete(v => !v)}
-                className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
+                className="h-12 min-w-12 items-center justify-center gap-0.5 rounded-2xl px-2 active:bg-sm-surface-control">
                 <Trash2 size={20} color={colors.smDanger} />
+                <Text className="text-[11px] leading-[13px] text-sm-danger">{t("Remove", "Entfernen")}</Text>
             </Pressable>
             {confirmDelete && <Button intent="danger" loading={isDeleting} onPress={() => deleteEntry({ mediaId: media?.id!, type })}>{t("Confirm", "Bestätigen")}</Button>}
         </View>
