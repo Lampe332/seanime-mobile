@@ -380,13 +380,17 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
         const warm: RGB = classic ? [255, 252, 246] : [255, 255, 255]
         const deep: RGB = classic ? [238, 234, 226] : [236, 240, 244]
         const mid: RGB = classic ? [246, 243, 236] : [246, 248, 250]
+        // Stress 10/17: level A is iOS 27's "more tinted" light glass, a grey step under the page (Off stays white)
+        const tintedTop: RGB = classic ? [236, 232, 223] : [233, 236, 241]
+        const tintedBottom: RGB = classic ? [227, 222, 212] : [223, 227, 233]
         return {
             float: {
-                tint: [at(warm, 0.62, 0), at(mid, 0.7, 0.45), at(deep, 0.78, 1)],
+                // Stress 10/17: thinner film over the blur so the page shows soft through it; the label keeps 4.5:1 over black
+                tint: [at(warm, 0.52, 0), at(mid, 0.56, 0.45), at(deep, 0.62, 1)],
                 // level A has no blur (glass-rules BLUR_SURFACES): over the ground it covers the page fully, no text reads through
-                tintA: [at(warm, 0.97, 0), at(deep, 0.98, 1)],
-                // iOS 27 (Kritik 7): a 1 px rim, white .25 at the top to .15 at the bottom
-                rim: [at([255, 255, 255], 0.25, 0), at([255, 255, 255], 0.15, 1)],
+                tintA: [at(tintedTop, 0.97, 0), at(tintedBottom, 0.97, 1)],
+                // iOS 27 light: a fine bright 1 px rim, white .9 at the top to .5 at the bottom (no dark edge)
+                rim: [at([255, 255, 255], 0.9, 0), at([255, 255, 255], 0.5, 1)],
                 rimWidth: 2.5, rimSide: ca([255, 255, 255], 0.8), rimGlow: ca([120, 140, 170], 0.25),
                 sheen: {
                     core: ca([255, 255, 255], 1), halo: ca([226, 238, 255], 0.9), glow: ca([255, 255, 255], 0.08), height: 20, width: 0.44,
@@ -395,7 +399,8 @@ export function buildGlass(mode: ColorScheme, flavor: GlassFlavor, accent: RGB):
                 bevel: box([[true, 0, 0, 0, 4, ca([255, 255, 255], 0.35)], [true, 0, -12, 18, -8, ca([90, 110, 140], 0.18)], [true, 0, 8, 12, -8, ca([255, 255, 255], 0.6)]]),
                 reflections: box([[true, 0, 3, 2, -1.5, ca([255, 255, 255], 0.7)], [true, 14, 0, 14, -10, ca([255, 255, 255], 0.5)], [true, -14, 0, 14, -10, ca([255, 255, 255], 0.5)]]),
                 innerRing: [at([255, 255, 255], 0.8, 0), at([210, 220, 235], 0.4, 150), at([255, 255, 255], 0.5, 190), at([210, 220, 235], 0.4, 250), at([255, 255, 255], 0.8, 360)],
-                shadow: box([[false, 0, 8, 24, 0, ca([0, 0, 0], 0.12)]]),
+                // Stress 10: a faint lift, no dark halo around the light glass
+                shadow: box([[false, 0, 4, 14, 0, ca([0, 0, 0], 0.06)]]),
             },
             carrier: {
                 tint: [at(warm, 0.66, 0), at(mid, 0.74, 1)],

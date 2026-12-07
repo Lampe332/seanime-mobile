@@ -62,11 +62,32 @@ describe("glass tokens", () => {
                     const ratio = contrastRatio(opaque(label), over(tint, ground))
                     expect([accent, mode, flavor, name, extreme.join(), ratio >= 4.5]).toEqual([accent, mode, flavor, name, extreme.join(), true])
                 }
+                // stress 10/17: the light blur film is thinner, the bar's label still holds 4.5:1 over a black page
+                if (mode === "light") for (const tint of g.float.tint) {
+                    const ratio = contrastRatio(opaque(g.label), over(tint, extreme))
+                    expect([accent, flavor, "float blur", extreme.join(), ratio >= 4.5]).toEqual([accent, flavor, "float blur", extreme.join(), true])
+                }
                 for (const tint of g.capsule.tintA) {
                     const ratio = contrastRatio(opaque(g.capsule.label), over(tint, ground))
                     expect([accent, mode, flavor, "capsule", extreme.join(), ratio >= 4.5]).toEqual([accent, mode, flavor, "capsule", extreme.join(), true])
                 }
             }
+        }
+    })
+
+    it("stress 10/17: the light glass is clear with a bright rim and no dark halo, its levels read apart", () => {
+        for (const flavor of FLAVORS) {
+            const f = buildPalette("custom:#e6b455", false, "light").glass[flavor].float
+            // a fine bright 1 px rim, a faint lift instead of a dark halo
+            for (const s of f.rim) expect([s[0], s[1], s[2]]).toEqual([255, 255, 255])
+            expect(f.rim[0][3]).toBeGreaterThanOrEqual(0.85)
+            expect(f.shadow).toBe("0px 4px 14px 0px rgba(0,0,0,0.06)")
+            // blur: a thin film so the page shows soft through it
+            for (const s of f.tint) expect(s[3]).toBeLessThanOrEqual(0.62)
+            // tinted: .97 and a visible grey step under the white Off pill (luminance clearly below white)
+            for (const s of f.tintA) expect(s[3]).toBe(0.97)
+            const tinted = over(f.tintA[0], [243, 243, 246])
+            expect(contrastRatio([255, 255, 255], tinted)).toBeGreaterThan(1.15)
         }
     })
 })
