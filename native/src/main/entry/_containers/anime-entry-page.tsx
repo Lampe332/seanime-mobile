@@ -86,7 +86,6 @@ import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } 
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { useAtom, useAtomValue } from "jotai"
-import { player_miniAtom } from "@/main/_features/player/player.atoms"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import BadgeCheck from "lucide-react-native/icons/badge-check"
 import Bell from "lucide-react-native/icons/bell"
@@ -327,17 +326,7 @@ export function AnimeEntryPage() {
         const timer = setTimeout(() => toEpisodes(false), 250)
         return () => clearTimeout(timer)
     }, [boxVisit, scrollShown, toEpisodes])
-    // leaving the full screen: the picture goes into the box, so the page shows it
-    const small = useAtomValue(player_miniAtom)
-    const showBox = useLatestFunction(() => {
-        if (!focused || !playsHere) return
-        episodesRef.current?.measureInWindow((_x, y) => {
-            if (y < 0 || y > window.height / 2) toEpisodes(!reduceMotion)
-        })
-    })
-    React.useEffect(() => {
-        if (small) showBox()
-    }, [small, showBox])
+    // leaving the full screen the player itself brings its box into view once the turn is over (player-screen showMovedBox)
     // "Continue with episode N" waits only while its view is on screen (play-request.ts)
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
     const staleRequest = !!playRequest && (!focused || String(playRequest.mediaId) !== mediaId || playRequest.view !== view)

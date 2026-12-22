@@ -150,7 +150,7 @@ export function PhoneScreen({ title, subtitle, actions, search, children, classN
             <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
                 <Heading className="min-w-0 flex-1">{title}</Heading>
                 {/* the buttons overhang the title's line, so every head is as tall as the title (page-head.ts) */}
-                {classicActions ? <View className="-mr-2 flex-row items-center" style={HEAD_ACTIONS_STYLE}><PhoneHeadTray />{classicActions}</View>
+                {classicActions ? <View className={search ? "flex-row items-center" : "-mr-2 flex-row items-center"} style={HEAD_ACTIONS_STYLE}><PhoneHeadTray />{classicActions}</View>
                     : <View style={HEAD_ACTIONS_STYLE}><PhoneHeadTray /></View>}
                 {!!subtitle && <Muted className="mt-[3px] w-full">{subtitle}</Muted>}
             </View>

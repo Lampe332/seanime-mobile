@@ -4,6 +4,7 @@ import { selectStartOffset } from "@/components/ui/select/select-start"
 import { Slider } from "@/components/ui/slider/slider"
 import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
 import { ANDROID_PLAYER_PRESETS } from "@/lib/external-player-link/android-player-presets"
+import { formatNumber } from "@/lib/i18n/format"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { getSkipPatternError } from "@/main/_features/media-core/media-core-chapters"
@@ -711,6 +712,7 @@ type LookProps = {
 /** Size, height, delay, colour, background and shadow (ASS: outline); every tap shows on the picture at once */
 function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookProps & { area: MenuWindow, playing: boolean, assStyles: number }) {
     const t = useTr()
+    const language = useAtomValue(appLanguageAtom)
     const wide = area.kind === "wide"
     const labelWidth = area.lookWidth === 440 || area.width < 400 ? 80 : 96
     const works = lookRows(kind, playing, assStyles)
@@ -745,7 +747,7 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
             up={{ icon: ArrowUp, label: `${labels.height}, ${higher ?? HEIGHT_MAX}`, disabled: higher === null, onPress: () => setHeight(higher) }} />
     )
     const delayStep = (step: number) => {
-        const text = `${step < 0 ? "−" : "+"}${Math.abs(step)}`
+        const text = `${step < 0 ? "−" : "+"}${formatNumber(Math.abs(step), language, 1)}`
         return (
             <Pressable key={step} accessibilityRole="button" accessibilityLabel={`${labels.delay}, ${text} s`} disabled={!works.place}
                 onPress={() => onChange({ ...settings, subtitleDelay: stepDelay(delay, step) })} className="h-12 min-w-12 flex-1 justify-center px-0.5 active:opacity-60">
@@ -779,7 +781,7 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
             )}
             <LookRow label={labels.delay} width={labelWidth} inset={!wide} disabled={!works.place}>
                 {[-0.5, -0.1].map(delayStep)}
-                <Text accessibilityLiveRegion="polite" className="w-12 text-center text-sm" style={{ fontVariant: ["tabular-nums"] }}>{delay.toFixed(1).replace("-", "−")} s</Text>
+                <Text accessibilityLiveRegion="polite" className="w-12 text-center text-sm" style={{ fontVariant: ["tabular-nums"] }}>{formatNumber(delay, language, 1).replace("-", "−")} s</Text>
                 {[0.1, 0.5].map(delayStep)}
             </LookRow>
             <LookRow label={t("Text color", "Textfarbe")} width={labelWidth} inset={!wide} disabled={!works.style}>
@@ -818,7 +820,7 @@ function LookLabel({ children, disabled, style }: { children: React.ReactNode, d
 /** A labelled row of the look; `width` = label in its own column, `end` = the control at the right edge, `inset` = in line with the sheet's titles */
 function LookRow({ label, width, inset, disabled, end, children }: { label: string, width?: number, inset?: boolean, disabled?: boolean, end?: boolean, children: React.ReactNode }) {
     return (
-        <View className="flex-row items-center" style={{ minHeight: WINDOW_ROW, columnGap: 4, paddingLeft: inset ? 8 : 0 }}>
+        <View className="flex-row items-center" style={{ minHeight: WINDOW_ROW, columnGap: 6, paddingLeft: inset ? 8 : 0 }}>
             <LookLabel style={end ? { flex: 1 } : { width }} disabled={disabled}>{label}</LookLabel>
             <View className={cn("flex-row items-center", !end && "min-w-0 flex-1")} style={{ opacity: disabled ? 0.4 : 1 }}>{children}</View>
         </View>

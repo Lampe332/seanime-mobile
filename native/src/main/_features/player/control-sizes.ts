@@ -151,9 +151,9 @@ export function assSubtitlePos(margin: number, share = 1) {
     return Math.round((100 - (margin - SUB_MARGIN_Y) / 7.2 * share) * 10) / 10
 }
 
-/** The skip button's height; on the card 40dp and 4dp of hit slop at the top and bottom */
+/** The skip button's height; on the card it fits between the time bar and the centre row */
 export const SKIP_HEIGHT = 48
-export const BOX_SKIP_HEIGHT = 40
+export const BOX_SKIP_HEIGHT = 32
 
 const MIN_CENTRE_GAP = 12
 
@@ -219,7 +219,7 @@ export function skipRow({ room, smallCard, skipLong, autoLong, autoShort }: { ro
     return { skipShort: skipLong + PILL_GAP + autoShort > room, autoShort: skipLong + PILL_GAP + autoLong > room }
 }
 
-/** mpv's own side margin of a subtitle line, in its 720-line units */
+/** mpv's own side margin of a subtitle line. Unlike the one below, 960 of these units are the picture's whole width */
 export const SUB_MARGIN_X = 19
 
 /**
@@ -230,7 +230,7 @@ export function sideSubtitleMargin({ picture, frameWidth, aspect, cover, side }:
     if (picture.height <= 0 || side <= 0) return SUB_MARGIN_X
     const width = cover ? frameWidth : Math.min(frameWidth, picture.height * aspect)
     const inside = Math.min(side + 8 - (frameWidth - width) / 2, width / 4)
-    return Math.max(SUB_MARGIN_X, Math.ceil(inside / picture.height * 720))
+    return Math.max(SUB_MARGIN_X, Math.ceil(inside / width * 960))
 }
 
 /** A bar button drawn under 48dp still takes 48dp of touch: its hit slop makes up the rest. */

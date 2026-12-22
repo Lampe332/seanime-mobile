@@ -247,11 +247,11 @@ describe("the subtitle's side margin beside that row", () => {
         const of = (side: number) => sideSubtitleMargin({ picture, frameWidth: 915, aspect: 16 / 9, cover: false, side })
         expect(of(0)).toBe(SUB_MARGIN_X)
         const black = (915 - 412 * 16 / 9) / 2
-        expect(of(220) / 720 * 412 + black).toBeGreaterThanOrEqual(228)
+        expect(of(220) / 960 * (412 * 16 / 9) + black).toBeGreaterThanOrEqual(228)
     })
     it("always leaves half of the picture", () => {
         const picture = pictureArea({ width: 379, height: 213, aspect: 16 / 9, fit: "contain" })
         const margin = sideSubtitleMargin({ picture, frameWidth: 379, aspect: 16 / 9, cover: false, side: 150 })
-        expect(margin / 720 * 213).toBeLessThanOrEqual(379 / 4 + 1)
+        expect(margin / 960 * 379).toBeLessThanOrEqual(379 / 4 + 1)
     })
 })
