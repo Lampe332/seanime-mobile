@@ -165,6 +165,25 @@ describe("the player's videocore messages", () => {
         expect(await hearPlayer(bare("r", 3, "torrent"), environment)).toBe("")
     })
 
+    it("send no progress for a number beyond the next episode to air: the provider counts on from the season before", async () => {
+        await signIn()
+        const running = (id: string, episodeNumber: number): PlayerMessage => ({ clientId: "c", type: "video-loaded", payload: { state: { clientId: "c", playerType: "native", playbackInfo: {
+            id, playbackType: "onlinestream", media: { id: MEDIA, episodes: 24, nextAiringEpisode: { episode: 6 } }, onlinestreamParams: { mediaId: MEDIA, episodeNumber } } } } })
+        expect(await hearPlayer(running("p", 13), environment)).toBe("")
+        // the provider may have the next one before AniList counts it as out
+        expect(await hearPlayer(running("q", 6), environment)).toContain("episode 6")
+    })
+
+    it("a special (number 0) leaves the kept position of the main episode as it is (DC2)", async () => {
+        await hearPlayer(loaded("p"), environment)
+        await hearPlayer(at("p", "video-seeked", 700), environment)
+        await hearPlayer({ clientId: "c", type: "video-loaded", payload: { state: { clientId: "c", playerType: "native", playbackInfo: {
+            id: "s", playbackType: "localfile", media: { id: MEDIA, episodes: 12 }, episode: { type: "special", episodeNumber: 1, progressNumber: 0 }, localFile: { path: "/s1.mkv" } } } } }, environment)
+        await hearPlayer(at("s", "video-seeked", 60), environment)
+        await ask("PATCH", "/api/v1/continuity/item", { options: { ...recorded.update.request.options, mediaId: MEDIA, episodeNumber: 0, currentTime: 60 } })
+        expect(await rows()).toEqual([expect.objectContaining({ episodeNumber: 3, positionSeconds: 700 })])
+    })
+
     it("send no progress before 80 %", async () => {
         anilistDown = true
         await hearPlayer(loaded("p"), environment)

@@ -88,6 +88,8 @@ type Position = { mediaId: number, episodeNumber: number, kind: Kind, filepath: 
 
 /** One row per anime: a new episode or position replaces the old one, the time it was first added stays. */
 async function keep(environment: Environment, position: Position): Promise<void> {
+    // a special or opening has the number 0: it must not replace the main episode's position in the anime's one row
+    if (position.episodeNumber <= 0) return
     // incognito mode: no trace in the history, so no "Continue watching" either (settings/incognito.ts)
     if (await incognitoOn(environment)) return
     const database = await environment.database()
@@ -222,12 +224,14 @@ async function librarySettings(environment: Environment): Promise<Json> {
 
 /**
  * The number of an online episode that came without metadata (the provider lists it, the anime's data does not know it):
- * the stream's own, up to the anime's known episodes. A provider that counts on from the season before says nothing here.
+ * the stream's own, up to the anime's known episodes and the next one to air. A provider that counts on from the season
+ * before says nothing here.
  */
 function streamedNumber(info: Json): number | null {
     const number = info.playbackType === "onlinestream" ? record(info.onlinestreamParams).episodeNumber : null
-    const known = record(info.media).episodes
-    return whole(number) && number > 0 && !(whole(known) && known > 0 && number > known) ? number : null
+    const media = record(info.media)
+    const beyond = (last: unknown) => whole(last) && last > 0 && (number as number) > last
+    return whole(number) && number > 0 && !beyond(media.episodes) && !beyond(record(media.nextAiringEpisode).episode) ? number : null
 }
 
 async function announced(environment: Environment, payload: Json, clientId: string): Promise<string> {

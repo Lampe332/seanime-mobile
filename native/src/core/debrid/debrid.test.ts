@@ -320,6 +320,15 @@ describe.each(Object.keys(SERVICES))("service %s", provider => {
         expect(player().find(message => message.type === "watch")!.payload.streamUrl).toBe(SERVICES[provider].address)
     })
 
+    it("the next episode of a pack: the app's file is an index of its list, the episode's name decides", async () => {
+        const batch = { current: 0, currentEpisodeNumber: 3, currentAniDBEpisode: "3", files: [{ index: 0, episodeNumber: 1, path: "x", name: "x" }] }
+        for (const fileId of ["0", "1", "2"]) {
+            await expect(start({ fileId, batchEpisodeFiles: batch })).resolves.toBe(true)
+            await settled()
+            expect(String(player().filter(message => message.type === "watch").at(-1)!.payload.streamPath)).toMatch(/Show - 03 \[1080p\]\.mkv$/)
+        }
+    })
+
     it("gives up when the service is not ready in time, and says so to the player", async () => {
         readyAfter = 1000
         await expect(start()).rejects.toMatchObject({ status: 504 })
@@ -495,5 +504,11 @@ describe("choosing the file", () => {
         expect(chooseDebridFile(files, { fileIndex: 0, episodeNumber: 3 })?.id).toBe("a")
         expect(chooseDebridFile(files, { episodeNumber: 3 })?.id).toBe("b")
         expect(chooseDebridFile(files, { episodeNumber: 7 })).toBeNull()
+    })
+    it("the next one of a pack: by the episode's number, else the file the app means by its name", () => {
+        const batch = (current: number, name: string) => ({ current, files: [{ index: current, name, path: `Pack/${name}` }] })
+        expect(chooseDebridFile(files, { fileId: "a", episodeNumber: 3, batch: batch(0, "[Group] Show - 01.mkv") })?.id).toBe("b")
+        expect(chooseDebridFile(files, { fileId: "a", episodeNumber: 15, batch: batch(1, FILE_03.split("/").at(-1)!) })?.id).toBe("b")
+        expect(chooseDebridFile(files, { fileId: "a", episodeNumber: 15, batch: batch(1, "unknown.mkv") })).toBeNull()
     })
 })

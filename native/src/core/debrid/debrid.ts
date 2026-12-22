@@ -178,8 +178,19 @@ async function torrentOf(body: Json, settings: Json, finder?: TorrentFinder): Pr
     return { torrent, magnet }
 }
 
-/** The file to play: the one the user chose (`fileId`, else `fileIndex`), the only video, or the one whose name numbers the episode */
-export function chooseDebridFile(files: DebridFile[], wanted: { fileId?: unknown, fileIndex?: unknown, episodeNumber: number }): DebridFile | null {
+/**
+ * The file to play: the one the user chose (`fileId`, else `fileIndex`), the only video, or the one whose name numbers
+ * the episode. With `batch` (the player's next episode of a pack, `batchEpisodeFiles`) `fileId` is an index of the app's
+ * list and not the service's id: the episode's name decides, else the name of the file the app means.
+ */
+export function chooseDebridFile(files: DebridFile[], wanted: { fileId?: unknown, fileIndex?: unknown, episodeNumber: number, batch?: unknown }): DebridFile | null {
+    if (isRecord(wanted.batch)) {
+        const { current: meant, files: listed } = wanted.batch
+        const named = chooseDebridFile(files, { episodeNumber: wanted.episodeNumber })
+        if (named) return named
+        const name = Array.isArray(listed) ? listed.filter(isRecord).find(file => file.index === meant)?.name : null
+        return files.find(file => typeof name === "string" && name !== "" && file.path.split("/").at(-1) === name) ?? null
+    }
     if (typeof wanted.fileId === "string" && wanted.fileId) return files.find(file => file.id === wanted.fileId) ?? null
     const chosen = chooseFile(files.map(file => ({ index: file.index, path: file.path, size: file.size, pieceStart: 0, pieceEnd: 0 })), wanted)
     return chosen ? files.find(file => file.index === chosen.index) ?? null : null
@@ -255,7 +266,7 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
         let files = listed.files ?? []
         // a service that lists files only when the torrent is ready (AllDebrid, Premiumize) lists them now
         if (!files.length) files = (await provider.item(run.id)).files ?? []
-        const file = chooseDebridFile(files, { fileId: body.fileId, fileIndex: body.fileIndex, episodeNumber })
+        const file = chooseDebridFile(files, { fileId: body.fileId, fileIndex: body.fileIndex, episodeNumber, batch: body.batchEpisodeFiles })
         if (!file) throw new CoreError(`no file of the torrent fits episode ${episodeNumber}`, 404)
         await provider.choose?.(run.id, file)
 

@@ -145,7 +145,8 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
     // anime watched without being on the lists (played online): the episode left unfinished, else the next one that is out
     const listed = new Set(entries.map(item => item.media.id as number))
     const now = environment.now()
-    const unlisted = positions.filter(row => !listed.has(row.mediaId) && !onDevice.has(row.mediaId) && (row.expiresAt === null || row.expiresAt > now))
+    // number 0: a special of an earlier version, it says nothing about the main episodes
+    const unlisted = positions.filter(row => row.episodeNumber > 0 && !listed.has(row.mediaId) && !onDevice.has(row.mediaId) && (row.expiresAt === null || row.expiresAt > now))
         .sort((a, b) => b.changedAt - a.changedAt)
     const outsideLists = await Promise.all(unlisted.map(async row => {
         await environment.pause("home watched outside the lists")
@@ -325,7 +326,7 @@ async function ownFilesPart(environment: Environment, entries: ListEntry[]): Pro
         const progress = whole(item.entry.progress)
         lists.get(status)?.push({ media: item.media, mediaId: id, libraryData: libraryDataOf(own, progress), listData: listDataOf(item.entry) })
         if (status === "CURRENT") {
-            const next = own.find(file => file.type === "main" && file.episode === progress + 1)
+            const next = own.find(file => file.type === "main" && file.episode > progress)
             if (next) upNext.push((async () => {
                 await environment.pause("home local files")
                 const { episode, out, metadata } = await homeTitle(environment, id)

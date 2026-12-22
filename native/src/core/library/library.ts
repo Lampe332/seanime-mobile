@@ -27,8 +27,8 @@ import { ownShowOf } from "../tvmaze/own-shows"
  *   count, else the service's.
  * - An episode's title and picture come from the metadata under its number; without metadata it is "Episode n" alone.
  * - The user's own files (phase 5b-1, local-files.ts): with files the page has `libraryData`, the files, one episode per
- *   file and the next episode (the first main episode after the progress that has a file; any first one when
- *   rewatching); without files it shows the anime as "not in your library". `isDownloaded`: the episode is saved on
+ *   file and the next episode (the first main episode after the progress that has a file, as on the home; the
+ *   first of all once everything was watched); without files it shows the anime as "not in your library". `isDownloaded`: the episode is saved on
  *   the device (offline area) and ready. Episodes with a file of their own are not "to watch" any more.
  * - To watch (`downloadInfo.episodesToDownload`): all episodes after the progress, all of them when the anime is
  *   completed or rewatched (`rewatch`). Batches (`canBatch`) for a finished anime; `batchAll` when none was watched.
@@ -271,7 +271,9 @@ export async function libraryEntry(request: CoreRequest, environment: Environmen
     const owned = new Set(files.filter(file => file.type === "main").map(file => file.episode))
     const toWatch = episodes.filter(episode => (rewatch || (episode.episodeNumber as number) > progress) && !owned.has(episode.episodeNumber as number))
     const ownEpisodes = files.map(file => episodeOfFile(file, media, episodes))
-    const next = ownEpisodes.find(episode => episode.type === "main" && (rewatch || (episode.episodeNumber as number) > progress)) ?? null
+    // rewatching keeps its own progress: only with nothing left after it, it starts over like a completed one
+    const startsOver = listData?.status === "COMPLETED" || (rewatch && whole(media.episodes) > 0 && progress >= whole(media.episodes))
+    const next = ownEpisodes.find(episode => episode.type === "main" && (startsOver || (episode.episodeNumber as number) > progress)) ?? null
     const canBatch = media.status === "FINISHED"
     const mappings = isRecord(metadata?.mappings) ? metadata.mappings : {}
     return {

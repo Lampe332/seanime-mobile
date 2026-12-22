@@ -229,6 +229,27 @@ describe("library collection (home)", () => {
         expect(row.sort()).toEqual([[1, 4], [2, 2]])
     })
 
+    it("a gap in the files: the first file after the progress, as on the anime's page (DC4)", async () => {
+        await lists([entry(1, "CURRENT")])
+        const opened = await environment.database()
+        const file = (episode: number, type = "main") => ({ path: `/videos/made/${type}${episode}.mkv`, name: `${type}${episode}.mkv`, mediaId: 1, episode, anidbEpisode: String(episode), type,
+            locked: false, ignored: false, size: 1, parsed: {}, folders: [], changedAt: now })
+        await opened.insert(localFiles).values([file(6), file(5), file(4, "special"), file(2)])
+        const collection = await call("GET", "/api/v1/library/collection") as Json
+        const page = await call("GET", "/api/v1/library/anime-entry/1") as Json
+        expect((collection.continueWatchingList as Json[]).map(item => item.episodeNumber)).toEqual([5])
+        expect((page.nextEpisode as Json).episodeNumber).toBe(5)
+    })
+
+    it("a special kept as episode 0 by an earlier version offers nothing (DC2)", async () => {
+        await lists([entry(3, "COMPLETED")])
+        const opened = await environment.database()
+        await opened.insert(anilistMedia).values({ anilistId: 7, kind: "ANIME", content: media(7), changedAt: now })
+        await opened.insert(watchPositions).values({ mediaId: 7, kind: "mediastream", episodeNumber: 0, positionSeconds: 1300, durationSeconds: 1400, filepath: "", addedAt: now, changedAt: now, expiresAt: null })
+        const stream = (await call("GET", "/api/v1/library/collection") as Json).stream as Json
+        expect(stream.continueWatchingList).toEqual([])
+    })
+
     it("puts the last watched anime first", async () => {
         await lists([entry(1, "CURRENT", { updatedAt: 300 }), entry(2, "CURRENT", { updatedAt: 100 })])
         const opened = await environment.database()

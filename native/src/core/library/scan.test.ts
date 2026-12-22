@@ -104,10 +104,10 @@ async function ask(method: CoreMethod, endpoint: string, body: unknown = null): 
     return matched.route.answer({ path: matched.path, query: null, body }, environment)
 }
 
-async function lists(progress = 2) {
-    const entry = (id: number, item: Json) => ({ id, progress, status: "CURRENT", score: 0, repeat: 0, startedAt: {}, completedAt: {}, createdAt: 1, updatedAt: 2, media: item })
+async function lists(progress = 2, status = "CURRENT") {
+    const entry = (id: number, item: Json) => ({ id, progress, status, score: 0, repeat: 0, startedAt: {}, completedAt: {}, createdAt: 1, updatedAt: 2, media: item })
     await keepCollection(await environment.database(), "ANIME", {
-        MediaListCollection: { lists: [{ status: "CURRENT", name: "Watching", isCustomList: false, entries: [entry(1, media(STONE, "Dr. STONE")), entry(2, media(WARS, "Dr. STONE: STONE WARS", { synonyms: ["Dr. Stone Season 2"] }))] }] },
+        MediaListCollection: { lists: [{ status, name: "Watching", isCustomList: false, entries: [entry(1, media(STONE, "Dr. STONE")), entry(2, media(WARS, "Dr. STONE: STONE WARS", { synonyms: ["Dr. Stone Season 2"] }))] }] },
     }, now)
 }
 
@@ -278,6 +278,20 @@ describe("the files on the anime's page and the home collection", () => {
         expect(entry.nextEpisode).toBeNull()
         const toWatch = ((entry.downloadInfo as Json).episodesToDownload as Json[]).map(item => item.episodeNumber)
         expect(toWatch).toEqual([3, 4])
+    })
+
+    it("watching again: the page starts the episode the home shows, after the progress; a completed one starts over (DC3)", async () => {
+        const nextOf = async (progress: number, status: string) => {
+            await lists(progress, status)
+            const page = await ask("GET", `/api/v1/library/anime-entry/${STONE}`) as Json
+            const home = await ask("GET", "/api/v1/library/collection") as Json
+            return [(page.nextEpisode as Json | null)?.episodeNumber, (home.continueWatchingList as Json[])[0]?.episodeNumber]
+        }
+        await lists(1, "REPEATING")
+        await scanned()
+        expect(await nextOf(1, "REPEATING")).toEqual([2, 2])
+        expect(await nextOf(0, "REPEATING")).toEqual([1, 1])
+        expect(await nextOf(4, "COMPLETED")).toEqual([1, undefined])
     })
 
     it("home: the anime with files in its list, the unmatched by folder, the numbers; the next episode on the device", async () => {
