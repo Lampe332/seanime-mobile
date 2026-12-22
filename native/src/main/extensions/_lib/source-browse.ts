@@ -11,6 +11,11 @@ export function browseTabs(input: { apk: boolean; latestUnsupported: boolean }):
     return input.latestUnsupported ? ["popular", "search"] : ["popular", "latest", "search"]
 }
 
+/** The tab after a change of source: the open one, or Popular when the new source is known to have no latest list */
+export function tabForProvider(tab: BrowseTab, provider: string, withoutLatest: readonly string[]): BrowseTab {
+    return tab === "latest" && withoutLatest.includes(provider) ? "popular" : tab
+}
+
 export type BrowseState = {
     hits: BrowseHit[]
     /** last page that arrived, 0 before the first */

@@ -25,6 +25,7 @@ import {
     hitsOf,
     nearEnd,
     startPage,
+    tabForProvider,
     withMappedSource,
 } from "@/main/extensions/_lib/source-browse"
 import { __manga_entryProviderAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
@@ -41,7 +42,9 @@ export function SourceBrowsePhone(props: Props) {
     const t = useTr()
     const { height } = useWindowDimensions()
     const [provider, setProvider] = React.useState(props.provider)
-    const [latestUnsupported, setLatestUnsupported] = React.useState(false)
+    // per source: another source of the package may well have a latest list
+    const [withoutLatest, setWithoutLatest] = React.useState<string[]>([])
+    const latestUnsupported = withoutLatest.includes(provider)
     const tabs = browseTabs({ apk: props.apk, latestUnsupported })
     const [tab, setTab] = React.useState<BrowseTab>(tabs[0])
     const [state, setState] = React.useState<BrowseState>(EMPTY_BROWSE)
@@ -75,7 +78,7 @@ export function SourceBrowsePhone(props: Props) {
         } catch (error) {
             if (token !== request.current) return
             if (list === "latest" && isHostUnsupported(error)) {
-                setLatestUnsupported(true)
+                setWithoutLatest(prev => prev.includes(provider) ? prev : [...prev, provider])
                 setTab("popular")
                 return
             }
@@ -117,7 +120,10 @@ export function SourceBrowsePhone(props: Props) {
                             const active = option.provider === provider
                             return (
                                 <Pressable key={option.provider} accessibilityRole="button" accessibilityState={{ selected: active }}
-                                    onPress={() => setProvider(option.provider)}
+                                    onPress={() => {
+                                        setProvider(option.provider)
+                                        setTab(tabForProvider(tab, option.provider, withoutLatest))
+                                    }}
                                     className={active ? "h-10 justify-center rounded-full bg-sm-accent px-4" : "h-10 justify-center rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-sunken"}>
                                     <Text className={active ? "font-medium text-sm-on-accent" : "font-medium"}>{option.name}</Text>
                                 </Pressable>

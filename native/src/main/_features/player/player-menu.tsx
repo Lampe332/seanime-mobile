@@ -277,6 +277,7 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
     width: number
 }) {
     const t = useTr()
+    const isTablet = useIsTabletScreen()
     const [autoNext, setAutoNext] = useAtom(vc_autoNextAtom)
     const [autoPlay, setAutoPlay] = useAtom(vc_autoPlayVideoAtom)
     const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
@@ -333,7 +334,9 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
 
     if (page === "main") {
         // landscape: the groups side by side, at least 14.5rem each (grid auto-fit), the title hidden
-        const { groupWidth } = menuGroupLayout(width, landscape)
+        // the wide tablet menu: Playback on the left, the shorter groups under each other on the right
+        const twoColumns = landscape && isTablet
+        const groupWidth = twoColumns ? (width - 16 - 8) / 2 : menuGroupLayout(width, landscape).groupWidth
         const keepRow = keepRowOf(!!onKeep, keepState ?? "idle", t)
         const groups = [
             <MenuGroup key="playback" width={groupWidth} title={t("Playback", "Wiedergabe")}>
@@ -374,7 +377,12 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                     </Pressable>
                 </View>
             }>
-                <View className={landscape ? "flex-row flex-wrap items-start" : ""} style={{ rowGap: 14, columnGap: 8 }}>{groups}</View>
+                {twoColumns
+                    ? <View className="flex-row items-start" style={{ columnGap: 8 }}>
+                        {groups[0]}
+                        <View style={{ rowGap: 14 }}>{groups.slice(1)}</View>
+                    </View>
+                    : <View className={landscape ? "flex-row flex-wrap items-start" : ""} style={{ rowGap: 14, columnGap: 8 }}>{groups}</View>}
             </MenuScroll>
         )
     }
@@ -801,10 +809,12 @@ function LinkRow({ icon, label, value, onPress }: { icon: Icon, label: string, v
     // tablet.css: long values (two languages) get up to 62 %
     const isTablet = useIsTabletScreen()
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} className={ROW}>
+        <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress}
+            // a tablet's row is wide enough: the value stays beside the label and is cut before it takes a line of its own
+            className={cn(ROW, isTablet && "flex-nowrap")}>
             <RowBody icon={icon} label={label}>
                 {!!value && (
-                    <Text numberOfLines={1} className="shrink-0 text-sm-text-muted"
+                    <Text numberOfLines={1} className={cn("text-sm-text-muted", isTablet ? "shrink" : "shrink-0")}
                         style={{ maxWidth: rowValueMaxWidth(isTablet), fontVariant: ["tabular-nums"], marginLeft: narrow ? "auto" : undefined }}>{value}</Text>
                 )}
                 <View style={{ marginLeft: -4 }}><ChevronRight size={16} color={colors.smTextSubtle} /></View>

@@ -358,12 +358,19 @@ function PluginPopover(props: Record<string, unknown>) {
     </>
 }
 
+// the scrolled content takes a touch itself, so that the layer above never becomes the JS responder and holds the drag back (sheet.tsx)
+const claimTouch = () => true
+
 function PluginDropdownMenu(props: Record<string, unknown>) {
     return <Popover>
         <PopoverTrigger asChild>
             <Pressable accessibilityRole="button" className="self-start"><View pointerEvents="none"><RenderPluginComponents data={props.trigger} /></View></Pressable>
         </PopoverTrigger>
-        <PopoverContent align="start"><ScrollView style={{ maxHeight: 420 }}><RenderPluginComponents data={props.items} /></ScrollView></PopoverContent>
+        <PopoverContent align="start">
+            <ScrollView style={{ maxHeight: 420 }}>
+                <View onStartShouldSetResponder={claimTouch}><RenderPluginComponents data={props.items} /></View>
+            </ScrollView>
+        </PopoverContent>
     </Popover>
 }
 

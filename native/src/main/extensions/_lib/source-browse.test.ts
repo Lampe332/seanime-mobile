@@ -11,6 +11,7 @@ import {
     hitsOf,
     nearEnd,
     startPage,
+    tabForProvider,
     withMappedSource,
 } from "./source-browse"
 
@@ -25,6 +26,17 @@ describe("browse tabs per source kind", () => {
     })
     it("gives Seanime extensions only search", () => {
         expect(browseTabs({ apk: false, latestUnsupported: false })).toEqual(["search"])
+    })
+})
+
+describe("a source without a latest list", () => {
+    it("keeps the open tab on a source that may have one", () => {
+        expect(tabForProvider("latest", "b", ["a"])).toBe("latest")
+        expect(tabForProvider("popular", "a", ["a"])).toBe("popular")
+        expect(tabForProvider("search", "a", ["a"])).toBe("search")
+    })
+    it("opens popular when the chosen source has none", () => {
+        expect(tabForProvider("latest", "a", ["a"])).toBe("popular")
     })
 })
 

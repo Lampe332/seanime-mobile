@@ -466,8 +466,8 @@ export function AnimeEntryPage() {
                     {/* "Episodes & playback" glides to it (its place in the wrapper + the wrapper's in the scroll content) */}
                     {/* phone: the content container's 1rem, below it the page's and the view's `pb-10` (anime-entry-page.tsx 2.0.32) */}
                     <View className={wide ? "gap-4" : rail ? (fresh ? "pt-2" : "pt-4") : fresh ? "px-4 pb-24 pt-1" : "p-4 pb-24"} ref={episodesRef} collapsable={false} onLayout={event => { episodesY.current = event.nativeEvent.layout.y }}>
-                        {/* R18 (V12): New's floating More sits at the column's top right, so the switch ends before it */}
-                        {wide && (fresh ? <View style={{ marginRight: HEAD_ACTION_SIZE + 12 }}>{tabsRow}</View> : tabsRow)}
+                        {/* as wide as the cards below: New's floating More has its own row above (headSlots.topRoom) */}
+                        {wide && tabsRow}
                         {wide && <NextAiringEpisode entry={entry} glass={fresh} />}
                         {episodes}
                     </View>

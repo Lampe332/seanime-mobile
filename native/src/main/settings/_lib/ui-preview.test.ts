@@ -1,6 +1,6 @@
 import { partsForPreset } from "@/lib/theme/ui-settings"
 import { describe, expect, it } from "vitest"
-import { pageForChangedParts, previewAnimeId, previewBox, previewInsets, previewLive, previewPathname } from "./ui-preview"
+import { pageForChangedParts, pageForGroup, previewAnimeId, previewBox, previewInsets, previewLive, previewPathname } from "./ui-preview"
 
 describe("previewAnimeId", () => {
     it("takes the first title of Continue watching", () => {
@@ -43,6 +43,15 @@ describe("pageForChangedParts", () => {
         expect(pageForChangedParts(classic, { ...classic, "navigation-bar": "new" }, "lists", true)).toBe("lists")
         expect(pageForChangedParts(classic, partsForPreset("new"), "lists", true)).toBe("lists")
         expect(pageForChangedParts(classic, { ...classic, "anime-header": "new" }, "home", false)).toBe("home")
+    })
+})
+
+describe("pageForGroup", () => {
+    const titles = { home: "Home", anime: "Anime-Seite", lists: "Listen" }
+    it("brings the anime page for its group and nothing for the others", () => {
+        expect(pageForGroup("Anime-Seite", titles)).toBe("anime")
+        expect(pageForGroup("Teile", titles)).toBeNull()
+        expect(pageForGroup(undefined, titles)).toBeNull()
     })
 })
 

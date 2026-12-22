@@ -3,7 +3,7 @@ import { useTorrentstreamStartStream } from "@/api/hooks/torrentstream.hooks"
 import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
-import { toastStreamStartError } from "@/main/_features/native-player/stream-start-error"
+import { reportFailedStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/failed-stream-start"
 import {
     __torrentstream__isLoadedAtom,
     __torrentstream__loadingStateAtom,
@@ -39,7 +39,7 @@ type AutoSelectTorrentStreamProps = {
 export function useHandleStartTorrentStream() {
     const t = useTr()
     const store = useStore()
-    const { mutate, isPending } = useTorrentstreamStartStream(error => toastStreamStartError(error, t, store))
+    const { mutate, isPending } = useTorrentstreamStartStream(error => reportFailedStreamStart(error, t, store))
 
     const setLoadingState = useSetAtom(__torrentstream__loadingStateAtom)
     const setIsLoaded = useSetAtom(__torrentstream__isLoadedAtom)

@@ -548,17 +548,20 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
                     }} placeholder="https://…/index.json" onSubmit={() => loadRepository(false)} />
                 {!repository && <Button intent="secondary" loading={importing} onPress={() => loadRepository(false)}>{t("Show extensions", "Erweiterungen zeigen")}</Button>}
                 {!!repository && (listed.length > 0 ? <>
-                    <ScrollView nestedScrollEnabled style={{ maxHeight: 288 }} className="rounded-surface" contentContainerClassName="gap-0.5"
+                    <ScrollView nestedScrollEnabled style={{ maxHeight: 288 }} className="rounded-surface"
                         accessibilityLabel={t("Extensions in the repository", "Erweiterungen im Repository")}>
-                        {listed.map(extension => (
-                            <View key={extension.id} className="flex-row items-center gap-3 bg-sm-surface-raised px-4 py-2.5">
-                                <ExtensionIcon extension={extension} />
-                                <View className="min-w-0 flex-1">
-                                    <Text className="font-semibold">{extension.name}</Text>
-                                    <Text className="text-xs text-sm-text-muted">{extensionTypeLabel(extension.type, t)}</Text>
+                        {/* this view takes the touch, so the sheet's own body never holds the drag back (sheet.tsx) */}
+                        <View onStartShouldSetResponder={() => true} className="gap-0.5">
+                            {listed.map(extension => (
+                                <View key={extension.id} className="flex-row items-center gap-3 bg-sm-surface-raised px-4 py-2.5">
+                                    <ExtensionIcon extension={extension} />
+                                    <View className="min-w-0 flex-1">
+                                        <Text className="font-semibold">{extension.name}</Text>
+                                        <Text className="text-xs text-sm-text-muted">{extensionTypeLabel(extension.type, t)}</Text>
+                                    </View>
                                 </View>
-                            </View>
-                        ))}
+                            ))}
+                        </View>
                     </ScrollView>
                     {!isInsecureAddress(repositoryUrl) && listed.some(extension => isInsecureAddress(extension.manifestURI) || isInsecureAddress(extension.payloadURI))
                         && <InsecureLinkHint t={t} />}

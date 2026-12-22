@@ -3,7 +3,7 @@ import { useDebridStartStream } from "@/api/hooks/debrid.hooks"
 import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
-import { toastStreamStartError } from "@/main/_features/native-player/stream-start-error"
+import { reportFailedStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/failed-stream-start"
 import { __debridstream_stateAtom, __debridStream_currentSessionAutoSelectAtom } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { type ForcePlaybackMethod, useForcePlaybackMethod } from "@/main/entry/_lib/handle-play-media"
 import { clientIdAtom } from "@/main/websocket-provider"
@@ -34,7 +34,7 @@ type DebridStreamAutoSelectProps = {
 export function useHandleStartDebridStream() {
     const t = useTr()
     const store = useStore()
-    const { mutate, isPending } = useDebridStartStream(error => toastStreamStartError(error, t, store))
+    const { mutate, isPending } = useDebridStartStream(error => reportFailedStreamStart(error, t, store))
 
     const { externalPlayerLink } = useExternalPlayerLink()
     const clientId = useAtomValue(clientIdAtom)

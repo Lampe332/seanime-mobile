@@ -306,7 +306,7 @@ function TwoPanes({ t, shown, onOpen, query, onQuery, onHit, focus }: {
             {/* R22: the live preview of UI stays in view beside the area on a wide tablet */}
             {previewColumn && <ScrollView style={{ width: PREVIEW_COLUMN_WIDTH, flexGrow: 0 }} showsVerticalScrollIndicator={false}
                 contentContainerStyle={{ paddingBottom: insets.bottom + 16 }}>
-                <UiLivePreview t={t} column />
+                <UiLivePreview t={t} column focus={focus} />
             </ScrollView>}
         </View>
     </View>

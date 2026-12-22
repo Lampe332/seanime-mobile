@@ -16,7 +16,8 @@ import { HomeScreen } from "@/main/_features/home/home-screen"
 import { AnimeEntryPage } from "@/main/entry/_containers/anime-entry-page"
 import { ListsPhone } from "@/main/lists/_screens/lists-phone"
 import { SettingsGroup } from "@/main/settings/_components/settings-kit"
-import { pageForChangedParts, PREVIEW_PAGES, type PreviewPage, previewAnimeId, previewBox, previewInsets, previewLive, previewPathname } from "@/main/settings/_lib/ui-preview"
+import type { SettingsPageFocus } from "@/main/settings/_lib/settings-focus"
+import { pageForChangedParts, pageForGroup, PREVIEW_PAGES, type PreviewPage, previewAnimeId, previewBox, previewInsets, previewLive, previewPathname } from "@/main/settings/_lib/ui-preview"
 import { BlurTargetView } from "expo-blur"
 import { useIsFocused } from "expo-router"
 import { useAtomValue } from "jotai"
@@ -38,7 +39,7 @@ const ENTER_DELAY_MS = 350
 /** The tablet's preview column */
 export const PREVIEW_COLUMN_WIDTH = 320
 
-export function UiLivePreview({ t, column = false }: { t: Translate, column?: boolean }) {
+export function UiLivePreview({ t, column = false, focus }: { t: Translate, column?: boolean, focus?: SettingsPageFocus | null }) {
     const window = useWindowDimensions()
     const colors = useThemeColors()
     const focused = useIsFocused()
@@ -76,6 +77,12 @@ export function UiLivePreview({ t, column = false }: { t: Translate, column?: bo
         anime: t("Anime page", "Anime-Seite"),
         lists: t("Lists", "Listen"),
     }
+    // opened on the "Anime page" group: the preview shows that page; once per opening, so a page picked by hand stays
+    const focusPage = pageForGroup(focus?.group, labels)
+    const focusNonce = focus?.nonce
+    React.useEffect(() => {
+        if (focusPage) setPage(focusPage)
+    }, [focusPage, focusNonce])
     const note = animeId == null
         ? t("The anime page shows once a title is in Continue watching.", "Die Anime-Seite erscheint, sobald ein Titel in Weiterschauen ist.")
         : t("Your own pages and list. Every change shows here at once.", "Deine eigenen Seiten und deine Liste. Jede Änderung zeigt sich hier sofort.")

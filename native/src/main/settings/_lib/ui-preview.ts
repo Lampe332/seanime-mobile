@@ -50,6 +50,11 @@ export function pageForChangedParts(prev: UiParts, next: UiParts, current: Previ
     return page
 }
 
+/** The page a link or a search hit opens with its group ("Anime page"): the one named like it, null for the other groups */
+export function pageForGroup(group: string | undefined, titles: Record<PreviewPage, string>): PreviewPage | null {
+    return PREVIEW_PAGES.find(page => titles[page] === group) ?? null
+}
+
 /** The scaled page's box: the real window scaled to the card's width */
 export function previewBox(cardWidth: number, window: { width: number, height: number }): { scale: number, height: number } {
     const scale = window.width > 0 ? cardWidth / window.width : 0

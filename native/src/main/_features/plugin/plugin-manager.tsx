@@ -206,7 +206,10 @@ function ExtensionPrompt() {
                     ? t(`${name} would like to perform the following action on "${prompt.resource}".`, `${name} möchte folgende Aktion für „${prompt.resource}“ ausführen.`)
                     : t(`${name} would like to perform the following action.`, `${name} möchte folgende Aktion ausführen.`)}</Muted>
                 {!!prompt.details?.length && <ScrollView style={{ maxHeight: 128 }} className="rounded-xl bg-sm-surface-raised p-3">
-                    {prompt.details.map(detail => <Text selectable key={detail} className="text-sm">{detail}</Text>)}
+                    {/* as the menus' lists: this view takes the touch, so the dialog never holds the drag back (sheet.tsx) */}
+                    <View onStartShouldSetResponder={() => true}>
+                        {prompt.details.map(detail => <Text selectable key={detail} className="text-sm">{detail}</Text>)}
+                    </View>
                 </ScrollView>}
             </View>
         </Dialog>
