@@ -76,7 +76,7 @@ export function hostOf(url: string): string {
 /** The reason under the address field for an answer the screen can name */
 export function previewProblem(status: number | undefined, t: Translate): string | undefined {
     if (status === 409) return t("This repo is already added.", "Dieses Repo ist schon hinzugefügt.")
-    if (status === 422 || status === 400) return t("No repo found at this address.", "Unter dieser Adresse ist kein Repo.")
+    if (status === 422 || status === 400) return t("No repo found at this address. Check the link.", "Unter dieser Adresse ist kein Repo. Prüf den Link.")
     if (status === 503) return t("This device cannot run APK extensions.", "Dieses Gerät kann keine APK-Erweiterungen ausführen.")
     return undefined
 }

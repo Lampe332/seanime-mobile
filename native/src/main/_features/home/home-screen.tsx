@@ -56,7 +56,7 @@ import Settings2 from "lucide-react-native/icons/settings-2"
 import { VideoLibraryIcon } from "@/components/shared/legacy-icons"
 import { TextAction } from "@/components/shared/phone-kit"
 import React from "react"
-import { SetupSourcesCard } from "@/main/_features/tour/mobile-tutorial"
+import { SetupSourcesCard, useSetupSources } from "@/main/_features/tour/mobile-tutorial"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { useNavPillReport } from "@/lib/nav/fresh-open"
 import { homePillRoom, useNavPillCompact, useNavPillShown } from "@/lib/nav/nav-pill"
@@ -213,7 +213,8 @@ export function HomeScreen() {
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
                     {!library.isNakamaLibrary && hasLibraryPath && <View className="pt-2"><LibraryPhoneAttention /></View>}
-                    <SetupSourcesCard className="pb-3" />
+                    {/* the empty Home has the same way as its own button */}
+                    {!emptyHome && <SetupSourcesCard className="pb-3 pt-3" />}
                     {body}
                     <PluginWebviewSlot slot="home-screen-bottom" />
                 </View>
@@ -289,10 +290,13 @@ function EmptyHome() {
     const trendingState = listRowState(trendingQuery, trending)
 
     const signedOut = useIsSimulatedUser()
+    const setup = useSetupSources()
     // V6: one hint with one next step (the title, one sentence, one button) instead of two texts saying the same
     const hint = hasLibraryPath
         ? { text: t("Scan your anime folder to show your series here.", "Scanne deinen Anime-Ordner, damit deine Serien hier erscheinen."),
             label: t("Scan your anime library", "Anime-Bibliothek scannen"), icon: Search, onPress: () => setScanner(true) }
+        : setup.missing ? { text: t("Nothing to watch or read from yet. Set up a source first.", "Noch gibt es nichts, woraus du schauen oder lesen kannst. Richte zuerst eine Quelle ein."),
+            label: t("Set up sources", "Quellen einrichten"), icon: Puzzle, onPress: setup.start }
         : !!allUserMedia?.length && !streaming
             ? { text: t("Series you watch show here once they are in your library.", "Serien, die du schaust, erscheinen hier, sobald sie in deiner Bibliothek sind."),
                 label: t("Add currently watched series to the library", "Aktuell geschaute Serien zur Bibliothek hinzufügen"), icon: Plus, onPress: () => setCustomize(true) }

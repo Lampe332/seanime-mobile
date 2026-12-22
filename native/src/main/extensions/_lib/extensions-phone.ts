@@ -206,3 +206,8 @@ export function shortRepositoryUrl(url: string) {
         return url
     }
 }
+
+/** What the page says is installed: the extensions and the stream addons, which it lists too */
+export function installedCount(overview: Pick<InstalledOverview, "total">, addons: readonly unknown[] | undefined): number {
+    return overview.total + (addons?.length ?? 0)
+}

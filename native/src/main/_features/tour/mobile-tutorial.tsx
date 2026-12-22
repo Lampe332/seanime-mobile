@@ -1,8 +1,12 @@
+import { useHostPickerSources } from "@/aniyomi"
 import { useListMangaProviderExtensions, useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
+import { useStremioAddons } from "@/api/hooks/stremio.hooks"
+import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { tr, useTr } from "@/lib/app-language"
 import { fillParts } from "@/lib/i18n/format"
+import { usePathname } from "@/lib/navigation"
 import { atomWithStorage } from "@/lib/storage"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { anilistPromptPendingAtom, isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
@@ -10,17 +14,22 @@ import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { __extensions_currentPageAtom } from "@/main/extensions/_lib/marketplace.atoms"
 import { __anime_hiddenEntryViewsAtom, getAnimeEntryTabs, NOT_READY_VIEWS } from "@/main/entry/_lib/anime-entry-view"
 import { accountAtom } from "@/lib/account/account-app"
+import { type Href, router } from "expo-router"
 import { atom, getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai"
+import Puzzle from "lucide-react-native/icons/puzzle"
 import React from "react"
-import { Pressable, View } from "react-native"
+import { Platform, Pressable, View } from "react-native"
 import { tour, type TourStep, useTourState } from "./tour"
-import { accountTourAction, anilistPromptAction, linkSheetStep, marketplaceStepDone, type PickSheetExit, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts } from "./tour-logic"
+import {
+    accountTourAction, anilistPromptAction, linkSheetStep, marketplaceStepDone, type PickSheetExit, pickSheetExit, setupCardShown, tutorialAutoStarts, tutorialEnd,
+    type TutorialRun, tutorialStepIds,
+} from "./tour-logic"
 import { TOUR_TARGETS, tourTargetData, waitForTourTarget, waitForTourTargetGone } from "./tour-targets"
 
 /*
  * The first-run walkthrough of the Android app (web mobile-tutorial.tsx): how to get a marketplace link, add it and
  * pick sources from it, since the app ships without any. Texts follow the app language; button names are written
- * as the screen shows them. Its targets are registered by the bar, the Menu, the Extensions tab and its marketplace.
+ * as the screen shows them. It opens the marketplace itself; its targets are registered there and by its sheets.
  */
 export const mobileTutorialSeenAtom = atomWithStorage<boolean>("sea-mobile-tutorial-seen", false)
 /** The account card was shown, in the setup tour or on its own after the update to 4.2.0 (accountTourAction) */
@@ -49,12 +58,16 @@ function B({ children, small }: { children: React.ReactNode, small?: boolean }) 
  */
 function MarketplaceStepText() {
     const [noSources] = React.useState(() => tourTargetData(TOUR_TARGETS.changeRepo) === "add")
-    return noSources
-        ? <P>{fillParts(tr("A marketplace is a list of sources. The built-in one has no streaming and no manga sources. Tap {0} to add one that does.",
-            "Ein Marktplatz ist eine Liste von Quellen. Der eingebaute hat keine Streaming- und keine Manga-Quellen. Tippe auf {0}, um einen mit Quellen einzutragen."),
-            <B>{tr("Add marketplace", "Marktplatz hinzufügen")}</B>)}</P>
-        : <P>{fillParts(tr("A marketplace is a list of sources. Tap {0} to add another one.",
-            "Ein Marktplatz ist eine Liste von Quellen. Tippe auf {0}, um einen weiteren einzutragen."), <B>{tr("Change", "Ändern")}</B>)}</P>
+    return <View className="gap-2">
+        {noSources
+            ? <P>{fillParts(tr("A marketplace is a list of sources. The built-in one has no streaming and no manga sources. Tap {0} to add one that does.",
+                "Ein Marktplatz ist eine Liste von Quellen. Der eingebaute hat keine Streaming- und keine Manga-Quellen. Tippe auf {0}, um einen mit Quellen einzutragen."),
+                <B>{tr("Add marketplace", "Marktplatz hinzufügen")}</B>)}</P>
+            : <P>{fillParts(tr("A marketplace is a list of sources. Tap {0} to add another one.",
+                "Ein Marktplatz ist eine Liste von Quellen. Tippe auf {0}, um einen weiteren einzutragen."), <B>{tr("Change", "Ändern")}</B>)}</P>}
+        <Line small text={tr("You'll find this page later under {0}.", "Du findest diese Seite später unter {0}.")}
+            names={[[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")].join(" › ")]} />
+    </View>
 }
 
 /** One sentence of a step, its {0}, {1}, … filled by bold button names. */
@@ -82,14 +95,8 @@ export function PickSourceStepText() {
             "Installiert. Für Manga wähle oben {0} und installiere dort auch eine. Sonst tippe unten auf {1}.")}
             names={[tr("Read manga", "Manga lesen"), done]} />
         : <Line text={tr("Installed. Tap {0} at the bottom.", "Installiert. Tippe unten auf {0}.")} names={[done]} />
-    return <Steps lines={[
-            { text: tr("What you want to do and your language are already set. Change them only if you like.",
-                "Was du machen willst und deine Sprache sind schon eingestellt. Ändere sie nur, wenn du willst.") },
-            // the sources start below the fold on a phone; a row's install button is the download icon on its right (extensions-phone-source-picker.tsx)
-            { text: tr("Scroll down to the sources and tap the download button on the right of one. Any one is fine to start.",
-                "Scrolle nach unten zu den Quellen und tippe bei einer rechts auf den Download-Knopf. Für den Anfang passt jede.") },
-            { text: tr("Then tap {0} at the bottom.", "Tippe danach unten auf {0}."), names: [done] },
-        ]} />
+    // a row's install button is the download icon on its right (extensions-phone-source-picker.tsx)
+    return <Line text={tr("Tap the download button on one source, then {0}.", "Tippe bei einer Quelle auf den Download-Knopf, dann auf {0}.")} names={[done]} />
 }
 
 /**
@@ -139,13 +146,36 @@ export function getAccountTourSteps(): TourStep[] {
     return [{ ...accountStep(), hero: "intro" }]
 }
 
-export function getMobileTutorialSteps({ fromExtensions = false, tablet = false } = {}): TourStep[] {
+/**
+ * "Where do I get a link?" opens seanimemobile.com/#start-market in the in-app browser: the site's setup step with the
+ * marketplace link. On Android it has "Add to app", which comes back with the link filled in (app-links-handler.ts);
+ * elsewhere there is only "Copy link". The site is English only, so its buttons keep their English names.
+ */
+function GetLinkStepText() {
+    const open = { text: tr("Tap {0}. A page with a marketplace link opens.", "Tippe auf {0}. Eine Seite mit einem Marktplatz-Link öffnet sich."),
+        names: [tr("Where do I get a link?", "Woher bekomme ich einen Link?")] }
+    const paste = tr("Paste link", "Link einfügen")
+    if (Platform.OS === "android") return <View className="gap-2">
+        <Steps lines={[open, { text: tr("Tap {0} there.", "Tippe dort auf {0}."), names: ["Add to app"] }]} />
+        <Line small text={tr("Copied a link instead? Come back and tap {0}.", "Du hast stattdessen einen Link kopiert? Komm zurück und tippe auf {0}.")} names={[paste]} />
+    </View>
+    return <View className="gap-2">
+        <Steps lines={[
+            open,
+            { text: tr("Tap {0} there and go back.", "Tippe dort auf {0} und geh zurück."), names: ["Copy link"] },
+            { text: tr("Tap {0}.", "Tippe auf {0}."), names: [paste] },
+        ]} />
+        <Line small text={tr("Already have a link? Just tap {0}.", "Du hast schon einen Link? Tippe einfach auf {0}.")} names={[paste]} />
+    </View>
+}
+
+export function getMobileTutorialSteps({ tablet = false, ...run }: TutorialRun & { tablet?: boolean } = {}): TourStep[] {
     const steps: TourStep[] = [
         {
             id: "welcome",
             title: tr("Welcome to Seanime Mobile", "Willkommen bei Seanime Mobile"),
-            content: <P>{tr("Seanime Mobile starts empty. No anime or manga sources are built in. You add them yourself. I'll show you how in 3 steps: get a link, add it, pick a source.",
-                "Seanime Mobile startet leer. Es sind keine Anime- oder Manga-Quellen eingebaut. Du fügst sie selbst hinzu. Ich zeige dir das in 3 Schritten: Link holen, hinzufügen, Quelle wählen.")}</P>,
+            content: <P>{tr("Seanime Mobile starts empty. No anime or manga sources are built in. You add them yourself. I'll show you how: get a link, add it, pick a source.",
+                "Seanime Mobile startet leer. Es sind keine Anime- oder Manga-Quellen eingebaut. Du fügst sie selbst hinzu. Ich zeige dir, wie: Link holen, hinzufügen, Quelle wählen.")}</P>,
             // "Later" (and Back) leave the tour open: Home keeps a card that starts it again (tourEndIsSeen)
             skipLabel: tr("Later", "Später"),
             nextLabel: tr("Show me", "Zeig's mir"),
@@ -153,43 +183,16 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             ignoreOutsideClick: true,
         },
         {
-            id: "menu",
-            target: TOUR_TARGETS.menu,
-            title: tr("Open the menu", "Menü öffnen"),
-            // the tablet shows the menu in the rail on the left: the card sits beside it (T2)
-            content: tablet
-                ? <Line text={tr("Tap {0} on the left.", "Tippe links auf {0}.")} names={[tr("More", "Mehr")]} />
-                : <Line text={tr("Tap {0} at the bottom.", "Tippe unten auf {0}.")} names={[tr("More", "Mehr")]} />,
-            placement: tablet ? "right" : "top",
-            allowTargetInteraction: true,
-            advanceOnTargetClick: true,
-            hideNextButton: true,
-            ignoreOutsideClick: true,
-            waitForTargetMs: 5000,
-        },
-        {
-            id: "extensions",
-            target: TOUR_TARGETS.menuExtensions,
-            title: tr("Extensions", "Erweiterungen"),
-            content: <Line text={tr("Tap {0}. This is where your sources are.", "Tippe auf {0}. Hier findest du deine Quellen.")} names={[tr("Extensions", "Erweiterungen")]} />,
-            placement: "left",
-            allowTargetInteraction: true,
-            advanceOnTargetClick: true,
-            hideNextButton: true,
-            ignoreOutsideClick: true,
-            spotlightPadding: 4,
-            waitForTargetMs: 5000,
-        },
-        {
             id: "add-marketplace",
             target: TOUR_TARGETS.changeRepo,
             title: tr("Add a marketplace", "Marktplatz hinzufügen"),
             content: <MarketplaceStepText />,
             placement: "bottom",
-            // the tour opens the Marketplace tab itself; once more when the page is up, in case it opened on its first tab
+            // the tour opens the marketplace itself; its tab once more when the page is up, in case it opened on its first tab
             prepare: async () => {
                 const store = getDefaultStore()
                 store.set(__extensions_currentPageAtom, "marketplace")
+                router.navigate("/extensions?tab=marketplace" as Href)
                 await waitForTourTarget(TOUR_TARGETS.marketplaceTab, 5000, () => false)
                 store.set(__extensions_currentPageAtom, "marketplace")
             },
@@ -197,24 +200,15 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             advanceOnTargetClick: true,
             hideNextButton: true,
             ignoreOutsideClick: true,
-            waitForTargetMs: 10000,
+            // the button counts once the marketplace has loaded or failed, which takes up to 12 s (MARKETPLACE_TIMEOUT_MS)
+            waitForTargetMs: 15000,
         },
         {
             // 5a, the field is empty: the sheet's two buttons, the card names the one that leads to a link
             id: "get-link",
             target: TOUR_TARGETS.linkHelp,
             title: tr("Get a marketplace link", "Marktplatz-Link holen"),
-            // "Where do I get a link?" opens seanimemobile.com/#start-market in the in-app browser: the site's setup step with
-            // the marketplace link and its "Copy link" button (the site is English only, so the button keeps its English name)
-            content: <View className="gap-2">
-                <Steps lines={[
-                    { text: tr("Tap {0}. A page with a marketplace link opens.", "Tippe auf {0}. Eine Seite mit einem Marktplatz-Link öffnet sich."),
-                        names: [tr("Where do I get a link?", "Woher bekomme ich einen Link?")] },
-                    { text: tr("Tap {0} there and go back.", "Tippe dort auf {0} und geh zurück."), names: ["Copy link"] },
-                    { text: tr("Tap {0}.", "Tippe auf {0}."), names: [tr("Paste link", "Link einfügen")] },
-                ]} />
-                <Line small text={tr("Already have a link? Just tap {0}.", "Du hast schon einen Link? Tippe einfach auf {0}.")} names={[tr("Paste link", "Link einfügen")]} />
-            </View>,
+            content: <GetLinkStepText />,
             // the card stands above the sheet, not on its title and field
             cardTarget: TOUR_TARGETS.repoSheet,
             // the whole sheet takes taps (field, Paste link, Add); the ring stays on "Where do I get a link?"
@@ -275,30 +269,32 @@ export function getMobileTutorialSteps({ fromExtensions = false, tablet = false 
             title: tr("All set", "Alles bereit"),
             content: <Line text={tr("You can restart this tour any time: {0}, {1}, menu with the three dots.",
                 "Du kannst diese Tour jederzeit neu starten: {0}, {1}, Menü mit den drei Punkten.")} names={[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")]} />,
-            nextLabel: tr("Done", "Fertig"),
+            nextLabel: run.fromExtensions ? tr("Done", "Fertig") : tr("Go to Home", "Zur Startseite"),
             hero: "celebrate",
             disableBack: true,
             ignoreOutsideClick: true,
         },
     ]
-    // Started on the Extensions tab itself, the way there is skipped.
-    return fromExtensions ? steps.filter(step => step.id !== "menu" && step.id !== "extensions") : steps
+    const ids = tutorialStepIds(run)
+    return steps.filter(step => ids.includes(step.id))
 }
 
 export function useStartMobileTutorial() {
     const setSeen = useSetAtom(mobileTutorialSeenAtom)
     const setAccountTourSeen = useSetAtom(accountTourSeenAtom)
     const tablet = useIsTabletScreen()
-    return React.useCallback((options?: { fromExtensions?: boolean }) => {
-        tour.start(getMobileTutorialSteps({ ...options, tablet }), TUTORIAL_ID, (reason, at, total) => {
-            // "Later" or Back keep it open, Home shows a card that starts it again
-            if (!tourEndIsSeen(reason, at, total)) {
-                getDefaultStore().set(tutorialPutOffAtom, true)
-                return
-            }
-            setSeen(true)
+    return React.useCallback((options?: Omit<TutorialRun, "accountSeen">) => {
+        const run: TutorialRun = { ...options, accountSeen: getDefaultStore().get(accountTourSeenAtom) }
+        tour.start(getMobileTutorialSteps({ ...run, tablet }), TUTORIAL_ID, (reason, at, total) => {
+            const store = getDefaultStore()
+            const end = tutorialEnd(run, reason, at, total)
+            // "Later" or Back keep it open, Home shows a card that starts it again; a tour seen before stays seen
+            if (end.seen) setSeen(true)
+            store.set(tutorialPutOffAtom, !end.seen && !store.get(mobileTutorialSeenAtom))
             // the tour has the account card
-            setAccountTourSeen(true)
+            if (end.accountSeen) setAccountTourSeen(true)
+            if (end.goTo === "home") router.navigate("/")
+            else if (end.goTo === "anime") router.navigate(`/entry?id=${run.animeId}&tab=onlinestream` as Href)
         })
     }, [setSeen, setAccountTourSeen, tablet])
 }
@@ -366,31 +362,55 @@ export function usePickSourceStep(open: boolean, installed: boolean, offersManga
     return { onStep, showsText, leave }
 }
 
+/** What there is to watch or read from: streaming and manga sources (APK ones too), streaming addons, or another way (own files, torrents, debrid) */
+function useSetupState() {
+    const serverStatus = useServerStatus()
+    const streaming = useListOnlinestreamProviderExtensions()
+    const manga = useListMangaProviderExtensions()
+    const addons = useStremioAddons()
+    const apkSources = useHostPickerSources()
+    return {
+        loaded: !!serverStatus?.settings && streaming.isSuccess && manga.isSuccess && !addons.isPending,
+        sources: (streaming.data?.length ?? 0) + (manga.data?.length ?? 0) + (addons.data?.filter(addon => addon.enabled).length ?? 0) + apkSources.length,
+        otherWay: !!serverStatus?.settings?.library?.libraryPath || !!serverStatus?.torrentstreamSettings?.enabled || !!serverStatus?.debridSettings?.enabled,
+    }
+}
+
+/** The empty Home: `missing` when there is nothing to watch or read from yet, `start` takes the tour up where something is missing */
+export function useSetupSources() {
+    const startTutorial = useStartMobileTutorial()
+    const { loaded, sources, otherWay } = useSetupState()
+    return { missing: loaded && sources === 0 && !otherWay, start: () => startTutorial({ resume: true }) }
+}
+
 /**
- * Home, after the setup tour was put off ("Later", Back): one tap starts it. The card stays, also over app starts, until
- * a streaming or manga source is installed (setupCardShown).
+ * Home, after the setup tour was put off ("Later", Back) or ended without a source: one tap takes it up again. The card
+ * stays, also over app starts, until a source is installed (setupCardShown).
  */
 export function SetupSourcesCard({ className }: { className?: string }) {
     const t = useTr()
     const { active } = useTourState()
     const startTutorial = useStartMobileTutorial()
     const putOff = useAtomValue(tutorialPutOffAtom)
-    const streaming = useListOnlinestreamProviderExtensions()
-    const manga = useListMangaProviderExtensions()
-    const shown = setupCardShown({
-        putOff, tourActive: active, loaded: streaming.isSuccess && manga.isSuccess,
-        sources: (streaming.data?.length ?? 0) + (manga.data?.length ?? 0),
-    })
-    if (!shown) return null
+    const seen = useAtomValue(mobileTutorialSeenAtom)
+    const setup = useSetupState()
+    if (!setupCardShown({ putOff, seen, tourActive: active, ...setup })) return null
     return (
         <View className={className}>
-            <Pressable accessibilityRole="button" onPress={() => startTutorial()}
-                className="min-h-14 w-full max-w-[480px] justify-center rounded-surface bg-sm-surface px-4 py-3 active:bg-sm-surface-control">
+            <Pressable accessibilityRole="button" onPress={() => startTutorial({ resume: true })}
+                className="min-h-14 w-full justify-center rounded-surface bg-sm-surface px-4 py-3 active:bg-sm-surface-control">
                 <Text className="font-semibold">{t("No sources yet", "Noch keine Quellen")}</Text>
-                <Text className="text-sm text-sm-accent">{t("Set them up", "Jetzt einrichten")}</Text>
+                <Text className="text-sm text-sm-accent">{t("Set up sources", "Quellen einrichten")}</Text>
             </Pressable>
         </View>
     )
+}
+
+/** An anime's online tab without a source: the way to one (a marketplace first if none is set), then back to the anime */
+export function SetupSourceButton({ animeId }: { animeId: number }) {
+    const t = useTr()
+    const startTutorial = useStartMobileTutorial()
+    return <Button leftIcon={<Puzzle size={18} color="#fff" />} onPress={() => startTutorial({ animeId })}>{t("Set up a source", "Quelle einrichten")}</Button>
 }
 
 /**
@@ -404,6 +424,7 @@ export function MobileTutorialListener() {
     const [accountTourSeen, setAccountTourSeen] = useAtom(accountTourSeenAtom)
     const account = useAtomValue(accountAtom)
     const { active } = useTourState()
+    const onHome = usePathname() === "/"
     const startTutorial = useStartMobileTutorial()
     const { data: streamingExtensions, isSuccess } = useListOnlinestreamProviderExtensions()
     const started = React.useRef(false)
@@ -421,6 +442,7 @@ export function MobileTutorialListener() {
         signedIn: !!serverStatus?.user && !serverStatus.user.isSimulated,
         tourActive: active,
         tutorialWillStart: !seen && !putOff && !hasStreamingSource,
+        onHome,
     })
     const accountAction = accountTourAction({ tutorialSeen: seen, accountTourSeen, accountLoaded: account.loaded, signedIn: account.signedIn })
 
@@ -429,13 +451,14 @@ export function MobileTutorialListener() {
     }, [accountAction, setAccountTourSeen])
 
     React.useEffect(() => {
-        if (accountAction !== "show" || !screenFree || active || started.current) return
+        // on Home only: an anime's short run ends without this card and must not get it over its episodes
+        if (accountAction !== "show" || !onHome || !screenFree || active || started.current) return
         const timer = setTimeout(() => {
             started.current = true
             tour.start(getAccountTourSteps(), "account-tour", () => setAccountTourSeen(true))
         }, 1500)
         return () => clearTimeout(timer)
-    }, [accountAction, screenFree, active, setAccountTourSeen])
+    }, [accountAction, onHome, screenFree, active, setAccountTourSeen])
 
     // the AniList sheet from "Get started" waits for the setup tour (done, skipped or put off)
     React.useEffect(() => {

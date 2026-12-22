@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, marketplaceStepDone, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
+    accountTourAction, anilistPromptAction, linkSheetStep, linkStepSwitch, marketplaceStepDone, pickSheetExit, setupCardShown, tourEndIsSeen, tutorialAutoStarts, tutorialEnd, tutorialStepIds, cardButtons, cardEnterFrom, cardWidth, computePopoverPosition, dimStrips, followBackIndex, irisRect, isOffScreen, mixRect, nextIndex, padRect,
     cardCoversAnchor, cardSpot, prevIndex, resolvePlacement, spotlightPath,
 } from "./tour-logic"
 
@@ -30,13 +30,12 @@ const phone = { width: 384, height: 823 }
 // the mobile tutorial's order (mobile-tutorial.tsx), targets as registered
 const steps = [
     { id: "welcome" },
-    { id: "menu", target: "nav-menu" },
-    { id: "extensions", target: "menu-extensions" },
     { id: "add-marketplace", target: "marketplace-change-repo" },
     { id: "get-link", target: "marketplace-link-help" },
     { id: "add-link", target: "marketplace-repo-save", disableBack: true },
     { id: "pick-source", target: "source-picker-sheet", disableBack: true },
     { id: "account", disableBack: true },
+    { id: "watch", disableBack: true },
     { id: "done", disableBack: true },
 ]
 
@@ -47,26 +46,24 @@ describe("tour step order", () => {
     })
 
     it("Back goes one step back, not from the first or a one-way step", () => {
-        expect(prevIndex(steps, 3)).toBe(2)
+        expect(prevIndex(steps, 2)).toBe(1)
         expect(prevIndex(steps, 0)).toBeNull()
-        expect(prevIndex(steps, 8)).toBeNull()
+        expect(prevIndex(steps, 7)).toBeNull()
     })
 
     it("follows Android Back to the latest earlier step whose target is shown (F2)", () => {
-        // Back closed the menu on "Extensions": only the bar's Menu button is left
-        expect(followBackIndex(steps, 2, target => target === "nav-menu")).toBe(1)
         // Back closed the repository sheet: the marketplace's repository button is still there
-        const onMarketplace = new Set(["nav-menu", "marketplace-change-repo"])
-        expect(followBackIndex(steps, 5, target => onMarketplace.has(target))).toBe(3)
+        expect(followBackIndex(steps, 2, target => target === "marketplace-change-repo")).toBe(1)
+        expect(followBackIndex(steps, 3, target => target === "marketplace-change-repo")).toBe(1)
         // nothing earlier on screen: the tour ends
-        expect(followBackIndex(steps, 3, () => false)).toBe(-1)
+        expect(followBackIndex(steps, 2, () => false)).toBe(-1)
         // the welcome card has no target and is never a place to return to
         expect(followBackIndex(steps, 1, () => true)).toBe(-1)
     })
 
-    it("shows the account card right before the finale, one way like the finale", () => {
+    it("shows the account card after the sources, one way like the cards after it", () => {
         const account = steps.findIndex(step => step.id === "account")
-        expect(nextIndex(steps, account)).toBe(steps.findIndex(step => step.id === "done"))
+        expect(nextIndex(steps, account)).toBe(steps.findIndex(step => step.id === "watch"))
         expect(prevIndex(steps, account)).toBeNull()
     })
 })
@@ -181,8 +178,36 @@ describe("spotlight", () => {
 
 describe("first-run tutorial", () => {
     it("leads from the marketplace button over the link to the source sheet", () => {
-        expect(steps.map(step => step.id)).toEqual(["welcome", "menu", "extensions", "add-marketplace", "get-link", "add-link",
-            "pick-source", "account", "done"])
+        expect(tutorialStepIds({})).toEqual(["welcome", "add-marketplace", "get-link", "add-link", "pick-source", "account", "watch", "done"])
+        expect(tutorialStepIds({})).toEqual(steps.map(step => step.id))
+        // from the Extensions page's menu and from Settings it is the whole tour, also once the account card was seen
+        expect(tutorialStepIds({ fromExtensions: true, accountSeen: true })).toEqual(tutorialStepIds({}))
+    })
+
+    it("goes on without the welcome card, and without an account card that was shown (E3)", () => {
+        expect(tutorialStepIds({ resume: true })).toEqual(tutorialStepIds({}).slice(1))
+        expect(tutorialStepIds({ resume: true, accountSeen: true })).toEqual(["add-marketplace", "get-link", "add-link", "pick-source", "watch", "done"])
+    })
+
+    it("leads from an anime without a source only to the source sheet (E4)", () => {
+        expect(tutorialStepIds({ animeId: 21 })).toEqual(["add-marketplace", "get-link", "add-link", "pick-source"])
+    })
+
+    it("ends on Home, on the anime it came from, or stays on the Extensions page", () => {
+        const total = steps.length
+        expect(tutorialEnd({}, "finished", total - 1, total)).toEqual({ seen: true, accountSeen: true, goTo: "home" })
+        expect(tutorialEnd({ resume: true }, "finished", 5, 6).goTo).toBe("home")
+        expect(tutorialEnd({ fromExtensions: true }, "finished", total - 1, total).goTo).toBeNull()
+        // the short run never showed the account card
+        expect(tutorialEnd({ animeId: 21 }, "finished", 3, 4)).toEqual({ seen: true, accountSeen: false, goTo: "anime" })
+    })
+
+    it("stays where the user is after Skip or Back, and open unless it was left in the middle by Skip", () => {
+        expect(tutorialEnd({}, "skipped", 3, steps.length)).toEqual({ seen: true, accountSeen: true, goTo: null })
+        expect(tutorialEnd({}, "skipped", 0, steps.length)).toEqual({ seen: false, accountSeen: false, goTo: null })
+        expect(tutorialEnd({}, "dismissed", 3, steps.length)).toEqual({ seen: false, accountSeen: false, goTo: null })
+        // the source sheet is the short run's last card: closing it without a source is no end
+        expect(tutorialEnd({ animeId: 21 }, "dismissed", 3, 4)).toEqual({ seen: false, accountSeen: false, goTo: null })
     })
 
     it("shows two buttons on the welcome card (Later and Show me), no Back", () => {
@@ -246,10 +271,19 @@ describe("after Later", () => {
         expect(tutorialAutoStarts({ ...fresh, putOff: true })).toBe(false)
     })
 
-    const card = { putOff: true, tourActive: false, loaded: true, sources: 0 }
+    const card = { putOff: true, seen: false, tourActive: false, loaded: true, sources: 0, otherWay: false }
     it("keeps Home's card until a streaming or manga source is installed", () => {
         expect(setupCardShown(card)).toBe(true)
         expect(setupCardShown({ ...card, sources: 1 })).toBe(false)
+    })
+
+    it("offers the setup after a skipped or finished tour without a source, not to who watches another way", () => {
+        const seen = { ...card, putOff: false, seen: true }
+        expect(setupCardShown(seen)).toBe(true)
+        expect(setupCardShown({ ...seen, sources: 1 })).toBe(false)
+        expect(setupCardShown({ ...seen, otherWay: true })).toBe(false)
+        // who put the tour off is still offered it
+        expect(setupCardShown({ ...card, otherWay: true })).toBe(true)
     })
 
     it("shows no card before Later, during the tour or while the lists load", () => {
@@ -280,13 +314,17 @@ describe("linkSheetStep", () => {
 })
 
 describe("anilistPromptAction", () => {
-    const base = { pending: true, loaded: true, signedIn: false, tourActive: false, tutorialWillStart: false }
+    const base = { pending: true, loaded: true, signedIn: false, tourActive: false, tutorialWillStart: false, onHome: true }
     it("does nothing when not pending", () => expect(anilistPromptAction({ ...base, pending: false })).toBeNull())
     it("waits until everything is loaded", () => expect(anilistPromptAction({ ...base, loaded: false })).toBeNull())
     it("drops the prompt when already signed in, even during a tour", () => expect(anilistPromptAction({ ...base, signedIn: true, tourActive: true })).toBe("drop"))
     it("waits while a tour runs", () => expect(anilistPromptAction({ ...base, tourActive: true })).toBeNull())
     it("waits while the tutorial is about to start", () => expect(anilistPromptAction({ ...base, tutorialWillStart: true })).toBeNull())
     it("opens once no tour runs or starts", () => expect(anilistPromptAction(base)).toBe("open"))
+    it("waits for Home, but drops anywhere", () => {
+        expect(anilistPromptAction({ ...base, onHome: false })).toBeNull()
+        expect(anilistPromptAction({ ...base, onHome: false, signedIn: true })).toBe("drop")
+    })
 })
 
 describe("cardSpot", () => {

@@ -27,7 +27,7 @@ import { useStremioAddons } from "@/api/hooks/stremio.hooks"
 import { StreamAddonsSection } from "@/main/extensions/_screens/extensions-phone-stream-addons"
 import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
-import { extensionMeta, getInstalledOverview, invalidReasonLabel } from "../_lib/extensions-phone"
+import { extensionMeta, getInstalledOverview, installedCount, invalidReasonLabel } from "../_lib/extensions-phone"
 import { type ExtensionSelection, findSelection, installedExtensionIds } from "../_lib/extensions-screen"
 import { __extensions_currentPageAtom } from "../_lib/marketplace.atoms"
 import { useRefreshExtensionUpdateCount } from "../_lib/use-extension-updates"
@@ -105,6 +105,8 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     const newlyCovered = hostTypes.filter(type => !coveredTypes.includes(type))
     if (newlyCovered.length) setCoveredTypes([...coveredTypes, ...new Set(newlyCovered)])
     const overview = React.useMemo(() => getInstalledOverview(all, search, hostTypes, coveredTypes), [all, search, hostTypes, coveredTypes])
+    const { data: addons } = useStremioAddons()
+    const total = installedCount(overview, addons)
     const selection = React.useMemo(() => findSelection(all, selectedId), [all, selectedId])
     const installedIds = React.useMemo(() => installedExtensionIds(all), [all])
 
@@ -128,9 +130,9 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
         if (query.isError || !query.data || hostCheck === "failed") return void toast.error(t("Could not check for updates", "Updates konnten nicht geprüft werden"))
         const count = getInstalledOverview(query.data, "").updates + hostCheck
         if (count) toast.success(count === 1 ? t("1 update available", "1 Update verfügbar") : t(`${count} updates available`, `${count} Updates verfügbar`))
-        else if (!getInstalledOverview(query.data, "").total) toast.info(t("No extension is installed yet", "Noch keine Erweiterung installiert"))
+        else if (!installedCount(getInstalledOverview(query.data, ""), addons)) toast.info(t("No extension is installed yet", "Noch keine Erweiterung installiert"))
         else toast.info(t("All extensions are up to date", "Alle Erweiterungen sind aktuell"))
-    }, [withUpdates, query.isFetching, query.data, query.isError, hostCheck, t])
+    }, [withUpdates, query.isFetching, query.data, query.isError, hostCheck, addons, t])
 
     const { mutateAsync: install } = useInstallExternalExtension()
     const [updatingAll, setUpdatingAll] = React.useState(false)
@@ -168,7 +170,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     const facts = loading ? t("Loading extensions…", "Erweiterungen werden geladen …")
         : failed ? t("Not loaded", "Nicht geladen")
             : [
-                `${overview.total} ${t("installed", "installiert")}`,
+                `${total} ${t("installed", "installiert")}`,
                 overview.updates ? (overview.updates === 1 ? t("1 update", "1 Update") : t(`${overview.updates} updates`, `${overview.updates} Updates`)) : "",
                 overview.attention ? (overview.attention === 1 ? t("1 needs attention", "1 braucht Aufmerksamkeit") : t(`${overview.attention} need attention`, `${overview.attention} brauchen Aufmerksamkeit`)) : "",
             ].filter(Boolean).join(" · ")
@@ -180,7 +182,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     const [installedMounted, setInstalledMounted] = React.useState(installed)
     if (installed && !installedMounted) setInstalledMounted(true)
     // with a stream addon in use the missing streaming source is no lack: its card would say nothing can be streamed (PC4)
-    const addonOn = !!useStremioAddons().data?.some(addon => addon.enabled)
+    const addonOn = !!addons?.some(addon => addon.enabled)
     const groups = overview.groups.filter(group => !(addonOn && group.key === "onlinestream-provider" && !group.items.length))
     const nothingFound = !!search.trim() && !overview.permissions.length && !overview.broken.length && !overview.groups.length
     const attention = [...overview.permissions, ...overview.broken]
@@ -220,7 +222,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
         </>}>
             <Tabs variant="pills" value={installed ? "installed" : "marketplace"} onValueChange={value => setPage(value as "installed" | "marketplace")}
                 items={[
-                    { value: "installed", label: t("Installed", "Installiert") + (overview.attention > 0 || overview.updates > 0 ? " •" : ""), count: all ? overview.total : undefined },
+                    { value: "installed", label: t("Installed", "Installiert") + (overview.attention > 0 || overview.updates > 0 ? " •" : ""), count: all ? total : undefined },
                     { value: "marketplace", label: t("Marketplace", "Marktplatz"), tourTarget: focused ? TOUR_TARGETS.marketplaceTab : undefined },
                 ]} />
 

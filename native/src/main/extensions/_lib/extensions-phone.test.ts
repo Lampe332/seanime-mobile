@@ -1,6 +1,6 @@
 import type { Extension_Extension } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { filterMarketplace, getInstalledOverview, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
+import { filterMarketplace, getInstalledOverview, installedCount, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
 
 const source = (id: string, lang: string, name = id) => ({
     id, name, type: "onlinestream-provider", version: "1.0.0", manifestURI: "https://example.com/" + id + ".json", language: "javascript", lang,
@@ -101,5 +101,13 @@ describe("installed overview with APK sources", () => {
         const overview = getInstalledOverview(one, "", [], ["manga-provider"])
         expect(overview.total).toBe(1)
         expect(keys(overview)).toEqual(["onlinestream-provider"])
+    })
+})
+
+describe("installedCount", () => {
+    it("counts the stream addons too: no \"0 installed\" above an installed addon", () => {
+        expect(installedCount({ total: 0 }, [{}])).toBe(1)
+        expect(installedCount({ total: 3 }, [{}, {}])).toBe(5)
+        expect(installedCount({ total: 2 }, undefined)).toBe(2)
     })
 })

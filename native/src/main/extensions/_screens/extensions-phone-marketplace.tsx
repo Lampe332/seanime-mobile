@@ -112,7 +112,8 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     // the repository step points at "Add repository" while the notice shows, else at "Change"
     const missing = view.missing.length > 0
     const pickable = React.useMemo(() => availableKinds(data).length > 0, [data])
-    const changeRef = useTourTarget(tourOn && !missing ? TOUR_TARGETS.changeRepo : null)
+    // not while the list loads: only then it is known whether "Add marketplace" shows, or there are sources to go on to
+    const changeRef = useTourTarget(tourOn && !missing && !isPending ? TOUR_TARGETS.changeRepo : null)
     const addRef = useTourTarget(tourOn && missing ? TOUR_TARGETS.changeRepo : null, "add")
 
     // The error names a missing connection (web: navigator.onLine). A reload that fails over a shown list has no notice,
@@ -366,9 +367,10 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
     const checked = useDebounce(link, 400)
     const duplicate = !!link && sameMarketplace(link, current)
     const ready = !!link && checked === link && !duplicate
-    const { data, isFetching, isError, error } = useGetMarketplaceExtensions(ready ? link : undefined, ready)
+    const { data, isFetching, isError, error, refetch } = useGetMarketplaceExtensions(ready ? link : undefined, ready)
     const preview = ready && !isFetching && !isError && data ? marketplacePreview(data, installedIds) : null
     const canAdd = !!preview && preview.total > 0
+    const failure = isError && ready && !isFetching ? marketplaceLoadFailure(error) : null
     const checking = !!link && !duplicate && (!ready || isFetching)
     // the tour's two cards on this sheet: where to get a link while there is none, the Add button once one checks out
     const helpRef = useTourTarget(open ? TOUR_TARGETS.linkHelp : null)
@@ -432,9 +434,10 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
             <View className="gap-2">
                 <UrlField t={t} label={t("Link", "Link")} value={draft} onChange={setDraft} placeholder="https://github.com/…" onSubmit={add} pasteInside={false}
                     error={draft.trim() && !link ? t("Enter a full link that starts with https://", "Gib einen vollständigen Link mit https:// ein")
-                        : isError && ready && !isFetching ? (marketplaceLoadFailure(error) === "unreachable"
-                            ? t("Couldn't load this link. Check your internet connection.", "Link konnte nicht geladen werden. Prüfe deine Internetverbindung.")
-                            : t("No marketplace found at this link", "Unter diesem Link gibt es keinen Marktplatz")) : undefined} />
+                        : failure === "unreachable" ? t("Couldn't reach this address. Check the link and your internet connection.", "Diese Adresse ist nicht erreichbar. Prüfe den Link und deine Internetverbindung.")
+                            : failure ? t("No marketplace at this link. Copy the link again or tap 'Where do I get a link?'.", "Unter diesem Link gibt es keinen Marktplatz. Kopiere den Link neu oder tippe auf „Woher bekomme ich einen Link?“.")
+                                : undefined} />
+                {failure === "unreachable" && <View className="flex-row"><TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} /></View>}
                 {duplicate ? <Muted>{t("This is your marketplace already", "Das ist schon dein Marktplatz")}</Muted>
                     : checking ? <Muted>{t("Checking the link…", "Link wird geprüft …")}</Muted>
                         : preview ? (canAdd ? <Text className="text-[13px] text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{facts}</Text>

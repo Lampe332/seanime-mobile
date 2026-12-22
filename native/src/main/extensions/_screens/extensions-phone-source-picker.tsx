@@ -14,14 +14,15 @@ import { TOUR_TARGETS } from "@/main/_features/tour/tour-targets"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import Check from "lucide-react-native/icons/check"
+import ChevronDown from "lucide-react-native/icons/chevron-down"
 import Download from "lucide-react-native/icons/download"
 import SearchCheck from "lucide-react-native/icons/search-check"
 import React from "react"
 import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native"
 import { extensionMeta } from "../_lib/extensions-phone"
 import {
-    availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, type LanguageChip, pickSources, type SourceEntry,
-    type SourceKind, sourceKindLabel, sourceKindNote, sourceLanguageLabel,
+    availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, type LanguageChip, pickSources, shownLanguageChips,
+    type SourceEntry, type SourceKind, sourceKindLabel, sourceKindNote, sourceLanguageLabel,
 } from "../_lib/source-picker"
 import { ExtensionIcon } from "./extensions-phone-sheets"
 import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
@@ -46,9 +47,11 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
     onOtherMarketplace: () => void
 }) {
     const queryClient = useQueryClient()
+    const colors = useThemeColors()
     const appLanguage = useAtomValue(appLanguageAtom)
     const [chosenKind, setChosenKind] = React.useState<SourceKind | null>(null)
     const [chosenLanguage, setChosenLanguage] = React.useState<string | null>(null)
+    const [allLanguages, setAllLanguages] = React.useState(false)
     // installed from this sheet, before the list of installed extensions has them
     const [added, setAdded] = React.useState<Set<string>>(() => new Set())
 
@@ -59,6 +62,7 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
     const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : defaultKind(kinds)
     const chips = React.useMemo(() => languageChips(sources, kind, appLanguage), [sources, kind, appLanguage])
     const language = chosenLanguage && chips.some(chip => chip.language === chosenLanguage) ? chosenLanguage : defaultLanguage(appLanguage)
+    const languages = shownLanguageChips(chips, appLanguage, language, allLanguages)
     const pick = React.useMemo(() => pickSources(sources, kind, language), [sources, kind, language])
     const installed = React.useMemo(() => new Set([...installedIds, ...added, ...apkSources.map(source => source.id)]), [installedIds, added, apkSources])
     const hasSource = installedSourceCount(sources, installed) > 0
@@ -116,8 +120,18 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
                             {!!kind && (
                                 <SheetGroup title={t("Language", "Sprache")}>
                                     <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
-                                        {chips.map(chip => <LanguageChipButton key={chip.language} t={t} chip={chip} chosen={chip.language === language}
-                                            onPress={() => setChosenLanguage(chip.language)} />)}
+                                        {languages.shown.map(chip => <LanguageChipButton key={chip.language} t={t} chip={chip} chosen={chip.language === language}
+                                            onPress={() => {
+                                                setChosenLanguage(chip.language)
+                                                setAllLanguages(false)
+                                            }} />)}
+                                        {languages.more && (
+                                            <Pressable accessibilityRole="button" onPress={() => setAllLanguages(true)}
+                                                className="min-h-12 flex-row items-center gap-1.5 rounded-full bg-sm-surface-raised px-4 active:bg-sm-surface-control">
+                                                <Text className="text-sm font-medium text-sm-text-muted">{t("Other language", "Andere Sprache")}</Text>
+                                                <ChevronDown size={16} color={colors.smTextMuted} />
+                                            </Pressable>
+                                        )}
                                     </View>
                                 </SheetGroup>
                             )}

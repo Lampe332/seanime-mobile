@@ -35,7 +35,8 @@ function statusOf(error: unknown): number | undefined {
     return (error as { response?: { status?: number } } | null)?.response?.status
 }
 
-export function ExtensionList({ t }: { t: Translate }) {
+/** `hasRepos`: without one the section above says what to do, so an empty list stays silent */
+export function ExtensionList({ t, hasRepos }: { t: Translate, hasRepos: boolean }) {
     const appLanguage = useAtomValue(appLanguageAtom)
     const extensions = useHostExtensions(true)
     const rows = React.useMemo(() => extensionRows(extensions.data), [extensions.data])
@@ -55,12 +56,14 @@ export function ExtensionList({ t }: { t: Translate }) {
     if (view === "loading") return <LoadingRows label={t("Loading extensions", "Erweiterungen werden geladen")} count={3} />
     if (view === "error") return <Notice text={t("The extensions could not be loaded.", "Die Erweiterungen konnten nicht geladen werden.")} />
 
+    if (!rows.length && !hasRepos && !failures) return null
+
     const ofKind = rows.filter(row => row.kind === kind)
     const installedCount = ofKind.filter(row => row.installed).length
     return (
         <View className="gap-3">
             {!rows.length ? (
-                <Notice text={t("Add a repo to see its extensions here.", "Füge ein Repo hinzu, dann siehst du hier seine Erweiterungen.")} />
+                <Notice text={t("Your repos have no extensions right now.", "Deine Repos haben gerade keine Erweiterungen.")} />
             ) : (
                 <>
                     {/* V19 (R21a): the chips below the repos said nothing of what they filter */}

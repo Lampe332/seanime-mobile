@@ -263,15 +263,52 @@ export function tutorialAutoStarts(state: { seen: boolean, putOff: boolean, load
     return !state.seen && !state.putOff && state.loaded && !state.hasStreamingSource && state.screenFree
 }
 
-/** Home's "No sources yet" card: after the tour was put off, until a streaming or manga source is installed */
-export function setupCardShown(state: { putOff: boolean, tourActive: boolean, loaded: boolean, sources: number }) {
-    return state.putOff && !state.tourActive && state.loaded && state.sources === 0
+/**
+ * Home's "No sources yet" card: after the tour was put off or ended without a source, until a streaming or manga source is
+ * installed. Who is through with the tour and watches another way (own files, torrents, debrid) does not get it.
+ */
+export function setupCardShown(state: { putOff: boolean, seen: boolean, tourActive: boolean, loaded: boolean, sources: number, otherWay: boolean }) {
+    if (state.tourActive || !state.loaded || state.sources > 0) return false
+    return state.putOff || (state.seen && !state.otherWay)
 }
 
-/** The AniList sheet after "Get started": it waits for the setup tour and opens once that is over */
-export function anilistPromptAction(s: { pending: boolean, loaded: boolean, signedIn: boolean, tourActive: boolean, tutorialWillStart: boolean }): "open" | "drop" | null {
+/** The AniList sheet after "Get started": it waits for the setup tour and opens on Home once that is over */
+export function anilistPromptAction(s: { pending: boolean, loaded: boolean, signedIn: boolean, tourActive: boolean, tutorialWillStart: boolean, onHome: boolean }): "open" | "drop" | null {
     if (!s.pending || !s.loaded) return null
     if (s.signedIn) return "drop"
-    if (s.tourActive || s.tutorialWillStart) return null
+    if (s.tourActive || s.tutorialWillStart || !s.onHome) return null
     return "open"
+}
+
+/** Where a setup tour is started from; without any of these it is the whole tour (first start, Settings) */
+export type TutorialRun = {
+    /** The Extensions page's menu: it ends there instead of on Home */
+    fromExtensions?: boolean
+    /** Home's "Set up sources": the user has met the tour, it goes on where something is missing */
+    resume?: boolean
+    /** An anime without a source: only the way to a source, then back to that anime */
+    animeId?: number
+    /** The account card was shown before: a resumed tour leaves it out */
+    accountSeen?: boolean
+}
+
+const TUTORIAL_STEP_IDS = ["welcome", "add-marketplace", "get-link", "add-link", "pick-source", "account", "watch", "done"]
+const SOURCE_STEP_IDS = ["add-marketplace", "get-link", "add-link", "pick-source"]
+
+/** The cards of a run, in order. A marketplace that is set already is passed over on screen (marketplaceStepDone). */
+export function tutorialStepIds(run: TutorialRun): string[] {
+    if (run.animeId) return SOURCE_STEP_IDS
+    if (!run.resume) return TUTORIAL_STEP_IDS
+    return TUTORIAL_STEP_IDS.filter(id => id !== "welcome" && !(id === "account" && run.accountSeen))
+}
+
+/** What the end of a run means: whether the tour and its account card count as seen, and the page it leads to */
+export function tutorialEnd(run: TutorialRun, reason: TourEnd, at: number, total: number): { seen: boolean, accountSeen: boolean, goTo: "home" | "anime" | null } {
+    // the short run's last card is the source sheet: leaving it without a source is no end
+    const seen = run.animeId && reason === "dismissed" ? false : tourEndIsSeen(reason, at, total)
+    return {
+        seen,
+        accountSeen: seen && !run.animeId,
+        goTo: reason !== "finished" || run.fromExtensions ? null : run.animeId ? "anime" : "home",
+    }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
-    availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, pickSources, sourceLanguage, type SourceEntry,
+    availableKinds, defaultKind, defaultLanguage, installedSourceCount, languageChips, pickSources, shownLanguageChips, sourceLanguage,
+    type SourceEntry,
 } from "./source-picker"
 
 function source(id: string, lang: string | undefined, type = "onlinestream-provider", markedBroken = false) {
@@ -133,5 +134,23 @@ describe("installed APK sources", () => {
         const pick = pickSources([apk("apk:x", "all"), apk("apk:y", "de")], "onlinestream-provider", "de")
         expect(pick.items.map(entry => entry.id)).toEqual(["apk:y"])
         expect(pick.multi.map(entry => entry.id)).toEqual(["apk:x"])
+    })
+})
+
+describe("shownLanguageChips (E7)", () => {
+    const chips = ["en", "multi", "de", "es", "pt"].map(language => ({ language, count: 1 }))
+    const shown = (...args: Parameters<typeof shownLanguageChips>) => {
+        const result = shownLanguageChips(...args)
+        return [result.shown.map(chip => chip.language), result.more]
+    }
+    it("starts with the app's language and several languages, the rest behind a button", () => {
+        expect(shown(chips, "de", "de", false)).toEqual([["multi", "de"], true])
+    })
+    it("keeps the chosen language in sight and shows all once asked", () => {
+        expect(shown(chips, "de", "pt", false)).toEqual([["multi", "de", "pt"], true])
+        expect(shown(chips, "de", "de", true)).toEqual([["en", "multi", "de", "es", "pt"], false])
+    })
+    it("shows a single language left over instead of a button for it", () => {
+        expect(shown(chips.slice(0, 3), "en", "en", false)).toEqual([["en", "multi", "de"], false])
     })
 })

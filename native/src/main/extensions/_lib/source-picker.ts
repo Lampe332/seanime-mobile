@@ -75,6 +75,16 @@ export function languageChips(extensions: SourceEntry[] | undefined, kind: Sourc
     return chips.sort((a, b) => rank(a) - rank(b))
 }
 
+/**
+ * The chips shown before "Other language" is tapped: the app's language, "several languages" and the chosen one, so the
+ * sources start higher up. A single language left over is shown instead of a button for it.
+ */
+export function shownLanguageChips(chips: LanguageChip[], appLanguage: string, chosen: string, expanded: boolean): { shown: LanguageChip[], more: boolean } {
+    const own = defaultLanguage(appLanguage)
+    const shown = chips.filter(chip => chip.language === own || chip.language === "multi" || chip.language === chosen)
+    return expanded || chips.length - shown.length < 2 ? { shown: chips, more: false } : { shown, more: true }
+}
+
 /** The language chosen when the sheet opens: the app's */
 export function defaultLanguage(appLanguage: string) {
     return languageKey(appLanguage) || "en"

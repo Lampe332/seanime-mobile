@@ -24,6 +24,7 @@ import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { useRouter } from "@/lib/navigation"
+import { SetupSourceButton } from "@/main/_features/tour/mobile-tutorial"
 import { getImageUrl } from "@/lib/server/assets"
 import { LoadingDisc } from "@/main/_features/player/torrent-stream-overlay"
 import { atomWithStorage } from "@/lib/storage"
@@ -844,7 +845,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
         {!provider ? <PhoneEmpty title={t("No streaming source", "Keine Streaming-Quelle")}
             text={t("Install a streaming source under Extensions to watch here.", "Installiere unter Erweiterungen eine Streaming-Quelle, um hier zu schauen.")}>
-            <Button leftIcon={<Puzzle size={18} color="#fff" />} onPress={() => router.push(EXTENSIONS_MARKETPLACE)}>{t("Find more sources", "Weitere Quellen finden")}</Button>
+            <SetupSourceButton animeId={mediaId} />
         </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Quellen-Fehler")}
             text={listTimedOut
                 ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es erneut oder wähle oben eine andere Quelle.")

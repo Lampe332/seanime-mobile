@@ -187,6 +187,8 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                     <Text className="text-base leading-6 text-sm-text-muted">
                         {t("Seanime Mobile keeps your list and progress in your AniList account.",
                             "Seanime Mobile speichert Liste und Fortschritt in deinem AniList-Konto.")}
+                        {" "}
+                        {t("You can also use the app without an account.", "Du kannst die App auch ohne Konto nutzen.")}
                     </Text>
                 )}
 

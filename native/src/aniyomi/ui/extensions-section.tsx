@@ -76,7 +76,7 @@ export function ExtensionsSection({ className }: { className?: string }) {
                         ))}
                     </RowGroup>
                 )}
-                {enabled && <ExtensionList t={t} />}
+                {enabled && <ExtensionList t={t} hasRepos={list.length > 0} />}
             </View>
             <WarningDialog t={t} open={warning} busy={setState.isPending} onClose={() => setWarning(false)}
                 onConfirm={() => setState.mutate(confirmBody(), { onSuccess: () => setWarning(false) })} />
