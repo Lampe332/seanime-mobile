@@ -14,6 +14,7 @@ import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { getWrappedView, type WrappedView, wrappedUndated, wrappedYears } from "@/main/lists/_lib/wrapped"
 import {
     formatLabel,
@@ -144,7 +145,7 @@ function WrappedContent({ t, view }: { t: Translate, view: WrappedView }) {
     const { isTablet, twoPanes } = useTabletLayout()
     const columns = twoPanes ? 2 : 1
     const cards = [
-        view.genres.length > 0 && <WrappedBars key="genres" t={t} title={t("Top genres", "Top-Genres")} rows={view.genres} />,
+        view.genres.length > 0 && <WrappedBars key="genres" t={t} title={t("Top genres", "Top-Genres")} rows={view.genres} label={name => genreLabel(t, name)} />,
         view.studios.length > 0 && <WrappedBars key="studios" t={t} title={t("Top studios", "Top-Studios")} rows={view.studios} />,
         view.topRated.length > 0 && <WrappedTopRated key="rated" t={t} items={view.topRated} />,
         !!view.first && !!view.last && <WrappedFirstLast key="first-last" t={t} first={view.first} last={view.last} />,

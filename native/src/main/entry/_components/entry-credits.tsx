@@ -54,7 +54,7 @@ export function EntryCredits({ kind, staff, tags }: { kind: "anime" | "manga", s
     return <View className="mb-[14.4px] gap-4">
         {rows.length > 0 && <View className="gap-2">
             {rows.map(row => <View key={row.roles.join("-")} className={above ? "gap-0.5" : "flex-row items-start gap-3"}>
-                <Text className={above ? "text-[13px] leading-5 text-sm-text-subtle" : "w-[112px] pt-[1px] text-[13px] leading-5 text-sm-text-subtle"}
+                <Text className={above ? "text-[13px] leading-5 text-sm-text-subtle" : "w-[120px] pt-[1px] text-[13px] leading-5 text-sm-text-subtle"}
                     textBreakStrategy="simple" android_hyphenationFrequency="none">{rowLabel(row, t)}</Text>
                 <View className={above ? "flex-row flex-wrap gap-x-1" : "flex-1 flex-row flex-wrap gap-x-1"}>
                     {row.people.map((person, i) => <Pressable key={person.id} hitSlop={6} accessibilityRole="link"

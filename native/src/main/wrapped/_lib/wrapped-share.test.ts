@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { WrappedTitle, WrappedView } from "@/main/lists/_lib/wrapped"
 import { base64ToBytes, buildShareCard, clip, fitFontSize, SHARE_LIMITS, SHARE_SIZES, shareLayout } from "./wrapped-share"
 
-const en = (text: string) => text
+const en = (text: string) => text.replace(/^\[genre\] /, "")
 const de = (_en: string, text: string) => text
 const f = { number: (value: number) => value.toLocaleString("en-US"), score: (score: number) => String(score / 10) }
 
@@ -58,6 +58,9 @@ describe("buildShareCard", () => {
         expect(card.genres).toEqual(["Action", "Drama", "Romance"])
         expect(card.studio).toBe("Kyoto Animation")
         expect(card.footer).toContain("estimated")
+    })
+    it("names the genres in the app language", () => {
+        expect(buildShareCard(view(), de, f).genres).toEqual(["Action", "Drama", "Romantik"])
     })
     it("names only the shareable titles, never a private entry or an adult title", () => {
         const hidden = [{ ...title(8, "Private one", 100), private: true }, { ...title(9, "Adult one", 99), adult: true }]

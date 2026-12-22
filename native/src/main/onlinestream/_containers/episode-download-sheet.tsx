@@ -99,7 +99,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
         {compact ? <RoundButton size={44} disabled={!provider || !all.length} onPress={show} label={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
             <Download size={19} color={colors.smText} />
         </RoundButton> : <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}
-            wrapperClassName={glass ? "self-stretch" : undefined} style={glass?.track}
+            wrapperClassName={glass ? "self-stretch" : "self-center"} style={glass?.track}
             className={cn("rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control", glass && "flex-1")} labelClassName="text-sm"
             accessibilityLabel={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
             {t("Download", "Download")}

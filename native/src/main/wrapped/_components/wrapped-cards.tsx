@@ -75,7 +75,7 @@ export function WrappedOverview({ t, view }: { t: Translate, view: WrappedView }
                 <View className="mt-5 flex-row flex-wrap gap-x-6 gap-y-4 border-t border-sm-line pt-4">
                     {stats.map(stat => (
                         <View key={stat.key} accessible accessibilityLabel={[stat.value, stat.label, stat.note].filter(Boolean).join(" ")} className="min-w-[88px] flex-1">
-                            <Text className="text-[26px] font-bold leading-[31px] tracking-[-0.5px]" style={TABULAR}>{stat.value}</Text>
+                            <Text numberOfLines={1} adjustsFontSizeToFit className="text-[26px] font-bold leading-[31px] tracking-[-0.5px]" style={TABULAR}>{stat.value}</Text>
                             <Text className="text-[13px] leading-[18px] text-sm-text-muted">{stat.label}</Text>
                             {!!stat.note && <Text className="text-xs leading-[17px] text-sm-text-subtle" style={TABULAR}>{stat.note}</Text>}
                         </View>

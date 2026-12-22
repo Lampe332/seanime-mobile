@@ -579,7 +579,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
                 </View>
             </View>
             <AnilistMediaEntryButton media={media} listData={listData} type="anime" />
-            {!!listData?.status && <Muted className="w-full capitalize">{listStatusLabel(t, "anime", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 rewatch", "{0} rewatches"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
+            {!!listData?.status && <Muted className="w-full">{listStatusLabel(t, "anime", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 rewatch", "{0} rewatches"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
         </View>}
         {foreign && <OwnShowBar mediaId={media.id} progress={listData?.progress ?? 0} total={progressTotal ?? undefined} marginTop={gaps?.progress} />}
 

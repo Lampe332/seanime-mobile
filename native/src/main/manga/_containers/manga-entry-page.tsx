@@ -228,7 +228,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
             </View>
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
-                <Muted className="mt-1.5 capitalize">{[publishingPeriod(t, media), status].filter(Boolean).join(" · ")}</Muted>
+                <Muted className="mt-1.5">{[publishingPeriod(t, media), status].filter(Boolean).join(" · ")}</Muted>
             </View>
         </View>
         <EntryFacts kind="manga" rankings={details?.rankings} genres={(media.genres?.length ? media.genres : details?.genres) ?? []}
@@ -249,7 +249,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
                 </View>
             </View>
             <AnilistMediaEntryButton media={media} listData={listData} type="manga" />
-            {!!listData?.status && <Muted className="w-full capitalize">{listStatusLabel(t, "manga", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 reread", "{0} rereads"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
+            {!!listData?.status && <Muted className="w-full">{listStatusLabel(t, "manga", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 reread", "{0} rereads"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
         </View>
 
         {/* tablet.css: 18rem at the start; in the wide column it runs the column's width */}

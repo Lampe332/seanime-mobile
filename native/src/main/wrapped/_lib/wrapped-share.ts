@@ -1,5 +1,6 @@
 /** Pure helpers of the shareable "Your year" image (wrapped-share-section.tsx): what the image says and where it goes. */
 import type { Translate } from "@/lib/app-language"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import type { WrappedView } from "@/main/lists/_lib/wrapped"
 import { watchTime } from "@/main/wrapped/_lib/wrapped-phone"
 
@@ -61,7 +62,7 @@ export function buildShareCard(view: WrappedView, t: Translate, f: ShareFormats)
             title: clip(item.title, SHARE_LIMITS.title),
             score: f.score(item.score),
         })),
-        genres: view.genres.slice(0, 3).map(genre => clip(genre.name, SHARE_LIMITS.genre)),
+        genres: view.genres.slice(0, 3).map(genre => clip(genreLabel(t, genre.name), SHARE_LIMITS.genre)),
         studio: view.studios[0]?.name ? clip(view.studios[0].name, SHARE_LIMITS.studio) : null,
         footer: hours > 0
             ? t("Counted from my lists. Hours are estimated.", "Gezählt aus meinen Listen. Stunden geschätzt.")

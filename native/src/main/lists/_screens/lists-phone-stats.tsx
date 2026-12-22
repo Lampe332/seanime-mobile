@@ -9,6 +9,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { formatMeanScore, formatScore, getListFacts, getPhoneLists, getStatsView, type ListType, type StatRow, statusLabel, type StatsView } from "@/main/lists/_lib/lists-phone"
 import { WrappedEntry } from "@/main/wrapped/_components/wrapped-entry"
 import { finishedCount } from "@/main/lists/_lib/wrapped"
@@ -118,7 +119,7 @@ function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListTyp
         statuses: view.statuses.map(row => bar(row, t(...statusLabel(row.key, type)), f.titles(row.count))),
         formats: view.formats.map(row => bar(row, t(...(FORMAT_LABELS[row.key] ?? [row.key, row.key])), f.titles(row.count),
             meta(watched(row.minutes), f.avg(row.meanScore)))),
-        genres: view.genres.map(row => bar(row, row.key, f.titles(row.count),
+        genres: view.genres.map(row => bar(row, genreLabel(t, row.key), f.titles(row.count),
             meta(type === "anime" ? watched(row.minutes) : f.chapters(row.chapters ?? 0), f.avg(row.meanScore)))),
         startYears: view.startYears.map(row => bar(row, row.key, f.titles(row.count))),
         releaseYears: view.releaseYears.map(row => bar(row, row.key, f.titles(row.count))),
@@ -156,7 +157,7 @@ function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListTyp
                             note: t(`${f.number(view.completion.completed)} of ${f.number(view.completion.started)} started titles`,
                                 `${f.number(view.completion.completed)} von ${f.number(view.completion.started)} begonnenen Titeln`),
                         }] : []),
-                        ...(view.topGenre ? [{ label: t("Top genre", "Top-Genre"), value: view.topGenre.genre, note: meta(f.titles(view.topGenre.count), f.avg(view.topGenre.meanScore)) }] : []),
+                        ...(view.topGenre ? [{ label: t("Top genre", "Top-Genre"), value: genreLabel(t, view.topGenre.genre), note: meta(f.titles(view.topGenre.count), f.avg(view.topGenre.meanScore)) }] : []),
                         ...(view.peakYear ? [{ label: t("Peak start year", "Stärkstes Startjahr"), value: String(view.peakYear.year), note: f.started(view.peakYear.count) }] : []),
                     ]} />
                 </PhoneSection>

@@ -43,8 +43,8 @@ export function SearchPhoneFilters({ open, onOpenChange, draft, onDraft, adultAl
     return (
         <Sheet title={t("Filters", "Filter")} open={open} onOpenChange={onOpenChange}
             footer={<>
-                <Button intent="secondary" wrapperClassName="flex-1" disabled={!active} onPress={() => onDraft(clearSearchFilters)}>{t("Reset", "Zurücksetzen")}</Button>
-                <Button wrapperClassName="flex-[2]" onPress={() => onOpenChange(false)}>{t("Show results", "Ergebnisse zeigen")}</Button>
+                <Button intent="secondary" wrapperClassName="flex-auto" disabled={!active} onPress={() => onDraft(clearSearchFilters)}>{t("Reset", "Zurücksetzen")}</Button>
+                <Button wrapperClassName="flex-auto" onPress={() => onOpenChange(false)}>{t("Show results", "Ergebnisse zeigen")}</Button>
             </>}>
             {/* Mounted only while the sheet is open, so the tag search starts empty each time */}
             {open && <FilterGroups t={t} draft={draft} onDraft={onDraft} adultAllowed={adultAllowed} />}
