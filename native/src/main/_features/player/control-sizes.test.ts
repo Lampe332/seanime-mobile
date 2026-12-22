@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, centreGap, centreRowWidth, controlSizes, headerPills, pictureArea,
+    assSubtitlePos, barButtonHitSlop, BOX_SKIP_HEIGHT, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, centreGap, centreRowWidth, controlSizes, headerPills, pictureArea,
     NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
 } from "./control-sizes"
 
@@ -271,5 +271,16 @@ describe("the subtitle's side margin beside that row", () => {
         expect(margin / 960 * 379).toBeLessThanOrEqual(379 / 4 + 1)
         expect(narrowSubtitle(margin)).toBe(true)
         expect(narrowSubtitle(SUB_MARGIN_X)).toBe(false)
+    })
+})
+
+describe("the skip button alone on the small card", () => {
+    it("stands under the lines: they start over its top edge", () => {
+        const height = 379 * 9 / 16
+        const picture = pictureArea({ width: 379, height, aspect: 16 / 9, fit: "contain" })
+        const top = 36 + BOX_SKIP_HEIGHT
+        const margin = barsSubtitleMargin({ picture, resting: SUB_MARGIN_Y, bars: top, fontSize: 43.2 })
+        expect(margin / 720 * picture.height + picture.strip).toBeGreaterThanOrEqual(top + 8)
+        expect(margin + 2 * 1.3 * 43.2).toBeLessThan(720)
     })
 })

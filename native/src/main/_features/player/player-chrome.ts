@@ -285,6 +285,15 @@ export function miniFrame(s: { width: number, rail: boolean, navBar: number, ins
     }
 }
 
+/**
+ * The bar's width as the layout itself keeps it: a phone turned upright lays the bar out once before React hears of the
+ * turn, and 480dp stuck out of the screen's left edge there. The share is the upright window's, the limit the landscape one's.
+ */
+export function miniBarSpan(frame: MiniFrame, window: { width: number, height: number }): { width: number | `${number}%`, maxWidth?: number } {
+    if (frame.kind !== "bar" || window.width <= window.height || frame.width < MINI_BAR.maxWidth) return { width: frame.width }
+    return { width: `${(window.height - MINI_BAR.margin * 2) / window.height * 100}%`, maxWidth: frame.width }
+}
+
 /** Whether the player shows as the mini player: open (`now` set), small and without its box on the current page. */
 export function miniPlayerShown(small: boolean, now: { owner: string | null } | null, boxSlotOwner: string | null | undefined): boolean {
     return !!now && playerView(small, !!now.owner && boxSlotOwner === now.owner) === "mini"
@@ -383,4 +392,18 @@ export function retryWay(s: { online: boolean, pageGone: boolean, hasUrl: boolea
     if (s.hasUrl) return "address"
     if (s.online) return s.episodeKnown ? "reopen" : null
     return s.failedStart ? "restart" : null
+}
+
+/** How often the player asks mpv for its time until the first picture is there, and how long a paused file may stay at 0 */
+export const FIRST_PICTURE_MS = 60
+export const FIRST_PICTURE_PAUSED_MS = 600
+
+/**
+ * Whether mpv shows the opened file. After opening it still shows the last file's last picture, and its time stands: at 0,
+ * at that file's time or at the place the new one opens at. Only once pictures come does it run on from look to look
+ * (`last`: the look before); a jump is not running. `pausedMs`: how long it has been paused, a paused time never runs.
+ */
+export function firstPictureShown({ position, last, pausedMs }: { position: number, last: number | null, pausedMs: number }): boolean {
+    if (pausedMs >= FIRST_PICTURE_PAUSED_MS) return true
+    return last !== null && position > last && position - last < 2
 }

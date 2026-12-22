@@ -151,7 +151,7 @@ import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from
 import {
     boxFrame, boxInView, boxOwner, boxPageWidth, COVER_FRAMES, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
-    loadingPicture, retryWay, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
+    FIRST_PICTURE_MS, firstPictureShown, loadingPicture, miniBarSpan, retryWay, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePlayerPlaylist } from "./use-player-playlist"
@@ -315,7 +315,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [loaded, setLoaded] = React.useState(false)
     const [playing, setPlaying] = React.useState(false)
     const [buffering, setBuffering] = React.useState(true)
-    // the video reported a time since its file opened: its first picture is there (loadingPicture)
+    // mpv shows the opened file, no longer the last one's picture (firstPictureShown)
     const [started, setStarted] = React.useState(false)
     const openedId = React.useRef<string | undefined>(undefined)
     // position and buffer live outside React state: the 500 ms ticks redraw the time, the bar and the mini bar only
@@ -1183,6 +1183,25 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // an open file has no picture before its first time (paused at its start it reports one too)
     const stalled = buffering || !hasVideo || (!started && !playbackError && !videoError)
     const [slow, setSlow] = React.useState(false)
+    // the loading picture stays until the new file's own first picture: mpv's ticks (500 ms) also come before it
+    React.useEffect(() => {
+        if (!loaded || started) return
+        let last: number | null = null
+        let pausedAt: number | null = null
+        let over = false
+        const timer = setInterval(() => {
+            mpv.current?.getPlaybackInfo().then(({ position, isPlaying }) => {
+                if (over) return
+                pausedAt = isPlaying ? null : pausedAt ?? Date.now()
+                if (firstPictureShown({ position, last, pausedMs: pausedAt === null ? 0 : Date.now() - pausedAt })) setStarted(true)
+                last = position
+            }).catch(() => {})
+        }, FIRST_PICTURE_MS)
+        return () => {
+            over = true
+            clearInterval(timer)
+        }
+    }, [loaded, started])
     React.useEffect(() => {
         if (!stalled) return
         const timer = setTimeout(() => setSlow(true), SPINNER_DELAY_MS)
@@ -1385,6 +1404,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             fontSize: subFontSize === null ? null : subFontSize * subScale, lines: subNarrow ? NARROW_SUB_LINES : undefined,
         }) : null
 
+    // the skip button alone on the small card stands where the lines are: they go over it while it stands there
+    const skipSubMargin = subMargin !== null && smallCard && skipAlone && !menuOpen
+        ? barsSubtitleMargin({ picture, resting: subMargin, bars: skipBottom + skipHeight, fontSize: subFontSize }) : null
+
     // Only the place, set when the bars change (never per frame); after applySubtitleStyle, which sets the resting one. An
     // ASS track moves by sub-pos, which leaves its signs where they are
     React.useEffect(() => {
@@ -1396,14 +1419,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (playingSubKind === "text") mpv.current?.setPropertyString("sub-scale", String(scale)).catch(() => {})
         }
         const raised = () => bars.get() && !menuCovers
-        const follow = () => raised() ? place(barsSubMargin, subMarginX, subScale) : place(subMargin, SUB_MARGIN_X, 1)
-        if (raised()) follow()
+        const follow = () => raised() ? place(barsSubMargin, subMarginX, subScale) : place(skipSubMargin ?? subMargin, SUB_MARGIN_X, 1)
+        if (raised() || skipSubMargin !== null) follow()
         const stop = bars.subscribe(follow)
         return () => {
             stop()
-            if (raised()) place(subMargin, SUB_MARGIN_X, 1)
+            if (raised() || skipSubMargin !== null) place(subMargin, SUB_MARGIN_X, 1)
         }
-    }, [bars, barsSubMargin, subMarginX, subScale, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
+    }, [bars, barsSubMargin, skipSubMargin, subMarginX, subScale, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
 
     // the picture above the open sheet: in fullscreen mpv moves it in its frame, the card's page scrolls to it
     const pictureAlign = sheetOpen && fullscreen ? sheetPictureAlign(window.height, picture.height, Math.max(SHEET_PICTURE_TOP, insets.top)) : 0
@@ -1484,7 +1507,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // shadow lay on the video as grey bars at the top and bottom (4.5.1, S22). Both frames rise by Z only, without a shadow.
     // glass (package 4b): the mini player is level A glass (nothing is blurred over the video)
     const miniGlass = useGlass().on
-    const miniOuter = { position: "absolute" as const, right: miniBox.right, bottom: miniBox.bottom, width: miniBox.width, height: miniBox.height, borderRadius: 14, overflow: "hidden" as const }
+    const miniOuter = { position: "absolute" as const, right: miniBox.right, bottom: miniBox.bottom, ...miniBarSpan(miniBox, window), height: miniBox.height, borderRadius: 14, overflow: "hidden" as const }
     const fill = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
     const pictureOuterStyle = mini
         ? { ...miniOuter, backgroundColor: miniGlass ? "transparent" : colors.smSurfaceRaised }
@@ -1584,11 +1607,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     if (state === "ended" && ofOpenEpisode(openedId.current, info?.id)) handleEnded()
                 }}
                 onProgress={({ nativeEvent }) => {
-                    // mpv also sends the time once the first picture is ready, paused too; a late one of the last file does not count
+                    // a late one of the last file does not count
                     if (!ofOpenEpisode(openedId.current, info?.id)) return
                     const { position: p, duration: d, bufferedPosition } = nativeEvent
                     timeRef.current = { ...timeRef.current, currentTime: p, duration: d }
-                    if (!started) setStarted(true)
                     // the seek landed: from here mpv's own time counts again
                     if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
                     // in picture in picture too: no bars are mounted there to redraw, but "Auto skip" reads this time

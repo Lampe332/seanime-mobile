@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollCheck, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxShownScroll, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull,
+    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, firstPictureShown, FIRST_PICTURE_PAUSED_MS, miniBarSpan
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -460,5 +460,43 @@ describe("the box after a turn (VT2-3)", () => {
         expect(viewportFits({ x: 88, width: 1192 }, 800)).toBe(false)
         expect(viewportFits({ x: 88, width: 712 }, 800)).toBe(true)
         expect(viewportFits({ x: 0, width: 360.5 }, 360)).toBe(true)
+    })
+})
+
+describe("miniBarSpan", () => {
+    const at = (width: number, height: number) => {
+        const window = { width, height }
+        return miniBarSpan(miniFrame({ width, rail: false, navBar: 0, insets: { bottom: 0, left: 0, right: 0 } }), window)
+    }
+    it("fits the upright window before React has its size", () => {
+        const { width, maxWidth } = at(915, 412)
+        const share = parseFloat(String(width)) / 100
+        expect(Math.min(share * 915, maxWidth!)).toBe(480)
+        // the same style in the turned window: exactly the upright bar
+        expect(Math.min(share * 412, maxWidth!)).toBeCloseTo(at(412, 915).width as number, 5)
+    })
+    it("keeps the plain width upright and for the tablet's card", () => {
+        expect(at(412, 915)).toEqual({ width: 396 })
+        const card = miniFrame({ width: 1280, rail: true, navBar: 0, insets: { bottom: 0, left: 0, right: 0 } })
+        expect(miniBarSpan(card, { width: 1280, height: 800 })).toEqual({ width: card.width })
+    })
+})
+
+describe("firstPictureShown", () => {
+    it("waits while mpv still shows the last file", () => {
+        expect(firstPictureShown({ position: 0, last: null, pausedMs: 0 })).toBe(false)
+        expect(firstPictureShown({ position: 0, last: 0, pausedMs: 0 })).toBe(false)
+        expect(firstPictureShown({ position: 172.9, last: 172.9, pausedMs: 0 })).toBe(false)
+        // from the last file's time to the place the new one opens at: not yet a picture
+        expect(firstPictureShown({ position: 300, last: 172.9, pausedMs: 0 })).toBe(false)
+        expect(firstPictureShown({ position: 0, last: 172.9, pausedMs: 0 })).toBe(false)
+    })
+    it("sees the new file run", () => {
+        expect(firstPictureShown({ position: 0.04, last: 0, pausedMs: 0 })).toBe(true)
+        expect(firstPictureShown({ position: 300.06, last: 300, pausedMs: 0 })).toBe(true)
+    })
+    it("does not wait forever for a paused file", () => {
+        expect(firstPictureShown({ position: 0, last: 0, pausedMs: 100 })).toBe(false)
+        expect(firstPictureShown({ position: 0, last: 0, pausedMs: FIRST_PICTURE_PAUSED_MS })).toBe(true)
     })
 })
