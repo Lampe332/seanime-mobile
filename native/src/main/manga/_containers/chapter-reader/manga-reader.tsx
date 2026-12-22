@@ -146,7 +146,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         setResumeLocations(prev => cleanupMangaResumeLocations(prev))
     }, [setResumeLocations])
 
-    const { data: pageContainer, isLoading: pageContainerLoading, isError: pageContainerError, refetch: retryPages } = useGetMangaEntryPages({
+    const { data: pageContainer, isLoading: pageContainerLoading, isError: pagesFailed, refetch: retryPages } = useGetMangaEntryPages({
         mediaId: entry.media?.id ?? entry.mediaId,
         chapterId: currentChapter?.chapterId,
         provider: currentChapter?.provider,
@@ -176,6 +176,8 @@ function Reader({ source }: { source: MangaReaderSource }) {
         }, { onSuccess: () => { if (goToNext) goToChapter("next") } })
     }
 
+    // pages that are already here stay when loading them again fails (offline)
+    const pageContainerError = pagesFailed && !pageContainer
     const pagesReady = !pageContainerLoading && !pageContainerError
 
     // Resume: open at the saved page of this chapter, then save the place while reading

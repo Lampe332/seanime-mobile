@@ -33,6 +33,17 @@ describe("manga chapter downloads", () => {
         expect(mangaDownloadChapterItems(undefined)).toEqual([])
     })
 
+    it("marks a failed chapter in the manga page's list", () => {
+        const queued = { src: [{ chapterId: "b", chapterNumber: "2" }, { chapterId: "c", chapterNumber: "3" }] }
+        expect(mangaDownloadChapterItems({ downloaded: {}, queued, errored: { src: [{ chapterId: "b", chapterNumber: "2" }] } }).map(ch => !!ch.errored)).toEqual([true, false])
+    })
+
+    it("sorts chapter labels that are not plain numbers", () => {
+        const at = (chapterNumber: string) => ({ chapterId: chapterNumber, chapterNumber })
+        const rows = mangaDownloadRows({ mediaId: 1, downloads: { src: [at("10"), at("12v2"), at("3"), at("Chapter 5")] }, queued: [] })
+        expect(rows.map(r => r.chapterNumber)).toEqual(["3", "Chapter 5", "10", "12v2"])
+    })
+
     it("groups by manga with queued ones, by title, and fills in a known title", () => {
         const groups = groupMangaDownloads(
             [{ mediaId: 2, media: manga(2, "Zeta"), downloadData: { src: [{ chapterId: "a", chapterNumber: "1" }] } }],

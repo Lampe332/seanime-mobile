@@ -59,8 +59,13 @@ type Service = {
     running: boolean
     pumping: boolean
     nextId: number
+    /** The pause after the system stopped the loader; null: none */
+    afterStop: ReturnType<typeof setTimeout> | null
     end: () => void
 }
+
+/** The pause before the queue goes on after the system stopped the loader */
+export const AFTER_STOP_MS = 60_000
 
 let service: Promise<Service> | null = null
 /** `core?move=again` came before the service began: its start takes the server's chapters over again */
@@ -72,7 +77,9 @@ export async function forgetMangaDownloads(): Promise<void> {
     service = null
     oldAgain = false
     const s = await running?.catch(() => null)
-    s?.end()
+    if (!s) return
+    endPause(s)
+    s.end()
 }
 
 const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
@@ -214,12 +221,31 @@ async function start(s: Service, row: Row): Promise<void> {
     }
 }
 
+function endPause(s: Service): void {
+    if (s.afterStop) clearTimeout(s.afterStop)
+    s.afterStop = null
+}
+
+/**
+ * The system stopped the loader (its limits, its list of tasks, a power manager): no failure (offline.ts `stopped`). The
+ * chapter waits again, what it loaded stays, and the queue goes on by itself after a pause.
+ */
+async function stopped(s: Service, row: Row): Promise<void> {
+    endPause(s)
+    s.afterStop = setTimeout(() => {
+        s.afterStop = null
+        unasked(s, "queue after a stop", () => pump(s))
+    }, AFTER_STOP_MS)
+    await keep(s, change(s, row, { status: "not_started" }))
+    tellQueue()
+}
+
 /** Starts the next chapter when the queue runs and none loads */
 async function pump(s: Service): Promise<void> {
     if (s.pumping) return
     s.pumping = true
     try {
-        while (s.running) {
+        while (s.running && !s.afterStop) {
             const rows = [...s.rows.values()]
             if (rows.some(row => row.status === "downloading")) return
             const next = rows.filter(row => row.status === "not_started").sort((a, b) => a.id - b.id)[0]
@@ -242,6 +268,9 @@ async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<void> {
         tellQueue()
         tellData()
     }
+    else if (event.kind === "CANCELLED") {
+        await stopped(s, row)
+    }
     else {
         await fail(s, row, `${event.kind}${event.httpStatus ? ` ${event.httpStatus}` : ""}: ${event.message}`)
     }
@@ -263,7 +292,7 @@ function serviceOf(environment: MangaDownloadEnvironment): Promise<Service> {
             after = page[page.length - 1].id
             await environment.manga.core.pause("manga downloads: rows")
         }
-        const s: Service = { environment, rows, running: false, pumping: false, nextId: Math.max(0, ...rows.keys()) + 1, end: () => undefined }
+        const s: Service = { environment, rows, running: false, pumping: false, nextId: Math.max(0, ...rows.keys()) + 1, afterStop: null, end: () => undefined }
         const again = oldAgain
         oldAgain = false
         const moved = await takeOldChapters(s, again).catch(() => null)
@@ -390,7 +419,10 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
         added++
     }
     if (added > 0) tellQueue()
-    if (request.startNow === true) s.running = true
+    if (request.startNow === true) {
+        s.running = true
+        endPause(s)
+    }
     await pump(s)
     return true
 }
@@ -433,6 +465,7 @@ export async function mangaDownloadsList(environment: MangaDownloadEnvironment):
 export async function startMangaDownloadQueue(environment: MangaDownloadEnvironment): Promise<true> {
     const s = await serviceOf(environment)
     s.running = true
+    endPause(s)
     await pump(s)
     return true
 }
@@ -441,6 +474,7 @@ export async function startMangaDownloadQueue(environment: MangaDownloadEnvironm
 export async function stopMangaDownloadQueue(environment: MangaDownloadEnvironment): Promise<true> {
     const s = await serviceOf(environment)
     s.running = false
+    endPause(s)
     for (const row of [...s.rows.values()].filter(row => row.status === "downloading")) {
         await environment.device.loader.forget(loaderId(row)).catch(() => undefined)
         await keep(s, change(s, row, { status: "not_started" }))

@@ -5,6 +5,7 @@ import { tr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { mangaDownloadChapterItems } from "@/main/manga/_lib/manga-downloads"
+import { useFocusEffect } from "expo-router"
 import { atom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 
@@ -28,9 +29,10 @@ export function useMangaEntryDownloadedChapters() {
 export function useHandleMangaDownloadData(mediaId: Nullish<string | number>) {
     const { data, isLoading, isError } = useGetMangaDownloadData({ mediaId: mediaId ? Number(mediaId) : undefined })
     const setDownloadData = useSetAtom(__manga_entryDownloadDataAtom)
-    React.useEffect(() => {
+    // again when the screen comes back to the front: the Downloads page and a manga page stay mounted side by side
+    useFocusEffect(React.useCallback(() => {
         setDownloadData(data)
-    }, [data, setDownloadData])
+    }, [data, setDownloadData]))
     return { downloadData: data, downloadDataLoading: isLoading, downloadDataError: isError }
 }
 

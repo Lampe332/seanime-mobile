@@ -1,4 +1,5 @@
 import type { AL_BaseManga, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_ProviderDownloadMap } from "@/api/generated/types"
+import { getDecimalFromChapter } from "@/main/manga/_lib/handle-manga-utils"
 
 /*
  * Chapter downloads without React (handle-manga-downloads.ts, android-downloads/manga-downloads.tsx + offline-library.ts):
@@ -28,17 +29,18 @@ export function mangaQueueCounts(queue: { status: string }[]) {
     return { total: queue.length, loading, failed, pending: queue.length - failed }
 }
 
-export type MangaDownloadChapterItem = { provider: string, chapterId: string, chapterNumber: string, queued: boolean, downloaded: boolean }
+export type MangaDownloadChapterItem = { provider: string, chapterId: string, chapterNumber: string, queued: boolean, downloaded: boolean, errored?: boolean }
 
 /** A manga's saved and queued chapters as one list (the web's __manga_entryDownloadedChaptersAtom). */
-export function mangaDownloadChapterItems(data: Manga_MediaDownloadData | null | undefined): MangaDownloadChapterItem[] {
+export function mangaDownloadChapterItems(data: MangaDownloadData | null | undefined): MangaDownloadChapterItem[] {
     if (!data) return []
     const items: MangaDownloadChapterItem[] = []
     for (const provider in data.downloaded ?? {}) {
         for (const ch of data.downloaded[provider] ?? []) items.push({ provider, chapterId: ch.chapterId, chapterNumber: ch.chapterNumber, queued: false, downloaded: true })
     }
     for (const provider in data.queued ?? {}) {
-        for (const ch of data.queued[provider] ?? []) items.push({ provider, chapterId: ch.chapterId, chapterNumber: ch.chapterNumber, queued: true, downloaded: false })
+        for (const ch of data.queued[provider] ?? []) items.push({ provider, chapterId: ch.chapterId, chapterNumber: ch.chapterNumber, queued: true, downloaded: false,
+            ...(listed(data.errored, provider, ch.chapterId) && { errored: true }) })
     }
     return items
 }
@@ -73,7 +75,7 @@ export function readyChapters(group: MangaDownloadGroup) {
 /** The rows of one manga: saved chapters ready to read and queued ones, by chapter number. */
 export function mangaDownloadRows(group: MangaDownloadGroup) {
     return [...readyChapters(group).map(ch => ({ ...ch, status: "ready" })), ...group.queued.map(ch => ({ ...ch }))]
-        .sort((a, b) => Number(a.chapterNumber) - Number(b.chapterNumber))
+        .sort((a, b) => getDecimalFromChapter(a.chapterNumber) - getDecimalFromChapter(b.chapterNumber))
 }
 
 /** Quick while a chapter loads, slow while others wait, idle otherwise (offline-library.ts mangaPollDelay). */

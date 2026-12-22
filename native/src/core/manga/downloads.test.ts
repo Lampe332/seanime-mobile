@@ -1,5 +1,5 @@
 // geschrieben nach: App-Typen der Manga-Downloads (native/src/api/generated/types.ts, endpoint.types.ts), dem Vertrag manga-provider.d.ts und docs/EIGENER-KERN.md §4o Phase 4b-C2 und Phase 4c-2 (Form der alten Ablage am Gerät beobachtet, Werte erfunden); kein Server-Quelltext
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import type { ChapterDownloader_DownloadID, Manga_ChapterContainer, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_PageContainer, Models_ChapterDownloadQueueItem } from "@/api/generated/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
@@ -12,7 +12,7 @@ import { closeExtensionSandboxes } from "../extensions/manage/manage"
 import { nodeSandboxEngine } from "../extensions/sandbox/node-engine"
 import type { OfflineDevice } from "../offline/offline"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
-import { folderName, forgetMangaDownloads, pageFile, repeatOldChapters } from "./downloads"
+import { AFTER_STOP_MS, folderName, forgetMangaDownloads, pageFile, repeatOldChapters } from "./downloads"
 import { type OldChapterFolder, oldChapters } from "./legacy"
 import { forgetMangaCache } from "./manga"
 
@@ -216,6 +216,33 @@ describe("manga downloads in the core", () => {
             .toEqual({ manga: [{ chapterId: "c-1", chapterNumber: "2" }, { chapterId: "c-0", chapterNumber: "1" }] })
         expect(await call("POST", "/api/v1/manga/download-queue/reset-errored")).toBe(true)
         expect((await queue()).map(item => item.status)).toEqual(["errored", "downloading"])
+        expect(requests).toHaveLength(3)
+    })
+
+    it("lets the chapters wait and goes on by itself when the system stops the loader", async () => {
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0", "c-2"], startNow: true })
+        expect(requests).toHaveLength(1)
+        const realTimeout = setTimeout
+        const settled = () => new Promise(resolve => realTimeout(resolve, 20))
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+        try {
+            loaderSays({ type: "failed", id: requests[0].id, kind: "CANCELLED", httpStatus: null, message: "stopped by the system" })
+            await settled()
+            // no failure, nothing loaded so far is dropped, and the next chapter does not run into the same stop
+            expect((await queue()).map(item => [item.chapterId, item.status])).toEqual([["c-0", "not_started"], ["c-2", "not_started"]])
+            expect(forgotten).toEqual([])
+            expect(requests).toHaveLength(1)
+            vi.advanceTimersByTime(AFTER_STOP_MS)
+        }
+        finally {
+            vi.useRealTimers()
+        }
+        await settle()
+        expect(requests.map(request => request.id)).toEqual([requests[0].id, requests[0].id])
+        // the user's "start" does not wait for the pause
+        loaderSays({ type: "failed", id: requests[1].id, kind: "CANCELLED", httpStatus: null, message: "stopped by the system" })
+        await settle()
+        await call("POST", "/api/v1/manga/download-queue/start")
         expect(requests).toHaveLength(3)
     })
 

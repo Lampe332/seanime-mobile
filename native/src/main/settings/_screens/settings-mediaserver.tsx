@@ -342,11 +342,13 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
                 }
             }
             catch (error) {
-                if (!stopped) {
+                if (stopped) return
+                // 504 is a network that is gone for a moment: the PIN stays valid, so the next round asks again
+                if (statusOf(error) !== 504) {
                     setPinId(null)
                     setFailure(error)
+                    return
                 }
-                return
             }
             timer = setTimeout(() => void ask(), PLEX_POLL_MS)
         }

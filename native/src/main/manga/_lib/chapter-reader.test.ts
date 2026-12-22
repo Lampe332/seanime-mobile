@@ -41,6 +41,11 @@ describe("previous / next chapter", () => {
         const downloaded = [{ chapterId: "d10.5", chapterNumber: "10.5", provider: "other" }]
         expect(getAdjacentChapter("next", current, downloaded, container, 7)).toEqual({ chapterId: "d10.5", chapterNumber: "10.5", provider: "other", mediaId: 7 })
     })
+    it("does not step to a chapter that is still in the download queue", () => {
+        const waiting = [{ chapterId: "d10.5", chapterNumber: "10.5", provider: "other", downloaded: false }]
+        expect(getAdjacentChapter("next", current, waiting, container, 7)?.chapterId).toBe("c10.5")
+        expect(getAdjacentChapter("next", current, waiting, undefined, 7)).toBeUndefined()
+    })
     it("uses downloads alone without a source list, and nothing at the ends", () => {
         const downloaded = [{ chapterId: "d12", chapterNumber: "12", provider: "other" }]
         expect(getAdjacentChapter("next", current, downloaded, undefined, 7)?.chapterId).toBe("d12")

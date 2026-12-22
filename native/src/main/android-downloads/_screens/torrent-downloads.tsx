@@ -89,7 +89,8 @@ export function TorrentDownloads({ active, look }: { active: boolean, look: Down
         act({ hash: torrent.hash, action }, { onSuccess: () => { if (action === "remove" || action === "remove-keep-files") close() } })
     }
 
-    if (isError) return <Notice text={t("The torrent list could not be loaded.", "Die Torrent-Liste konnte nicht geladen werden.")}>
+    // one failed answer of the 1.5 s poll does not take the list and an open sheet away
+    if (isError && !data) return <Notice text={t("The torrent list could not be loaded.", "Die Torrent-Liste konnte nicht geladen werden.")}>
         <Button intent="text" onPress={() => void refetch()}>{t("Try again", "Erneut versuchen")}</Button>
     </Notice>
     if (isLoading) return <View className="items-center py-12"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your torrents …", "Deine Torrents werden geladen …")} /></View>

@@ -18,6 +18,7 @@ import {
     MANGA_PAGE_ZOOM_STEP,
 } from "@/main/manga/_lib/manga-chapter-reader.atoms"
 import { resolveReadingMode } from "@/main/manga/_lib/reader-mode"
+import { useFocusEffect } from "expo-router"
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { useWindowDimensions } from "react-native"
@@ -53,12 +54,12 @@ export type MangaReaderSource = {
 /** Set by the screen that opens the reader; the reader itself is mounted once in the main layout, over the bar. */
 export const __manga_readerSourceAtom = atom<MangaReaderSource | null>(null)
 
-/** Hands the reader its manga and chapter list while the screen is shown. */
+/** Hands the reader its manga and chapter list while the screen is in front: covered pages (Downloads, a manga page) stay mounted. */
 export function useMangaReaderSource(source: MangaReaderSource | null) {
     const setSource = useSetAtom(__manga_readerSourceAtom)
-    React.useEffect(() => {
+    useFocusEffect(React.useCallback(() => {
         if (source) setSource(source)
-    }, [source, setSource])
+    }, [source, setSource]))
 }
 
 const __manga_readerLoadedPagesAtom = atom<number[]>([])

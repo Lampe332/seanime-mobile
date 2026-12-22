@@ -157,6 +157,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const [highlightedChapterId, setHighlightedChapterId] = React.useState<string | null>(null)
     const [mobileTab, setMobileTab] = React.useState<"online" | "downloaded">("online")
     const savedChapters = useMangaEntryDownloadedChapters()
+    const savedCount = savedChapters.filter(ch => ch.downloaded).length
 
     const isUnread = React.useCallback((chapter: HibikeManga_ChapterDetails) => !entry.listData || !chapterIdToNumbersMap.has(chapter.id)
         || isChapterUnread(chapterIdToNumbersMap.get(chapter.id), entry.listData?.progress), [chapterIdToNumbersMap, entry.listData])
@@ -258,7 +259,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     return <View className="gap-4">
         <Tabs value={mobileTab} onValueChange={value => setMobileTab(value as "online" | "downloaded")} items={[
             { value: "online", label: t("Online reading", "Online lesen") },
-            { value: "downloaded", label: `${t("Downloaded", "Geladen")}${savedChapters.length ? ` · ${savedChapters.length}` : ""}` },
+            { value: "downloaded", label: `${t("Downloaded", "Geladen")}${savedCount ? ` · ${savedCount}` : ""}` },
         ]} />
 
         {mobileTab === "downloaded" && <DownloadedChapters entry={entry} chapters={savedChapters} onRead={chapter => {
@@ -449,7 +450,7 @@ function DownloadedChapters({ entry, chapters, onRead }: { entry: Manga_Entry, c
             <Pressable accessibilityRole="button" disabled={!chapter.downloaded} onPress={() => onRead(chapter)}
                 className={cn("min-h-14 min-w-0 flex-1 justify-center gap-0.5 px-4 py-2 active:bg-sm-surface-control", !chapter.downloaded && "opacity-70")}>
                 <Text className="text-[15px]">{t("Chapter", "Kapitel")} {chapter.chapterNumber}</Text>
-                <Muted numberOfLines={1}>{chapter.downloaded ? [t("Saved on this device", "Auf diesem Gerät gespeichert"), chapter.provider].join(" · ") : t("Queued", "In der Warteschlange")}</Muted>
+                <Muted numberOfLines={1}>{chapter.downloaded ? [t("Saved on this device", "Auf diesem Gerät gespeichert"), chapter.provider].join(" · ") : chapter.errored ? t("Download failed", "Download fehlgeschlagen") : t("Queued", "In der Warteschlange")}</Muted>
             </Pressable>
             {chapter.downloaded && <View className="h-12 w-10 items-center justify-center"><BookOpen size={18} color={colors.smTextMuted} /></View>}
             {chapter.downloaded && <Pressable accessibilityRole="button" disabled={isDeleting} onPress={() => setDeleting(chapter)}

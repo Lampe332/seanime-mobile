@@ -129,6 +129,16 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
         void list.current?.scrollToIndex({ index: pageIndex.current, animated: false })
     }, [scrollSignal])
 
+    // the strip gets another width or page size (rotation, split screen, a setting): every page moves, so go back to the open one
+    const shape = [width, pageFit, pageStretch, pageZoom, pageGap, overflowWidth].join()
+    const lastShape = React.useRef(shape)
+    React.useLayoutEffect(() => {
+        if (lastShape.current === shape) return
+        lastShape.current = shape
+        pending.current ??= pageIndex.current
+        void list.current?.scrollToIndex({ index: pending.current, animated: false })
+    }, [shape])
+
     const onLoaded = React.useCallback((index: number) => handlePageLoad(index), [handlePageLoad])
     // pages loading together report their sizes in one update per frame, not one strip render each
     const sizeQueue = React.useRef<Record<number, PageSize> | null>(null)

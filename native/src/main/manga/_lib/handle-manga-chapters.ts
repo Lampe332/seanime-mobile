@@ -32,13 +32,15 @@ export function useHandleMangaChapters(
     const {
         data: chapterContainer,
         isLoading: chapterContainerLoading,
-        isError: chapterContainerError,
+        isError: chaptersFailed,
         error: chapterContainerFailure,
         refetch: refetchChapterContainer,
     } = useGetMangaEntryChapters({
         mediaId: Number(mediaId),
         provider: selectedProvider || undefined,
     })
+    // a list that is already here stays when loading it again fails (offline)
+    const chapterContainerError = chaptersFailed && !chapterContainer
 
 
     const _scanlatorOptions = React.useMemo(() => {
@@ -140,7 +142,7 @@ export function useHandleMangaChapters(
         chapterContainerLoading,
         chapterContainerError,
         /** the source answered, but its search had no entry for this manga (core manga.ts, 404): not a connection failure */
-        chapterContainerNoMatch: chapterContainerError && isNoEntryFound(chapterContainerFailure),
+        chapterContainerNoMatch: chaptersFailed && isNoEntryFound(chapterContainerFailure),
         refetchChapterContainer,
     }
 }

@@ -15,7 +15,7 @@ export type MangaReader_SelectedChapter = {
     mediaId: number
 }
 
-type DownloadedChapter = { chapterId: string, chapterNumber: string, provider: string }
+type DownloadedChapter = { chapterId: string, chapterNumber: string, provider: string, downloaded?: boolean }
 type ContainerChapter = { id: string, chapter: string, provider: string, language?: string, scanlator?: string }
 type ChapterContainer = { mediaId: number, chapters?: ContainerChapter[] | null }
 
@@ -39,7 +39,7 @@ export function getAdjacentChapter(
         : getDecimalFromChapter(b.chapterNumber) - getDecimalFromChapter(a.chapterNumber))
     const beyond = (number: string) => next ? isChapterAfter(number, current.chapterNumber) : isChapterBefore(number, current.chapterNumber)
 
-    const first = sorted(downloaded.filter(ch => ch.chapterId !== current.chapterId)).find(ch => beyond(ch.chapterNumber))
+    const first = sorted(downloaded.filter(ch => ch.downloaded !== false && ch.chapterId !== current.chapterId)).find(ch => beyond(ch.chapterNumber))
     const downloadedCh = first ? { chapterId: first.chapterId, chapterNumber: first.chapterNumber, provider: first.provider, mediaId: Number(mediaId) } : undefined
     if (!container?.chapters) return downloadedCh
 
