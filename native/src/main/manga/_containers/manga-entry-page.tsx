@@ -140,7 +140,7 @@ export function MangaEntryPage() {
     const headState = { aboutOpen, onAbout: () => setAboutOpen(open => !open), onEdit: () => setEditOpen(true) }
     const header = fresh
         ? <NewMangaHeader {...headState} entry={entry} details={details} wide={wide} tablet={rail}
-            about={<AboutManga entry={entry} title={entry.media.title?.userPreferred || entry.media.title?.romaji || entry.media.title?.english || "Manga"} details={details} tablet={rail} />} />
+            about={<AboutManga entry={entry} title={entry.media.title?.userPreferred || entry.media.title?.romaji || entry.media.title?.english || "Manga"} details={details} tablet={rail} more />} />
         : <MangaHeader {...headState} entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
     const chapters = <View onLayout={event => { chaptersY.current = event.nativeEvent.layout.y }} className={wide ? "min-w-0" : rail ? "pt-4" : "p-4"}>
         <ChapterList key={mediaId} mediaId={mediaId} entry={entry} downloadData={downloadData} downloadDataLoading={downloadDataLoading} onJumpTo={jumpTo} />
@@ -294,7 +294,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore, abo
     </View>
 }
 
-function AboutManga({ entry, title, details, tablet }: { entry: Manga_Entry, title: string, details?: AL_MangaDetailsById_Media, tablet: boolean }) {
+function AboutManga({ entry, title, details, tablet, more }: { entry: Manga_Entry, title: string, details?: AL_MangaDetailsById_Media, tablet: boolean, more?: boolean }) {
     const t = useTr()
     const media = entry.media!
     const english = media.title?.english
@@ -304,10 +304,12 @@ function AboutManga({ entry, title, details, tablet }: { entry: Manga_Entry, tit
     // `.mobile-anime-details > p`: margin .25rem 0 .9rem – between two paragraphs the margins collapse to .9rem
     const p = "mb-[14.4px] text-sm leading-[22.4px] text-sm-text-muted"
     return <View>
-        <Text className={cn(p, "mt-1")}>{title}</Text>
+        {/* as on the anime page (VT7): the page's title stands above already; the other ones say what they are */}
+        {((!!english && english !== title) || (!!romaji && romaji !== title)) && <Text className="mb-1 mt-1 text-[13px] font-semibold text-sm-text-subtle">{t("Other titles", "Andere Titel")}</Text>}
         {!!english && english !== title && <Text className={p}>{english}</Text>}
         {!!romaji && romaji !== title && romaji !== english && <Text className={p}>{romaji}</Text>}
-        <Text className={p}>{plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")}</Text>
+        {/* New shows the synopsis itself (manga-entry-head.tsx): here only the other titles, credits and links */}
+        {!more && <Text className={p}>{plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")}</Text>}
         {/* genres and ranking badges sit under the title (EntryFacts) */}
         {!custom && <EntryCredits kind="manga" staff={(details as (typeof details & { staff?: { edges?: StaffEdgeInput[] | null } | null }))?.staff?.edges}
             tags={(details as (typeof details & { tags?: TagInput[] | null }))?.tags} />}
