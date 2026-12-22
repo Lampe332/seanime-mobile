@@ -354,5 +354,13 @@ export function accountErrorText(t: Translate, error: unknown, where?: "sign-in"
     if (status === 429) return t("Too many tries. Wait a moment and try again.", "Zu viele Versuche. Warte kurz und versuch es noch mal.")
     if (status === 409 && /exist|taken|already/i.test(message)) return t("There is already an account with this email. Sign in instead.", "Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.")
     if (status === undefined && /network|fetch|failed to/i.test(message)) return t("No connection to the account server.", "Keine Verbindung zum Konto-Server.")
+    if (status === 413) return t("Your data is too big for the account server.", "Deine Daten sind zu groß für den Konto-Server.")
+    if (status !== undefined && status >= 500) return t("The account server has a problem right now. Try again later.", "Der Konto-Server hat gerade ein Problem. Versuch es später noch mal.")
     return message || t("Something went wrong.", "Etwas ist schiefgelaufen.")
+}
+
+/** Why the last sync did not work, under "Synced … ago" on the account page; undefined when it went through */
+export function syncFailureText(t: Translate, error: unknown): string | undefined {
+    if (error === null || error === undefined) return undefined
+    return `${t("The last sync didn't work.", "Der letzte Sync hat nicht geklappt.")} ${accountErrorText(t, error)}`
 }

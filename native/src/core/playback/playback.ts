@@ -2,7 +2,7 @@
 
 import { eq, inArray } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"
-import { updateProgressOf } from "../anilist/changes"
+import { listAccountService, updateProgressOf } from "../anilist/changes"
 import { askAnilist, clientFor } from "../anilist/client"
 import { HISTORY_TITLES } from "../anilist/queries"
 import { keepAnswer, storedEntry, withoutEmpty } from "../anilist/store"
@@ -14,6 +14,7 @@ import { incognitoOn } from "../settings/incognito"
 import { ownSettingsAndLook } from "../settings/settings"
 import { scrobbleHeard, type ScrobbleEvent } from "../trackers/scrobble"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
+import { tellUnsavedEpisode } from "./progress-question"
 
 /*
  * Watch history and progress without the server (phase 5a-2, area `playback`, docs/EIGENER-KERN.md §4p).
@@ -23,7 +24,7 @@ import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
  * on, the core hears these instead of the server (tellPlayer): it keeps where each anime was left in `watch_positions`
  * (the table the move filled from the server's watch history, §4c; a title of TVmaze under its negative id, §4t), and once an episode counts as watched it sets the
  * AniList progress the way the app's own "mark as watched" does. Offline episodes tell nothing (use-player-server.ts
- * `enabled`), their position stays the offline area's (`mobile-offline/position`).
+ * `enabled`), their position stays the offline area's (`mobile-offline/position`), which hands a watched one to `offlineWatched`.
  */
 
 type Json = Record<string, unknown>
@@ -232,7 +233,9 @@ async function announced(environment: Environment, payload: Json, clientId: stri
     // the player's next episode comes without "video-terminated" for the one before: that one is over, it is forgotten
     // (before, every episode of a session stayed in memory)
     for (const [other, was] of playing) {
-        if (other !== id && was.clientId === clientId) playing.delete(other)
+        if (other === id || was.clientId !== clientId) continue
+        if (was.completed && !was.progressSent) finishedBefore.set(clientId, was)
+        playing.delete(other)
     }
     playing.set(id, {
         mediaId,
@@ -259,7 +262,7 @@ async function save(environment: Environment, now: Playing): Promise<void> {
     await keep(environment, now)
 }
 
-/** "Update progress automatically", read fresh from the settings (default off) */
+/** "Update progress automatically", read fresh from the settings (default on) */
 async function autoProgressOn(environment: Environment): Promise<boolean> {
     return (await librarySettings(environment)).autoUpdateProgress === true
 }
@@ -297,6 +300,27 @@ export async function progressTo(environment: Environment, body: { mediaId: numb
     if (entry && finite(entry.progress) && entry.progress >= body.episodeNumber) return `progress already ${entry.progress}`
     await updateProgressOf("ANIME")({ path: {}, query: undefined, body: { ...body, auto: true } }, environment)
     return `progress ${body.episodeNumber} by the core`
+}
+
+/** The last episode a player finished before it went on to the next one, while its progress went nowhere; by the player */
+const finishedBefore = new Map<string, Playing>()
+
+type Episode = { mediaId: number, episodeNumber: number, totalEpisodes: number }
+
+/** With "update progress automatically" off and an account connected: tells that this episode's progress went nowhere (progress-question.ts) */
+async function tellIfUnsaved(environment: Environment, { mediaId, episodeNumber, totalEpisodes }: Episode): Promise<void> {
+    if (isTvmazeId(mediaId) || await autoProgressOn(environment) || await incognitoOn(environment)) return
+    const service = await listAccountService(environment)
+    if (!service) return
+    const entry = await storedEntry(await environment.database(), "ANIME", mediaId)
+    if (entry && finite(entry.progress) && entry.progress >= episodeNumber) return
+    tellUnsavedEpisode({ mediaId, episodeNumber, totalEpisodes, service })
+}
+
+/** A downloaded episode was watched to its end (offline.ts `offlinePosition`): the same switch decides as for the others */
+export async function offlineWatched(environment: Environment, episode: Episode): Promise<void> {
+    if (await autoProgressOn(environment)) await progressTo(environment, episode)
+    else await tellIfUnsaved(environment, episode)
 }
 
 /** What the player announced under this id (anime and episode), while it plays; for the playlist (playlists.ts) */
@@ -349,6 +373,9 @@ export async function hearPlayer(message: PlayerMessage, environment: Environmen
             const closed = `closed ${now.mediaId} episode ${now.episodeNumber} at ${Math.round(now.currentTime)} s`
             // the last chance of a progress that failed before
             const progress = await watched(environment, now)
+            const finished = now.completed ? now : finishedBefore.get(now.clientId)
+            finishedBefore.delete(now.clientId)
+            if (finished && !finished.progressSent) await tellIfUnsaved(environment, finished)
             return progress ? `${closed}, ${progress}` : closed
         }
         default:
@@ -376,4 +403,5 @@ export async function trackersHeard(): Promise<void> {
 /** For the tests: forgets the announced playbacks. */
 export function forgetPlaying() {
     playing.clear()
+    finishedBefore.clear()
 }

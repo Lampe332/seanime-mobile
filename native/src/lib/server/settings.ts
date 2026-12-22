@@ -71,7 +71,7 @@ const settingsSchema = z.object({
     seanimeUploadLimit: z.number().optional().default(0),
     seanimeMaxActiveDownloads: z.number().optional().default(3),
     hideAudienceScore: z.boolean().optional().default(false),
-    autoUpdateProgress: z.boolean().optional().default(false),
+    autoUpdateProgress: z.boolean().optional().default(true),
     disableUpdateCheck: z.boolean().optional().default(false),
     enableOnlinestream: z.boolean().optional().default(false),
     includeOnlineStreamingInLibrary: z.boolean().optional().default(false),
@@ -146,7 +146,7 @@ export const gettingStartedSchema = _gettingStartedSchema.extend(settingsSchema.
 export const getDefaultSettings = (data: z.infer<typeof gettingStartedSchema>): GettingStarted_Variables => ({
     library: {
         libraryPath: data.libraryPath,
-        autoUpdateProgress: false,
+        autoUpdateProgress: true,
         disableUpdateCheck: false,
         torrentProvider: data.torrentProvider || DEFAULT_TORRENT_PROVIDER,
         autoSelectTorrentProvider: "",

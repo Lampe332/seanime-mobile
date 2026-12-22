@@ -143,6 +143,8 @@ export type OfflineEnvironment = {
      * episodes' titles and pictures. Missing: nothing is queued ahead ("Download next episodes automatically").
      */
     episodes?: (mediaId: number) => Promise<{ media: Json, episodes: Json[], out: number }>
+    /** An episode was watched to its end: its progress goes to the lists as for the others (playback.ts offlineWatched) */
+    watched?: (episode: { mediaId: number, episodeNumber: number, totalEpisodes: number }) => Promise<unknown>
 }
 
 type Json = Record<string, unknown>
@@ -1009,8 +1011,9 @@ export async function setOfflineSettings(environment: OfflineEnvironment, body: 
 }
 
 /**
- * POST /api/v1/mobile-offline/position: where the user stopped watching a saved episode; never told to AniList.
- * `watched: true` (the player's 80 % or the end, sent when it stops) notes the episode as watched and runs "Delete
+ * POST /api/v1/mobile-offline/position: where the user stopped watching a saved episode.
+ * `watched: true` (the player's 80 % or the end, sent when it stops) notes the episode as watched, hands it on for the
+ * list's progress (`environment.watched`) and runs "Delete
  * watched episodes". In incognito mode nothing is kept and nothing deleted.
  */
 export async function offlinePosition(environment: OfflineEnvironment, body: unknown): Promise<true> {
@@ -1024,6 +1027,12 @@ export async function offlinePosition(environment: OfflineEnvironment, body: unk
     row.item = { ...row.item, position, ...(watched ? { watchedAt: s.environment.core.now() } : {}) }
     await store(s, row)
     if (watched) {
+        const episodeNumber = Number(row.item.episode)
+        // only noted by a failure: the queue of the lists keeps what can't be sent now (changes.ts)
+        const listed = Number.isInteger(episodeNumber) && episodeNumber > 0
+            ? environment.watched?.({ mediaId: row.item.mediaId, episodeNumber, totalEpisodes: Number(row.item.totalEpisodes) || 0 })
+                .catch((error: unknown) => s.environment.device.told?.(`progress of a watched download not kept: ${error instanceof Error ? error.message : String(error)}`))
+            : undefined
         await deleteWatched(s, row)
         pump(s)
         // the next episodes, from the same provider in the same audio; an episode saved from the player has no provider
@@ -1031,6 +1040,7 @@ export async function offlinePosition(environment: OfflineEnvironment, body: unk
             await prefetch(s, [{ mediaId: row.item.mediaId, episode: Number(row.item.episode), provider: row.item.provider, dubbed: row.item.dubbed }])
                 .catch(error => s.environment.device.told?.(`download next episodes broke: ${error instanceof Error ? error.message : String(error)}`))
         }
+        await listed
     }
     return true
 }

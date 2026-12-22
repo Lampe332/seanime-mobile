@@ -404,6 +404,24 @@ describe("the queue of changes", () => {
         expect(await entryWithWaitingChange(await environment.database(), ANIME, { listData: { status: "x" } })).toEqual({ listData: { status: "x" } })
     })
 
+    it("a change AniList keeps failing on no longer holds back the others", async () => {
+        await lists()
+        reach = "down"
+        for (const mediaId of [20, 1, 21]) await watched(mediaId, 2)
+        reach = "up"
+        const broken: CoreEnvironment = {
+            ...environment,
+            fetch: async (url, init) => {
+                const { query, variables } = JSON.parse(init.body ?? "{}") as { query: string, variables: Json }
+                if (!query.trimStart().startsWith("mutation") || variables.mediaId !== 20) return anilist(url, init)
+                return { status: 500, headers: { get: () => null }, text: async () => JSON.stringify({ errors: [{ message: "Internal Server Error", status: 500 }], data: null }) }
+            },
+        }
+        await sendWaitingChanges(broken)
+        expect((await rows()).map(row => row.mediaId)).toEqual([20])
+        expect(entries.get(21)?.progress).toBe(2)
+    })
+
     it("sends in the order the changes were made and lets nothing overtake one that cannot go out", async () => {
         await lists()
         reach = "down"

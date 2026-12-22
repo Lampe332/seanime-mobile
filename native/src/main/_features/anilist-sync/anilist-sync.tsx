@@ -7,8 +7,11 @@ import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr, useTr } from "@/lib/app-language"
 import { watchAnilistState } from "@/core"
+import { AutoProgressQuestion } from "@/main/_features/anilist-sync/auto-progress-question"
+import { refreshListsAtFront } from "@/main/_features/anilist-sync/lists-at-front"
 import { MobileAnilistLogin } from "@/main/_features/navigation/anilist-login-mobile"
 import NetInfo from "@react-native-community/netinfo"
+import { useQueryClient } from "@tanstack/react-query"
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
 import Check from "lucide-react-native/icons/check"
 import CloudOff from "lucide-react-native/icons/cloud-off"
@@ -38,6 +41,7 @@ const SYNCED_FOR_MS = 3000
 /** Mount once at the app root: keeps the hint's state and sends the waiting changes at the right moments */
 export function useAnilistSyncService() {
     const store = useStore()
+    const queryClient = useQueryClient()
     React.useEffect(() => {
         let alive = true
         let syncedTimer: ReturnType<typeof setTimeout> | null = null
@@ -71,7 +75,8 @@ export function useAnilistSyncService() {
             if (was && !offline) void coreSendWaitingChanges()
         })
         const front = AppState.addEventListener("change", next => {
-            if (next === "active") void coreSendWaitingChanges()
+            // first what waits here, then the lists as they are there now
+            if (next === "active") void coreSendWaitingChanges().then(() => refreshListsAtFront(queryClient))
         })
         return () => {
             alive = false
@@ -80,7 +85,7 @@ export function useAnilistSyncService() {
             stopNet()
             front.remove()
         }
-    }, [store])
+    }, [store, queryClient])
 }
 
 /** The sending done from the sheet: the state follows through the watcher */
@@ -93,10 +98,13 @@ function useSendNow() {
     }, [setState])
 }
 
-/** The AniList sign-in sheet for "Sign in again"; mount once (main layout) */
+/** The AniList sign-in sheet for "Sign in again" and the question about automatic progress; mount once (main layout) */
 export function AnilistSignInAgain() {
     const [open, setOpen] = useAtom(signInAgainOpenAtom)
-    return <MobileAnilistLogin open={open} onOpenChange={setOpen} />
+    return <>
+        <MobileAnilistLogin open={open} onOpenChange={setOpen} />
+        <AutoProgressQuestion />
+    </>
 }
 
 export function AnilistSyncBar({ className }: { className?: string }) {

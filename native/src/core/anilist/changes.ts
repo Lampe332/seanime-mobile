@@ -161,6 +161,18 @@ async function listTarget(environment: Environment): Promise<ListTarget> {
     return { service: "anilist", account: await accountName(await environment.database()) }
 }
 
+/** The service of the account the lists belong to; null without one (lists on this device only, or MAL signed out) */
+export async function listAccountService(environment: Environment): Promise<Service | null> {
+    try {
+        const target = await listTarget(environment)
+        return target.service === "local" ? null : target.service
+    }
+    catch (error) {
+        if (error instanceof CoreError) return null
+        throw error
+    }
+}
+
 const serviceOfRow = (row: Row): Service => (row.account.startsWith("mal:") ? "mal" : "anilist")
 const serviceName = (service: Service) => (service === "mal" ? "MyAnimeList" : "AniList")
 
@@ -493,7 +505,17 @@ function failedAs(error: unknown): "signin" | "refused" | "gone" | "later" {
         if (error.kind === "notFound") return "gone"
         return error.kind === "refused" && error.status !== 429 ? "refused" : "later"
     }
-    throw error
+    // anything unexpected: the change stays, and the run still plans its next try
+    return "later"
+}
+
+/** After this many failed tries a change that alone breaks the service no longer holds back the ones after it */
+const TRIES_BEFORE_PASSED = 3
+
+/** The service answered, but not for this change (an error of its own); 503 is a service that can't be reached (client.ts) */
+function failsOnItsOwn(error: unknown): boolean {
+    if (!(error instanceof AnilistFailure) && !(error instanceof MalFailure)) return true
+    return typeof error.status === "number" && error.status >= 500 && error.status !== 503
 }
 
 async function sendAll(environment: Environment, direct: number | null): Promise<Map<number, Outcome>> {
@@ -560,6 +582,8 @@ async function sendAll(environment: Environment, direct: number | null): Promise
             }
             await inOrder(database, () => database.update(anilistChanges).set({ attempts: row.attempts + 1, lastError: message }).where(eq(anilistChanges.id, row.id)))
             stopped = true
+            // each title has one row, so the next ones don't depend on this one
+            if (row.attempts >= TRIES_BEFORE_PASSED && failsOnItsOwn(error)) continue
             break
         }
     }

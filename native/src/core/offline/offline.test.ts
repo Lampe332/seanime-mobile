@@ -480,6 +480,25 @@ describe("watched episodes (Delete watched episodes, incognito mode)", () => {
         expect(t.removed).toEqual([])
     })
 
+    it("a watched episode is handed on for the list's progress, once and also when it is deleted; a failure there changes nothing", async () => {
+        await start({ deleteWatchedEpisodes: "watched" })
+        await settle([1])
+        const handed: unknown[] = []
+        const withLists = {
+            ...environment(),
+            watched: async (episode: unknown) => {
+                handed.push(episode)
+                throw new Error("no lists")
+            },
+        }
+        await forgetOfflineService()
+        await offlinePosition(withLists, { id: "105333-1-sub", positionMs: 61_000 })
+        expect(handed).toEqual([])
+        expect(await offlinePosition(withLists, { id: "105333-1-sub", positionMs: 0, watched: true })).toBe(true)
+        expect(handed).toEqual([{ mediaId: 105333, episodeNumber: 1, totalEpisodes: 0 }])
+        expect(await itemOf("105333-1-sub")).toBeUndefined()
+    })
+
     it("\"watched\": the watched episode goes, the others stay", async () => {
         await start({ deleteWatchedEpisodes: "watched" })
         await settle([1, 2])

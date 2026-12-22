@@ -10,13 +10,13 @@ import { toast } from "@/components/ui/toast/toast-store"
 import type { CheckedDevice, PendingApproval } from "@/core/account/devices"
 import {
     accountAtom, accountInfoAtom, answerNumber, approvalDone, changeEncryptionKey, denyApproval, disconnectGoogle, approvalProgress, askForApproval, changeAccountPassword, createAccount,
-    deleteSyncedData, deleteWholeAccount, importDismissedAtom, keyNoticeAtom, lastSyncAtom, listDevices, newPasswordOfferAtom, newRecoveryCode, recoveryCodeUsable,
+    deleteSyncedData, deleteWholeAccount, importDismissedAtom, keyNoticeAtom, lastSyncAtom, lastSyncErrorAtom, listDevices, newPasswordOfferAtom, newRecoveryCode, recoveryCodeUsable,
     resendConfirmation, sendSignInCode, setNewPassword, signIn, signInWithCode, signedInWithCode, signOutHere, skipNewPassword, startFreshHere, syncingAtom, syncNow, turnOffCodeOnly,
     turnOffWebEdit, turnOnCodeOnly, turnOnWebEdit, unlockWithRecoveryCode,
 } from "@/lib/account/account-app"
 import {
     CODE_LENGTH, type CodeEdit, MIN_PASSWORD_LENGTH, accountDate, accountErrorText, accountPhase, backspaceInCode, codeOf, eventText, formatRecoveryCode, formatSas,
-    passwordStrength, repeatMismatch, resendWait, startApprovalAttempt, strengthLabel, syncedAgo, typeInCode,
+    passwordStrength, repeatMismatch, resendWait, startApprovalAttempt, strengthLabel, syncFailureText, syncedAgo, typeInCode,
 } from "@/lib/account/account-view"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { accountLoadFailedAtom, retryAccountLoad } from "@/main/_features/account/account-service"
@@ -638,7 +638,9 @@ function Overview({ t }: { t: Translate }) {
     }
 
     const renewal = info?.recoveryRenewalNeeded || lastSync?.recoveryRenewalNeeded
-    const syncNote = syncNoteFor(t, lastSync?.state)
+    const syncError = useAtomValue(lastSyncErrorAtom)
+    // a sync that failed after the last one that said something is the newer news
+    const syncNote = syncFailureText(t, syncError) ?? syncNoteFor(t, lastSync?.state)
     // M-4, S4: a removed or signed-out device may still know the old key until the user changes it
     const keyChangePending = (info?.rotationRequired || lastSync?.rotationRequired) && lastSync?.state !== "key-untrusted"
     const shortDate = (seconds: number) => accountDate(language, seconds)

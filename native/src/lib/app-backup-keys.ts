@@ -21,6 +21,8 @@ const DEVICE_KEYS = [
     // the own profile picture: a file in this device's documents folder and when it was chosen (lib/account/profile-picture.ts).
     // Its synced entry ("…-synced", profile-picture-sync.ts) is not named here: it goes into sync packages and backups.
     /^seanime-mobile-profile-picture(-at)?$/,
+    // whether this device's user was asked about "update progress automatically" (lib/auto-progress-question.ts)
+    /^seanime-mobile-auto-progress-decided$/,
     // the app lock asks this device's own lock (lib/app-lock): a restore or a sync must not turn it on elsewhere
     /^seanime-mobile-app-lock$/,
 ]

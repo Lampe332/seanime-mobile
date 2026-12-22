@@ -98,6 +98,8 @@ const NOT_LOADED: AccountSnapshot = { loaded: false, signedIn: false, hasKey: fa
 
 export const accountAtom = atom<AccountSnapshot>(NOT_LOADED)
 export const lastSyncAtom = atom<SyncResult | null>(null)
+/** What the last sync failed with; null when it went through. The clock's own syncs have no other place to say it */
+export const lastSyncErrorAtom = atom<unknown>(null)
 export const syncingAtom = atom(false)
 export const accountInfoAtom = atom<AccountInfo | null>(null)
 /** Requests of new devices this device can approve */
@@ -163,6 +165,7 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> 
         const result = await engine.sync(trigger)
         if (result.state === "skipped") return result
         store.set(lastSyncAtom, result)
+        store.set(lastSyncErrorAtom, null)
         if (result.state === "removed") {
             // NEU-2: removed on another device or on the website: the key, the device keys and the session go at once
             await engine.exclusive(async () => {
@@ -183,6 +186,10 @@ export async function runSync(trigger: SyncTrigger): Promise<SyncResult | null> 
         await refreshAccount()
         if (result.state !== "signed-out" && result.state !== "removed") await refreshInfo()
         return result
+    }
+    catch (error) {
+        store.set(lastSyncErrorAtom, error)
+        throw error
     }
     finally {
         store.set(syncingAtom, false)
@@ -220,6 +227,7 @@ let codeSession = false
 
 async function afterSignIn(status: "ready" | "needs-key") {
     store.set(lastSyncAtom, null)
+    store.set(lastSyncErrorAtom, null)
     store.set(importDismissedAtom, false)
     store.set(newPasswordOfferAtom, codeSession && status === "ready")
     await refreshAccount()
@@ -320,6 +328,7 @@ export async function signOutHere(): Promise<void> {
     codeSession = false
     store.set(newPasswordOfferAtom, false)
     store.set(lastSyncAtom, null)
+    store.set(lastSyncErrorAtom, null)
     await refreshAccount()
 }
 
@@ -327,12 +336,14 @@ export async function signOutHere(): Promise<void> {
 export async function deleteSyncedData(): Promise<void> {
     await engine.deleteSynced()
     store.set(lastSyncAtom, null)
+    store.set(lastSyncErrorAtom, null)
     await refreshAccount()
 }
 
 export async function deleteWholeAccount(password: string): Promise<void> {
     await engine.exclusive(() => deleteAccount(deps, { deviceName: deviceName(), password }))
     store.set(lastSyncAtom, null)
+    store.set(lastSyncErrorAtom, null)
     await refreshAccount()
 }
 

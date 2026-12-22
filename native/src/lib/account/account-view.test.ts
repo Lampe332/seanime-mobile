@@ -9,7 +9,7 @@ import { UntrustedEscrowError } from "@/core/account/crypto"
 import type { ApprovalProgress } from "@/core/account/devices"
 import {
     accountDate, accountErrorText, accountPhase, backspaceInCode, codeOf, eventText, formatRecoveryCode, formatSas, importFailureText, passwordStrength, repeatMismatch, resendWait,
-    startApprovalAttempt, syncedAgo, typeInCode, waitingRequests,
+    startApprovalAttempt, syncFailureText, syncedAgo, typeInCode, waitingRequests,
 } from "./account-view"
 
 const en = (english: string) => english
@@ -342,5 +342,14 @@ describe("the six boxes of the sign-in code", () => {
         expect(eventText(en, { kind: "web_edit_off", deviceName: null, at })).toBe("Edit on the website was turned off")
         expect(eventText(en, { kind: "web_unlocked", deviceName: null, at })).toBe("Your synced data was unlocked on the website")
         expect(eventText(en, { kind: "web_settings_changed", deviceName: null, at })).toBe("Settings were changed on the website")
+    })
+})
+
+describe("why the last sync did not work", () => {
+    it("says nothing when it did, and the reason when it did not", () => {
+        expect(syncFailureText(en, null)).toBeUndefined()
+        expect(syncFailureText(en, new TypeError("Network request failed"))).toBe("The last sync didn't work. No connection to the account server.")
+        expect(syncFailureText(en, Object.assign(new Error("too_large"), { status: 413 }))).toBe("The last sync didn't work. Your data is too big for the account server.")
+        expect(syncFailureText(en, Object.assign(new Error("internal"), { status: 503 }))).toBe("The last sync didn't work. The account server has a problem right now. Try again later.")
     })
 })

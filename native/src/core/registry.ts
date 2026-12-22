@@ -86,7 +86,7 @@ import { saveTmdbToken, tmdbStatus } from "./tmdb/tmdb"
 import { missedSequels } from "./anilist/sequels"
 import { login, logout } from "./anilist/auth"
 import { patchAppSwitches, readAppSwitches } from "./settings/incognito"
-import { clearContinuityHistory, continuityHistory, continuityItem, historyMedia, removeContinuityItem, updateContinuityItem } from "./playback/playback"
+import { clearContinuityHistory, continuityHistory, continuityItem, historyMedia, offlineWatched, removeContinuityItem, updateContinuityItem } from "./playback/playback"
 import { allPlaylists, createPlaylist, deletePlaylist, playlistEpisodes, updatePlaylist } from "./playback/playlists"
 import { addAddon, readAddons, removeAddon, stremioProviders, updateAddon } from "./stremio/addons"
 import { type StreamEnvironment, deleteMapping, emptyCache, episodeList, episodeSource, getMapping, manualMapping, manualSearch } from "./streams/onlinestream"
@@ -230,6 +230,7 @@ async function offline(environment: CoreEnvironment): Promise<OfflineEnvironment
         // the extensions are opened when a download asks for its source, not before
         sources: async request => episodeSource(await streams(environment), request),
         episodes: mediaId => animeWithEpisodes(environment, mediaId),
+        watched: episode => offlineWatched(environment, episode),
     }
 }
 

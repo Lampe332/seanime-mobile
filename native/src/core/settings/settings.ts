@@ -4,6 +4,7 @@ import { asc } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
 import { appearance, homeItems, settingsSections } from "../database/schema"
 import { CoreError } from "../errors"
+import { tellAutoProgressChosen } from "../playback/progress-question"
 import type { CoreEnvironment } from "../registry"
 import { statusWithoutServer } from "../start/without-server"
 import {
@@ -197,6 +198,7 @@ export async function patchSetting(body: unknown, environment: Environment): Pro
         const section = { ...(settings[sectionName] as Fields), [fieldName]: fittedField }
         await writeSections(transaction, { [sectionName]: section }, environment.now())
     }))
+    if (path === "library.autoUpdateProgress") tellAutoProgressChosen()
 }
 
 /** PATCH /api/v1/settings/media-player: replaces the media player section. The recorded answer is `true`. */

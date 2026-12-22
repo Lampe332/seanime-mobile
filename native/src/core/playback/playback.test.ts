@@ -6,7 +6,7 @@ import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { forgetChanges } from "../anilist/changes"
 import { LONGEST_PIECE_MS, createBlockingWatch } from "../blocking"
 import { type CoreDatabase, type LineWait, openCoreDatabase } from "../database/database"
-import { account, watchPositions } from "../database/schema"
+import { account, anilistChanges, watchPositions } from "../database/schema"
 import { coreAnswerFor } from "../index"
 import type { CoreEnvironment } from "../registry"
 import { type PlayerMessage, SAVE_EVERY_MS, continuityHistory, forgetPlaying, hearPlayer, playingOf } from "./playback"
@@ -251,10 +251,128 @@ describe("the screens' thread (8 ms watch, phase 5a-2b)", () => {
 })
 
 describe("default of \"update progress automatically\"", () => {
-    it("is off in the core's shape and in the first-start settings", async () => {
+    it("is on in the core's shape and in the first-start settings", async () => {
         const { SETTINGS_SHAPE } = await import("../settings/shape")
         const { getDefaultSettings } = await import("@/lib/server/settings")
-        expect(SETTINGS_SHAPE.library.autoUpdateProgress).toBe(false)
-        expect(getDefaultSettings({ libraryPath: "" } as never).library?.autoUpdateProgress).toBe(false)
+        expect(SETTINGS_SHAPE.library.autoUpdateProgress).toBe(true)
+        expect(getDefaultSettings({ libraryPath: "" } as never).library?.autoUpdateProgress).toBe(true)
+    })
+})
+
+describe("the question about \"update progress automatically\" while it is off", () => {
+    let asked: { mediaId: number, episodeNumber: number, totalEpisodes: number, service: string }[] = []
+    let stop = () => undefined as void
+    const close = (id: string) => hearPlayer({ clientId: "c", type: "video-terminated", payload: { id } }, environment)
+    const queue = async () => (await environment.database()).select().from(anilistChanges)
+    const start = async (autoUpdateProgress: boolean, signedIn = true) => {
+        anilistDown = true
+        const { localStore } = await import("@/lib/storage")
+        localStore.removeItem("seanime-mobile-auto-progress-decided")
+        const { watchUnsavedEpisodes } = await import("@/lib/auto-progress-question")
+        stop()
+        asked = []
+        stop = watchUnsavedEpisodes(episode => void asked.push(episode))
+        if (signedIn) await signIn()
+        library = { enableWatchContinuity: true, autoUpdateProgress }
+        await ask("POST", "/api/v1/start", { library })
+    }
+    const watch = async (id: string) => {
+        await hearPlayer(loaded(id), environment)
+        await hearPlayer(at(id, "video-completed", 1160), environment)
+    }
+
+    it("switch on: never asked, the episode goes to the queue", async () => {
+        await start(true)
+        await watch("p")
+        await close("p")
+        expect(asked).toEqual([])
+        expect((await queue()).length).toBe(1)
+    })
+
+    it("switch off: asked once the player closes, not while it plays, and nothing is sent", async () => {
+        await start(false)
+        await watch("p")
+        expect(asked).toEqual([])
+        await close("p")
+        expect(asked).toEqual([{ mediaId: MEDIA, episodeNumber: 3, totalEpisodes: 12, service: "anilist" }])
+        expect(await queue()).toEqual([])
+    })
+
+    it("an episode finished before the player went on to the next one is asked about when it closes", async () => {
+        await start(false)
+        await watch("p")
+        await hearPlayer(loaded("next"), environment)
+        expect(asked).toEqual([])
+        await close("next")
+        expect(asked.length).toBe(1)
+    })
+
+    it("an episode left before 80 % asks nothing", async () => {
+        await start(false)
+        await hearPlayer(loaded("p"), environment)
+        await close("p")
+        expect(asked).toEqual([])
+    })
+
+    it("no: the second episode asks nothing and nothing is sent", async () => {
+        await start(false)
+        await watch("p")
+        await close("p")
+        const { noteAutoProgressDecided } = await import("@/lib/auto-progress-question")
+        noteAutoProgressDecided()
+        await watch("q")
+        await close("q")
+        expect(asked.length).toBe(1)
+        expect(await queue()).toEqual([])
+    })
+
+    it("yes (the switch is set): the second episode goes out on its own, without a question", async () => {
+        await start(false)
+        await watch("p")
+        await close("p")
+        await ask("PATCH", "/api/v1/settings/path", { path: "library.autoUpdateProgress", value: true })
+        await watch("q")
+        await close("q")
+        expect(asked.length).toBe(1)
+        expect((await queue()).length).toBe(1)
+    })
+
+    it("a user who set the switch by hand is never asked", async () => {
+        await start(true)
+        await ask("PATCH", "/api/v1/settings/path", { path: "library.autoUpdateProgress", value: false })
+        await watch("p")
+        await close("p")
+        expect(asked).toEqual([])
+    })
+
+    it("without an AniList or MAL account nothing is asked", async () => {
+        const token = environment.secret
+        environment.secret = async () => null
+        try {
+            await start(false, false)
+            await watch("p")
+            await close("p")
+            expect(asked).toEqual([])
+        }
+        finally {
+            environment.secret = token
+        }
+    })
+
+    it("a downloaded episode: with the switch on it goes to the queue, with it off it is asked about", async () => {
+        const { offlineWatched } = await import("./playback")
+        await start(true)
+        await offlineWatched(environment, { mediaId: MEDIA, episodeNumber: 4, totalEpisodes: 12 })
+        expect(asked).toEqual([])
+        expect((await queue()).length).toBe(1)
+        await ask("POST", "/api/v1/start", { library: { enableWatchContinuity: true, autoUpdateProgress: false } })
+        await offlineWatched(environment, { mediaId: MEDIA, episodeNumber: 5, totalEpisodes: 12 })
+        expect(asked.map(episode => episode.episodeNumber)).toEqual([5])
+    })
+
+    it("the note stays on this device: neither a backup nor the account's sync carries it", async () => {
+        const { isDeviceKey, isSyncDeviceKey } = await import("@/lib/app-backup-keys")
+        expect(isDeviceKey("seanime-mobile-auto-progress-decided")).toBe(true)
+        expect(isSyncDeviceKey("seanime-mobile-auto-progress-decided")).toBe(true)
     })
 })
