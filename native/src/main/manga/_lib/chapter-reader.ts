@@ -216,6 +216,12 @@ export function isNearStripEnd(offset: number, viewport: number, content: number
     return scrolled && hasPages && offset + viewport >= content - 1500
 }
 
+/** A strip that fits the screen has nothing to scroll: it counts as read once every page is there in its real size. */
+export function stripFitsScreen(heights: number[], gap: number, viewport: number, sizesKnown: boolean) {
+    if (!sizesKnown || heights.length === 0) return false
+    return heights.reduce((sum, height) => sum + height, 0) + gap * (heights.length - 1) <= viewport
+}
+
 /** The page under the reading line (`line` dp below the top of the screen) in a strip of pages with `gap` between them. */
 export function pageAtLine(heights: number[], gap: number, offset: number, line: number) {
     const y = offset + line

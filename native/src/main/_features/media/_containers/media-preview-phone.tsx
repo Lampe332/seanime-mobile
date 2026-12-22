@@ -6,7 +6,7 @@ import { FORMAT_LABELS } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useCardSizeFactor } from "@/lib/card-size-setting"
 import { usePathname, useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
@@ -62,7 +62,7 @@ function Preview({ t, type, media, listData, loading, onOpenPage }: {
     const facts = [
         media.format ? t(...(FORMAT_LABELS[media.format] ?? [media.format, media.format])) : "",
         seasonYearLabel(t, media),
-        total ? (anime ? t(`${total} episodes`, `${total} Folgen`) : t(`${total} chapters`, `${total} Kapitel`)) : "",
+        total ? (anime ? plural(t, total, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : plural(t, total, ["1 chapter", "{0} chapters"], ["1 Kapitel", "{0} Kapitel"])) : "",
         media.status ? t(...(MEDIA_STATUS_LABELS[media.status] ?? [media.status, media.status])) : "",
     ].filter(Boolean).join(" · ")
     const status = listData?.status ? LIST_STATUS[listData.status]?.[type] : undefined

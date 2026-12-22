@@ -144,6 +144,10 @@ export async function saveServerSettings(input: unknown, environment: Environmen
     const content: Record<string, string | boolean> = { ...next }
     const changedAt = environment.now()
     const other = signedOut || next.serverId !== before.serverId || next.url !== before.url || next.userId !== before.userId
+    if (other) {
+        signIns++
+        reading = null
+    }
     await inOrder(database, () => database.transaction(async transaction => {
         await transaction.insert(settingsSections).values({ section: MEDIASERVER_SECTION, content, changedAt })
             .onConflictDoUpdate({ target: settingsSections.section, set: { content, changedAt } })
@@ -222,19 +226,26 @@ async function metadataNeeded(environment: Environment, shows: ServerShow[]): Pr
 
 /** Reads every series of the server with its seasons and episodes and keeps them in place of the ones kept before */
 export async function refreshServerShows(environment: Environment, session: JellyfinSession): Promise<ServerShow[]> {
+    const signedIn = signIns
     const shows = await mediaServerOf(await serverSettingsOf(environment), session, environment).listShows()
     await metadataNeeded(environment, shows)
     const database = await environment.database()
     const fetchedAt = environment.now()
-    await inOrder(database, () => database.transaction(async transaction => {
-        await transaction.delete(mediaserverSeries)
-        for (const show of shows) await transaction.insert(mediaserverSeries).values({ serverId: session.serverId, seriesId: show.series.id, content: show, fetchedAt })
-    }))
+    await inOrder(database, async () => {
+        // the user signed out or in elsewhere meanwhile: these series are the old user's
+        if (signIns !== signedIn) return
+        await database.transaction(async transaction => {
+            await transaction.delete(mediaserverSeries)
+            for (const show of shows) await transaction.insert(mediaserverSeries).values({ serverId: session.serverId, seriesId: show.series.id, content: show, fetchedAt })
+        })
+    })
     forgetServerSource()
     return shows
 }
 
 let reading: Promise<ServerShow[]> | null = null
+/** Goes up with every sign-out and every other server or user, so that a reading still running for the old one is dropped */
+let signIns = 0
 /** `problem`: why the last reading failed, as a word without any text of the server ("unreachable", "rejected", "failed") */
 let lastTry: { serverId: string, at: number, failed: boolean, problem?: string } | null = null
 
@@ -244,21 +255,22 @@ const problemOf = (error: unknown) => (error instanceof JellyfinFailure || error
 
 /** One reading of the server at a time; `asked`: the user wants it (not through `unasked`) */
 function readServer(environment: Environment, session: JellyfinSession, asked: boolean): Promise<ServerShow[]> {
+    const signedIn = signIns
     const work = () => refreshServerShows(environment, session)
     const run = (async () => {
         try {
             await environment.pause("mediaserver read")
             const shows = asked || !environment.unasked ? await work() : await environment.unasked("mediaserver read again", work) as ServerShow[]
-            lastTry = { serverId: session.serverId, at: environment.now(), failed: false }
+            if (signIns === signedIn) lastTry = { serverId: session.serverId, at: environment.now(), failed: false }
             return shows
         }
         catch (error) {
             // the kept series stay as they were
-            lastTry = { serverId: session.serverId, at: environment.now(), failed: true, problem: problemOf(error) }
+            if (signIns === signedIn) lastTry = { serverId: session.serverId, at: environment.now(), failed: true, problem: problemOf(error) }
             throw error
         }
         finally {
-            reading = null
+            if (signIns === signedIn) reading = null
         }
     })()
     reading = run
@@ -773,7 +785,8 @@ export async function serverOverview(environment: Environment): Promise<ServerOv
             seriesId: show.seriesId, name: show.name, year: show.year, seasons: show.seasons,
             suggestion: show.suggestion ? { anilistId: show.suggestion.anilistId, title: titleOfId(show.suggestion.anilistId) } : null,
         })),
-        lastReadAt: rows.length ? Math.max(...rows.map(row => row.fetchedAt)) : null,
+        // a server without any series keeps no rows, but it was read
+        lastReadAt: rows.length ? Math.max(...rows.map(row => row.fetchedAt)) : tried && !tried.failed ? tried.at : null,
         problem: tried?.failed ? tried.problem ?? "failed" : "",
     }
 }

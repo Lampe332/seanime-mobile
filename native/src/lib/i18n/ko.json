@@ -2166,6 +2166,7 @@
   "No history yet": "아직 기록이 없어요",
   "Episodes you watch and chapters you read show up here.": "시청한 에피소드와 읽은 챕터가 여기에 표시돼요.",
   "{0} more titles show once their names load. Pull down to try again.": "이름이 로드되면 제목 {0}개가 더 표시됩니다. 아래로 당겨 다시 시도하세요.",
+  "1 more title shows once its name loads. Pull down to try again.": "제목이 로드되면 1개가 더 표시돼요. 아래로 당겨 다시 시도하세요.",
   "Remove from history?": "기록에서 제거할까요?",
   "{0} leaves your history on this device. Your AniList stays as it is.": "이 기기의 기록에서 삭제: {0}. AniList는 그대로예요.",
   "Clear history?": "기록을 삭제할까요?",

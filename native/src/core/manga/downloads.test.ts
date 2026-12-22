@@ -43,6 +43,8 @@ let environment: CoreEnvironment
 let requests: LoaderRequest[]
 let forgotten: string[]
 let removed: string[]
+/** Folders the device cannot delete */
+let stuck: string[]
 let listeners: ((event: LoaderEvent) => void)[]
 let statuses: Map<string, LoaderStatus>
 let events: string[]
@@ -64,7 +66,10 @@ const device = (): OfflineDevice => ({
     },
     root: "file:///data/files/core-offline",
     mangaRoot: ROOT,
-    removeFolder: async address => void removed.push(address),
+    removeFolder: async address => {
+        if (stuck.some(name => address.endsWith(name))) throw new Error("the folder is in use")
+        removed.push(address)
+    },
     ...(oldFolders ? { oldMangaRoot: "file:///data/files/manga", oldManga: async () => structuredClone(oldFolders ?? []) } : {}),
     told: line => void lines.push(line),
     network: async () => ({ known: true, connected: true, metered: false }),
@@ -92,6 +97,7 @@ beforeEach(async () => {
     requests = []
     forgotten = []
     removed = []
+    stuck = []
     listeners = []
     statuses = new Map()
     events = []
@@ -346,6 +352,22 @@ describe("manga downloads in the core", () => {
         await call("DELETE", "/api/v1/manga/download-chapter", { downloadIds: [{ provider: "manga", mediaId: 30, chapterId: "c-0", chapterNumber: "1" }] })
         expect(forgotten).toContain(requests[0].id)
         expect(await queue()).toEqual([])
+    })
+
+    it("a deleted chapter stays gone after a restart when its folder cannot be deleted, and the others go too", async () => {
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0", "c-2"], startNow: false })
+        stuck = ["/c-0"]
+        expect(await call("DELETE", "/api/v1/manga/download-queue")).toBe(true)
+        expect(removed).toEqual([`${ROOT}/manga/30/c-2`])
+        expect(await queue()).toEqual([])
+        await forgetMangaDownloads()
+        expect(await queue()).toEqual([])
+    })
+
+    it("queues the chapters the source has when one of many is missing there", async () => {
+        expect(await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["nope", "c-0", "c-2"], startNow: true })).toBe(true)
+        expect((await queue()).map(item => item.chapterId)).toEqual(["c-0", "c-2"])
+        expect(requests.length).toBeGreaterThan(0)
     })
 
     it("refuses an unknown chapter and leaves the queue as it was", async () => {

@@ -49,6 +49,8 @@ let silent = false
 let status = 200
 /** Set: the server answers as Silo does (silo.invented.json), and ani.zip knows the title the series belongs to */
 let siloMode = false
+/** Set: the server has no series at all */
+let noSeries = false
 let calls: { url: string, headers: Record<string, string> }[] = []
 // the stream of a subtitle file next to the video, field for field as in jellyfin.recorded.json
 const EXTERNAL_SUBTITLE = { Index: 0, Type: "Subtitle", Codec: "subrip", Language: "eng", DisplayTitle: "English - SUBRIP - External", IsExternal: true, IsTextSubtitleStream: true, IsDefault: false }
@@ -81,6 +83,7 @@ const httpFetch = (async (url: string, init: { headers?: Record<string, string>,
             return answer(404, {})
         }
         if (path === "/Items") {
+            if (noSeries) return answer(200, { Items: [], TotalRecordCount: 0 })
             return answer(200, { Items: SERIES.map(show => ({ Id: show.id, Type: "Series", Name: show.name, ProductionYear: 2020, ProviderIds: show.ids, Path: "" })), TotalRecordCount: SERIES.length })
         }
         const [, id, kind] = /^\/Shows\/([^/]+)\/(Seasons|Episodes)$/.exec(path) ?? []
@@ -136,6 +139,7 @@ beforeEach(async () => {
     siloMode = false
     calls = []
     stuck = null
+    noSeries = false
     background = []
     serverEpisodeNumbers = [1, 2]
     secrets.clear()
@@ -288,6 +292,12 @@ describe("reading the server, as the settings page sees it", () => {
         expect(first.series === 0 && !first.reading).toBe(false)
         expect(await serverOverview(environment)).toMatchObject({ reading: false, series: 4, problem: "" })
     })
+
+    it("says when it was read also for a server without any series", async () => {
+        noSeries = true
+        await readServer()
+        expect(await serverOverview(environment)).toMatchObject({ reading: false, series: 0, problem: "", lastReadAt: now })
+    })
 })
 
 describe("the media server's token", () => {
@@ -313,6 +323,25 @@ describe("the media server's token", () => {
         await saveServerSettings({ token: null }, environment)
         expect(secrets.has(MEDIASERVER_TOKEN_SECRET)).toBe(false)
         expect(await (await environment.database()).select().from(mediaserverSeries)).toEqual([])
+    })
+
+    it("a reading that ends after the sign-out does not bring the old user's series back", async () => {
+        const held: (() => void)[] = []
+        stuck = held
+        const running = readServer()
+        await vi.waitFor(() => expect(held.length).toBeGreaterThan(0))
+        await saveServerSettings({ token: null }, environment)
+        stuck = null
+        for (const go of held) go()
+        await running.catch(() => undefined)
+        expect(await (await environment.database()).select().from(mediaserverSeries)).toEqual([])
+        // the next user's sign-in reads the server again, the old answer does not count as fresh
+        await saveServerSettings({ token: TOKEN, userId: "u2" }, environment)
+        background = []
+        await serverOverview(environment)
+        await readingsDone()
+        expect(background).toHaveLength(1)
+        expect(await serverOverview(environment)).toMatchObject({ series: 4, problem: "" })
     })
 })
 

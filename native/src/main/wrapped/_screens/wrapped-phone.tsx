@@ -82,6 +82,8 @@ export function WrappedPhone() {
 
     const loading = hasUser && (animeQuery.isPending || counting)
     const failed = hasUser && animeQuery.isError && !animeQuery.data
+    // the anime side shows; without this line the manga card would just be missing
+    const mangaFailed = hasUser && enableManga && !failed && !loading && mangaQuery.isError && !mangaQuery.data
     const refresh = () => Promise.all([animeQuery.refetch(), enableManga ? mangaQuery.refetch() : null])
 
     return (
@@ -94,6 +96,10 @@ export function WrappedPhone() {
                     ? t(`What you finished in ${view.year}, counted from your lists.`, `Was du ${view.year} abgeschlossen hast, gezählt aus deinen Listen.`)
                     : t("What you finished in a year, counted from your lists.", "Was du in einem Jahr abgeschlossen hast, gezählt aus deinen Listen.")}</Muted>
             </View>
+            {mangaFailed && <Notice text={offlineAware(["Your manga list could not be loaded.", "Deine Manga-Liste konnte nicht geladen werden."],
+                ["No internet connection, so your manga list could not be loaded.", "Keine Internetverbindung, deshalb konnte deine Manga-Liste nicht geladen werden."])}>
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void mangaQuery.refetch()} />
+            </Notice>}
             {!hasUser ? <PhoneEmpty title={t("No account connected", "Kein Konto verbunden")}
                     text={t("Your year is counted from your AniList lists. Connect an account to see it.",
                         "Dein Jahr wird aus deinen AniList-Listen gezählt. Verbinde ein Konto, um es zu sehen.")} />

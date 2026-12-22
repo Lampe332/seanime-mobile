@@ -5,6 +5,7 @@ import { HOME_ITEMS_QUERY_KEY } from "@/api/hooks/home-items-sync"
 import { useSaveSettings } from "@/api/hooks/settings.hooks"
 import { useGetHomeItems, useUpdateHomeItems } from "@/api/hooks/status.hooks"
 import { useSaveTorrentstreamSettings } from "@/api/hooks/torrentstream.hooks"
+import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Select } from "@/components/ui/select/select"
@@ -119,7 +120,7 @@ export function HomeSettingsSheet() {
     const serverStatus = useServerStatus()
     const [open, setOpen] = useAtom(__home_settingsModalOpen)
     const queryClient = useQueryClient()
-    const { data: savedItems, isSuccess: loaded, isError: loadFailed } = useGetHomeItems()
+    const { data: savedItems, isSuccess: loaded, isError: loadFailed, refetch: reload } = useGetHomeItems()
     const { mutate: updateHomeItems } = useUpdateHomeItems()
     // The saved list as Home shows it; unsaved means the default sections, an emptied Home stays empty
     const items = React.useMemo(() => normalizeHomeItems(savedItems ?? DEFAULT_HOME_ITEMS), [savedItems])
@@ -167,7 +168,8 @@ export function HomeSettingsSheet() {
     const setLibrarySource = async (value: string) => {
         if (savingSource || !serverStatus?.settings) return
         const stream = value === "stream"
-        await Promise.all([
+        // each one says itself when it fails; the list is read again either way, one of them may have been saved
+        await Promise.allSettled([
             saveSettings({ ...serverStatus.settings, library: { ...serverStatus.settings.library!, includeOnlineStreamingInLibrary: stream } } as never),
             saveTorrentstream({ settings: { ...serverStatus.torrentstreamSettings, includeInLibrary: stream } } as never),
             saveDebrid({ settings: { ...serverStatus.debridSettings, includeDebridStreamInLibrary: stream } } as never),
@@ -211,11 +213,14 @@ export function HomeSettingsSheet() {
 
                     {!loaded ? (
                         // Editing a list that did not load would save the defaults over the saved one
-                        <Muted accessibilityRole={loadFailed ? "alert" : undefined}>
-                            {loadFailed
-                                ? t("Your Home layout could not load. Close this and try again.", "Deine Startseiten-Anordnung konnte nicht geladen werden. Schließe das hier und versuche es erneut.")
-                                : t("Loading Home", "Startseite wird geladen")}
-                        </Muted>
+                        <View className="items-start gap-1">
+                            <Muted accessibilityRole={loadFailed ? "alert" : undefined}>
+                                {loadFailed
+                                    ? t("Your Home layout could not load. Close this and try again.", "Deine Startseiten-Anordnung konnte nicht geladen werden. Schließe das hier und versuche es erneut.")
+                                    : t("Loading Home", "Startseite wird geladen")}
+                            </Muted>
+                            {loadFailed && <View className="-mx-2"><TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void reload()} /></View>}
+                        </View>
                     ) : (
                         <>
                             <View className="gap-2">

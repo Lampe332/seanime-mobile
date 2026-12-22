@@ -35,7 +35,7 @@ const RELATION_LABELS: Record<string, [string, string]> = {
 /** The relation as a label; a type this list does not know keeps its English form. */
 export function relationLabel(t: Translate, type: string | null | undefined) {
     const known = RELATION_LABELS[type ?? ""]
-    return known ? t(known[0], known[1]) : capitalize(type || "").replace("_", " ")
+    return known ? t(known[0], known[1]) : capitalize(type || "").replace(/_/g, " ")
 }
 
 export type RelatedCardData = { key: string, media: AL_BaseAnime | AL_BaseManga, type: "anime" | "manga", label?: string }

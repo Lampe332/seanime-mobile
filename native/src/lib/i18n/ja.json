@@ -2170,6 +2170,7 @@
   "No history yet": "履歴がありません",
   "Episodes you watch and chapters you read show up here.": "視聴したエピソードや読んだチャプターがここに表示されます。",
   "{0} more titles show once their names load. Pull down to try again.": "名前が読み込まれると、さらに{0}件のタイトルが表示されます。下に引いて再試行してください。",
+  "1 more title shows once its name loads. Pull down to try again.": "あと1件は、タイトル名が読み込まれると表示されます。下に引っ張って再試行できます。",
   "Remove from history?": "履歴から削除しますか？",
   "{0} leaves your history on this device. Your AniList stays as it is.": "{0}がこの端末の履歴から消えます。AniListはそのままです。",
   "Clear history?": "履歴を消去しますか？",

@@ -4,7 +4,7 @@ import { Sheet } from "@/components/ui/sheet/sheet"
 import { Switch } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { cn } from "@/components/ui/core/styling"
-import { type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
@@ -32,10 +32,10 @@ export function seriesScore(parts: readonly ListEntry[], excluded: ReadonlySet<n
     return { average: average == null ? null : Math.round(average) / 10, counted: counted.length, scored: scored.length }
 }
 
-/** "24/36" over all parts, or "24/–" while a part's count is unknown; empty before the first episode */
+/** "24/36" over all parts, or "24" while a part's count is unknown; empty before the first episode */
 export function seriesProgressLabel(parts: readonly ListEntry[]) {
     const { watched, total } = groupProgress(parts)
-    return watched > 0 ? `${watched}/${total ?? "–"}` : undefined
+    return watched > 0 ? total ? `${watched}/${total}` : String(watched) : undefined
 }
 
 function partFacts(t: Translate, type: ListType, entry: ListEntry) {
@@ -77,7 +77,8 @@ export function SeriesSheet({ type, group, onClose }: { type: ListType, group: S
                             : t(`from ${score.counted} of ${parts.length} parts`, `aus ${score.counted} von ${parts.length} Teilen`)}
                     </Text>
                     <Muted className="text-[13px]" style={{ fontVariant: ["tabular-nums"] }}>
-                        {total ? t(`${watched} of ${total} ${unit}`, `${watched} von ${total} ${unit}`) : t(`${watched} ${unit}`, `${watched} ${unit}`)}
+                        {total ? t(`${watched} of ${total} ${unit}`, `${watched} von ${total} ${unit}`)
+                            : type === "anime" ? plural(t, watched, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : plural(t, watched, ["1 chapter", "{0} chapters"], ["1 Kapitel", "{0} Kapitel"])}
                     </Muted>
                 </View>
             </View>
@@ -105,7 +106,7 @@ function SeriesPart({ t, type, entry, counts, onOpen, onCounts }: {
     const status = entry.status ? t(...statusLabel(entry.status, type)) : ""
     const facts = partFacts(t, type, entry)
     const scoreText = score > 0 ? `★ ${formatScore(t, score)}` : ""
-    const progressText = `${progress}/${known || "–"}`
+    const progressText = known ? `${progress}/${known}` : String(progress)
     return (
         <View className="flex-row items-center gap-3 py-2">
             <Pressable accessibilityRole="link" onPress={() => onOpen(media.id)} className="min-w-0 flex-1 flex-row items-center gap-3"

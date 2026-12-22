@@ -102,7 +102,8 @@ export function HistoryPhone() {
                     </View>
                 ))}
             {shown.length > 0 && hidden > 0 && <Text className="px-1 text-[13px] text-sm-text-muted">
-                {t(`${hidden} more titles show once their names load. Pull down to try again.`, `${hidden} weitere Titel erscheinen, sobald ihre Namen geladen sind. Zum Wiederholen nach unten ziehen.`)}
+                {plural(t, hidden, ["1 more title shows once its name loads. Pull down to try again.", "{0} more titles show once their names load. Pull down to try again."],
+                    ["1 weiterer Titel erscheint, sobald sein Name geladen ist. Zum Wiederholen nach unten ziehen.", "{0} weitere Titel erscheinen, sobald ihre Namen geladen sind. Zum Wiederholen nach unten ziehen."])}
             </Text>}
             <ConfirmSheet open={!!removing} onOpenChange={open => { if (!open) setRemoving(null) }}
                 title={t("Remove from history?", "Aus dem Verlauf entfernen?")}

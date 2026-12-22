@@ -694,7 +694,8 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
     const label = [
         media.title?.userPreferred || media.title?.romaji || media.title?.english,
         t(`series of ${parts} parts, shows every part`, `Serie aus ${parts} Teilen, zeigt alle Teile`),
-        watched > 0 && (total ? t(`${watched} of ${total} ${unit} watched`, `${watched} von ${total} ${unit} gesehen`) : t(`${watched} ${unit} watched`, `${watched} ${unit} gesehen`)),
+        watched > 0 && (total ? t(`${watched} of ${total} ${unit} watched`, `${watched} von ${total} ${unit} gesehen`) : type === "anime" ? plural(t, watched, ["1 episode watched", "{0} episodes watched"], ["1 Folge gesehen", "{0} Folgen gesehen"])
+                : plural(t, watched, ["1 chapter read", "{0} chapters read"], ["1 Kapitel gelesen", "{0} Kapitel gelesen"])),
         fresh > 0 && plural(t, fresh, ["1 new episode", "{0} new episodes"], ["1 neue Folge", "{0} neue Folgen"]),
         score.average != null && t(`your average ${formatScore(t, score.average)}`, `dein Durchschnitt ${formatScore(t, score.average)}`),
     ].filter(Boolean).join(", ")

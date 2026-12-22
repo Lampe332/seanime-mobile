@@ -13,6 +13,7 @@ import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { plural, type Translate, useTr } from "@/lib/app-language"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { useCardSizeFactor } from "@/lib/card-size-setting"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
@@ -290,7 +291,7 @@ const MangaCard = React.memo(function MangaCard({ entry, width, blurAdult, lates
     const progress = entry.listData?.progress || 0
     const total = getMangaChapterTotal(media.chapters, latest) ?? 0
     const meta = progress > 0 ? `${t(`Ch. ${progress}`, `Kap. ${progress}`)}${total ? ` / ${total}` : ""}`
-        : media.chapters ? t(`${media.chapters} chapters`, `${media.chapters} Kapitel`) : media.startDate?.year ? String(media.startDate.year) : ""
+        : media.chapters ? plural(t, media.chapters, ["1 chapter", "{0} chapters"], ["1 Kapitel", "{0} Kapitel"]) : media.startDate?.year ? String(media.startDate.year) : ""
     return <PhoneCoverCard media={media} type="manga" width={width} blurAdult={blurAdult}
         progress={progress > 0 && total > 0 && entry.listData?.status !== "COMPLETED" ? { value: progress, total } : undefined}
         badge={fresh > 0 ? t(`${fresh} new`, `${fresh} neu`) : undefined} meta={meta} />
@@ -338,7 +339,7 @@ function FilterSheet({ open, onOpenChange, t, rawLists, status, resultCount, onR
             action={selectedGenres.length > 0 ? <TextAction label={t("Clear", "Abwählen")} accessibilityLabel={t("Clear genres", "Genres abwählen")}
                 onPress={() => setParams(draft => { draft.genre = [] })} /> : undefined}>
             <Choices label={t("Genres", "Genres")} showCheck selected={selectedGenres} onToggle={toggleGenre}
-                chips={genres.map(({ genre, count }) => ({ value: genre, label: genre, count }))} />
+                chips={genres.map(({ genre, count }) => ({ value: genre, label: genreLabel(t, genre), count }))} />
         </SheetGroup>}
     </Sheet>
 }

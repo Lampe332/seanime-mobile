@@ -14,6 +14,7 @@ import {
     readerTapZone,
     secondPageLabel,
     shouldAutoSaveProgress,
+    stripFitsScreen,
     stripPageTops,
     stripScrollPage,
     shouldUpdateMangaProgress,
@@ -164,6 +165,13 @@ describe("progress to AniList only when read", () => {
         expect(isNearStripEnd(912, 750, 1662, true)).toBe(true)
         // a strip that fits the screen cannot be scrolled, so it is not counted by scrolling
         expect(isNearStripEnd(0, 900, 600, true)).toBe(false)
+    })
+    it("counts a strip that fits the screen once every page's size is known", () => {
+        expect(stripFitsScreen([400, 300], 12, 750, true)).toBe(true)
+        expect(stripFitsScreen([400, 300], 12, 750, false)).toBe(false)
+        expect(stripFitsScreen([400, 345], 12, 750, true)).toBe(false)
+        expect(stripFitsScreen([], 12, 750, true)).toBe(false)
+        expect(stripFitsScreen([400], 0, 0, true)).toBe(false)
     })
     it("lets auto update save only the chapter whose own start was set, once (4.3.1)", () => {
         const read = { enabled: true, incognito: false, chapterId: "c6", chapterKey: "7:src:c6", startedFor: "7:src:c6", shouldUpdate: true, pagesReady: true, isLastPage: true, lastSavedChapterId: "c5" }

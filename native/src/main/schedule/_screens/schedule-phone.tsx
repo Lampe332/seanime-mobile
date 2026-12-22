@@ -302,7 +302,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                     <Pager title={date(currentDate, "monthYear")} previous={t("Previous month", "Vorheriger Monat")} next={t("Next month", "Nächster Monat")}
                         onPrevious={() => goMonth(-1)} onNext={() => goMonth(1)} onToday={!isSameMonth(currentDate, new Date()) ? toToday : undefined} />
                     <Animated.View key={`month-${format(currentDate, "yyyy-MM")}`} entering={entering} className="gap-4">
-                        <MonthGrid days={days} selected={selected.date} weekStartsOn={props.weekStartsOn} counts={isAllAnime ? allCounts ?? {} : undefined} onSelect={selectDay} />
+                        <MonthGrid days={days} selected={selected.date} weekStartsOn={props.weekStartsOn} counts={isAllAnime ? allCounts ?? null : undefined} onSelect={selectDay} />
                         {status ?? <DayList key={selected.date} title={dayTitle(parseISO(selected.date))} today={selected.isToday} events={selected.events}
                             indicateWatched={props.indicateWatched} episodes={episodes} showEmpty />}
                     </Animated.View>
@@ -379,8 +379,8 @@ function DayStrip({ week, selectedDate, onSelect, counts }: { week: Date[], sele
     )
 }
 
-/** `counts` replaces the per-day events for All anime, which loads only the chosen day's episodes. */
-export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { days: CalendarDayItem[], selected: string, weekStartsOn: number, counts?: Record<string, number>, onSelect: (date: string) => void }) {
+/** `counts` replaces the per-day events for All anime, which loads only the chosen day's episodes; null: not counted (yet). */
+export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { days: CalendarDayItem[], selected: string, weekStartsOn: number, counts?: Record<string, number> | null, onSelect: (date: string) => void }) {
     const t = useTr()
     const { language, date } = useDateLocale()
     return (
@@ -390,12 +390,12 @@ export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { 
             </View>
             <View accessibilityLabel={t("Days of the month", "Tage im Monat")} className="-m-0.5 flex-row flex-wrap">
                 {days.map(day => {
-                    const count = counts ? counts[day.date] ?? 0 : day.events.length
+                    const count = counts ? counts[day.date] ?? 0 : counts === null ? 0 : day.events.length
                     const pressed = day.date === selected
                     return (
                         <View key={day.date} style={{ width: `${100 / 7}%` }} className="p-0.5">
                             <Pressable accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={() => onSelect(day.date)}
-                                accessibilityLabel={`${date(parseISO(day.date), "weekdayDayMonth")}, ${plural(t, count, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}${day.isToday ? t(", today", ", heute") : ""}`}
+                                accessibilityLabel={`${date(parseISO(day.date), "weekdayDayMonth")}${counts === null ? "" : `, ${plural(t, count, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}`}${day.isToday ? t(", today", ", heute") : ""}`}
                                 className={cn("min-h-[52px] items-center justify-center gap-0.5 rounded-surface-sm",
                                     pressed ? "bg-brand-500" : count > 0 ? "bg-sm-surface-raised active:bg-sm-surface-control" : "active:bg-sm-surface-control",
                                     !day.isCurrentMonth && "opacity-40")}>

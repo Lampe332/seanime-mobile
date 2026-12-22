@@ -538,12 +538,14 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
     React.useEffect(() => updateEdges(offset.current, rowWidth, contentWidth), [rowWidth, contentWidth, updateEdges])
     const first = selected[0]
     // The chosen chip rolls into the middle of the row (#19), also when a type switch or a link changes it.
-    React.useEffect(() => {
+    const roll = () => {
         const place = first ? places.current.get(first) : undefined
         if (!place || !rowWidth || !contentWidth) return
         const x = Math.max(0, Math.min(contentWidth - rowWidth, place.x + place.width / 2 - rowWidth / 2))
         if (Math.abs(x - offset.current) > 1) scroll.current?.scrollTo({ x, animated: true })
-    }, [first, rowWidth, contentWidth])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `roll` reads just these
+    React.useEffect(roll, [first, rowWidth, contentWidth])
     // #19: the fade's clear end is the ground itself at alpha 0 (a "#rrggbb00" suffix breaks on rgb()/short hex grounds)
     const ground = colors.background
     const clear = clearOf(ground)
@@ -553,7 +555,13 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
         return (
             <Pressable
                 key={chip.value}
-                onLayout={event => places.current.set(chip.value, { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width })}
+                onLayout={event => {
+                    const { x, width } = event.nativeEvent.layout
+                    const before = places.current.get(chip.value)
+                    places.current.set(chip.value, { x, width })
+                    // its place can come after the row's own widths; the effect then ran without it
+                    if (chip.value === first && (before?.x !== x || before.width !== width)) roll()
+                }}
                 accessibilityRole={links ? (chip.inert ? "text" : "button") : multiple ? "togglebutton" : "radio"}
                 accessibilityState={links ? undefined : multiple ? { checked: chosen } : { selected: chosen, checked: chosen }}
                 accessibilityLabel={chip.hint ?? (chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`)}

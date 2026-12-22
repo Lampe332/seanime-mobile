@@ -2170,6 +2170,7 @@
   "No history yet": "还没有历史记录",
   "Episodes you watch and chapters you read show up here.": "你看过的剧集和读过的章节会显示在这里。",
   "{0} more titles show once their names load. Pull down to try again.": "名称加载后还会显示 {0} 个标题。下拉重试。",
+  "1 more title shows once its name loads. Pull down to try again.": "还有 1 部作品会在名称加载后显示。下拉可重试。",
   "Remove from history?": "从历史中移除？",
   "{0} leaves your history on this device. Your AniList stays as it is.": "{0} 会从本设备的历史中移除。你的 AniList 保持不变。",
   "Clear history?": "清除历史？",

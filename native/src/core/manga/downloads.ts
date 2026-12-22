@@ -316,14 +316,20 @@ function serviceOf(environment: MangaDownloadEnvironment): Promise<Service> {
 
 async function remove(s: Service, rows: Row[]): Promise<void> {
     rootOf(s.environment)
+    for (const row of rows) s.rows.delete(row.id)
+    try {
+        // the table first: a folder that cannot be deleted must not bring its chapter back after a restart
+        await drop(s, rows.map(row => row.id))
+    } catch (error) {
+        for (const row of rows) s.rows.set(row.id, row)
+        throw error
+    }
     for (const row of rows) {
-        s.rows.delete(row.id)
         if (row.status === "downloading") await s.environment.device.loader.forget(loaderId(row)).catch(() => undefined)
         // the server's chapter goes with its folder too (4.3.1): the server is gone (stage 8a-2), nobody else shows or frees them
         const folder = folderOf(s.environment, row)
-        if (folder) await s.environment.device.removeFolder(folder)
+        if (folder) await s.environment.device.removeFolder(folder).catch(() => s.environment.device.told?.(`manga: the folder of a deleted chapter stays, ${row.folder}`))
     }
-    await drop(s, rows.map(row => row.id))
 }
 
 /** The folder of a saved chapter as a file address: the core's own under its manga folder, the server's under the server's */
@@ -406,10 +412,15 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
     const chapters = await chapterListOf(environment.manga, provider, mediaId)
     const now = environment.manga.core.now()
     let added = 0
+    const missing: string[] = []
     for (const chapterId of wanted) {
         if ([...s.rows.values()].some(row => row.provider === provider && row.mediaId === mediaId && row.chapterId === chapterId)) continue
         const chapter = chapters.find(item => item.id === chapterId)
-        if (!chapter) throw new CoreError(`chapter not found: ${chapterId}`, 404)
+        // one the source no longer has does not hold up the others
+        if (!chapter) {
+            missing.push(chapterId)
+            continue
+        }
         const row: Row = {
             id: s.nextId++, provider, mediaId, chapterId, chapterNumber: text(chapter.chapter), chapter, status: "not_started",
             folder: `${folderName(provider)}/${mediaId}/${folderName(chapterId)}`, pages: [], error: "", createdAt: now, updatedAt: now, old: false,
@@ -418,6 +429,7 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
         await keep(s, row)
         added++
     }
+    if (missing.length > 0 && missing.length === wanted.length) throw new CoreError(`chapter not found: ${missing[0]}`, 404)
     if (added > 0) tellQueue()
     if (request.startNow === true) {
         s.running = true

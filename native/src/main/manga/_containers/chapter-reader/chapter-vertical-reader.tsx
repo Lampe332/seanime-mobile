@@ -1,5 +1,5 @@
 import type { Manga_PageContainer } from "@/api/generated/types"
-import { DEFAULT_PAGE_RATIO, isNearStripEnd, stripPageSize, stripPageTops, stripScrollPage } from "@/main/manga/_lib/chapter-reader"
+import { DEFAULT_PAGE_RATIO, isNearStripEnd, stripFitsScreen, stripPageSize, stripPageTops, stripScrollPage } from "@/main/manga/_lib/chapter-reader"
 import { useHandleChapterPageStatus, useHydrateMangaPaginationMap } from "@/main/manga/_lib/handle-chapter-reader"
 import {
     __manga_autoHideControlsAtom,
@@ -116,6 +116,11 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
         pending.current = initialPageIndex
         if (initialPageIndex > 0) void list.current?.scrollToIndex({ index: initialPageIndex, animated: false })
     }, [pageContainer?.pages, initialPageIndex, setIsLastPage])
+    // the whole chapter on one screen: nothing scrolls, so it is read once its pages are there
+    const fits = stripFitsScreen(heights, gap, height, indexes.every(index => !!(sizes[index] ?? pageContainer?.pageDimensions?.[index])))
+    React.useEffect(() => {
+        if (fits) setIsLastPage(true)
+    }, [fits, pageContainer?.pages, initialPageIndex, setIsLastPage])
 
     // the page slider moved: go to its page (only the signal moves the strip; the index alone changes while reading)
     const firstSignal = React.useRef(scrollSignal)
@@ -175,7 +180,7 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
 
     // jotai skips setting an unchanged value; while the saved page is restored nothing but "last page" is worked out
     const onScroll = (offset: number) => {
-        setIsLastPage(isNearStripEnd(offset, height, contentHeight.current, count > 0))
+        setIsLastPage(fits || isNearStripEnd(offset, height, contentHeight.current, count > 0))
         if (pending.current !== null) return
         const tops = stripPageTops(heights, gap, index => list.current?.getLayout(index)?.y)
         const page = stripScrollPage({ restoring: false, tops, offset, line: Math.min(120, height / 4) })
