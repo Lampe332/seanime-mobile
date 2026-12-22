@@ -1,3 +1,4 @@
+import { spaceText } from "@/core/torrent/torrent-notice"
 import type { Translate } from "@/lib/app-language"
 
 /**
@@ -24,8 +25,8 @@ export function keepRowOf(torrentPlaying: boolean, state: KeepState, t: Translat
 /** The error after a failed keep: what went wrong in the user's words, and that the stream goes on */
 export function keepFailureText(reason: string, t: Translate): string {
     const goesOn = t("The stream goes on.", "Der Stream läuft weiter.")
-    // the core's own words with the numbers (torrent-notice.ts spaceText, already in the app's language)
-    if (/not enough free space|nicht genug freier speicher/i.test(reason)) return `${reason} ${goesOn}`
+    // the core's own words with the numbers, already in the app's language
+    if (reason.startsWith(spaceText(0, 0, t).split(/[:：.]/)[0])) return `${reason} ${goesOn}`
     if (/no space left/i.test(reason)) {
         return `${t("Not enough free storage to keep this episode.", "Nicht genug freier Speicher, um diese Folge zu behalten.")} ${goesOn}`
     }

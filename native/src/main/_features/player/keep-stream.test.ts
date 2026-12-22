@@ -1,3 +1,4 @@
+import { spaceText } from "@/core/torrent/torrent-notice"
 import { describe, expect, it } from "vitest"
 import { keepFailureText, keepRowOf, keepsTorrentStream } from "./keep-stream"
 
@@ -20,6 +21,12 @@ describe("Keep in library", () => {
         expect(keepRowOf(true, "idle", en)).toEqual({ label: "Keep in library", disabled: false })
         expect(keepRowOf(true, "keeping", en)).toEqual({ label: "Moving to library…", disabled: true })
         expect(keepRowOf(true, "kept", en)).toEqual({ label: "Kept in library", disabled: true })
+    })
+
+    it("knows the core's words about the storage in every language", () => {
+        const ko = (text: string) => text.replace(/^Not enough free space: the download needs (.*), (.*) are free\.$/, "여유 공간이 부족해요. 필요한 공간 $1, 남은 공간 $2.")
+        const said = spaceText(1_200_000_000, 300_000_000, ko)
+        expect(keepFailureText(said, ko)).toBe(`${said} The stream goes on.`)
     })
 
     it("says in the user's words what went wrong and that the stream goes on", () => {

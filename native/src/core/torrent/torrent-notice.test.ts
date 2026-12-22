@@ -27,7 +27,7 @@ describe("the torrent client's notice", () => {
     it("without a file list yet: a bar without end and \"Getting file list…\"", () => {
         expect(ongoingNoticeOf([torrent("a", "Show", { state: "metadata", hasMetadata: false, progress: 0, bytesDone: 0, bytesWanted: 0 })], en))
             .toEqual({ title: "Show", text: "Getting file list…", done: 0, total: 0 })
-        expect(ongoingNoticeOf([torrent("a", "Show", { state: "metadata", hasMetadata: false })], de)?.text).toBe("Dateiliste wird geholt…")
+        expect(ongoingNoticeOf([torrent("a", "Show", { state: "metadata", hasMetadata: false })], de)?.text).toBe("Dateiliste wird geladen …")
     })
 
     it("several: how many, the share of all their bytes, the speed of all and the longest time left", () => {
@@ -38,7 +38,7 @@ describe("the torrent client's notice", () => {
         ]
         // 0.5 GB of 2 GB, 3 MB/s together, the longest: 1 GB at 2 MB/s = 500 s
         expect(ongoingNoticeOf(several, en)).toEqual({ title: "Downloading 3 torrents", text: "25 % · ↓ 3.0 MB/s · 8 min left", done: 25, total: 100 })
-        expect(ongoingNoticeOf(several, de)?.title).toBe("3 Torrents werden geladen")
+        expect(ongoingNoticeOf(several, de)?.title).toBe("3 Torrents werden heruntergeladen")
         // one of them stands still: the longest time is open
         expect(ongoingNoticeOf([several[0], torrent("b", "Two", { bytesDone: 0, bytesWanted: 1_000_000_000, downRate: 0 })], en)?.text).toBe("25 % · ↓ 1.0 MB/s")
         const waiting = { state: "metadata", hasMetadata: false }
@@ -75,7 +75,7 @@ describe("the torrent client's notice", () => {
 
     it("words a download that does not fit with its numbers", () => {
         expect(spaceText(4_200_000_000, 1_500_000_000, en)).toBe("Not enough free space: the download needs 4.2 GB, 1.5 GB are free.")
-        expect(spaceText(4_200_000_000, 1_500_000_000, de)).toBe("Nicht genug freier Speicher: Der Download braucht 4.2 GB, frei sind 1.5 GB.")
+        expect(spaceText(4_200_000_000, 1_500_000_000, de)).toBe("Nicht genug Speicherplatz: Der Download braucht 4.2 GB, frei sind 1.5 GB.")
     })
 })
 
