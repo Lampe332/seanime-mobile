@@ -89,11 +89,11 @@ export function entryLine(entry: HistoryEntry, language: string): string {
             const left = Math.max(1, Math.round((entry.duration - entry.currentTime) / 60))
             parts.push(tr(`${left} min left`, `noch ${left} Min.`))
         }
-        return parts.join(" · ") || tr("Watched", "Geschaut")
+        return parts.join(" · ") || tr("Watched", "Gesehen")
     }
     const parts = entry.number ? [tr(`Chapter ${entry.number}`, `Kapitel ${entry.number}`)] : []
     if (entry.pageIndex !== undefined) parts.push(tr(`Page ${entry.pageIndex + 1}`, `Seite ${entry.pageIndex + 1}`))
-    return parts.join(" · ") || tr("Read", "Gelesen")
+    return parts.join(" · ") || tr("[done] Read", "Gelesen")
 }
 
 /** The resume pages without this manga */

@@ -103,7 +103,7 @@ export function AutoSelectGroup({ t }: { t: Translate }) {
         note={t("Applies when the app picks a torrent for you while streaming, with torrents or debrid.",
             "Gilt, wenn die App beim Streamen per Torrent oder Debrid automatisch einen Torrent für dich wählt.")}>
         <LinkRow label={t("Auto-select profile", "Auto-Auswahl-Profil")} disabled={isLoading || isError}
-            value={isLoading ? t("Loading…", "Lädt …") : isError ? t("Not available", "Nicht verfügbar") : saved ? t("Set", "Eingestellt") : t("Default", "Standard")}
+            value={isLoading ? t("Loading…", "Wird geladen …") : isError ? t("Not available", "Nicht verfügbar") : saved ? t("Set", "Eingestellt") : t("Default", "Standard")}
             note={t("Release groups, languages, codecs, exclusions and more.", "Release-Gruppen, Sprachen, Codecs, Ausschlüsse und mehr.")}
             onPress={() => { setFromHit(false); setOpen(true) }} />
         {saved && <LinkRow label={t("Reset profile", "Profil zurücksetzen")} tone="danger" onPress={() => setConfirm(true)} />}
@@ -160,8 +160,8 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
         <SelectRow label={label} note={note} value={draft[key]} options={preferenceOptions(t)} defaultValue="neutral" onChange={value => set(key, value as Anime_AutoSelectPreference)} />
 
     return <><Sheet title={t("Auto-select profile", "Auto-Auswahl-Profil")} open onOpenChange={open => !open && guard.requestClose()}
-        description={t("Tap the chips in the order you want: the number on a chip is its priority, 1 counts most.",
-            "Tippe die Chips in der gewünschten Reihenfolge an: die Zahl auf einem Chip ist seine Priorität, 1 zählt am meisten.")}
+        description={t("Tap the chips in the order you want. The number on a chip is its priority, 1 counts most.",
+            "Tippe die Chips in der gewünschten Reihenfolge an. Die Zahl auf einem Chip ist seine Priorität, 1 zählt am meisten.")}
         footer={<>
             <Button intent="secondary" wrapperClassName="flex-1" onPress={guard.requestClose}>{t("Cancel", "Abbrechen")}</Button>
             <Button wrapperClassName="flex-1" disabled={invalid || save.isPending || !dirty} onPress={onSave}>
@@ -172,9 +172,9 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
             <SheetGroup title={t("Quality", "Qualität")}>
                 <Rows>
                     <ChipPicker label={t("Resolution", "Auflösung")} note={t("The first one counts most.", "Die erste zählt am meisten.")} chips={resolutionChips} selected={draft.resolutions} onToggle={toggle("resolutions")} />
-                    <ChipPicker label={t("Providers (max. 3)", "Anbieter (max. 3)")} note={t("The torrent providers the choice prefers, the first one most.", "Die Torrent-Anbieter, die die Wahl bevorzugt, den ersten am meisten.")}
+                    <ChipPicker label={t("Torrent sources (max. 3)", "Torrent-Quellen (max. 3)")} note={t("These torrent sources are preferred, the first one most.", "Diese Torrent-Quellen werden bevorzugt, die erste am stärksten.")}
                         chips={providerChips} selected={draft.providers} onToggle={toggle("providers", MAX_PROVIDERS)}
-                        empty={t("No torrent provider is installed.", "Kein Torrent-Anbieter installiert.")} />
+                        empty={t("No torrent source is installed.", "Keine Torrent-Quelle installiert.")} />
                     <LocalSwitch label={t("Prefer larger files", "Größere Dateien bevorzugen")} checked={draft.preferLargerFiles} defaultChecked={false}
                         note={t("When two torrents are otherwise equal, the larger one wins, even with fewer seeders. Set minimum seeders below to keep slow ones out.",
                             "Sind zwei Torrents sonst gleich, gewinnt der größere, auch mit weniger Seedern. Mit der Mindestanzahl Seeder unten bleiben langsame draußen.")}
@@ -185,19 +185,19 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
             <SheetGroup title={t("Language, codec, source", "Sprache, Codec, Quelle")}>
                 <Rows>
                     <ChipPicker label={t("Languages", "Sprachen")} chips={languageChips} selected={draft.preferredLanguages} onToggle={toggle("preferredLanguages")} />
-                    <LocalSwitch label={t("Skip torrents without a preferred language", "Torrents ohne bevorzugte Sprache ablehnen")} checked={draft.requireLanguage} defaultChecked={false}
+                    <LocalSwitch label={t("Skip torrents without a preferred language", "Torrents ohne bevorzugte Sprache überspringen")} checked={draft.requireLanguage} defaultChecked={false}
                         note={t("Torrents without one of the chosen languages are never picked.", "Torrents ohne eine der gewählten Sprachen werden nie gewählt.")}
                         onCheckedChange={value => set("requireLanguage", value)} />
                 </Rows>
                 <Rows>
                     <ChipPicker label={t("Codecs", "Codecs")} chips={codecChips} selected={draft.preferredCodecs} onToggle={toggle("preferredCodecs")} />
-                    <LocalSwitch label={t("Skip torrents without a preferred codec", "Torrents ohne bevorzugten Codec ablehnen")} checked={draft.requireCodec} defaultChecked={false}
-                        note={t("Torrents without one of the chosen codecs are never picked.", "Torrents ohne eine der gewählten Codecs werden nie gewählt.")}
+                    <LocalSwitch label={t("Skip torrents without a preferred codec", "Torrents ohne bevorzugten Codec überspringen")} checked={draft.requireCodec} defaultChecked={false}
+                        note={t("Torrents without one of the chosen codecs are never picked.", "Torrents ohne einen der gewählten Codecs werden nie gewählt.")}
                         onCheckedChange={value => set("requireCodec", value)} />
                 </Rows>
                 <Rows>
                     <ChipPicker label={t("Sources", "Quellen")} chips={sourceChips} selected={draft.preferredSources} onToggle={toggle("preferredSources")} />
-                    <LocalSwitch label={t("Skip torrents without a preferred source", "Torrents ohne bevorzugte Quelle ablehnen")} checked={draft.requireSource} defaultChecked={false}
+                    <LocalSwitch label={t("Skip torrents without a preferred source", "Torrents ohne bevorzugte Quelle überspringen")} checked={draft.requireSource} defaultChecked={false}
                         note={t("Torrents without one of the chosen sources are never picked.", "Torrents ohne eine der gewählten Quellen werden nie gewählt.")}
                         onCheckedChange={value => set("requireSource", value)} />
                 </Rows>
@@ -207,17 +207,17 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
                 <TokenList t={t} label={t("Preferred release groups", "Bevorzugte Release-Gruppen")} placeholder="SubsPlease" items={draft.releaseGroups}
                     text={typed.releaseGroups} onText={value => setTyped(current => ({ ...current, releaseGroups: value }))}
                     onChange={value => set("releaseGroups", value)} note={t("The first group counts most.", "Die erste Gruppe zählt am meisten.")} />
-                <TokenList t={t} label={t("Excluded words", "Ausgeschlossene Begriffe")} placeholder="CamRip" items={draft.excludeTerms}
+                <TokenList t={t} label={t("Excluded words", "Ausgeschlossene Wörter")} placeholder="CamRip" items={draft.excludeTerms}
                     text={typed.excludeTerms} onText={value => setTyped(current => ({ ...current, excludeTerms: value }))}
                     onChange={value => set("excludeTerms", value)} note={t("Torrents with one of these words in the name are never picked.", "Torrents mit einem dieser Wörter im Namen werden nie gewählt.")} />
             </SheetGroup>
 
-            <SheetGroup title={t("Kind of release", "Art der Veröffentlichung")}>
+            <SheetGroup title={t("Kind of release", "Art des Releases")}>
                 <Rows>
                     {preferenceRow("multipleAudioPreference", t("Multiple audio tracks", "Mehrere Tonspuren"), t("Multi or dual audio releases.", "Multi- oder Dual-Audio-Releases."))}
                     {preferenceRow("multipleSubsPreference", t("Multiple subtitle tracks", "Mehrere Untertitel-Spuren"), t("Multi-subs releases.", "Releases mit vielen Untertiteln."))}
                     {preferenceRow("batchPreference", t("Batches", "Komplettpakete"), t("Whole seasons in one torrent.", "Ganze Staffeln in einem Torrent."))}
-                    {preferenceRow("bestReleasePreference", t("Best releases", "Beste Releases"), t("Releases the provider marks as best.", "Releases, die der Anbieter als beste markiert."))}
+                    {preferenceRow("bestReleasePreference", t("Best releases", "Beste Releases"), t("Releases the source marks as best.", "Releases, die von der Quelle als beste markiert sind."))}
                 </Rows>
             </SheetGroup>
 
@@ -228,7 +228,7 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
                 <Field label={t("Minimum size", "Mindestgröße")} placeholder="200MB" value={draft.minSize} onChange={value => set("minSize", value)}
                     error={errors.minSize ? sizeError(t, errors.minSize) : undefined}
                     note={t("For example 200MB or 1.5GB. Empty means no limit.", "Zum Beispiel 200MB oder 1.5GB. Leer heißt keine Grenze.")} />
-                <Field label={t("Maximum size", "Maximalgröße")} placeholder="2GB" value={draft.maxSize} onChange={value => set("maxSize", value)}
+                <Field label={t("Maximum size", "Maximale Größe")} placeholder="2GB" value={draft.maxSize} onChange={value => set("maxSize", value)}
                     error={errors.maxSize ? sizeError(t, errors.maxSize) : undefined} note={t("Empty means no limit.", "Leer heißt keine Grenze.")} />
                 <View className="flex-row">
                     <TextAction label={t("Clear all fields", "Alle Felder leeren")} onPress={() => {

@@ -43,11 +43,11 @@ export function listServiceLocked(status: MalStatus): boolean {
 export function switchText(t: Translate, to: ListService): string {
     if (to === "mal") return t(
         "Home, My lists, Continue watching and Missed sequels then show your MyAnimeList lists, and your changes go to MyAnimeList. Your AniList list stays as it is. Titles that are not on AniList are left out.",
-        "Home, Meine Listen, Weiterschauen und Verpasste Fortsetzungen zeigen dann deine MyAnimeList-Listen, und deine Änderungen gehen an MyAnimeList. Deine AniList-Liste bleibt, wie sie ist. Titel, die es auf AniList nicht gibt, fehlen.",
+        "Startseite, Meine Listen, Weiterschauen und Verpasste Fortsetzungen zeigen dann deine MyAnimeList-Listen, und deine Änderungen gehen an MyAnimeList. Deine AniList-Liste bleibt, wie sie ist. Titel, die es auf AniList nicht gibt, fehlen.",
     )
     return t(
         "Home, My lists, Continue watching and Missed sequels then show your AniList lists again, and your changes go to AniList. Your MyAnimeList list stays as it is.",
-        "Home, Meine Listen, Weiterschauen und Verpasste Fortsetzungen zeigen dann wieder deine AniList-Listen, und deine Änderungen gehen an AniList. Deine MyAnimeList-Liste bleibt, wie sie ist.",
+        "Startseite, Meine Listen, Weiterschauen und Verpasste Fortsetzungen zeigen dann wieder deine AniList-Listen, und deine Änderungen gehen an AniList. Deine MyAnimeList-Liste bleibt, wie sie ist.",
     )
 }
 
@@ -66,7 +66,7 @@ export function waitingOf(error: unknown): number | null {
 export function discardText(t: Translate, waiting: number): string {
     return plural(t, waiting,
         ["1 change is not sent yet. Switch and discard it?", "{0} changes are not sent yet. Switch and discard them?"],
-        ["1 Änderung ist noch nicht gesendet. Wechseln und sie verwerfen?", "{0} Änderungen sind noch nicht gesendet. Wechseln und sie verwerfen?"])
+        ["1 Änderung ist noch nicht gesendet. Wechseln und verwerfen?", "{0} Änderungen sind noch nicht gesendet. Wechseln und verwerfen?"])
 }
 
 export function unmatchedLabel(t: Translate, unmatched: number): string {
@@ -90,7 +90,7 @@ const statusOf = (error: unknown) => (error as { response?: { status?: unknown }
 
 /** Connect failed before the browser opened */
 export function malStartFailureText(t: Translate, error: unknown): string {
-    if (statusOf(error) === 503) return t("Not available in this build", "In diesem Build nicht verfügbar")
+    if (statusOf(error) === 503) return t("Not available in this version of the app", "In dieser App-Version nicht verfügbar")
     return t("The sign-in could not be started. Try again.", "Die Anmeldung konnte nicht gestartet werden. Versuch es noch einmal.")
 }
 
@@ -104,8 +104,8 @@ export function malFinishFailureText(t: Translate, error: unknown): string {
     const message = coreMessageOf(error)
     if (message === "The sign-in on MyAnimeList was cancelled") return t("The sign-in on MyAnimeList was cancelled.", "Die Anmeldung bei MyAnimeList wurde abgebrochen.")
     if (message === "MyAnimeList could not be reached, please try again") return t("MyAnimeList could not be reached. Try again.", "MyAnimeList ist nicht erreichbar. Versuch es noch einmal.")
-    if (message === "the sign-in took longer than 10 minutes, please start it again") return t("The sign-in took longer than 10 minutes. Connect again.", "Die Anmeldung hat länger als 10 Minuten gedauert. Verbinde neu.")
-    if (message === "MyAnimeList is not available in this build") return t("Not available in this build", "In diesem Build nicht verfügbar")
+    if (message === "the sign-in took longer than 10 minutes, please start it again") return t("The sign-in took longer than 10 minutes. Connect again.", "Die Anmeldung hat länger als 10 Minuten gedauert. Verbinde dich neu.")
+    if (message === "MyAnimeList is not available in this build") return t("Not available in this version of the app", "In dieser App-Version nicht verfügbar")
     if (malLinkWithoutSignIn(error)) return t("No sign-in to MyAnimeList was started.", "Es wurde keine Anmeldung bei MyAnimeList gestartet.")
-    return t("The sign-in to MyAnimeList failed. Connect again.", "Die Anmeldung bei MyAnimeList ist fehlgeschlagen. Verbinde neu.")
+    return t("The sign-in to MyAnimeList failed. Connect again.", "Die Anmeldung bei MyAnimeList ist fehlgeschlagen. Verbinde dich neu.")
 }

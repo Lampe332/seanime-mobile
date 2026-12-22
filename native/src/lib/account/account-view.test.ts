@@ -165,7 +165,7 @@ describe("error texts", () => {
         expect(accountErrorText(en, wait(1800))).toBe("Start fresh waits 24 hours after a sign-in with a code or a password reset, to protect your data. Try again in 1 hour.")
         expect(accountErrorText(en, wait())).toBe("Start fresh waits 24 hours after a sign-in with a code or a password reset, to protect your data. Try again later.")
         const de: Translate = (_english, german) => german
-        expect(accountErrorText(de, wait(5 * 3600))).toMatch(/in 5 Stunden noch mal\.$/)
+        expect(accountErrorText(de, wait(5 * 3600))).toMatch(/in 5 Stunden noch einmal\.$/)
         const ru: Translate = (english, german) => translate("ru", english, german)
         expect(accountErrorText(ru, wait(5 * 3600))).toMatch(/через 5 часов\.$/)
         expect(accountErrorText(ru, wait(2 * 3600))).toMatch(/через 2 часа\.$/)
@@ -348,7 +348,7 @@ describe("the six boxes of the sign-in code", () => {
 describe("why the last sync did not work", () => {
     it("says nothing when it did, and the reason when it did not", () => {
         expect(syncFailureText(en, null)).toBeUndefined()
-        expect(syncFailureText(en, new TypeError("Network request failed"))).toBe("The last sync didn't work. No connection to the account server.")
+        expect(syncFailureText(en, new TypeError("Network request failed"))).toBe("The last sync didn't work. Can't reach your account. Check your connection and try again.")
         expect(syncFailureText(en, Object.assign(new Error("too_large"), { status: 413 }))).toBe("The last sync didn't work. Your data is too big for the account server.")
         expect(syncFailureText(en, Object.assign(new Error("internal"), { status: 503 }))).toBe("The last sync didn't work. The account server has a problem right now. Try again later.")
     })

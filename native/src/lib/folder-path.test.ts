@@ -62,7 +62,7 @@ describe("server access → problem", () => {
     it("texts: cancelling says nothing", () => {
         const de: Translate = (_, german) => german
         expect(folderPickProblemText("cancelled", de)).toBeNull()
-        expect(folderPickProblemText("not-local", de)).toBe("Bitte einen Ordner im internen Speicher oder auf der SD-Karte wählen.")
+        expect(folderPickProblemText("not-local", de)).toBe("Wähle einen Ordner im internen Speicher oder auf der SD-Karte.")
         expect(folderPickProblemText("permission", de)).toContain("Zugriff auf alle Dateien")
     })
 })

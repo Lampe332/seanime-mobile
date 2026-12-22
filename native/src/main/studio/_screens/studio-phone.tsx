@@ -78,15 +78,15 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
             {/* V13: a spinner with words next to the placeholder cards, so a slow first page reads as loading */}
             <View className="flex-row items-center gap-2">
                 <ActivityIndicator color={colors.smAccent} />
-                <Muted>{t("Loading the studio's anime", "Anime des Studios laden")}</Muted>
+                <Muted>{t("Loading the studio's anime", "Anime des Studios werden geladen")}</Muted>
             </View>
-            <GridBones label={t("Loading the studio's anime", "Anime des Studios laden")} contentWidth={contentWidth || windowWidth - gutter * 2} />
+            <GridBones label={t("Loading the studio's anime", "Anime des Studios werden geladen")} contentWidth={contentWidth || windowWidth - gutter * 2} />
         </View>}
         {failed && <Notice text={valid ? t("The studio's anime could not be loaded.", "Die Anime des Studios konnten nicht geladen werden.") : t("This studio link is not valid.", "Dieser Studio-Link ist ungültig.")}>
-            {valid && <TextAction label={isRefetching ? t("Trying again…", "Erneuter Versuch…") : t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />}
+            {valid && <TextAction label={isRefetching ? t("Trying again…", "Erneuter Versuch …") : t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />}
         </Notice>}
         {!loading && !failed && !items.length && <PhoneEmpty title={t("No anime from this studio", "Keine Anime von diesem Studio")}
-            text={t("AniList lists no main productions for it yet.", "AniList führt noch keine Hauptproduktionen dafür.")} />}
+            text={t("AniList lists no main productions for this studio yet.", "AniList führt für dieses Studio noch keine Hauptproduktionen.")} />}
     </View>
 
     return (
@@ -125,7 +125,7 @@ export function MorePagesFooter({ loading, failed, onRetry, inset }: { loading: 
     const t = useTr()
     if (loading) {
         return <View className="items-center py-6">
-            <ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading more titles", "Weitere Titel laden")} />
+            <ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading more titles", "Weitere Titel werden geladen")} />
         </View>
     }
     if (!failed) return null

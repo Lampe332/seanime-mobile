@@ -176,7 +176,7 @@ export function ScanSummariesPhone() {
                         <SearchField value={search} onChangeText={setSearch} placeholder={t("Search file names", "Dateinamen suchen")} />
                     </View>
                     {!!query && !unmatched.length && !groups.length && <PhoneEmpty title={t("No file matches", "Keine Datei passt")}
-                        text={t("Try another part of the file name.", "Versuch einen anderen Teil des Dateinamens.")} />}
+                        text={t("Try another part of the file name.", "Probiere einen anderen Teil des Dateinamens.")} />}
                     {unmatched.length > 0 && (
                         <PhoneSection title={t("Not matched", "Ohne Anime")} count={unmatched.length}
                             note={t("The scanner found no anime for these files.", "Für diese Dateien hat der Scanner keinen Anime gefunden.")}>

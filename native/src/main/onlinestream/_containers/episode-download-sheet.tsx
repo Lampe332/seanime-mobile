@@ -80,8 +80,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
             onSuccess: added => {
                 if (added) successFeedback()
                 toast.success(added
-                    ? (added === 1 ? t("1 episode queued", "1 Folge eingeplant") : t(`${added} episodes queued`, `${added} Folgen eingeplant`))
-                    : t("All selected episodes are already queued or saved", "Alle gewählten Folgen sind bereits eingeplant oder gespeichert"),
+                    ? (added === 1 ? t("1 episode queued", "1 Folge in der Warteschlange") : t(`${added} episodes queued`, `${added} Folgen in der Warteschlange`))
+                    : t("All selected episodes are already queued or saved", "Alle gewählten Folgen sind schon in der Warteschlange oder gespeichert"),
                 { action: { label: "Downloads", onClick: () => router.push("/android-downloads") } })
                 setOpen(false)
                 // "finished" / "failed" notices need the permission (Android 13+); asked when episodes are queued
@@ -109,17 +109,17 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
         {/* `.mobile-source-line [data-download-season]`: a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
             the UI Button's icon is 1em (14dp) */}
         {/* Kritik 24: with glass the button takes the Sub/Dub track's height and its glass, so the row reads as one */}
-        {compact ? <RoundButton size={48} disabled={!provider || !all.length} onPress={show} label={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
+        {compact ? <RoundButton size={48} disabled={!provider || !all.length} onPress={show} label={t("Download season or episodes", "Staffel oder Folgen herunterladen")}>
             <Download size={19} color={colors.smText} />
         </RoundButton> : <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}
             wrapperClassName={glass ? "self-stretch" : "self-center"} style={glass?.track}
             className={cn("rounded-[0.75rem] bg-sm-surface-raised px-4 active:bg-sm-surface-control", glass && "flex-1")} labelClassName="text-sm"
-            accessibilityLabel={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
+            accessibilityLabel={t("Download season or episodes", "Staffel oder Folgen herunterladen")}>
             {t("Download", "Download")}
         </Button>}
         <Sheet compact title={t("Download episodes", "Folgen herunterladen")} open={open} onOpenChange={setOpen}
             footer={<Button wrapperClassName="flex-1" disabled={!selected.size || busy} loading={busy} onPress={submit}>
-                {busy ? t("Queuing …", "Wird eingeplant …")
+                {busy ? t("Queuing…", "Wird hinzugefügt …")
                     : (selected.size === 1 ? t("Download 1 episode", "1 Folge herunterladen") : t(`Download ${selected.size} episodes`, `${selected.size} Folgen herunterladen`))}
             </Button>}>
             <View className="gap-4">
@@ -142,7 +142,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
                 </View>
                 <View className="flex-row items-center justify-between">
                     <Text className="text-[15px] font-semibold">{t("Episodes", "Folgen")}</Text>
-                    <Button intent="text" disabled={busy || !selected.size} onPress={() => setSelected(new Set())}>{t("Clear selection", "Auswahl leeren")}</Button>
+                    <Button intent="text" disabled={busy || !selected.size} onPress={() => setSelected(new Set())}>{t("Clear selection", "Auswahl aufheben")}</Button>
                 </View>
                 <RowGroup>
                     {listed.map(episode => existing.has(episode.number)
@@ -156,7 +156,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
                 </RowGroup>
                 {!showAll && windowed.length < all.length && <ShowAllEpisodes count={all.length} onPress={() => setShowAll(true)} />}
                 <Muted accessibilityLiveRegion="polite" className="text-[13px]">
-                    {selected.size} {t("selected", "ausgewählt")} · {t("Saved episodes are skipped, the queue keeps running in the background.", "Gespeicherte Folgen werden übersprungen, die Warteschlange läuft im Hintergrund weiter.")}
+                    {selected.size} {t("selected", "ausgewählt")} · {t("Saved episodes are skipped. The queue keeps running in the background.", "Gespeicherte Folgen werden übersprungen. Die Warteschlange läuft im Hintergrund weiter.")}
                 </Muted>
             </View>
         </Sheet>

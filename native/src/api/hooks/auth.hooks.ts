@@ -20,7 +20,7 @@ export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = 
         mutationKey: [API_ENDPOINTS.AUTH.Login.key],
         onSuccess: async data => {
             if (data) {
-                toast.success(tr("Successfully authenticated", "Erfolgreich angemeldet"))
+                toast.success(tr("Signed in", "Angemeldet"))
                 await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
                 await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
                 await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
@@ -60,7 +60,7 @@ export function useLogout() {
             if (data) {
                 setServerStatus(data)
             }
-            toast.success(tr("Successfully logged out", "Erfolgreich abgemeldet"))
+            toast.success(tr("Signed out", "Abgemeldet"))
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })

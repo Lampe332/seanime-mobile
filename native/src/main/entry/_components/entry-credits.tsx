@@ -74,13 +74,13 @@ export function EntryCredits({ kind, staff, tags }: { kind: "anime" | "manga", s
                 accessibilityState={{ expanded: spoilersShown }}
                 accessibilityLabel={spoilersShown
                     ? plural(t, picked.spoilers.length, ["Hide 1 spoiler tag", "Hide {0} spoiler tags"], ["1 Spoiler-Tag ausblenden", "{0} Spoiler-Tags ausblenden"])
-                    : plural(t, picked.spoilers.length, ["Show 1 spoiler tag", "Show {0} spoiler tags"], ["1 Spoiler-Tag zeigen", "{0} Spoiler-Tags zeigen"])}
+                    : plural(t, picked.spoilers.length, ["Show 1 spoiler tag", "Show {0} spoiler tags"], ["1 Spoiler-Tag anzeigen", "{0} Spoiler-Tags anzeigen"])}
                 onPress={() => setSpoilersShown(shown => !shown)}
                 className="min-h-9 flex-row items-center gap-1.5 rounded-full border border-sm-line px-3.5 active:opacity-70">
                 {spoilersShown ? <EyeOff size={14} color={colors.smTextSubtle} /> : <Eye size={14} color={colors.smTextSubtle} />}
                 <Text className="text-[13px] font-semibold text-sm-text-subtle">{spoilersShown
                     ? t("Hide spoilers", "Spoiler ausblenden")
-                    : t(`Show spoilers (${picked.spoilers.length})`, `Spoiler zeigen (${picked.spoilers.length})`)}</Text>
+                    : t(`Show spoilers (${picked.spoilers.length})`, `Spoiler anzeigen (${picked.spoilers.length})`)}</Text>
             </Pressable>}
         </View>}
     </View>
@@ -89,7 +89,7 @@ export function EntryCredits({ kind, staff, tags }: { kind: "anime" | "manga", s
 function TagChip({ tag, onPress, t, spoiler }: { tag: EntryTag, onPress: (tag: EntryTag) => void, t: Tr, spoiler?: boolean }) {
     const colors = useThemeColors()
     return <Pressable hitSlop={4} accessibilityRole="button"
-        accessibilityLabel={spoiler ? t(`Spoiler tag ${tag.name}, search`, `Spoiler-Tag ${tag.name} suchen`) : t(`Search tag ${tag.name}`, `Tag ${tag.name} suchen`)}
+        accessibilityLabel={spoiler ? t(`Search spoiler tag ${tag.name}`, `Spoiler-Tag ${tag.name} suchen`) : t(`Search tag ${tag.name}`, `Tag ${tag.name} suchen`)}
         onPress={() => onPress(tag)}
         className="min-h-9 flex-row items-center gap-1.5 rounded-full bg-sm-surface-raised px-3.5 active:bg-sm-surface-control">
         {spoiler && <TriangleAlert size={13} color={colors.smWarning} />}

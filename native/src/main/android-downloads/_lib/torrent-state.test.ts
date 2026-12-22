@@ -40,6 +40,6 @@ describe("torrent state in plain words", () => {
         expect(peopleText(0, en)).toBe("0 people right now")
         expect(peopleText(1, en)).toBe("1 person right now")
         expect(removeNote("seeding", en)).toBe("Stops seeding. The files stay in your library.")
-        expect(removeNote("downloading", en)).toBe("Stops the download. What is already loaded stays.")
+        expect(removeNote("downloading", en)).toBe("Stops the download. What is already downloaded stays.")
     })
 })

@@ -164,7 +164,7 @@ export function torrentFacts(torrent: HibikeTorrent_AnimeTorrent, parsed: Habari
         ? range ? t(`Movies ${episodes[0]}–${episodes[1]}`, `Filme ${episodes[0]}–${episodes[1]}`)
             : episodes.length >= 1 ? t(`Movie ${episodes[0]}`, `Film ${episodes[0]}`) : t("Movie", "Film")
         : range ? t(`Ep ${episodes[0]}–${episodes[1]}`, `Folge ${episodes[0]}–${episodes[1]}`)
-            : batch ? t("Batch", "Batch")
+            : batch ? t("Batch", "Komplettpaket")
                 : episodes.length >= 1 ? t(`Ep ${episodes[0]}`, `Folge ${episodes[0]}`) : ""
     // a batch over several seasons ("Frieren S1 and S2") is read with each of them: shown as their range, "S1–S2"
     const seasons = list(parsed?.season_number).map(Number).filter(number => Number.isInteger(number) && number > 0)

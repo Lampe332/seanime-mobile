@@ -95,7 +95,7 @@ export function useResetErroredChapterDownloadQueue() {
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
-            toast.success(tr("Reset errored chapters", "Fehlerhafte Kapitel zurückgesetzt"))
+            toast.success(tr("Failed chapters reset", "Fehlgeschlagene Kapitel zurückgesetzt"))
         },
     })
 }

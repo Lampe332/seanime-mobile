@@ -28,14 +28,14 @@ export function phoneToastText(message: string, t: Translate): string {
         case "the change was made with another AniList account":
             return t("the change was made with another AniList account", "Die Änderung stammt von einem anderen AniList-Konto")
         case "this title is not known on this device yet; open it once with a network":
-            return t("This title is not known on this device yet. Open it once with a network.",
-                "Dieser Titel ist auf diesem Gerät noch nicht bekannt. Öffne ihn einmal mit Internet.")
+            return t("This title isn't saved on this device yet. Open it once while you're online.",
+                "Dieser Titel ist noch nicht auf diesem Gerät gespeichert. Öffne ihn einmal, während du online bist.")
     }
     const refused = REFUSED.exec(message)
     if (refused) {
         const known = phoneToastText(refused[2]!, t)
         const service = refused[1]!, reason = known === refused[2] ? coreErrorText(known) : known
-        return t(`${service} did not take a change that waited: ${reason}`, `${service} hat eine wartende Änderung nicht übernommen: ${reason}`)
+        return t(`${service} rejected a pending change: ${reason}`, `${service} hat eine ausstehende Änderung abgelehnt: ${reason}`)
     }
     return message
 }

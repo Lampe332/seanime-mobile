@@ -40,7 +40,7 @@ function summaryLines(t: Translate, summary: BackupSummary): string[] {
 function madeOn(t: Translate, language: AppLanguage, summary: BackupSummary): string {
     const date = summary.createdAt ? new Date(summary.createdAt) : null
     const when = date && !Number.isNaN(date.getTime()) ? formatDate(date, language, "dateTime") : "?"
-    return t(`Made ${when} with version ${summary.appVersion || "?"}.`, `Erstellt ${when} mit Version ${summary.appVersion || "?"}.`)
+    return t(`Made ${when} with version ${summary.appVersion || "?"}.`, `Erstellt am ${when} mit Version ${summary.appVersion || "?"}.`)
 }
 
 export function BackupGroup({ t }: { t: Translate }) {
@@ -94,7 +94,7 @@ export function BackupGroup({ t }: { t: Translate }) {
         setBusy("restore")
         try {
             await restoreBackupFile(file, mode)
-            toast.success(t("Restored. The app starts again.", "Wiederhergestellt. Die App startet neu."))
+            toast.success(t("Restored. The app is restarting.", "Wiederhergestellt. Die App startet neu."))
             setTimeout(() => {
                 markAppReload()
                 void reloadAppAsync("backup restored")
@@ -104,9 +104,9 @@ export function BackupGroup({ t }: { t: Translate }) {
             setBusy(null)
             // no safety file: nothing was changed, and no "Undo" is promised
             if (error instanceof SafetyBackupError) return void toast.error(t("The current state could not be saved first, so nothing was restored. Free up some storage and try again.",
-                "Der aktuelle Stand konnte vorher nicht gesichert werden, deshalb wurde nichts wiederhergestellt. Mach etwas Speicher frei und versuch es noch mal."))
+                "Der aktuelle Stand konnte vorher nicht gesichert werden, deshalb wurde nichts wiederhergestellt. Mach etwas Speicher frei und versuch es noch einmal."))
             setCanUndo(true)
-            toast.error(t("The backup could not be restored. The state before is kept under Undo last restore.",
+            toast.error(t("The backup could not be restored. Your previous data is kept under Undo last restore.",
                 "Die Sicherung konnte nicht wiederhergestellt werden. Der vorige Stand liegt unter „Letzte Wiederherstellung rückgängig“."))
         }
     }
@@ -114,8 +114,8 @@ export function BackupGroup({ t }: { t: Translate }) {
     const lines = picked ? summaryLines(t, picked.summary) : []
 
     return <SettingsGroup title={t("Backup", "Sicherung")}
-        note={t("Settings, extensions, marketplaces, playlists, watch history, home screen, local lists and waiting AniList changes in one file. Sign-ins, passwords and keys are never included, nor downloaded videos.",
-            "Einstellungen, Erweiterungen, Marktplätze, Playlists, Verlauf, Startseite, lokale Listen und wartende AniList-Änderungen in einer Datei. Anmeldungen, Passwörter und Schlüssel sind nie dabei, heruntergeladene Videos auch nicht.")}>
+        note={t("Saves settings, extensions, marketplaces, playlists, watch history, home screen, local lists and waiting AniList changes in one file. Sign-ins, passwords, keys and downloaded videos are never included.",
+            "Sichert Einstellungen, Erweiterungen, Marktplätze, Playlists, Verlauf, Startseite, lokale Listen und wartende AniList-Änderungen in einer Datei. Anmeldungen, Passwörter, Schlüssel und heruntergeladene Videos sind nie dabei.")}>
         <LinkRow label={busy === "backup" ? t("Backing up…", "Wird gesichert …") : t("Back up", "Sichern")} disabled={busy !== null}
             note={t("Saves one file on this device, in a folder you choose (e.g. one in Downloads).", "Speichert eine Datei auf diesem Gerät, in einem Ordner deiner Wahl (z. B. einem in Downloads).")}
             onPress={() => void backUp(false)} />
@@ -123,7 +123,7 @@ export function BackupGroup({ t }: { t: Translate }) {
             note={t("Sends the backup file to another app, e.g. Drive or mail.", "Schickt die Sicherungsdatei an eine andere App, z. B. Drive oder Mail.")}
             onPress={() => void backUp(true)} />
         <LinkRow label={busy === "restore" ? t("Restoring…", "Wird wiederhergestellt …") : t("Restore", "Wiederherstellen")} disabled={busy !== null}
-            note={t("From a backup file. The current state is kept first.", "Aus einer Sicherungsdatei. Der aktuelle Stand wird vorher gesichert.")}
+            note={t("From a backup file. Your current data is saved first.", "Aus einer Sicherungsdatei. Der aktuelle Stand wird vorher gesichert.")}
             onPress={() => void choose(false)} />
         {canUndo && <LinkRow label={t("Undo last restore", "Letzte Wiederherstellung rückgängig")} disabled={busy !== null}
             note={t("Brings back the state from before the last restore.", "Holt den Stand von vor der letzten Wiederherstellung zurück.")}
@@ -133,7 +133,7 @@ export function BackupGroup({ t }: { t: Translate }) {
             open={picked !== null} onOpenChange={open => !open && setPicked(null)}
             // Undo puts the state from before back in place; merging it would add nothing (everything in it is still here)
             footer={picked?.undo
-                ? <Button intent="primary" wrapperClassName="flex-1" onPress={() => void restore("replace")}>{t("Undo", "Rückgängig machen")}</Button>
+                ? <Button intent="primary" wrapperClassName="flex-1" onPress={() => void restore("replace")}>{t("Undo", "Rückgängig")}</Button>
                 : <>
                     <Button intent="secondary" wrapperClassName="flex-1" onPress={() => void restore("merge")}>{t("Merge", "Zusammenführen")}</Button>
                     <Button intent="primary" wrapperClassName="flex-1" onPress={() => void restore("replace")}>{t("Replace", "Ersetzen")}</Button>
@@ -148,10 +148,10 @@ export function BackupGroup({ t }: { t: Translate }) {
                 {picked && <Muted className="text-[13px] leading-[19px]">{madeOn(t, language, picked.summary)}</Muted>}
                 <Text className="text-[15px] leading-[23px] text-sm-text-muted">
                     {picked?.undo
-                        ? t("The state from before the last restore takes the place of the current data. Your sign-ins and passwords stay as they are. The app starts again afterwards.",
-                            "Der Stand von vor der letzten Wiederherstellung tritt an die Stelle der aktuellen Daten. Anmeldungen und Passwörter bleiben, wie sie sind. Die App startet danach neu.")
-                        : t("Replace: the backup's data takes the place of the current data. Merge: everything here stays, only what is missing is added. Your sign-ins and passwords stay as they are. The app starts again afterwards.",
-                            "Ersetzen: die Daten der Sicherung treten an die Stelle der aktuellen. Zusammenführen: alles hier bleibt, nur Fehlendes kommt dazu. Anmeldungen und Passwörter bleiben, wie sie sind. Die App startet danach neu.")}
+                        ? t("Your current data is replaced with the state from before the last restore. Your sign-ins and passwords stay as they are. The app then restarts.",
+                            "Deine aktuellen Daten werden durch den Stand von vor der letzten Wiederherstellung ersetzt. Anmeldungen und Passwörter bleiben, wie sie sind. Die App startet danach neu.")
+                        : t("Replace: your current data is replaced with the backup. Merge: everything here stays and only what is missing is added. Your sign-ins and passwords stay as they are. The app then restarts.",
+                            "Ersetzen: Deine aktuellen Daten werden durch die Sicherung ersetzt. Zusammenführen: Alles hier bleibt, nur Fehlendes kommt dazu. Anmeldungen und Passwörter bleiben, wie sie sind. Die App startet danach neu.")}
                 </Text>
             </View>
         </Sheet>

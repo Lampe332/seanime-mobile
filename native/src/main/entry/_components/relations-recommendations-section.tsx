@@ -27,7 +27,7 @@ const RELATION_LABELS: Record<string, [string, string]> = {
     ALTERNATIVE: ["Alternative", "Alternative"],
     SPIN_OFF: ["Spin-off", "Spin-off"],
     OTHER: ["Other", "Sonstiges"],
-    SOURCE: ["Source", "Vorlage"],
+    SOURCE: ["[relation] Source", "Vorlage"],
     COMPILATION: ["Compilation", "Zusammenschnitt"],
     CONTAINS: ["Contains", "Enthält"],
 }

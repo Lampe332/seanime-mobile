@@ -89,7 +89,7 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
         </Pressable>
     }
 
-    const label = tr("Edit list, progress and rating", "Liste, Fortschritt und Wertung bearbeiten")
+    const label = tr("Edit list, progress and score", "Liste, Fortschritt und Bewertung bearbeiten")
     return <>
         {variant === "action"
             ? <Button intent="secondary" leftIcon={<SquarePen size={18} color={colors.smText} />} onPress={() => setOpen(true)} accessibilityLabel={label}>
@@ -201,9 +201,9 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
                 {outOfOrder && <Text accessibilityLiveRegion="polite" className="text-[13px] text-sm-danger">{datesError}</Text>}
             </View>
             <View className="flex-row flex-wrap items-center justify-between gap-3">
-                <Text className="text-[13px] font-medium text-sm-text-muted">{type === "anime" ? t("Total rewatches", "Wiederholungen") : t("Total rereads", "Erneut gelesen")}</Text>
+                <Text className="text-[13px] font-medium text-sm-text-muted">{type === "anime" ? t("Total rewatches", "Erneut gesehen") : t("Total rereads", "Erneut gelesen")}</Text>
                 <View className="w-[152px]">
-                    <Stepper still={still} label={type === "anime" ? t("Total rewatches", "Wiederholungen") : t("Total rereads", "Erneut gelesen")} value={repeat} max={1000} onValue={setRepeat} />
+                    <Stepper still={still} label={type === "anime" ? t("Total rewatches", "Erneut gesehen") : t("Total rereads", "Erneut gelesen")} value={repeat} max={1000} onValue={setRepeat} />
                 </View>
             </View>
         </>}

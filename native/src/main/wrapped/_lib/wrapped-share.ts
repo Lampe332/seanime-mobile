@@ -65,7 +65,7 @@ export function buildShareCard(view: WrappedView, t: Translate, f: ShareFormats)
         genres: view.genres.slice(0, 3).map(genre => clip(genreLabel(t, genre.name), SHARE_LIMITS.genre)),
         studio: view.studios[0]?.name ? clip(view.studios[0].name, SHARE_LIMITS.studio) : null,
         footer: hours > 0
-            ? t("Counted from my lists. Hours are estimated.", "Gezählt aus meinen Listen. Stunden geschätzt.")
+            ? t("Counted from my lists. Hours are estimated.", "Gezählt aus meinen Listen. Die Stunden sind geschätzt.")
             : t("Counted from my lists.", "Gezählt aus meinen Listen."),
     }
 }

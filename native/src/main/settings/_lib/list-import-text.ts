@@ -16,7 +16,7 @@ export function statusText(t: Translate, kind: ListKind, status: string | null):
     switch (status) {
         case "CURRENT": return manga ? t("Reading", "Lese ich") : t("Watching", "Schaue ich")
         case "PLANNING": return t("Planning", "Geplant")
-        case "COMPLETED": return t("Completed", "Fertig")
+        case "COMPLETED": return t("Completed", "Abgeschlossen")
         case "DROPPED": return t("Dropped", "Abgebrochen")
         case "PAUSED": return t("Paused", "Pausiert")
         case "REPEATING": return manga ? t("Rereading", "Lese erneut") : t("Rewatching", "Schaue erneut")
@@ -41,7 +41,7 @@ export function changeText(t: Translate, kind: ListKind, changes: readonly Field
         switch (field) {
             case "status": return isNew ? statusText(t, kind, to as string | null) : `${statusText(t, kind, from as string | null)} → ${statusText(t, kind, to as string | null)}`
             case "progress": return `${kind === "MANGA" ? t("Chapters", "Kapitel") : t("Progress", "Fortschritt")} ${from ?? 0} → ${to ?? 0}`
-            case "score": return `${t("Score", "Wertung")} ${scoreText(from)} → ${scoreText(to)}`
+            case "score": return `${t("Score", "Bewertung")} ${scoreText(from)} → ${scoreText(to)}`
             case "repeat": return `${kind === "MANGA" ? t("Rereads", "Erneut gelesen") : t("Rewatches", "Erneut geschaut")} ${from ?? 0} → ${to ?? 0}`
             case "startedAt": return `${t("Started", "Begonnen")} ${dateText(from)} → ${dateText(to)}`
             case "completedAt": return `${t("Finished", "Beendet")} ${dateText(from)} → ${dateText(to)}`
@@ -76,12 +76,12 @@ export function notFoundList(titles: readonly { malId: number, title: string }[]
  * the import itself failed after so many titles (not a stop by the user).
  */
 export function importResultText(t: Translate, result: Pick<ApplyResult, "applied" | "waiting" | "aborted">, failedAfter?: number): string {
-    if (failedAfter === 0) return t("The import failed before any title was imported. Try again.", "Der Import ist fehlgeschlagen, bevor ein Titel übernommen wurde. Versuch es noch mal.")
-    if (failedAfter !== undefined) return plural(t, failedAfter, ["The import failed after 1 title. Titles already written stay.", "The import failed after {0} titles. Titles already written stay."],
-        ["Der Import ist nach 1 Titel fehlgeschlagen. Schon geschriebene Titel bleiben.", "Der Import ist nach {0} Titeln fehlgeschlagen. Schon geschriebene Titel bleiben."])
-    if (result.aborted && result.applied + result.waiting === 0) return t("Stopped before any title was imported.", "Abgebrochen, bevor ein Titel übernommen wurde.")
+    if (failedAfter === 0) return t("The import failed before any title was imported. Try again.", "Der Import ist fehlgeschlagen, bevor ein Titel importiert wurde. Versuch es noch einmal.")
+    if (failedAfter !== undefined) return plural(t, failedAfter, ["The import failed after 1 title. Titles already imported stay in your list.", "The import failed after {0} titles. Titles already imported stay in your list."],
+        ["Der Import ist nach 1 Titel fehlgeschlagen. Schon importierte Titel bleiben in deiner Liste.", "Der Import ist nach {0} Titeln fehlgeschlagen. Schon importierte Titel bleiben in deiner Liste."])
+    if (result.aborted && result.applied + result.waiting === 0) return t("Stopped before any title was imported.", "Abgebrochen, bevor ein Titel importiert wurde.")
     const head = result.aborted ? t(`Stopped after ${result.applied + result.waiting} titles.`, `Nach ${result.applied + result.waiting} Titeln abgebrochen.`)
         : t(`${result.applied} titles imported.`, `${result.applied} Titel importiert.`)
     if (result.waiting === 0) return head
-    return `${head} ${t(`${result.waiting} waiting to be sent.`, `${result.waiting} warten noch auf das Senden.`)}`
+    return `${head} ${t(`${result.waiting} waiting to be sent.`, `${result.waiting} noch nicht gesendet.`)}`
 }

@@ -31,9 +31,9 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
     if (isLoading || isError || !overview) return <>
         <MalSection t={t} />
         <SettingsGroup title={t("Tracking services", "Tracking-Dienste")}>
-            {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
+            {isLoading ? <InfoRow label={t("Loading…", "Wird geladen …")} />
                 : isError || !overview ? <LinkRow label={t("Could not load the tracking services", "Tracking-Dienste konnten nicht geladen werden")} chevron={false}
-                    note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} /> : null}
+                    note={t("Tap to try again.", "Tippe, um es noch einmal zu versuchen.")} onPress={() => void refetch()} /> : null}
         </SettingsGroup>
     </>
 
@@ -42,8 +42,8 @@ export function SettingsTrackersSection({ t }: { t: Translate }) {
         {/* The page's sentence above every service, styled as a group's note (under the Trakt heading it read as Trakt's) */}
         <Text className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
             {trakt.available
-                ? t("Trakt, SIMKL and MDBList are sites that log what you watch. The app sends them your progress; AniList stays your main list.", "Trakt, SIMKL und MDBList sind Seiten, die mitschreiben, was du schaust. Die App sendet ihnen deinen Fortschritt; AniList bleibt deine Hauptliste.")
-                : t("SIMKL and MDBList are sites that log what you watch. The app sends them your progress; AniList stays your main list.", "SIMKL und MDBList sind Seiten, die mitschreiben, was du schaust. Die App sendet ihnen deinen Fortschritt; AniList bleibt deine Hauptliste.")}
+                ? t("Trakt, SIMKL and MDBList are sites that log what you watch. The app sends them your progress. AniList stays your main list.", "Trakt, SIMKL und MDBList sind Seiten, die festhalten, was du schaust. Die App sendet ihnen deinen Fortschritt. AniList bleibt deine Hauptliste.")
+                : t("SIMKL and MDBList are sites that log what you watch. The app sends them your progress. AniList stays your main list.", "SIMKL und MDBList sind Seiten, die festhalten, was du schaust. Die App sendet ihnen deinen Fortschritt. AniList bleibt deine Hauptliste.")}
         </Text>
         {/* Trakt only with its client ID in the build (Production access comes after 4.5.0): without it the page looks as before Trakt */}
         {trakt.available && <SettingsGroup title="Trakt">
@@ -72,13 +72,13 @@ function DeviceRows({ t, status }: { t: Translate, status: TrackerServiceStatus 
         setConnecting(true)
     }
 
-    if (state === "unavailable") return <InfoRow label={t("Not available in this build", "In diesem Build nicht verfügbar")} />
+    if (state === "unavailable") return <InfoRow label={t("Not available in this version of the app", "In dieser App-Version nicht verfügbar")} />
     return <>
         {state === "connected"
             ? <ConnectedRows t={t} status={status} />
             : <LinkRow label={t("Connect", "Verbinden")} tone="accent"
                 note={state === "signedOut"
-                    ? t("{0} signed you out. Connect again to keep sending.", "{0} hat dich abgemeldet. Verbinde neu, damit weiter gesendet wird.").replace("{0}", name)
+                    ? t("{0} signed you out. Connect again to keep sending.", "{0} hat dich abgemeldet. Verbinde dich neu, damit weiter gesendet wird.").replace("{0}", name)
                     : undefined}
                 onPress={connect} />}
         {trackerSwitchesShown(status) && <SendRows t={t} status={status} />}
@@ -117,7 +117,7 @@ function MdblistRows({ t, status }: { t: Translate, status: TrackerServiceStatus
                 setListOpen(true)
             }} />)}
         {picked && <MdblistListSheet key={picked.id} t={t} list={picked} open={listOpen} onOpenChange={setListOpen} />}
-        <LinkRow label={t("Ratings from MDBList", "Bewertungen von MDBList")} note="mdblist.com" onPress={() => openInAppBrowser("https://mdblist.com")} />
+        <LinkRow label={t("Ratings from MDBList", "Wertungen von MDBList")} note="mdblist.com" onPress={() => openInAppBrowser("https://mdblist.com")} />
     </>
 }
 
@@ -164,13 +164,13 @@ type Phase = { step: "starting" } | { step: "waiting", code: TrackerDeviceStart 
 function failureText(t: Translate, failure: DeviceFailure, name: string): string {
     switch (failure) {
         case "unavailable":
-            return t("Not available in this build", "In diesem Build nicht verfügbar")
+            return t("Not available in this version of the app", "In dieser App-Version nicht verfügbar")
         case "expired":
-            return t("The code expired. Try again.", "Der Code ist abgelaufen. Versuch es nochmal.")
+            return t("The code expired. Try again.", "Der Code ist abgelaufen. Versuch es noch einmal.")
         case "denied":
             return t("The sign-in was declined on {0}.", "Die Anmeldung wurde bei {0} abgelehnt.").replace("{0}", name)
         default:
-            return t("{0} could not be reached. Try again.", "{0} ist gerade nicht erreichbar. Versuch es nochmal.").replace("{0}", name)
+            return t("{0} could not be reached. Try again.", "{0} ist gerade nicht erreichbar. Versuch es noch einmal.").replace("{0}", name)
     }
 }
 
@@ -222,7 +222,7 @@ function DeviceConnectSheet({ t, service, open, onOpenChange }: { t: Translate, 
                 if (stopped) return
                 if (answer?.state === "connected") {
                     haptic("confirm")
-                    toast.success(t("Connected to {0}", "Mit {0} verbunden").replace("{0}", name))
+                    toast.success(t("Connected to {0}", "Verbunden mit {0}").replace("{0}", name))
                     onOpenChange(false)
                     return
                 }
@@ -288,7 +288,7 @@ function DeviceConnectSheet({ t, service, open, onOpenChange }: { t: Translate, 
             </View>}
             {code && <View accessibilityLiveRegion="polite" className="flex-row items-center justify-center gap-3">
                 <ActivityIndicator size="small" color={colors.smTextMuted} />
-                <Text className="text-[15px] text-sm-text-muted">{t("Waiting for approval…", "Warte auf Freigabe…")}</Text>
+                <Text className="text-[15px] text-sm-text-muted">{t("Waiting for approval…", "Wartet auf Bestätigung …")}</Text>
             </View>}
             {phase.step === "failed" && <Text accessibilityRole="alert" className="text-center text-[15px] leading-[23px] text-sm-danger">{failureText(t, phase.failure, name)}</Text>}
         </View>

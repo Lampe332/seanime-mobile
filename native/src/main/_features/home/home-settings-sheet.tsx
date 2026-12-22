@@ -216,7 +216,7 @@ export function HomeSettingsSheet() {
                         <View className="items-start gap-1">
                             <Muted accessibilityRole={loadFailed ? "alert" : undefined}>
                                 {loadFailed
-                                    ? t("Your Home layout could not load. Close this and try again.", "Deine Startseiten-Anordnung konnte nicht geladen werden. Schließe das hier und versuche es erneut.")
+                                    ? t("Your Home layout could not load. Close this and try again.", "Die Anordnung deiner Startseite konnte nicht geladen werden. Schließe dieses Fenster und versuche es erneut.")
                                     : t("Loading Home", "Startseite wird geladen")}
                             </Muted>
                             {loadFailed && <View className="-mx-2"><TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void reload()} /></View>}
@@ -468,7 +468,7 @@ function HomeItemOptionsSheet({ item: openedWith, open, onClose, onSave }: {
                         {warning.kind === "genres"
                             ? t(`AniList shows only titles with all ${warning.count} genres, so this row may stay short or empty.`,
                                 `AniList zeigt nur Titel mit allen ${warning.count} Genres, daher bleibt die Reihe vielleicht kurz oder leer.`)
-                            : t("A custom list is set, so the statuses are not used.", "Eine eigene Liste ist gesetzt, daher werden die Status nicht verwendet.")}
+                            : t("You set a custom list, so the statuses don't apply.", "Du nutzt eine eigene Liste, daher gelten die Status nicht.")}
                     </Text>
                 </View>
             ))}
@@ -486,9 +486,9 @@ function HomeItemOptionsSheet({ item: openedWith, open, onClose, onSave }: {
 
 /** What an empty field means, under the field */
 function optionHint(name: string, t: Translate): string {
-    if (name === "status") return t("None picked: releasing and finished", "Keiner gewählt: laufend und beendet")
-    if (name === "statuses") return t("None picked: all statuses", "Keiner gewählt: alle Status")
-    if (name === "genres") return t("A title needs every picked genre.", "Ein Titel braucht jedes gewählte Genre.")
+    if (name === "status") return t("None picked: releasing and finished", "Nichts gewählt: Läuft und Beendet")
+    if (name === "statuses") return t("None picked: all statuses", "Nichts gewählt: alle Status")
+    if (name === "genres") return t("Titles must have every selected genre.", "Titel müssen alle gewählten Genres haben.")
     if (name === "customListName") return t("The exact name of one of your custom lists on AniList. It replaces the statuses.",
         "Der genaue Name einer deiner eigenen Listen auf AniList. Er ersetzt die Status.")
     return ""
@@ -584,7 +584,7 @@ function YearField({ label, value, onChange }: { label: string, value: unknown, 
                     setText(parsed.text)
                     onChange(parsed.year)
                 }}
-                placeholder={t("Any year", "Jedes Jahr")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={label}
+                placeholder={t("Any year", "Alle Jahre")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={label}
                 className={cn("min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text", !valid && "border border-sm-danger")} />
         </View>
     )

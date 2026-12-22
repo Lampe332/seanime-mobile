@@ -173,7 +173,7 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
             await latest.current.mpv.current?.removeSubtitle(id).catch(() => {})
             await latest.current.refreshTracks().catch(() => [])
         }
-        toast.info(t("Translating subtitles …", "Untertitel werden übersetzt …"), { id: TOAST_ID, duration: 8000 })
+        toast.info(t("Translating subtitles…", "Untertitel werden übersetzt …"), { id: TOAST_ID, duration: 8000 })
         try {
             const content = await readSource(source)
             if (stopped()) return

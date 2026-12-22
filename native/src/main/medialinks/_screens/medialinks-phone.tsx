@@ -74,7 +74,7 @@ function usePlayInExternalPlayer(entry: Anime_Entry | undefined) {
             return false
         }
         if (!externalPlayerLink) {
-            toast.warning(t("External player link is not set.", "Kein externer Player eingestellt."))
+            toast.warning(t("No external player is set up.", "Kein externer Player eingerichtet."))
             return false
         }
         const link = new ExternalPlayerLink(externalPlayerLink)
@@ -113,11 +113,11 @@ export function MedialinksPhone({ mediaId }: { mediaId: string | undefined }) {
 
     return (
         <PhoneScreen title={entry?.media?.title?.userPreferred || t("External player", "Externer Player")}
-            subtitle={t("A tap opens the episode in your external player", "Ein Tipp öffnet die Folge in deinem externen Player")}
+            subtitle={t("A tap opens the episode in your external player", "Tippe auf eine Folge, um sie in deinem externen Player zu öffnen")}
             actions={entry ? <Button intent="icon" accessibilityLabel={t("The anime's page", "Seite des Anime")} onPress={() => router.push(`/entry?id=${entry.mediaId}`)}>
                 <Info size={22} color={colors.smTextMuted} />
             </Button> : undefined}>
-            {!externalPlayerLink && groups.length > 0 && <Notice text={t("External player link is not set.", "Kein externer Player eingestellt.")}>
+            {!externalPlayerLink && groups.length > 0 && <Notice text={t("No external player is set up.", "Kein externer Player eingerichtet.")}>
                 <TextAction label={t("Open settings", "Einstellungen öffnen")} onPress={() => router.push("/settings?tab=external-player-link")} />
             </Notice>}
             {!mediaId ? <PhoneEmpty title={t("No anime chosen", "Kein Anime gewählt")}

@@ -74,8 +74,8 @@ function WelcomeLogin() {
         <View className="flex-1 justify-center bg-background px-4">
             <Card className="w-full max-w-[768px] items-center gap-4 self-center py-10">
                 <Image source={require("../../assets/images/seanime-logo.png")} style={{ width: 96, height: 96 }} contentFit="contain" />
-                <Text accessibilityRole="header" className="text-xl font-bold">{t("Welcome!", "Willkommen!")}</Text>
-                <Button size="lg" onPress={() => setOpen(true)}>{t("Log in with AniList", "Mit AniList anmelden")}</Button>
+                <Text accessibilityRole="header" className="text-xl font-bold">{t("Welcome", "Willkommen")}</Text>
+                <Button size="lg" onPress={() => setOpen(true)}>{t("Sign in to AniList", "Bei AniList anmelden")}</Button>
             </Card>
             <MobileAnilistLogin open={open} onOpenChange={setOpen} />
         </View>

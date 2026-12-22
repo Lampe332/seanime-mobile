@@ -96,9 +96,9 @@ describe("the tour's anchors in the New layout", () => {
     const entry = nav.slice(nav.indexOf("function NavEntry("), nav.indexOf("const wrapPill"))
     const rail = nav.slice(nav.indexOf("export function NavRail("), nav.indexOf("function MenuRow("))
 
-    it("the tour walks More, then Extensions", () => {
-        expect(tutorial).toContain("target: TOUR_TARGETS.menu,")
-        expect(tutorial).toContain("target: TOUR_TARGETS.menuExtensions,")
+    it("the tour opens the marketplace itself instead of walking More", () => {
+        expect(tutorial).toContain('router.navigate("/extensions?tab=marketplace" as Href)')
+        expect(tutorial).not.toContain("TOUR_TARGETS.menu")
     })
 
     it("More never leaves the bar, so the pill and the rail always hold the anchor", () => {

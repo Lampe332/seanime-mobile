@@ -73,7 +73,7 @@ export function MobileGettingStarted({ status, onPreviewStart }: { status: Statu
                         {t("Welcome to Seanime Mobile", "Willkommen bei Seanime Mobile")}
                     </Text>
                     <Text className="text-base leading-6 text-sm-text-muted">
-                        {t("Watch anime and read manga, all in one place.", "Anime schauen und Manga lesen, alles an einem Ort.")}
+                        {t("Watch anime and read manga in one app.", "Anime schauen und Manga lesen in einer App.")}
                     </Text>
                 </View>
 
@@ -107,7 +107,7 @@ export function MobileGettingStarted({ status, onPreviewStart }: { status: Statu
                         className={cn("min-h-[52px] items-center justify-center rounded-full bg-brand-500 active:bg-brand-600", isPending && "opacity-60")}
                     >
                         <Text className="text-base font-semibold text-white">
-                            {isPending ? t("Starting…", "Startet …") : t("Get started", "Los geht’s")}
+                            {isPending ? t("Starting…", "Wird gestartet …") : t("Get started", "Los geht’s")}
                         </Text>
                     </Pressable>
                     <Text className="text-center text-sm text-sm-text-subtle">By Lampe332</Text>

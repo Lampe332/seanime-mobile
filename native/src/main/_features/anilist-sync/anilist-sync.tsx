@@ -137,11 +137,11 @@ export function AnilistSyncBar({ className }: { className?: string }) {
     }
 
     let text: string | null = null
-    if (state.synced) text = t("Synced with AniList", "Mit AniList abgeglichen")
+    if (state.synced) text = t("Synced with AniList", "Mit AniList synchronisiert")
     else if (state.localAccount) text = null
     else if (state.signInExpired) text = n > 0 ? t(`AniList sign-in expired, ${waitingText}`, `AniList-Anmeldung abgelaufen, ${waitingText}`) : t("AniList sign-in expired", "AniList-Anmeldung abgelaufen")
-    else if (state.offline) text = n > 0 ? t(`Offline – ${waitingText}, sent later`, `Offline – ${waitingText}, später gesendet`) : t("Offline – changes are saved and sent later", "Offline – Änderungen werden gespeichert und später gesendet")
-    else if (!state.reachable) text = n > 0 ? t(`AniList unreachable – ${waitingText}`, `AniList nicht erreichbar – ${waitingText}`) : t("AniList unreachable – showing saved data", "AniList nicht erreichbar – gespeicherte Daten")
+    else if (state.offline) text = n > 0 ? t(`Offline · ${waitingText}, sent later`, `Offline · ${waitingText}, später gesendet`) : t("Offline · changes are saved and sent later", "Offline · Änderungen werden gespeichert und später gesendet")
+    else if (!state.reachable) text = n > 0 ? t(`AniList unreachable · ${waitingText}`, `AniList nicht erreichbar · ${waitingText}`) : t("AniList unreachable · showing saved data", "AniList nicht erreichbar · gespeicherte Daten")
     else if (n > 0) text = t(`${waitingText} for AniList`, `${waitingText} auf AniList`)
     if (!text) return null
 
@@ -166,7 +166,7 @@ export function AnilistSyncBar({ className }: { className?: string }) {
                     <View className="gap-3">
                         <Text className="text-[15px] leading-[23px] text-sm-text-muted">
                             {t("AniList no longer accepts this sign-in. Progress, status and scores you change stay on this device and go to AniList once you sign in again with the same account.",
-                                "AniList nimmt diese Anmeldung nicht mehr an. Fortschritt, Status und Wertungen, die du änderst, bleiben auf diesem Gerät und gehen an AniList, sobald du dich mit demselben Konto neu anmeldest.")}
+                                "AniList nimmt diese Anmeldung nicht mehr an. Fortschritt, Status und Bewertungen, die du änderst, bleiben auf diesem Gerät und gehen an AniList, sobald du dich mit demselben Konto neu anmeldest.")}
                         </Text>
                         {n > 0 && <Text className="text-[15px] leading-[23px] text-sm-text">{waitingText}</Text>}
                     </View>
@@ -192,7 +192,7 @@ export function AnilistSyncBar({ className }: { className?: string }) {
                 <View className="gap-3">
                     <Text className="text-[15px] leading-[23px] text-sm-text-muted">
                         {t("Progress, status and scores you change are saved on this device first and show right away. When AniList can be reached again, the app sends them on its own, in the order you made them.",
-                            "Fortschritt, Status und Wertungen, die du änderst, werden zuerst auf diesem Gerät gespeichert und gleich angezeigt. Sobald AniList wieder erreichbar ist, sendet die App sie von selbst, in der Reihenfolge, in der du sie gemacht hast.")}
+                            "Fortschritt, Status und Bewertungen, die du änderst, werden zuerst auf diesem Gerät gespeichert und gleich angezeigt. Sobald AniList wieder erreichbar ist, sendet die App sie von selbst, in der Reihenfolge, in der du sie gemacht hast.")}
                     </Text>
                     <Text className="text-[15px] leading-[23px] text-sm-text-muted">
                         {t("If you watched further on another device in the meantime, the higher progress on AniList is kept.",

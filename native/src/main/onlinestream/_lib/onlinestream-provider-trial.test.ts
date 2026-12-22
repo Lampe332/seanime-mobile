@@ -39,16 +39,16 @@ describe("the cycler's texts", () => {
         for (const reason of ["playback timeout", "episode source timeout", "episode source error", "no video sources", "loading failed", "The stream stopped early."]) {
             const shown = cyclerFailureText(reason, en)
             expect(shown).not.toBe(reason)
-            expect(shown).toMatch(/Try another server or provider\.$/)
+            expect(shown).toMatch(/Try another server or source\.$/)
         }
-        expect(cyclerFailureText("playback timeout", en)).toBe("The stream did not start in time. Try another server or provider.")
-        expect(cyclerFailureText("no video sources", en)).toBe("The provider has no video for this episode. Try another server or provider.")
-        expect(cyclerFailureText("episode source error", de)).toBe("Der Provider konnte diese Folge nicht laden. Probiere einen anderen Server oder Provider.")
+        expect(cyclerFailureText("playback timeout", en)).toBe("The stream did not start in time. Try another server or source.")
+        expect(cyclerFailureText("no video sources", en)).toBe("The source has no video for this episode. Try another server or source.")
+        expect(cyclerFailureText("episode source error", de)).toBe("Die Quelle konnte diese Folge nicht laden. Probiere einen anderen Server oder eine andere Quelle.")
     })
     it("translates the trial's end and the empty provider list", () => {
-        expect(noWorkingProviderText(de)).toBe("Kein funktionierender Anbieter gefunden")
-        expect(noProvidersText(true, en)).toBe("No dubbed providers available")
-        expect(noProvidersText(false, de)).toBe("Keine Provider verfügbar")
+        expect(noWorkingProviderText(de)).toBe("Keine funktionierende Quelle gefunden")
+        expect(noProvidersText(true, en)).toBe("No sources with a dub available")
+        expect(noProvidersText(false, de)).toBe("Keine Quelle verfügbar")
     })
 })
 

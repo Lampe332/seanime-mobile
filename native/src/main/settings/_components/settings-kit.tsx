@@ -295,7 +295,7 @@ function useShownScope(scope: SettingScope | undefined) {
 }
 
 function changedText(t: Translate, changed: boolean | undefined) {
-    return changed ? t("Changed from default", "Vom Standard geändert") : undefined
+    return changed ? t("Changed from default", "Weicht vom Standard ab") : undefined
 }
 
 function spoken(...parts: (string | undefined)[]) {

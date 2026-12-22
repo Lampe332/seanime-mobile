@@ -36,6 +36,6 @@ export function sourceAudio(source: { supportsDub?: boolean } | undefined, wish:
 export function providerSwitchMessage(decision: Exclude<AudioSwitchDecision, "switch">, episode: number | null,
     t: (english: string, german: string) => string): string {
     return decision === "list-failed"
-        ? t("That source could not be loaded. The current one plays on.", "Diese Quelle konnte nicht geladen werden. Die bisherige läuft weiter.")
-        : t(`Episode ${episode} isn't available there. The current source plays on.`, `Folge ${episode} gibt es dort nicht. Die bisherige Quelle läuft weiter.`)
+        ? t("That source could not be loaded. The current one keeps playing.", "Diese Quelle konnte nicht geladen werden. Die bisherige läuft weiter.")
+        : t(`Episode ${episode} isn't available there. The current source keeps playing.`, `Folge ${episode} gibt es dort nicht. Die bisherige Quelle läuft weiter.`)
 }

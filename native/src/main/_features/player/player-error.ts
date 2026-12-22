@@ -25,7 +25,7 @@ export function playerErrorText(reason: string, kind: PlayingKind, t: Translate)
     switch (kind) {
         case "saved":
             return t("This download can't be opened. Delete it and download the episode again.",
-                "Dieser Download lässt sich nicht öffnen. Lösche ihn und lade die Folge neu.")
+                "Dieser Download lässt sich nicht öffnen. Lösche ihn und lade die Folge erneut herunter.")
         case "file":
             return t("This file can't be opened. It may have been moved or deleted.",
                 "Diese Datei lässt sich nicht öffnen. Vielleicht wurde sie verschoben oder gelöscht.")
@@ -38,6 +38,6 @@ export function playerErrorText(reason: string, kind: PlayingKind, t: Translate)
 /** The video ended long before its end (player-logic endedEarly) */
 export function endedEarlyText(kind: PlayingKind, t: Translate): string {
     return kind === "saved" || kind === "file"
-        ? t("The video broke off early. The file may be incomplete.", "Das Video ist vorzeitig abgebrochen. Vielleicht ist die Datei unvollständig.")
-        : t("The stream stopped early.", "Der Stream hat vorzeitig aufgehört.")
+        ? t("The video stopped early. The file may be incomplete.", "Das Video ist vorzeitig abgebrochen. Vielleicht ist die Datei unvollständig.")
+        : t("The stream stopped early.", "Der Stream ist vorzeitig abgebrochen.")
 }

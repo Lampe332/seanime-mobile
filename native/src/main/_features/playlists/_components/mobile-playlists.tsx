@@ -115,7 +115,7 @@ export function MobilePlaylists() {
     const { setModalOpen, setSelectedMedia } = manager
     React.useEffect(() => {
         if (known) return
-        toast.warning(t("This anime is not in your library or currently watching collection.", "Dieser Anime ist nicht in deiner Bibliothek oder unter „Aktuell“."))
+        toast.warning(t("This anime is not in your library or on your Watching list.", "Dieser Anime ist weder in deiner Bibliothek noch auf deiner Liste „Schaue ich“."))
         setSelectedMedia(null)
         setModalOpen(false)
     }, [known, t, setSelectedMedia, setModalOpen])
@@ -178,7 +178,7 @@ export function MobilePlaylists() {
     }, [stepping])
     async function persist(deleting = false) {
         if (!deleting && (!draft.name.trim() || !draft.episodes.length)) {
-            setError(t("Enter a name and select at least one episode.", "Name eingeben und mindestens eine Folge auswählen."))
+            setError(t("Enter a name and select at least one episode.", "Gib einen Namen ein und wähle mindestens eine Folge aus."))
             return
         }
         try {
@@ -200,8 +200,8 @@ export function MobilePlaylists() {
                 }
             })
         } catch {
-            setError(deleting ? t("Could not delete the playlist. Try again.", "Playlist konnte nicht gelöscht werden. Versuch es noch mal.")
-                : t("Could not save the change. Your draft is still here. Try again.", "Änderung konnte nicht gespeichert werden. Dein Entwurf bleibt erhalten. Erneut versuchen."))
+            setError(deleting ? t("Could not delete the playlist. Try again.", "Playlist konnte nicht gelöscht werden. Versuche es erneut.")
+                : t("Could not save the change. Your draft is still here. Try again.", "Änderung konnte nicht gespeichert werden. Dein Entwurf ist noch da. Versuche es erneut."))
         }
     }
 
@@ -229,7 +229,7 @@ export function MobilePlaylists() {
         : step === "editor"
             ? <Button size="lg" wrapperClassName="flex-1" loading={busy} onPress={() => void persist()}>{t("Save playlist", "Playlist speichern")}</Button>
             : step === "episodes" || step === "anime"
-                ? <Button size="lg" wrapperClassName="flex-1" onPress={() => setStep("editor")}>{`${t("Review selection", "Auswahl übernehmen")} · ${draft.episodes.length}`}</Button>
+                ? <Button size="lg" wrapperClassName="flex-1" onPress={() => setStep("editor")}>{`${t("Review selection", "Auswahl prüfen")} · ${draft.episodes.length}`}</Button>
                 : step === "discard" ? <>
                     <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={() => setStep("editor")}>{t("Keep editing", "Weiter bearbeiten")}</Button>
                     <Button intent="danger" size="lg" wrapperClassName="flex-1" onPress={() => setStep("list")}>{t("Discard", "Verwerfen")}</Button>
@@ -245,7 +245,7 @@ export function MobilePlaylists() {
 
             {step === "list" && <View className="gap-3">
                 {isLoading && <ActivityIndicator color={colors.smAccent} />}
-                {isError && <Notice text={t("Could not load playlists.", "Playlists konnten nicht geladen werden.")}><TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void refetch()} /></Notice>}
+                {isError && <Notice text={t("Could not load playlists.", "Playlists konnten nicht geladen werden.")}><TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} /></Notice>}
                 {!isLoading && !isError && !playlists?.length && (
                     <View className="items-center gap-3 px-3 py-8">
                         <PlaySolidIcon size={44} color={colors.smAccent} />
@@ -282,7 +282,7 @@ export function MobilePlaylists() {
                 <Button intent="secondary" leftIcon={<Plus size={18} color={colors.smText} />} disabled={draft.episodes.length >= MAX_PLAYLIST_EPISODES} onPress={() => setStep("anime")}>
                     {t("Add episodes", "Folgen hinzufügen")}
                 </Button>
-                {!draft.episodes.length && <Muted>{t("Select anime, then choose episodes. Saving is the final step.", "Wähle Anime und danach Folgen. Erst Speichern übernimmt den Entwurf.")}</Muted>}
+                {!draft.episodes.length && <Muted>{t("Select anime, then choose episodes. Nothing is saved until you tap Save playlist.", "Wähle erst Anime, dann Folgen. Gespeichert wird erst mit „Playlist speichern“.")}</Muted>}
                 {draft.episodes.map((ep, i) => (
                     <View key={`${ep.episode?.baseAnime?.id}-${ep.episode?.aniDBEpisode}-${i}`} className="overflow-hidden rounded-surface border border-sm-line bg-sm-surface-raised">
                         <View className="flex-row items-center gap-3 p-3">
@@ -316,7 +316,7 @@ export function MobilePlaylists() {
             </View>}
 
             {step === "anime" && <View className="gap-3">
-                <SearchField value={search} placeholder={t("Search anime…", "Anime suchen…")} onChangeText={value => {
+                <SearchField value={search} placeholder={t("Search anime…", "Anime suchen …")} onChangeText={value => {
                     setSearch(value)
                     setShownAnime(ANIME_PER_PAGE)
                 }} />
@@ -329,7 +329,7 @@ export function MobilePlaylists() {
                         { value: "PLANNING", label: t("Planning", "Geplant") }, { value: "-", label: t("All", "Alle") }]} />}
                 {libraryLoading && <ActivityIndicator color={colors.smAccent} />}
                 {!library && libraryError && <Notice text={t("Your anime list could not be loaded.", "Deine Anime-Liste konnte nicht geladen werden.")}>
-                    <TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void refetchLibrary()} />
+                    <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchLibrary()} />
                 </Notice>}
                 {!libraryLoading && (!!library || !libraryError) && !entries.length && <Muted>{t("No anime found in this collection.", "Keine Anime in dieser Sammlung gefunden.")}</Muted>}
                 {entries.slice(0, shownAnime).map(entry => (
@@ -365,7 +365,7 @@ export function MobilePlaylists() {
                 <View className="items-center gap-3 px-3 py-8">
                     <Trash2 size={44} color={colors.smAccent} />
                     <Text className="font-semibold">{draft.name}</Text>
-                    <Muted className="text-center">{t("This deletes this playlist. Your anime and episode files are kept.", "Diese Playlist wird gelöscht. Deine Anime und Folgen auf dem Gerät bleiben erhalten.")}</Muted>
+                    <Muted className="text-center">{t("Only the playlist is deleted. Your anime and episode files are kept.", "Nur die Playlist wird gelöscht. Deine Anime und Folgen auf dem Gerät bleiben erhalten.")}</Muted>
                 </View>
             )}
         </Sheet>
@@ -403,10 +403,10 @@ function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
                 <Button intent="secondary" disabled={!available.length} onPress={() => {
                     if (!allSelected && available.length - selectedCount > MAX_PLAYLIST_EPISODES - episodes.length) limit()
                     onChange(selectPlaylistEpisodes(episodes, available))
-                }}>{allSelected ? t("Deselect all", "Alle abwählen") : t("Select all", "Alle auswählen")}</Button>
+                }}>{allSelected ? t("Clear selection", "Auswahl aufheben") : t("Select all", "Alle auswählen")}</Button>
             </View>
             {isLoading && <ActivityIndicator color={colors.smAccent} />}
-            {isError && <Notice text={t("Could not load episodes.", "Folgen konnten nicht geladen werden.")}><TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void refetch()} /></Notice>}
+            {isError && <Notice text={t("Could not load episodes.", "Folgen konnten nicht geladen werden.")}><TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} /></Notice>}
             {!isLoading && !isError && !available.length && <Muted>{t("No episodes found.", "Keine Folgen gefunden.")}</Muted>}
             {available.map((ep, i) => {
                 const checked = episodes.some(n => samePlaylistEpisode(n, ep))

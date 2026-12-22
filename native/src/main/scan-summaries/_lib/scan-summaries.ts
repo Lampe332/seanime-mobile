@@ -35,7 +35,7 @@ export function readFromName(file: Summary_ScanSummaryFile, t: Translate): [stri
     return [
         [t("Title", "Titel"), join([lf?.parsedInfo?.title, ...folders.map(f => f.title)])],
         [t("Episode", "Folge"), lf?.parsedInfo?.episode ?? ""],
-        [t("Season", "Staffel"), join([lf?.parsedInfo?.season, ...folders.map(f => f.season)])],
+        [t("[part] Season", "Staffel"), join([lf?.parsedInfo?.season, ...folders.map(f => f.season)])],
         [t("Part", "Teil"), join([lf?.parsedInfo?.part, ...folders.map(f => f.part)])],
         [t("Episode title", "Folgentitel"), lf?.parsedInfo?.episodeTitle ?? ""],
     ]

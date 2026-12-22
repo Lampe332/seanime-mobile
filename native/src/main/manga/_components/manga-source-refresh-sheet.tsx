@@ -58,12 +58,12 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
     const footer = running ? <>
         <Button intent="secondary" wrapperClassName="flex-1" onPress={() => onOpenChange(false)}>{t("Close", "Schließen")}</Button>
         <Button intent="danger" wrapperClassName="flex-1" loading={job?.status === "stopping" || isStopping} onPress={() => stopRefresh()}>
-            {job?.status === "stopping" ? t("Stopping...", "Wird gestoppt …") : t("Stop refresh", "Aktualisierung stoppen")}
+            {job?.status === "stopping" ? t("Stopping…", "Wird gestoppt …") : t("Stop refresh", "Aktualisierung stoppen")}
         </Button>
     </> : terminal ? <View className="flex-1 gap-2">
         {(canFindAlternatives || !!failedMediaIds.length) && <View className="flex-row gap-2">
             {canFindAlternatives && <Button intent="secondary" wrapperClassName="flex-1" loading={isStarting || isStopping} onPress={findAlternatives}>{t("Find alternatives", "Alternativen suchen")}</Button>}
-            {!!failedMediaIds.length && <Button intent="secondary" wrapperClassName="flex-1" loading={isStarting || isStopping} onPress={retryFailed}>{t("Retry failed", "Fehlgeschlagene wiederholen")}</Button>}
+            {!!failedMediaIds.length && <Button intent="secondary" wrapperClassName="flex-1" loading={isStarting || isStopping} onPress={retryFailed}>{t("Try failed ones again", "Fehlgeschlagene erneut versuchen")}</Button>}
         </View>}
         <View className="flex-row gap-2">
             <Button intent="secondary" wrapperClassName="flex-1" loading={isStopping} onPress={() => dismissJob(true)}>{t("Run again", "Erneut ausführen")}</Button>
@@ -78,7 +78,7 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
         {running && job ? <View className="gap-3" accessibilityLiveRegion="polite">
             <View className="flex-row items-center justify-between gap-4">
                 <Text className="min-w-0 flex-1 text-[15px] font-medium">{job.status === "stopping"
-                    ? t("Stopping after the current request", "Stoppt nach der laufenden Anfrage")
+                    ? t("Stopping after the current step", "Stoppt nach dem aktuellen Schritt")
                     : job.stage === "refreshing" ? t("Refreshing selected sources", "Gewählte Quellen werden aktualisiert")
                         : t("Searching installed sources", "Installierte Quellen werden durchsucht")}</Text>
                 <Muted style={{ fontVariant: ["tabular-nums"] }}>{t(`${job.current} of ${job.total}`, `${job.current} von ${job.total}`)}</Muted>
@@ -86,7 +86,7 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
             <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: progress }} className="h-1.5 overflow-hidden rounded-full bg-sm-line-strong">
                 <View style={{ width: `${progress}%` }} className="h-full bg-sm-accent-strong" />
             </View>
-            <Muted>{t("You can close this modal. The refresh will continue in the background.", "Du kannst das Fenster schließen. Die Aktualisierung läuft im Hintergrund weiter.")}</Muted>
+            <Muted>{t("You can close this window. The refresh continues in the background.", "Du kannst das Fenster schließen. Die Aktualisierung läuft im Hintergrund weiter.")}</Muted>
         </View> : terminal && job ? <View className="gap-4">
             <View accessibilityLiveRegion={job.status === "failed" ? "assertive" : "polite"} className="gap-1">
                 <Text className="text-[15px] font-semibold">{job.status === "completed" ? t("Source refresh complete", "Quellen aktualisiert")
@@ -104,13 +104,13 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
                     onPress={() => { onOpenChange(false); router.push(`/manga/entry?id=${issue.mediaId}`) }} className="gap-0.5 rounded-surface-sm px-1 py-2 active:bg-sm-surface-control">
                     <Text className="text-sm font-semibold text-sm-accent">{issue.title}</Text>
                     <Muted>{issue.kind === "not_found"
-                        ? job.mode === "refresh_selected" ? t("The saved source returned no chapters.", "Die gespeicherte Quelle lieferte keine Kapitel.") : t("No matching source was found.", "Keine passende Quelle gefunden.")
-                        : t("One or more providers failed.", "Mindestens eine Quelle ist fehlgeschlagen.")}{issue.providers?.length ? ` ${issue.providers.join(", ")}` : ""}</Muted>
+                        ? job.mode === "refresh_selected" ? t("The saved source returned no chapters.", "Die gespeicherte Quelle hat keine Kapitel geliefert.") : t("No matching source was found.", "Keine passende Quelle gefunden.")
+                        : t("At least one source failed.", "Mindestens eine Quelle hat nicht funktioniert.")}{issue.providers?.length ? ` ${issue.providers.join(", ")}` : ""}</Muted>
                 </Pressable>)}
             </View>}
         </View> : <View className="gap-4">
-            <Muted>{plural(t, providerCount, ["1 installed provider", "{0} installed providers"], ["1 installierte Quelle", "{0} installierte Quellen"])} · {t("Current and re-reading manga only", "Nur Manga, die du gerade (erneut) liest")}</Muted>
-            <Text className="text-[15px]">{t("Update manga that already have a saved source.", "Manga mit gespeicherter Quelle auf neue Kapitel prüfen.")}</Text>
+            <Muted>{plural(t, providerCount, ["1 installed source", "{0} installed sources"], ["1 installierte Quelle", "{0} installierte Quellen"])} · {t("Only manga you are reading or rereading", "Nur Manga, die du liest oder erneut liest")}</Muted>
+            <Text className="text-[15px]">{t("Check manga with a saved source for new chapters.", "Manga mit gespeicherter Quelle auf neue Kapitel prüfen.")}</Text>
             {loading ? <Notice text={t("Loading…", "Wird geladen …")} />
                 : providerCount === 0 && <Notice text={t("Install a manga source first.", "Installiere zuerst eine Manga-Quelle.")} />}
         </View>}

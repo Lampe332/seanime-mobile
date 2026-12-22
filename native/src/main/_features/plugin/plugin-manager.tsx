@@ -203,8 +203,8 @@ function ExtensionPrompt() {
                     {!!prompt.extension?.icon && <Image source={prompt.extension.icon} style={{ position: "absolute", right: -8, bottom: -8, width: 28, height: 28, borderRadius: 10 }} />}
                 </View>
                 <Muted>{prompt.resource
-                    ? t(`${name} would like to perform the following action on "${prompt.resource}".`, `${name} möchte folgende Aktion für „${prompt.resource}“ ausführen.`)
-                    : t(`${name} would like to perform the following action.`, `${name} möchte folgende Aktion ausführen.`)}</Muted>
+                    ? t(`${name} wants to do the following on "${prompt.resource}".`, `${name} möchte Folgendes mit „${prompt.resource}“ machen.`)
+                    : t(`${name} wants to do the following.`, `${name} möchte Folgendes machen.`)}</Muted>
                 {!!prompt.details?.length && <ScrollView style={{ maxHeight: 128 }} className="rounded-xl bg-sm-surface-raised p-3">
                     {/* as the menus' lists: this view takes the touch, so the dialog never holds the drag back (sheet.tsx) */}
                     <View onStartShouldSetResponder={() => true}>

@@ -132,9 +132,9 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     }
 
     const manualToken = manualAnilistToken(typed)
-    const connectLabel = checking ? t("Checking…", "Prüfung läuft…") : t("Connect", "Verbinden")
+    const connectLabel = checking ? t("Checking…", "Wird geprüft …") : t("Connect", "Verbinden")
     const main = {
-        start: { label: t("Log in with AniList", "Mit AniList anmelden"), enabled: true },
+        start: { label: t("Sign in to AniList", "Bei AniList anmelden"), enabled: true },
         waiting: { label: t("Paste code", "Code einfügen"), enabled: true },
         found: { label: connectLabel, enabled: !checking },
         manual: { label: connectLabel, enabled: !!manualToken && !checking },
@@ -177,7 +177,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                                 </Pressable>
                             )}
                             <Pressable accessibilityRole="button" onPress={() => setOpen(false)} className="min-h-12 flex-1 items-center justify-center active:opacity-70">
-                                <Text className="text-[15px] font-medium text-sm-text-muted">{t("Not now", "Später")}</Text>
+                                <Text className="text-[15px] font-medium text-sm-text-muted">{t("Not now", "Nicht jetzt")}</Text>
                             </Pressable>
                         </View>
                     </View>
@@ -195,8 +195,8 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                 {step === "waiting" && (
                     <>
                         <Text accessibilityLiveRegion="polite" className="text-base leading-6 text-sm-text-muted">
-                            {t("Log in on AniList and allow access. Then copy the code it shows and come back here.",
-                                "Auf AniList anmelden und erlauben. Dann den angezeigten Code kopieren und hierher zurückkommen.")}
+                            {t("Sign in on AniList and allow access. Then copy the code it shows and come back here.",
+                                "Melde dich auf AniList an und erlaube den Zugriff. Kopiere dann den angezeigten Code und komm hierher zurück.")}
                         </Text>
                         <SmallLink label={t("Open AniList again", "AniList erneut öffnen")} onPress={openAnilist} />
                     </>
@@ -208,7 +208,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                             <Path d="M20 6 9 17l-5-5" />
                         </Svg>
                         <Text className="min-w-0 flex-1 text-base font-semibold leading-[22px]">
-                            {t("Code found. Connect to finish.", "Code gefunden. Zum Abschluss verbinden.")}
+                            {t("Code found. Tap Connect to finish.", "Code gefunden. Tippe zum Abschluss auf Verbinden.")}
                         </Text>
                     </View>
                 )}
@@ -238,7 +238,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                         {pasteFailed && (
                             <Text accessibilityLiveRegion="polite" className="text-[13px] leading-[19px] text-sm-text-muted">
                                 {t("Nothing to paste. Copy the code on AniList first.",
-                                    "Nichts zum Einfügen. Erst auf AniList den Code kopieren.")}
+                                    "Nichts zum Einfügen da. Kopiere zuerst den Code auf AniList.")}
                             </Text>
                         )}
                     </View>
@@ -269,7 +269,7 @@ function AuthenticatingOverlay() {
                     <Path d={ANILIST_LOGO} />
                 </Svg>
             </View>
-            <Text className="text-lg font-semibold">{t("Authenticating...", "Anmeldung läuft …")}</Text>
+            <Text className="text-lg font-semibold">{t("Signing in…", "Wird angemeldet …")}</Text>
             <ActivityIndicator color={colors.smAccentStrong} />
         </View>
     )

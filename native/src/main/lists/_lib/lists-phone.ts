@@ -30,7 +30,7 @@ const STATUS_LABELS: Record<string, Record<ListType, [string, string]>> = {
     REPEATING: { anime: ["Rewatching", "Schaue erneut"], manga: ["Rereading", "Lese erneut"] },
     PLANNING: { anime: ["Planning", "Geplant"], manga: ["Planning", "Geplant"] },
     PAUSED: { anime: ["Paused", "Pausiert"], manga: ["Paused", "Pausiert"] },
-    COMPLETED: { anime: ["Completed", "Fertig"], manga: ["Completed", "Fertig"] },
+    COMPLETED: { anime: ["Completed", "Abgeschlossen"], manga: ["Completed", "Abgeschlossen"] },
     DROPPED: { anime: ["Dropped", "Abgebrochen"], manga: ["Dropped", "Abgebrochen"] },
 }
 
@@ -40,7 +40,7 @@ export function statusLabel(status: string, type: ListType): [string, string] {
 
 /** AniList's release status; German "Pausiert" and "Abgebrochen" already name list statuses on this screen. */
 export const RELEASE_LABELS: Record<string, [string, string]> = {
-    FINISHED: ["Finished", "Abgeschlossen"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
+    FINISHED: ["Finished", "Beendet"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
     HIATUS: ["Hiatus", "Unterbrochen"], CANCELLED: ["Cancelled", "Eingestellt"],
 }
 

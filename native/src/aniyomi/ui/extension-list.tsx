@@ -119,7 +119,7 @@ function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: Extensio
         })
     }
     const status = install.isPending
-        ? (updating ? t("Updating…", "Wird aktualisiert…") : t("Installing…", "Wird installiert…"))
+        ? (updating ? t("Updating…", "Wird aktualisiert …") : t("Installing…", "Wird installiert …"))
         : install.isError ? installProblemOf(install.error, t)
             : row.broken ? t("Broken: keeps crashing", "Defekt: stürzt wiederholt ab")
             : reason ?? (row.hasUpdate ? t("Update available", "Update verfügbar") : row.installed ? t("Installed", "Installiert") : "")
@@ -183,7 +183,7 @@ function RemoveExtensionDialog({ t, row, onClose }: { t: Translate; row: Extensi
             </>}>
             <BlockText>{remove.isError
                 ? installProblem(statusOf(remove.error), t)
-                : t("Its sources leave the sources sheet. You can install it again from its repo.", "Ihre Quellen verschwinden aus der Quellenauswahl. Du kannst sie aus ihrem Repo wieder installieren.")}</BlockText>
+                : t("Its sources are removed from the source list. You can install it again from its repo.", "Ihre Quellen verschwinden aus der Quellenauswahl. Du kannst sie aus ihrem Repo wieder installieren.")}</BlockText>
         </Dialog>
     )
 }

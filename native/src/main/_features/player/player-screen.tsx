@@ -552,7 +552,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         download(request, {
             onSuccess: () => {
                 successFeedback()
-                toast.success(t("Download started. See Downloads for progress.", "Download gestartet. Fortschritt unter Downloads."))
+                toast.success(t("Download started. See Downloads for progress.", "Download gestartet. Den Fortschritt siehst du unter Downloads."))
                 void askForDownloadNotices().catch(() => undefined)
             },
         })
@@ -1282,7 +1282,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         {qualityText !== null && (
             <PillButton icon={Film} label={`${t("Quality", "Qualität")} ${qualityNow ?? ""}`.trim()} text={rowWords.quality ? qualityText : null} disabled={!source} onPress={button => openMenu("quality", button)} />
         )}
-        {!smallCard && <PillButton icon={Gauge} label={`${t("Speed", "Geschwindigkeit")} ${speedText}`} text={speedText} onPress={button => openMenu("speed", button)} />}
+        {!smallCard && <PillButton icon={Gauge} label={`${t("Speed", "Tempo")} ${speedText}`} text={speedText} onPress={button => openMenu("speed", button)} />}
     </>
 
     // the centre row: the online page has its own episode arrows over the card, every other card keeps them here
@@ -1677,7 +1677,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             <BarSizeContext value={vc.episode}><BarDiscContext value>
                             <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ flexDirection: "row", alignItems: "center", gap: rowGap }}>
                                 {episodeButtons && (
-                                    <BarButton label={t("Previous episode", "Vorige Folge")} disabled={!playlist.hasPreviousEpisode} onPress={() => switchEpisode("previous")}>
+                                    <BarButton label={t("Previous episode", "Vorherige Folge")} disabled={!playlist.hasPreviousEpisode} onPress={() => switchEpisode("previous")}>
                                         <SkipBack size={vc.episodeIcon} color="#fff" />
                                     </BarButton>
                                 )}

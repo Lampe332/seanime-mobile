@@ -565,7 +565,7 @@ function DiscoverRow<T>({ title, qualifier, note, seeAll, row, empty, genre, onC
     const { titleClass } = useDiscoverLook()
     return (
         <PhoneSection title={title} count={qualifier} note={note} titleClassName={titleClass}
-            action={!!seeAll && <TextAction brand label={t("See all", "Alle anzeigen")} onPress={() => openSeeAll(seeAll)} />}>
+            action={!!seeAll && <TextAction brand label={t("Show all", "Alle anzeigen")} onPress={() => openSeeAll(seeAll)} />}>
             {row.failed ? (
                 <Notice text={offlineAware(["Couldn't load this row.", "Diese Reihe konnte nicht geladen werden."],
                     ["No internet connection, so this row couldn't load.", "Keine Internetverbindung, deshalb konnte diese Reihe nicht geladen werden."])}>

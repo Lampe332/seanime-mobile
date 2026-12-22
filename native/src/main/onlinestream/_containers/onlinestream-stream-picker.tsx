@@ -54,12 +54,12 @@ export function OnlinestreamStreamPicker({ open, onOpenChange, episodeTitle, cho
             {loading ? (
                 <View className="items-center gap-3 py-8">
                     <ActivityIndicator color={colors.smAccent} />
-                    <Muted className="text-[13px]">{t("Asking the addon for streams …", "Streams werden beim Addon abgefragt …")}</Muted>
+                    <Muted className="text-[13px]">{t("Asking the add-on for streams…", "Streams werden beim Addon abgefragt …")}</Muted>
                 </View>
             ) : choices.length === 0 ? (
                 <PhoneEmpty title={t("No playable streams", "Keine abspielbaren Streams")}
-                    text={failure ?? t("The addon found no stream the app can play for this episode.", "Das Addon hat für diese Folge keinen Stream gefunden, den die App abspielen kann.")}>
-                    <Button intent="secondary" onPress={onRetry}>{t("Retry source", "Quelle erneut laden")}</Button>
+                    text={failure ?? t("The add-on found no stream the app can play for this episode.", "Das Addon hat für diese Folge keinen Stream gefunden, den die App abspielen kann.")}>
+                    <Button intent="secondary" onPress={onRetry}>{t("Try again", "Erneut versuchen")}</Button>
                 </PhoneEmpty>
             ) : (
                 <RowGroup>

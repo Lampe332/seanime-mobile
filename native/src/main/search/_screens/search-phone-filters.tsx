@@ -44,7 +44,7 @@ export function SearchPhoneFilters({ open, onOpenChange, draft, onDraft, adultAl
         <Sheet title={t("Filters", "Filter")} open={open} onOpenChange={onOpenChange}
             footer={<>
                 <Button intent="secondary" wrapperClassName="flex-auto" disabled={!active} onPress={() => onDraft(clearSearchFilters)}>{t("Reset", "Zurücksetzen")}</Button>
-                <Button wrapperClassName="flex-auto" onPress={() => onOpenChange(false)}>{t("Show results", "Ergebnisse zeigen")}</Button>
+                <Button wrapperClassName="flex-auto" onPress={() => onOpenChange(false)}>{t("Show results", "Treffer anzeigen")}</Button>
             </>}>
             {/* Mounted only while the sheet is open, so the tag search starts empty each time */}
             {open && <FilterGroups t={t} draft={draft} onDraft={onDraft} adultAllowed={adultAllowed} />}
@@ -126,7 +126,7 @@ function FilterGroups({ t, draft, onDraft, adultAllowed }: { t: Translate, draft
                 ? <Choices label={t("Tags", "Tags")} chips={tags.tags.map(tag => ({ value: tag, label: tag }))} selected={draft.tags} showCheck
                     onToggle={tag => change({ tags: toggleValue(draft.tags, tag) })} />
                 : <Muted>{t(`No tag matches “${tagQuery.trim()}”.`, `Kein Tag passt zu „${tagQuery.trim()}“.`)}</Muted>}
-            {tags.more && <View className="-ml-2 self-start"><TextAction label={t(`Show all ${tags.total} tags`, `Alle ${tags.total} Tags zeigen`)} onPress={() => setAllTags(true)} /></View>}
+            {tags.more && <View className="-ml-2 self-start"><TextAction label={t(`Show all ${tags.total} tags`, `Alle ${tags.total} Tags anzeigen`)} onPress={() => setAllTags(true)} /></View>}
         </SheetGroup>
     </>
 }

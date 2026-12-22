@@ -40,7 +40,7 @@ export const EntryFacts = React.memo(function EntryFacts({ kind, studios, rankin
     return <View className="gap-2.5" style={wide ? { marginTop: 16 } : undefined}>
         {top && <View className="min-h-10 flex-row flex-wrap items-center gap-2">
             {loading ? <View className="h-10 w-36 rounded-full bg-sm-surface-raised"
-                accessibilityLabel={kind === "anime" ? t("Loading studio", "Studio lädt") : t("Loading rankings", "Platzierungen laden")} />
+                accessibilityLabel={kind === "anime" ? t("Loading studio", "Studio wird geladen") : t("Loading rankings", "Platzierungen werden geladen")} />
                 : <>
                     {shownStudios.map(s => <Pressable key={s.id} hitSlop={4} accessibilityRole="button" accessibilityLabel={t(`Studio ${s.name}, show its anime`, `Studio ${s.name}, Anime anzeigen`)}
                         onPress={() => router.push(`/studio?id=${s.id}&name=${encodeURIComponent(s.name)}`)}

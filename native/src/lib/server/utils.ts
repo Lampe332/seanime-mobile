@@ -13,7 +13,7 @@ function statusTitle(type: string | undefined, t: Translate, manga: boolean) {
         case "PAUSED":
             return t("Paused", "Pausiert")
         case "COMPLETED":
-            return t("Completed", "Fertig")
+            return t("Completed", "Abgeschlossen")
         case "DROPPED":
             return t("Dropped", "Abgebrochen")
         default:

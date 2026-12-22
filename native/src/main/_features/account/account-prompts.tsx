@@ -56,7 +56,7 @@ function ImportQuestion() {
                 setBusy(false)
                 return void toast.error(failure)
             }
-            toast.success(t("Imported. The app starts again.", "Importiert. Die App startet neu."))
+            toast.success(t("Imported. The app restarts now.", "Importiert. Die App startet neu."))
             setTimeout(() => {
                 markAppReload()
                 void reloadAppAsync("account import")
@@ -202,6 +202,6 @@ function DeviceName({ name }: { name: string }) {
 function endedText(t: ReturnType<typeof useTr>, ended: string): string {
     if (ended === "approved") return t("This request was approved already.", "Diese Anfrage wurde schon freigegeben.")
     if (ended === "denied") return t("This request was denied.", "Diese Anfrage wurde abgelehnt.")
-    if (ended === "expired") return t("This request expired. The other device can ask again.", "Diese Anfrage ist abgelaufen. Das andere Gerät kann neu fragen.")
+    if (ended === "expired") return t("This request expired. The other device can ask again.", "Diese Anfrage ist abgelaufen. Das andere Gerät kann erneut anfragen.")
     return ended
 }

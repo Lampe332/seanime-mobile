@@ -61,18 +61,18 @@ export function HostPreferencesSheet({ t, pkg, name, onClose }: { t: Translate; 
     }
 
     return (
-        <Sheet dense open onOpenChange={next => !next && onClose()} title={t("Preferences", "Einstellungen")}
-            description={`${name} · ${t("You can edit the preferences for this extension here.", "Hier änderst du die Einstellungen dieser Erweiterung.")}`}
+        <Sheet dense open onOpenChange={next => !next && onClose()} title={t("Settings", "Einstellungen")}
+            description={`${name} · ${t("Change the settings of this extension here.", "Hier änderst du die Einstellungen dieser Erweiterung.")}`}
             footer={data && canSave ? <Button size="lg" wrapperClassName="flex-1" loading={saving} onPress={() => void save()}>{t("Save", "Speichern")}</Button> : undefined}>
             {isLoading ? <ActivityIndicator color={colors.smAccent} />
                 : unsupported ? <Notice text={t("This extension has no settings.", "Diese Erweiterung hat keine Einstellungen.")} />
-                : isError || !data ? <Notice text={t("The preferences could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")} />
+                : isError || !data ? <Notice text={t("The settings could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")} />
                     : !hasAny ? <Notice text={t("This extension has no settings.", "Diese Erweiterung hat keine Einstellungen.")} />
                         : <>
                             {failed && (
                                 <View className="rounded-surface bg-sm-surface-raised px-4 py-3">
                                     <Text accessibilityLiveRegion="polite" className="text-sm leading-[21px] text-sm-warning">
-                                        {t("Not every setting was saved. Try again.", "Nicht jede Einstellung wurde gespeichert. Versuch es noch mal.")}
+                                        {t("Not every setting was saved. Try again.", "Nicht jede Einstellung wurde gespeichert. Versuch es noch einmal.")}
                                     </Text>
                                 </View>
                             )}

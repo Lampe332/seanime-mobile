@@ -53,7 +53,7 @@ export function ExternalPlayerWatchedPrompt() {
         <Sheet title={t(`Mark episode ${trip?.episodeNumber ?? ""} as watched?`, `Folge ${trip?.episodeNumber ?? ""} als gesehen markieren?`)}
             open={!!trip?.asked && !sending} onOpenChange={next => !next && close()}
             footer={<>
-                <Button intent="secondary" wrapperClassName="flex-1" onPress={close}>{t("Not now", "Jetzt nicht")}</Button>
+                <Button intent="secondary" wrapperClassName="flex-1" onPress={close}>{t("Not now", "Nicht jetzt")}</Button>
                 <Button intent="primary" wrapperClassName="flex-1" disabled={isPending} onPress={() => {
                     if (!trip) return
                     setSending(true)

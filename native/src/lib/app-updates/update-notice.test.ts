@@ -32,7 +32,7 @@ describe("status", () => {
         expect(updateStatusText({ status: "downloading", bytes: 1, total: 4 }, check, t)).toBe("Downloading 25%")
     })
     it("puts the install states before the check", () => {
-        expect(updateStatusText({ status: "complete" }, { ...check, fetching: true }, t)).toBe("APK verified. Ready to install.")
+        expect(updateStatusText({ status: "complete" }, { ...check, fetching: true }, t)).toBe("Update checked. Ready to install.")
         expect(updateStatusText({ status: "idle" }, { ...check, version: "3.0.1" }, t)).toBe("New version available")
         expect(updateStatusText({ status: "idle" }, { ...check, error: true }, t)).toContain("Could not check")
         expect(updateStatusText({ status: "idle" }, check, t)).toBe("Up to date")

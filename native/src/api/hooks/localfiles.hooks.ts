@@ -90,7 +90,7 @@ export function useRemoveEmptyDirectories() {
         method: API_ENDPOINTS.LOCALFILES.RemoveEmptyDirectories.methods[0],
         mutationKey: [API_ENDPOINTS.LOCALFILES.RemoveEmptyDirectories.key],
         onSuccess: async () => {
-            toast.success(tr("Empty directories removed", "Leere Ordner entfernt"))
+            toast.success(tr("Empty folders removed", "Leere Ordner entfernt"))
         },
     })
 }

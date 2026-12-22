@@ -130,7 +130,7 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
             <View className="mt-2.5 flex-row flex-wrap gap-x-2 gap-y-1">
                 {!!version && !complete && !ready && (
                     <Button wrapperClassName="w-full" disabled={busy} onPress={s.start} leftIcon={<MobileIcon name="download" size={20} color={colors.onBrand} />}>
-                        {busy ? t("Update in progress…", "Update läuft…") : failed ? t("Retry download", "Download wiederholen") : t("Download and update", "Herunterladen und aktualisieren")}
+                        {busy ? t("Update in progress…", "Update läuft …") : failed ? t("Try again", "Erneut versuchen") : t("Download and update", "Herunterladen und aktualisieren")}
                     </Button>
                 )}
                 {ready && (
@@ -138,10 +138,10 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
                         {state.status === "confirmation" ? t("Confirm installation", "Installation bestätigen") : state.status === "permission" ? t("Allow installation", "Installation erlauben") : t("Install update", "Update installieren")}
                     </Button>
                 )}
-                {!!version && !inDialog && <Button intent="text" className="-ml-2" onPress={s.showDetails}>{t("Update details", "Updateinformationen")}</Button>}
+                {!!version && !inDialog && <Button intent="text" className="-ml-2" onPress={s.showDetails}>{t("Update details", "Details zum Update")}</Button>}
                 {!version && (
                     <Button intent="text" className="-ml-2" disabled={check.fetching} onPress={() => void s.checkAgain()} leftIcon={<MobileIcon name="refresh" size={18} color={colors.smAccent} />}>
-                        {check.fetching ? t("Checking…", "Prüfung läuft…") : check.error ? t("Try again", "Erneut versuchen") : t("Check again", "Erneut prüfen")}
+                        {check.fetching ? t("Checking…", "Wird geprüft …") : check.error ? t("Try again", "Erneut versuchen") : t("Check again", "Erneut prüfen")}
                     </Button>
                 )}
             </View>
@@ -161,7 +161,7 @@ export function MobileUpdatePanel() {
                 <View accessibilityLabel={t("App update", "App-Update")} className="flex-row items-center gap-2.5 py-0.5 pl-4 pr-1">
                     {check.fetching || check.loading ? <Spinner /> : <MobileIcon name={check.error ? "close" : "check"} size={16} color={check.error ? colors.smDanger : colors.smAccent} />}
                     <Text accessibilityLiveRegion="polite" style={{ color: colors.smTextMuted, fontVariant: ["tabular-nums"] }} className="min-w-0 flex-1 text-[13px]">
-                        {[t(`App ${s.data?.current_version || currentVersion()}`, `App ${s.data?.current_version || currentVersion()}`), check.fetching || check.loading ? t("checking…", "wird geprüft…") : check.error ? t("check failed", "Prüfung fehlgeschlagen")
+                        {[t(`App ${s.data?.current_version || currentVersion()}`, `App ${s.data?.current_version || currentVersion()}`), check.fetching || check.loading ? t("checking…", "wird geprüft …") : check.error ? t("check failed", "Prüfung fehlgeschlagen")
                             : check.hasData ? t("up to date", "aktuell") : t("check unavailable", "Prüfung nicht verfügbar")].join(" · ")}
                     </Text>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("Check for updates", "Nach Updates suchen")} disabled={check.fetching} onPress={() => void s.checkAgain()}
@@ -179,9 +179,9 @@ function ReleaseNotes({ t, body }: { t: Translate, body: string | undefined }) {
     const lines = changelogLines(body)
     return (
         <View style={{ borderTopWidth: 1, borderTopColor: colors.smLine }} className="gap-1 pt-4">
-            {isCriticalUpdate(lines) && <Text className="mb-1 font-semibold text-sm-danger">{t("This update includes a critical patch", "Dieses Update enthält eine kritische Korrektur")}</Text>}
-            <Text className="mb-2.5 text-sm font-semibold text-sm-text">{t("What’s new", "Was ist neu?")}</Text>
-            {!lines.length && <Text className="text-sm text-sm-text-muted">{t("No release notes provided.", "Keine Releaseinformationen vorhanden.")}</Text>}
+            {isCriticalUpdate(lines) && <Text className="mb-1 font-semibold text-sm-danger">{t("This update fixes a critical problem", "Dieses Update behebt ein schwerwiegendes Problem")}</Text>}
+            <Text className="mb-2.5 text-sm font-semibold text-sm-text">{t("What's new", "Was ist neu?")}</Text>
+            {!lines.length && <Text className="text-sm text-sm-text-muted">{t("There are no notes for this version.", "Zu dieser Version gibt es keine Hinweise.")}</Text>}
             {lines.map((line, index) => {
                 const sub = /^\s+-/.test(line)
                 return <Text key={index} className={cn("leading-[23px]", line.includes("🚑️") ? "font-semibold text-sm-danger" : sub ? "pl-4 text-sm text-sm-text-subtle" : "text-sm text-sm-text-muted")}>{line.trim()}</Text>
@@ -208,7 +208,7 @@ export function MobileUpdateModal() {
     React.useEffect(() => {
         if (state.status !== "installed" || confirmed.current === state.version) return
         confirmed.current = state.version
-        toast.success(t("Update successfully installed – Version ", "Update erfolgreich installiert – Version ") + state.version, { duration: 10000 })
+        toast.success(t("Update installed: version ", "Update installiert: Version ") + state.version, { duration: 10000 })
         acknowledgeInstalledUpdate()
     }, [state.status, state.version, t])
 

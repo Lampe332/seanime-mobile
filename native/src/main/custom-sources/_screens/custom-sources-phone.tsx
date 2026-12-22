@@ -76,7 +76,7 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
                 ) : !sources?.length ? (
                     <PhoneEmpty title={t("No custom sources", "Keine eigenen Quellen")}
                         text={t("Custom sources are extensions that bring anime or manga from outside AniList. Add one under Extensions.",
-                            "Eigene Quellen sind Erweiterungen, die Anime oder Manga von außerhalb AniList bringen. Füge eine unter Erweiterungen hinzu.")}>
+                            "Eigene Quellen sind Erweiterungen mit Anime oder Manga, die nicht von AniList kommen. Füge eine unter Erweiterungen hinzu.")}>
                         <Button onPress={() => router.push("/extensions?tab=marketplace&type=custom-source")}>{t("Open extensions", "Erweiterungen öffnen")}</Button>
                     </PhoneEmpty>
                 ) : <>

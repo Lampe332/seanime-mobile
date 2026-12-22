@@ -52,7 +52,7 @@ function exportFile(filename: string): File {
 
 async function once(run: () => Promise<void>) {
     if (pending) {
-        toast.error(tr("Finish or cancel the current file export first", "Aktuellen Export zuerst abschließen oder abbrechen"))
+        toast.error(tr("Finish or cancel the current file export first", "Schließe den aktuellen Export zuerst ab oder brich ihn ab"))
         return
     }
     pending = true
@@ -68,7 +68,7 @@ async function once(run: () => Promise<void>) {
 export function saveExport(data: string | Uint8Array, filename: string, mime: string = "application/octet-stream") {
     const size = typeof data === "string" ? new TextEncoder().encode(data).length : data.byteLength
     if (size > MAX_EXPORT_BYTES) {
-        toast.error(tr("Export failed or exceeds the 25 MiB mobile export limit.", "Export fehlgeschlagen oder größer als das Limit von 25 MiB."))
+        toast.error(tr("The export failed or is larger than the 25 MiB limit.", "Der Export ist fehlgeschlagen oder größer als 25 MiB."))
         return Promise.resolve()
     }
     return once(async () => {
@@ -92,13 +92,13 @@ export function saveExportFromUrl(url: string, filename: string, mime: string = 
             await File.downloadFileAsync(url, file, { headers, idempotent: true })
             if ((file.size ?? 0) > MAX_EXPORT_BYTES) {
                 file.delete()
-                toast.error(tr("Export failed or exceeds the 25 MiB mobile export limit.", "Export fehlgeschlagen oder größer als das Limit von 25 MiB."))
+                toast.error(tr("The export failed or is larger than the 25 MiB limit.", "Der Export ist fehlgeschlagen oder größer als 25 MiB."))
                 return
             }
             await share(file, mime || "application/octet-stream")
         }
         catch {
-            toast.error(tr("Download failed. Please try again.", "Download fehlgeschlagen. Bitte erneut versuchen."))
+            toast.error(tr("Download failed. Try again.", "Download fehlgeschlagen. Versuch es noch einmal."))
         }
     })
 }

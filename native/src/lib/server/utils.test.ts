@@ -7,7 +7,7 @@ const en = (en: string) => en
 describe("collection titles", () => {
     it("translates every list status (4.3.1: Completed stayed English)", () => {
         expect(["CURRENT", "REPEATING", "PLANNING", "PAUSED", "COMPLETED", "DROPPED"].map(s => getLibraryCollectionTitle(s, de)))
-            .toEqual(["Schaue ich gerade", "Schaue erneut", "Geplant", "Pausiert", "Fertig", "Abgebrochen"])
+            .toEqual(["Schaue ich gerade", "Schaue erneut", "Geplant", "Pausiert", "Abgeschlossen", "Abgebrochen"])
         expect(getMangaCollectionTitle("CURRENT", de)).toBe("Lese ich gerade")
         expect(getMangaCollectionTitle("REPEATING", de)).toBe("Lese erneut")
     })

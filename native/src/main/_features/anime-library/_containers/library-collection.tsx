@@ -88,7 +88,7 @@ const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMed
     return (
         <View>
             <View className="mb-3 mt-5 flex-row items-center gap-2">
-                <SectionTitle className="min-w-0 flex-1">{current ? t("Currently watching", "Gerade dabei") : getLibraryCollectionTitle(list.type, t)}</SectionTitle>
+                <SectionTitle className="min-w-0 flex-1">{current ? t("Currently watching", "Schaue ich gerade") : getLibraryCollectionTitle(list.type, t)}</SectionTitle>
                 {/* its 44 dp touch height does not push the heading away from the rows */}
                 {current && <View className="-my-2.5"><HomeCurrentFilter list={list} /></View>}
                 {/* V22: these rows hold the library's titles only, so "Completed 1" is not read as the whole AniList list */}
@@ -137,7 +137,7 @@ function HomeCurrentFilter({ list }: { list: Anime_LibraryCollectionList }) {
     const matching = filterByGenres(list.entries, genres).length
     const active = genres.length + (params.continueWatchingOnly ? 1 : 0)
     const toggle = (genre: string) => setGenres(picked => picked.includes(genre) ? picked.filter(g => g !== genre) : [...picked, genre])
-    const label = t("Filter currently watching", "Aktuelle Serien filtern")
+    const label = t("Filter currently watching", "„Schaue ich gerade“ filtern")
 
     return (
         <>

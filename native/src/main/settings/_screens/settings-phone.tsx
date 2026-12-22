@@ -82,21 +82,21 @@ type SectionInfo = { icon: LucideIcon, titleEn: string, titleDe: string, summary
 
 const SECTIONS: Record<SettingsSectionId, SectionInfo> = {
     account: { icon: CircleUserRound, titleEn: "Account", titleDe: "Konto", summaryEn: "Sync settings and watch history between devices", summaryDe: "Einstellungen und Verlauf zwischen Geräten synchronisieren" },
-    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: traktClientId() ? "List source, MyAnimeList, and sites that log what you watch: Trakt, SIMKL, MDBList" : "List source, MyAnimeList, and sites that log what you watch: SIMKL, MDBList",
-        summaryDe: traktClientId() ? "Listenquelle, MyAnimeList und Seiten, die Gesehenes mitschreiben: Trakt, SIMKL, MDBList" : "Listenquelle, MyAnimeList und Seiten, die Gesehenes mitschreiben: SIMKL, MDBList" },
+    trackers: { icon: ListChecks, titleEn: "Tracking services", titleDe: "Tracking-Dienste", summaryEn: traktClientId() ? "List source, MyAnimeList, and sites that track what you watch: Trakt, SIMKL, MDBList" : "List source, MyAnimeList, and sites that track what you watch: SIMKL, MDBList",
+        summaryDe: traktClientId() ? "Listenquelle, MyAnimeList und Seiten, die festhalten, was du schaust: Trakt, SIMKL, MDBList" : "Listenquelle, MyAnimeList und Seiten, die festhalten, was du schaust: SIMKL, MDBList" },
     seanime: { icon: WandSparkles, titleEn: "App", titleDe: "App", summaryEn: "Episodes, language, backup, navigation, AniList", summaryDe: "Folgen, Sprache, Sicherung, Navigation, AniList" },
-    ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading pages", summaryDe: "Farben, Banner, Karten, Sortierung, vorab laden",
+    ui: { icon: Palette, titleEn: "Appearance", titleDe: "Darstellung", summaryEn: "Colors, banner, cards, sorting, loading ahead", summaryDe: "Farben, Banner, Karten, Sortierung, Vorabladen",
         // a tablet has no banner (settings-ui.tsx BannerGroup is phone only)
-        tabletSummaryEn: "Colors, cards, sorting, loading pages", tabletSummaryDe: "Farben, Karten, Sortierung, vorab laden" },
+        tabletSummaryEn: "Colors, cards, sorting, loading ahead", tabletSummaryDe: "Farben, Karten, Sortierung, Vorabladen" },
     interface: { icon: LayoutDashboard, titleEn: "UI", titleDe: "UI", summaryEn: "Layout, Liquid Glass, animations", summaryDe: "Layout, Liquid Glass, Animationen" },
     playback: { icon: CirclePlay, titleEn: "Playback", titleDe: "Wiedergabe", summaryEn: "Player for your files, external player, next episode", summaryDe: "Player für deine Dateien, externer Player, nächste Folge" },
     library: { icon: Library, titleEn: "Local library", titleDe: "Lokale Bibliothek", summaryEn: "Folders, scanning, matching", summaryDe: "Ordner, Scannen, Zuordnung" },
     mediaserver: { icon: Server, titleEn: "Media server", titleDe: "Medienserver", summaryEn: "Jellyfin, Emby, Silo or Plex sign-in, series, matching", summaryDe: "Jellyfin-, Emby-, Silo- oder Plex-Anmeldung, Serien, Zuordnung" },
     onlinestream: { icon: Globe, titleEn: "Online streaming", titleDe: "Online-Streaming", summaryEn: "Streaming and your anime lists", summaryDe: "Streaming und deine Anime-Listen" },
-    torrents: { icon: Magnet, titleEn: "Torrents & debrid", titleDe: "Torrents & Debrid", summaryEn: "Providers, torrent streaming, downloads, debrid (a paid torrent service)", summaryDe: "Anbieter, Torrent-Streaming, Downloads, Debrid (ein kostenpflichtiger Torrent-Dienst)" },
+    torrents: { icon: Magnet, titleEn: "Torrents & debrid", titleDe: "Torrents & Debrid", summaryEn: "Torrent sources, torrent streaming, downloads, debrid (a paid torrent service)", summaryDe: "Torrent-Quellen, Torrent-Streaming, Downloads, Debrid (ein kostenpflichtiger Torrent-Dienst)" },
     manga: { icon: BookOpen, titleEn: "Manga", titleDe: "Manga", summaryEn: "Reading progress, default source", summaryDe: "Lesefortschritt, Standardquelle" },
-    nakama: { icon: Users, titleEn: "Nakama", titleDe: "Nakama", summaryEn: "Connects to Seanime on your PC or home server to stream its library", summaryDe: "Verbindet mit Seanime auf PC oder Home-Server, um dessen Bibliothek zu streamen" },
-    logs: { icon: BookKey, titleEn: "Cache", titleDe: "Cache", summaryEn: "Diagnostic report, and saved manga and streaming data (cache) to clear", summaryDe: "Fehlerbericht und gespeicherte Manga- und Streaming-Daten (Cache) zum Leeren" },
+    nakama: { icon: Users, titleEn: "Nakama", titleDe: "Nakama", summaryEn: "Connects to Seanime on your PC or home server to stream its library", summaryDe: "Verbindet mit Seanime auf deinem PC oder Home-Server und streamt dessen Bibliothek" },
+    logs: { icon: BookKey, titleEn: "Cache", titleDe: "Cache", summaryEn: "Diagnostic report, clear the manga and streaming cache", summaryDe: "Fehlerbericht, Manga- und Streaming-Cache leeren" },
     about: { icon: Info, titleEn: "About", titleDe: "Über", summaryEn: "Version, updates, Discord, legal", summaryDe: "Version, Updates, Discord, Rechtliches" },
 }
 
@@ -446,7 +446,7 @@ function LegalGroup({ t }: { t: Translate }) {
         <LinkRow label={t("Contact", "Kontakt")} value={LEGAL.email} onPress={() => openTab(contactHref())}
             note={t("Write an email about the app.", "Eine E-Mail zur App schreiben.")} />
         <LinkRow label={t("Website", "Website")} value={shortLink(LEGAL.website)} onPress={() => openTab(LEGAL.website)}
-            note={t("The app's website, opens in the browser.", "Die Website der App, öffnet im Browser.")} />
+            note={t("The app's website. Opens in the browser.", "Die Website der App. Öffnet sich im Browser.")} />
         <LinkRow label={t("Privacy policy", "Datenschutz")} onPress={() => openTab(LEGAL.privacy)}
             note={t("What data the app handles and why.", "Welche Daten die App verarbeitet und warum.")} />
         <LinkRow label={t("Imprint", "Impressum")} onPress={() => openTab(LEGAL.imprint)}

@@ -116,7 +116,7 @@ function ConnectMalRow({ t, signedOut }: { t: Translate, signedOut: boolean }) {
             note={t("MyAnimeList signed you out. Sign in again to keep your lists.", "MyAnimeList hat dich abgemeldet. Melde dich neu an, um deine Listen zu behalten.")} />}
         <LinkRow label={signedOut ? t("Sign in again", "Neu anmelden") : t("Connect", "Verbinden")} tone="accent"
             disabled={opening || start.isPending}
-            note={signedOut ? undefined : t("Opens MyAnimeList in the browser. Afterwards you can take your lists from there.", "Öffnet MyAnimeList im Browser. Danach kannst du deine Listen von dort nehmen.")}
+            note={signedOut ? undefined : t("Opens MyAnimeList in the browser. Afterwards you can use your lists from there.", "Öffnet MyAnimeList im Browser. Danach kannst du deine Listen von dort nutzen.")}
             onPress={connect} />
     </>
 }
@@ -151,7 +151,7 @@ function UnmatchedSheet({ t, open, onOpenChange }: { t: Translate, open: boolean
     return <Sheet open={open} onOpenChange={onOpenChange} title={t("Not on AniList", "Nicht auf AniList")}
         description={t("These titles of your MyAnimeList list have no match on AniList, so the app leaves them out.", "Diese Titel deiner MyAnimeList-Liste haben keine Entsprechung auf AniList, darum lässt die App sie weg.")}>
         <ScrollView style={{ maxHeight: 420 }}>
-            {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
+            {isLoading ? <InfoRow label={t("Loading…", "Wird geladen …")} />
                 : isError || !data ? <InfoRow label={t("Could not load the titles", "Die Titel konnten nicht geladen werden")} />
                     : data.length === 0 ? <InfoRow label={t("Every title is on AniList", "Jeder Titel ist auf AniList")} />
                         : <View>

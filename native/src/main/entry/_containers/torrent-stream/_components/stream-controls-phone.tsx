@@ -25,17 +25,17 @@ export function StreamControlsPhone({ autoSelect, onAutoSelect, batchName, onFor
         <RowGroup>
             <SwitchRow label={t("Pick the best torrent", "Besten Torrent wählen")} checked={autoSelect} disabled={mappingError} onCheckedChange={onAutoSelect}
                 description={autoSelect ? t("An episode starts as soon as you tap it.", "Eine Folge startet, sobald du sie antippst.")
-                    : t("Tapping an episode shows the torrents to choose from.", "Beim Antippen einer Folge wählst du den Torrent selbst.")} />
+                    : t("Tapping an episode shows the torrents to choose from.", "Tippst du eine Folge an, wählst du den Torrent selbst.")} />
         </RowGroup>
         {!autoSelect && !!batchName && <View className="flex-row items-center gap-3 rounded-surface bg-sm-surface-raised py-2 pl-4 pr-2">
             <View className="min-w-0 flex-1 gap-0.5">
-                <Text className="text-[15px]">{t("Episodes come from your last batch", "Folgen kommen aus deinem letzten Batch")}</Text>
+                <Text className="text-[15px]">{t("Episodes come from your last batch", "Folgen kommen aus deinem letzten Komplettpaket")}</Text>
                 <Muted numberOfLines={2}>{batchName}</Muted>
             </View>
             <TextAction label={t("Stop", "Beenden")} onPress={onForgetBatch} disabled={forgetting} />
         </View>}
         {mappingError && <Notice text={t("This anime has no episode data, so pick the torrent yourself.",
-            "Für diesen Anime fehlen Folgendaten, wähle den Torrent deshalb selbst.")} />}
+            "Für diesen Anime fehlen Folgendaten. Wähle den Torrent deshalb selbst.")} />}
     </View>
 }
 
@@ -47,14 +47,14 @@ export function ForgetBatchDialog({ open, onOpenChange, onDisable, onDelete }: {
     onDelete: () => void
 }) {
     const t = useTr()
-    return <Dialog open={open} onOpenChange={onOpenChange} title={t("Disable previous torrent", "Vorherigen Torrent nicht nutzen")}
-        description={t("Disable using the saved previous batch for now, or delete the saved history entirely.",
-            "Den gespeicherten Batch vorerst nicht nutzen oder den gespeicherten Verlauf ganz löschen.")}
+    return <Dialog open={open} onOpenChange={onOpenChange} title={t("Stop using the last torrent?", "Letzten Torrent nicht mehr nutzen?")}
+        description={t("Stop using the saved batch for now, or delete the saved history completely.",
+            "Nutze das gespeicherte Komplettpaket vorerst nicht oder lösche den gespeicherten Verlauf ganz.")}
         footer={<>
             <Button intent="secondary" onPress={() => {
                 onOpenChange(false)
                 onDisable()
-            }}>{t("Disable only", "Nur nicht nutzen")}</Button>
+            }}>{t("Stop for now", "Vorerst nicht nutzen")}</Button>
             <Button intent="danger" onPress={() => {
                 onOpenChange(false)
                 onDelete()

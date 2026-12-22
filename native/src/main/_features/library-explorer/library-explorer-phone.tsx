@@ -199,7 +199,7 @@ function ExplorerSheet() {
                         { label: t("Anime", "Anime"), value: local?.mediaId ? animeName(local.mediaId) : "–" },
                         { label: t("Episode", "Folge"), value: local?.metadata?.episode ? String(local.metadata.episode) : "–" },
                         {
-                            label: t("State", "Status"), value: !local ? t("Not scanned yet", "Noch nicht gescannt") : local.ignored ? t("Ignored", "Ignoriert")
+                            label: t("Status", "Status"), value: !local ? t("Not scanned yet", "Noch nicht gescannt") : local.ignored ? t("Ignored", "Ignoriert")
                                 : local.locked ? t("Locked", "Gesperrt") : t("Not locked", "Nicht gesperrt"),
                         },
                         ...(file.size ? [{ label: t("Size", "Größe"), value: formatSize(file.size) }] : []),
@@ -212,9 +212,9 @@ function ExplorerSheet() {
                             {!!local.mediaId && <ActionRow icon={Unlink} label={t("Unmatch", "Zuordnung lösen")} disabled={busy}
                                 note={t("It goes back to the unmatched files", "Sie kommt zurück zu den Dateien ohne Anime")} onPress={() => act("unmatch")} />}
                             {!local.ignored && (local.locked
-                                ? <ActionRow icon={LockOpen} label={t("Unlock", "Entsperren")} note={t("Scans may change its anime again", "Scans dürfen ihren Anime wieder ändern")}
+                                ? <ActionRow icon={LockOpen} label={t("Unlock", "Entsperren")} note={t("Scans can change its match again", "Scans dürfen ihre Zuordnung wieder ändern")}
                                     disabled={busy} onPress={() => act("unlock")} />
-                                : <ActionRow icon={Lock} label={t("Lock", "Sperren")} note={t("Scans keep its anime", "Scans behalten ihren Anime")} disabled={busy}
+                                : <ActionRow icon={Lock} label={t("Lock", "Sperren")} note={t("Scans won't change its match", "Scans ändern ihre Zuordnung nicht")} disabled={busy}
                                     onPress={() => act("lock")} />)}
                             {local.ignored
                                 ? <ActionRow icon={File} label={t("Stop ignoring", "Nicht mehr ignorieren")} disabled={busy} onPress={() => act("unignore")} />
@@ -234,7 +234,7 @@ function ExplorerSheet() {
     return (
         <Sheet title={t("Library files", "Bibliotheksdateien")} open={open} onOpenChange={onOpenChange} className="min-h-[78%]">
             <SearchField value={query} onChangeText={setQuery} placeholder={t("Search file names", "Dateinamen suchen")} />
-            <ChipRow label={t("Show only", "Nur zeigen")} multiple selected={filter ? [filter] : []}
+            <ChipRow label={t("Show only", "Nur anzeigen")} multiple selected={filter ? [filter] : []}
                 onSelect={value => setFilter(current => current === value ? null : value as ExplorerFilter)}
                 chips={[{ value: "unmatched", label: t("No anime", "Ohne Anime"), count: counts.unmatched }, { value: "ignored", label: t("Ignored", "Ignoriert"), count: counts.ignored },
                     { value: "unlocked", label: t("Not locked", "Nicht gesperrt"), count: counts.unlocked }]} />
@@ -248,9 +248,9 @@ function ExplorerSheet() {
                     : flat ? (
                         <SheetGroup title={filter ? t("Files", "Dateien") : t("Results", "Treffer")} intro={plural(t, flat.length, ["1 file", "{0} files"], ["1 Datei", "{0} Dateien"])}>
                             {flat.length ? <RowGroup>{flat.slice(0, MAX_ROWS).map(fileRow)}</RowGroup>
-                                : <PhoneEmpty title={t("No file here", "Keine Datei")} text={q ? t("Try another part of the name.", "Versuch einen anderen Teil des Namens.") : undefined} />}
+                                : <PhoneEmpty title={t("No files found", "Keine Dateien gefunden")} text={q ? t("Try another part of the name.", "Versuch einen anderen Teil des Namens.") : undefined} />}
                             {flat.length > MAX_ROWS && <Muted>{t(`Showing the first ${MAX_ROWS}. Search for part of the name to find the others.`,
-                                `Die ersten ${MAX_ROWS} werden gezeigt. Such nach einem Teil des Namens, um die anderen zu finden.`)}</Muted>}
+                                `Nur die ersten ${MAX_ROWS} werden angezeigt. Suche nach einem Teil des Namens, um die anderen zu finden.`)}</Muted>}
                         </SheetGroup>
                     ) : <>
                         <View className="min-h-14 flex-row items-center gap-1 rounded-surface bg-sm-surface-raised py-1 pr-1"
@@ -263,7 +263,7 @@ function ExplorerSheet() {
                                 <Muted style={{ fontVariant: ["tabular-nums"] }}>{[filesIn(folder),
                                     t(`${folder?.matchedLocalFileCount ?? 0} with an anime`, `${folder?.matchedLocalFileCount ?? 0} mit Anime`)].join(" · ")}</Muted>
                             </View>
-                            <Button intent="icon" accessibilityLabel={t("Read the folders again", "Ordner neu einlesen")} disabled={refreshing} onPress={() => refresh()}>
+                            <Button intent="icon" accessibilityLabel={t("Reload folders", "Ordner neu laden")} disabled={refreshing} onPress={() => refresh()}>
                                 {refreshing ? <ActivityIndicator size="small" color={colors.smTextMuted} /> : <RefreshCw size={20} color={colors.smTextMuted} />}
                             </Button>
                         </View>

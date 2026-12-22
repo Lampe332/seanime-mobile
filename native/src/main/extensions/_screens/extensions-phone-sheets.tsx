@@ -310,7 +310,7 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
             <AboutText extension={extension} t={t} />
 
             <RowGroup>
-                {!!extension.userConfig && !invalid && <SheetAction icon={Settings2} label={t("Preferences", "Einstellungen")} onPress={() => onSubSheet({ kind: "preferences" })}
+                {!!extension.userConfig && !invalid && <SheetAction icon={Settings2} label={t("Settings", "Einstellungen")} onPress={() => onSubSheet({ kind: "preferences" })}
                     note={userConfigError ? t("Needs setup before it can be used", "Muss eingerichtet werden") : undefined} tone={userConfigError ? "warning" : undefined} />}
                 {(extension.type === "onlinestream-provider" || extension.type === "manga-provider") && <SheetAction icon={Search} label={t("Browse", "Durchstöbern")}
                     onPress={() => {
@@ -337,7 +337,7 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
             <FactList extension={extension} t={t} />
 
             <Dialog open={confirmOpen} onOpenChange={setConfirmOpen} title={t(`Uninstall ${extension.name}?`, `${extension.name} deinstallieren?`)}
-                description={t("Its code and preferences are removed. This can't be undone.", "Code und Einstellungen werden entfernt. Das lässt sich nicht rückgängig machen.")}
+                description={t("Its code and settings are removed. This can't be undone.", "Code und Einstellungen werden entfernt. Das lässt sich nicht rückgängig machen.")}
                 footer={<>
                     <Button intent="secondary" onPress={() => setConfirmOpen(false)}>{t("Cancel", "Abbrechen")}</Button>
                     <Button intent="danger" onPress={() => {
@@ -362,7 +362,7 @@ function SourceCheckBlock({ t, extension, inset }: { t: Translate, extension: Ex
     if (!check.checkable) return null
     const name = extension.name || extension.id
     const tone = check.tone === "warning" || check.tone === "danger" ? check.tone : undefined
-    const title = t("Does it work?", "Geht sie?")
+    const title = t("Does it work?", "Funktioniert sie?")
     const busyNote = t("Another check is running.", "Eine andere Prüfung läuft.")
     const action = (
         <Button intent="secondary" wrapperClassName="grow" loading={check.busy} disabled={check.blocked}
@@ -549,7 +549,7 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
                         setRepositoryUrl(value)
                         resetRepository()
                     }} placeholder="https://…/index.json" onSubmit={() => loadRepository(false)} />
-                {!repository && <Button intent="secondary" loading={importing} onPress={() => loadRepository(false)}>{t("Show extensions", "Erweiterungen zeigen")}</Button>}
+                {!repository && <Button intent="secondary" loading={importing} onPress={() => loadRepository(false)}>{t("Show extensions", "Erweiterungen anzeigen")}</Button>}
                 {!!repository && (listed.length > 0 ? <>
                     <ScrollView nestedScrollEnabled style={{ maxHeight: 288 }} className="rounded-surface"
                         accessibilityLabel={t("Extensions in the repository", "Erweiterungen im Repository")}>
@@ -603,20 +603,20 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
     const defaultNote = (value?: string) => value ? `${t("Default", "Standard")}: ${value}` : undefined
 
     return (<>
-        <Sheet dense open={open} onOpenChange={next => next ? onOpenChange(true) : guard.requestClose()} title={t("Preferences", "Einstellungen")}
-            description={`${extension.name} · ${t("You can edit the preferences for this extension here.", "Hier änderst du die Einstellungen dieser Erweiterung.")}`}
+        <Sheet dense open={open} onOpenChange={next => next ? onOpenChange(true) : guard.requestClose()} title={t("Settings", "Einstellungen")}
+            description={`${extension.name} · ${t("Change the settings of this extension here.", "Hier änderst du die Einstellungen dieser Erweiterung.")}`}
             footer={data ? <Button size="lg" wrapperClassName="flex-1" loading={isPending} onPress={() => save({
                 id: extension.id, version: data.userConfig?.version || 0, values: userConfigValues(data.userConfig?.fields, values),
             })}>{t("Save", "Speichern")}</Button> : undefined}>
             {isLoading ? <ActivityIndicator color={colors.smAccent} />
-                : isError || !data ? <Notice text={t("The preferences could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")}>
+                : isError || !data ? <Notice text={t("The settings could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")}>
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
             </Notice>
                     : <>
                         {!!userConfigError && (
                             <View className="rounded-surface bg-sm-surface-raised px-4 py-3">
                                 <Text className="text-sm leading-[21px] text-sm-warning">{userConfigError.reason.includes("user config is missing")
-                                    ? t("Fill out the required configuration options.", "Fülle die nötigen Einstellungen aus.") : userConfigError.reason}</Text>
+                                    ? t("Fill in the required settings.", "Fülle die nötigen Einstellungen aus.") : userConfigError.reason}</Text>
                             </View>
                         )}
                         {data.userConfig?.fields?.map(field => {
@@ -719,7 +719,7 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
                         {total > shownLines && (
                             <View className="px-1 pt-1">
                                 <Button intent="text" onPress={() => setShownLines(n => n + CODE_PAGE_LINES * 2)}>
-                                    {t(`Show more (${total - shownLines} lines)`, `Mehr zeigen (${total - shownLines} Zeilen)`)}
+                                    {t(`Show more (${total - shownLines} lines)`, `Mehr anzeigen (${total - shownLines} Zeilen)`)}
                                 </Button>
                             </View>
                         )}

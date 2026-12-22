@@ -62,7 +62,7 @@ export function progressMaxFor(media: AL_BaseAnime | AL_BaseManga | undefined, t
 export function listStatusOptions(t: Translate, type: "anime" | "manga", released: boolean) {
     const options: { value: AL_MediaListStatus, label: string }[] = [
         { value: "CURRENT", label: type === "anime" ? t("Watching", "Schaue ich") : t("Reading", "Lese ich") },
-        { value: "COMPLETED", label: t("Completed", "Fertig") },
+        { value: "COMPLETED", label: t("Completed", "Abgeschlossen") },
         { value: "PLANNING", label: t("Planning", "Geplant") },
         { value: "PAUSED", label: t("Paused", "Pausiert") },
         { value: "DROPPED", label: t("Dropped", "Abgebrochen") },

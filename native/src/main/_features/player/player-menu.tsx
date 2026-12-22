@@ -319,7 +319,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
     const remaining = now ? sleepTimerRemainingMs(sleepTimer, now) : null
     const sleepLabel = sleepTimer === "episode"
         ? t("End of episode", "Ende der Folge")
-        : remaining !== null ? t(`${Math.max(1, Math.ceil(remaining / 60000))} min left`, `noch ${Math.max(1, Math.ceil(remaining / 60000))} min`) : t("Off", "Aus")
+        : remaining !== null ? t(`${Math.max(1, Math.ceil(remaining / 60000))} min left`, `noch ${Math.max(1, Math.ceil(remaining / 60000))} Min.`) : t("Off", "Aus")
     const boostLabel = boost <= 1 ? t("Off", "Aus") : `${Math.round(boost * 100)} %`
 
     // Subtitle translation lives in the server settings (2.0.x): one PATCH per value, each after the previous one, so
@@ -345,12 +345,12 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         }
         const row = (entry: MenuEntry) => {
             switch (entry) {
-                case "speed": return <LinkRow key={entry} label={t("Speed", "Geschwindigkeit")} value={speedName(speed)} onPress={() => onPageChange("speed")} />
+                case "speed": return <LinkRow key={entry} label={t("Speed", "Tempo")} value={speedName(speed)} onPress={() => onPageChange("speed")} />
                 case "quality": return <LinkRow key={entry} label={t("Quality", "Qualität")} value={runningQuality(quality, qualityTexts) ?? (qualityTexts?.length ? undefined : quality)} onPress={() => onPageChange("quality")} />
                 case "skip": return <SwitchRow key={entry} label={t("Auto skip", "Auto überspringen")} checked={autoSkip} onChange={setAutoSkip} />
                 case "autoNext": return <SwitchRow key={entry} label={t("Auto next", "Nächste Folge automatisch")} checked={autoNext} onChange={setAutoNext} />
                 case "sleep": return <LinkRow key={entry} label={t("Sleep timer", "Sleep-Timer")} value={sleepLabel} onPress={() => onPageChange("sleep")} />
-                case "autoPlay": return <SwitchRow key={entry} label={t("Play as soon as it opens", "Sofort beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
+                case "autoPlay": return <SwitchRow key={entry} label={t("Play as soon as it opens", "Beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
                 case "advanced": return <LinkRow key={entry} label={t("Advanced", "Erweitert")} onPress={() => onPageChange("advanced")} />
                 case "volume": return volume ? <VolumeRow key={entry} value={volume.value} onChange={volume.set} /> : null
                 case "boost": return <LinkRow key={entry} label={t("Volume boost", "Lautstärke-Boost")} value={boostLabel} onPress={() => onPageChange("boost")} />
@@ -360,7 +360,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                 case "cast": return <ActionRow key={entry} icon={Cast} label={t("Cast to a TV", "Auf Fernseher übertragen")} onPress={leave(onCast)} />
                 case "external": return <ActionRow key={entry} icon={ExternalLink} label={t("Open in another player", "In anderem Player öffnen")} chevron onPress={() => onPageChange("external")} />
                 case "save": return onSave ? (
-                    <ActionRow key={entry} icon={Download} label={saving ? t("Preparing download …", "Download wird vorbereitet …") : t("Save this episode", "Diese Folge speichern")}
+                    <ActionRow key={entry} icon={Download} label={saving ? t("Preparing download…", "Download wird vorbereitet …") : t("Save this episode", "Diese Folge speichern")}
                         disabled={saving} onPress={onSave} />
                 ) : null
                 case "keep": return keepRow && onKeep ? (
@@ -434,14 +434,14 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
             )
         case "speed":
             return (
-                <Page title={t("Playback speed", "Geschwindigkeit")} {...head}>
+                <Page title={t("Playback speed", "Tempo")} {...head}>
                     <Text className="mt-2 text-center font-semibold" style={{ fontVariant: ["tabular-nums"] }}>{speedName(speed)}</Text>
                     <View className="mt-1 flex-row items-center gap-1.5">
                         <GrayButton label="-" accessibilityLabel={t("Decrease playback speed", "Langsamer")} disabled={speed <= SPEED_MIN}
                             onPress={() => onSpeed(stepSpeed(speed, -SPEED_STEP))} className="w-14 flex-none" />
                         <View className="flex-1">
                             <Slider value={speed} min={SPEED_MIN} max={SPEED_MAX} step={SPEED_STEP} onValueChange={v => onSpeed(Math.round(v * 100) / 100)}
-                                accessibilityLabel={t("Playback speed", "Geschwindigkeit")} />
+                                accessibilityLabel={t("Playback speed", "Tempo")} />
                         </View>
                         <GrayButton label="+" accessibilityLabel={t("Increase playback speed", "Schneller")} disabled={speed >= SPEED_MAX}
                             onPress={() => onSpeed(stepSpeed(speed, SPEED_STEP))} className="w-14 flex-none" />
@@ -483,7 +483,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         case "external":
             return (
                 <Page title={t("Open in another player", "In anderem Player öffnen")} {...head}>
-                    <Para className="mx-3 mb-2">{t("Playback here pauses; the other app plays the same stream.", "Die Wiedergabe hier pausiert, die andere App spielt denselben Stream.")}</Para>
+                    <Para className="mx-3 mb-2">{t("Playback pauses here. The other app plays the same stream.", "Die Wiedergabe pausiert hier. Die andere App spielt denselben Stream.")}</Para>
                     <Choices wide={wide}>
                         {ANDROID_PLAYER_PRESETS.map(preset => (
                             <ActionRow key={preset.packageName} icon={ExternalLink} label={preset.name} onPress={() => onExternal(preset.packageName)} />
@@ -495,20 +495,20 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         case "advanced":
             return (
                 <Page title={t("Advanced", "Erweitert")} {...head}>
-                    <SwitchRow label={t("Mark skippable parts on the seek bar", "Überspringbare Teile auf der Leiste markieren")} checked={highlight} onChange={setHighlight} />
+                    <SwitchRow label={t("Mark skippable parts on the seek bar", "Überspringbare Stellen auf der Zeitleiste markieren")} checked={highlight} onChange={setHighlight} />
                     <TextField
-                        label={t("Skip patterns", "Skip-Muster")}
-                        help={t("Extra chapters to skip: comma-separated regular expressions, case is ignored. Opening and ending rules stay active.",
-                            "Weitere Kapitel zum Überspringen: reguläre Ausdrücke mit Kommas getrennt, Groß-/Kleinschreibung egal. Opening- und Ending-Regeln bleiben aktiv.")}
+                        label={t("Skip patterns", "Muster zum Überspringen")}
+                        help={t("Regular expressions for extra chapters to skip, separated by commas. Upper and lower case don't matter. Opening and ending rules stay active.",
+                            "Reguläre Ausdrücke für weitere Kapitel, die übersprungen werden, mit Kommas getrennt. Groß- und Kleinschreibung ist egal. Die Regeln für Opening und Ending bleiben aktiv.")}
                         placeholder="^Intro$,^Outro$,^Preview$"
                         value={preferences.skipPatterns}
                         validate={getSkipPatternError}
                         onApply={value => setPreferences(current => ({ ...current, skipPatterns: value.trim() }))}
                     />
                     <TextField
-                        label={t("Subtitle blacklist", "Untertitel-Blacklist")}
+                        label={t("Ignored subtitles", "Ignorierte Untertitel")}
                         help={t("Subtitle tracks with these names are not chosen automatically. Separate names with commas.",
-                            "Untertitelspuren mit diesen Namen werden nicht automatisch gewählt. Namen mit Kommas trennen.")}
+                            "Untertitelspuren mit diesen Namen werden nicht automatisch gewählt. Trenne die Namen mit Kommas.")}
                         placeholder="signs & songs,signs/songs"
                         value={settings.preferredSubtitleBlacklist}
                         onApply={value => setSettings({ ...settings, preferredSubtitleBlacklist: value })}
@@ -518,14 +518,14 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                             <SwitchRow label={t("Translate subtitles", "Untertitel übersetzen")} checked={translate.enabled}
                                 onChange={value => patchMediaPlayer([["vcTranslate", value]])} />
                             <Para className="mx-3 mb-1">{t("Automatically translates subtitle tracks into the chosen language.", "Übersetzt Untertitelspuren automatisch in die gewählte Sprache.")}</Para>
-                            <PageLabel>{t("Provider", "Anbieter")}</PageLabel>
-                            <Chips label={t("Provider", "Anbieter")} options={TRANSLATE_PROVIDERS} value={translate.provider}
+                            <PageLabel>{t("Service", "Dienst")}</PageLabel>
+                            <Chips label={t("Service", "Dienst")} options={TRANSLATE_PROVIDERS} value={translate.provider}
                                 onChange={provider => patchMediaPlayer(translateProviderChanges(provider, mediaPlayer))} />
                             {translate.provider === "deepl" && <Para className="mx-3 pt-2">{t("DeepL does not support all target languages.", "DeepL unterstützt nicht alle Zielsprachen.")}</Para>}
                             {translate.provider === "openai-compatible" && (
                                 <TextField
-                                    label={t("Base URL", "Basis-URL")}
-                                    help={t("OpenAI-compatible /v1 endpoint, e.g. LM Studio or Ollama.", "OpenAI-kompatibler /v1-Endpunkt, z. B. LM Studio oder Ollama.")}
+                                    label={t("Address", "Adresse")}
+                                    help={t("Address of an OpenAI-compatible service ending in /v1, for example LM Studio or Ollama.", "Adresse eines OpenAI-kompatiblen Dienstes mit /v1 am Ende, zum Beispiel LM Studio oder Ollama.")}
                                     placeholder="http://localhost:1234/v1"
                                     value={translate.baseUrl}
                                     onApply={value => patchMediaPlayer([["vcTranslateBaseUrl", value]])}
@@ -546,8 +546,8 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                                     key={translate.provider}
                                     label={`${t("API key", "API-Schlüssel")} · ${translate.hasKey ? t("Set", "Gesetzt") : t("Not set", "Nicht gesetzt")}`}
                                     help={translate.provider === "openai-compatible"
-                                        ? t("Optional for local servers. Stored on the server.", "Für lokale Server optional. Wird auf dem Server gespeichert.")
-                                        : t("Stored on the server.", "Wird auf dem Server gespeichert.")}
+                                        ? t("Optional for local services. Stored in the app.", "Für lokale Dienste optional. Wird in der App gespeichert.")
+                                        : t("Stored in the app.", "Wird in der App gespeichert.")}
                                     placeholder={t("Enter your API key", "API-Schlüssel eingeben")}
                                     value={translate.apiKey}
                                     onApply={value => patchMediaPlayer([["vcTranslateApiKey", value]])}

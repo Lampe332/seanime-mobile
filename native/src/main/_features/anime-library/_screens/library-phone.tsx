@@ -110,7 +110,7 @@ export function LibraryPhoneAction() {
         <HomeHeaderAction
             icon={FolderOpen}
             label={t("Library", "Bibliothek")}
-            accessibilityLabel={waiting ? t(`Local library, ${waiting} need attention`, `Lokale Bibliothek, ${waiting} brauchen dich`) : t("Local library", "Lokale Bibliothek")}
+            accessibilityLabel={waiting ? t(`Local library, ${waiting} need attention`, `Lokale Bibliothek, ${waiting} zu erledigen`) : t("Local library", "Lokale Bibliothek")}
             dot={waiting > 0}
             onPress={() => setOpen(true)}
         />
@@ -127,11 +127,11 @@ export function LibraryPhoneAttention() {
     return (
         <RowGroup className="mb-3">
             {unmatchedFiles > 0 && <ActionRow tone="attention" icon={FileQuestion} chevron onPress={() => setUnmatched(true)}
-                label={plural(t, unmatchedFiles, ["1 file has no anime yet", "{0} files have no anime yet"], ["1 Datei hat noch keinen Anime", "{0} Dateien haben noch keinen Anime"])}
+                label={plural(t, unmatchedFiles, ["1 file has no anime yet", "{0} files have no anime yet"], ["1 Datei ist noch keinem Anime zugeordnet", "{0} Dateien sind noch keinem Anime zugeordnet"])}
                 note={t("Pick the anime they belong to", "Wähle den passenden Anime")} />}
             {unknownGroups.length > 0 && <ActionRow tone="attention" icon={EyeOff} chevron onPress={() => setUnknown(true)}
                 label={plural(t, unknownGroups.length, ["1 anime is hidden", "{0} anime are hidden"], ["1 Anime ist versteckt", "{0} Anime sind versteckt"])}
-                note={t("Matched, but not on your AniList yet", "Zugeordnet, aber noch nicht auf deiner AniList")} />}
+                note={t("Matched, but not on your AniList yet", "Zugeordnet, aber noch nicht in deiner AniList-Liste")} />}
         </RowGroup>
     )
 }
@@ -196,8 +196,8 @@ export function LibraryPhoneSheet() {
                 <Button intent="danger" wrapperClassName="flex-1" disabled={removing}
                     onPress={() => removeEmpty(undefined, { onSuccess: () => setConfirmRemove(false) })}>{t("Remove", "Entfernen")}</Button>
             </>}>
-            <Text className="leading-[23px]">{t("Every folder in your library folders that holds no files is deleted from this device.",
-                "Jeder Ordner in deinen Bibliotheksordnern, der keine Dateien enthält, wird von diesem Gerät gelöscht.")}</Text>
+            <Text className="leading-[23px]">{t("All folders without files inside your library folders are deleted from this device.",
+                "Alle Ordner ohne Dateien in deinen Bibliotheksordnern werden von diesem Gerät gelöscht.")}</Text>
         </Sheet>
     )
 
@@ -231,27 +231,27 @@ export function LibraryPhoneSheet() {
                 ]} />}
 
             {(unmatchedFiles > 0 || unknownGroups.length > 0) && (
-                <SheetGroup title={t("Needs you", "Braucht dich")}>
+                <SheetGroup title={t("Needs attention", "Zu erledigen")}>
                     <RowGroup>
                         {unmatchedFiles > 0 && <ActionRow tone="attention" icon={FileQuestion} label={t("Unmatched files", "Dateien ohne Anime")} value={unmatchedFiles} chevron
                             note={t("Pick the anime they belong to", "Wähle den passenden Anime")} onPress={() => openQueue(setUnmatched)} />}
                         {unknownGroups.length > 0 && <ActionRow tone="attention" icon={EyeOff} label={t("Hidden anime", "Versteckte Anime")} value={unknownGroups.length} chevron
-                            note={t("Matched, but not on your AniList yet", "Zugeordnet, aber noch nicht auf deiner AniList")} onPress={() => openQueue(setUnknown)} />}
+                            note={t("Matched, but not on your AniList yet", "Zugeordnet, aber noch nicht in deiner AniList-Liste")} onPress={() => openQueue(setUnknown)} />}
                     </RowGroup>
                 </SheetGroup>
             )}
 
             {!!folders.length && (
                 <SheetGroup title={t("Scan", "Scan")}
-                    note={serverStatus?.user?.isSimulated ? t("Without an AniList account a large library scans slowly and can hit AniList's rate limit.",
-                        "Ohne AniList-Konto scannt eine große Bibliothek langsam und kann an AniLists Anfragelimit stoßen.") : undefined}>
+                    note={serverStatus?.user?.isSimulated ? t("Without an AniList account, scanning a large library is slow and AniList may slow it down further.",
+                        "Ohne AniList-Konto dauert der Scan einer großen Bibliothek lange, und AniList kann ihn zusätzlich ausbremsen.") : undefined}>
                     <RowGroup>
-                        <SwitchRow label={t("Skip locked files", "Gesperrte Dateien überspringen")} description={t("Their anime stays as it is", "Ihr Anime bleibt, wie er ist")}
+                        <SwitchRow label={t("Skip locked files", "Gesperrte Dateien überspringen")} description={t("Their match doesn't change", "Ihre Zuordnung bleibt gleich")}
                             checked={skipLocked} onCheckedChange={setSkipLocked} />
                         <SwitchRow label={t("Skip ignored files", "Ignorierte Dateien überspringen")} checked={skipIgnored} onCheckedChange={setSkipIgnored} />
-                        <SwitchRow label={t("Only anime on my AniList", "Nur Anime auf meiner AniList")} disabled={!userMedia?.length}
-                            description={listOnly ? t("Faster; files of other anime stay unmatched", "Schneller; Dateien anderer Anime bleiben ohne Zuordnung")
-                                : t("Matches against every anime on AniList; slower", "Vergleicht mit allen Anime auf AniList; langsamer")}
+                        <SwitchRow label={t("Only anime on my AniList", "Nur Anime aus meiner AniList-Liste")} disabled={!userMedia?.length}
+                            description={listOnly ? t("Faster, but files of other anime stay unmatched", "Schneller, aber Dateien anderer Anime werden nicht zugeordnet")
+                                : t("Checks every anime on AniList, but takes longer", "Vergleicht mit allen Anime auf AniList, dauert aber länger")}
                             checked={listOnly} onCheckedChange={setListOnly} />
                     </RowGroup>
                     {!listOnly && (
@@ -259,7 +259,7 @@ export function LibraryPhoneSheet() {
                             <PickRow radio checked={offlineDatabase} onPress={() => setOfflineDatabase(true)}
                                 label={t("Anime Offline Database", "Anime Offline Database")} note={t("One download, no requests per title", "Ein Download, keine Anfrage pro Titel")} />
                             <PickRow radio checked={!offlineDatabase} onPress={() => setOfflineDatabase(false)}
-                                label={t("AniList", "AniList")} note={t("One request per title; slow for large libraries", "Eine Anfrage pro Titel; langsam bei großen Bibliotheken")} />
+                                label={t("AniList", "AniList")} note={t("One request per title, slow for large libraries", "Eine Anfrage pro Titel, langsam bei großen Bibliotheken")} />
                         </RowGroup>
                     )}
                 </SheetGroup>
@@ -268,10 +268,10 @@ export function LibraryPhoneSheet() {
             {!!folders.length && (
                 <SheetGroup title={t("All files", "Alle Dateien")}>
                     <RowGroup>
-                        <ActionRow icon={FolderTree} label={t("Folders and files", "Ordner und Dateien")} note={t("Each file with its anime and state", "Jede Datei mit Anime und Status")}
+                        <ActionRow icon={FolderTree} label={t("Folders and files", "Ordner und Dateien")} note={t("Each file with its anime and status", "Jede Datei mit Anime und Status")}
                             chevron onPress={() => openQueue(setExplorer)} />
                         <ActionRow icon={FileX} label={t("Ignored files", "Ignorierte Dateien")} value={ignoredFiles.length} chevron onPress={() => openQueue(setIgnored)} />
-                        <ActionRow icon={Lock} label={t("Lock all files", "Alle Dateien sperren")} note={t("Scans keep their anime", "Scans behalten ihren Anime")}
+                        <ActionRow icon={Lock} label={t("Lock all files", "Alle Dateien sperren")} note={t("Scans won't change their match", "Scans ändern ihre Zuordnung nicht")}
                             disabled={busy || !hasEntries} onPress={() => lockAll("lock")} />
                         <ActionRow icon={LockOpen} label={t("Unlock all files", "Alle Dateien entsperren")} disabled={busy || !hasEntries} onPress={() => lockAll("unlock")} />
                         <ActionRow icon={FolderX} tone="danger" label={t("Remove empty folders", "Leere Ordner entfernen")} disabled={busy} onPress={() => setConfirmRemove(true)} />
@@ -404,22 +404,22 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
                 note={search ? undefined : t("Suggestions from the folder's name. Search by title or enter an AniList ID.", "Vorschläge aus dem Ordnernamen. Suche nach Titel oder gib eine AniList-ID ein.")}>
                 <SearchField value={query} onChangeText={setQuery} placeholder={t("Title or AniList ID", "Titel oder AniList-ID")} />
                 {loading && !choices.length
-                    ? <Muted accessibilityRole="progressbar">{t("Looking…", "Suche…")}</Muted>
+                    ? <Muted accessibilityRole="progressbar">{t("Searching…", "Suche läuft …")}</Muted>
                     : !choices.length && failed ? <View>
                         <Muted>{search ? t("The search failed.", "Die Suche ist fehlgeschlagen.") : t("The suggestions could not be loaded.", "Die Vorschläge konnten nicht geladen werden.")}</Muted>
                         <View className="-mx-2 items-start"><TextAction label={t("Try again", "Erneut versuchen")} onPress={tryAgain} /></View>
                     </View>
                     : !choices.length
                         ? <Muted>{search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
-                            : t("No suggestions for this folder. Search above.", "Keine Vorschläge für diesen Ordner. Such oben.")}</Muted>
+                            : t("No suggestions for this folder. Search above.", "Keine Vorschläge für diesen Ordner. Nutze die Suche oben.")}</Muted>
                         : <RowGroup>
                             {choices.map(media => <PickRow key={media.id} radio checked={anime?.id === media.id} onPress={() => setAnime(media)}
                                 media={<Cover src={media.coverImage?.medium || media.coverImage?.large} />} label={animeTitle(media)} note={animeNote(t, media)} />)}
                         </RowGroup>}
             </SheetGroup>
 
-            <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} picked`, `${picked.length} von ${files.length} gewählt`)}>
-                {files.length > 1 && <View className="-mx-2 items-start"><TextAction label={allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
+            <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} selected`, `${picked.length} von ${files.length} ausgewählt`)}>
+                {files.length > 1 && <View className="-mx-2 items-start"><TextAction label={allPicked ? t("Clear selection", "Auswahl aufheben") : t("Select all", "Alle auswählen")}
                     onPress={() => setPicked(allPicked ? [] : files.map(lf => lf.path))} /></View>}
                 <RowGroup>
                     {files.map(lf => <PickRow key={lf.path} checked={picked.includes(lf.path)} label={fileName(lf)}
@@ -478,7 +478,7 @@ export function HiddenMediaPhoneSheet({ unknownGroups }: { unknownGroups: Anime_
                 {t(`Add all ${unknownGroups.length} to AniList`, `Alle ${unknownGroups.length} zu AniList hinzufügen`)}
             </Button> : undefined}>
             <Text className="leading-[23px]">{t("These files belong to anime that aren't on your AniList, so your library doesn't show them. Add the anime, or unmatch the files if the match is wrong.",
-                "Diese Dateien gehören zu Anime, die nicht auf deiner AniList stehen, darum zeigt deine Bibliothek sie nicht. Füge die Anime hinzu oder löse die Zuordnung, wenn sie falsch ist.")}</Text>
+                "Diese Dateien gehören zu Anime, die nicht in deiner AniList-Liste stehen. Darum fehlen sie in deiner Bibliothek. Füge die Anime hinzu oder löse die Zuordnung, wenn sie falsch ist.")}</Text>
             {unknownGroups.map(group => <HiddenAnime key={group.mediaId} t={t} group={group} busy={busy}
                 onAdd={() => add({ mediaIds: [group.mediaId] })}
                 onUnmatch={() => bulk({ mediaId: group.mediaId, action: "unmatch" }, { onSuccess: () => toast.success(t("Files unmatched", "Zuordnung gelöst")) })} />)}
@@ -501,14 +501,14 @@ export function IgnoredFilesPhoneSheet({ files }: { files: Anime_LocalFile[] }) 
     return (
         <Sheet title={t("Ignored files", "Ignorierte Dateien")} open={open} onOpenChange={setOpen} className="min-h-[78%]"
             footer={files.length ? <Button wrapperClassName="flex-1" disabled={!picked.length || isPending}
-                onPress={() => updateFiles({ paths: picked, action: "unignore" }, { onSuccess: () => toast.success(t("Scans include these files again", "Scans beziehen diese Dateien wieder ein")) })}>
+                onPress={() => updateFiles({ paths: picked, action: "unignore" }, { onSuccess: () => toast.success(t("Scans include these files again", "Scans berücksichtigen diese Dateien wieder")) })}>
                 {picked.length ? plural(t, picked.length, ["Stop ignoring 1 file", "Stop ignoring {0} files"], ["1 Datei nicht mehr ignorieren", "{0} Dateien nicht mehr ignorieren"])
                     : t("Stop ignoring", "Nicht mehr ignorieren")}
             </Button> : undefined}>
             {!files.length
-                ? <EmptyState title={t("No ignored files", "Keine ignorierten Dateien")} description={t("Files you ignore are skipped by every scan.", "Dateien, die du ignorierst, überspringt jeder Scan.")} />
-                : <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} picked`, `${picked.length} von ${files.length} gewählt`)}>
-                    {files.length > 1 && <View className="-mx-2 items-start"><TextAction label={allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
+                ? <EmptyState title={t("No ignored files", "Keine ignorierten Dateien")} description={t("Files you ignore are skipped by every scan.", "Ignorierte Dateien werden bei jedem Scan übersprungen.")} />
+                : <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} selected`, `${picked.length} von ${files.length} ausgewählt`)}>
+                    {files.length > 1 && <View className="-mx-2 items-start"><TextAction label={allPicked ? t("Clear selection", "Auswahl aufheben") : t("Select all", "Alle auswählen")}
                         onPress={() => setPicked(allPicked ? [] : files.map(lf => lf.path))} /></View>}
                     <RowGroup>
                         {files.map(lf => <PickRow key={lf.path} checked={picked.includes(lf.path)} label={fileName(lf)} note={upath.dirname(lf.path)}

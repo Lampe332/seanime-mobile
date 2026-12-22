@@ -56,14 +56,14 @@ export function streamStateLines(heard: HeardStreamState | null, now: number, mi
 
     if (midStream) {
         if (rate === 0) return { stage: t("Waiting for peers", "Warte auf Peers"), detail: status.downloadSpeed, stalled: true }
-        return { stage: t("Buffering", "Puffern"), detail: [speed, ...counts].filter(Boolean).join(" · "), stalled: false }
+        return { stage: t("Buffering", "Puffert"), detail: [speed, ...counts].filter(Boolean).join(" · "), stalled: false }
     }
 
     const noPeers = peers === null ? status.seeders === 0 : peers === 0
     const listing = heard.state === "metadata"
     const stage = listing
-        ? noPeers ? t("Finding peers", "Suche Peers") : t("Getting file list", "Lade Dateiliste")
-        : noPeers && rate === 0 ? t("Finding peers", "Suche Peers") : t("Buffering", "Puffern")
+        ? noPeers ? t("Finding peers", "Suche Peers") : t("Getting file list", "Dateiliste wird geladen")
+        : noPeers && rate === 0 ? t("Finding peers", "Suche Peers") : t("Buffering", "Puffert")
     const loaded = listing ? null : t(`${percentText(status.progressPercentage)} loaded`, `${percentText(status.progressPercentage)} geladen`)
     return { stage, detail: [loaded, speed, ...counts].filter(Boolean).join(" · "), stalled: false }
 }
@@ -74,7 +74,7 @@ export function streamStateLines(heard: HeardStreamState | null, now: number, mi
  */
 export function miniPlayerTitle(title: string, loadingState: string | null, error: string | null, t: Translate): string {
     if (title) return title
-    if (error) return t("Stream did not start", "Stream startete nicht")
+    if (error) return t("Stream did not start", "Stream nicht gestartet")
     return loadingState ?? ""
 }
 

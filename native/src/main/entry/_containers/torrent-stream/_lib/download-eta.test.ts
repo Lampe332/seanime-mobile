@@ -32,8 +32,8 @@ describe("estimateDownload", () => {
 
 describe("etaLabel", () => {
     it("reads naturally", () => {
-        expect(etaLabel(30, de)).toBe("< 1 Min. übrig")
-        expect(etaLabel(79, de)).toBe("≈ 1 Min. übrig")
-        expect(etaLabel(3 * 3600 + 20 * 60, de)).toBe("≈ 3 Std. 20 Min. übrig")
+        expect(etaLabel(30, de)).toBe("noch < 1 Min.")
+        expect(etaLabel(79, de)).toBe("noch ≈ 1 Min.")
+        expect(etaLabel(3 * 3600 + 20 * 60, de)).toBe("noch ≈ 3 Std. 20 Min.")
     })
 })

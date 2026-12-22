@@ -47,7 +47,7 @@ export function PhoneDownloadedEpisodes({ mediaId }: { mediaId: number }) {
                 return <Pressable key={episode.id} accessibilityRole="button" disabled={!episode.ready && !failed}
                     onPress={() => failed ? runAction({ id: episode.id, action: "retry" }) : play(episode)}
                     accessibilityLabel={episode.ready ? t(`Play episode ${episode.episode} offline`, `Folge ${episode.episode} offline abspielen`)
-                        : failed ? t(`Retry episode ${episode.episode}`, `Folge ${episode.episode} erneut versuchen`) : label}
+                        : failed ? t(`Try episode ${episode.episode} again`, `Folge ${episode.episode} erneut versuchen`) : label}
                     className="min-h-[72px] flex-row items-center gap-3.5 bg-sm-surface-raised px-3 py-2.5 active:bg-sm-surface-control">
                     <View className="aspect-video w-28 overflow-hidden rounded-surface-sm">
                         <Artwork asset={episode.episodeImageAsset || episode.bannerAsset} url={episode.episodeImageUrl || episode.bannerUrl} className="absolute inset-0" iconSize={20} />

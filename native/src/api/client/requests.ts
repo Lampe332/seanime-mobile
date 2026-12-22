@@ -134,7 +134,7 @@ export function useServerMutation<R = void, V = void>(
             console.log("Mutation error", requestErrorSummary(error))
             const errorMsg = _handleSeaError(error.response?.data)
             if (errorMsg.includes("feature disabled")) {
-                toast.warning(tr("This feature is disabled", "Diese Funktion ist deaktiviert"))
+                toast.warning(tr("This feature is disabled", "Diese Funktion ist ausgeschaltet"))
                 return
             }
             toast.error(errorMsg)
@@ -236,14 +236,14 @@ export function useServerQuery<R, V = any>(
 //----------------------------------------------------------------------------------------------------------------------
 
 function _handleSeaError(data: any): string {
-    if (typeof data === "string") return tr(`Server error: ${data}`, `Serverfehler: ${data}`)
+    if (typeof data === "string") return tr(`Error: ${data}`, `Fehler: ${data}`)
 
     const err = data?.error as string
 
     if (!err) return tr("Unknown error", "Unbekannter Fehler")
 
     if (err.includes("Too many requests"))
-        return tr("AniList: Too many requests, please wait a moment and try again.", "AniList: Zu viele Anfragen, bitte warte kurz und versuche es erneut.")
+        return tr("AniList is getting too many requests. Wait a moment and try again.", "AniList bekommt gerade zu viele Anfragen. Warte kurz und versuch es noch einmal.")
 
     try {
         const graphqlErr = JSON.parse(err) as any

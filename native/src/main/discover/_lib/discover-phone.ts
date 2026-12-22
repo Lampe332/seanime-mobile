@@ -138,7 +138,7 @@ export function scoreLabel(t: Translate, score: number | null | undefined, hidde
 const LIST_STATUS_LABELS: Record<AL_MediaListStatus, { anime: [string, string], manga: [string, string] }> = {
     CURRENT: { anime: ["Watching", "Schaue ich"], manga: ["Reading", "Lese ich"] },
     PLANNING: { anime: ["Planning", "Geplant"], manga: ["Planning", "Geplant"] },
-    COMPLETED: { anime: ["Completed", "Fertig"], manga: ["Completed", "Fertig"] },
+    COMPLETED: { anime: ["Completed", "Abgeschlossen"], manga: ["Completed", "Abgeschlossen"] },
     PAUSED: { anime: ["Paused", "Pausiert"], manga: ["Paused", "Pausiert"] },
     DROPPED: { anime: ["Dropped", "Abgebrochen"], manga: ["Dropped", "Abgebrochen"] },
     REPEATING: { anime: ["Rewatching", "Schaue erneut"], manga: ["Rereading", "Lese erneut"] },

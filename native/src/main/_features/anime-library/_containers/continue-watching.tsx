@@ -62,7 +62,7 @@ export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
                 />
             ) : (
                 <View className="gap-4 rounded-surface bg-sm-surface p-5">
-                    <Text className="text-sm-text-muted">{t("No episodes to continue. Choose a series from your library.", "Keine Folge zum Fortsetzen. Wähle eine Serie aus deiner Bibliothek.")}</Text>
+                    <Text className="text-sm-text-muted">{t("No episodes to continue. Choose a series from your library.", "Keine Folge zum Weiterschauen. Wähle eine Serie aus deiner Bibliothek.")}</Text>
                     {/* the ways on (continue-watching-empty.ts): the lists as the filled button, Discover as the quiet one */}
                     <View className="flex-row flex-wrap gap-2">
                         {CONTINUE_WATCHING_EMPTY_ACTIONS.map((action, index) => (
@@ -116,7 +116,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
     // glass (package 5): the compact tile stands on a quiet carrier like the template's resume cards (lg.css .cw.lt2)
     const glass = useGlassParts()
     const fresh = useFreshLabel(episode, !!percent)
-    const left = minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`) : ""
+    const left = minutesLeft ? t(`${minutesLeft} min left`, `noch ${minutesLeft} Min.`) : ""
     const label = [t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`), fresh, left].filter(Boolean).join(", ")
     const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
 

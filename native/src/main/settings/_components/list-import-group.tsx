@@ -135,7 +135,7 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
             }
             setStage("choose")
             toast.error(error instanceof ListImportError ? coreErrorText(error.message)
-                : t("Your list could not be loaded. Check the connection and try again.", "Deine Liste konnte nicht geladen werden. Prüf die Verbindung und versuch es noch mal."))
+                : t("Your list could not be loaded. Check the connection and try again.", "Deine Liste konnte nicht geladen werden. Prüf die Verbindung und versuch es noch einmal."))
         }
     }
 
@@ -217,7 +217,7 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
                     : <Button intent="secondary" loading={stage === "reading"} onPress={() => void choose()}>
                         {stage === "reading" ? t("Reading…", "Wird gelesen …") : t("Choose file (.xml or .xml.gz)", "Datei wählen (.xml oder .xml.gz)")}
                     </Button>}
-                <Muted className="text-[13px] leading-[19px]">{t("Read volumes are not taken over.", "Gelesene Bände werden nicht übernommen.")}</Muted>
+                <Muted className="text-[13px] leading-[19px]">{t("Read volumes are not imported.", "Gelesene Bände werden nicht importiert.")}</Muted>
             </>}
 
             {stage === "preview" && plan && <Preview t={t} plan={plan} skipped={skipped} fileName={fileName} accepted={accepted} setAccepted={setAccepted} onOther={reset} />}
@@ -230,7 +230,7 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
                 <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: progress.total, now: progress.done }} className="h-1.5 overflow-hidden rounded-full bg-sm-line-strong">
                     <View style={{ width: `${progress.total ? Math.round(progress.done / progress.total * 100) : 0}%` }} className="h-full bg-sm-accent-strong" />
                 </View>
-                <Muted>{t("Titles already written stay when you stop.", "Schon geschriebene Titel bleiben, wenn du abbrichst.")}</Muted>
+                <Muted>{t("If you stop, titles already imported stay in your list.", "Wenn du abbrichst, bleiben schon importierte Titel in deiner Liste.")}</Muted>
             </View>}
 
             {stage === "done" && result && plan && <Summary t={t} plan={plan} result={result} failedAfter={failedAfter} />}
@@ -322,7 +322,7 @@ function Summary({ t, plan, result, failedAfter }: { t: Translate, plan: ImportP
             {importResultText(t, result, failedAfter)}
         </Text>
         {result.failed.length > 0 && <View className="gap-1">
-            <Text className="text-[15px] text-sm-danger">{plural(t, result.failed.length, ["1 could not be written:", "{0} could not be written:"], ["1 konnte nicht geschrieben werden:", "{0} konnten nicht geschrieben werden:"])}</Text>
+            <Text className="text-[15px] text-sm-danger">{plural(t, result.failed.length, ["1 title could not be imported:", "{0} titles could not be imported:"], ["1 Titel konnte nicht importiert werden:", "{0} Titel konnten nicht importiert werden:"])}</Text>
             {result.failed.slice(0, limit).map(({ entry, message }) =>
                 <Muted key={entry.malId} className="text-[13px] leading-[18px]">{`${entry.anilistTitle || entry.title}: ${coreErrorText(message)}`}</Muted>)}
             <ShowMore hidden={result.failed.length - limit} onPress={() => setLimit(limit + SHOWN_PER_GROUP)} />

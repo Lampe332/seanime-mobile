@@ -111,7 +111,7 @@ export const TorrentCard = React.memo(function TorrentCard({ torrent, parsed, t,
     const hasMagnet = !!magnetLinkOf(torrent)
     const marks = [
         best ? t("[torrent] Best match", "Bester Treffer") : "",
-        cached ? t("Cached", "Gecacht") : "",
+        cached ? t("Cached", "Zwischengespeichert") : "",
         torrent.isBestRelease ? t("Best release", "Bestes Release") : "",
     ].filter(Boolean)
     const tags = [...marks.slice(best ? 1 : 0), ...facts.tech]

@@ -37,15 +37,15 @@ export function versionTap(state: TapState, now: number): TapResult {
 }
 
 export function tapHint(remaining: number, t: Translate): string {
-    return remaining === 1 ? t("1 more tap…", "Noch 1 Tipp…") : t(`${remaining} more taps…`, `Noch ${remaining} Tipps…`)
+    return remaining === 1 ? t("1 more tap…", "Noch 1 Tipp …") : t(`${remaining} more taps…`, `Noch ${remaining} Tipps …`)
 }
 
 export function secretMessage(t: Translate): string {
-    return t("You found the secret – enjoy your next episode 🌸", "Geheimnis gefunden – viel Spaß bei der nächsten Folge 🌸")
+    return t("You found the secret. Enjoy your next episode 🌸", "Geheimnis gefunden. Viel Spaß bei der nächsten Folge 🌸")
 }
 
 export function starNudge(t: Translate): string {
-    return t("The petals are only the beginning…", "Die Blüten sind erst der Anfang…")
+    return t("The petals are only the beginning…", "Die Blüten sind erst der Anfang …")
 }
 
 /** How long the petals fall, the line included (ms); after it the layer goes. */

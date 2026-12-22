@@ -107,7 +107,7 @@ const ResumeStill = React.memo(function ResumeStill({ episode, width, spoilerAct
     const invalid = !!episode.isInvalid
     const fresh = useFreshLabel(episode, !!percent)
     // the time chip: what is left of the episode, else its length; an unplayable episode says so
-    const chip = invalid ? t("Unavailable", "Nicht verfügbar") : minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`)
+    const chip = invalid ? t("Unavailable", "Nicht verfügbar") : minutesLeft ? t(`${minutesLeft} min left`, `noch ${minutesLeft} Min.`)
         : length ? t(`${length} min`, `${length} Min.`) : ""
     const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
     return (

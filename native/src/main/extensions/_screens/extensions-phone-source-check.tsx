@@ -27,7 +27,7 @@ export function sourceCheckLine(view: CheckView, type: string | undefined, t: Tr
         case "idle":
             return null
         case "checking":
-            return t("Checking...", "Wird geprüft...")
+            return t("Checking…", "Wird geprüft …")
         case "works": {
             const n = answer?.count
             if (!title) return t("Works.", "Funktioniert.")
@@ -59,9 +59,9 @@ export function sourceCheckLine(view: CheckView, type: string | undefined, t: Tr
         case "timeout":
             return t("No answer in 40 seconds.", "Keine Antwort in 40 Sekunden.")
         case "needs-setup":
-            return t("Needs setup first. Install it and fill in its settings.", "Braucht zuerst Einstellungen. Installieren und Einstellungen ausfüllen.")
+            return t("Needs setup first. Install it and fill in its settings.", "Muss erst eingerichtet werden. Installiere sie und fülle ihre Einstellungen aus.")
         case "human-check":
-            return t("The site wants a human check. Try it after installing.", "Die Seite will eine Prüfung durch einen Menschen. Nach dem Installieren probieren.")
+            return t("The site wants to check that you're human. Try it after installing.", "Die Seite will prüfen, ob du ein Mensch bist. Probier es nach dem Installieren.")
         case "not-checkable":
             return t("This kind of extension can't be checked.", "Diese Art Erweiterung kann nicht geprüft werden.")
     }

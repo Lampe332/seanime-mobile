@@ -308,7 +308,7 @@ function AboutManga({ entry, title, details, tablet }: { entry: Manga_Entry, tit
         {!custom && <EntryCredits kind="manga" staff={(details as (typeof details & { staff?: { edges?: StaffEdgeInput[] | null } | null }))?.staff?.edges}
             tags={(details as (typeof details & { tags?: TagInput[] | null }))?.tags} />}
         <EntryAboutLinks onOpen={openInAppBrowser} labeled={tablet} anilistUrl={custom ? undefined : `https://anilist.co/manga/${entry.mediaId}`}>
-            {!!siteUrl && <Button intent="text" onPress={() => openInAppBrowser(siteUrl)}>{t("Open in website", "Auf der Website öffnen")}</Button>}
+            {!!siteUrl && <Button intent="text" onPress={() => openInAppBrowser(siteUrl)}>{t("Open on the website", "Auf der Website öffnen")}</Button>}
         </EntryAboutLinks>
     </View>
 }

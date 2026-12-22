@@ -34,7 +34,7 @@ function episodeListRequest(id: Nullish<string | number>, provider: Nullish<stri
             dubbed,
         } satisfies GetOnlineStreamEpisodeList_Variables,
         // a hanging source ends in the page's "Provider error" instead of a skeleton for good
-        timeLimit: { ms: EPISODE_LIST_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
+        timeLimit: { ms: EPISODE_LIST_LIMIT_MS, message: tr("The source did not answer in time. Try again or pick another source.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es noch einmal oder nimm eine andere Quelle.") },
     }
 }
 
@@ -86,7 +86,7 @@ export function useGetOnlineStreamEpisodeSource(id: Nullish<string | number>,
         // CA2: a source that never answers ends in an error with "Retry"; a stream addon gets its longer time
         timeLimit: {
             ms: Math.max(EPISODE_LIST_LIMIT_MS, providerTimeoutMs(provider)),
-            message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet."),
+            message: tr("The source did not answer in time. Try again or pick another source.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es noch einmal oder nimm eine andere Quelle."),
         },
         gcTime: 0,
     })
@@ -129,7 +129,7 @@ export function useOnlineStreamEmptyCache() {
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlinestreamMapping.key] })
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeList.key] })
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeSource.key] })
-            toast.info(tr("Stream cache emptied", "Stream-Cache geleert"))
+            toast.info(tr("Saved streams cleared", "Gespeicherte Streams geleert"))
         },
     })
 }
@@ -145,7 +145,7 @@ export function useOnlinestreamManualSearch(mId: number, provider: Nullish<strin
         method: API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.methods[0],
         mutationKey: [API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualSearch.key],
         // a source that cannot be reached ends in an error toast instead of a spinner for good (stress test 4.5.0 B-F5)
-        timeLimit: { ms: MANUAL_SEARCH_LIMIT_MS, message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet.") },
+        timeLimit: { ms: MANUAL_SEARCH_LIMIT_MS, message: tr("The source did not answer in time. Try again or pick another source.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es noch einmal oder nimm eine andere Quelle.") },
     })
 }
 
@@ -156,7 +156,7 @@ export function useOnlinestreamManualMapping() {
         method: API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualMapping.methods[0],
         mutationKey: [API_ENDPOINTS.ONLINESTREAM.OnlinestreamManualMapping.key],
         onSuccess: async () => {
-            toast.success(tr("Mapping added", "Zuordnung hinzugefügt"))
+            toast.success(tr("Match saved", "Zuordnung gespeichert"))
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlinestreamMapping.key] })
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeList.key] })
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeSource.key] })
@@ -182,7 +182,7 @@ export function useRemoveOnlinestreamMapping() {
         method: API_ENDPOINTS.ONLINESTREAM.RemoveOnlinestreamMapping.methods[0],
         mutationKey: [API_ENDPOINTS.ONLINESTREAM.RemoveOnlinestreamMapping.key],
         onSuccess: async () => {
-            toast.info(tr("Mapping removed", "Zuordnung entfernt"))
+            toast.info(tr("Match removed", "Zuordnung entfernt"))
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlinestreamMapping.key] })
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeList.key] })
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.ONLINESTREAM.GetOnlineStreamEpisodeSource.key] })

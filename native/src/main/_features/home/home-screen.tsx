@@ -146,7 +146,7 @@ export function HomeScreen() {
         body = (
             <View accessibilityRole="alert" className="my-3 rounded-surface bg-sm-surface p-5">
                 <SectionTitle>{t("Home could not load", "Startseite konnte nicht geladen werden")}</SectionTitle>
-                <Text className="mb-4 mt-2 leading-[22px] text-sm-text-muted">{t("Your saved layout is still available. Try loading it again.", "Deine gespeicherte Anordnung bleibt erhalten. Versuche es erneut.")}</Text>
+                <Text className="mb-4 mt-2 leading-[22px] text-sm-text-muted">{t("Your layout is still saved. Try again.", "Deine Anordnung ist noch gespeichert. Versuche es erneut.")}</Text>
                 <Button wrapperClassName="self-start" onPress={() => { void retryItems(); void retryCollection() }}>{t("Try again", "Erneut versuchen")}</Button>
             </View>
         )
@@ -295,26 +295,26 @@ function EmptyHome() {
     const hint = hasLibraryPath
         ? { text: t("Scan your anime folder to show your series here.", "Scanne deinen Anime-Ordner, damit deine Serien hier erscheinen."),
             label: t("Scan your anime library", "Anime-Bibliothek scannen"), icon: Search, onPress: () => setScanner(true) }
-        : setup.missing ? { text: t("Nothing to watch or read from yet. Set up a source first.", "Noch gibt es nichts, woraus du schauen oder lesen kannst. Richte zuerst eine Quelle ein."),
+        : setup.missing ? { text: t("There's nothing to watch or read yet. Set up a source first.", "Es gibt noch nichts zum Schauen oder Lesen. Richte zuerst eine Quelle ein."),
             label: t("Set up sources", "Quellen einrichten"), icon: Puzzle, onPress: setup.start }
         : !!allUserMedia?.length && !streaming
             ? { text: t("Series you watch show here once they are in your library.", "Serien, die du schaust, erscheinen hier, sobald sie in deiner Bibliothek sind."),
-                label: t("Add currently watched series to the library", "Aktuell geschaute Serien zur Bibliothek hinzufügen"), icon: Plus, onPress: () => setCustomize(true) }
+                label: t("Add series I'm watching", "Serien hinzufügen, die ich schaue"), icon: Plus, onPress: () => setCustomize(true) }
             : { text: signedOut
                     ? t("Find an anime and set it to Watching. It shows here, saved on this device.", "Such dir einen Anime und setze ihn auf „Schaue ich“. Er erscheint hier, gespeichert auf diesem Gerät.")
-                    : t("Set an anime to Watching on your list and it shows here.", "Setze einen Anime auf deiner Liste auf „Schaue ich“, dann erscheint er hier."),
+                    : t("Set an anime to Watching on your list and it shows here.", "Setze einen Anime in deiner Liste auf „Schaue ich“, dann erscheint er hier."),
                 label: t("Search anime", "Anime suchen"), icon: Search, onPress: () => router.push("/search") }
     const Icon = hint.icon
 
     return (
         <View>
             <View className="items-center gap-3 py-10">
-                <SectionTitle className="text-center">{t("Your home screen is empty", "Deine Startseite ist leer")}</SectionTitle>
+                <SectionTitle className="text-center">{t("Home is empty", "Deine Startseite ist leer")}</SectionTitle>
                 <Text className="max-w-[420px] text-center leading-[22px] text-sm-text-muted">{hint.text}</Text>
                 <Button size="lg" className="mt-2" leftIcon={<Icon size={18} color="#ffffff" />}
                     onPress={hint.onPress}>{hint.label}</Button>
             </View>
-            <SectionTitle className="mb-3">{t("Trending right now", "Gerade beliebt")}</SectionTitle>
+            <SectionTitle className="mb-3">{t("Trending now", "Gerade angesagt")}</SectionTitle>
             {trendingState === "loading" ? <MediaCardRowSkeleton /> : !trending?.length ? <SectionError onRetry={() => void trendingQuery.refetch()} reload /> : (
                 <MediaCardRow data={trending} keyOf={media => String(media.id)}
                     renderCard={(media, width) => <MediaEntryCard media={media} type="anime" width={width} showLibraryBadge />} />
@@ -447,8 +447,8 @@ function CarouselEmpty({ item, type }: { item: Models_HomeItem, type: "anime" | 
     const cause = carouselEmptyCause(item.options, type)
     const named = "options" in cause ? cause.options.map(label => homeOptionLabel(t, label)).join(", ") : ""
     const note = "genres" in cause
-        ? t(`AniList only lists titles that have all ${cause.genres} picked genres, and none has them all. Pick one or two genres.`,
-            `AniList zeigt nur Titel, die alle ${cause.genres} gewählten Genres haben, und keiner hat alle. Wähle ein oder zwei Genres.`)
+        ? t(`AniList only shows titles with all ${cause.genres} selected genres, and there are none. Pick one or two genres.`,
+            `AniList zeigt nur Titel mit allen ${cause.genres} gewählten Genres, und davon gibt es keine. Wähle ein oder zwei Genres.`)
         : cause.options.length
             ? t(`Nothing matches this section's options (${named}).`, `Nichts passt zu den Optionen dieses Bereichs (${named}).`)
             : t("Nothing matches this section's options.", "Nichts passt zu den Optionen dieses Bereichs.")
@@ -508,8 +508,8 @@ function MissedSequels() {
             <SectionTitle>{t("Missed sequels", "Verpasste Fortsetzungen")}</SectionTitle>
             {isLoading ? <MediaCardRowSkeleton /> : !data?.length ? (
                 isError ? <SectionError onRetry={() => void refetch()} />
-                    : <SectionNote>{t("No missed sequels. Only sequels of anime you completed count, and only while they are on none of your lists (Planning too).",
-                        "Keine verpassten Fortsetzungen. Es zählen nur Fortsetzungen von Anime, die du abgeschlossen hast, und nur solange sie auf keiner deiner Listen stehen (auch nicht „Geplant“).")}</SectionNote>
+                    : <SectionNote>{t("No missed sequels. This section shows sequels of anime you completed that aren't on any of your lists, not even Planning.",
+                        "Keine verpassten Fortsetzungen. Hier stehen Fortsetzungen von abgeschlossenen Anime, die auf keiner deiner Listen sind, auch nicht auf „Geplant“.")}</SectionNote>
             ) : (
                 <MediaCardRow data={data.filter(Boolean)} keyOf={media => String(media.id)}
                     renderCard={(media, width) => <MediaEntryCard media={media} type="anime" width={width} showLibraryBadge />} />
@@ -533,7 +533,7 @@ function MyLists({ item }: { item: Models_HomeItem }) {
         ["REPEATING", type === "manga" ? t("Rereading", "Lese erneut") : t("Rewatching", "Schaue erneut"), lists.repeatingList],
         ["PLANNING", t("Planning", "Geplant"), lists.planningList],
         ["PAUSED", t("Paused", "Pausiert"), lists.pausedList],
-        ["COMPLETED", t("Completed", "Fertig"), lists.completedList],
+        ["COMPLETED", t("Completed", "Abgeschlossen"), lists.completedList],
         ["DROPPED", t("Dropped", "Abgebrochen"), lists.droppedList],
     ]
     const shown = customName
@@ -589,7 +589,7 @@ function MangaListRow({ list }: { list: Manga_CollectionList }) {
             <View className="mb-3 mt-5 min-h-12 flex-row items-center justify-between gap-3">
                 <SectionTitle className="min-w-0 flex-1">{current ? t("Continue reading", "Weiterlesen") : getMangaCollectionTitle(list.type, t)}</SectionTitle>
                 {current && params.unreadOnly && (
-                    <TextAction label={t("Show all", "Alle zeigen")} onPress={() => setParams(draft => { draft.unreadOnly = false })} />
+                    <TextAction label={t("Show all", "Alle anzeigen")} onPress={() => setParams(draft => { draft.unreadOnly = false })} />
                 )}
                 {current && <MangaListMenu />}
             </View>
@@ -623,12 +623,12 @@ function MangaListMenu() {
             </PopoverTrigger>
             <PopoverContent align="end">
                 <PopoverClose asChild>
-                    <MenuRow icon={BookOpenCheck} label={params.unreadOnly ? t("Show all", "Alle zeigen") : t("Unread chapters only", "Nur ungelesene Kapitel")}
+                    <MenuRow icon={BookOpenCheck} label={params.unreadOnly ? t("Show all", "Alle anzeigen") : t("Unread chapters only", "Nur ungelesene Kapitel")}
                         onPress={() => setParams(draft => { draft.unreadOnly = !draft.unreadOnly })} />
                 </PopoverClose>
                 <PopoverClose asChild>
                     <MenuRow icon={ts.showMangaUnreadCount ? EyeOff : Eye} disabled={isPending}
-                        label={ts.showMangaUnreadCount ? t("Hide unread counts", "Ungelesen-Zahlen ausblenden") : t("Show unread counts", "Ungelesen-Zahlen zeigen")}
+                        label={ts.showMangaUnreadCount ? t("Hide unread counts", "Zahl ungelesener Kapitel ausblenden") : t("Show unread counts", "Zahl ungelesener Kapitel anzeigen")}
                         onPress={() => updateTheme({ theme: { id: 0, ...ts, showMangaUnreadCount: !ts.showMangaUnreadCount } as never })} />
                 </PopoverClose>
                 <PopoverClose asChild>
@@ -663,7 +663,7 @@ function LocalAnimeLibrary({ library }: { library: HandleLibraryCollectionProps 
     if (!filled.length) return (
         <HomeState>
             <SectionTitle>{t("Anime on this device", "Anime auf diesem Gerät")}</SectionTitle>
-            <Text className="mb-4 mt-2 leading-[22px] text-sm-text-muted">{t("Nothing here yet. Episodes you download or keep in a library folder show up here.", "Noch nichts da. Folgen, die du lädst oder in einem Bibliotheksordner hast, erscheinen hier.")}</Text>
+            <Text className="mb-4 mt-2 leading-[22px] text-sm-text-muted">{t("Nothing here yet. Episodes you download or keep in a library folder show up here.", "Noch nichts da. Folgen, die du herunterlädst oder in einem Bibliotheksordner hast, erscheinen hier.")}</Text>
         </HomeState>
     )
     return (

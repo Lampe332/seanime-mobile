@@ -127,9 +127,9 @@ export function NakamaManager() {
     const failure = (what: string) => (error: Error) => toast.error(`${what}: ${coreErrorText(error.message)}`)
 
     const actions: NakamaActions = {
-        reconnect: () => reconnectToHost({}, { ...after(t("Reconnection started", "Verbindung wird neu aufgebaut")), onError: failure(t("Could not reconnect", "Neuverbindung fehlgeschlagen")) }),
+        reconnect: () => reconnectToHost({}, { ...after(t("Reconnecting…", "Wird neu verbunden …")), onError: failure(t("Could not reconnect", "Konnte nicht neu verbinden")) }),
         reconnecting,
-        cleanUp: () => removeStaleConnections({}, { ...after(t("Stale connections removed", "Veraltete Verbindungen entfernt")), onError: failure(t("Could not clean up", "Aufräumen fehlgeschlagen")) }),
+        cleanUp: () => removeStaleConnections({}, { ...after(t("Old connections removed", "Alte Verbindungen entfernt")), onError: failure(t("Could not remove old connections", "Alte Verbindungen konnten nicht entfernt werden")) }),
         cleaningUp,
         createRoom: () => setConfirmRoom(true),
         creatingRoom,
@@ -147,7 +147,7 @@ export function NakamaManager() {
         creatingParty,
         joinParty: () => joinWatchParty({ clientId: clientId || "" }, {
             onSuccess: () => {
-                toast.info(t("Joining the watch party", "Watch Party wird beigetreten"))
+                toast.info(t("Joining the watch party", "Du trittst der Watch Party bei"))
                 successFeedback()
                 refetchStatus()
             },
@@ -167,9 +167,9 @@ export function NakamaManager() {
             <NakamaPhoneContent t={t} status={status} hostSetUp={hasNakamaHost(serverStatus?.settings?.nakama)} roomsAvailable={!!roomsAvailable} hostPassword={serverStatus?.settings?.nakama?.hostPassword || ""}
                 actions={actions} close={() => setOpen(false)} />
         </Sheet>
-        <Dialog open={confirmRoom} onOpenChange={setConfirmRoom} title={t("Create a Cloud Room", "Cloud-Raum erstellen")}
-            description={t("By continuing, you agree to broadcast your playback state through Seanime's servers to sync with peers while the room is active. You are limited to 10 rooms per day and 4 peers per room (subject to change).",
-                "Wenn du fortfährst, wird dein Wiedergabestand über die Server von Seanime gesendet, solange der Raum aktiv ist, damit die anderen synchron bleiben. Möglich sind 10 Räume pro Tag und 4 Teilnehmer pro Raum (kann sich ändern).")}
+        <Dialog open={confirmRoom} onOpenChange={setConfirmRoom} title={t("Create a cloud room", "Cloud-Raum erstellen")}
+            description={t("While the room is active, your playback state is sent through Seanime's servers so everyone stays in sync. By continuing, you agree to this. You can create 10 rooms per day with up to 4 peers each. These limits may change.",
+                "Solange der Raum aktiv ist, wird dein Wiedergabestand über die Server von Seanime gesendet, damit alle synchron bleiben. Wenn du fortfährst, stimmst du dem zu. Möglich sind 10 Räume pro Tag mit bis zu 4 Teilnehmern. Das kann sich ändern.")}
             footer={<>
                 <Button intent="secondary" onPress={() => setConfirmRoom(false)}>{t("Cancel", "Abbrechen")}</Button>
                 <Button onPress={() => {
@@ -220,7 +220,7 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
     // The settings link waits for the settings screen (2.12, MENU_ENTRIES.ready)
     const settings = SETTINGS_READY && (
         <RowGroup>
-            <ActionRow icon={Settings} label={t("Nakama settings", "Nakama-Einstellungen")} note={t("Host, password, connection mode", "Host, Passwort, Verbindungsart")} chevron
+            <ActionRow icon={Settings} label={t("Nakama settings", "Nakama-Einstellungen")} note={t("Host, passcode, connection mode", "Host, Passwort, Verbindungsart")} chevron
                 onPress={() => {
                     close()
                     router.push("/settings?tab=nakama")
@@ -228,10 +228,10 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
         </RowGroup>
     )
     const reconnect = <ActionRow icon={RefreshCw} disabled={a.reconnecting} onPress={a.reconnect}
-        label={a.reconnecting ? t("Reconnecting…", "Verbindet neu …") : t("Reconnect", "Neu verbinden")}
-        note={t("Builds the connection to the host again", "Baut die Verbindung zum Host neu auf")} />
+        label={a.reconnecting ? t("Reconnecting…", "Wird neu verbunden …") : t("Reconnect", "Neu verbinden")}
+        note={t("Connects to the host again", "Verbindet sich erneut mit dem Host")} />
 
-    if (status === undefined) return <LoadingRows label={t("Loading…", "Lädt …")} count={3} />
+    if (status === undefined) return <LoadingRows label={t("Loading…", "Wird geladen …")} count={3} />
 
     if (!status?.isHost && !status?.isConnectedToHost) return <>
         {hostSetUp ? <PhoneEmpty title={t("Not connected", "Nicht verbunden")}
@@ -255,10 +255,10 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
                 <RowGroup>
                     <ActionRow icon={RadioTower} label={t("Connection mode", "Verbindungsart")} value={isRoom ? t("Cloud room", "Cloud-Raum") : t("Direct", "Direkt")} />
                     {!isRoom && roomsAvailable && (!session || session.isRoom) && <ActionRow icon={Cloud} chevron disabled={a.creatingRoom} onPress={a.createRoom}
-                        label={a.creatingRoom ? t("Creating…", "Erstellt …") : t("Create a cloud room", "Cloud-Raum erstellen")}
+                        label={a.creatingRoom ? t("Creating…", "Wird erstellt …") : t("Create a cloud room", "Cloud-Raum erstellen")}
                         note={t("Watch parties through Seanime's servers, without exposing your server", "Watch Partys über die Server von Seanime, ohne deinen Server freizugeben")} />}
                     <ActionRow icon={Eraser} disabled={a.cleaningUp} onPress={a.cleanUp}
-                        label={a.cleaningUp ? t("Cleaning up…", "Räumt auf …") : t("Remove stale connections", "Veraltete Verbindungen entfernen")}
+                        label={a.cleaningUp ? t("Cleaning up…", "Wird aufgeräumt …") : t("Remove old connections", "Alte Verbindungen entfernen")}
                         note={t("Drops devices that left without saying so", "Entfernt Geräte, die sich nicht abgemeldet haben")} />
                 </RowGroup>
             </SheetGroup>
@@ -274,15 +274,15 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
         )}
 
         {isHost && isRoom && !!room && (
-            <SheetGroup title={t("Cloud room", "Cloud-Raum")} note={t("Cloud rooms do not support local file and debrid playback.", "Cloud-Räume unterstützen keine lokalen Dateien und kein Debrid.")}>
+            <SheetGroup title={t("Cloud room", "Cloud-Raum")} note={t("You can't play local files or Debrid in a cloud room.", "In einem Cloud-Raum kannst du keine lokalen Dateien und kein Debrid abspielen.")}>
                 <RowGroup>
-                    <ActionRow icon={Link} label={t("Host URL", "Host-URL")} note={`room://${room.roomId}`} trailing={<CopyMark />} onPress={() => copy(`room://${room.roomId}`)} />
-                    <ActionRow icon={KeyRound} label={t("Passcode", "Passwort")} note={hostPassword || t("No password set", "Kein Passwort gesetzt")}
+                    <ActionRow icon={Link} label={t("Host address", "Host-Adresse")} note={`room://${room.roomId}`} trailing={<CopyMark />} onPress={() => copy(`room://${room.roomId}`)} />
+                    <ActionRow icon={KeyRound} label={t("Passcode", "Passwort")} note={hostPassword || t("No passcode set", "Kein Passwort gesetzt")}
                         trailing={hostPassword ? <CopyMark /> : undefined} disabled={!hostPassword} onPress={() => copy(hostPassword)} />
                     {!!room.expiresAt && <ActionRow icon={Clock} label={t("Expires", "Läuft ab")}
                         value={formatDate(new Date(room.expiresAt), language, "dateTime")} />}
                     <ActionRow icon={Unplug} tone="danger" disabled={a.disconnectingRoom} onPress={a.disconnectRoom}
-                        label={a.disconnectingRoom ? t("Disconnecting…", "Trennt …") : t("Close the room", "Raum schließen")} />
+                        label={a.disconnectingRoom ? t("Disconnecting…", "Wird getrennt …") : t("Close the room", "Raum schließen")} />
                 </RowGroup>
             </SheetGroup>
         )}
@@ -351,10 +351,10 @@ function WatchPartyRows({ t, session, isHost, isRoom, me, leave, leaving }: {
         <RowGroup>
             {canRelay && <ActionRow icon={RadioTower} onPress={() => setPicking(p => !p)} tone={picking ? "attention" : undefined}
                 label={picking ? t("Pick the origin above", "Ursprung oben antippen") : t("Relay mode", "Relay-Modus")}
-                note={picking ? t("Tap again to cancel", "Nochmal tippen zum Abbrechen")
+                note={picking ? t("Tap again to cancel", "Noch einmal tippen zum Abbrechen")
                     : t("One participant's playback becomes the source for everyone", "Die Wiedergabe eines Teilnehmers wird zur Quelle für alle")} />}
             <ActionRow icon={LogOut} tone="danger" disabled={leaving} onPress={leave}
-                label={leaving ? t("Leaving…", "Verlässt …") : isHost ? t("End watch party", "Watch Party beenden") : t("Leave watch party", "Watch Party verlassen")} />
+                label={leaving ? t("Leaving…", "Wird verlassen …") : isHost ? t("End watch party", "Watch Party beenden") : t("Leave watch party", "Watch Party verlassen")} />
         </RowGroup>
     </>
 }

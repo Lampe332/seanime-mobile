@@ -93,21 +93,21 @@ export function TorrentDownloads({ active, look }: { active: boolean, look: Down
     if (isError && !data) return <Notice text={t("The torrent list could not be loaded.", "Die Torrent-Liste konnte nicht geladen werden.")}>
         <Button intent="text" onPress={() => void refetch()}>{t("Try again", "Erneut versuchen")}</Button>
     </Notice>
-    if (isLoading) return <View className="items-center py-12"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your torrents …", "Deine Torrents werden geladen …")} /></View>
+    if (isLoading) return <View className="items-center py-12"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your torrents…", "Deine Torrents werden geladen …")} /></View>
 
     // only the torrents that load count as downloading (4.2.0 E: five paused ones at 100 % said "Downloading 5")
     const titles: Record<TorrentGroupKey, string> = {
-        downloading: t("Downloading", "Wird geladen"),
+        downloading: t("Downloading", "Wird heruntergeladen"),
         waiting: t("Waiting", "Wartet"),
-        stopped: t("Stopped", "Angehalten"),
+        stopped: t("Stopped", "Gestoppt"),
         done: t("Done", "Fertig"),
     }
     const groups = torrentGroups(torrents).map(group => ({ ...group, title: titles[group.key] }))
 
     return <View className="gap-6">
         {torrents.length === 0 && <DownloadsEmpty look={look} icon={Magnet} title={t("No torrents", "Keine Torrents")}
-            text={t("Open an anime and tap ⋮ → Download a torrent. It is saved to your library folder and shows up here while it loads.",
-                "Öffne einen Anime und tippe auf ⋮ → „Torrent herunterladen“. Er landet in deinem Bibliotheksordner und erscheint hier, solange er lädt.")} />}
+            text={t("Open an anime and tap ⋮ › Download a torrent. It is saved to your library folder and shows up here while it loads.",
+                "Öffne einen Anime und tippe auf ⋮ › „Torrent herunterladen“. Er landet in deinem Bibliotheksordner und erscheint hier, solange er lädt.")} />}
         {groups.map(group => <PhoneSection key={group.key} title={group.title} count={group.rows.length} titleClassName={look.titleClass}>
             <RowGroup>
                 {group.rows.map(torrent => <View key={torrent.hash} className="flex-row items-center bg-sm-surface-raised pr-1">

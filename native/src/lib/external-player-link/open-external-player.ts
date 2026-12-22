@@ -42,7 +42,7 @@ export async function openExternalPlayer(link: string): Promise<boolean> {
         return true
     }
     catch {
-        toast.error(tr("No app opens this link", "Keine App öffnet diesen Link"))
+        toast.error(tr("No installed app can open this link", "Keine installierte App kann diesen Link öffnen"))
         return false
     }
 }

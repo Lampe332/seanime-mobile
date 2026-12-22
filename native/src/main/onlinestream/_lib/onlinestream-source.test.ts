@@ -26,11 +26,11 @@ describe("why the chosen episode does not play", () => {
     it("a failed source request without the server's reason shows the cycler's error, else a plain text (never endless loading)", () => {
         expect(onlineSourceFailure({ ...none, sourceError: true, playbackError: "The stream did not start in time. Try another server or provider." }, en))
             .toBe("The stream did not start in time. Try another server or provider.")
-        expect(onlineSourceFailure({ ...none, sourceError: true }, en)).toBe("The provider could not load this episode. Try another server or provider.")
+        expect(onlineSourceFailure({ ...none, sourceError: true }, en)).toBe("The source could not load this episode. Try another server or source.")
         expect(onlineSourceFailure({ ...none, sourceError: true, sourceErrorText: "provider: 404" }, en)).toBe("provider: 404")
     })
     it("a source without a playable video, a playback error, or nothing", () => {
-        expect(onlineSourceFailure({ ...none, noPlayableSource: true, playbackError: "x" }, en)).toBe("No playable source. Choose another server or provider.")
+        expect(onlineSourceFailure({ ...none, noPlayableSource: true, playbackError: "x" }, en)).toBe("No playable source. Choose another server or source.")
         expect(onlineSourceFailure({ ...none, playbackError: "broken" }, en)).toBe("broken")
         expect(onlineSourceFailure(none, en)).toBeNull()
     })

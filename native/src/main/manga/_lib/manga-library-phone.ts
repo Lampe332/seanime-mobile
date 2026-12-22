@@ -6,7 +6,7 @@ export const MANGA_PHONE_STATUSES = [
     { value: "CURRENT", en: "Reading", de: "Lese ich" },
     { value: "PLANNING", en: "Planning", de: "Geplant" },
     { value: "PAUSED", en: "Paused", de: "Pausiert" },
-    { value: "COMPLETED", en: "Completed", de: "Fertig" },
+    { value: "COMPLETED", en: "Completed", de: "Abgeschlossen" },
     { value: "DROPPED", en: "Dropped", de: "Abgebrochen" },
 ] as const
 

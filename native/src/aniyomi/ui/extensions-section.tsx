@@ -54,7 +54,7 @@ export function ExtensionsSection({ className }: { className?: string }) {
                 </RowGroup>
                 {enabled && !repos.isLoading && list.length === 0 && (
                     <View className="items-start gap-3 rounded-surface bg-sm-surface-raised p-4">
-                        <Text className="text-sm leading-[21px] text-sm-text-muted">{t("No repos yet. A repo lists the extensions you can install.", "Noch keine Repos. Ein Repo listet die Erweiterungen, die du installieren kannst.")}</Text>
+                        <Text className="text-sm leading-[21px] text-sm-text-muted">{t("No repos yet. A repo lists the extensions you can install.", "Noch keine Repos. Ein Repo ist eine Liste mit Erweiterungen, die du installieren kannst.")}</Text>
                         <Button intent="secondary" onPress={() => setAdding({ url: "" })}>{t("Add a repo", "Repo hinzufügen")}</Button>
                     </View>
                 )}
@@ -62,7 +62,7 @@ export function ExtensionsSection({ className }: { className?: string }) {
                     <Block key={repo.id} title={repo.name} tone="danger" actions={
                         <View className="flex-row flex-wrap gap-2">
                             {repoActions(repo).map(action => action === "retrust"
-                                ? <Button key={action} intent="secondary" onPress={() => setAdding({ url: repoAddress(repo), replaceId: repo.id })}>{t("Trust again", "Neu vertrauen")}</Button>
+                                ? <Button key={action} intent="secondary" onPress={() => setAdding({ url: repoAddress(repo), replaceId: repo.id })}>{t("Trust again", "Erneut vertrauen")}</Button>
                                 : <Button key={action} intent="danger" onPress={() => setRemoving(repo)}>{t("Remove", "Entfernen")}</Button>)}
                         </View>
                     }>
@@ -142,7 +142,7 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
     const busy = save.isPending || removeOld.isPending
 
     return (
-        <Sheet open onOpenChange={next => !next && onClose()} title={adding.replaceId ? t("Trust a repo again", "Repo neu vertrauen") : t("Add a repo", "Repo hinzufügen")}
+        <Sheet open onOpenChange={next => !next && onClose()} title={adding.replaceId ? t("Trust a repo again", "Repo erneut vertrauen") : t("Add a repo", "Repo hinzufügen")}
             footer={shown
                 ? <Button loading={busy} disabled={known} onPress={trust}>{t("Trust and add", "Vertrauen und hinzufügen")}</Button>
                 : <Button intent="secondary" loading={preview.isPending} disabled={!url.trim()} onPress={() => show(url)}>{t("Show repo", "Repo anzeigen")}</Button>}>
@@ -156,12 +156,12 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
                 <View className="gap-3">
                     <Text className="text-[17px] font-semibold leading-[24px]">{shown.name}</Text>
                     <Facts items={[
-                        ...(shown.website ? [{ label: t("Website", "Webseite"), value: hostOf(shown.website) }] : []),
+                        ...(shown.website ? [{ label: t("Website", "Website"), value: hostOf(shown.website) }] : []),
                         { label: t("Signing key", "Signaturschlüssel"), value: <Text selectable className="font-mono text-[13px] leading-[19px]">{formatFingerprint(shown.fingerprint)}</Text> },
                         { label: t("Extensions", "Erweiterungen"), value: String(shown.count) },
                     ]} />
                     {save.isError && <BlockText>{t("Saving did not work. The repo stays as it was.", "Speichern hat nicht geklappt. Das Repo bleibt, wie es war.")}</BlockText>}
-                    <BlockText>{t("Compare the signing key with the one the repo's makers publish. If the key changes later, the repo is blocked until you trust it again.", "Vergleiche den Signaturschlüssel mit dem, den die Macher des Repos veröffentlichen. Ändert sich der Schlüssel später, wird das Repo gesperrt, bis du ihm neu vertraust.")}</BlockText>
+                    <BlockText>{t("Compare the signing key with the one the repo's makers publish. If the key changes later, the repo is blocked until you trust it again.", "Vergleiche den Signaturschlüssel mit dem, den die Macher des Repos veröffentlichen. Ändert sich der Schlüssel später, wird das Repo gesperrt, bis du ihm erneut vertraust.")}</BlockText>
                 </View>
             )}
         </Sheet>

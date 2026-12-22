@@ -37,7 +37,7 @@ describe("scan summaries", () => {
         const read = readFromName(file("/a", [], { title: "Frieren", episode: "3" }, [{ title: "Sousou no Frieren", season: "1" }]), t)
         expect(read[0]).toEqual(["Title", "Frieren · Sousou no Frieren"])
         expect(read[1]).toEqual(["Episode", "3"])
-        expect(read[2]).toEqual(["Season", "1"])
+        expect(read[2]).toEqual(["[part] Season", "1"])
     })
     it("explains a scanner crash", () => {
         expect(logText("PANIC: nil", t)).toContain("crashed")

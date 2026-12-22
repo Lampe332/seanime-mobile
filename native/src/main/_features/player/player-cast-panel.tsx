@@ -164,14 +164,14 @@ export function CastSheet({ cast: c, title, hasNext, onNext }: { cast: PlayerCas
                 {/* searching, connecting and the TV list share one least height (about "No TV found" with "Search again"),
                     so the sheet does not jump between them */}
                 {!casting && <View className="min-h-60 gap-5">
-                    {state.phase === "searching" && <Waiting text={t("Looking for TVs in your Wi-Fi…", "Suche Fernseher im WLAN …")} />}
+                    {state.phase === "searching" && <Waiting text={t("Looking for TVs on your Wi-Fi…", "Suche Fernseher im WLAN …")} />}
                     {state.phase === "connecting" && <>
                         <Waiting text={t(`Connecting to ${state.device ?? ""}…`, `Verbinde mit ${state.device ?? ""} …`)} />
                         <Button intent="secondary" wrapperClassName="mt-auto" onPress={() => void cast.cancel()}>{t("Cancel", "Abbrechen")}</Button>
                     </>}
 
                     {state.phase === "idle" && state.devices.length > 0 && (
-                        <SheetGroup title={t("TVs in your Wi-Fi", "Fernseher im WLAN")}>
+                        <SheetGroup title={t("TVs on your Wi-Fi", "Fernseher im WLAN")}>
                             <RowGroup>
                                 {state.devices.map(device => (
                                     <ActionRow key={device.id} icon={device.kind === "googlecast" ? Cast : Tv} label={device.name} note={castKindLabel(device.kind, t)}
@@ -213,8 +213,8 @@ function NoTv({ t }: { t: Translate }) {
             <Tv size={28} color={colors.smTextSubtle} />
             <Text className="text-base font-semibold">{t("No TV found", "Kein Fernseher gefunden")}</Text>
             <Muted className="text-center leading-[19.5px]">
-                {t("Turn the TV on and use the same Wi-Fi as this device. LG webOS, other DLNA TVs, Google TV and Chromecast work.",
-                    "Fernseher einschalten und im selben WLAN wie dieses Gerät sein. LG webOS, andere DLNA-Fernseher, Google TV und Chromecast gehen.")}
+                {t("Turn on the TV and connect it to the same Wi-Fi as this device. LG webOS, other DLNA TVs, Google TV and Chromecast work.",
+                    "Schalte den Fernseher ein und verbinde ihn mit demselben WLAN wie dieses Gerät. LG webOS, andere DLNA-Fernseher, Google TV und Chromecast funktionieren.")}
             </Muted>
         </View>
     )
@@ -298,7 +298,7 @@ function CastRemote({ t, state, title, onNext, leaveInFoot }: { t: Translate, st
                     <RoundVolume label={t("Louder", "Lauter")} onPress={() => control("volume", castVolumeStep(volume, 5))}><Plus size={20} color={colors.smText} /></RoundVolume>
                 </View>
             ) : (
-                known && <Muted className="text-center">{t("Change the volume with the TV's remote.", "Lautstärke mit der Fernbedienung des Fernsehers ändern.")}</Muted>
+                known && <Muted className="text-center">{t("Change the volume with the TV's remote.", "Ändere die Lautstärke mit der Fernbedienung des Fernsehers.")}</Muted>
             )}
 
             {state.ended && <Muted className="text-center">{t("The episode has ended on the TV.", "Die Folge ist auf dem Fernseher zu Ende.")}</Muted>}

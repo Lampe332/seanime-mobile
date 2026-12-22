@@ -234,7 +234,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     const setReadAction = useSetAtom(mangaReadActionAtom)
     React.useEffect(() => {
         setReadAction(readingChapter ? {
-            label: resumeChapter ? t("Resume reading", "Weiterlesen") : entry.listData?.progress ? t("Continue reading", "Weiterlesen") : t("Start reading", "Lesen beginnen"),
+            label: resumeChapter ? t("Continue reading", "Weiterlesen") : entry.listData?.progress ? t("Continue reading", "Weiterlesen") : t("Start reading", "Lesen beginnen"),
             detail: `${t(`Chapter ${readingChapter.chapter}`, `Kapitel ${readingChapter.chapter}`)}${resumeChapter ? ` · ${t(`Page ${resumeLocation.pageIndex + 1}`, `Seite ${resumeLocation.pageIndex + 1}`)}` : ""}`,
             onPress: () => open(readingChapter),
         } : null)
@@ -265,7 +265,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     return <View className="gap-4">
         <Tabs value={mobileTab} onValueChange={value => setMobileTab(value as "online" | "downloaded")} items={[
             { value: "online", label: t("Online reading", "Online lesen") },
-            { value: "downloaded", label: `${t("Downloaded", "Geladen")}${savedCount ? ` · ${savedCount}` : ""}` },
+            { value: "downloaded", label: `${t("Downloaded", "Heruntergeladen")}${savedCount ? ` · ${savedCount}` : ""}` },
         ]} />
 
         {mobileTab === "online" && providerExtensionsLoading && <View className="items-center py-8"><ActivityIndicator color={colors.smTextMuted} /></View>}
@@ -275,7 +275,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
             setSelectedChapter({ chapterId: chapter.chapterId, chapterNumber: chapter.chapterNumber, provider: chapter.provider, mediaId: Number(entry.mediaId) })
         }} />}
 
-        {online && <View className="gap-2 pb-3" accessibilityLabel={t("Source & reading options", "Quelle & Leseoptionen")}>
+        {online && <View className="gap-2 pb-3" accessibilityLabel={t("Source and reading options", "Quelle und Leseoptionen")}>
             <SourceField label={t("Source", "Quelle")} accessibilityLabel={t("Source", "Quelle")} placeholder={t("Source", "Quelle")} options={providerOptions}
                 value={selectedProvider || ""} disabled={sourceRefreshRunning} onValueChange={v => setSelectedProvider({ mId: mediaId, provider: v })} />
             {multi && <View className="flex-row gap-2">
@@ -294,7 +294,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                 <Pressable accessibilityRole="button" accessibilityLabel={t("More source options", "Weitere Quellen-Optionen")} onPress={() => setSourceSheet("menu")}
                     className="min-h-12 flex-row items-center gap-2 rounded-full bg-sm-surface-control pl-3.5 pr-[18px] active:bg-sm-accent-soft">
                     <EllipsisVertical size={16} color={colors.smText} />
-                    <Text className="text-sm font-semibold">{sourceRefreshRunning ? t("Refreshing …", "Wird aktualisiert …") : t("Source options", "Quellen-Optionen")}</Text>
+                    <Text className="text-sm font-semibold">{sourceRefreshRunning ? t("Refreshing…", "Wird aktualisiert …") : t("Source options", "Quellen-Optionen")}</Text>
                 </Pressable>
             </View>
         </View>}
@@ -310,21 +310,21 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
 
         {online && !!selectedExtension && (chapterContainerLoading ? <View className="items-center py-8"><ActivityIndicator color={colors.smTextMuted} /></View>
             : chapterContainerNoMatch ? <PhoneEmpty title={t("No match in this source", "Kein Treffer in dieser Quelle")}
-                text={t("This source has no match for this title. Try Manual match or choose another source.", "Diese Quelle hat keinen Treffer für diesen Titel. Probiere „Manuell zuordnen“ oder wähle eine andere Quelle.")}>
-                <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Manual match", "Manuell zuordnen")}</Button>
+                text={t("This source has no match for this title. Try \"Match by hand\" or choose another source.", "Diese Quelle hat keinen Treffer für diesen Titel. Probiere „Von Hand zuordnen“ oder wähle eine andere Quelle.")}>
+                <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Match by hand", "Von Hand zuordnen")}</Button>
             </PhoneEmpty>
             : chapterContainerError ? <PhoneEmpty title={t("Chapters could not be loaded", "Kapitel konnten nicht geladen werden")}
-                text={t("The source did not answer. Check the connection or try again.", "Die Quelle hat nicht geantwortet. Verbindung prüfen oder erneut versuchen.")}>
+                text={t("The source did not answer. Check your connection or try again.", "Die Quelle hat nicht geantwortet. Prüfe deine Verbindung oder versuch es noch einmal.")}>
                 <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={() => void refetchChapterContainer()}>{t("Try again", "Erneut versuchen")}</Button>
-                {savedCount > 0 && <Button intent="secondary" leftIcon={<BookOpen size={18} color={colors.smText} />} onPress={() => setMobileTab("downloaded")}>{t("Downloaded chapters", "Geladene Kapitel")}</Button>}
-                <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Manual match", "Manuell zuordnen")}</Button>
+                {savedCount > 0 && <Button intent="secondary" leftIcon={<BookOpen size={18} color={colors.smText} />} onPress={() => setMobileTab("downloaded")}>{t("Downloaded chapters", "Heruntergeladene Kapitel")}</Button>}
+                <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Match by hand", "Von Hand zuordnen")}</Button>
             </PhoneEmpty>
                 : chapterContainer?.chapters?.length === 0 ? <PhoneEmpty title={t("No chapters found", "Keine Kapitel gefunden")}
-                    text={byLanguage || byTranslator ? t("No chapter matches the chosen language and translator.", "Kein Kapitel passt zur gewählten Sprache und zum Übersetzer.")
+                    text={byLanguage || byTranslator ? t("No chapter matches the chosen language and translator.", "Kein Kapitel passt zur gewählten Sprache und zum gewählten Übersetzer.")
                         : t("This source has no chapters of this manga. Try another source.", "Diese Quelle hat keine Kapitel dieses Manga. Probiere eine andere Quelle.")}>
                     {byTranslator && <Button intent="secondary" onPress={() => setSelectedScanlator({ mId: mediaId, scanlators: [] })}>{t("All translators", "Alle Übersetzer")}</Button>}
                     {byLanguage && <Button intent="secondary" onPress={() => setSelectedLanguage({ mId: mediaId, language: "" })}>{t("All languages", "Alle Sprachen")}</Button>}
-                    {!byLanguage && !byTranslator && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Manual match", "Manuell zuordnen")}</Button>}
+                    {!byLanguage && !byTranslator && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Match by hand", "Von Hand zuordnen")}</Button>}
                 </PhoneEmpty>
                     : !!chapterContainer?.chapters?.length && <View className="gap-3">
                         {/* `.mobile-episode-heading` (margin .25rem 0 .5rem), the count as `h2 span` */}
@@ -346,15 +346,15 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                             </View>
                             {/* one button flips the order; it names the order that is shown */}
                             <Pressable accessibilityRole="button" onPress={() => { setChapterOrder(chapterOrder === "newest" ? "oldest" : "newest"); setMobileVisible(MOBILE_PAGE_SIZE) }}
-                                accessibilityLabel={chapterOrder === "newest" ? t("Newest first. Tap for oldest first", "Neueste zuerst. Tippen für älteste zuerst")
-                                    : t("Oldest first. Tap for newest first", "Älteste zuerst. Tippen für neueste zuerst")}
+                                accessibilityLabel={chapterOrder === "newest" ? t("Newest first. Tap for oldest first", "Neueste zuerst. Tippen, um die ältesten zuerst zu zeigen")
+                                    : t("Oldest first. Tap for newest first", "Älteste zuerst. Tippen, um die neuesten zuerst zu zeigen")}
                                 className="min-h-12 flex-row items-center gap-2 rounded-surface-sm bg-sm-surface-raised pl-3.5 pr-4 active:bg-sm-surface-control">
                                 {chapterOrder === "newest" ? <ArrowDownWideNarrow size={18} color={colors.smTextMuted} /> : <ArrowUpNarrowWide size={18} color={colors.smTextMuted} />}
                                 <Text className="text-sm font-semibold">{chapterOrder === "newest" ? t("Newest first", "Neueste zuerst") : t("Oldest first", "Älteste zuerst")}</Text>
                             </Pressable>
                             <View accessibilityRole="search" className="min-h-12 w-full flex-row items-center rounded-full bg-sm-surface-raised pl-4">
                                 <Hash size={17} color={colors.smTextSubtle} />
-                                <TextInput {...accentInput} ref={jumpField} value={jumpText} onChangeText={setJumpText} placeholder={t("Go to chapter", "Zu Kapitel springen")} placeholderTextColor={colors.smTextSubtle}
+                                <TextInput {...accentInput} ref={jumpField} value={jumpText} onChangeText={setJumpText} placeholder={t("Go to chapter", "Zum Kapitel springen")} placeholderTextColor={colors.smTextSubtle}
                                     accessibilityLabel={t("Chapter number", "Kapitelnummer")} keyboardType="decimal-pad" returnKeyType="go" onSubmitEditing={jumpToChapter}
                                     className="min-h-12 min-w-0 flex-1 pl-2.5 pr-1 font-sans text-base text-sm-text" />
                                 <Pressable accessibilityRole="button" accessibilityLabel={t("Go", "Los")} disabled={!jumpText.trim()} onPress={jumpToChapter}
@@ -385,7 +385,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                                         {!!meta && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{meta}</Text>}
                                     </Pressable>
                                     {canDownload && <Pressable accessibilityRole="button" disabled={isSendingDownloadRequest} onPress={() => downloadChapters([chapter])}
-                                        accessibilityLabel={t(`Download chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter} laden`)}
+                                        accessibilityLabel={t(`Download chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter} herunterladen`)}
                                         className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
                                         <RowDownloadIcon color={colors.smTextMuted} />
                                     </Pressable>}
@@ -396,7 +396,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                                             <Text className="text-xs font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
                                         </Pressable>
                                     </View>}
-                                    {downloaded && <View accessibilityLabel={t("Downloaded", "Geladen")} className="h-12 w-12 items-center justify-center">
+                                    {downloaded && <View accessibilityLabel={t("Downloaded", "Heruntergeladen")} className="h-12 w-12 items-center justify-center">
                                         <RowCheckIcon color={colors.smAccent} />
                                     </View>}
                                 </View>
@@ -411,13 +411,13 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                         {!downloadDataLoading && !!downloadableUnreadChapters.length && <Pressable accessibilityRole="button" disabled={isSendingDownloadRequest}
                             onPress={() => setConfirmUnread(true)} className={cn("min-h-12 flex-row items-center justify-center gap-2 rounded-surface-sm active:bg-sm-surface-raised", isSendingDownloadRequest && "opacity-50")}>
                             <Download size={18} color={colors.smAccent} />
-                            <Text className="text-sm font-semibold text-sm-accent">{t(`Download unread (${downloadableUnreadChapters.length})`, `Ungelesene laden (${downloadableUnreadChapters.length})`)}</Text>
+                            <Text className="text-sm font-semibold text-sm-accent">{t(`Download unread (${downloadableUnreadChapters.length})`, `Ungelesene herunterladen (${downloadableUnreadChapters.length})`)}</Text>
                         </Pressable>}
                     </View>)}
 
         <Sheet title={t("Source", "Quelle")} open={sourceSheet === "menu"} onOpenChange={value => { if (!value) setSourceSheet(null) }}>
             <RowGroup>
-                <ActionRow icon={RotateCw} label={sourceRefreshRunning ? t("Refreshing …", "Wird aktualisiert …") : t("Reload source", "Quelle neu laden")}
+                <ActionRow icon={RotateCw} label={sourceRefreshRunning ? t("Refreshing…", "Wird aktualisiert …") : t("Reload source", "Quelle neu laden")}
                     // a disabled row says why, or a tap on it seems to do nothing
                     note={!sourceRefreshRunning && !selectedExtension ? t("Pick a source first", "Zuerst eine Quelle wählen")
                         : !sourceRefreshRunning && !sourceRefreshEligible ? t("Only for manga you are reading or rereading", "Nur für Manga, die du liest oder erneut liest")
@@ -426,11 +426,11 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                     onPress={() => {
                         setSourceSheet(null)
                         startSourceRefresh({ mode: "refresh_selected", mediaIds: [Number(mediaId)] }, {
-                            onSuccess: () => toast.info(t("Source refresh started", "Quellen-Aktualisierung gestartet")),
+                            onSuccess: () => toast.info(t("Source refresh started", "Quelle wird aktualisiert")),
                         })
                     }} />
-                <ActionRow icon={Search} chevron label={t("Manual match", "Manuell zuordnen")} disabled={!selectedExtension}
-                    note={t("Pick the matching title at the source yourself", "Den passenden Titel bei der Quelle selbst wählen")}
+                <ActionRow icon={Search} chevron label={t("Match by hand", "Von Hand zuordnen")} disabled={!selectedExtension}
+                    note={t("Choose the right title at this source yourself", "Wähle selbst den passenden Titel bei der Quelle")}
                     // one sheet at a time, as on the anime page's "More": the menu leaves as the match sheet comes in
                     onPress={() => setSourceSheet("match")} />
             </RowGroup>
@@ -467,9 +467,9 @@ function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onR
     const progress = entry.listData?.progress ?? 0
 
     if (!sorted.length) return <PhoneEmpty title={t("No chapters on this device yet.", "Noch keine Kapitel auf diesem Gerät.")}
-        text={t("Use the download button next to a chapter in Online reading.", "Nutze den Download-Knopf neben einem Kapitel unter Online lesen.")} />
+        text={t("Tap the download button next to a chapter under \"Online reading\".", "Tippe unter „Online lesen“ neben einem Kapitel auf den Download-Knopf.")} />
 
-    return <View className="gap-0.5 overflow-hidden rounded-surface" accessibilityLabel={t("Downloaded chapters", "Geladene Kapitel")}>
+    return <View className="gap-0.5 overflow-hidden rounded-surface" accessibilityLabel={t("Downloaded chapters", "Heruntergeladene Kapitel")}>
         {sorted.map(chapter => {
             const read = progress > 0 && getChapterNumberFromChapter(chapter.chapterNumber) <= progress
             return <View key={`${chapter.provider}:${chapter.chapterId}`} className="min-h-14 flex-row items-center bg-sm-surface-raised">

@@ -218,11 +218,11 @@ export function onlineSourceFailure(s: {
     /** an addon found torrents only: they are played from the list below */
     onlyTorrents?: boolean
 }, t: Translate): string | null {
-    if (s.noPlayableSource && s.onlyTorrents) return t("The addon found only torrents. Play one with debrid or as a torrent.", "Das Addon hat nur Torrents gefunden. Spiele einen per Debrid oder als Torrent ab.")
-    if (s.noPlayableSource) return t("No playable source. Choose another server or provider.", "Keine abspielbare Quelle. Anderen Server oder Provider wählen.")
+    if (s.noPlayableSource && s.onlyTorrents) return t("The add-on found only torrents. Play one with debrid or as a torrent.", "Das Addon hat nur Torrents gefunden. Spiele einen mit Debrid oder als Torrent ab.")
+    if (s.noPlayableSource) return t("No playable source. Choose another server or source.", "Keine abspielbare Quelle. Wähle einen anderen Server oder eine andere Quelle.")
     if (s.sourceError) {
         return s.sourceErrorText || s.playbackError
-            || t("The provider could not load this episode. Try another server or provider.", "Der Provider konnte diese Folge nicht laden. Probiere einen anderen Server oder Provider.")
+            || t("The source could not load this episode. Try another server or source.", "Die Quelle konnte diese Folge nicht laden. Probiere einen anderen Server oder eine andere Quelle.")
     }
     return s.playbackError
 }

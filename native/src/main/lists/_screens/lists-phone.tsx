@@ -449,11 +449,11 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     } else if (!items.length) {
         // Hits in another list: say where they are and go there; none at all: say so and reset.
         body = hitTab && selectedTab
-            ? <PhoneEmpty title={t(`No hits in ${t(...selectedTab.label)}`, `Keine Treffer in „${t(...selectedTab.label)}“`)}
-                text={t("Filter and search apply to every list; the numbers on the lists show where the hits are.",
-                    "Filter und Suche gelten für alle Listen; die Zahlen an den Listen zeigen, wo Treffer sind.")}>
+            ? <PhoneEmpty title={t(`No results in ${t(...selectedTab.label)}`, `Keine Treffer in „${t(...selectedTab.label)}“`)}
+                text={t("Filter and search apply to every list. The numbers on the lists show where the results are.",
+                    "Filter und Suche gelten für alle Listen. Die Zahlen an den Listen zeigen, wo es Treffer gibt.")}>
                 <Button onPress={() => selectStatus(hitTab.value)}>
-                    {t(`Show ${t(...hitTab.label)} (${hitTab.count})`, `„${t(...hitTab.label)}“ zeigen (${hitTab.count})`)}
+                    {t(`Show ${t(...hitTab.label)} (${hitTab.count})`, `„${t(...hitTab.label)}“ anzeigen (${hitTab.count})`)}
                 </Button>
                 <Button intent="secondary" onPress={resetFilters}>{t("Reset", "Zurücksetzen")}</Button>
             </PhoneEmpty>

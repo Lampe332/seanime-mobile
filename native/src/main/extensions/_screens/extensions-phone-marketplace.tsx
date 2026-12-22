@@ -236,13 +236,13 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                         <Button intent="secondary" onPress={openRepository}>{t("Add marketplace", "Marktplatz hinzufügen")}</Button>
                     </PhoneEmpty>
                 ) : (
-                    <PhoneEmpty title={t("No extensions match", "Keine Erweiterung passt")} text={t("Try another type, language or search.", "Versuch eine andere Art, Sprache oder Suche.")}>
+                    <PhoneEmpty title={t("No extensions match", "Keine passende Erweiterung")} text={t("Try another type, language or search.", "Versuch eine andere Art, Sprache oder Suche.")}>
                         {view.filtered && <Button intent="secondary" onPress={resetFilters}>{t("Reset filters", "Filter zurücksetzen")}</Button>}
                     </PhoneEmpty>
                 )) : view.groups.map(group => (
                     <PhoneSection key={group.type} title={t(group.en, group.de)} action={<Muted className="mr-1.5" style={{ fontVariant: ["tabular-nums"] }}>{group.items.length}</Muted>}
-                        note={group.type === "custom-source" ? t("Custom sources let you browse media beyond AniList. They don't stream; that needs a streaming source.",
-                            "Eigene Quellen zeigen Titel über AniList hinaus. Sie streamen nicht, dafür braucht es eine Streaming-Quelle.") : undefined}>
+                        note={group.type === "custom-source" ? t("Custom sources let you browse titles beyond AniList. They don't stream. For that you need a streaming source.",
+                            "Eigene Quellen zeigen Titel über AniList hinaus. Sie streamen nicht. Dafür brauchst du eine Streaming-Quelle.") : undefined}>
                         <RowGroup>
                             {(view.overview ? group.items.slice(0, OVERVIEW_ROWS) : group.items).map(extension => (
                                 <MarketRow key={extension.id} t={t} extension={extension} installed={installedIds.has(extension.id)} onOpen={openSheet} tourOn={tourOn} />
@@ -250,7 +250,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                             {view.overview && group.items.length > OVERVIEW_ROWS && (
                                 <Pressable accessibilityRole="button" onPress={() => setType(group.type)}
                                     className="min-h-[52px] flex-row items-center justify-between gap-3 bg-sm-surface-raised px-4 py-2 active:bg-sm-surface-control">
-                                    <Text className="font-semibold text-sm-accent">{t(`Show all ${group.items.length}`, `Alle ${group.items.length} zeigen`)}</Text>
+                                    <Text className="font-semibold text-sm-accent">{t(`Show all ${group.items.length}`, `Alle ${group.items.length} anzeigen`)}</Text>
                                     <ChevronRight size={18} color={colors.smAccent} />
                                 </Pressable>
                             )}
@@ -445,8 +445,8 @@ function AddMarketplaceSheet({ t, open, onOpenChange, current, recent, installed
                             : null}
                 {/* the warning about unchecked marketplaces is for community ones, not the official one (S22 run 4.5.0 R4) */}
                 {fromOutside && <Muted>{!!link && sameMarketplace(link, DEFAULT_MARKETPLACE_URL)
-                    ? t("Opened from a link outside the app. Nothing is added until you tap Add.", "Über einen Link von außen geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst.")
-                    : t("Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.", "Über einen Link von außen geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst. Community-Marktplätze prüft niemand, füge nur einen hinzu, dem du vertraust.")}</Muted>}
+                    ? t("Opened from a link outside the app. Nothing is added until you tap Add.", "Über einen Link außerhalb der App geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst.")
+                    : t("Opened from a link outside the app. Nothing is added until you tap Add. Nobody checks community marketplaces, so only add one you trust.", "Über einen Link außerhalb der App geöffnet. Hinzugefügt wird erst, wenn du auf Hinzufügen tippst. Community-Marktplätze prüft niemand. Füge nur einen hinzu, dem du vertraust.")}</Muted>}
             </View>
             <View className="gap-2">
                 {nothingCopied && !draft.trim() && <Muted>{t("Nothing copied yet. Copy a marketplace link first.", "Noch nichts kopiert. Kopiere zuerst einen Marktplatz-Link.")}</Muted>}

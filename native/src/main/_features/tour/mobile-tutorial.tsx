@@ -61,10 +61,10 @@ function MarketplaceStepText() {
     return <View className="gap-2">
         {noSources
             ? <P>{fillParts(tr("A marketplace is a list of sources. The built-in one has no streaming and no manga sources. Tap {0} to add one that does.",
-                "Ein Marktplatz ist eine Liste von Quellen. Der eingebaute hat keine Streaming- und keine Manga-Quellen. Tippe auf {0}, um einen mit Quellen einzutragen."),
+                "Ein Marktplatz ist eine Liste von Quellen. Der eingebaute hat keine Streaming- und keine Manga-Quellen. Tippe auf {0}, um einen hinzuzufügen, der welche hat."),
                 <B>{tr("Add marketplace", "Marktplatz hinzufügen")}</B>)}</P>
             : <P>{fillParts(tr("A marketplace is a list of sources. Tap {0} to add another one.",
-                "Ein Marktplatz ist eine Liste von Quellen. Tippe auf {0}, um einen weiteren einzutragen."), <B>{tr("Change", "Ändern")}</B>)}</P>}
+                "Ein Marktplatz ist eine Liste von Quellen. Tippe auf {0}, um einen weiteren hinzuzufügen."), <B>{tr("Change", "Ändern")}</B>)}</P>}
         <Line small text={tr("You'll find this page later under {0}.", "Du findest diese Seite später unter {0}.")}
             names={[[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")].join(" › ")]} />
     </View>
@@ -92,7 +92,7 @@ export function PickSourceStepText() {
     const done = tr("Done", "Fertig")
     if (installed) return manga
         ? <Line text={tr("Installed. For manga, pick {0} above and install one there too. Otherwise tap {1} at the bottom.",
-            "Installiert. Für Manga wähle oben {0} und installiere dort auch eine. Sonst tippe unten auf {1}.")}
+            "Installiert. Für Manga wähle oben {0} und installiere dort auch eine Quelle. Sonst tippe unten auf {1}.")}
             names={[tr("Read manga", "Manga lesen"), done]} />
         : <Line text={tr("Installed. Tap {0} at the bottom.", "Installiert. Tippe unten auf {0}.")} names={[done]} />
     // a row's install button is the download icon on its right (extensions-phone-source-picker.tsx)
@@ -114,9 +114,9 @@ function WatchStepText() {
             names: [tr("[tab] Home", "Start")] },
         { text: tr("Tap {0}, then the {1} tab.", "Tippe auf {0}, dann auf den Reiter {1}."), names: [tr("Episodes & playback", "Folgen & Wiedergabe"), onlineTab] },
         // the server names come from the source ("Auto", "GG-SUB", …), so the step names none
-        { text: tr("Pick your source in the {0} field. Leave {1} as it is.", "Wähle im Feld {0} deine Quelle. {1} lässt du, wie er ist."),
+        { text: tr("Pick your source in the {0} field. Leave {1} as it is.", "Wähle im Feld {0} deine Quelle. {1} kannst du so lassen."),
             names: [tr("Source", "Quelle"), tr("Server", "Server")] },
-        { text: tr("Tap an episode. If it doesn't play, pick another source.", "Tippe auf eine Folge. Spielt sie nicht, wähle eine andere Quelle.") },
+        { text: tr("Tap an episode. If it doesn't play, pick another source.", "Tippe auf eine Folge. Startet sie nicht, wähle eine andere Quelle.") },
     ]} />
 }
 
@@ -127,7 +127,7 @@ function accountStep(): TourStep {
         title: tr("Sync between your devices", "Zwischen deinen Geräten synchronisieren"),
         content: <View className="gap-2">
             <P>{tr("An account is optional. Create one with your email and a password, and your settings, watch positions, history, playlists and extensions stay in sync across your devices.",
-                "Ein Konto ist freiwillig. Leg eins mit E-Mail und Passwort an, dann bleiben Einstellungen, Wiedergabe-Positionen, Verlauf, Playlists und Erweiterungen auf deinen Geräten gleich.")}</P>
+                "Ein Konto ist freiwillig. Erstelle eins mit E-Mail und Passwort, dann bleiben Einstellungen, Wiedergabepositionen, Verlauf, Playlists und Erweiterungen auf allen deinen Geräten gleich.")}</P>
             <Line text={tr("Find it under {0}.", "Du findest es unter {0}.")}
                 names={[[tr("More", "Mehr"), tr("Settings", "Einstellungen"), tr("Account", "Konto")].join(" › ")]} />
             <P small>{tr("Everything is end-to-end encrypted. The key stays on your devices, so our server can't read your data. Your AniList lists stay with AniList.",
@@ -267,8 +267,8 @@ export function getMobileTutorialSteps({ tablet = false, ...run }: TutorialRun &
         {
             id: "done",
             title: tr("All set", "Alles bereit"),
-            content: <Line text={tr("You can restart this tour any time: {0}, {1}, menu with the three dots.",
-                "Du kannst diese Tour jederzeit neu starten: {0}, {1}, Menü mit den drei Punkten.")} names={[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")]} />,
+            content: <Line text={tr("To see this tour again, open {0}, then {1}, and tap the three dots.",
+                "Du willst die Tour noch einmal sehen? Öffne {0}, dann {1}, und tippe auf die drei Punkte.")} names={[tr("More", "Mehr"), tr("Extensions", "Erweiterungen")]} />,
             nextLabel: run.fromExtensions ? tr("Done", "Fertig") : tr("Go to Home", "Zur Startseite"),
             hero: "celebrate",
             disableBack: true,

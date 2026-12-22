@@ -317,7 +317,7 @@ describe("the card's head and its flowing facts", () => {
     it("splits the head into the group and the part that is never cut", () => {
         expect(headParts(torrentFacts(torrent(SUBSPLEASE), read(SUBSPLEASE), en, "en"))).toEqual({ group: "SubsPlease", rest: "S2 · Ep 5" })
         expect(headParts(torrentFacts(torrent(ERAI), read(ERAI), en, "en"))).toEqual({ group: "Erai-raws", rest: "S2 · Ep 5 · v2" })
-        expect(headParts(torrentFacts(torrent(JUDAS), read(JUDAS), de, "de"))).toEqual({ group: "Judas", rest: "S2 · Batch" })
+        expect(headParts(torrentFacts(torrent(JUDAS), read(JUDAS), de, "de"))).toEqual({ group: "Judas", rest: "S2 · Komplettpaket" })
         // no group read: the rest alone
         expect(headParts(torrentFacts(torrent("Sousou no Frieren - 05 [1080p]"), read("Sousou no Frieren - 05 [1080p]"), en, "en")).group).toBe("")
     })

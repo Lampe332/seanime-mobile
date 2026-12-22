@@ -83,7 +83,7 @@ export async function otherAccountMaySignIn(active: AnilistIdentity | null, t: T
     if (waiting === 0 || !active) return true
     toast.error(t(`${waiting} changes of ${active.name} are still waiting for AniList`, `${waiting} Änderungen von ${active.name} warten noch auf AniList`), {
         description: t("AniList is not reachable right now. They would be lost in another account, so switch once they are sent.",
-            "AniList ist gerade nicht erreichbar. In einem anderen Konto gingen sie verloren, wechsle also, sobald sie gesendet sind."),
+            "AniList ist gerade nicht erreichbar. Beim Wechsel in ein anderes Konto gingen sie verloren. Wechsle, sobald sie gesendet sind."),
     })
     return false
 }

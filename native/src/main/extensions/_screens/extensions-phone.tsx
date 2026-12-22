@@ -192,7 +192,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
 
     return (
         <PhoneScreen title={t("Extensions", "Erweiterungen")} subtitle={facts} actions={<>
-            <Button intent="icon" accessibilityLabel={checking ? t("Checking for updates", "Updates werden geprüft") : t("Check for updates", "Nach Updates suchen")}
+            <Button intent="icon" accessibilityLabel={checking ? t("Checking for updates", "Updates werden gesucht") : t("Check for updates", "Nach Updates suchen")}
                 disabled={checking || loading} onPress={checkForUpdates}>
                 {checking ? <ActivityIndicator size="small" color={colors.smTextMuted} /> : <RefreshCcw size={22} color={colors.smTextMuted} />}
             </Button>
@@ -277,7 +277,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                             <View className="items-start gap-3 rounded-surface bg-sm-surface-raised p-4">
                                                 <Text className="text-sm leading-[21px] text-sm-text-muted">{group.key === "onlinestream-provider"
                                                     ? t("No streaming source yet. Episodes can only be streamed with one.", "Noch keine Streaming-Quelle. Ohne sie lassen sich keine Folgen streamen.")
-                                                    : t("No manga source yet. Chapters can only be read and downloaded with one.", "Noch keine Manga-Quelle. Ohne sie lassen sich keine Kapitel lesen oder laden.")}</Text>
+                                                    : t("No manga source yet. Chapters can only be read and downloaded with one.", "Noch keine Manga-Quelle. Ohne sie lassen sich keine Kapitel lesen oder herunterladen.")}</Text>
                                                 <Button onPress={() => openMarketplace(group.key)}>
                                                     {group.key === "onlinestream-provider" ? t("Find a streaming source", "Streaming-Quelle finden") : t("Find a manga source", "Manga-Quelle finden")}
                                                 </Button>
@@ -302,7 +302,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                             {!search && <StreamAddonsSection t={t} />}
 
                             {nothingFound && (
-                                <PhoneEmpty title={t("No extension matches", "Keine Erweiterung passt")} text={t("The search looks at names, descriptions and IDs.", "Die Suche prüft Namen, Beschreibungen und IDs.")}>
+                                <PhoneEmpty title={t("No extension matches", "Keine passende Erweiterung")} text={t("The search looks at names, descriptions and IDs.", "Die Suche prüft Namen, Beschreibungen und IDs.")}>
                                     <Button intent="secondary" onPress={() => setSearch("")}>{t("Clear search", "Suche leeren")}</Button>
                                 </PhoneEmpty>
                             )}

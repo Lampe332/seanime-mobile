@@ -297,7 +297,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         if (!trialRef.current) return
         setTrialState(null)
         setDetectedFailure(null)
-        toast.info(tr("Stopped trying providers", "Anbietersuche beendet"))
+        toast.info(tr("Stopped trying sources", "Suche nach Quellen beendet"))
     })
 
     React.useEffect(() => {

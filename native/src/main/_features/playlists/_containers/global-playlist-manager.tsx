@@ -80,7 +80,7 @@ export function usePlaylistManager() {
     const { activeOnDevice } = useMediastreamActiveOnDevice()
 
     function startPlaylist(playlist: Anime_Playlist) {
-        toast.info(tr("Starting playlist...", "Playlist wird gestartet…"))
+        toast.info(tr("Starting playlist…", "Playlist wird gestartet …"))
         sendPlaylist({
             type: "start-playlist",
             payload: {

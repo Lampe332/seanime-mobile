@@ -42,7 +42,7 @@ export function sourceLanguage(lang?: string | null) {
 }
 
 export function sourceLanguageLabel(language: string, t: Translate) {
-    return language === "multi" ? t("Several languages", "Mehrere Sprachen") : extensionLanguageLabel(language, t)
+    return language === "multi" ? t("Multiple languages", "Mehrere Sprachen") : extensionLanguageLabel(language, t)
 }
 
 /** The kinds a marketplace has sources for; the others are not offered */

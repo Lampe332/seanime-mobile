@@ -15,7 +15,7 @@ export function useUpdateTheme() {
         mutationKey: [API_ENDPOINTS.THEME.UpdateTheme.key],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
-            toast.success(tr("UI settings saved", "Oberflächen-Einstellungen gespeichert"))
+            toast.success(tr("Settings saved", "Einstellungen gespeichert"))
         },
     })
 }

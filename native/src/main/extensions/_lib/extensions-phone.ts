@@ -18,7 +18,7 @@ export const PHONE_EXTENSION_TYPES: {
 }[] = [
     { type: "onlinestream-provider", tabName: "Online Streaming", en: "Online streaming", de: "Online-Streaming", chipEn: "Streaming", chipDe: "Streaming", oneEn: "Streaming source", oneDe: "Streaming-Quelle", noneEn: "No streaming sources", noneDe: "Keine Streaming-Quellen" },
     { type: "manga-provider", tabName: "Manga", en: "Manga", de: "Manga", chipEn: "Manga", chipDe: "Manga", oneEn: "Manga source", oneDe: "Manga-Quelle", noneEn: "No manga sources", noneDe: "Keine Manga-Quellen" },
-    { type: "anime-torrent-provider", tabName: "Anime Torrents", en: "Anime torrents", de: "Anime-Torrents", chipEn: "Torrents", chipDe: "Torrents", oneEn: "Torrent provider", oneDe: "Torrent-Anbieter", noneEn: "No torrent providers", noneDe: "Keine Torrent-Anbieter" },
+    { type: "anime-torrent-provider", tabName: "Anime Torrents", en: "Anime torrents", de: "Anime-Torrents", chipEn: "Torrents", chipDe: "Torrents", oneEn: "Torrent source", oneDe: "Torrent-Quelle", noneEn: "No torrent sources", noneDe: "Keine Torrent-Quellen" },
     { type: "plugin", tabName: "Plugins", en: "Plugins", de: "Plugins", chipEn: "Plugins", chipDe: "Plugins", oneEn: "Plugin", oneDe: "Plugin", noneEn: "No plugins", noneDe: "Keine Plugins" },
     { type: "custom-source", tabName: "Custom Sources", en: "Custom sources", de: "Eigene Quellen", chipEn: "Custom sources", chipDe: "Eigene Quellen", oneEn: "Custom source", oneDe: "Eigene Quelle", noneEn: "No custom sources", noneDe: "Keine eigenen Quellen" },
 ]
@@ -50,7 +50,7 @@ export function extensionLanguageLabel(lang: string | undefined, t: Translate) {
 /** One line under the name: version, author and content language, or "Built-in". */
 export function extensionMeta(extension: Extension_Extension | undefined, t: Translate) {
     if (!extension) return ""
-    if (extension.manifestURI === "builtin") return t("Built-in", "Integriert")
+    if (extension.manifestURI === "builtin") return t("Built-in", "Eingebaut")
     const lang = extension.lang && extension.lang.toLowerCase() !== "multi" ? extensionLanguageLabel(extension.lang, t) : ""
     return [extension.version, extension.author, lang].filter(Boolean).join(" · ")
 }
@@ -147,7 +147,7 @@ export function getInstalledOverview(all: ExtensionRepo_AllExtensions | undefine
         broken: found.filter(item => item.code !== "plugin_permissions_not_granted").sort(byId),
         groups: [
             ...PHONE_EXTENSION_TYPES.map(({ type, en, de }) => ({ key: type, en, de, items: sortExtensions(enabled.filter(extension => extension.type === type)) })),
-            { key: "disabled" as const, en: "Disabled", de: "Deaktiviert", items: sortExtensions(disabled) },
+            { key: "disabled" as const, en: "Turned off", de: "Ausgeschaltet", items: sortExtensions(disabled) },
         ].map(group => ({ ...group, items: group.items.filter(extension => matchesExtensionSearch(extension, term)) }))
             .filter(group => group.items.length > 0 || (!term.trim() && CORE_EXTENSION_TYPES.includes(group.key) && !hostTypes.includes(group.key) && !coveredTypes.includes(group.key))),
         total: enabled.length + disabled.length + invalid.length + hostTypes.length,

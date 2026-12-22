@@ -176,10 +176,10 @@ export function rowsFor(rows: ExtensionRow[], kind: ExtensionKind, language: str
 }
 
 export function installProblem(status: number | undefined, t: Translate): string {
-    if (status === 409) return t("The repo's signing key changed. Trust it again first.", "Der Signaturschlüssel des Repos hat sich geändert. Vertraue ihm zuerst neu.")
+    if (status === 409) return t("The repo's signing key changed. Trust it again first.", "Der Signaturschlüssel des Repos hat sich geändert. Vertraue dem Repo zuerst erneut.")
     if (status === 400 || status === 422) return t("This extension cannot be installed.", "Diese Erweiterung kann nicht installiert werden.")
     if (status === 503) return t("This device cannot run APK extensions.", "Dieses Gerät kann keine APK-Erweiterungen ausführen.")
-    return t("That did not work. Try again.", "Das hat nicht geklappt. Versuch es noch mal.")
+    return t("That did not work. Try again.", "Das hat nicht geklappt. Versuch es noch einmal.")
 }
 
 /** The installed, turned-on extensions as sources-sheet entries, marked "APK"; manga ones go under reading */
@@ -210,7 +210,7 @@ export function installProblemOf(error: unknown, t: Translate): string {
                 ? t("This is a manga extension, but the repo lists it as anime. It was not installed.", "Das ist eine Manga-Erweiterung, das Repo führt sie aber als Anime. Sie wurde nicht installiert.")
                 : t("This is an anime extension, but the repo lists it as manga. It was not installed.", "Das ist eine Anime-Erweiterung, das Repo führt sie aber als Manga. Sie wurde nicht installiert.")
         }
-        return name ? t(`Not compatible with this app version (${name})`, `Nicht verträglich mit dieser App-Version (${name})`) : t("Not compatible with this app version", "Nicht verträglich mit dieser App-Version")
+        return name ? t(`Not compatible with this app version (${name})`, `Passt nicht zu dieser App-Version (${name})`) : t("Not compatible with this app version", "Passt nicht zu dieser App-Version")
     }
     if (message.includes("is not signed with the repo's key") || message.includes(": untrusted")) {
         return t("This APK is not signed with the repo's key. It was not installed.", "Diese APK ist nicht mit dem Schlüssel des Repos signiert. Sie wurde nicht installiert.")

@@ -5,6 +5,6 @@
  * Discover for something new. The first is the filled button, the second the quiet one.
  */
 export const CONTINUE_WATCHING_EMPTY_ACTIONS = [
-    { id: "lists", href: "/lists", labelEn: "Your lists", labelDe: "Deine Listen" },
+    { id: "lists", href: "/lists", labelEn: "My lists", labelDe: "Meine Listen" },
     { id: "discover", href: "/discover", labelEn: "Discover anime", labelDe: "Anime entdecken" },
 ] as const satisfies readonly { id: string, href: string, labelEn: string, labelDe: string }[]

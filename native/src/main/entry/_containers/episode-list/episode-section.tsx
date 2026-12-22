@@ -105,7 +105,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
                     ? <View className="flex-row flex-wrap items-center gap-2">
                         <LibraryBig size={20} color={light ? colors.smText : "#fefce8"} />
                         <Text className={cn("shrink text-xl font-semibold tracking-[-0.5px]", light ? "text-sm-text" : "text-[#fefce8]")}>{entry._isNakamaEntry
-                            ? t("Not in the Nakama's library", "Nicht in der Nakama-Bibliothek")
+                            ? t("Not in the Nakama library", "Nicht in der Nakama-Bibliothek")
                             : t("Not in your library", "Nicht in deiner Bibliothek")}</Text>
                         {!entry._isNakamaEntry && <SeasonDownloadButton />}
                     </View>
@@ -130,7 +130,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
         <PhoneDownloadedEpisodes mediaId={entry.mediaId} />
         {hasInvalidEpisodes &&<View className="flex-row items-center gap-2 rounded-surface-sm bg-[rgba(234,179,8,0.12)] p-3">
             <CircleAlert size={18} color={colors.smWarning} />
-            <Text className="flex-1 text-sm">{t("Some episodes are invalid. Update the metadata to fix this.", "Einige Folgen sind ungültig. Aktualisiere die Metadaten, um das zu beheben.")}</Text>
+            <Text className="flex-1 text-sm">{t("Some episodes are invalid. Update the metadata to fix this.", "Einige Folgen sind ungültig. Ändere ihre Metadaten, um das zu beheben.")}</Text>
         </View>}
 
         {episodesToWatch.length > 0 && <UpNextRow episodes={episodesToWatch} entry={entry} watchHistory={watchHistory} onPlay={play} />}
@@ -172,7 +172,7 @@ export function ShowAllEpisodes({ count, onPress }: { count: number, onPress: ()
     const t = useTr()
     return <Pressable accessibilityRole="button" onPress={onPress}
         className="mt-2 min-h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-raised">
-        <Text className="text-[15px] font-semibold">{t(`Show all ${count} episodes`, `Alle ${count} Folgen zeigen`)}</Text>
+        <Text className="text-[15px] font-semibold">{t(`Show all ${count} episodes`, `Alle ${count} Folgen anzeigen`)}</Text>
         <ChevronDown size={18} color={colors.smTextMuted} />
     </Pressable>
 }
@@ -195,7 +195,7 @@ function HiddenTitle() {
     const t = useTr()
     return <View className="flex-row items-center gap-1.5 py-0.5">
         <EyeOff size={14} color={colors.smTextSubtle} />
-        <Text numberOfLines={2} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Hidden to avoid spoilers", "Verborgen wegen Spoilern")}</Text>
+        <Text numberOfLines={2} className="shrink text-[13px] leading-[18px] text-sm-text-subtle">{t("Hidden to avoid spoilers", "Wegen Spoilern ausgeblendet")}</Text>
     </View>
 }
 
@@ -223,7 +223,7 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
                 {!!image && <Image cachePolicy="memory-disk" source={getImageUrl(image)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
                 <View className="px-3 pb-3 pt-8" style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.85) 60%)" }}>
                     {!!own && <Text numberOfLines={1} className={cn("text-[13px]", light ? "text-white/75" : "text-sm-text-muted")}>{own}</Text>}
-                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{name}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
+                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{name}{minutes ? `  ·  ${t(`${minutes} min left`, `noch ${minutes} Min.`)}` : ""}</Text>
                 </View>
                 {!!percent && <View className="absolute bottom-0 left-0 h-1 w-full bg-white/10"><View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" /></View>}
             </Pressable>
@@ -467,7 +467,7 @@ export function EpisodeInfoDialog({ episode, onClose }: { episode: Anime_Episode
         <View className="h-px bg-sm-line" />
         <Muted numberOfLines={2}>{episode.localFile?.name || episode.localFile?.parsedInfo?.original}</Muted>
         {!!episode.episodeMetadata?.anidbId && <View className="flex-row flex-wrap items-center gap-2">
-            <Text>{t("AniDB Episode", "AniDB-Episode")}: {episode.fileMetadata?.aniDBEpisode}</Text>
+            <Text>{t("AniDB episode", "AniDB-Folge")}: {episode.fileMetadata?.aniDBEpisode}</Text>
             <Button intent="text" onPress={() => openInAppBrowser(`https://anidb.net/episode/${episode.episodeMetadata?.anidbId}#layout-footer`)}>{t("Open on AniDB", "Auf AniDB öffnen")}</Button>
         </View>}
     </Dialog>
@@ -490,15 +490,15 @@ function MetadataSheet({ episode, onClose }: { episode: Anime_Episode, onClose: 
     const field = "min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text"
     return <Sheet title={episodeTitleText(t, episode.displayTitle)} description={episode.localFile?.name} open onOpenChange={open => !open && onClose()}
         footer={<Button wrapperClassName="flex-1" loading={isPending} disabled={!valid} onPress={save}>{t("Save", "Speichern")}</Button>}>
-        <SheetGroup title={t("Episode number", "Nummer der Folge")} note={t("Relative episode number. If movie, episode number = 1", "Relative Nummer der Folge. Bei einem Film ist sie 1.")}>
-            <TextInput {...accentInput} value={number} onChangeText={v => setNumber(v.replace(/[^0-9]/g, ""))} keyboardType="number-pad" accessibilityLabel={t("Episode number", "Nummer der Folge")} className={field} />
+        <SheetGroup title={t("Episode number", "Folgennummer")} note={t("The episode number within this anime. For a movie, use 1.", "Die Nummer der Folge innerhalb dieses Anime. Bei einem Film ist sie 1.")}>
+            <TextInput {...accentInput} value={number} onChangeText={v => setNumber(v.replace(/[^0-9]/g, ""))} keyboardType="number-pad" accessibilityLabel={t("Episode number", "Folgennummer")} className={field} />
         </SheetGroup>
-        <SheetGroup title={t("AniDB episode", "AniDB-Episode")} note={t("Specials typically contain the letter S", "Specials enthalten meist den Buchstaben S")}>
-            <TextInput {...accentInput} value={anidb} onChangeText={setAnidb} autoCapitalize="characters" accessibilityLabel={t("AniDB episode", "AniDB-Episode")} className={field} />
+        <SheetGroup title={t("AniDB episode", "AniDB-Folge")} note={t("Specials typically contain the letter S", "Specials enthalten meist den Buchstaben S")}>
+            <TextInput {...accentInput} value={anidb} onChangeText={setAnidb} autoCapitalize="characters" accessibilityLabel={t("AniDB episode", "AniDB-Folge")} className={field} />
         </SheetGroup>
         <SheetGroup title={t("Type", "Typ")}>
             <RowGroup>
-                {[["main", t("Main", "Haupt")], ["special", "Special"], ["nc", t("NC/Other", "NC/Sonstiges")]].map(([value, label]) =>
+                {[["main", t("[episode] Main", "Hauptfolge")], ["special", "Special"], ["nc", t("NC/Other", "NC/Sonstiges")]].map(([value, label]) =>
                     <PickRow key={value} radio checked={type === value} label={label} onPress={() => setType(value)} />)}
             </RowGroup>
         </SheetGroup>
@@ -551,9 +551,9 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
     const numbers = episodes.map(e => e.episodeNumber)
     const page = pageWithin(chosenPage ?? firstOpenPage(numbers, watchedProgress ?? 0, PAGE), pages)
     const pageEpisodes = !allShown ? windowed : paginate ? episodes.slice((page - 1) * PAGE, page * PAGE) : episodes
-    const text = !hasTorrentProvider ? t("The following episodes are not in your library:", "Diese Folgen sind nicht in deiner Bibliothek:")
-        : downloadInfo?.rewatch ? t("You have not downloaded the following:", "Das hast du noch nicht heruntergeladen:")
-            : t("You have not watched nor downloaded the following:", "Das hast du weder gesehen noch heruntergeladen:")
+    const text = !hasTorrentProvider ? t("These episodes are not in your library:", "Diese Folgen sind nicht in deiner Bibliothek:")
+        : downloadInfo?.rewatch ? t("You haven't downloaded these episodes:", "Diese Folgen hast du noch nicht heruntergeladen:")
+            : t("You haven't watched or downloaded these episodes:", "Diese Folgen hast du weder gesehen noch heruntergeladen:")
     // under the "Not in your library" heading the same sentence again only repeats it
     const repeatsHeading = underHeading && !hasTorrentProvider
     return <View className="gap-4">

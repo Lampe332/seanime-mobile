@@ -29,25 +29,25 @@ export function providerTimeoutMs(provider: string | null | undefined): number {
  */
 export function cyclerFailureText(reason: string, t: Translate): string {
     if (/timeout/i.test(reason)) {
-        return t("The stream did not start in time. Try another server or provider.", "Der Stream ist nicht rechtzeitig gestartet. Probiere einen anderen Server oder Provider.")
+        return t("The stream did not start in time. Try another server or source.", "Der Stream ist nicht rechtzeitig gestartet. Probiere einen anderen Server oder eine andere Quelle.")
     }
     if (reason === "episode source error") {
-        return t("The provider could not load this episode. Try another server or provider.", "Der Provider konnte diese Folge nicht laden. Probiere einen anderen Server oder Provider.")
+        return t("The source could not load this episode. Try another server or source.", "Die Quelle konnte diese Folge nicht laden. Probiere einen anderen Server oder eine andere Quelle.")
     }
     if (reason === "no video sources") {
-        return t("The provider has no video for this episode. Try another server or provider.", "Der Provider hat kein Video für diese Folge. Probiere einen anderen Server oder Provider.")
+        return t("The source has no video for this episode. Try another server or source.", "Die Quelle hat kein Video für diese Folge. Probiere einen anderen Server oder eine andere Quelle.")
     }
-    return t("This stream could not be played. Try another server or provider.", "Dieser Stream ließ sich nicht abspielen. Probiere einen anderen Server oder Provider.")
+    return t("This stream could not be played. Try another server or source.", "Dieser Stream ließ sich nicht abspielen. Probiere einen anderen Server oder eine andere Quelle.")
 }
 
 /** "Try all providers" ended without a provider that plays: the page's and the player's text. */
 export function noWorkingProviderText(t: Translate): string {
-    return t("No working providers found", "Kein funktionierender Anbieter gefunden")
+    return t("No working source found", "Keine funktionierende Quelle gefunden")
 }
 
 /** The toast when "Try all providers" has nothing to try. */
 export function noProvidersText(dubbed: boolean, t: Translate): string {
-    return dubbed ? t("No dubbed providers available", "Keine Provider mit Dub verfügbar") : t("No providers available", "Keine Provider verfügbar")
+    return dubbed ? t("No sources with a dub available", "Keine Quelle mit Dub verfügbar") : t("No sources available", "Keine Quelle verfügbar")
 }
 
 export function shouldRecoverStartup(currentTime: number) {

@@ -39,7 +39,7 @@ function DiagnosticGroup({ t }: { t: Translate }) {
             await deliver(await makeDiagnosticReport(privateWords))
         }
         catch {
-            toast.error(t("The diagnostic report could not be made.", "Der Fehlerbericht konnte nicht erstellt werden."))
+            toast.error(t("The diagnostic report could not be created.", "Der Fehlerbericht konnte nicht erstellt werden."))
         }
         finally {
             setBusy(false)
@@ -47,10 +47,10 @@ function DiagnosticGroup({ t }: { t: Translate }) {
     }
 
     return <SettingsGroup title={t("Diagnostic report", "Fehlerbericht")}
-        note={t("App and Android version, device, language and the app's recent log lines, for a bug report. Sign-ins, email addresses, links, file paths and your AniList name are left out.",
-            "App- und Android-Version, Gerät, Sprache und die letzten Log-Zeilen der App, für eine Fehlermeldung. Anmeldungen, E-Mail-Adressen, Links, Dateipfade und dein AniList-Name bleiben draußen.")}>
+        note={t("App and Android version, device, language and the latest log lines, for a bug report. Leaves out sign-ins, email addresses, links, file paths and your AniList name.",
+            "App- und Android-Version, Gerät, Sprache und die letzten Log-Zeilen, für eine Fehlermeldung. Ohne Anmeldedaten, E-Mail-Adressen, Links, Dateipfade und deinen AniList-Namen.")}>
         <LinkRow label={t("Copy diagnostic report", "Fehlerbericht kopieren")} icon={Copy} chevron={false} disabled={busy}
-            note={t("Puts the report on the clipboard, to paste into a message.", "Legt den Bericht in die Zwischenablage, zum Einfügen in eine Nachricht.")}
+            note={t("Copies the report so you can paste it into a message.", "Kopiert den Bericht, damit du ihn in eine Nachricht einfügen kannst.")}
             onPress={() => void withReport(async report => {
                 await Clipboard.setStringAsync(report)
                 toast.success(t("Diagnostic report copied", "Fehlerbericht kopiert"))
@@ -86,17 +86,17 @@ function CacheGroup({ t }: { t: Translate }) {
         },
     })
     return <SettingsGroup title={t("Cache", "Cache")}
-        note={t("Saved source data. Cleared data loads again from the sources.", "Gespeicherte Daten der Quellen. Geleerte Daten lädt die App neu von den Quellen.")}>
+        note={t("Data saved from your sources. After clearing, the app loads it again.", "Gespeicherte Daten deiner Quellen. Nach dem Leeren lädt die App sie neu.")}>
         <LinkRow label={t("Clear the manga cache", "Manga-Cache leeren")} disabled={clearing} onPress={() => ask("manga")}
             note={t("Chapter lists and pages. Helps when a manga shows old or broken chapters.",
                 "Kapitellisten und Seiten. Hilft, wenn ein Manga alte oder kaputte Kapitel zeigt.")} />
         <LinkRow label={t("Clear the online streaming cache", "Online-Streaming-Cache leeren")} disabled={clearing} onPress={() => ask("onlinestream")}
             note={t("Episode lists and stream links. Helps when an episode is missing or does not play.",
-                "Folgenlisten und Stream-Links. Hilft, wenn eine Folge fehlt oder nicht abspielt.")} />
+                "Folgenlisten und Stream-Links. Hilft, wenn eine Folge fehlt oder nicht startet.")} />
         <ConfirmSheet open={confirm} onOpenChange={setConfirm}
             title={clear === "manga" ? t("Clear the manga cache?", "Manga-Cache leeren?") : t("Clear the online streaming cache?", "Online-Streaming-Cache leeren?")}
-            text={clear === "manga" ? t("Chapter lists and pages load again from the sources.", "Kapitellisten und Seiten lädt die App neu von den Quellen.")
-                : t("Episode lists and stream links load again from the sources.", "Folgenlisten und Stream-Links lädt die App neu von den Quellen.")}
+            text={clear === "manga" ? t("Chapter lists and pages load again from the sources.", "Die App lädt Kapitellisten und Seiten dann neu von den Quellen.")
+                : t("Episode lists and stream links load again from the sources.", "Die App lädt Folgenlisten und Stream-Links dann neu von den Quellen.")}
             action={t("Clear", "Leeren")} danger onConfirm={() => clearBucket({ bucket: clear })} />
     </SettingsGroup>
 }

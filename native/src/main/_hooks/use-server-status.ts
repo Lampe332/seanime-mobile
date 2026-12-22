@@ -128,7 +128,7 @@ export function useServerDisabledFeatures() {
             return status?.disabledFeatures?.includes(feature)
         },
         showFeatureWarning: () => {
-            return toast.warning(tr("This feature is disabled", "Diese Funktion ist deaktiviert"))
+            return toast.warning(tr("This feature is disabled", "Diese Funktion ist ausgeschaltet"))
         },
     }
 }

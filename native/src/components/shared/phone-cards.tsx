@@ -86,8 +86,8 @@ export const SEASON_LABELS: Record<string, [string, string]> = {
 }
 
 export const MEDIA_STATUS_LABELS: Record<string, [string, string]> = {
-    FINISHED: ["Finished", "Abgeschlossen"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
-    HIATUS: ["Hiatus", "Pausiert"], CANCELLED: ["Cancelled", "Abgebrochen"],
+    FINISHED: ["Finished", "Beendet"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
+    HIATUS: ["Hiatus", "Unterbrochen"], CANCELLED: ["Cancelled", "Eingestellt"],
 }
 
 /** "Fall 2026", in the app language; empty when AniList knows neither. */
@@ -391,7 +391,7 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, badgeFir
     const left = { ...tab, flexShrink: 1, minWidth: 0, marginRight: size.between, gap: size.gap }
     return <>
         {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height }} className="absolute left-0 right-0 top-0 flex-row justify-between">
-            {corners.topLeft ? <View accessibilityLabel={[fit.library ? t("In library", "In Bibliothek") : "", fit.score ? t(`Score ${fit.score}`, `Bewertung ${fit.score}`) : ""].filter(Boolean).join(", ")}
+            {corners.topLeft ? <View accessibilityLabel={[fit.library ? t("In library", "In Bibliothek") : "", fit.score ? t(`Score ${fit.score}`, `Wertung ${fit.score}`) : ""].filter(Boolean).join(", ")}
                 style={{ ...left, paddingHorizontal: fit.topPad, borderTopLeftRadius: TAB_OUTER, borderBottomRightRadius: inner }}
                 className="flex-row items-center">
                 {fit.library && <Library size={size.icon} color="#ffffff" strokeWidth={2.5} />}
@@ -443,7 +443,7 @@ function CoverChips({ look, fit, size, corners, compact, fontScale, BadgeIcon }:
     const row = { left: look.chipInset, right: look.chipInset, height, gap: size.between }
     return <>
         {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ ...row, top: look.chipInset }} className="absolute flex-row justify-between">
-            {corners.topLeft ? <View accessibilityLabel={[fit.library ? t("In library", "In Bibliothek") : "", fit.score ? t(`Score ${fit.score}`, `Bewertung ${fit.score}`) : ""].filter(Boolean).join(", ")}
+            {corners.topLeft ? <View accessibilityLabel={[fit.library ? t("In library", "In Bibliothek") : "", fit.score ? t(`Score ${fit.score}`, `Wertung ${fit.score}`) : ""].filter(Boolean).join(", ")}
                 style={{ ...chip, flexShrink: 1, minWidth: 0, gap: size.gap, paddingHorizontal: fit.topPad }} className="flex-row items-center">
                 {fit.library && <Library size={size.icon} color="#ffffff" strokeWidth={2.5} />}
                 {!!fit.score && <Star size={size.star} color="#f5c518" fill="#f5c518" />}

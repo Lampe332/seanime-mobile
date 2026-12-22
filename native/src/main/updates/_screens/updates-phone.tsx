@@ -90,7 +90,7 @@ export function UpdatesPhone() {
         setSince(at)
         setLastVisit(at)
     }
-    const subtitle = checking && mangaEnabled ? t("Looking for new chapters…", "Suche nach neuen Kapiteln…")
+    const subtitle = checking && mangaEnabled ? t("Looking for new chapters…", "Neue Kapitel werden gesucht …")
         : view.body === "failed" && fresh === 0 ? undefined
             : updatesSubtitle(t, items.length, fresh)
     const open = (item: UpdateItem) => router.push(item.kind === "episode" ? `/entry?id=${item.mediaId}` : `/manga/entry?id=${item.mediaId}`)

@@ -331,7 +331,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     }, [])
     const playbackError = unavailable
         ? selectedServerStatus?.error || t(`${selectedServerStatus?.server} is listed for this episode, but Seanime cannot play it directly.`,
-            `${selectedServerStatus?.server} ist für diese Folge gelistet, Seanime kann den Server aber nicht direkt abspielen.`)
+            `${selectedServerStatus?.server} ist für diese Folge gelistet, lässt sich in Seanime aber nicht direkt abspielen.`)
         : errorOfSource(errorState, sourceKey)
 
     // Through the server's proxy when the provider needs headers (the token goes into that URL only)
@@ -652,7 +652,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         [currentEpisode, videoSource, media, sourceDubbed])
     const hasPrevious = previousNumber !== null
     const hasNext = nextNumber !== null
-    const loadingState = url ? null : cycler.isTrying ? t("Trying sources …", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")
+    const loadingState = url ? null : cycler.isTrying ? t("Trying sources…", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")
 
     const setOnline = useSetAtom(player_onlineAtom)
     React.useEffect(() => {
@@ -742,7 +742,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         return { value: name, label: status?.status === "unavailable" ? t(`${name} (not directly playable)`, `${name} (nicht direkt abspielbar)`) : name }
     })
     const tryAll = cycler.showButton && <QuietAction icon={RefreshCw} tone="warning" disabled={false}
-        label={cycler.isTrying ? t("Cancel trying", "Abbrechen") : t("Try all available sources", "Alle verfügbaren Quellen probieren")}
+        label={cycler.isTrying ? t("Cancel", "Abbrechen") : t("Try all available sources", "Alle verfügbaren Quellen probieren")}
         onPress={() => {
             if (cycler.isTrying) {
                 cycler.cancel()
@@ -846,16 +846,16 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         {!provider ? <PhoneEmpty title={t("No streaming source", "Keine Streaming-Quelle")}
             text={t("Install a streaming source under Extensions to watch here.", "Installiere unter Erweiterungen eine Streaming-Quelle, um hier zu schauen.")}>
             <SetupSourceButton animeId={mediaId} />
-        </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Quellen-Fehler")}
+        </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Fehler bei der Quelle")}
             text={listTimedOut
-                ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuch es erneut oder wähle oben eine andere Quelle.")
-                : t("This source could not load the episodes. Try again or choose another source above.", "Diese Quelle konnte die Folgen nicht laden. Versuch es erneut oder wähle oben eine andere Quelle.")}>
+                ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuche es erneut oder wähle oben eine andere Quelle.")
+                : t("This source could not load the episodes. Try again or choose another source above.", "Diese Quelle konnte die Folgen nicht laden. Versuche es erneut oder wähle oben eine andere Quelle.")}>
             <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={retryList}>{t("Try again", "Erneut versuchen")}</Button>
         </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this source", "Keine Folgen bei dieser Quelle")}
             text={isStremioProvider(provider) ? t("Choose another source above.", "Wähle oben eine andere Quelle.")
-                : t("The source may know this title under another name. Match it by hand or choose another source above.", "Die Quelle kennt den Titel vielleicht unter einem anderen Namen. Ordne ihn manuell zu oder wähle oben eine andere Quelle.")}>
+                : t("The source may know this title under another name. Match it by hand or choose another source above.", "Die Quelle kennt den Titel vielleicht unter einem anderen Namen. Ordne ihn von Hand zu oder wähle oben eine andere Quelle.")}>
             {!isStremioProvider(provider) && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setMatchOpen(true)}>
-                {t("Manual match", "Manuell zuordnen")}</Button>}
+                {t("Match by hand", "Von Hand zuordnen")}</Button>}
         </PhoneEmpty></View> : <>
             {/* The web's inline player (r22): the box the player lies over while this page's stream plays; before that the
                 episode with a play button and what the source is doing */}
@@ -897,7 +897,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 <View className={cn("flex-1 items-center justify-center gap-2 px-6", slotLoading && "bg-black/50")}>
                     {slotLoading ? <>
                         <LoadingDisc />
-                        <Text className="text-center text-[15px] text-white/80">{cycler.isTrying ? t("Trying sources …", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")}</Text>
+                        <Text className="text-center text-[15px] text-white/80">{cycler.isTrying ? t("Trying sources…", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")}</Text>
                     </> : <View className="h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-black/45">
                         <Play size={28} color="#fff" fill="#fff" />
                     </View>}
@@ -906,7 +906,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             </PlayerBoxSlot>}
             {!!sourceFailure && !cycler.isTrying && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
             {(episodeSourceError || !!playbackError || (!episodeLoading && !!episodeSource && !videoSource)) &&
-                <Button intent="secondary" wrapperClassName="mt-3 self-start" loading={episodeLoading} onPress={retrySource}>{t("Retry source", "Quelle erneut laden")}</Button>}
+                <Button intent="secondary" wrapperClassName="mt-3 self-start" loading={episodeLoading} onPress={retrySource}>{t("Try again", "Erneut versuchen")}</Button>}
             {!!mediaId && currentEpisodeNumber != null && <OnlinestreamTorrents torrents={torrents} mediaId={mediaId} episodeNumber={currentEpisodeNumber}
                 aniDBEpisode={currentEpisode?.metadata?.aniDBEpisode || String(currentEpisodeNumber)} />}
 
@@ -917,7 +917,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     {listed.length < sortedEpisodes.length
                         ? <Pressable accessibilityRole="button" onPress={() => setAllShownFor(media.id)}
                             className="mt-2 min-h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-raised">
-                            <Text className="text-[15px] font-semibold">{t(`Show all ${sortedEpisodes.length} episodes`, `Alle ${sortedEpisodes.length} Folgen zeigen`)}</Text>
+                            <Text className="text-[15px] font-semibold">{t(`Show all ${sortedEpisodes.length} episodes`, `Alle ${sortedEpisodes.length} Folgen anzeigen`)}</Text>
                             <ChevronDown size={18} color={colors.smTextMuted} />
                         </Pressable>
                         : !!episodes?.length && <Muted className="py-2 text-center">{t("End", "Ende")}</Muted>}
@@ -941,18 +941,18 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 {canMatch && <Pressable accessibilityRole="button" onPress={() => { setOptionsOpen(false); setMatchOpen(true) }}
                     className="min-h-12 flex-row items-center gap-3 rounded-surface-sm px-3 active:bg-sm-surface-control">
                     <Search size={19} color={colors.smTextMuted} />
-                    <Text className="flex-1 text-[16px] text-sm-text">{t("Manual match", "Manuell zuordnen")}</Text>
+                    <Text className="flex-1 text-[16px] text-sm-text">{t("Match by hand", "Von Hand zuordnen")}</Text>
                 </Pressable>}
                 <Pressable accessibilityRole="button" onPress={() => { setOptionsOpen(false); setCacheOpen(true) }}
                     className="min-h-12 flex-row items-center gap-3 rounded-surface-sm px-3 active:bg-sm-surface-control">
                     <Settings size={19} color={colors.smTextMuted} />
-                    <Text className="flex-1 text-[16px] text-sm-text">{t("Stream cache", "Stream-Cache")}</Text>
+                    <Text className="flex-1 text-[16px] text-sm-text">{t("Saved streams", "Gespeicherte Streams")}</Text>
                 </Pressable>
             </View>
         </Sheet>
-        <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Stream cache", "Stream-Cache")}
-            description={t("Clears the saved sources of this anime. Use it when an episode does not load or stops.",
-                "Leert die gespeicherten Quellen dieses Anime. Hilft, wenn eine Folge nicht lädt oder hängt.")}>
+        <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Saved streams", "Gespeicherte Streams")}
+            description={t("Clears the saved streams of this anime. Use it when an episode does not load or stops.",
+                "Leert die gespeicherten Streams dieses Anime. Hilft, wenn eine Folge nicht lädt oder hängt.")}>
             <View className="gap-2">
                 {/* The request stays pending until the source is fetched again, which can take long; the cache is cleared right
                     away and a toast confirms it, so the dialog closes at once */}
@@ -960,7 +960,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     emptyCache({ mediaId })
                     setCacheOpen(false)
                 }} className={cn("min-h-12 items-center justify-center rounded-surface-sm border border-sm-danger bg-sm-surface-raised active:opacity-80", emptyingCache && "opacity-60")}>
-                    <Text className="text-[15px] font-semibold text-sm-danger">{emptyingCache ? t("Clearing …", "Wird geleert …") : t("Clear stream cache", "Stream-Cache leeren")}</Text>
+                    <Text className="text-[15px] font-semibold text-sm-danger">{emptyingCache ? t("Clearing…", "Wird geleert …") : t("Clear saved streams", "Gespeicherte Streams leeren")}</Text>
                 </Pressable>
                 <Pressable accessibilityRole="button" onPress={() => setCacheOpen(false)}
                     className="min-h-12 items-center justify-center rounded-surface-sm bg-sm-surface-raised active:bg-sm-surface-control">
@@ -987,7 +987,7 @@ type OnlineEpisodeRowProps = {
 /** One list row; memo: a fetch state of the page leaves rows with the same props alone */
 const OnlineEpisodeRow = React.memo(function OnlineEpisodeRow({ episode, media, selected, progress, hasMenu, onSelect, onMenu }: OnlineEpisodeRowProps) {
     const t = useTr()
-    const title = media.format === "MOVIE" ? t("Complete movie", "Ganzer Film") : t(`Episode ${episode.number}`, `Folge ${episode.number}`)
+    const title = media.format === "MOVIE" ? t("Full movie", "Ganzer Film") : t(`Episode ${episode.number}`, `Folge ${episode.number}`)
     return <View className={cn(selected && "rounded-[10px] bg-sm-accent-soft")}>
         <EpisodeRow mobileEntry media={media} image={episode.image} title={title} episodeTitle={episode.title}
             isWatched={progress ? episode.number <= progress : undefined} isFiller={episode.isFiller}
@@ -1027,7 +1027,7 @@ function AudioSwitch({ dubbed, canSwitch, pending, onChange, className }: {
     const colors = useThemeColors()
     const t = useTr()
     if (!canSwitch) return <View className="min-h-12 justify-center px-2"><Muted className="text-[13px]">{t("Sub only", "Nur Sub")}</Muted></View>
-    return <View accessibilityLabel={t("Audio", "Audio")} accessibilityState={{ busy: pending !== undefined }} className={className}>
+    return <View accessibilityLabel={t("Audio", "Ton")} accessibilityState={{ busy: pending !== undefined }} className={className}>
         <Tabs value={dubbed ? "dub" : "sub"} onValueChange={value => onChange(value === "dub")}
             items={[{ value: "sub", label: "Sub" }, { value: "dub", label: "Dub" }]} />
         {pending !== undefined && <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, right: pending ? 10 : "50%", marginRight: pending ? 0 : 6, justifyContent: "center" }}>

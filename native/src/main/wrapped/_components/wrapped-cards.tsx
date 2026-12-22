@@ -57,7 +57,7 @@ export function WrappedOverview({ t, view }: { t: Translate, view: WrappedView }
             key: "hours", value: f.number(time.hours), label: plural(t, time.hours, ["hour", "hours"], ["Stunde", "Stunden"]),
             note: time.days !== null ? f.days(time.days) : undefined,
         },
-        view.meanScore !== null && { key: "score", value: formatMeanScore(t, view.meanScore), label: t(`mean score of ${view.year}`, `Ø-Bewertung ${view.year}`) },
+        view.meanScore !== null && { key: "score", value: formatMeanScore(t, view.meanScore), label: t(`average score in ${view.year}`, `Ø-Bewertung ${view.year}`) },
     ].filter(Boolean) as { key: string, value: string, label: string, note?: string }[]
 
     return (
@@ -84,7 +84,7 @@ export function WrappedOverview({ t, view }: { t: Translate, view: WrappedView }
             )}
             {time.hours > 0 && (
                 <Text className="mt-4 text-xs leading-[17px] text-sm-text-subtle">
-                    {t("The time is estimated from each title's episodes and episode length.", "Die Zeit ist geschätzt: Folgen mal Folgenlänge.")}
+                    {t("The time is estimated from each title's episodes and episode length.", "Die Zeit ist aus Folgenzahl und Folgenlänge geschätzt.")}
                 </Text>
             )}
         </View>
@@ -157,7 +157,7 @@ export function WrappedTopRated({ t, items }: { t: Translate, items: WrappedTitl
     const f = wrappedFormats(t)
     if (!items.length) return null
     return (
-        <PhoneSection title={t("Rated highest", "Am besten bewertet")}>
+        <PhoneSection title={t("Top rated", "Am besten bewertet")}>
             <Rows>
                 {items.map((item, index) => <TitleRow key={item.id} item={item} rank={index + 1} trailing={f.score(item.score)}
                     meta={item.format ? formatLabel(t)(item.format) : undefined} />)}
@@ -187,7 +187,7 @@ export function WrappedFirstLast({ t, first, last }: { t: Translate, first?: Wra
 export function WrappedLongest({ t, item }: { t: Translate, item: WrappedTitle }) {
     const f = wrappedFormats(t)
     return (
-        <PhoneSection title={t("Longest title", "Längster Titel")}>
+        <PhoneSection title={t("Longest anime", "Längster Anime")}>
             <Rows><TitleRow item={item} meta={f.episodes(item.episodes)} /></Rows>
         </PhoneSection>
     )
@@ -206,7 +206,7 @@ export function WrappedMonths({ t, months, busiest }: { t: Translate, months: nu
     const ratios = monthRatios(months)
     const name = f.month(busiest)
     return (
-        <PhoneSection title={t("Busiest month", "Stärkster Monat")}>
+        <PhoneSection title={t("Busiest month", "Aktivster Monat")}>
             <View className="gap-4 rounded-surface bg-sm-surface-raised p-4">
                 <Text className="text-[15px] leading-[22px]">
                     {t(`${name} was your busiest month: ${f.titles(months[busiest])} finished.`,

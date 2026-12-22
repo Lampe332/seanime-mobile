@@ -41,15 +41,15 @@ export function NavigationEditor({ open, onOpenChange }: { open: boolean, onOpen
             return
         }
         setNotice(result.refused === "full"
-            ? t(`The bar is full (${MAX_NAV_ITEMS}/${MAX_NAV_ITEMS})`, `Leiste ist voll (${MAX_NAV_ITEMS}/${MAX_NAV_ITEMS})`)
-            : t("Menu always stays in the bar", "Menü bleibt immer in der Leiste"))
+            ? t(`The bar is full (${MAX_NAV_ITEMS}/${MAX_NAV_ITEMS})`, `Die Leiste ist voll (${MAX_NAV_ITEMS}/${MAX_NAV_ITEMS})`)
+            : t("Menu always stays in the bar", "Das Menü bleibt immer in der Leiste"))
         if (timer.current) clearTimeout(timer.current)
         timer.current = setTimeout(() => setNotice(null), 2200)
     }
 
     return <Sheet title={t("Customize navigation", "Navigation anpassen")} open={open} onOpenChange={onOpenChange}
         description={t(`Tap an item to move it into the bar or back into the menu. Up to ${MAX_NAV_ITEMS} in the bar. The arrows change the order.`,
-            `Tippe einen Eintrag, um ihn in die Leiste zu holen oder zurück ins Menü zu geben. Maximal ${MAX_NAV_ITEMS} in der Leiste. Die Pfeile ändern die Reihenfolge.`)}
+            `Tippe auf einen Eintrag, um ihn in die Leiste oder zurück ins Menü zu verschieben. In die Leiste passen bis zu ${MAX_NAV_ITEMS}. Die Pfeile ändern die Reihenfolge.`)}
         footer={<Button wrapperClassName="flex-1" onPress={() => onOpenChange(false)}>{t("Done", "Fertig")}</Button>}>
         <Text accessibilityLiveRegion="polite" className={cn("text-sm font-semibold", notice ? "text-sm-warning" : "text-sm-text-muted")}>
             {notice ?? t(`In the bar: ${navCount(items)}/${MAX_NAV_ITEMS}`, `In der Leiste: ${navCount(items)}/${MAX_NAV_ITEMS}`)}
@@ -61,7 +61,7 @@ export function NavigationEditor({ open, onOpenChange }: { open: boolean, onOpen
                     const label = navItemLabel(item, language)
                     return <EditRow key={item.id} icon={item.isMenu ? "menu" : navIcon(item)} label={label}
                         accessibilityLabel={item.isMenu ? t(`${label}, always stays in the bar`, `${label}, bleibt immer in der Leiste`)
-                            : t(`${label}, move back to the menu`, `${label}, zurück ins Menü geben`)}
+                            : t(`${label}, move back to the menu`, `${label}, zurück ins Menü verschieben`)}
                         onPress={() => apply(moveToMenu(items, item.id))}
                         trailing={item.isMenu
                             ? <Text className="pr-3 text-[13px] font-semibold text-sm-text-subtle">{t("Fixed", "Fest")}</Text>
@@ -82,7 +82,7 @@ export function NavigationEditor({ open, onOpenChange }: { open: boolean, onOpen
                     {menu.map(target => {
                         const label = navLabel(target.label, language)
                         return <EditRow key={target.id} icon={target.icon} label={label}
-                            accessibilityLabel={t(`${label}, move into the bar`, `${label}, in die Leiste holen`)}
+                            accessibilityLabel={t(`${label}, move into the bar`, `${label}, in die Leiste verschieben`)}
                             onPress={() => apply(moveToBar(items, target))}
                             trailing={<View className="h-12 w-12 items-center justify-center"><Plus size={20} color={colors.smAccent} /></View>} />
                     })}

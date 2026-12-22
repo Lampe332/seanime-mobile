@@ -38,14 +38,14 @@ export function LayoutGroups({ t }: { t: Translate }) {
     return <>
         <SettingsGroup title={t("Layout", "Layout")}
             note={t("Pick the look of each part. Changing one part makes the style Custom.",
-                "Wähle das Aussehen jedes Teils. Änderst du ein Teil, wird der Stil zu Eigene.")}>
+                "Wähle das Aussehen jedes Teils. Änderst du ein Teil, wird der Stil zu „Eigene“.")}>
             <SelectRow label={t("Style", "Stil")} value={preset}
                 note={t("Only on this device.", "Nur auf diesem Gerät.")}
                 options={[
                     { value: "classic", label: t("Classic", "Klassisch"), note: t("Every part as you know it.", "Jedes Teil wie gewohnt.") },
                     { value: "new", label: t("New", "Neu"), note: t("Every part in the new look.", "Jedes Teil im neuen Aussehen.") },
                     ...(custom ? [{ value: "custom", label: t("Custom (parts differ)", "Eigene (Teile weichen ab)"),
-                        note: t("Pick Classic or New to set every part at once.", "Wähle Klassisch oder Neu, um alle Teile auf einmal zu setzen.") }] : []),
+                        note: t("Pick Classic or New to set every part at once.", "Wähle Klassisch oder Neu, um alle Teile auf einmal umzustellen.") }] : []),
                 ]}
                 onChange={value => { if (value !== "custom") choosePreset(value as LayoutPreset) }} />
         </SettingsGroup>
@@ -61,9 +61,9 @@ export function LayoutGroups({ t }: { t: Translate }) {
             <PartRow t={t} part="discover" label={t("Discover page", "Entdecken-Seite")} />
             <PartRow t={t} part="downloads" label={t("Downloads page", "Downloads-Seite")} />
             <PartRow t={t} part="more" label={t("More menu", "Mehr-Menü")} />
-            <PartRow t={t} part="accent" label={t("Accent use", "Akzent-Einsatz")} />
+            <PartRow t={t} part="accent" label={t("Accent use", "Einsatz der Akzentfarbe")} />
             <PartRow t={t} part="cover-color" label={t("Color from the cover", "Farbe aus dem Cover")}
-                note={t("Needs the Home header or the anime page header on New.", "Braucht den Kopf der Startseite oder den Kopf der Anime-Seite auf Neu.")} />
+                note={t("Only works when the home header or the anime page header is set to New.", "Geht nur, wenn der Kopf der Startseite oder der Anime-Seite auf Neu steht.")} />
         </SettingsGroup>
     </>
 }
@@ -93,7 +93,7 @@ function GlassGroup({ t }: { t: Translate }) {
     return <SettingsGroup title={t("Liquid Glass", "Liquid Glass")}>
         <SelectRow label={t("Glass", "Glas")} value={glass} defaultValue="off"
             note={t("See-through glass on bars, sheets and cards. A device that cannot show a level uses the next lower one. Only on this device.",
-                "Durchscheinendes Glas auf Leisten, Blättern und Karten. Kann ein Gerät eine Stufe nicht, nimmt es die nächst kleinere. Nur auf diesem Gerät.")}
+                "Durchscheinendes Glas auf Leisten, Fenstern und Karten. Kann dein Gerät eine Stufe nicht anzeigen, nimmt die App die nächstniedrigere. Nur auf diesem Gerät.")}
             options={[
                 { value: "off", label: t("Off", "Aus") },
                 { value: "a", label: levels.a, note: t("All devices", "Alle Geräte") },
@@ -113,7 +113,7 @@ function MotionGroup({ t }: { t: Translate }) {
             note={t("The system setting to reduce motion always comes first. Only on this device.",
                 "Die Systemeinstellung für weniger Bewegung hat immer Vorrang. Nur auf diesem Gerät.")}
             options={[
-                { value: "auto", label: t("Auto", "Automatisch"), note: t("Liquid with glass on, else Standard.", "Flüssig mit Glas, sonst Standard.") },
+                { value: "auto", label: t("Automatic", "Automatisch"), note: t("Liquid when glass is on, otherwise Standard.", "Flüssig, wenn Glas an ist, sonst Standard.") },
                 { value: "liquid", label: t("Liquid", "Flüssig") },
                 { value: "standard", label: t("Standard", "Standard") },
                 { value: "reduced", label: t("Reduced", "Reduziert") },
@@ -131,12 +131,12 @@ function AnimePageGroup({ t }: { t: Translate }) {
     return <SettingsGroup title={t("Anime page", "Anime-Seite")}
         note={t("For every anime page on this device. The library tab always stays.", "Für jede Anime-Seite auf diesem Gerät. Der Bibliothek-Tab bleibt immer.")}>
         <LocalSwitch label={t("Banner on anime page", "Banner auf der Anime-Seite")} checked={banner} onCheckedChange={setBanner} defaultChecked
-            note={t("The picture behind the head of anime and manga pages with the New page header. Off keeps a calm background.",
-                "Das Bild hinter dem Kopf von Anime- und Manga-Seiten mit dem neuen Kopf. Aus lässt einen ruhigen Hintergrund.")} />
+            note={t("The picture at the top of anime and manga pages. Only works when the anime page header is set to New.",
+                "Das Bild oben auf Anime- und Manga-Seiten. Geht nur, wenn der Kopf der Anime-Seite auf Neu steht.")} />
         {tabs.map(tab => tab.on
             ? <LocalSwitch key={tab.view} label={tab.label} checked={!hiddenViews.includes(tab.view)}
                 onCheckedChange={shown => setHiddenViews(list => shown ? list.filter(v => v !== tab.view) : [...list, tab.view])} />
-            : <LinkRow key={tab.view} label={tab.label} note={t("Off in the settings. Tap to turn it on.", "In den Einstellungen aus. Tippen zum Einschalten.")}
+            : <LinkRow key={tab.view} label={tab.label} note={t("Off in the settings. Tap to turn it on.", "In den Einstellungen ausgeschaltet. Tippe, um es einzuschalten.")}
                 onPress={() => router.push(`/settings?tab=${tab.settingsTab}`)} />)}
     </SettingsGroup>
 }

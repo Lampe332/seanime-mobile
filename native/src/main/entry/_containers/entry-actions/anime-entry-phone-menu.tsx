@@ -207,11 +207,11 @@ function MetadataSheet({ t, entry, details, open, onOpenChange }: SheetProps & {
             note={t("Without AniDB data, specials can take their episode titles and pictures from the series they belong to.",
                 "Ohne AniDB-Daten können Specials Folgentitel und Bilder von ihrer Serie übernehmen.")}>
             {!!suggested && String(suggested) !== parentId && <Button intent="text" className="self-start"
-                onPress={() => setEdited(e => ({ ...e, parentId: String(suggested) }))}>{t("Use the parent series", "Hauptserie nehmen")}</Button>}
-            {isLoading ? <Muted accessibilityRole="progressbar">{t("Loading…", "Wird geladen…")}</Muted> : <>
+                onPress={() => setEdited(e => ({ ...e, parentId: String(suggested) }))}>{t("Use the parent series", "Hauptserie verwenden")}</Button>}
+            {isLoading ? <Muted accessibilityRole="progressbar">{t("Loading…", "Wird geladen …")}</Muted> : <>
                 <NumberField label={t("Series (AniList ID)", "Serie (AniList-ID)")} value={parentId} placeholder="21" onChange={v => setEdited(e => ({ ...e, parentId: v }))} />
                 <NumberField label={t("Special offset", "Special-Versatz")} value={offset} placeholder="0" onChange={v => setEdited(e => ({ ...e, offset: v }))}
-                    note={t("0 = the series' first specials, 1 = the second, and so on", "0 = erste Specials der Serie, 1 = zweite, usw.")} />
+                    note={t("0 = the series' first specials, 1 = the second, and so on", "0 = erste Specials der Serie, 1 = zweite und so weiter")} />
             </>}
         </SheetGroup>}
     </Sheet>
@@ -249,8 +249,8 @@ function FilesSheet({ t, entry, mode, open, onOpenChange }: SheetProps & { mode:
         </>}>
         <Text>{danger
             ? t("The files are deleted from this device. This can't be undone.", "Die Dateien werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.")
-            : t("The files stay on this device and wait under unmatched files until you pick an anime for them.",
-                "Die Dateien bleiben auf diesem Gerät und warten bei den Dateien ohne Anime, bis du ihnen einen Anime zuordnest.")}</Text>
+            : t("The files stay on this device. You find them under unmatched files until you pick an anime for them.",
+                "Die Dateien bleiben auf diesem Gerät. Du findest sie unter „Dateien ohne Anime“, bis du ihnen einen Anime zuordnest.")}</Text>
     </Sheet>
 
     return <Sheet title={danger ? t("Delete files", "Dateien löschen") : t("Unmatch files", "Zuordnung lösen")} open={open} onOpenChange={onOpenChange}
@@ -259,9 +259,9 @@ function FilesSheet({ t, entry, mode, open, onOpenChange }: SheetProps & { mode:
                 : plural(t, n, ["Unmatch 1 file", "Unmatch {0} files"], ["Zuordnung von 1 Datei lösen", "Zuordnung von {0} Dateien lösen"])}
         </Button>}>
         {!files.length ? <Muted>{t("No files", "Keine Dateien")}</Muted>
-            : <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} picked`, `${picked.length} von ${files.length} gewählt`)}>
+            : <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} selected`, `${picked.length} von ${files.length} ausgewählt`)}>
                 {files.length > 1 && <Button intent="text" className="self-start" onPress={() => setPicked(allPicked ? [] : files.map(f => f.path))}>
-                    {allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
+                    {allPicked ? t("Clear selection", "Auswahl aufheben") : t("Select all", "Alle auswählen")}
                 </Button>}
                 <RowGroup>
                     {files.map(file => <PickRow key={file.path} checked={picked.includes(file.path)} label={upath.basename(file.path)}

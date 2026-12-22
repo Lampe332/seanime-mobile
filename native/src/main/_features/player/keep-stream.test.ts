@@ -18,7 +18,7 @@ describe("Keep in library", () => {
 
     it("can be tapped once; while moving and once kept it says so and waits", () => {
         expect(keepRowOf(true, "idle", en)).toEqual({ label: "Keep in library", disabled: false })
-        expect(keepRowOf(true, "keeping", en)).toEqual({ label: "Moving to library …", disabled: true })
+        expect(keepRowOf(true, "keeping", en)).toEqual({ label: "Moving to library…", disabled: true })
         expect(keepRowOf(true, "kept", en)).toEqual({ label: "Kept in library", disabled: true })
     })
 

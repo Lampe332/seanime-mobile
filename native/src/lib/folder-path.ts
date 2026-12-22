@@ -63,9 +63,9 @@ export function folderPickProblemText(problem: FolderPickProblem, t: Translate):
         case "cancelled":
             return null
         case "not-local":
-            return t("Please choose a folder on the internal storage or SD card.", "Bitte einen Ordner im internen Speicher oder auf der SD-Karte wählen.")
+            return t("Choose a folder on the internal storage or SD card.", "Wähle einen Ordner im internen Speicher oder auf der SD-Karte.")
         case "permission":
-            return t("Allow \"All files access\" for Seanime, then choose the folder again.", "Erlaube Seanime den Zugriff auf alle Dateien und wähle den Ordner dann erneut.")
+            return t("Allow \"All files access\" for Seanime Mobile, then choose the folder again.", "Erlaube Seanime Mobile den Zugriff auf alle Dateien und wähle den Ordner dann noch einmal.")
         case "missing":
             return t("This folder was not found.", "Dieser Ordner wurde nicht gefunden.")
         case "unreadable":

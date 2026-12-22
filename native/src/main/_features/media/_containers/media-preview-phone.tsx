@@ -29,7 +29,7 @@ import { View } from "react-native"
 const LIST_STATUS: Record<string, { anime: [string, string], manga: [string, string] }> = {
     CURRENT: { anime: ["Watching", "Schaue ich"], manga: ["Reading", "Lese ich"] },
     PLANNING: { anime: ["Planning", "Geplant"], manga: ["Planning", "Geplant"] },
-    COMPLETED: { anime: ["Completed", "Fertig"], manga: ["Completed", "Fertig"] },
+    COMPLETED: { anime: ["Completed", "Abgeschlossen"], manga: ["Completed", "Abgeschlossen"] },
     PAUSED: { anime: ["Paused", "Pausiert"], manga: ["Paused", "Pausiert"] },
     DROPPED: { anime: ["Dropped", "Abgebrochen"], manga: ["Dropped", "Abgebrochen"] },
     REPEATING: { anime: ["Rewatching", "Schaue erneut"], manga: ["Rereading", "Lese erneut"] },
@@ -54,7 +54,7 @@ function Preview({ t, type, media, listData, loading, onOpenPage }: {
     const colors = useThemeColors()
     const [more, setMore] = React.useState(false)
     const coverWidth = Math.round(104 * useCardSizeFactor())
-    if (loading && !media) return <Muted accessibilityRole="progressbar">{t("Loading…", "Wird geladen…")}</Muted>
+    if (loading && !media) return <Muted accessibilityRole="progressbar">{t("Loading…", "Wird geladen …")}</Muted>
     if (!media) return <Muted>{t("This title could not be loaded.", "Dieser Titel konnte nicht geladen werden.")}</Muted>
     const anime = type === "anime" ? media as AL_BaseAnime : undefined
     const manga = type === "manga" ? media as AL_BaseManga : undefined

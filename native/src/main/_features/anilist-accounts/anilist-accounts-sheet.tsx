@@ -116,7 +116,7 @@ export function AnilistAccountsSheet() {
                             <AccountRow key={account.id ?? account.name} account={account} active={isActive(account)} busy={busy === account.name}
                                 onPress={() => void switchTo(account)} onRemove={() => setRemoving(account)} />
                         ))}
-                        <LinkRow label={accounts.length > 0 ? t("Add another account", "Weiteres Konto hinzufügen") : t("Sign in with AniList", "Mit AniList anmelden")}
+                        <LinkRow label={accounts.length > 0 ? t("Add another account", "Weiteres Konto hinzufügen") : t("Sign in to AniList", "Bei AniList anmelden")}
                             tone="accent" onPress={startSignIn}
                             note={accounts.length > 0 ? undefined : t("Your list and progress live in your AniList account.", "Liste und Fortschritt liegen in deinem AniList-Konto.")} />
                         {!!active && <LinkRow label={t("Sign out", "Abmelden")} tone="danger" chevron={false} onPress={() => setConfirmSignOut(true)}
@@ -133,14 +133,14 @@ export function AnilistAccountsSheet() {
                 </SheetGroup>
             </Sheet>
             <ConfirmSheet open={confirmSignOut} onOpenChange={setConfirmSignOut} title={t("Sign out of AniList?", "Von AniList abmelden?")}
-                text={t("The app falls back to the local account. Your saved accounts and your sync account stay.",
+                text={t("The app switches to the local account. Your saved accounts and your sync account stay.",
                     "Die App wechselt zum lokalen Konto. Deine gespeicherten Konten und dein Sync-Konto bleiben.")}
                 action={t("Sign out", "Abmelden")} danger onConfirm={signOut} />
             <ConfirmSheet open={!!removing} onOpenChange={next => !next && setRemoving(null)}
                 title={t(`Remove ${removing?.name ?? ""}?`, `${removing?.name ?? ""} entfernen?`)}
                 text={removing && isActive(removing)
-                    ? t("This signs you out and forgets the saved sign-in on this device.", "Das meldet dich ab und vergisst die gespeicherte Anmeldung auf diesem Gerät.")
-                    : t("The saved sign-in is forgotten on this device. Your lists stay on AniList.", "Die gespeicherte Anmeldung wird auf diesem Gerät vergessen. Deine Listen bleiben auf AniList.")}
+                    ? t("This signs you out and forgets the saved sign-in on this device.", "Du wirst abgemeldet und die gespeicherte Anmeldung wird von diesem Gerät gelöscht.")
+                    : t("The saved sign-in is forgotten on this device. Your lists stay on AniList.", "Die gespeicherte Anmeldung wird von diesem Gerät gelöscht. Deine Listen bleiben auf AniList.")}
                 action={t("Remove", "Entfernen")} danger onConfirm={() => removing && void remove(removing)} />
             <MobileAnilistLogin open={signIn} onOpenChange={setSignIn} />
         </>
@@ -191,7 +191,7 @@ export function AnilistAccountsLink() {
     const name = user && !user.isSimulated ? user.viewer?.name : undefined
     return <View className="overflow-hidden rounded-[16px]">
         <LinkRow label={t("AniList accounts", "AniList-Konten")} value={name ?? undefined}
-            note={name ? t("Switch, add or sign out", "Wechseln, hinzufügen oder abmelden") : t("Sign in with AniList", "Mit AniList anmelden")}
+            note={name ? t("Switch, add or sign out", "Wechseln, hinzufügen oder abmelden") : t("Sign in to AniList", "Bei AniList anmelden")}
             onPress={() => open(true)} />
     </View>
 }

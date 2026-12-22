@@ -77,7 +77,7 @@ export function useHandlePlayMedia() {
             ) {
                 // like a library file below: without a chosen app there is nothing to open
                 if (!externalPlayerLink) {
-                    toast.error(tr("External player link is not set.", "Kein Link für den externen Player festgelegt."))
+                    toast.error(tr("No link is set for the external player. Add it in the settings.", "Kein Link für den externen Player festgelegt. Trage ihn in den Einstellungen ein."))
                     return
                 }
                 const link = new ExternalPlayerLink(externalPlayerLink)
@@ -115,7 +115,7 @@ export function useHandlePlayMedia() {
             (forcePlaybackMethod && forcePlaybackMethod === "externalPlayerLink")
         ) {
             if (!externalPlayerLink) {
-                toast.error(tr("External player link is not set.", "Kein Link für den externen Player festgelegt."))
+                toast.error(tr("No link is set for the external player. Add it in the settings.", "Kein Link für den externen Player festgelegt. Trage ihn in den Einstellungen ein."))
                 return
             }
 

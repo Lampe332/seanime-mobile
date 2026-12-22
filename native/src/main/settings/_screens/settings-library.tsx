@@ -32,16 +32,16 @@ export function SettingsLibrarySection({ t }: { t: Translate }) {
         <SettingsGroup title={t("Folders", "Ordner")}
             note={t("Where your anime files are. The app needs \"All files access\" to read them.", "Wo deine Anime-Dateien liegen. Die App braucht dafür Zugriff auf alle Dateien.")}>
             <TextSettingRow label={t("Library folder", "Bibliotheksordner")} value={libraryPath} empty={t("Not set", "Nicht gesetzt")} placeholder="/storage/emulated/0/Anime" path
-                note={t("Pick it, or type the path as this device shows it.", "Wähle ihn aus oder tippe den Pfad, wie dieses Gerät ihn zeigt.")}
+                note={t("Pick it, or type its path.", "Wähle ihn aus oder tippe den Pfad ein.")}
                 extra={setDraft => <PickFolderButton t={t} onPicked={setDraft} />}
                 onApply={value => void save("library.libraryPath", value.trim())} />
             {libraryPaths.map(path => <LinkRow key={path} label={t("Additional folder", "Weiterer Ordner")} value={path} path onPress={() => {
                 setRemoving(path)
                 setConfirmRemove(true)
             }}
-                note={t("Tap to remove it from the library.", "Antippen, um ihn aus der Bibliothek zu entfernen.")} />)}
+                note={t("Tap to remove it from the library.", "Tippe, um ihn aus der Bibliothek zu entfernen.")} />)}
             {available && <LinkRow label={picking ? t("Choosing…", "Wird gewählt …") : t("Add another folder", "Weiteren Ordner hinzufügen")} disabled={picking}
-                note={t("Files in more than one folder all count as your library.", "Dateien in mehreren Ordnern zählen alle zu deiner Bibliothek.")}
+                note={t("You can use several folders. They all count as your library.", "Du kannst mehrere Ordner nutzen. Alle gehören zu deiner Bibliothek.")}
                 onPress={async () => {
                     const path = await pick()
                     if (path && path !== libraryPath && !libraryPaths.includes(path)) void save("library.libraryPaths", [...libraryPaths, path])
@@ -54,8 +54,8 @@ export function SettingsLibrarySection({ t }: { t: Translate }) {
 
         <SettingsGroup title={t("Scanning", "Scannen")}>
             <SettingSwitch path="library.autoScan" label={t("Refresh the library automatically", "Bibliothek automatisch aktualisieren")} defaultChecked={false}
-                note={t("Checks your folders when you come back to the app, at most every 10 minutes, and scans only when files changed.",
-                    "Prüft deine Ordner, wenn du zur App zurückkehrst, höchstens alle 10 Minuten, und scannt nur, wenn sich Dateien geändert haben.")} />
+                note={t("Checks your folders when you come back to the app, at most every 10 minutes. Scans only when files have changed.",
+                    "Prüft deine Ordner, wenn du zur App zurückkehrst, höchstens alle 10 Minuten. Scannt nur, wenn sich Dateien geändert haben.")} />
             <SettingSwitch path="library.refreshLibraryOnStart" label={t("Refresh the library when the app starts", "Bibliothek beim App-Start aktualisieren")}
                 defaultChecked={false} note={t("Scans your folders each time the app opens.", "Scannt deine Ordner bei jedem App-Start.")} />
         </SettingsGroup>
@@ -85,8 +85,8 @@ function ScannerConfigRow({ t }: { t: Translate }) {
     const config = useSettingValue("library.scannerConfig", "")
     return <TextSettingRow label={t("Scanner rules", "Scanner-Regeln")} value={config} empty={t("None", "Keine")} multiline
         display={() => t("Set", "Gesetzt")} placeholder={SCANNER_EXAMPLE}
-        note={t("Matching rules give a file an anime by a regex on its full path; hydration rules set the episode by a regex on its name ($1 is the first group, sums like \"$1-12\" work). Start a pattern with (?i) to ignore case. Leave empty for none.",
-            "Zuordnungsregeln geben einer Datei per Regex auf ihren vollen Pfad einen Anime; Ergänzungsregeln setzen die Folge per Regex auf ihren Namen ($1 ist die erste Gruppe, Rechnungen wie \"$1-12\" gehen). Beginnt ein Muster mit (?i), zählt Groß/klein nicht. Leer lassen für keine.")}
+        note={t("Matching rules pick the anime with a regex on the file's full path. Episode rules set the episode with a regex on the file name: $1 is the first group, and sums like \"$1-12\" work. Start a pattern with (?i) to ignore upper and lower case. Leave empty for no rules.",
+            "Zuordnungsregeln bestimmen den Anime per Regex auf den vollen Dateipfad. Folgenregeln setzen die Folge per Regex auf den Dateinamen: $1 ist die erste Gruppe, Rechnungen wie „$1-12“ gehen. Beginnt ein Muster mit (?i), ist Groß- und Kleinschreibung egal. Leer lassen für keine Regeln.")}
         validate={value => {
             const problems = readScannerConfig(value).problems
             if (problems.length === 0) return null

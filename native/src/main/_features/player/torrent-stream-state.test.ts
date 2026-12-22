@@ -27,7 +27,7 @@ describe("the loading screen's words for the torrent", () => {
             .toEqual({ stage: "Finding peers", detail: "↓ 0 B/s · 0 peers · 0 seeders", stalled: false })
         expect(streamStateLines(heard(state("metadata", { peers: 1, seeders: 1, downloadSpeed: "12.0 KB/s", downloadRate: 12_000 })), NOW, false, en))
             .toEqual({ stage: "Getting file list", detail: "↓ 12.0 KB/s · 1 peer · 1 seeder", stalled: false })
-        expect(streamStateLines(heard(state("metadata", { peers: 4, seeders: 2 })), NOW, false, de)?.stage).toBe("Lade Dateiliste")
+        expect(streamStateLines(heard(state("metadata", { peers: 4, seeders: 2 })), NOW, false, de)?.stage).toBe("Dateiliste wird geladen")
     })
 
     it("buffering with the loaded percent, the speed, peers and seeders", () => {

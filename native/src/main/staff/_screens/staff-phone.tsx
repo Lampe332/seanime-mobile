@@ -124,9 +124,9 @@ export function StaffPhone({ id, name, kind }: { id: number, name?: string, kind
             </Pressable>)}
         </View>}
         {!!subtitle && <Muted>{subtitle}</Muted>}
-        {loading && <GridBones label={t("Loading this person's works", "Werke dieser Person laden")} contentWidth={contentWidth || windowWidth - gutter * 2} />}
+        {loading && <GridBones label={t("Loading this person's works", "Werke dieser Person werden geladen")} contentWidth={contentWidth || windowWidth - gutter * 2} />}
         {failed && <Notice text={valid ? t("This person's works could not be loaded.", "Die Werke dieser Person konnten nicht geladen werden.") : t("This person link is not valid.", "Dieser Personen-Link ist ungültig.")}>
-            {valid && <TextAction label={isRefetching ? t("Trying again…", "Erneuter Versuch…") : t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />}
+            {valid && <TextAction label={isRefetching ? t("Trying again…", "Erneuter Versuch …") : t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />}
         </Notice>}
         {!loading && !failed && !items.length && <PhoneEmpty title={t("No works listed", "Keine Werke eingetragen")}
             text={t("AniList lists no anime or manga for this person yet.", "AniList führt noch keine Anime oder Manga für diese Person.")} />}

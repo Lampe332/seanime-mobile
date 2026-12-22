@@ -103,12 +103,12 @@ export function HomeDiscoverFeature() {
         </View>
     )
     if (!media && data) return null
-    if (!media) return <View accessibilityRole="progressbar" accessibilityLabel={t("Featured", "Im Fokus")} onLayout={event => setWidth(event.nativeEvent.layout.width)}
+    if (!media) return <View accessibilityRole="progressbar" accessibilityLabel={t("Spotlight", "Im Fokus")} onLayout={event => setWidth(event.nativeEvent.layout.width)}
         style={{ height: height || undefined, minHeight: 192 }} className="my-3 rounded-surface bg-sm-surface-raised" />
     return (
         <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${t("Trending now", "Gerade im Trend")}: ${media.title?.userPreferred ?? ""}, ${t("Preview", "Vorschau")}`}
+            accessibilityLabel={`${t("Trending now", "Gerade angesagt")}: ${media.title?.userPreferred ?? ""}, ${t("Preview", "Vorschau")}`}
             onPress={() => setPreviewModalMediaId(media.id, "anime")}
             onLayout={event => setWidth(event.nativeEvent.layout.width)}
             style={{ height: height || undefined, minHeight: 192 }}
@@ -120,7 +120,7 @@ export function HomeDiscoverFeature() {
             {next && next.id !== media.id && <FeatureBackdropAhead media={next} />}
             <View className="items-start gap-1 rounded-b-[16px] px-4 pb-4 pt-12"
                 style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0), rgba(12,12,14,0.82) 45%, rgba(12,12,14,0.94))" }}>
-                <Text className="text-[13px] text-[#b6b6bc]">{t("Trending now", "Gerade im Trend")}</Text>
+                <Text className="text-[13px] text-[#b6b6bc]">{t("Trending now", "Gerade angesagt")}</Text>
                 <Text numberOfLines={2} className="text-lg font-bold leading-[23px] text-[#ededf0]">{media.title?.userPreferred}</Text>
                 <View className="mt-2 min-h-11 justify-center rounded-full bg-brand-500 px-4">
                     <Text className="text-[13px] font-semibold text-white">{t("Preview", "Vorschau")}</Text>

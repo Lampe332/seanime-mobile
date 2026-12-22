@@ -39,9 +39,9 @@ describe("global calendar day", () => {
         await expect(fetchGlobalScheduleDay("2026-10-15", fetch)).rejects.toThrow("offline")
     })
     it("rejects invalid responses and stalled pagination", async () => {
-        await expect(fetchGlobalScheduleDay("2026-10-15", async () => undefined)).rejects.toThrow("no valid calendar data")
+        await expect(fetchGlobalScheduleDay("2026-10-15", async () => undefined)).rejects.toThrow("AniList sent no valid schedule data")
         const fetch = vi.fn().mockResolvedValue(page([row(1)], true))
-        await expect(fetchGlobalScheduleDay("2026-10-15", fetch)).rejects.toThrow("could not be loaded completely")
+        await expect(fetchGlobalScheduleDay("2026-10-15", fetch)).rejects.toThrow("Not all episodes could be loaded from AniList")
         expect(fetch).toHaveBeenCalledTimes(2)
     })
     it("stops fetching after the selected query is cancelled", async () => {
@@ -53,7 +53,7 @@ describe("global calendar day", () => {
     it("supports a genuinely empty day and rejects invalid dates before a request", async () => {
         expect(await fetchGlobalScheduleDay("2026-10-15", async () => page([]))).toEqual([])
         const fetch = vi.fn()
-        await expect(fetchGlobalScheduleDay("invalid", fetch)).rejects.toThrow("Invalid calendar date")
+        await expect(fetchGlobalScheduleDay("invalid", fetch)).rejects.toThrow("Invalid date")
         expect(fetch).not.toHaveBeenCalled()
     })
     it("asks for episodes that have not aired yet on a future day", async () => {

@@ -31,7 +31,7 @@ export function SettingsOnlinestreamSection({ t }: { t: Translate }) {
             note={t("Watch episodes from online sources (streaming extensions).", "Folgen aus Online-Quellen schauen (Streaming-Erweiterungen).")} />
         <SettingSwitch path="library.includeOnlineStreamingInLibrary" label={t("Online streaming titles in your anime lists", "Online-Streaming-Titel in deinen Anime-Listen")} defaultChecked
             note={t("Shows the titles you are watching online in your anime lists, even without files on this device.",
-                "Zeigt online geschaute Titel in deinen Anime-Listen, auch ohne Dateien auf diesem Gerät.")} />
+                "Zeigt Titel, die du online schaust, in deinen Anime-Listen, auch ohne Dateien auf diesem Gerät.")} />
     </SettingsGroup>
 }
 
@@ -56,7 +56,7 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
     return <>
         <SettingsGroup title={t("Manga", "Manga")}>
             <SettingSwitch path="library.enableManga" label={t("Manga", "Manga")} defaultChecked
-                note={t("Read manga, download chapters and track your progress.", "Manga lesen, Kapitel laden und Fortschritt speichern.")} />
+                note={t("Read manga, download chapters and track your progress.", "Manga lesen, Kapitel herunterladen und Fortschritt speichern.")} />
             <SettingSwitch path="manga.mangaAutoUpdateProgress" label={t("Update progress automatically", "Fortschritt automatisch speichern")} defaultChecked={false}
                 note={t("Saves your progress when you reach the end of a chapter.", "Speichert den Fortschritt am Ende eines Kapitels.")} />
         </SettingsGroup>
@@ -65,22 +65,22 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
             note={t("Sources come from manga extensions. Each manga keeps the source you chose for it.",
                 "Die Quellen kommen aus Manga-Erweiterungen. Jeder Manga behält die Quelle, die du für ihn gewählt hast.")}>
             <SelectRow label={t("Default source", "Standardquelle")} value={defaultProvider || "-"} options={options} defaultValue="-"
-                note={t("Chosen when you open a manga for the first time.", "Wird gewählt, wenn du einen Manga zum ersten Mal öffnest.")}
+                note={t("Used for every manga you open for the first time.", "Gilt für jeden Manga, den du zum ersten Mal öffnest.")}
                 onChange={value => void save("manga.defaultMangaProvider", value === "-" ? "" : value)} />
             {!!defaultExtension && <LinkRow label={t(`Use ${defaultExtension.name} for every manga`, `${defaultExtension.name} für jeden Manga nutzen`)}
                 note={t("Replaces the source you chose for each manga you opened.", "Ersetzt die Quelle, die du für jeden geöffneten Manga gewählt hast.")}
                 onPress={() => setConfirm(true)} />}
-            {!!history && <LinkRow label={t("Undo: restore the previous sources", "Rückgängig: vorige Quellen wiederherstellen")}
-                note={t("Possible until the app closes.", "Möglich, bis die App geschlossen wird.")}
+            {!!history && <LinkRow label={t("Undo: restore the previous sources", "Rückgängig: vorherige Quellen wiederherstellen")}
+                note={t("Possible until the app closes.", "Geht nur, bis du die App schließt.")}
                 onPress={() => {
                     overwriteStoredProviders(history)
                     setHistory(null)
-                    toast.success(t("The previous sources are back.", "Die vorigen Quellen sind wiederhergestellt."))
+                    toast.success(t("The previous sources are back.", "Die vorherigen Quellen sind wiederhergestellt."))
                 }} />}
         </SettingsGroup>
         <ConfirmSheet open={confirm} onOpenChange={setConfirm} title={t("Replace all sources?", "Alle Quellen ersetzen?")}
             text={t(`Every manga you opened will use ${defaultExtension?.name}. You can undo this until the app closes.`,
-                `Jeder geöffnete Manga nutzt dann ${defaultExtension?.name}. Bis die App geschlossen wird, lässt sich das rückgängig machen.`)}
+                `Jeder geöffnete Manga nutzt dann ${defaultExtension?.name}. Du kannst das rückgängig machen, bis du die App schließt.`)}
             action={t("Replace", "Ersetzen")}
             onConfirm={() => {
                 if (!defaultExtension) return
@@ -113,13 +113,13 @@ export function SettingsNakamaSection({ t }: { t: Translate }) {
             <SettingSwitch path="nakama.enabled" label={t("Nakama", "Nakama")} defaultChecked={false}
                 note={t("Connects this device to a Nakama host: Seanime on your PC or home server, whose library you can stream.", "Verbindet dieses Gerät mit einem Nakama-Host: Seanime auf deinem PC oder Home-Server, dessen Bibliothek du streamen kannst.")} />
             <TextSettingRow label={t("Name", "Name")} value={username} empty={t("Random", "Zufällig")} placeholder={t("Your name", "Dein Name")}
-                note={t("How others see you. Empty gives a random ID.", "So sehen dich andere. Leer ergibt eine zufällige ID.")}
+                note={t("How others see you. Leave empty for a random ID.", "So sehen dich andere. Leer lassen für eine zufällige ID.")}
                 onApply={value => void save("nakama.username", value.trim())} />
         </SettingsGroup>
 
         <SettingsGroup title={t("Host", "Host")}
-            note={t("The Seanime server you join. Its owner gives you the address and the passcode.",
-                "Der Seanime-Server, dem du beitrittst. Adresse und Passwort bekommst du von seinem Besitzer.")}
+            note={t("The Seanime you join. Its owner gives you the address and the passcode.",
+                "Das Seanime, dem du beitrittst. Adresse und Passwort bekommst du vom Besitzer.")}
             notice={isHost ? <Notice text={t("Host mode is on, so this device cannot join a host. Phones and tablets cannot host.",
                 "Der Host-Modus ist an, deshalb kann dieses Gerät keinem Host beitreten. Handys und Tablets können nicht hosten.")} />
                 : isUnencryptedHost(url) ? <Notice text={t("This address has no https://, so the passcode and the streams go over the network unencrypted. Use https:// if your host supports it.",
@@ -133,8 +133,8 @@ export function SettingsNakamaSection({ t }: { t: Translate }) {
                 note={t("The passcode the host set for guests.", "Das Passwort, das der Host für Gäste festgelegt hat.")}
                 onApply={value => void save("nakama.remoteServerPassword", value)} />
             <SettingSwitch path="nakama.includeNakamaAnimeLibrary" disabled={isHost} label={t("Use the host's anime library", "Anime-Bibliothek des Hosts nutzen")} defaultChecked={false}
-                note={t("When the host shares it, its anime join your library. Episodes on this device stay.",
-                    "Wenn der Host sie teilt, kommen seine Anime zu deiner Bibliothek dazu. Folgen auf diesem Gerät bleiben.")} />
+                note={t("If the host shares it, its anime show up in your library. Episodes on this device stay.",
+                    "Wenn der Host sie teilt, erscheinen seine Anime in deiner Bibliothek. Folgen auf diesem Gerät bleiben.")} />
             {enabled && !!url && !isHost && <NakamaConnectionRow t={t} />}
         </SettingsGroup>
     </>
@@ -147,13 +147,13 @@ function NakamaConnectionRow({ t }: { t: Translate }) {
     const connected = !!status?.isConnectedToHost
     const host = status?.hostConnectionStatus?.username
     // The state is the row's title: a value beside a two-line note would be cut off
-    const label = isPending ? t("Connecting…", "Verbinde …")
+    const label = isPending ? t("Connecting…", "Wird verbunden …")
         : connected ? host ? t(`Connected to ${host}`, `Verbunden mit ${host}`) : t("Connected", "Verbunden")
             : t("Not connected", "Nicht verbunden")
     return <LinkRow label={label} disabled={isPending} onPress={() => reconnect({})}
         note={connected ? t("Tap to connect again.", "Tippe, um neu zu verbinden.")
             : t("Check the address, the passcode and that the host is running. Tap to try again.",
-                "Prüfe Adresse, Passwort und ob der Host läuft. Tippe für einen neuen Versuch.")} />
+                "Prüfe Adresse, Passwort und ob der Host läuft. Tippe, um es noch einmal zu versuchen.")} />
 }
 
 /** TMDB: the user's own read access token (plan "Medienserver und Metadaten" §5); without one TMDB stays off */

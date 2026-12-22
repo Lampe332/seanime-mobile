@@ -57,12 +57,12 @@ const statusOf = (error: unknown) => (error as { response?: { status?: unknown }
 function failureText(t: Translate, error: unknown): string {
     switch (statusOf(error)) {
         case 400:
-            return t("This match does not work. Check the anime and the episode number.", "Diese Zuordnung geht nicht. Prüfe den Anime und die Folgennummer.")
+            return t("This match does not work. Check the anime and the episode number.", "Diese Zuordnung funktioniert nicht. Prüfe den Anime und die Folgennummer.")
         case 404:
             return t("The server no longer has this series. Read the server again in Settings › Media server.",
                 "Der Server hat diese Serie nicht mehr. Lies den Server unter Einstellungen › Medienserver neu ein.")
         default:
-            return t("The match could not be saved. Try again.", "Die Zuordnung ließ sich nicht speichern. Versuch es noch mal.")
+            return t("The match could not be saved. Try again.", "Die Zuordnung konnte nicht gespeichert werden. Versuche es erneut.")
     }
 }
 
@@ -181,7 +181,7 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     return (
         <Sheet title={t("Change match", "Zuordnung ändern")} open={open} onOpenChange={onOpenChange} className={keyboard > 0 ? undefined : "min-h-[78%]"}
             footer={<Button wrapperClassName="flex-1" disabled={!anime || episode === null || busy} onPress={saveMatch}>
-                {save.isPending ? t("Saving…", "Wird gespeichert…") : part ? t(`Save match for ${part}`, `Zuordnung für ${part} speichern`) : t("Save match", "Zuordnung speichern")}
+                {save.isPending ? t("Saving…", "Wird gespeichert …") : part ? t(`Save match for ${part}`, `Zuordnung für ${part} speichern`) : t("Save match", "Zuordnung speichern")}
             </Button>}>
             {!searchingUp && <View accessible className="gap-0.5 rounded-surface bg-sm-surface-raised px-4 py-3">
                 <Text className="text-[15px] font-semibold">{subject.year ? `${subject.name} (${subject.year})` : subject.name}</Text>
@@ -193,12 +193,12 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
                 <SearchField value={query} onChangeText={setQuery} placeholder={t("Title or AniList ID", "Titel oder AniList-ID")}
                     onFocus={() => setSearchFocused(true)} />
                 {loading && !choices.length
-                    ? <Muted accessibilityRole="progressbar">{t("Looking…", "Suche…")}</Muted>
+                    ? <Muted accessibilityRole="progressbar">{t("Searching…", "Suche läuft …")}</Muted>
                     : !choices.length
                         ? searchFailed ? <Notice text={t("The search failed.", "Die Suche ist fehlgeschlagen.")}>
-                            <TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void searchAgain()} />
+                            <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void searchAgain()} />
                         </Notice> : <Muted>{search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
-                            : t("No suggestion for this series. Search above.", "Kein Vorschlag für diese Serie. Such oben.")}</Muted>
+                            : t("No suggestion for this series. Search above.", "Kein Vorschlag für diese Serie. Suche oben nach dem Anime.")}</Muted>
                         : <RowGroup>
                             {choices.map(choice => <PickRow key={choice.id} radio checked={anime?.id === choice.id} onPress={() => setAnime(choice)}
                                 media={<Cover src={choice.cover} />} label={choice.title} note={choice.note} />)}
@@ -206,7 +206,7 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
             </SheetGroup>
 
             {subject.seasons.length > 1 && <SheetGroup title={t("Which part?", "Welcher Teil?")}
-                note={t("Pick a season when only that one belongs to this anime.", "Wähl eine Staffel, wenn nur sie zu diesem Anime gehört.")}>
+                note={t("Pick a season when only that one belongs to this anime.", "Wähle eine Staffel, wenn nur sie zu diesem Anime gehört.")}>
                 <RowGroup>
                     <PickRow radio checked={!seasonId} onPress={() => pickSeason(null)} label={t("Whole series", "Ganze Serie")}
                         // all seasons, not the episodes the current match covers (a match on one season counts only that one)
@@ -218,8 +218,8 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
             </SheetGroup>}
 
             <SheetGroup title={t("Episodes", "Folgen")}
-                note={t("Change it when the server counts on from an earlier season, for example 13 for a second season that starts at episode 13.",
-                    "Ändere sie, wenn der Server ab einer früheren Staffel weiterzählt, zum Beispiel 13 für eine zweite Staffel, die bei Folge 13 beginnt.")}>
+                note={t("Change this if the server keeps counting from an earlier season. Example: 13 for a second season that starts at episode 13.",
+                    "Ändere das, wenn der Server ab einer früheren Staffel weiterzählt. Beispiel: 13 für eine zweite Staffel, die bei Folge 13 beginnt.")}>
                 <View className="gap-1.5">
                     <Text className="text-[13px] font-medium text-sm-text-muted">{t("Episode 1 on AniList is the server's episode", "Folge 1 bei AniList ist auf dem Server Folge")}</Text>
                     <TextInput {...accentInput} value={firstEpisode} onChangeText={v => setFirstEpisode(v.replace(/[^0-9-]/g, "").replace(/(?!^)-/g, ""))} placeholder="1" keyboardType="numeric" onFocus={() => setSearchFocused(false)}
@@ -232,11 +232,11 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
 
             <SheetGroup title={t("Other options", "Weitere Möglichkeiten")}>
                 <RowGroup>
-                    {!(ruleKind(subject.rule) === "left-out" && subject.mappings.some(row => row.itemId === itemId)) && <ActionRow icon={CircleOff} label={part ? t(`${part} belongs to nothing`, `${part} gehört zu nichts`) : t("Belongs to nothing", "Gehört zu nichts")} disabled={busy}
-                        note={t("Keeps it out of your library, for extras or series that are not on AniList.", "Hält sie aus deiner Bibliothek heraus, für Extras oder Serien, die es bei AniList nicht gibt.")}
+                    {!(ruleKind(subject.rule) === "left-out" && subject.mappings.some(row => row.itemId === itemId)) && <ActionRow icon={CircleOff} label={part ? t(`Leave ${part} out of your library`, `${part} aus der Bibliothek nehmen`) : t("Leave out of your library", "Aus der Bibliothek nehmen")} disabled={busy}
+                        note={t("For extras or series that are not on AniList.", "Für Extras oder Serien, die es bei AniList nicht gibt.")}
                         onPress={belongsToNothing} />}
-                    {subject.mappings.length > 0 && <ActionRow icon={RotateCcw} label={remove.isPending ? t("Resetting…", "Wird zurückgesetzt…") : t("Back to automatic", "Zurück zu automatisch")}
-                        disabled={busy} note={t("Forgets what you set by hand; the app matches it by itself again.", "Vergisst, was du von Hand eingestellt hast; die App ordnet wieder selbst zu.")}
+                    {subject.mappings.length > 0 && <ActionRow icon={RotateCcw} label={remove.isPending ? t("Resetting…", "Wird zurückgesetzt …") : t("Back to automatic", "Zurück zu automatisch")}
+                        disabled={busy} note={t("Removes what you set by hand. The app matches it automatically again.", "Entfernt, was du von Hand eingestellt hast. Die App ordnet wieder automatisch zu.")}
                         onPress={backToAutomatic} />}
                 </RowGroup>
             </SheetGroup>

@@ -51,7 +51,7 @@ function useSaveMangaPreference() {
             }
         }
         catch {
-            toast.error(tr("Could not save manga preference", "Manga-Vorliebe konnte nicht gespeichert werden"))
+            toast.error(tr("Could not save your choice for this manga", "Deine Auswahl für diesen Manga konnte nicht gespeichert werden"))
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaPreferences.key] })
         }
     }, [queryClient, seaFetch])

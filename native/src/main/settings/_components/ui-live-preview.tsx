@@ -86,8 +86,8 @@ export function UiLivePreview({ t, column = false, focus }: { t: Translate, colu
         if (focusPage) setPage(focusPage)
     }
     const note = animeId == null
-        ? t("The anime page shows once a title is in Continue watching.", "Die Anime-Seite erscheint, sobald ein Titel in Weiterschauen ist.")
-        : t("Your own pages and list. Every change shows here at once.", "Deine eigenen Seiten und deine Liste. Jede Änderung zeigt sich hier sofort.")
+        ? t("The anime page shows once a title is in Continue watching.", "Die Anime-Seite erscheint, sobald ein Titel unter „Weiterschauen“ steht.")
+        : t("Your own pages and list. Every change shows here at once.", "Deine echten Seiten mit deiner Liste. Änderungen siehst du hier sofort.")
 
     const switcher = <View accessibilityRole="radiogroup" accessibilityLabel={t("Page in the preview", "Seite in der Vorschau")}
         className={column ? "flex-row flex-wrap gap-1 rounded-ui bg-sm-surface-raised p-1" : "gap-1"}>

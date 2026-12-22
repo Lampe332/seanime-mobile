@@ -50,7 +50,7 @@ export function SubDubCounts({ mediaId }: { mediaId: number }) {
 
     if (!subCount && !dubCount) return null
     return <View accessibilityLabel={[subCount ? t(`${subCount} episodes with subtitles`, `${subCount} Folgen mit Untertiteln`) : "",
-        dubCount ? t(`${dubCount} dubbed episodes`, `${dubCount} Folgen auf Dub`) : ""].filter(Boolean).join(", ")}
+        dubCount ? t(`${dubCount} dubbed episodes`, `${dubCount} Folgen mit Dub`) : ""].filter(Boolean).join(", ")}
         className="mt-2 flex-row flex-wrap items-center gap-2">
         {!!subCount && <CountChip kind="SUB" count={subCount} color="#4f6bed" />}
         {!!dubCount && <CountChip kind="DUB" count={dubCount} color="#8b55e0" />}

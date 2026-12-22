@@ -321,7 +321,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
         if (!canStream) return
         const episode = torrentSearchStreamEpisode
         if (!episode?.aniDBEpisode) {
-            toast.error(t("This episode has no episode data yet, so it can't be streamed.", "Für diese Folge fehlen noch Angaben, deshalb kann sie nicht gestreamt werden."))
+            toast.error(t("Details for this episode are still missing, so it can't be streamed yet.", "Für diese Folge fehlen noch Angaben, deshalb kann sie nicht gestreamt werden."))
             return
         }
         const aniDBEpisode = episode.aniDBEpisode
@@ -389,16 +389,16 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     }, [sort, isTablet, sortSwap])
     const sortSwapStyle = useAnimatedStyle(() => ({ opacity: sortSwap.value, transform: [{ translateY: (1 - sortSwap.value) * SWAP_RISE }] }))
 
-    const resultsTitle = isFetching && !isLoading ? t("Results · updating", "Ergebnisse · wird aktualisiert")
-        : torrents.length < found.length ? t(`Results · ${torrents.length} of ${found.length}`, `Ergebnisse · ${torrents.length} von ${found.length}`)
-            : found.length ? t(`Results · ${found.length}`, `Ergebnisse · ${found.length}`) : t("Results", "Ergebnisse")
+    const resultsTitle = isFetching && !isLoading ? t("Results · updating", "Treffer · wird aktualisiert")
+        : torrents.length < found.length ? t(`Results · ${torrents.length} of ${found.length}`, `Treffer · ${torrents.length} von ${found.length}`)
+            : found.length ? t(`Results · ${found.length}`, `Treffer · ${found.length}`) : t("Results", "Treffer")
 
     return <>
         {/* without a provider 2.0.32 shows only the empty state, not the missing episodes */}
         {!!context && (providerExtensions === undefined || (providerExtensions?.length ?? 0) > 0) && <Text className="-mt-1 text-[15px] text-sm-text-muted">{context}</Text>}
 
-        {!providerExtensions?.length && providerExtensions !== undefined ? <EmptyState title={t("No torrent provider", "Kein Torrent-Anbieter")}
-            description={t("Torrents are found by provider extensions. Install one under Extensions.", "Torrents finden Anbieter-Erweiterungen. Installiere eine unter Erweiterungen.")}>
+        {!providerExtensions?.length && providerExtensions !== undefined ? <EmptyState title={t("No torrent source", "Keine Torrent-Quelle")}
+            description={t("The app finds torrents through sources. Install one under Extensions.", "Torrents findet die App über Quellen. Installiere eine unter Erweiterungen.")}>
             {extensionsReady && <Button onPress={openExtensions}>{t("Open Extensions", "Erweiterungen öffnen")}</Button>}
         </EmptyState> : <>
             {/*
@@ -411,15 +411,15 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                     accessibilityLabel={filtersOpen ? t("Hide filters", "Filter ausblenden") : t("Show filters", "Filter anzeigen")}
                     label={filtersOpen ? t("Hide", "Ausblenden") : t("Show", "Anzeigen")} />}>
                 {!filtersOpen && <Text numberOfLines={2} className="-mt-1.5 text-[13px] leading-[19px] text-sm-text-muted">
-                    {filtersLine(searched, filterLabels) || t("All results, no filter on.", "Alle Treffer, kein Filter an.")}
+                    {filtersLine(searched, filterLabels) || t("All results, no filter on.", "Alle Treffer, kein Filter aktiv.")}
                 </Text>}
                 {filtersOpen && <>
-                    {(providerExtensions?.length ?? 0) > 0 && <FilterField label={t("Providers", "Anbieter")}
+                    {(providerExtensions?.length ?? 0) > 0 && <FilterField label={t("Sources", "Quellen")}
                         note={(providerExtensions?.length ?? 0) > 1
-                            ? t("All chosen providers are searched at the same time.", "Alle gewählten Anbieter werden gleichzeitig durchsucht.")
-                            : t("Add more torrent providers to search them all at once.", "Füge weitere Torrent-Anbieter hinzu, um alle gleichzeitig zu durchsuchen.")}
+                            ? t("All chosen sources are searched at the same time.", "Alle gewählten Quellen werden gleichzeitig durchsucht.")
+                            : t("Add more torrent sources to search them all at once.", "Füge weitere Torrent-Quellen hinzu, um alle gleichzeitig zu durchsuchen.")}
                         action={extensionsReady ? <TextAction label={t("Add", "Hinzufügen")} onPress={openExtensions} /> : undefined}>
-                        <Choices label={t("Providers", "Anbieter")} showCheck chips={(providerExtensions ?? []).map(ext => ({ value: ext.id, label: ext.name }))}
+                        <Choices label={t("Sources", "Quellen")} showCheck chips={(providerExtensions ?? []).map(ext => ({ value: ext.id, label: ext.name }))}
                             selected={providers} onToggle={id => setSavedProviders(toggleProvider(providers, id))} />
                     </FilterField>}
                     <FilterField label={t("Search", "Suche")}>
@@ -433,8 +433,8 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                         <Choices label={t("Resolution", "Auflösung")} chips={[{ value: "", label: t("Any", "Alle") }, ...RESOLUTIONS.map(value => ({ value, label: `${value}p` }))]}
                             selected={[smartSearchResolution]} onToggle={value => setSmartSearchResolution(value)} />
                     </FilterField>
-                    <FilterField label={t("Show only", "Nur zeigen")}>
-                        <Choices label={t("Show only", "Nur zeigen")} showCheck chips={flags} selected={activeFlags} onToggle={toggleFlag} />
+                    <FilterField label={t("Show only", "Nur anzeigen")}>
+                        <Choices label={t("Show only", "Nur anzeigen")} showCheck chips={flags} selected={activeFlags} onToggle={toggleFlag} />
                     </FilterField>
                     <FilterField label={t("Language", "Sprache")}
                         note={t("Audio or subtitles, as the release name says. Untagged releases count as English.",
@@ -455,8 +455,8 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                                 <Choices label={t("Source", "Quelle")} showCheck selected={sources} chips={sourceChips}
                                     onToggle={value => setSources(toggled(sources, value as TorrentSource))} />
                             </FilterField>
-                            <FilterField label={t("Largest size", "Höchstens")}>
-                                <Choices label={t("Largest size", "Höchstens")} selected={[String(maxSize)]}
+                            <FilterField label={t("Maximum size", "Maximale Größe")}>
+                                <Choices label={t("Maximum size", "Maximale Größe")} selected={[String(maxSize)]}
                                     chips={[{ value: "0", label: t("Any size", "Jede Größe") }, ...SIZES.map(bytes => ({ value: String(bytes), label: sizeLabel(bytes) }))]}
                                     onToggle={value => setMaxSize(Number(value))} />
                             </FilterField>
@@ -468,20 +468,20 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                 </>}
             </SheetGroup>
 
-            {noEpisodeData && <Notice text={t("This episode has no episode data yet, so it can't be streamed.",
+            {noEpisodeData && <Notice text={t("Details for this episode are still missing, so it can't be streamed yet.",
                 "Für diese Folge fehlen noch Angaben, deshalb kann sie nicht gestreamt werden.")} />}
 
-            {warnings.extensionDoesNotSupportAdult && <Notice text={t("This provider does not search adult titles.", "Dieser Anbieter sucht keine Titel für Erwachsene.")} />}
+            {warnings.extensionDoesNotSupportAdult && <Notice text={t("This source does not search adult titles.", "Diese Quelle sucht keine Titel für Erwachsene.")} />}
 
             {/* the note sits under the head (PhoneSheetGroup), above the results */}
-            <SheetGroup className={TSP_GROUP} title={resultsTitle} intro={kind === "debrid" && debridOn ? t("Cached torrents start at once.", "Gecachte Torrents starten sofort.") : undefined}>
+            <SheetGroup className={TSP_GROUP} title={resultsTitle} intro={kind === "debrid" && debridOn ? t("Cached torrents start at once.", "Zwischengespeicherte Torrents starten sofort.") : undefined}>
                 {found.length > 0 && <>
-                    <SearchField value={resultText} onChangeText={setResultText} onFocus={markShift} placeholder={t("Search results: group, HEVC, -720p …", "In Treffern suchen: Gruppe, HEVC, -720p …")} />
+                    <SearchField value={resultText} onChangeText={setResultText} onFocus={markShift} placeholder={t("Search results: group, HEVC, -720p…", "In Treffern suchen: Gruppe, HEVC, -720p …")} />
                     {/* one row that scrolls sideways: five sort chips took two rows before the first card */}
                     <ChipRow label={t("Sort by", "Sortieren nach")} chips={sorts} selected={[sort]} onSelect={value => setSort(value as TorrentSort)} />
                 </>}
                 {isLoading ? <LoadingRows label={t("Searching torrents", "Torrents werden gesucht")} />
-                    : isError ? <Notice text={t("The provider did not answer.", "Der Anbieter hat nicht geantwortet.")}>
+                    : isError ? <Notice text={t("The source did not answer.", "Die Quelle hat nicht geantwortet.")}>
                             <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
                         </Notice>
                         : torrents.length === 0 && found.length > 0 ? <EmptyState title={t("No torrents match the filters", "Kein Torrent passt zu den Filtern")}
@@ -491,7 +491,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                                         [" 1 Multi-Sub-Release enthält oft weitere Untertitel-Sprachen, ohne sie zu nennen.", " {0} Multi-Sub-Releases enthalten oft weitere Untertitel-Sprachen, ohne sie zu nennen."]) : "")
                                     + (canSearchWithLanguage ? t(` Releases in a language are often only found with "${searchWord}" in the search.`,
                                         ` Releases in einer Sprache findet oft erst die Suche mit „${searchWord}“.`) : "")}>
-                                {multiCount > 0 && <Button intent="secondary" onPress={() => setLanguages([...languages, "multi"])}>{t("Add Multi-Sub", "Multi-Sub dazunehmen")}</Button>}
+                                {multiCount > 0 && <Button intent="secondary" onPress={() => setLanguages([...languages, "multi"])}>{t("Add Multi-Sub", "Multi-Sub hinzufügen")}</Button>}
                                 {canSearchWithLanguage && <Button intent="secondary" onPress={searchWithLanguage}>{t(`Search with "${searchWord}"`, `Mit „${searchWord}“ suchen`)}</Button>}
                                 <Button intent="secondary" onPress={clearFilters}>{t("Clear filters", "Filter zurücksetzen")}</Button>
                             </EmptyState>
@@ -633,14 +633,14 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
             <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={onBack}>{t("Back", "Zurück")}</Button>
             <Button size="lg" wrapperClassName="flex-[2]" loading={isPending || isAddingToDebrid}
                 disabled={!destination || isPending || isAddingToDebrid || listWaiting || (listed && (chosen.size === 0 || noRoom))}
-                onPress={start}>{listed && chosenSize > 0 ? t(`Download · ${sizeText(chosenSize)}`, `Laden · ${sizeText(chosenSize)}`) : t("Start download", "Download starten")}</Button>
+                onPress={start}>{listed && chosenSize > 0 ? t(`Download · ${sizeText(chosenSize)}`, `Herunterladen · ${sizeText(chosenSize)}`) : t("Start download", "Download starten")}</Button>
         </>}>
         <SheetGroup title={torrents.length === 1 ? t("Torrent", "Torrent") : t(`${torrents.length} torrents`, `${torrents.length} Torrents`)}>
             <RowGroup>
                 {torrents.map(torrent => <TorrentCard key={torrentKey(torrent)} torrent={torrent} parsed={readOf(torrent)} t={t} language={language} mode="show" />)}
             </RowGroup>
         </SheetGroup>
-        {debridOn && <SheetGroup title={t("Download with", "Laden über")}>
+        {debridOn && <SheetGroup title={t("Download with", "Herunterladen mit")}>
             <RowGroup>
                 <PickRow radio checked={!viaDebrid} onPress={() => setViaDebrid(false)}
                     label={t("Torrent client", "Torrent-Client")} note={t("Loads from other people's devices", "Lädt von den Geräten anderer Nutzer")} />
@@ -660,14 +660,14 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
         </SheetGroup>}
         <SheetGroup title={t("Saved to", "Speicherort")}
             note={debrid
-                ? t("The debrid service downloads the torrent, then the files are saved here. Progress is under Downloads → Torrents.",
-                    "Der Debrid-Dienst lädt den Torrent, danach werden die Dateien hier gespeichert. Den Fortschritt siehst du unter Downloads → Torrents.")
-                : t("Torrents download over your connection. On mobile data the app asks first. Progress is under Downloads → Torrents.",
-                    "Torrents laden über deine Verbindung. Im Mobilnetz fragt die App vorher. Den Fortschritt siehst du unter Downloads → Torrents.")}>
+                ? t("The debrid service downloads the torrent, then the files are saved here. Progress is under Downloads › Torrents.",
+                    "Der Debrid-Dienst lädt den Torrent, danach werden die Dateien hier gespeichert. Den Fortschritt siehst du unter Downloads › Torrents.")
+                : t("Torrents download over your connection. On mobile data the app asks first. Progress is under Downloads › Torrents.",
+                    "Torrents laden über deine Verbindung. Bei mobilen Daten fragt die App vorher. Den Fortschritt siehst du unter Downloads › Torrents.")}>
             {destination
                 ? <View className="rounded-surface-sm bg-sm-surface-raised px-4 py-3"><Text className="text-sm leading-[20px]">{destination}</Text></View>
                 : <Notice text={t("Pick a library folder first. Downloads are saved there and show up on the anime page.",
-                    "Wähle zuerst einen Bibliotheksordner. Downloads landen dort und erscheinen auf der Anime-Seite.")}>
+                    "Wähle zuerst einen Bibliotheksordner. Downloads werden dort gespeichert und erscheinen auf der Anime-Seite.")}>
                     {settingsReady && <TextAction label={t("Choose a folder", "Ordner wählen")} onPress={() => {
                         onDone()
                         router.push("/settings?tab=library")

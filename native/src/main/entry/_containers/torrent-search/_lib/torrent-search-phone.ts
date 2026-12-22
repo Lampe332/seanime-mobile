@@ -110,7 +110,7 @@ export function torrentMeta(torrent: HibikeTorrent_AnimeTorrent, t: Translate, l
     const parts = [
         provider,
         torrent.isBestRelease ? t("Best release", "Bestes Release") : "",
-        cached ? t("Cached", "Gecacht") : "",
+        cached ? t("Cached", "Zwischengespeichert") : "",
         isProviderBatch(torrent) ? "Batch" : "",
         torrent.releaseGroup || "",
         torrent.resolution || "",
@@ -147,7 +147,7 @@ export function sizeLabel(bytes: number) {
 /** "Only the episodes you are missing" needs a torrent that holds all of them, from one season; the sheet stays open to pick another way. */
 export function downloadError(reason: string, t: Translate) {
     if (/could not find the right season files/i.test(reason)) {
-        return t("This torrent doesn't hold every missing episode. Choose \"Everything in the torrent\" or another torrent.",
+        return t("This torrent doesn't have every missing episode. Choose \"Everything in the torrent\" or another torrent.",
             "Dieser Torrent enthält nicht alle fehlenden Folgen. Wähle „Alles im Torrent“ oder einen anderen Torrent.")
     }
     if (/can't tell seasons apart/i.test(reason)) {

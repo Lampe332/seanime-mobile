@@ -10,7 +10,7 @@ type PageRequest = { page: number, perPage: number, airingAt_greater: number, ai
 /** AniList uses strict timestamp bounds. Request a whole local day, including midnight. */
 export async function fetchGlobalScheduleDay(date: string, fetchPage: (variables: PageRequest) => Promise<AL_ListRecentAnime | undefined>, signal?: AbortSignal, hideAdult = true, now = Date.now()): Promise<Anime_ScheduleItem[]> {
     const start = startOfDay(parseISO(date))
-    if (!isValid(start)) throw new Error(tr("Invalid calendar date", "Ungültiges Kalenderdatum"))
+    if (!isValid(start)) throw new Error(tr("Invalid date", "Ungültiges Datum"))
     return fetchGlobalScheduleRange(start, addDays(start, 1), fetchPage, signal, hideAdult, now)
 }
 
@@ -24,7 +24,7 @@ export async function fetchGlobalScheduleRange(start: Date, end: Date, fetchPage
         signal?.throwIfAborted()
         const result = await fetchPage({ page, perPage: 50, airingAt_greater: Math.floor(start.getTime() / 1000) - 1, airingAt_lesser: Math.floor(end.getTime() / 1000), notYetAired, sort: ["TIME"] })
         signal?.throwIfAborted()
-        if (!result?.Page) throw new Error(tr("AniList returned no valid calendar data", "AniList hat keine gültigen Kalenderdaten geliefert"))
+        if (!result?.Page) throw new Error(tr("AniList sent no valid schedule data", "AniList hat keine gültigen Sendeplan-Daten geliefert"))
         let added = 0
         // an empty page arrives as null from the Go server
         for (const row of result.Page.airingSchedules ?? []) {
@@ -36,7 +36,7 @@ export async function fetchGlobalScheduleRange(start: Date, end: Date, fetchPage
             rows.set(row.id, { mediaId: media.id, title: media.title?.userPreferred || media.title?.romaji || media.title?.english || "Anime", time: "", dateTime: new Date(row.airingAt * 1000).toISOString(), image: media.coverImage?.large || media.coverImage?.medium || "", episodeNumber: row.episode, isMovie: media.format === "MOVIE", isSeasonFinale: !!media.episodes && row.episode === media.episodes })
         }
         if (!result.Page.pageInfo?.hasNextPage) break
-        if (!added) throw new Error(tr("AniList result pages could not be loaded completely", "AniList-Ergebnisseiten konnten nicht vollständig geladen werden"))
+        if (!added) throw new Error(tr("Not all episodes could be loaded from AniList", "Es konnten nicht alle Folgen von AniList geladen werden"))
     }
     return [...rows.values()].sort((a, b) => a.dateTime!.localeCompare(b.dateTime!) || a.mediaId - b.mediaId || a.episodeNumber - b.episodeNumber)
 }

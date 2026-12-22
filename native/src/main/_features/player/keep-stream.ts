@@ -17,7 +17,7 @@ export function keepsTorrentStream(info: { streamType?: string | null, streamUrl
 export function keepRowOf(torrentPlaying: boolean, state: KeepState, t: Translate): { label: string, disabled: boolean } | null {
     if (!torrentPlaying) return null
     if (state === "kept") return { label: t("Kept in library", "In die Bibliothek übernommen"), disabled: true }
-    if (state === "keeping") return { label: t("Moving to library …", "Wird in die Bibliothek verschoben …"), disabled: true }
+    if (state === "keeping") return { label: t("Moving to library…", "Wird in die Bibliothek verschoben …"), disabled: true }
     return { label: t("Keep in library", "In Bibliothek behalten"), disabled: false }
 }
 

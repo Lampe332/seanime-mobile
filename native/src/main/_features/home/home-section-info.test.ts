@@ -36,6 +36,6 @@ describe("option labels", () => {
     })
     it("keeps an unknown label as it is", () => {
         expect(homeOptionLabel(german, "Something new")).toBe("Something new")
-        expect(homeOptionLabel(german, "Rereading")).toBe("Lese ich erneut")
+        expect(homeOptionLabel(german, "Rereading")).toBe("Lese erneut")
     })
 })

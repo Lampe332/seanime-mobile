@@ -51,7 +51,7 @@ describe("switching the list service", () => {
     it("asks before discarding, counted", () => {
         expect(discardText(t, 1)).toBe("1 change is not sent yet. Switch and discard it?")
         expect(discardText(t, 4)).toBe("4 changes are not sent yet. Switch and discard them?")
-        expect(discardText(de, 4)).toBe("4 Änderungen sind noch nicht gesendet. Wechseln und sie verwerfen?")
+        expect(discardText(de, 4)).toBe("4 Änderungen sind noch nicht gesendet. Wechseln und verwerfen?")
         expect(unmatchedLabel(t, 2)).toBe("2 titles are not on AniList")
     })
 })
@@ -80,7 +80,7 @@ describe("failed sign-ins", () => {
     })
 
     it("says when the build has no MyAnimeList", () => {
-        expect(malStartFailureText(t, coreFailure(503, "MyAnimeList is not available in this build"))).toBe("Not available in this build")
+        expect(malStartFailureText(t, coreFailure(503, "MyAnimeList is not available in this build"))).toBe("Not available in this version of the app")
         expect(malStartFailureText(t, coreFailure(400, "this way back into the app is not allowed for MyAnimeList"))).toBe("The sign-in could not be started. Try again.")
     })
 })

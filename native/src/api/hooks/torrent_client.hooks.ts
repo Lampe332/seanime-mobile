@@ -45,7 +45,7 @@ export function useTorrentClientAction(onSuccess?: (variables: TorrentClientActi
                 await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
                 toast.success(tr("Global speed limits updated", "Globale Geschwindigkeitslimits aktualisiert"))
             } else if (variables.action === "move-storage") {
-                toast.success(tr("Torrent files moved successfully", "Torrent-Dateien verschoben"))
+                toast.success(tr("Torrent files moved", "Torrent-Dateien verschoben"))
             } else if (variables.action === "rename") {
                 toast.success(tr("Torrent renamed", "Torrent umbenannt"))
             } else if (variables.action === "add-magnet") {

@@ -77,7 +77,7 @@ export function useRefreshAnimeCollection() {
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
         onMutate: readListsAnew,
         onSuccess: async () => {
-            if (service) toast.success(fromMal ? tr("MyAnimeList is up to date", "MyAnimeList ist aktuell") : tr("AniList is up-to-date", "AniList ist aktuell"))
+            if (service) toast.success(fromMal ? tr("MyAnimeList is up to date", "MyAnimeList ist aktuell") : tr("AniList is up to date", "AniList ist aktuell"))
             await reloadAll(queryClient, [
                 ...ANIME_LIST_KEYS,
                 // missed sequels are worked out from the lists (Home and Discover share the key)
@@ -108,7 +108,7 @@ export function useEditAnilistListEntry(id: Nullish<string | number>, type: "ani
                     : [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key, API_ENDPOINTS.MANGA.GetMangaCollection.key]).map(key => queryClient.getQueryData<ListAnswer>([key])))
         },
         onSuccess: async (_, __, added) => {
-            toast.success(added ? tr("Added to Planning", "Zu Geplant hinzugefügt") : tr("Entry updated", "Eintrag aktualisiert"))
+            toast.success(added ? tr("Added to Planning", "Zu „Geplant“ hinzugefügt") : tr("Entry updated", "Eintrag aktualisiert"))
             if (type === "anime") {
                 await reloadTitleThenLists(queryClient, [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)], [...ANIME_LIST_KEYS, [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key]])
             } else if (type === "manga") {

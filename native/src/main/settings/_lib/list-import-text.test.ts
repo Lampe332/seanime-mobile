@@ -9,7 +9,7 @@ describe("list import texts", () => {
     it("names statuses by list kind", () => {
         expect(statusText(en, "ANIME", "CURRENT")).toBe("Watching")
         expect(statusText(en, "MANGA", "CURRENT")).toBe("Reading")
-        expect(statusText(de, "ANIME", "COMPLETED")).toBe("Fertig")
+        expect(statusText(de, "ANIME", "COMPLETED")).toBe("Abgeschlossen")
         expect(statusText(en, "ANIME", null)).toBe("Not on the list")
     })
 
@@ -43,18 +43,18 @@ describe("list import texts", () => {
     it("names the titles still waiting to be sent apart from the imported ones", () => {
         expect(importResultText(en, { applied: 3, waiting: 0, aborted: false })).toBe("3 titles imported.")
         expect(importResultText(en, { applied: 2, waiting: 5, aborted: false })).toBe("2 titles imported. 5 waiting to be sent.")
-        expect(importResultText(de, { applied: 0, waiting: 4, aborted: true })).toBe("Nach 4 Titeln abgebrochen. 4 warten noch auf das Senden.")
+        expect(importResultText(de, { applied: 0, waiting: 4, aborted: true })).toBe("Nach 4 Titeln abgebrochen. 4 noch nicht gesendet.")
     })
 
     it("says that nothing was imported instead of counting to 0", () => {
         const none = { applied: 0, waiting: 0, aborted: true }
         expect(importResultText(en, none)).toBe("Stopped before any title was imported.")
         expect(importResultText(en, none, 0)).toBe("The import failed before any title was imported. Try again.")
-        expect(importResultText(de, none, 0)).toBe("Der Import ist fehlgeschlagen, bevor ein Titel übernommen wurde. Versuch es noch mal.")
+        expect(importResultText(de, none, 0)).toBe("Der Import ist fehlgeschlagen, bevor ein Titel importiert wurde. Versuch es noch einmal.")
     })
 
     it("names how far an import came that failed on the way", () => {
-        expect(importResultText(en, { applied: 0, waiting: 0, aborted: true }, 7)).toBe("The import failed after 7 titles. Titles already written stay.")
+        expect(importResultText(en, { applied: 0, waiting: 0, aborted: true }, 7)).toBe("The import failed after 7 titles. Titles already imported stay in your list.")
     })
 
     it("names the file's entries without a MAL number, only when there are some", () => {

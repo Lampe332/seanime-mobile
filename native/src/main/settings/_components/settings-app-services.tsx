@@ -63,9 +63,9 @@ export function FeedbackGroup({ t, hasVibrator, haptics, onHaptics, sounds, onSo
 /** Home screen widgets: each row asks the launcher to add the widget (its own "Add" dialog confirms) */
 export function WidgetsGroup({ t, onAdd }: { t: Translate, onAdd: (widget: "ContinueWatching" | "UpcomingAnime") => void }) {
     return <SettingsGroup title={t("Home screen widgets", "Widgets für den Startbildschirm")}
-        note={t("A tap asks your launcher to place the widget.", "Ein Tipp bittet deinen Launcher, das Widget abzulegen.")}>
+        note={t("Tap a widget to add it to your home screen.", "Tippe auf ein Widget, um es auf den Startbildschirm zu legen.")}>
         <LinkRow label={t("Add “Continue watching”", "„Weiterschauen“ hinzufügen")} chevron={false} onPress={() => onAdd("ContinueWatching")}
-            note={t("Your next episodes; a tap opens the anime.", "Deine nächsten Folgen; ein Tipp öffnet den Anime.")} />
+            note={t("Your next episodes. Tap one to open the anime.", "Deine nächsten Folgen. Ein Tipp öffnet den Anime.")} />
         <LinkRow label={t("Add “Upcoming anime”", "„Demnächst“ hinzufügen")} chevron={false} onPress={() => onAdd("UpcomingAnime")}
             note={t("Countdowns to the next episodes of your list.", "Countdowns bis zu den nächsten Folgen deiner Liste.")} />
     </SettingsGroup>

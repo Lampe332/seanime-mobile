@@ -82,7 +82,7 @@ function useSaveRow<K extends Kind>(kind: K) {
         }
         catch (error) {
             if (kind === "debrid" && keyRefused(error)) {
-                toast.error(t("The service did not accept the API key, so it was not saved.", "Der Dienst hat den API-Schlüssel nicht angenommen, er wurde nicht gespeichert."))
+                toast.error(t("The service did not accept the API key, so it was not saved.", "Der Dienst hat den API-Schlüssel nicht angenommen, deshalb wurde er nicht gespeichert."))
             }
             else saveFailed(t)
             return null
@@ -160,18 +160,18 @@ function ProvidersGroup({ t, onOpenExtensions }: { t: Translate, onOpenExtension
     const value = searched?.id ?? ""
     const shown = providers.some(option => option.value === value) || !searched ? providers : [...providers, { value, label: searched.name }]
 
-    return <SettingsGroup title={t("Torrent providers", "Torrent-Anbieter")}
-        note={t("Torrent providers are extensions that search torrent sites for you.", "Torrent-Anbieter sind Erweiterungen, die Torrent-Seiten für dich durchsuchen.")}>
+    return <SettingsGroup title={t("Torrent sources", "Torrent-Quellen")}
+        note={t("Torrent sources are extensions that search torrent sites for you.", "Torrent-Quellen sind Erweiterungen, die Torrent-Seiten für dich durchsuchen.")}>
         {isError && !extensions
             ? <Notice text={t("Your extensions could not be loaded.", "Deine Erweiterungen konnten nicht geladen werden.")}>
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
             </Notice>
             : !isLoading && !providers.length
-            ? <Notice text={t("No torrent provider is installed. Torrent providers are installed under Extensions.",
-                "Kein Torrent-Anbieter installiert. Torrent-Anbieter installierst du unter Erweiterungen.")}>
+            ? <Notice text={t("No torrent source is installed. You can install one under Extensions.",
+                "Keine Torrent-Quelle installiert. Du kannst eine unter Erweiterungen installieren.")}>
                 {!!onOpenExtensions && <TextAction label={t("Open Extensions", "Erweiterungen öffnen")} onPress={onOpenExtensions} />}
             </Notice>
-            : <SelectRow label={t("Default provider", "Standard-Anbieter")} value={value} options={shown} disabled={isLoading}
+            : <SelectRow label={t("Default source", "Standard-Quelle")} value={value} options={shown} disabled={isLoading}
                 note={t("Searched when you look for torrents of an episode.", "Wird durchsucht, wenn du Torrents für eine Folge suchst.")}
                 onChange={next => void save("library.torrentProvider", next)} />}
     </SettingsGroup>
@@ -185,17 +185,17 @@ function StreamingGroup({ t }: { t: Translate }) {
     const resolution = useRowValue("torrentstream", "preferredResolution", "")
 
     return <SettingsGroup title={t("Streaming torrents", "Torrents streamen")}
-        note={t("Torrents use your connection's data, mobile data too. Streamed data is cached by the app while you watch.",
-            "Torrents verbrauchen das Datenvolumen deiner Verbindung, auch mobile Daten. Gestreamte Daten speichert die App beim Schauen zwischen.")}>
+        note={t("Torrents use your connection's data, mobile data too. The app stores streamed data temporarily while you watch.",
+            "Torrents verbrauchen dein Datenvolumen, auch mobile Daten. Gestreamte Daten speichert die App beim Schauen vorübergehend.")}>
         <RowSwitch kind="torrentstream" field="enabled" label={t("Torrent streaming", "Torrent-Streaming")} defaultChecked={false}
-            note={t("Play episodes from torrents while they download.", "Folgen aus Torrents abspielen, während sie laden.")} />
+            note={t("Play episodes from torrents while they download.", "Folgen aus Torrents abspielen, während sie heruntergeladen werden.")} />
         {enabled && <>
             <RowSwitch kind="torrentstream" field="autoSelect" label={t("Auto-select the best torrent", "Besten Torrent automatisch wählen")} defaultChecked
                 note={t("Picks a torrent for you instead of showing the list.", "Wählt einen Torrent für dich, statt die Liste zu zeigen.")} sub />
             {autoSelect && <SelectRow label={t("Preferred resolution", "Bevorzugte Auflösung")} value={resolution || "-"} options={resolutionOptions(t)} sub
                 note={t("The quality the automatic choice looks for first.", "Die Qualität, nach der die automatische Wahl zuerst sucht.")} defaultValue="-"
                 onChange={next => void save({ preferredResolution: next === "-" ? "" : next })} />}
-            <RowSwitch kind="torrentstream" field="preloadNextStream" label={t("Preload the next episode", "Nächste Folge vorladen")} defaultChecked={false}
+            <RowSwitch kind="torrentstream" field="preloadNextStream" label={t("Preload the next episode", "Nächste Folge vorab laden")} defaultChecked={false}
                 note={t("Starts downloading it in the background. Experimental, uses more data.", "Lädt sie im Hintergrund. Experimentell, braucht mehr Daten.")} sub />
             <RowSwitch kind="torrentstream" field="includeInLibrary" label={t("Torrent streaming titles in your anime lists", "Torrent-Streaming-Titel in deinen Anime-Listen")} defaultChecked={false}
                 note={t("Shows the titles you are streaming in your anime lists.", "Zeigt gestreamte Titel in deinen Anime-Listen.")} sub />
@@ -215,9 +215,9 @@ function DownloadsGroup({ t, onOpen }: { t: Translate, onOpen: (id: SettingsSect
     const unlimited = t("Unlimited", "Unbegrenzt")
 
     return <SettingsGroup title={t("Downloads", "Downloads")}
-        note={t("Downloaded torrents are saved to your local library folder.", "Geladene Torrents werden in deinem lokalen Bibliotheksordner gespeichert.")}
+        note={t("Downloaded torrents are saved to your local library folder.", "Heruntergeladene Torrents landen in deinem lokalen Bibliotheksordner.")}
         notice={noFolder && <Notice text={t("No library folder is set yet. Choose one before you download.",
-            "Es ist noch kein Bibliotheksordner gesetzt. Wähle einen, bevor du etwas lädst.")}>
+            "Es ist noch kein Bibliotheksordner festgelegt. Wähle einen, bevor du etwas herunterlädst.")}>
             <TextAction label={t("Open Local library", "Lokale Bibliothek öffnen")} onPress={() => onOpen("library")} />
         </Notice>}>
         <SelectRow label={t("Download limit", "Download-Limit")} value={String(download)} defaultValue="0"
@@ -282,16 +282,16 @@ function DebridGroup({ t }: { t: Translate }) {
         setHeight(previous => previous === next ? previous : next)
     }}><SettingsGroup title={t("Debrid", "Debrid")}
         note={t("A paid service that downloads torrents for you and streams them from its servers.",
-            "Ein kostenpflichtiger Dienst, der Torrents für dich lädt und von seinen Servern streamt.")}>
+            "Ein kostenpflichtiger Dienst, der Torrents für dich herunterlädt und von seinen Servern streamt.")}>
         {/* On only with a provider: without one debrid cannot run, the switch says so instead (choosing None turns it off) */}
         <LocalSwitch label={t("Debrid service", "Debrid-Dienst")} checked={!!enabled} defaultChecked={false}
-            note={t("Stream and download through your debrid account.", "Über dein Debrid-Konto streamen und laden.")}
+            note={t("Stream and download through your debrid account.", "Über dein Debrid-Konto streamen und herunterladen.")}
             onCheckedChange={checked => {
                 const patch = debridSwitchPatch(checked, provider)
                 if (patch) void save(patch)
-                else toast.error(t("Choose a provider first.", "Wähle zuerst einen Anbieter."))
+                else toast.error(t("Choose a source first.", "Wähle zuerst eine Quelle."))
             }} />
-        <SelectRow label={t("Provider", "Anbieter")} value={provider || "-"} sub defaultValue="-"
+        <SelectRow label={t("Service", "Dienst")} value={provider || "-"} sub defaultValue="-"
             note={t("The service your account is with. None turns debrid off.", "Der Dienst, bei dem dein Konto ist. Keiner schaltet Debrid aus.")}
             options={[{ value: "-", label: t("None", "Keiner") }, ...DEBRID_PROVIDERS]}
             onChange={next => void save(debridProviderPatch(next))} />
@@ -310,7 +310,7 @@ function DebridGroup({ t }: { t: Translate }) {
                 <TextAction label={t("Check again", "Erneut prüfen")} onPress={check.run} />
             </Notice>}
             <RowSwitch kind="debrid" field="streamAutoSelect" label={t("Auto-select the best torrent", "Besten Torrent automatisch wählen")} defaultChecked={false}
-                note={t("Picks a cached torrent for you instead of showing the list.", "Wählt einen zwischengespeicherten Torrent für dich, statt die Liste zu zeigen.")} sub />
+                note={t("Picks a torrent your debrid service already has instead of showing the list.", "Wählt einen Torrent, den dein Debrid-Dienst schon hat, statt die Liste zu zeigen.")} sub />
             {autoSelect && <SelectRow label={t("Preferred resolution", "Bevorzugte Auflösung")} value={resolution || "-"} options={resolutionOptions(t)} sub
                 note={t("The quality the automatic choice looks for first.", "Die Qualität, nach der die automatische Wahl zuerst sucht.")} defaultValue="-"
                 onChange={next => void save({ streamPreferredResolution: next === "-" ? "" : next })} />}

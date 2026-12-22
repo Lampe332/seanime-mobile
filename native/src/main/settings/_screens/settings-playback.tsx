@@ -35,11 +35,11 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
 
     return <>
         <SettingsGroup title={t("Files on this device", "Dateien auf diesem Gerät")}
-            note={t("How episodes from your local library play. Only on this device.", "Wie Folgen aus deiner lokalen Bibliothek abspielen. Nur auf diesem Gerät.")}>
+            note={t("How episodes from your local library play. Only on this device.", "Womit Folgen aus deiner lokalen Bibliothek abgespielt werden. Nur auf diesem Gerät.")}>
             <SelectRow label={t("Player for files", "Player für Dateien")}
                 value={external ? PlaybackDownloadedMedia.ExternalPlayerLink : PlaybackDownloadedMedia.Default}
                 defaultValue={PlaybackDownloadedMedia.Default}
-                note={external ? t("Hands the episode to another app, chosen below.", "Gibt die Folge an eine andere App, unten gewählt.")
+                note={external ? t("Opens the episode in another app that you choose below.", "Öffnet die Folge in einer anderen App, die du unten wählst.")
                     : t("Plays in the app with subtitles, progress tracking and skipping.", "Spielt in der App, mit Untertiteln, Fortschritt und Überspringen.")}
                 options={[
                     {
@@ -48,7 +48,7 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
                     },
                     {
                         value: PlaybackDownloadedMedia.ExternalPlayerLink, label: t("External player", "Externer Player"),
-                        note: t("Hands the episode to another app, chosen below.", "Gibt die Folge an eine andere App, unten gewählt."),
+                        note: t("Opens the episode in another app that you choose below.", "Öffnet die Folge in einer anderen App, die du unten wählst."),
                     },
                 ]}
                 onChange={value => setDownloadedMediaPlayback(value as PlaybackDownloadedMedia)} />
@@ -56,13 +56,13 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
 
         <SettingsGroup title={t("External player", "Externer Player")}
             // right under "Player for files": picking "External player" there needs the app chosen here
-            note={t("Used for files when chosen above, and in the episode menu. Only on this device.", "Für Dateien, wenn oben gewählt, und im Folgenmenü. Nur auf diesem Gerät.")}
+            note={t("Used for files if you chose it above, and in the episode menu. Only on this device.", "Gilt für Dateien, wenn du ihn oben gewählt hast, und im Folgenmenü. Nur auf diesem Gerät.")}
             notice={external && !externalPlayerLink ? <Notice text={t("Choose a player app first.", "Wähle zuerst eine Player-App.")} /> : undefined}>
             <SelectRow label={t("Player app", "Player-App")} value={playerApp} defaultValue="none"
                 note={t("The app has to be installed on this device. For any other app, set its link below.",
                     "Die App muss auf diesem Gerät installiert sein. Für eine andere App trägst du unten ihren Link ein.")}
                 options={[
-                    { value: "none", label: t("None", "Keine"), note: t("Episodes only open in the app's own player.", "Folgen öffnen nur im Player der App.") },
+                    { value: "none", label: t("None", "Keine"), note: t("Episodes only open in the app's own player.", "Folgen öffnen sich nur im Player der App.") },
                     ...ANDROID_PLAYER_PRESETS.map(item => ({ value: item.packageName, label: item.name })),
                     ...(playerApp === "custom" ? [{
                         value: "custom", label: t("Own link", "Eigener Link"),
@@ -91,10 +91,10 @@ export function SettingsPlaybackSection({ t }: { t: Translate }) {
         </SettingsGroup>
 
         <SettingsGroup title={t("Skipping", "Überspringen")}>
-            <LocalSwitch label={t("Skip times from IntroDB", "Überspring-Zeiten von IntroDB")} checked={introDb} onCheckedChange={setIntroDb}
+            <LocalSwitch label={t("Skip times from IntroDB", "Zeiten zum Überspringen von IntroDB")} checked={introDb} onCheckedChange={setIntroDb}
                 defaultChecked
-                note={t("IntroDB (introdb.app) is a shared list of intro and outro times, asked when AniSkip has nothing. It gets the show's IMDb number, season and episode.",
-                    "IntroDB (introdb.app) ist eine gemeinsame Liste von Intro- und Outro-Zeiten, gefragt, wenn AniSkip nichts hat. Es bekommt die IMDb-Nummer der Serie, Staffel und Folge.")} />
+                note={t("IntroDB (introdb.app) is a shared list of intro and outro times. The app asks it when AniSkip has none and sends the show's IMDb number, season and episode.",
+                    "IntroDB (introdb.app) ist eine gemeinsame Liste von Intro- und Outro-Zeiten. Die App fragt dort nach, wenn AniSkip nichts hat, und sendet dabei IMDb-Nummer, Staffel und Folge.")} />
         </SettingsGroup>
 
         <CaptionStyleGroup t={t} />
@@ -117,7 +117,7 @@ function Anime4kGroup({ t }: { t: Translate }) {
     const [storedOutput, setOutput] = useAtom(player_videoOutputAtom)
     const notes: Record<Anime4kMode, string> = {
         off: t("Plays the video as it is.", "Spielt das Video unverändert."),
-        fast: t("Light shaders. Sharper lines, a little more battery.", "Leichte Shader. Schärfere Linien, etwas mehr Akku."),
+        fast: t("Light shaders. Sharper lines, a little more battery.", "Leichte Shader. Schärfere Linien, braucht etwas mehr Akku."),
         quality: t("Heavier shaders for a fast phone. Uses clearly more battery.", "Schwerere Shader für ein schnelles Handy. Braucht deutlich mehr Akku."),
     }
     return <SettingsGroup title={t("Picture", "Bild")}
@@ -133,9 +133,9 @@ function Anime4kGroup({ t }: { t: Translate }) {
         <SelectRow label={t("Video decoding", "Video-Dekodierung")} value={decoding} defaultValue={VIDEO_DECODING_DEFAULT}
             note={t("If the picture stays black or shows colored blocks, try Compatible.", "Bleibt das Bild schwarz oder zeigt es bunte Blöcke, wähle Kompatibel.")}
             options={[
-                { value: "auto", label: t("Auto", "Automatisch"), note: t("Hardware decoding, picked for this phone.", "Hardware-Dekodierung, passend zu diesem Handy gewählt.") },
-                { value: "compatible", label: t("Compatible", "Kompatibel"), note: t("Hardware decoding with an extra copy step. Works on more phones, a little more battery.", "Hardware-Dekodierung mit einem Kopierschritt. Läuft auf mehr Handys, etwas mehr Akku.") },
-                { value: "software", label: t("Software", "Software"), note: t("No hardware decoder. Most compatible, uses clearly more battery.", "Ohne Hardware-Decoder. Am verträglichsten, braucht deutlich mehr Akku.") },
+                { value: "auto", label: t("Automatic", "Automatisch"), note: t("Hardware decoding, picked for this phone.", "Hardware-Dekodierung, passend zu diesem Handy gewählt.") },
+                { value: "compatible", label: t("Compatible", "Kompatibel"), note: t("Hardware decoding with an extra copy step. Works on more phones, a little more battery.", "Hardware-Dekodierung mit zusätzlichem Kopierschritt. Läuft auf mehr Handys, braucht etwas mehr Akku.") },
+                { value: "software", label: t("Software", "Software"), note: t("No hardware decoder. Most compatible, uses clearly more battery.", "Ohne Hardware-Decoder. Läuft auf den meisten Handys, braucht deutlich mehr Akku.") },
             ]}
             onChange={value => setDecoding(videoDecodingOf(value))} />
         <SelectRow label={t("Video output", "Videoausgabe")} value={videoOutputOf(storedOutput)} defaultValue={VIDEO_OUTPUT_DEFAULT}

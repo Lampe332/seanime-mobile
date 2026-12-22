@@ -119,11 +119,11 @@ export function eventText(t: Translate, event: AccountEvent): string {
         case "google_linked": return t("Google sign-in was added", "Google-Anmeldung wurde hinzugefügt")
         case "google_unlinked": return t("Google sign-in was removed", "Google-Anmeldung wurde entfernt")
         case "start_fresh": return t("The account started fresh", "Das Konto hat neu angefangen")
-        case "approvals_paused": return t("Approvals were paused after numbers didn't match", "Freigaben wurden pausiert, weil Zahlen nicht passten")
+        case "approvals_paused": return t("Approvals were paused after numbers didn't match", "Freigaben wurden pausiert, weil die Zahlen nicht passten")
         case "code_only_on": return t("Code-only sign-in was turned on", "Nur-Code-Anmeldung wurde eingeschaltet")
         case "code_only_off": return t("Code-only sign-in was turned off", "Nur-Code-Anmeldung wurde ausgeschaltet")
-        case "web_edit_on": return t("Edit on the website was turned on", "Auf der Website bearbeiten wurde eingeschaltet")
-        case "web_edit_off": return t("Edit on the website was turned off", "Auf der Website bearbeiten wurde ausgeschaltet")
+        case "web_edit_on": return t("Edit on the website was turned on", "„Auf der Website bearbeiten“ wurde eingeschaltet")
+        case "web_edit_off": return t("Edit on the website was turned off", "„Auf der Website bearbeiten“ wurde ausgeschaltet")
         case "web_unlocked": return t("Your synced data was unlocked on the website", "Deine synchronisierten Daten wurden auf der Website entsperrt")
         case "web_settings_changed": return t("Settings were changed on the website", "Einstellungen wurden auf der Website geändert")
         case "password_reset": return t("The password was reset", "Das Passwort wurde zurückgesetzt")
@@ -161,14 +161,14 @@ export function importFailureText(t: Translate, result: Pick<SyncResult, "state"
     switch (result.state) {
         case "updated":
         case "up-to-date": return null
-        case "rate-limited": return t("Too many syncs right now. Nothing was imported. Wait a moment and try again.", "Gerade zu viele Syncs. Nichts wurde importiert. Warte kurz und versuch es noch mal.")
+        case "rate-limited": return t("Too many syncs right now. Nothing was imported. Wait a moment and try again.", "Gerade wird zu oft synchronisiert. Nichts wurde importiert. Warte kurz und versuch es noch einmal.")
         case "signed-out": return t("Your session ended. Nothing was imported. Sign in again.", "Deine Sitzung ist abgelaufen. Nichts wurde importiert. Melde dich neu an.")
         case "removed": return t("This device was removed from the account. Nothing was imported.", "Dieses Gerät wurde aus dem Konto entfernt. Nichts wurde importiert.")
         case "rollback-rejected": return t("The server sent older data than this device knows. Nothing was imported.", "Der Server schickte ältere Daten, als dieses Gerät kennt. Nichts wurde importiert.")
         case "needs-key":
         case "key-changed":
         case "key-untrusted": return t("This device can't open the account's data with its key. Nothing was imported.", "Dieses Gerät kann die Daten des Kontos mit seinem Schlüssel nicht öffnen. Nichts wurde importiert.")
-        default: return t("Nothing was imported. Try again.", "Nichts wurde importiert. Versuch es noch mal.")
+        default: return t("Nothing was imported. Try again.", "Nichts wurde importiert. Versuch es noch einmal.")
     }
 }
 
@@ -313,23 +313,23 @@ export function accountErrorText(t: Translate, error: unknown, where?: "sign-in"
         if (typeof retryAfter === "number" && retryAfter > 0) {
             const minutes = Math.ceil(retryAfter / 60)
             return plural(t, minutes, ["Too many codes or tries. Try again in 1 minute.", "Too many codes or tries. Try again in {0} minutes."],
-                ["Zu viele Codes oder Versuche. Versuch es in 1 Minute noch mal.", "Zu viele Codes oder Versuche. Versuch es in {0} Minuten noch mal."])
+                ["Zu viele Codes oder Versuche. Versuch es in 1 Minute noch einmal.", "Zu viele Codes oder Versuche. Versuch es in {0} Minuten noch einmal."])
         }
-        return t("Too many codes or tries. Wait a while and try again.", "Zu viele Codes oder Versuche. Warte eine Weile und versuch es noch mal.")
+        return t("Too many codes or tries. Wait a while and try again.", "Zu viele Codes oder Versuche. Warte eine Weile und versuch es noch einmal.")
     }
     if ((error as { name?: string } | null)?.name === "UntrustedEscrowError") return t("The server sent a key that doesn't match your devices, so this device didn't take it. Sign in with your password or approve this device on another one.",
         "Der Server hat einen Schlüssel geschickt, der nicht zu deinen Geräten passt, deshalb hat dieses Gerät ihn nicht genommen. Melde dich mit deinem Passwort an oder gib dieses Gerät auf einem anderen frei.")
-    if (code === "device_required") return t("This device isn't registered in the account yet. Sync once, then try again.", "Dieses Gerät ist noch nicht im Konto eingetragen. Synchronisiere einmal und versuch es dann noch mal.")
+    if (code === "device_required") return t("This device isn't registered in the account yet. Sync once, then try again.", "Dieses Gerät ist noch nicht im Konto eingetragen. Synchronisiere einmal und versuch es dann noch einmal.")
     // a step that wants a sign-in within the last 10 minutes (Google accounts have no password to ask for instead)
     if (code === "reauth_required") return t("For your safety this needs a fresh sign-in. Sign out, sign in again, then try once more.",
-        "Zu deiner Sicherheit braucht das eine frische Anmeldung. Melde dich ab und wieder an, dann versuch es noch mal.")
-    if (code === "no_key") return t("Your account has no key yet. Sync once, then try again.", "Dein Konto hat noch keinen Schlüssel. Synchronisiere einmal und versuch es dann noch mal.")
+        "Zu deiner Sicherheit musst du dich dafür neu anmelden. Melde dich ab und wieder an und versuch es dann noch einmal.")
+    if (code === "no_key") return t("Your account has no key yet. Sync once, then try again.", "Dein Konto hat noch keinen Schlüssel. Synchronisiere einmal und versuch es dann noch einmal.")
     if (code === "device_removed") return t("This device was removed from the account. Ask on another device to add it again.", "Dieses Gerät wurde aus dem Konto entfernt. Lass es auf einem anderen Gerät neu hinzufügen.")
     if (code === "confirm_by_mail") return signIn
         ? t("Someone tried a lot of wrong passwords for this email lately. If yours was right, a sign-in link is in your inbox now. Open it, then press Continue.",
             "Für diese E-Mail wurden zuletzt viele falsche Passwörter probiert. Wenn deins stimmt, liegt jetzt ein Anmelde-Link in deinem Postfach. Öffne ihn und tippe dann auf Weiter.")
         : t("Someone tried a lot of wrong passwords for this email lately. If yours was right, a sign-in link is in your inbox now. Open it, then try again.",
-            "Für diese E-Mail wurden zuletzt viele falsche Passwörter probiert. Wenn deins stimmt, liegt jetzt ein Anmelde-Link in deinem Postfach. Öffne ihn und versuch es dann noch mal.")
+            "Für diese E-Mail wurden zuletzt viele falsche Passwörter probiert. Wenn deins stimmt, liegt jetzt ein Anmelde-Link in deinem Postfach. Öffne ihn und versuch es dann noch einmal.")
     if (code === "start_fresh_wait") {
         const retryAfter = (error as { body?: { retryAfter?: unknown } } | null)?.body?.retryAfter
         if (typeof retryAfter === "number" && retryAfter > 0) {
@@ -337,25 +337,25 @@ export function accountErrorText(t: Translate, error: unknown, where?: "sign-in"
             return plural(t, hours,
                 ["Start fresh waits 24 hours after a sign-in with a code or a password reset, to protect your data. Try again in 1 hour.",
                     "Start fresh waits 24 hours after a sign-in with a code or a password reset, to protect your data. Try again in {0} hours."],
-                ["Neu anfangen geht zum Schutz deiner Daten erst 24 Stunden nach einer Anmeldung mit Code oder dem Zurücksetzen des Passworts. Versuch es in 1 Stunde noch mal.",
-                    "Neu anfangen geht zum Schutz deiner Daten erst 24 Stunden nach einer Anmeldung mit Code oder dem Zurücksetzen des Passworts. Versuch es in {0} Stunden noch mal."])
+                ["Neu anfangen geht zum Schutz deiner Daten erst 24 Stunden nach einer Anmeldung mit Code oder dem Zurücksetzen des Passworts. Versuch es in 1 Stunde noch einmal.",
+                    "Neu anfangen geht zum Schutz deiner Daten erst 24 Stunden nach einer Anmeldung mit Code oder dem Zurücksetzen des Passworts. Versuch es in {0} Stunden noch einmal."])
         }
         return t("Start fresh waits 24 hours after a sign-in with a code or a password reset, to protect your data. Try again later.",
-            "Neu anfangen geht zum Schutz deiner Daten erst 24 Stunden nach einer Anmeldung mit Code oder dem Zurücksetzen des Passworts. Versuch es später noch mal.")
+            "Neu anfangen geht zum Schutz deiner Daten erst 24 Stunden nach einer Anmeldung mit Code oder dem Zurücksetzen des Passworts. Versuch es später noch einmal.")
     }
     if (code === "owner_required") return t("Sign in with your password, use your recovery code or approve this device on another one.", "Melde dich mit deinem Passwort an, nutze deinen Wiederherstellungscode oder gib dieses Gerät auf einem anderen frei.")
     if (code === "approvals_paused") return t("The numbers didn't match three times, so approving devices is paused for an hour. Your password and recovery code still work.",
-        "Die Zahlen passten dreimal nicht, deshalb sind Freigaben eine Stunde pausiert. Passwort und Wiederherstellungscode gehen weiter.")
+        "Die Zahlen passten dreimal nicht, deshalb sind Freigaben eine Stunde pausiert. Passwort und Wiederherstellungscode funktionieren weiter.")
     if (code === "device_set_mismatch") return t("The device list changed in the meantime. Open it again and pick.", "Die Geräteliste hat sich inzwischen geändert. Öffne sie neu und wähle aus.")
     if ((error as { name?: string } | null)?.name === "UntrustedDevicesError") return t("Only a device that one of yours added, and that is still signed in, can keep the key.", "Nur ein Gerät, das eines deiner Geräte hinzugefügt hat und noch angemeldet ist, kann den Schlüssel behalten.")
     if (status === 401 && signIn) return t("Wrong email or password.", "Falsche E-Mail oder falsches Passwort.")
     if ((status === 401 && code === "wrong_credentials") || code === "wrong_password") return t("Wrong password.", "Falsches Passwort.")
     if (status === 401) return t("Your session ended. Sign in again.", "Deine Sitzung ist abgelaufen. Melde dich neu an.")
-    if (status === 429) return t("Too many tries. Wait a moment and try again.", "Zu viele Versuche. Warte kurz und versuch es noch mal.")
+    if (status === 429) return t("Too many tries. Wait a moment and try again.", "Zu viele Versuche. Warte kurz und versuch es noch einmal.")
     if (status === 409 && /exist|taken|already/i.test(message)) return t("There is already an account with this email. Sign in instead.", "Mit dieser E-Mail gibt es schon ein Konto. Melde dich an.")
-    if (status === undefined && /network|fetch|failed to/i.test(message)) return t("No connection to the account server.", "Keine Verbindung zum Konto-Server.")
+    if (status === undefined && /network|fetch|failed to/i.test(message)) return t("Can't reach your account. Check your connection and try again.", "Dein Konto ist nicht erreichbar. Prüfe deine Verbindung und versuch es noch einmal.")
     if (status === 413) return t("Your data is too big for the account server.", "Deine Daten sind zu groß für den Konto-Server.")
-    if (status !== undefined && status >= 500) return t("The account server has a problem right now. Try again later.", "Der Konto-Server hat gerade ein Problem. Versuch es später noch mal.")
+    if (status !== undefined && status >= 500) return t("The account server has a problem right now. Try again later.", "Der Konto-Server hat gerade ein Problem. Versuch es später noch einmal.")
     return message || t("Something went wrong.", "Etwas ist schiefgelaufen.")
 }
 

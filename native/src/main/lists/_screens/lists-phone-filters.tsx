@@ -105,13 +105,13 @@ export function ListsFilterSheet(props: FilterSheetProps) {
         <Sheet title={t("Filter & sort", "Filtern & sortieren")} open={open} onOpenChange={props.onOpenChange}
             // "zeigen", not "anzeigen": the shorter label keeps one line on a narrow phone with large text.
             footer={<Button wrapperClassName="flex-1" onPress={() => props.onOpenChange(false)}>
-                {type === "anime" ? t(`Show ${count} anime`, `${count} Anime zeigen`) : t(`Show ${count} manga`, `${count} Manga zeigen`)}
+                {type === "anime" ? t(`Show ${count} anime`, `${count} Anime anzeigen`) : t(`Show ${count} manga`, `${count} Manga anzeigen`)}
             </Button>}>
             {/* What the numbers count, and the reset up here: a two-button footer took a third of the screen with large text. */}
             {/* no -.5rem pull-up as in .pl-sheet-intro: here the title sits outside the scroll view, which clipped the line */}
             <View className="flex-row flex-wrap items-center justify-between gap-x-3">
                 <Muted style={{ flexGrow: 1, flexBasis: 192 }} className="leading-[19.5px]">{statusName
-                    ? t(`Numbers count the titles in ${statusName}. Filters apply to every list.`, `Die Zahlen zählen die Titel in „${statusName}“. Die Filter gelten für alle Listen.`)
+                    ? t(`The numbers are for ${statusName}. Filters apply to every list.`, `Die Zahlen gelten für „${statusName}“, die Filter für alle Listen.`)
                     : t("Filters apply to every list.", "Die Filter gelten für alle Listen.")}</Muted>
                 {props.canReset && <View className="-mr-2"><TextAction label={t("Reset", "Zurücksetzen")} onPress={props.onReset} /></View>}
             </View>
@@ -175,7 +175,7 @@ export function ListsFilterSheet(props: FilterSheetProps) {
                         : <Muted>{t("No tag matches the search.", "Kein Tag passt zur Suche.")}</Muted>}
                     {tagChips.chips.length < tagChips.total && (
                         // the same accent text action as the search sheet's "Show all"
-                        <View className="-ml-2 self-start"><TextAction label={t(`Show all ${tagChips.total} tags`, `Alle ${tagChips.total} Tags zeigen`)} onPress={() => setAllTags(true)} /></View>
+                        <View className="-ml-2 self-start"><TextAction label={t(`Show all ${tagChips.total} tags`, `Alle ${tagChips.total} Tags anzeigen`)} onPress={() => setAllTags(true)} /></View>
                     )}
                 </SheetGroup>
             )}

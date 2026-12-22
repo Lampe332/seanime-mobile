@@ -134,8 +134,8 @@ export default function BuildingBlocksScreen() {
                 </View>
                 <View className="flex-row flex-wrap items-center gap-2">
                     <Button intent="primary" disabled>{t("Disabled", "Gesperrt")}</Button>
-                    <Button intent="secondary" loading>{t("Loading", "Lädt")}</Button>
-                    <Button intent="text">{t("See all", "Alle ansehen")}</Button>
+                    <Button intent="secondary" loading>{t("Loading", "Wird geladen")}</Button>
+                    <Button intent="text">{t("Show all", "Alle anzeigen")}</Button>
                     <Button intent="icon" accessibilityLabel={t("Settings", "Einstellungen")}>
                         <MobileIcon name="settings" size={22} color={colors.smTextMuted} />
                     </Button>
@@ -148,7 +148,7 @@ export default function BuildingBlocksScreen() {
                     <CardDescription>{t("A block of text on the raised surface, 16dp corners.", "Ein Textblock auf der erhöhten Fläche, 16dp Ecken.")}</CardDescription>
                 </Card>
                 <EmptyState
-                    title={t("Nothing here yet", "Noch nichts hier")}
+                    title={t("Nothing here yet", "Hier ist noch nichts")}
                     description={t("Empty states say what is missing and what to do.", "Leere Zustände sagen, was fehlt und was zu tun ist.")}
                 >
                     <Button intent="secondary">{t("Action", "Aktion")}</Button>
@@ -174,9 +174,9 @@ export default function BuildingBlocksScreen() {
                     value={pill}
                     onValueChange={setPill}
                     items={[
-                        { value: "watching", label: t("Watching", "Am Schauen"), count: 12 },
+                        { value: "watching", label: t("Watching", "Schaue ich"), count: 12 },
                         { value: "planning", label: t("Planning", "Geplant"), count: 4 },
-                        { value: "completed", label: t("Completed", "Fertig"), count: 30 },
+                        { value: "completed", label: t("Completed", "Abgeschlossen"), count: 30 },
                         { value: "paused", label: t("Paused", "Pausiert"), count: 0 },
                     ]}
                 />
@@ -259,7 +259,7 @@ export default function BuildingBlocksScreen() {
                 </ListGroup>
             </Block>
 
-            <Block title={t("Colours", "Farben")}>
+            <Block title={t("Colors", "Farben")}>
                 <View className="flex-row flex-wrap gap-3">
                     {colorSwatches.map(swatch => (
                         <View key={swatch.name} className="w-[30%] gap-1">

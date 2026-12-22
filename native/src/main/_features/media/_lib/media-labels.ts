@@ -3,8 +3,8 @@ import type { Translate } from "@/lib/app-language"
 /* Labels of the phone kit (phone-screen.tsx) that the anime page and the preview share. */
 
 export const MEDIA_STATUS_LABELS: Record<string, [string, string]> = {
-    FINISHED: ["Finished", "Abgeschlossen"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
-    HIATUS: ["Hiatus", "Pausiert"], CANCELLED: ["Cancelled", "Abgebrochen"],
+    FINISHED: ["Finished", "Beendet"], RELEASING: ["Releasing", "Läuft"], NOT_YET_RELEASED: ["Upcoming", "Demnächst"],
+    HIATUS: ["Hiatus", "Unterbrochen"], CANCELLED: ["Cancelled", "Eingestellt"],
 }
 
 /** Every AniList format in the app language */

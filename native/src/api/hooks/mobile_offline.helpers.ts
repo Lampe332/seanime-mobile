@@ -54,16 +54,16 @@ export function pendingItems(items: MobileOffline_Item[] | undefined): MobileOff
 export function offlineFailureText(failure: MobileOffline_Failure | undefined, tr: Translate): string {
     switch (failure) {
         case "SOURCE_REFUSED":
-            return tr("The source link expired or was refused. Retry, or download from another server.",
-                "Der Quell-Link ist abgelaufen oder wurde abgelehnt. Erneut versuchen oder von einem anderen Server laden.")
+            return tr("The source link expired or was refused. Try again or download from another server.",
+                "Der Link der Quelle ist abgelaufen oder wurde abgelehnt. Versuch es noch einmal oder lade von einem anderen Server.")
         case "CONNECTION":
-            return tr("The connection dropped. Retry when you are online.", "Die Verbindung ist abgebrochen. Mit Internet erneut versuchen.")
+            return tr("The connection dropped. Try again when you are online.", "Die Verbindung ist abgebrochen. Versuch es noch einmal, sobald du online bist.")
         case "STORAGE_FULL":
-            return tr("The phone's storage is full. Free up space, then retry.", "Der Speicher des Handys ist voll. Platz schaffen, dann erneut versuchen.")
+            return tr("Your device's storage is full. Free up space, then try again.", "Der Speicher deines Geräts ist voll. Schaff Platz und versuch es dann noch einmal.")
         case "SOURCE_UNAVAILABLE":
-            return tr("Source unavailable. Try again or pick another provider.", "Quelle nicht verfügbar. Erneut versuchen oder einen anderen Anbieter wählen.")
+            return tr("Source unavailable. Try again or pick another source.", "Quelle nicht verfügbar. Versuch es noch einmal oder nimm eine andere Quelle.")
         default:
-            return tr("Unknown error. Retry, or download from another server.", "Unbekannter Fehler. Erneut versuchen oder von einem anderen Server laden.")
+            return tr("Unknown error. Try again or download from another server.", "Unbekannter Fehler. Versuch es noch einmal oder lade von einem anderen Server.")
     }
 }
 

@@ -82,14 +82,14 @@ export function HistoryPhone() {
                 </View>
             )}
             {/* the watched episodes failed to load: said so, the chapters read on this device still show */}
-            {isError && !watchHistory && <Notice text={offlineAware(["The watched episodes could not be loaded.", "Die geschauten Folgen konnten nicht geladen werden."],
+            {isError && !watchHistory && <Notice text={offlineAware(["The watched episodes could not be loaded.", "Die gesehenen Folgen konnten nicht geladen werden."],
                 ["No internet connection, so the episodes could not be loaded.", "Keine Internetverbindung, deshalb konnten die Folgen nicht geladen werden."])}>
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchHistory()} />
             </Notice>}
             {isLoading || (entries.length > 0 && !media && !mediaLoaded) ? <LoadingRows label={t("Loading history", "Verlauf wird geladen")} count={4} />
                 : !shown.length && hidden > 0 ? (
                     <PhoneEmpty title={t("Titles not loaded", "Titel nicht geladen")}
-                        text={t("Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.", "Dein Verlauf hat Einträge, aber ihre Titel konnten nicht geladen werden. Zieh nach unten, um es online erneut zu versuchen.")} />
+                        text={t("Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.", "Dein Verlauf hat Einträge, aber ihre Titel konnten nicht geladen werden. Zieh nach unten, sobald du online bist, um es erneut zu versuchen.")} />
                 ) : !shown.length ? isError && !watchHistory ? null : (
                     <PhoneEmpty title={t("No history yet", "Noch kein Verlauf")}
                         text={t("Episodes you watch and chapters you read show up here.", "Folgen, die du schaust, und Kapitel, die du liest, erscheinen hier.")} />
@@ -111,17 +111,17 @@ export function HistoryPhone() {
             </View>}
             {shown.length > 0 && hidden > 0 && <Text className="px-1 text-[13px] text-sm-text-muted">
                 {plural(t, hidden, ["1 more title shows once its name loads. Pull down to try again.", "{0} more titles show once their names load. Pull down to try again."],
-                    ["1 weiterer Titel erscheint, sobald sein Name geladen ist. Zum Wiederholen nach unten ziehen.", "{0} weitere Titel erscheinen, sobald ihre Namen geladen sind. Zum Wiederholen nach unten ziehen."])}
+                    ["1 weiterer Titel erscheint, sobald sein Name geladen ist. Zieh nach unten, um es erneut zu versuchen.", "{0} weitere Titel erscheinen, sobald ihre Namen geladen sind. Zieh nach unten, um es erneut zu versuchen."])}
             </Text>}
             <ConfirmSheet open={!!removing} onOpenChange={open => { if (!open) setRemoving(null) }}
                 title={t("Remove from history?", "Aus dem Verlauf entfernen?")}
-                text={removing ? t(`${titleOf(removing)} leaves your history on this device. Your AniList stays as it is.`,
-                    `${titleOf(removing)} verschwindet aus dem Verlauf auf diesem Gerät. Deine AniList bleibt, wie sie ist.`) : ""}
+                text={removing ? t(`${titleOf(removing)} is removed from your history on this device. Your AniList doesn't change.`,
+                    `${titleOf(removing)} wird aus dem Verlauf auf diesem Gerät entfernt. Auf AniList ändert sich nichts.`) : ""}
                 action={t("Remove", "Entfernen")} danger onConfirm={() => { if (removing) remove(removing) }} />
             <ConfirmSheet open={clearing} onOpenChange={setClearing}
                 title={t("Clear history?", "Verlauf löschen?")}
-                text={t("Every watched episode and read chapter leaves your history on this device. Titles on your list stay in Continue watching. Your AniList stays as it is.",
-                    "Alle geschauten Folgen und gelesenen Kapitel verschwinden aus dem Verlauf auf diesem Gerät. Titel aus deiner Liste bleiben unter „Weiterschauen“. Deine AniList bleibt, wie sie ist.")}
+                text={t("All watched episodes and read chapters are removed from your history on this device. Titles on your list stay in Continue watching. Your AniList doesn't change.",
+                    "Alle gesehenen Folgen und gelesenen Kapitel werden aus dem Verlauf auf diesem Gerät entfernt. Titel aus deiner Liste bleiben unter „Weiterschauen“. Auf AniList ändert sich nichts.")}
                 action={t("Clear", "Löschen")} danger onConfirm={() => {
                     clearAnime()
                     setLocations({})

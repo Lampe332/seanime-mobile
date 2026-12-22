@@ -182,7 +182,7 @@ export function SourceBrowsePhone(props: Props) {
                     <Tabs value={tab} onValueChange={value => setTab(value as BrowseTab)} items={tabs.map(value => ({ value, label: tabLabel(t, value) }))} />
                 )}
                 {latestUnsupported && (
-                    <Text className="text-sm text-sm-text-subtle">{t("This source has no latest list.", "Diese Quelle hat keine Liste mit Neuem.")}</Text>
+                    <Text className="text-sm text-sm-text-subtle">{t("This source has no \"Latest\" list.", "Diese Quelle hat keine Liste „Neu“.")}</Text>
                 )}
                 {searching && (
                     <SearchField value={query} onChangeText={setQuery} autoFocus={!props.apk}
@@ -202,7 +202,7 @@ export function SourceBrowsePhone(props: Props) {
                             text={searching ? t("Try another title.", "Versuch einen anderen Titel.") : t("The source returned an empty list.", "Die Quelle hat eine leere Liste geliefert.")} />
                     )}
                     {searching && state.status === "idle" && (
-                        <PhoneEmpty title={t("Search this source", "Diese Quelle durchsuchen")} text={t("Type a title and press enter.", "Titel eingeben und Enter drücken.")} />
+                        <PhoneEmpty title={t("Search this source", "Diese Quelle durchsuchen")} text={t("Type a title and press enter.", "Gib einen Titel ein und drücke Enter.")} />
                     )}
                     {more}
                 </>}
@@ -212,7 +212,7 @@ export function SourceBrowsePhone(props: Props) {
     // the last row brings its own space below (rowGap); 16dp stay between the covers and what follows
     const footer = state.hits.length > 0 && (loading || failure || more) ? (
         <View style={{ paddingHorizontal: gap / 2, marginTop: 16 - rowGap }}>
-            {loading && <LoadingRows label={t("Loading more", "Lädt mehr")} count={1} />}
+            {loading && <LoadingRows label={t("Loading more", "Weitere werden geladen")} count={1} />}
             {failure}
             {more}
         </View>
@@ -337,7 +337,7 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
                     </Notice>
                 )}
                 {!list.isLoading && !list.isError && media.length === 0 && (
-                    <PhoneEmpty title={t("No AniList entry found", "Kein AniList-Eintrag gefunden")} text={t("Change the title and search again.", "Titel ändern und erneut suchen.")} />
+                    <PhoneEmpty title={t("No AniList entry found", "Kein AniList-Eintrag gefunden")} text={t("Change the title and search again.", "Ändere den Titel und suche erneut.")} />
                 )}
                 {media.map(candidate => {
                     const cover = candidate.coverImage?.large ?? candidate.coverImage?.medium ?? undefined

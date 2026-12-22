@@ -52,7 +52,7 @@ const PHOTO = "photo"
 
 /** German names of the sorting options (the shared lists only carry English ones). */
 const SORTING_DE: Record<string, string> = {
-    "Aired recently": "Zuletzt ausgestrahlt",
+    "Aired recently": "Kürzlich ausgestrahlt",
     "Aired oldest": "Am frühesten ausgestrahlt",
     "Aired recently and not up-to-date": "Zuletzt ausgestrahlt, nicht aktuell",
     "Aired oldest and not up-to-date": "Am frühesten ausgestrahlt, nicht aktuell",
@@ -64,8 +64,8 @@ const SORTING_DE: Record<string, string> = {
     "Least unread chapters": "Wenigste ungelesene Kapitel",
     "Highest score": "Höchste eigene Bewertung",
     "Lowest score": "Niedrigste eigene Bewertung",
-    "Highest audience score": "Höchste Publikumswertung",
-    "Lowest audience score": "Niedrigste Publikumswertung",
+    "Highest audience score": "Höchste Wertung",
+    "Lowest audience score": "Niedrigste Wertung",
     "Highest progress": "Höchster Fortschritt",
     "Lowest progress": "Geringster Fortschritt",
     "Started recently": "Zuletzt begonnen",
@@ -86,7 +86,7 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
     return <>
         <SettingsGroup title={t("Layout", "Layout")}>
             <LinkRow label={t("Layout, glass and motion", "Layout, Glas und Bewegung")}
-                note={t("Style, parts and Liquid Glass are in Settings › UI.", "Stil, Teile und Liquid Glass sind in Einstellungen › UI.")}
+                note={t("Style, parts and Liquid Glass are in Settings › UI.", "Stil, Teile und Liquid Glass findest du unter Einstellungen › UI.")}
                 onPress={() => router.push("/settings?tab=interface")} />
         </SettingsGroup>
         {<>
@@ -103,7 +103,7 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
                     "Eine kleine Zahl auf dem Cover zeigt, wie viele Kapitel du noch nicht gelesen hast.")} />
             <ThemeSwitch field="groupSeriesInLists" label={t("Group series", "Serien gruppieren")}
                 note={t("In My lists, the seasons, films and OVAs of one series share one card. Tap it to see every part and your average score.",
-                    "In Meine Listen teilen sich Staffeln, Filme und OVAs einer Serie eine Karte. Tippe darauf für alle Teile und deinen Durchschnitt.")} />
+                    "Unter „Meine Listen“ teilen sich Staffeln, Filme und OVAs einer Serie eine Karte. Tippe darauf, um alle Teile und deinen Durchschnitt zu sehen.")} />
         </SettingsGroup>
         {/* 4.5.1 (Nick): the spoiler protection lives with the look of the episodes (was under App, where it was not found) */}
         <SpoilerGroup t={t} />
@@ -154,8 +154,8 @@ function BannerGroup({ t }: { t: Translate }) {
 
     return <SettingsGroup title={t("Banner", "Banner")}>
         <ImageChoiceRow label={t("Banner image", "Bannerbild")} value={current} options={options} onChange={value => void choose(value)}
-            note={t("Shown behind the title on Home. The pictures look the same on all your devices; your own photo stays on this one.",
-                "Erscheint hinter dem Titel auf der Startseite. Die Vorlagen sind auf all deinen Geräten gleich, dein eigenes Foto bleibt auf diesem.")} />
+            note={t("Shown behind the title on Home. The pictures look the same on all your devices. Your own photo stays on this one.",
+                "Erscheint hinter dem Titel auf der Startseite. Die Vorlagen sind auf all deinen Geräten gleich. Dein eigenes Foto bleibt auf diesem.")} />
         {!!shown && <>
             <TextSettingRow label={t("Banner position", "Bannerausschnitt")} value={position} empty="50% 50%" placeholder="50% 50%"
                 note={t("Which part of the image shows, as \"horizontal vertical\", e.g. 50% 20%.", "Welcher Teil des Bilds zu sehen ist, als „waagrecht senkrecht“, z. B. 50% 20%.")}
@@ -178,9 +178,9 @@ function SortingGroup({ t }: { t: Translate }) {
     const label = (option: { label: string }) => t(option.label, SORTING_DE[option.label] ?? option.label)
     const needsHistory = !watchHistory && [continueWatching, animeLibrary].some(value => value.includes("LAST_WATCHED"))
     return <SettingsGroup title={t("Sorting", "Sortierung")}
-        note={needsHistory ? t("\"Most recent watch\" needs the watch history (App).", "„Zuletzt geschaut“ braucht den Wiedergabeverlauf (App).") : undefined}>
+        note={needsHistory ? t("\"Most recent watch\" only works when watch history is on under App.", "„Zuletzt geschaut“ geht nur, wenn der Wiedergabeverlauf unter App an ist.") : undefined}>
         <SelectRow label={t("Continue watching", "Weiterschauen")} value={continueWatching}
-            note={t("The order of the row with your next episodes on Home.", "Die Reihenfolge der Reihe mit deinen nächsten Folgen auf der Startseite.")}
+            note={t("The order of the row with your next episodes on Home.", "In welcher Reihenfolge deine nächsten Folgen auf der Startseite stehen.")}
             defaultValue={THEME_DEFAULT_VALUES.continueWatchingDefaultSorting}
             options={CONTINUE_WATCHING_SORTING_OPTIONS.map(option => ({ value: option.value, label: label(option) }))}
             onChange={value => void save({ continueWatchingDefaultSorting: value })} />
@@ -220,17 +220,17 @@ function CarouselGroup({ t }: { t: Translate }) {
             onCheckedChange={checked => void save({ disableCarouselAutoScroll: !checked })}
             note={t("The trending title and upcoming episodes move on by themselves.", "Der Trend-Titel und die kommenden Folgen wechseln von selbst.")} />
         <ThemeSwitch field="smallerEpisodeCarouselSize" label={t("Smaller episode cards", "Kleinere Folgenkarten")}
-            note={t("Continue watching and upcoming episodes show more cards at once.", "Weiterschauen und kommende Folgen zeigen mehr Karten auf einmal.")} />
+            note={t("Continue watching and upcoming episodes show more cards at once.", "Bei „Weiterschauen“ und den kommenden Folgen siehst du mehr Karten auf einmal.")} />
     </SettingsGroup>
 }
 
 function PreloadGroup({ t }: { t: Translate }) {
     const [mode, setMode] = useAtom(__navigationPreloadModeAtom)
     const simulated = useIsSimulatedUser()
-    return <SettingsGroup title={t("Loading pages", "Vorab laden")}>
+    return <SettingsGroup title={t("Loading ahead", "Vorab laden")}>
         <SelectRow label={t("Load anime pages ahead", "Anime-Seiten vorab laden")} disabled={simulated} value={simulated ? "disable" : mode}
-            note={simulated ? t("Off without an AniList account, because of AniList's request limits.", "Ohne AniList-Konto aus, wegen der Anfragegrenzen von AniList.")
-                : t("Only on this device. Loading ahead reaches AniList's request limit sooner.", "Nur auf diesem Gerät. Vorab laden erreicht die Anfragegrenze von AniList schneller.")}
+            note={simulated ? t("Off without an AniList account, because of AniList's request limits.", "Ohne AniList-Konto aus, weil AniList die Zahl der Anfragen begrenzt.")
+                : t("Only on this device. Loading ahead reaches AniList's request limit sooner.", "Nur auf diesem Gerät. Mit Vorabladen ist die Anfragegrenze von AniList schneller erreicht.")}
             defaultValue={simulated ? undefined : "default"}
             options={[
                 {
@@ -322,17 +322,17 @@ function SpoilerGroup({ t }: { t: Translate }) {
     return (
         <SettingsGroup title={t("Spoilers", "Spoiler")}
             note={t("Applies to the episodes you have not watched yet.", "Gilt für die Folgen, die du noch nicht gesehen hast.")}>
-            <ThemeSwitch field="hideAnimeSpoilers" label={t("Hide spoilers", "Spoiler verbergen")}
-                note={t("Episode pictures and texts stay hidden until you get there.", "Bilder und Texte von Folgen bleiben verborgen, bis du dort bist.")} />
+            <ThemeSwitch field="hideAnimeSpoilers" label={t("Hide spoilers", "Spoiler ausblenden")}
+                note={t("Episode pictures and texts stay hidden until you get there.", "Bilder und Texte von Folgen bleiben ausgeblendet, bis du so weit bist.")} />
             {hideSpoilers && <>
-                <ThemeSwitch field="hideAnimeSpoilerThumbnails" label={t("Hide pictures", "Bilder verbergen")} sub
+                <ThemeSwitch field="hideAnimeSpoilerThumbnails" label={t("Hide pictures", "Bilder ausblenden")} sub
                     note={t("Episode pictures and the big pictures in Discover stay covered.", "Folgenbilder und die großen Bilder in Entdecken bleiben verdeckt.")} />
-                <ThemeSwitch field="hideAnimeSpoilerTitles" label={t("Hide titles", "Titel verbergen")} sub
-                    note={t("Episode titles stay hidden.", "Folgentitel bleiben verborgen.")} />
-                <ThemeSwitch field="hideAnimeSpoilerDescriptions" label={t("Hide descriptions", "Beschreibungen verbergen")} sub
-                    note={t("Episode summaries stay hidden.", "Inhaltsangaben der Folgen bleiben verborgen.")} />
-                <ThemeSwitch field="hideAnimeSpoilerSkipNextEpisode" label={t("Show the next episode", "Nächste Folge zeigen")}
-                    note={t("Starts hiding from the episode after the next one.", "Verbirgt erst ab der übernächsten Folge.")} sub />
+                <ThemeSwitch field="hideAnimeSpoilerTitles" label={t("Hide titles", "Titel ausblenden")} sub
+                    note={t("Episode titles stay hidden.", "Folgentitel bleiben ausgeblendet.")} />
+                <ThemeSwitch field="hideAnimeSpoilerDescriptions" label={t("Hide descriptions", "Beschreibungen ausblenden")} sub
+                    note={t("Episode summaries stay hidden.", "Inhaltsangaben der Folgen bleiben ausgeblendet.")} />
+                <ThemeSwitch field="hideAnimeSpoilerSkipNextEpisode" label={t("Show the next episode", "Nächste Folge anzeigen")}
+                    note={t("Starts hiding from the episode after the next one.", "Blendet erst ab der übernächsten Folge aus.")} sub />
             </>}
         </SettingsGroup>
     )

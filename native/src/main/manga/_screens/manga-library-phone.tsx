@@ -333,9 +333,9 @@ function FilterSheet({ open, onOpenChange, t, rawLists, status, resultCount, onR
         </SheetGroup>
         <RowGroup>
             <SwitchRow label={t("Only manga with new chapters", "Nur Manga mit neuen Kapiteln")}
-                description={t("A list without any keeps showing all its manga.", "Eine Liste ohne neue Kapitel zeigt weiter alle Manga.")}
+                description={t("A list without new chapters still shows all its manga.", "Eine Liste ohne neue Kapitel zeigt weiter alle Manga.")}
                 checked={!!params.unreadOnly} onCheckedChange={() => setParams(draft => { draft.unreadOnly = !draft.unreadOnly })} />
-            <SwitchRow label={t("Show new chapters on covers", "Neue Kapitel auf Covern zeigen")} disabled={savingTheme}
+            <SwitchRow label={t("Show new chapters on covers", "Neue Kapitel auf Covern anzeigen")} disabled={savingTheme}
                 checked={!!ts.showMangaUnreadCount} onCheckedChange={() => setTheme({ showMangaUnreadCount: !ts.showMangaUnreadCount })} />
         </RowGroup>
         {genres.length > 0 && <SheetGroup title={t("Genres", "Genres")} intro={t("Manga must have every selected genre.", "Manga müssen alle gewählten Genres haben.")}

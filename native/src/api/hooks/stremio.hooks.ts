@@ -47,25 +47,25 @@ export function stremioErrorText(message: string, t: Translate): string {
         return t(`The addon says: ${said}`, `Das Addon meldet: ${said}`)
     }
     switch (message) {
-        case "This is not a valid addon link": return t("This is not a valid addon link.", "Das ist kein gültiger Addon-Link.")
+        case "This is not a valid addon link": return t("This is not a valid add-on link.", "Das ist kein gültiger Addon-Link.")
         case "Outside your home network an addon link needs https":
-            return t("Outside your home network an addon link needs https.", "Außerhalb deines Heimnetzes braucht ein Addon-Link https.")
+            return t("Outside your home network an add-on link needs https.", "Außerhalb deines Heimnetzes braucht ein Addon-Link https.")
         case "This addon has to be set up on its own page first":
-            return t("This addon has to be set up on its own page first. Then paste the link you get there.",
+            return t("This add-on has to be set up on its own page first. Then paste the link you get there.",
                 "Dieses Addon muss zuerst auf seiner eigenen Seite eingerichtet werden. Füge danach den Link von dort ein.")
         case "This addon gives no streams (only catalogs or metadata)":
-            return t("This addon gives no streams (only catalogs or metadata).", "Dieses Addon liefert keine Streams (nur Kataloge oder Metadaten).")
+            return t("This add-on gives no streams (only catalogs or metadata).", "Dieses Addon liefert keine Streams (nur Kataloge oder Metadaten).")
         case "The addon did not answer in time":
-            return t("The addon did not answer in time. Try again later.", "Das Addon hat nicht rechtzeitig geantwortet. Versuche es später erneut.")
+            return t("The add-on did not answer in time. Try again later.", "Das Addon hat nicht rechtzeitig geantwortet. Versuch es später noch einmal.")
         case "The addon's answer is not valid":
-            return t("The addon gave an answer the app cannot read.", "Das Addon hat eine Antwort geschickt, die die App nicht lesen kann.")
-        case "This addon does not know this anime": return t("This addon does not know this anime.", "Dieses Addon kennt diesen Anime nicht.")
+            return t("The add-on gave an answer the app cannot read.", "Das Addon hat eine Antwort geschickt, die die App nicht lesen kann.")
+        case "This addon does not know this anime": return t("This add-on does not know this anime.", "Dieses Addon kennt diesen Anime nicht.")
         case "The addon found no streams for this episode":
-            return t("The addon found no streams for this episode.", "Das Addon hat für diese Folge keine Streams gefunden.")
-        case "You can add up to 10 addons": return t("You can add up to 10 addons.", "Du kannst bis zu 10 Addons hinzufügen.")
-        case "The addon list cannot be read": return t("The addon list cannot be read.", "Die Addon-Liste lässt sich nicht lesen.")
+            return t("The add-on found no streams for this episode.", "Das Addon hat für diese Folge keine Streams gefunden.")
+        case "You can add up to 10 addons": return t("You can add up to 10 add-ons.", "Du kannst bis zu 10 Addons hinzufügen.")
+        case "The addon list cannot be read": return t("The add-on list cannot be read.", "Die Addon-Liste lässt sich nicht lesen.")
         case "Not needed for addons: they find the anime by its ID":
-            return t("Not needed for addons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")
+            return t("Not needed for add-ons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")
         default: return coreErrorText(message)
     }
 }

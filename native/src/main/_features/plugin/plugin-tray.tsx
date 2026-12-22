@@ -221,14 +221,14 @@ function PluginChooser({ open, onOpenChange, icons }: { open: boolean, onOpenCha
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={`Plugins (${icons.length})`}
-            description={t("Pin a plugin to keep it as a shortcut next to the plugin button.", "Angeheftete Plugins erscheinen als Kurzbefehl neben dem Plugin-Knopf.")}>
-            <SearchField value={query} onChangeText={setQuery} placeholder={t("Search plugins…", "Plugins suchen…")} />
-            {isLoading && <Muted>{t("Loading saved pins…", "Angeheftete Plugins werden geladen…")}</Muted>}
+            description={t("Pin a plugin to keep it as a shortcut next to the plugin button.", "Hefte ein Plugin an, dann liegt es als Verknüpfung neben dem Plugin-Knopf.")}>
+            <SearchField value={query} onChangeText={setQuery} placeholder={t("Search plugins…", "Plugins suchen …")} />
+            {isLoading && <Muted>{t("Loading pinned plugins…", "Angeheftete Plugins werden geladen …")}</Muted>}
             {isError && <View className="flex-row flex-wrap items-center gap-2">
-                <Muted>{t("Saved pins could not load.", "Angeheftete Plugins konnten nicht geladen werden.")}</Muted>
+                <Muted>{t("Pinned plugins could not be loaded.", "Angeheftete Plugins konnten nicht geladen werden.")}</Muted>
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
             </View>}
-            {mutation.isError && <Muted accessibilityRole="alert">{t("Pin could not be saved. Try again.", "Anheften konnte nicht gespeichert werden. Versuche es erneut.")}</Muted>}
+            {mutation.isError && <Muted accessibilityRole="alert">{t("That could not be saved. Try again.", "Das konnte nicht gespeichert werden. Versuche es erneut.")}</Muted>}
             <View className="gap-0.5 overflow-hidden rounded-surface">
                 {filtered.map(icon => {
                     const isPinned = pins.includes(icon.extensionId)

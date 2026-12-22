@@ -45,19 +45,19 @@ export type CheckState = { fetching: boolean, loading: boolean, error: boolean, 
 /** The status line of the panel, in the order the web notice decides it */
 export function updateStatusText(download: AppDownloadState, check: CheckState, t: Translate) {
     const percent = downloadPercent(download)
-    if (download.status === "installed") return t(`Update successfully installed – Version ${download.version}`, `Update erfolgreich installiert – Version ${download.version}`)
-    if (download.status === "verifying") return t("Verifying APK…", "APK wird geprüft…")
-    if (download.status === "preparing") return t("Preparing installation…", "Installation wird vorbereitet…")
-    if (download.status === "installing") return t("Installation requested…", "Installation angefordert…")
-    if (download.status === "permission") return t("Allow installation from this source to continue", "Installation aus dieser Quelle freigeben")
-    if (download.status === "confirmation") return t("Android installation confirmation required", "Android-Installationsbestätigung erforderlich")
-    if (download.status === "complete") return t("APK verified. Ready to install.", "APK geprüft. Bereit zur Installation.")
-    if (check.starting) return t("Starting update…", "Update wird gestartet…")
+    if (download.status === "installed") return t(`Updated to version ${download.version}`, `Auf Version ${download.version} aktualisiert`)
+    if (download.status === "verifying") return t("Checking the update…", "Update wird geprüft …")
+    if (download.status === "preparing") return t("Preparing installation…", "Installation wird vorbereitet …")
+    if (download.status === "installing") return t("Installation requested…", "Installation angefordert …")
+    if (download.status === "permission") return t("Allow installation from this source to continue", "Erlaube die Installation aus dieser Quelle, um fortzufahren")
+    if (download.status === "confirmation") return t("Confirm the installation in Android", "Bestätige die Installation in Android")
+    if (download.status === "complete") return t("Update checked. Ready to install.", "Update geprüft. Bereit zum Installieren.")
+    if (check.starting) return t("Starting update…", "Update wird gestartet …")
     if (isBusy(download, false)) return `${t("Downloading", "Wird heruntergeladen")} ${percent === undefined ? "…" : `${percent}%`}`
-    if (check.fetching) return t("Searching for updates…", "Suche nach Updates…")
+    if (check.fetching) return t("Searching for updates…", "Suche nach Updates …")
     if (download.status === "failed" || download.status === "error") return t("Update interrupted", "Update unterbrochen")
-    if (check.error) return t("Could not check for updates. Check your connection and try again.", "Updates konnten nicht geprüft werden. Prüfe deine Verbindung und versuche es erneut.")
-    if (check.loading) return t("Searching for updates…", "Suche nach Updates…")
+    if (check.error) return t("Could not check for updates. Check your connection and try again.", "Die Suche nach Updates hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.")
+    if (check.loading) return t("Searching for updates…", "Suche nach Updates …")
     if (check.version) return t("New version available", "Neue Version verfügbar")
     return check.hasData ? t("Up to date", "Auf dem neuesten Stand") : t("Update check unavailable", "Updateprüfung nicht verfügbar")
 }
@@ -66,15 +66,15 @@ export function updateStatusText(download: AppDownloadState, check: CheckState, 
 export function updateHint(download: AppDownloadState, t: Translate) {
     switch (download.status) {
         case "permission":
-            return t("Allow Seanime Mobile in Android settings, then return here to continue.", "Erlaube Seanime Mobile die Installation in den Android-Einstellungen und kehre anschließend zurück.")
+            return t("Allow Seanime Mobile to install apps in the Android settings, then come back here.", "Erlaube Seanime Mobile in den Android-Einstellungen, Apps zu installieren, und komm dann hierher zurück.")
         case "confirmation":
-            return t("Continue in the Android installer. Android or Play Protect may ask you to confirm.", "Fahre im Android-Installer fort. Android oder Play Protect können eine Bestätigung verlangen.")
+            return t("Continue in the Android installer. Android or Play Protect may ask you to confirm.", "Mach im Android-Installer weiter. Android oder Play Protect fragen vielleicht nach einer Bestätigung.")
         case "installing":
-            return t("Waiting for Android. The update is complete only when the installed version changes.", "Warten auf Android. Erst der bestätigte Versionswechsel schließt das Update ab.")
+            return t("Waiting for Android to finish the installation.", "Warten, bis Android die Installation abschließt.")
         case "verifying":
             return t("Checking the download, app version and signature.", "Download, App-Version und Signatur werden geprüft.")
         case "preparing":
-            return t("Preparing the verified APK for Android.", "Die geprüfte APK wird für Android vorbereitet.")
+            return t("Preparing the update for Android.", "Das Update wird für Android vorbereitet.")
     }
     return undefined
 }

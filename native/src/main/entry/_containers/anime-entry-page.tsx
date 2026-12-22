@@ -691,7 +691,7 @@ function SilenceToggle({ mediaId }: { mediaId: number }) {
     const t = useTr()
     const { isSilenced, isLoading } = useGetAnimeEntrySilenceStatus(mediaId)
     const { mutate, isPending } = useToggleAnimeEntrySilenceStatus()
-    return <Pressable accessibilityRole="button" accessibilityLabel={isSilenced ? t("Un-silence notifications", "Benachrichtigungen einschalten") : t("Silence notifications", "Benachrichtigungen stummschalten")}
+    return <Pressable accessibilityRole="button" accessibilityLabel={isSilenced ? t("Unmute notifications", "Benachrichtigungen einschalten") : t("Mute notifications", "Benachrichtigungen stummschalten")}
         disabled={isLoading || isPending} onPress={() => mutate({ mediaId })}
         className="h-12 w-12 items-center justify-center rounded-full bg-sm-surface-raised active:bg-sm-surface-control">
         {isLoading || isPending ? <ActivityIndicator size="small" color={colors.smTextMuted} /> : isSilenced ? <BellOff size={20} color={colors.smWarning} /> : <Bell size={20} color={colors.smTextMuted} />}
@@ -752,13 +752,13 @@ function EntryNotes({ entry }: { entry: Anime_Entry }) {
     const t = useTr()
     return <>
         {entry.downloadInfo?.hasInaccurateSchedule && <View>
-            <Muted>{t("Could not retrieve accurate scheduling information for this show.", "Für diese Serie gibt es keinen genauen Sendeplan.")}</Muted>
-            <Muted>{t("Please check the schedule online for more information.", "Genaueres findest du im Sendeplan im Internet.")}</Muted>
+            <Muted>{t("There is no exact schedule for this anime.", "Für diesen Anime gibt es keinen genauen Sendeplan.")}</Muted>
+            <Muted>{t("Look online for the exact air dates.", "Die genauen Termine findest du im Internet.")}</Muted>
         </View>}
         {(!entry.anidbId || entry.anidbId === 0) && !isCustomSource(entry.mediaId) && entry.media?.status !== "NOT_YET_RELEASED" &&
             <View className="flex-row items-center gap-1 opacity-50">
                 <Info size={14} color={light ? colors.smText : "#e5e7eb"} />
-                <Text className={cn("text-sm", light ? "text-sm-text" : "text-[#e5e7eb]")}>{t("Episode metadata retrieval not available for this entry.", "Für diesen Eintrag gibt es keine Metadaten zu den Folgen.")}</Text>
+                <Text className={cn("text-sm", light ? "text-sm-text" : "text-[#e5e7eb]")}>{t("There are no episode details for this anime.", "Für diesen Anime gibt es keine Angaben zu den Folgen.")}</Text>
             </View>}
     </>
 }
@@ -781,7 +781,7 @@ function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, 
             {progress > 0 && (!total || next <= total) && <Muted>{t(`Continue with episode ${next}`, `Weiter mit Folge ${next}`)}</Muted>}
         </View>
         <Button intent={listed ? "secondary" : "primary"} loading={isPending} onPress={() => mutate({ mediaId, listed: !listed })}>
-            {listed ? t("Remove from My shows", "Aus Meine Serien entfernen") : t("Add to My shows", "Zu Meine Serien")}
+            {listed ? t("Remove from My shows", "Aus „Meine Serien“ entfernen") : t("Add to My shows", "Zu „Meine Serien“ hinzufügen")}
         </Button>
     </View>
 }

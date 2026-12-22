@@ -36,10 +36,10 @@ export function OnlinestreamManualMappingSheet({ entry, provider, providerName, 
     onOpenChange: (open: boolean) => void
 }) {
     const t = useTr()
-    return <Sheet compact open={open} onOpenChange={onOpenChange} title={t("Manual match", "Manuell zuordnen")}
+    return <Sheet compact open={open} onOpenChange={onOpenChange} title={t("Match by hand", "Von Hand zuordnen")}
         description={t(`Pick the matching title on ${providerName}.`, `Wähle den passenden Titel bei ${providerName}.`)}>
         {open && (isStremioProvider(provider)
-            ? <Muted className="px-4 pb-4">{t("Not needed for addons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")}</Muted>
+            ? <Muted className="px-4 pb-4">{t("Not needed for add-ons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")}</Muted>
             : <MatchContent entry={entry} provider={provider} noMatch={noMatch} />)}
     </Sheet>
 }
@@ -83,7 +83,7 @@ function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provid
         </View>
 
         <RowGroup>
-            <SwitchRow label={t("Search dubs", "Nach Dub suchen")} description={t("Only if the provider lists dubs separately", "Nur wenn der Anbieter Dub getrennt führt")}
+            <SwitchRow label={t("Search dubs", "Nach Dub suchen")} description={t("Only if the source lists dubs separately", "Nur wenn die Quelle Dub getrennt führt")}
                 checked={dubbed} onCheckedChange={setDubbed} />
         </RowGroup>
 
@@ -92,7 +92,7 @@ function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provid
                 <Muted accessibilityLiveRegion="polite" className="text-center">{t("The search failed.", "Die Suche ist fehlgeschlagen.")}</Muted>
                 <Button size="md" intent="secondary" onPress={runSearch}>{t("Try again", "Erneut versuchen")}</Button>
             </View>
-                : searched && !results?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
+                : searched && !results?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Probiere einen kürzeren oder den englischen Titel.")}</Muted>
                 : !!results?.length && <RowGroup>
                     {results.map(item => <View key={item.id} className="min-h-14 flex-row items-center bg-sm-surface-raised">
                         <Pressable accessibilityRole="button" onPress={() => setAnimeId(item.id)}

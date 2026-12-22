@@ -50,7 +50,7 @@ function SheetState({ t, loading, text, onRetry }: { t: Translate, loading?: boo
     return <View accessible={!onRetry} accessibilityLiveRegion="polite"
         className="min-h-[56px] w-full flex-row items-center gap-3 rounded-surface bg-sm-surface-raised px-4 py-3">
         {loading && <ActivityIndicator size="small" color={colors.smTextSubtle} />}
-        <Muted className="min-w-0 flex-1 text-[15px]">{loading ? t("Loading…", "Lädt …") : text}</Muted>
+        <Muted className="min-w-0 flex-1 text-[15px]">{loading ? t("Loading…", "Wird geladen …") : text}</Muted>
         {onRetry && <TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} />}
     </View>
 }

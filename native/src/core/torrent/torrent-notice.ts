@@ -68,15 +68,15 @@ function progressLine(percent: number, rate: number, seconds: number | null, t: 
 export function ongoingNoticeOf(torrents: NoticeTorrent[], t: Translate): OngoingNotice | null {
     const loading = torrents.filter(torrent => isLoading(torrent.status))
     if (loading.length === 0) return null
-    const waiting = t("Getting file list…", "Dateiliste wird geholt…")
+    const waiting = t("Getting file list…", "Dateiliste wird geladen …")
     if (loading.length === 1) {
         const { name, status } = loading[0]
         if (!hasFileList(status)) return { title: name, text: waiting, done: 0, total: 0 }
         const percent = percentOf(status.progress)
-        if (status.state === "checking") return { title: name, text: `${percent} % · ${t("Checking files…", "Dateien werden geprüft…")}`, done: percent, total: 100 }
+        if (status.state === "checking") return { title: name, text: `${percent} % · ${t("Checking files…", "Dateien werden geprüft …")}`, done: percent, total: 100 }
         return { title: name, text: progressLine(percent, status.downRate, secondsLeft(status), t), done: percent, total: 100 }
     }
-    const title = t(`Downloading ${loading.length} torrents`, `${loading.length} Torrents werden geladen`)
+    const title = t(`Downloading ${loading.length} torrents`, `${loading.length} Torrents werden heruntergeladen`)
     const listed = loading.filter(torrent => hasFileList(torrent.status))
     if (listed.length === 0) return { title, text: waiting, done: 0, total: 0 }
     const wanted = listed.reduce((sum, torrent) => sum + Math.max(0, torrent.status.bytesWanted), 0)
@@ -169,5 +169,5 @@ export function endNoticeOf(end: TorrentEnd, t: Translate): { title: string, tex
 /** The refusal before a download that does not fit: needed and free bytes in numbers */
 export function spaceText(needed: number, free: number, t: Translate): string {
     return t(`Not enough free space: the download needs ${amount(needed)}, ${amount(free)} are free.`,
-        `Nicht genug freier Speicher: Der Download braucht ${amount(needed)}, frei sind ${amount(free)}.`)
+        `Nicht genug Speicherplatz: Der Download braucht ${amount(needed)}, frei sind ${amount(free)}.`)
 }

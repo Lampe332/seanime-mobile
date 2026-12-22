@@ -97,18 +97,18 @@ export function MangaDownloads({ selectedId, look }: { selectedId: number, look:
     return <View className="gap-6">
         {selectedId > 0 && <Pressable accessibilityRole="button" onPress={back} className="min-h-12 flex-row items-center gap-2 self-start rounded-full pl-1 pr-3 active:bg-sm-surface-control">
             <ArrowLeft size={20} color={colors.smText} />
-            <Text className="text-[15px] font-semibold">{t("Back to manga overview", "Zurück zur Manga-Übersicht")}</Text>
+            <Text className="text-[15px] font-semibold">{t("Back to manga overview", "Zur Manga-Übersicht")}</Text>
         </Pressable>}
-        {failed && <Notice text={t("Manga downloads could not be loaded. Retrying …", "Manga-Downloads konnten nicht geladen werden. Erneuter Versuch läuft …")}>
+        {failed && <Notice text={t("Manga downloads could not be loaded. Trying again…", "Manga-Downloads konnten nicht geladen werden. Neuer Versuch läuft …")}>
             <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => { void listQuery.refetch(); void queueQuery.refetch() }} />
         </Notice>}
-        {!loaded && !failed && <View className="items-center py-10"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your manga …", "Deine Manga werden geladen …")} /></View>}
+        {!loaded && !failed && <View className="items-center py-10"><ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your manga…", "Deine Manga werden geladen …")} /></View>}
         {loaded && !selected && queue.length > 0 && <QueueBlock queue={queue} t={t} />}
         {loaded && !selectedId && <PhoneSection title={t("Your manga", "Deine Manga")} titleClassName={look.titleClass}
             count={groups.length ? `${t(`${groups.length} manga`, `${groups.length} Manga`)} · ${plural(t, totalReady, ["1 chapter offline", "{0} chapters offline"], ["1 Kapitel offline", "{0} Kapitel offline"])}` : undefined}>
             {groups.length > 0 ? <MangaGrid groups={groups} t={t} onOpen={id => router.push(`/android-downloads?kind=manga&manga=${id}`)} />
                 : <DownloadsEmpty look={look} icon={BookDown} title={t("Your manga to go", "Deine Manga für unterwegs")}
-                    text={t("Download chapters on a manga page. They show up here with cover and offline reader.", "Lade Kapitel auf einer Manga-Seite herunter. Sie erscheinen hier mit Cover und Offline-Reader.")}>
+                    text={t("Download chapters on a manga page. They show up here and you can read them offline.", "Lade Kapitel auf einer Manga-Seite herunter. Sie erscheinen dann hier und du kannst sie offline lesen.")}>
                     <Button intent="secondary" onPress={() => router.push(`/search?type=manga&at=${Date.now()}`)}>{t("Search manga", "Manga suchen")}</Button>
                 </DownloadsEmpty>}
         </PhoneSection>}
@@ -140,7 +140,7 @@ function QueueBlock({ queue, t }: { queue: Models_ChapterDownloadQueueItem[], t:
     const failedText = failed > 0 ? t(` · ${failed} failed`, ` · ${failed} fehlgeschlagen`) : ""
     // a failure is told once, by the mutation itself (useServerMutation, requests.ts)
     return <PhoneSection title={t("Queue", "Warteschlange")}
-        count={(total === 1 ? t(`1 chapter · ${loading} loading`, `1 Kapitel · ${loading} werden geladen`) : t(`${total} chapters · ${loading} loading`, `${total} Kapitel · ${loading} werden geladen`)) + failedText}>
+        count={(total === 1 ? t(`1 chapter · ${loading} downloading`, `1 Kapitel · ${loading} im Download`) : t(`${total} chapters · ${loading} downloading`, `${total} Kapitel · ${loading} im Download`)) + failedText}>
         <View className="flex-row flex-wrap gap-2">
             <Button intent="secondary" disabled={busy} leftIcon={<Play size={18} color={colors.smText} />} onPress={() => start()}>{t("Start / resume", "Starten / Fortsetzen")}</Button>
             <Button intent="secondary" disabled={busy} leftIcon={<Pause size={18} color={colors.smText} />} onPress={() => stop()}>{t("Pause", "Pausieren")}</Button>
@@ -150,8 +150,8 @@ function QueueBlock({ queue, t }: { queue: Models_ChapterDownloadQueueItem[], t:
                 onPress={() => setConfirmClear(true)}>{t("Clear queue", "Warteschlange leeren")}</Button>
         </View>
         <Dialog title={t("Clear the download queue?", "Download-Warteschlange leeren?")} open={confirmClear} onOpenChange={value => { if (!value) setConfirmClear(false) }}
-            description={t("Every chapter that is not saved yet leaves the queue, with what it had loaded. Saved chapters stay.",
-                "Alle noch nicht gespeicherten Kapitel verlassen die Warteschlange, mit dem bisher Geladenen. Gespeicherte Kapitel bleiben.")}
+            description={t("Chapters that are not saved yet are removed from the queue, including what was already downloaded. Saved chapters stay.",
+                "Alle noch nicht gespeicherten Kapitel werden aus der Warteschlange entfernt, auch was davon schon heruntergeladen ist. Gespeicherte Kapitel bleiben.")}
             footer={<>
                 <Button intent="secondary" wrapperClassName="flex-1" onPress={() => setConfirmClear(false)}>{t("Cancel", "Abbrechen")}</Button>
                 <Button intent="danger" wrapperClassName="flex-1" onPress={() => {
@@ -237,11 +237,11 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
     const open = (provider: string, chapterId: string) => {
         const container = readable.find(c => c.provider === provider && c.chapters?.some(ch => ch.id === chapterId))
         const chapter = container?.chapters?.find(ch => ch.id === chapterId)
-        if (!container || !chapter) return toast.info(t("Chapter is being prepared. Please open it again in a moment.", "Kapitel wird vorbereitet. Bitte gleich erneut öffnen."))
+        if (!container || !chapter) return toast.info(t("The chapter is being prepared. Open it again in a moment.", "Das Kapitel wird vorbereitet. Öffne es gleich noch einmal."))
         setReaderContainer(container)
         setChapter({ mediaId: group.mediaId, provider, chapterId, chapterNumber: chapter.chapter })
     }
-    const stateText = (status: string) => status === "ready" ? t("Available offline", "Offline verfügbar") : status === "downloading" ? t("Downloading …", "Wird heruntergeladen …")
+    const stateText = (status: string) => status === "ready" ? t("Available offline", "Offline verfügbar") : status === "downloading" ? t("Downloading…", "Wird heruntergeladen …")
         : status === "errored" ? t("Failed · try again", "Fehlgeschlagen · erneut versuchen") : t("Waiting to download", "Wartet auf Download")
     const ready = readyChapters(group).length
     const description = plainDescription(media?.description)
@@ -265,7 +265,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
             {!!description && <View className="border-b border-sm-line">
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                     {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
-                    <Text className="text-[15px] font-semibold">{t("About this manga", "Über den Manga")}</Text>
+                    <Text className="text-[15px] font-semibold">{t("About this manga", "Über diesen Manga")}</Text>
                 </Pressable>
                 {aboutOpen && <Text className="pb-3 text-sm leading-[22px] text-sm-text-muted">{description}</Text>}
             </View>}

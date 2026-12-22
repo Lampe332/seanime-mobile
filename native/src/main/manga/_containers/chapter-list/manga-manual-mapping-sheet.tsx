@@ -24,7 +24,7 @@ import { ActivityIndicator, Keyboard, Pressable, View } from "react-native"
  */
 export function MangaManualMappingSheet({ entry, noMatch, open, onOpenChange }: { entry: Manga_Entry, noMatch: boolean, open: boolean, onOpenChange: (open: boolean) => void }) {
     const t = useTr()
-    return <Sheet compact title={t("Manual match", "Manuell zuordnen")} description={t("Pick the matching title from the selected source.", "Wähle den passenden Titel der gewählten Quelle.")}
+    return <Sheet compact title={t("Match by hand", "Von Hand zuordnen")} description={t("Pick the matching title from the selected source.", "Wähle den passenden Titel der gewählten Quelle.")}
         open={open} onOpenChange={onOpenChange}>
         {open && <MappingContent entry={entry} noMatch={noMatch} onDone={() => onOpenChange(false)} />}
     </Sheet>
@@ -99,7 +99,7 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
                     {existingMapping?.mangaId ? (matchedTitle ? <>
                         <Muted>{t("Matched to", "Zugeordnet zu")}</Muted>
                         <Text numberOfLines={1} className="text-[15px] font-semibold">{matchedTitle}</Text>
-                    </> : <Text numberOfLines={1} className="text-[15px] font-semibold">{t("Matched by hand", "Manuell zugeordnet")}</Text>) : <>
+                    </> : <Text numberOfLines={1} className="text-[15px] font-semibold">{t("Matched by hand", "Von Hand zugeordnet")}</Text>) : <>
                         <Muted>{t("Currently", "Aktuell")}</Muted>
                         <Text numberOfLines={1} className="text-[15px] font-semibold">{noMatch ? t("No match yet", "Noch keine Zuordnung") : t("Automatic match", "Automatische Zuordnung")}</Text>
                     </>}
@@ -115,8 +115,8 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
         </View>
 
         {searchLoading ? <View className="py-6"><ActivityIndicator color={colors.smTextMuted} /></View>
-            : isError ? <Muted className="text-center">{t("The source found nothing or did not answer. Search again or try a shorter title.", "Die Quelle hat nichts gefunden oder nicht geantwortet. Such noch mal oder probiere einen kürzeren Titel.")}</Muted>
-                : searched && !searchResults?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
+            : isError ? <Muted className="text-center">{t("The source found nothing or did not answer. Search again or try a shorter title.", "Die Quelle hat nichts gefunden oder nicht geantwortet. Such noch einmal oder probiere einen kürzeren Titel.")}</Muted>
+                : searched && !searchResults?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Probiere einen kürzeren oder den englischen Titel.")}</Muted>
                 : !!searchResults?.length && <View accessibilityLabel={t("Search results", "Suchergebnisse")} className="gap-0.5 overflow-hidden rounded-surface">
                     {searchResults.map(item => {
                         const cover = image(item)

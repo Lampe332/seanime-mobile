@@ -90,7 +90,7 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
         <Sheet open={open} onOpenChange={next => { if (!next && open) close("closed") }} title={t("Pick your sources", "Wähle deine Quellen")}
             tourTarget={TOUR_TARGETS.pickSheet}
             footer={<>
-                <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={() => close("skip")}>{t("Skip for now", "Jetzt nicht")}</Button>
+                <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={() => close("skip")}>{t("Skip for now", "Vorerst überspringen")}</Button>
                 <Button size="lg" wrapperClassName="flex-1" disabled={!hasSource} onPress={() => close("done")}>{t("Done", "Fertig")}</Button>
             </>}>
             {/* the phone's tour step: its text here instead of a card over the sheet; read out again once a source is in */}

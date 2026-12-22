@@ -111,7 +111,7 @@ export function useUpdateAnimeEntryProgress(id: Nullish<string | number>, episod
         onSuccess: async () => {
             await reloadTitleThenLists(queryClient, id ? [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] : null, ANIME_LIST_KEYS)
             if (showToast) {
-                toast.success(tr("Progress updated successfully", "Fortschritt aktualisiert"))
+                toast.success(tr("Progress updated", "Fortschritt aktualisiert"))
             }
         },
     })

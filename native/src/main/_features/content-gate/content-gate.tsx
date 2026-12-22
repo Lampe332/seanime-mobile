@@ -48,8 +48,8 @@ function ContentGateScreen() {
                 <Text accessibilityRole="header" className="text-center text-2xl font-bold">{t("No content yet", "Noch keine Inhalte")}</Text>
                 <Text className="text-center text-base leading-6 text-muted">
                     {t(
-                        "This app does not include any anime or manga. Add your AniList token or install an extension to get started.",
-                        "Diese App enthält keine Animes oder Mangas. Füge deinen AniList-Token hinzu oder installiere eine Erweiterung, um loszulegen.",
+                        "This app comes without anime or manga. Sign in to AniList or install an extension to get started.",
+                        "Die App enthält selbst keine Anime oder Manga. Melde dich bei AniList an oder installiere eine Erweiterung, um loszulegen.",
                     )}
                 </Text>
                 <View className="gap-3">
@@ -57,7 +57,7 @@ function ContentGateScreen() {
                         leftIcon={<LogInIcon color={colors.onBrand} />}
                         onPress={() => setLoginModal(true)}
                     >
-                        {t("Add AniList token", "AniList-Token hinzufügen")}
+                        {t("Sign in to AniList", "Bei AniList anmelden")}
                     </Button>
                     {/* only once the Extensions screen exists, so the button never leads to an empty page */}
                     {EXTENSIONS_READY && <Button

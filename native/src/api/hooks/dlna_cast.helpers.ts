@@ -91,16 +91,16 @@ export function dlnaCastErrorText(code: DlnaCastErrorCode, tr: Translate, positi
             const at = positionMs !== undefined && positionMs > 0 ? clock(positionMs) : null
             return at
                 ? tr(`Playing on the TV, but it could not jump to ${at}. It started from the beginning.`,
-                    `Läuft auf dem Fernseher, aber er konnte nicht zu ${at} springen. Die Folge startet von vorn.`)
+                    `Läuft auf dem Fernseher, konnte aber nicht zu ${at} springen. Die Folge startet von vorn.`)
                 : tr("Playing on the TV, but it could not jump to your position. It started from the beginning.",
-                    "Läuft auf dem Fernseher, aber er konnte nicht zu deiner Stelle springen. Die Folge startet von vorn.")
+                    "Läuft auf dem Fernseher, konnte aber nicht zu deiner Stelle springen. Die Folge startet von vorn.")
         }
         case "gone":
-            return tr("This TV is gone, search again.", "Dieser Fernseher ist weg, bitte neu suchen.")
+            return tr("This TV can't be reached anymore. Search again.", "Dieser Fernseher ist nicht mehr erreichbar. Such noch einmal.")
         case "no-wifi":
             return tr("No Wi-Fi: the TV can only be reached in the same Wi-Fi.", "Kein WLAN: Der Fernseher ist nur im selben WLAN erreichbar.")
         case "tv-off":
-            return tr("The TV is off or in standby. Turn it on and try again.", "Der Fernseher ist aus oder im Standby. Bitte einschalten und nochmal versuchen.")
+            return tr("The TV is off or in standby. Turn it on and try again.", "Der Fernseher ist aus oder im Standby. Schalte ihn ein und versuch es noch einmal.")
         case "no-answer":
             return tr("The TV does not answer. Is it on?", "Der Fernseher antwortet nicht. Ist er eingeschaltet?")
         case "rejected":

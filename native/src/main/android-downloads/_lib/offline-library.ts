@@ -47,7 +47,7 @@ export function stateLabel(item: OfflineItem, t: Translate, now = Date.now()): s
         case "ready": return t("Available offline", "Offline verfügbar")
         case "paused": return t("Paused", "Pausiert")
         case "failed": return t("Failed", "Fehlgeschlagen")
-        case "downloading": return t("Downloading", "Wird geladen")
+        case "downloading": return t("Downloading", "Wird heruntergeladen")
         case "queued":
             if (item.retryAt && item.retryAt > now) {
                 const minutes = Math.ceil((item.retryAt - now) / 60000)

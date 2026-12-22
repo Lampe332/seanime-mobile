@@ -322,11 +322,11 @@ export function hashText(text: string) {
 export function translationErrorText(code: string | null | undefined, t: Translate) {
     switch (code) {
         case "translation-unreachable":
-            return t("The translation service could not be reached. Check the internet connection.",
-                "Der Übersetzungsdienst ist nicht erreichbar. Bitte die Internetverbindung prüfen.")
+            return t("The translation service could not be reached. Check your internet connection.",
+                "Der Übersetzungsdienst ist nicht erreichbar. Prüfe deine Internetverbindung.")
         case "translation-rate-limited":
             return t("The translation service is busy. Try again in a few minutes.",
-                "Der Übersetzungsdienst ist ausgelastet. In ein paar Minuten noch einmal versuchen.")
+                "Der Übersetzungsdienst ist ausgelastet. Versuche es in ein paar Minuten erneut.")
         case "translation-failed":
             return t("The translation service reported an error.", "Der Übersetzungsdienst hat einen Fehler gemeldet.")
         case "translation-off":
@@ -337,7 +337,7 @@ export function translationErrorText(code: string | null | undefined, t: Transla
         case "no-subtitle-lines":
             return t("This subtitle track has no text to translate.", "Diese Untertitelspur hat keinen Text zum Übersetzen.")
         case "server-unreachable":
-            return t("The app's server did not answer.", "Der Server der App hat nicht geantwortet.")
+            return t("Seanime did not answer. Try again.", "Seanime hat nicht geantwortet. Versuche es erneut.")
         default:
             return t("The subtitle track could not be read.", "Die Untertitelspur konnte nicht gelesen werden.")
     }

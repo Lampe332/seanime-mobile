@@ -140,7 +140,7 @@ export function useUpdateExtensionCode() {
         mutationKey: [API_ENDPOINTS.EXTENSIONS.UpdateExtensionCode.key],
         onSuccess: async () => {
             // DEVNOTE: No need to refetch, the websocket listener will do it
-            toast.success(tr("Extension updated successfully.", "Erweiterung aktualisiert."))
+            toast.success(tr("Extension updated", "Erweiterung aktualisiert"))
         },
     })
 }
@@ -228,7 +228,7 @@ export function useSaveExtensionUserConfig() {
         mutationKey: [API_ENDPOINTS.EXTENSIONS.SaveExtensionUserConfig.key],
         onSuccess: async () => {
             // DEVNOTE: No need to refetch, the websocket listener will do it
-            toast.success(tr("Config saved successfully.", "Einstellungen gespeichert."))
+            toast.success(tr("Settings saved", "Einstellungen gespeichert"))
         },
     })
 }
@@ -250,7 +250,7 @@ export function useReloadExternalExtension() {
         method: API_ENDPOINTS.EXTENSIONS.ReloadExternalExtension.methods[0],
         mutationKey: [API_ENDPOINTS.EXTENSIONS.ReloadExternalExtension.key],
         onSuccess: async () => {
-            toast.success(tr("Extension reloaded successfully.", "Erweiterung neu geladen."))
+            toast.success(tr("Extension reloaded", "Erweiterung neu geladen"))
             queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListDevelopmentModeExtensions.key] })
             queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetPluginSettings.key] })
             // DEVNOTE: No need to refetch, the websocket listener will do it
@@ -264,7 +264,7 @@ export function useSetExternalExtensionDisabled() {
         method: API_ENDPOINTS.EXTENSIONS.SetExternalExtensionDisabled.methods[0],
         mutationKey: [API_ENDPOINTS.EXTENSIONS.SetExternalExtensionDisabled.key],
         onSuccess: async (_data, variables) => {
-            toast.success(variables.disabled ? tr("Extension disabled.", "Erweiterung deaktiviert.") : tr("Extension enabled.", "Erweiterung aktiviert."))
+            toast.success(variables.disabled ? tr("Extension disabled.", "Erweiterung ausgeschaltet.") : tr("Extension enabled.", "Erweiterung eingeschaltet."))
         },
     })
 }
@@ -299,7 +299,7 @@ export function useGrantPluginPermissions() {
         mutationKey: [API_ENDPOINTS.EXTENSIONS.GrantPluginPermissions.key],
         onSuccess: async (data) => {
             if (data) {
-                toast.success(tr("Plugin permissions granted successfully.", "Plugin-Berechtigungen erteilt."))
+                toast.success(tr("Plugin permissions granted", "Plugin-Berechtigungen erteilt"))
                 queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetPluginSettings.key] })
                 queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetAllExtensions.key] })
             }

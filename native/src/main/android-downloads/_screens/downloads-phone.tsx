@@ -143,13 +143,13 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
         <Button intent="text" onPress={() => void refetch()}>{t("Try again", "Erneut versuchen")}</Button>
     </Notice>
     else if (isLoading || !snapshot) body = <View className="items-center py-12">
-        <ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your downloads …", "Deine Downloads werden geladen …")} />
+        <ActivityIndicator color={colors.smTextMuted} accessibilityLabel={t("Loading your downloads…", "Deine Downloads werden geladen …")} />
     </View>
     else if (selectedKey) body = selected
         ? <AnimeDetail group={selected} size={size} onBack={() => router.replace(PATH)} onAction={act} onPlay={playOffline}
             onDelete={setDeleting} onDeleteAll={() => setDeletingAnime([selected.key])} />
         : <View className="gap-4">
-            <BackRow label={t("Back to anime overview", "Zurück zur Anime-Übersicht")} onPress={() => router.replace(PATH)} />
+            <BackRow label={t("Back to anime overview", "Zur Anime-Übersicht")} onPress={() => router.replace(PATH)} />
             <PhoneEmpty title={t("No downloads are stored for this anime anymore.", "Für diesen Anime sind keine Downloads mehr gespeichert.")}>
                 <Button intent="secondary" onPress={() => router.replace(PATH)}>{t("Back to anime overview", "Zur Anime-Übersicht")}</Button>
             </PhoneEmpty>
@@ -211,7 +211,7 @@ function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: 
     const resume = canResume(item)
     return <Button intent="icon" onPress={() => onAction(item, resume ? resumeAction(item) : "pause")}
         accessibilityLabel={resume
-            ? item.status === "failed" ? t(`Retry episode ${item.episode}`, `Folge ${item.episode} erneut versuchen`) : t(`Resume episode ${item.episode}`, `Folge ${item.episode} fortsetzen`)
+            ? item.status === "failed" ? t(`Try episode ${item.episode} again`, `Folge ${item.episode} erneut versuchen`) : t(`Resume episode ${item.episode}`, `Folge ${item.episode} fortsetzen`)
             : t(`Pause episode ${item.episode}`, `Folge ${item.episode} pausieren`)}>
         {resume ? <RefreshCw size={20} color={colors.smTextMuted} /> : <Pause size={20} color={colors.smTextMuted} />}
     </Button>
@@ -268,7 +268,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
     })
 
     return <>
-        {active.length > 0 && <PhoneSection title={t("Downloading", "Wird geladen")} count={active.length} titleClassName={look.titleClass}
+        {active.length > 0 && <PhoneSection title={t("Downloading", "Wird heruntergeladen")} count={active.length} titleClassName={look.titleClass}
             note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined}>
             <RowGroup>
                 {active.map(item => <View key={item.id} className="flex-row items-center bg-sm-surface-raised pr-1">
@@ -342,7 +342,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         const isPicked = picked.has(group.key)
                         const cover = <Pressable key={group.key} style={{ width: cardWidth }} className="gap-1 active:opacity-85"
                             accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
-                            accessibilityLabel={t(`${item.title} – open downloaded episodes`, `${item.title} – heruntergeladene Folgen öffnen`)}
+                            accessibilityLabel={t(`${item.title}: open downloaded episodes`, `${item.title}: heruntergeladene Folgen öffnen`)}
                             onPress={() => selecting ? toggle(group.key) : onOpen(group.key)}>
                             <View className={cn("aspect-[2/3] overflow-hidden", !look.fresh && "mb-1 rounded-surface-sm", isPicked && "border-2 border-sm-accent")}
                                 style={look.fresh ? { borderRadius: newCoverRadius(cardWidth), marginBottom: 8 } : undefined}>
@@ -361,9 +361,9 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         return cover
                     })}
                 </View>
-                : <View style={readingColumn(rail)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
+                : <View style={readingColumn(rail)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade nichts") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
                     text={items.length ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
-                        : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen findest du anschließend hier.")}>
+                        : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen erscheinen dann hier.")}>
                     {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
                     {!items.length && <Button intent="secondary" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
                 </DownloadsEmpty></View>}
@@ -415,16 +415,16 @@ function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOn
                 description={t("On mobile data, episode downloads wait until you are on Wi-Fi.", "Mit mobilen Daten warten die Folgen-Downloads, bis du im WLAN bist.")}
                 checked={wifiOnly} disabled={isPending} onCheckedChange={checked => saveSettings({ wifiOnly: checked })} />
             <SelectRow label={t("Delete watched episodes", "Gesehene Folgen löschen")} value={deleteWatched} disabled={switching}
-                note={t("Only episodes saved here, once watched to 80%. Never in incognito mode.", "Nur hier gespeicherte Folgen, sobald zu 80 % gesehen. Nie im Inkognito-Modus.")}
+                note={t("Deletes only episodes saved here, once you've watched 80%. Never in incognito mode.", "Löscht nur hier gespeicherte Folgen, sobald du 80 % gesehen hast. Nie im Inkognito-Modus.")}
                 options={[
                     { value: "", label: t("Off", "Aus") },
                     { value: "watched", label: t("After watching", "Nach dem Ansehen") },
                     { value: "keep-one", label: t("Keep one episode back", "Eine Folge Abstand behalten") },
                 ]}
                 onChange={value => setSwitches({ deleteWatchedEpisodes: value as "" | "watched" | "keep-one" })} />
-            <SelectRow label={t("Download next episodes automatically", "Nächste Folgen automatisch laden")} value={prefetch} disabled={switching}
-                note={t("For anime on Watching you are playing online, with the same source. Wi-Fi only, at least 2 GB free, never in incognito mode.",
-                    "Für Anime auf „Schaue ich“, die du online abspielst, mit derselben Quelle. Nur im WLAN, ab 2 GB frei, nie im Inkognito-Modus.")}
+            <SelectRow label={t("Download next episodes automatically", "Nächste Folgen automatisch herunterladen")} value={prefetch} disabled={switching}
+                note={t("For anime in Watching that you stream online, with the same source. Wi-Fi only, at least 2 GB free, never in incognito mode.",
+                    "Für Anime unter „Schaue ich“, die du online streamst, mit derselben Quelle. Nur im WLAN, ab 2 GB freiem Speicher, nie im Inkognito-Modus.")}
                 options={[
                     { value: "0", label: t("Off", "Aus") },
                     { value: "1", label: t("1 episode ahead", "1 Folge voraus") },
@@ -439,7 +439,7 @@ function DownloadSettings({ wifiOnly, episodeBytes, size, titleClass }: { wifiOn
                 </Muted>
                 {free !== null && free < MIN_FREE && <Text className="text-[13px] text-sm-danger">
                     {/* 4.3.1: nothing restarts by itself after a full storage (core/download/loader.ts worthAnotherTry) */}
-                    {t("Less than 256 MB free. Free up storage, then retry the failed downloads.", "Weniger als 256 MB frei. Gib Speicher frei und versuche die fehlgeschlagenen Downloads dann erneut.")}
+                    {t("Less than 256 MB free. Free up storage, then try the failed downloads again.", "Weniger als 256 MB frei. Gib Speicher frei und versuche die fehlgeschlagenen Downloads dann erneut.")}
                 </Text>}
             </View>
         </RowGroup>
@@ -471,7 +471,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
     const cellWidth = width ? (width - gap * (columns - 1)) / columns : 0
 
     return <>
-        <BackRow label={t("Back to anime overview", "Zurück zur Anime-Übersicht")} onPress={onBack} />
+        <BackRow label={t("Back to anime overview", "Zur Anime-Übersicht")} onPress={onBack} />
         <View className="gap-4">
             <View className="flex-row flex-wrap items-end gap-4">
                 <Artwork asset={media.coverAsset} url={media.coverUrl} className="h-[124px] w-[88px] rounded-surface-sm" iconSize={28} />
@@ -493,7 +493,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
                     : t(`Watch episode ${next.episode}`, `Folge ${next.episode} ansehen`)}
             </Button>}
             {!!description && <Pressable accessibilityRole="button" accessibilityState={{ expanded: about }} onPress={() => setAbout(open => !open)} className="gap-2 py-1 active:opacity-70">
-                <Text className="text-[15px] font-semibold">{t("About this anime", "Über den Anime")}</Text>
+                <Text className="text-[15px] font-semibold">{t("About this anime", "Über diesen Anime")}</Text>
                 <Muted numberOfLines={about ? undefined : 3} className="leading-[21px]">{description}</Muted>
             </Pressable>}
         </View>

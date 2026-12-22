@@ -66,7 +66,7 @@ function StartProblem({ problem }: { problem: Problem }) {
             toast.success(t("Diagnostic report copied", "Fehlerbericht kopiert"))
         }
         catch {
-            toast.error(t("The diagnostic report could not be made.", "Der Fehlerbericht konnte nicht erstellt werden."))
+            toast.error(t("The diagnostic report could not be created.", "Der Fehlerbericht konnte nicht erstellt werden."))
         }
     }
 
@@ -90,11 +90,11 @@ function StartProblem({ problem }: { problem: Problem }) {
                         : problem === "full"
                             ? t(
                                 "There is not enough free space on the device. Free up some space, then try again.",
-                                "Auf dem Gerät ist zu wenig Speicher frei. Schaffe etwas Platz und versuche es dann erneut.",
+                                "Auf dem Gerät ist zu wenig Speicher frei. Schaffe etwas Platz und versuch es noch einmal.",
                             )
                             : t(
                                 "Try again. If it keeps happening, restart the app and send us the diagnostic report.",
-                                "Versuche es erneut. Wenn es dabei bleibt, starte die App neu und schick uns den Fehlerbericht.",
+                                "Versuch es noch einmal. Wenn es dabei bleibt, starte die App neu und schick uns den Fehlerbericht.",
                             )}
                 </Text>
                 <Button size="lg" loading={trying} onPress={() => void tryAgain()}>{t("Try again", "Erneut versuchen")}</Button>

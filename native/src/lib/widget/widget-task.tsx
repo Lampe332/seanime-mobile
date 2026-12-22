@@ -24,13 +24,13 @@ function view() {
         const outdated = error !== null || !cache.hasValidCache()
         note = outdated ? tr(`As of ${stamp()}`, `Stand ${stamp()}`) : null
     } else if (cache.isLoading()) {
-        note = tr("Loading …", "Wird geladen …")
+        note = tr("Loading…", "Wird geladen …")
     } else if (error !== null) {
         note = error
     } else if (cache.savedAt() > 0) {
         note = tr("No upcoming episodes on your list", "Keine anstehenden Folgen auf deiner Liste")
     } else {
-        note = tr("Nothing here yet", "Noch nichts da")
+        note = tr("Nothing here yet", "Hier ist noch nichts")
     }
     return (
         <UpcomingWidget
@@ -71,8 +71,8 @@ function fetchIntoCache(): Promise<void> {
                 const signedOut = error instanceof NoAniListUserError
                 if (signedOut) cache.forgetUser()
                 cache.setError(signedOut
-                    ? tr("Open Seanime Mobile and log in to AniList, then refresh.", "Seanime Mobile öffnen und bei AniList anmelden, dann aktualisieren.")
-                    : tr("No connection. The list updates once you are online.", "Keine Verbindung. Die Liste wird mit Internet aktualisiert."))
+                    ? tr("Open Seanime Mobile and sign in to AniList, then refresh.", "Öffne Seanime Mobile, melde dich bei AniList an und aktualisiere dann.")
+                    : tr("No connection. The list updates once you are online.", "Keine Verbindung. Die Liste wird aktualisiert, sobald du online bist."))
             })
             .finally(() => {
                 fetching = null

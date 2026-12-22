@@ -28,7 +28,7 @@ export function useAddUnknownMedia() {
         method: API_ENDPOINTS.ANIME_COLLECTION.AddUnknownMedia.methods[0],
         mutationKey: [API_ENDPOINTS.ANIME_COLLECTION.AddUnknownMedia.key],
         onSuccess: async () => {
-            toast.success(tr("Media added successfully", "Titel hinzugefügt"))
+            toast.success(tr("Title added", "Titel hinzugefügt"))
             mutate(undefined, {
                 onSuccess: () => {
                     queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.LIBRARY_EXPLORER.GetLibraryExplorerFileTree.key] })

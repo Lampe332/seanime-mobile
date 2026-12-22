@@ -53,41 +53,41 @@ function failureText(t: Translate, error: unknown, kind: MediaServerKind): strin
                     "Falscher Nutzername oder falsches Passwort. Für ein Silo-Profil schreib name#profil.")
                 : t("Wrong username or password.", "Falscher Nutzername oder falsches Passwort.")
         case 429:
-            return t("Too many sign-in attempts. Wait a minute and try again.", "Zu viele Anmeldeversuche. Warte eine Minute und versuch es noch mal.")
+            return t("Too many sign-in attempts. Wait a minute and try again.", "Zu viele Anmeldeversuche. Warte eine Minute und versuch es noch einmal.")
         case 504:
             if (kind === "plex") return t("The Plex server cannot be reached right now. Check that it is running and in the same network.",
                 "Der Plex-Server ist gerade nicht erreichbar. Prüfe, ob er läuft und im selben Netz ist.")
             return t("The server did not answer. Check the address and that the server is running.",
                 "Der Server hat nicht geantwortet. Prüfe die Adresse und ob der Server läuft.")
         case 502:
-            if (kind === "plex") return t("Plex answered with an error. Try again.", "Plex hat mit einem Fehler geantwortet. Versuch es noch mal.")
+            if (kind === "plex") return t("Plex answered with an error. Try again.", "Plex hat mit einem Fehler geantwortet. Versuch es noch einmal.")
             if (kind === "emby") return t("No Emby server answered at this address. Use the address with port, 8096 by default.",
                 "Unter dieser Adresse hat kein Emby-Server geantwortet. Gib die Adresse mit Port an, Standard ist 8096.")
             return silo
                 ? t("No Silo server answered at this address. Turn on the Jellyfin compatible API in Silo's admin settings and use its port, 8096 by default.",
-                    "Unter dieser Adresse hat kein Silo-Server geantwortet. Schalte in den Admin-Einstellungen von Silo die Jellyfin-kompatible API ein und nimm ihren Port, normal 8096.")
+                    "Unter dieser Adresse hat kein Silo-Server geantwortet. Schalte in den Admin-Einstellungen von Silo die Jellyfin-kompatible API ein und nimm ihren Port, Standard ist 8096.")
                 : t("No Jellyfin server answered at this address.", "Unter dieser Adresse hat kein Jellyfin-Server geantwortet.")
         case 400:
             if (coreMessageOf(error) === "Enter the password") return t("Enter the password.", "Gib das Passwort ein.")
-            return t("This address does not work. It needs a server name, for example http://192.168.1.20:8096.",
-                "Diese Adresse geht nicht. Sie braucht einen Servernamen, zum Beispiel http://192.168.1.20:8096.")
+            return t("This address does not work. The server name is missing, for example http://192.168.1.20:8096.",
+                "Diese Adresse geht nicht. Der Servername fehlt, zum Beispiel http://192.168.1.20:8096.")
         case 410:
             return t("The Plex sign-in timed out. Try again.", "Die Plex-Anmeldung ist abgelaufen. Versuch es noch einmal.")
         case 404:
             if (kind === "plex") return t("No Plex server found in this account.", "In diesem Konto wurde kein Plex-Server gefunden.")
-            return t("Something went wrong while asking the server. Try again.", "Beim Fragen des Servers ging etwas schief. Versuch es noch mal.")
+            return t("The request to the server failed. Try again.", "Die Anfrage an den Server ist fehlgeschlagen. Versuch es noch einmal.")
         default:
-            return t("Something went wrong while asking the server. Try again.", "Beim Fragen des Servers ging etwas schief. Versuch es noch mal.")
+            return t("The request to the server failed. Try again.", "Die Anfrage an den Server ist fehlgeschlagen. Versuch es noch einmal.")
     }
 }
 
 /** Why the last reading failed (source.ts `problem`); the series from before stay */
 function problemText(t: Translate, problem: string): string {
-    if (problem === "unreachable") return t("The server did not answer the last time it was read. The series from before stay.",
-        "Der Server hat beim letzten Einlesen nicht geantwortet. Die Serien von vorher bleiben.")
+    if (problem === "unreachable") return t("The server did not answer the last refresh. The series you already have stay.",
+        "Der Server hat beim letzten Aktualisieren nicht geantwortet. Deine bisherigen Serien bleiben.")
     if (problem === "rejected") return t("The server no longer accepts this sign-in. Sign out and sign in again.",
         "Der Server nimmt diese Anmeldung nicht mehr an. Melde dich ab und wieder an.")
-    return t("Reading the server failed. The series from before stay.", "Das Einlesen des Servers ist fehlgeschlagen. Die Serien von vorher bleiben.")
+    return t("The server could not be refreshed. The series you already have stay.", "Der Server konnte nicht aktualisiert werden. Deine bisherigen Serien bleiben.")
 }
 
 function readAgo(t: Translate, readAt: number | null, now: number): string {
@@ -117,9 +117,9 @@ export function SettingsMediaServerSection({ t }: { t: Translate }) {
         <SettingsGroup title={t("Media server", "Medienserver")}
             note={t("Watch the series on your own media server in this app. Jellyfin, Emby, Silo and Plex are supported. Silo and Plex are in beta.",
                 "Schau die Serien deines eigenen Medienservers in dieser App. Jellyfin, Emby, Silo und Plex werden unterstützt. Silo und Plex sind in der Beta.")}>
-            {isLoading ? <InfoRow label={t("Loading…", "Lädt …")} />
+            {isLoading ? <InfoRow label={t("Loading…", "Wird geladen …")} />
                 : isError || !status ? <LinkRow label={t("Could not load the media server", "Medienserver konnte nicht geladen werden")} chevron={false}
-                    note={t("Tap to try again.", "Tippe für einen neuen Versuch.")} onPress={() => void refetch()} />
+                    note={t("Tap to try again.", "Tippe, um es noch einmal zu versuchen.")} onPress={() => void refetch()} />
                     : status.signedIn ? <ServerRows t={t} status={status} />
                         : <InfoRow label={t("Not signed in", "Nicht angemeldet")} />}
         </SettingsGroup>
@@ -246,12 +246,12 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
     return kind !== "plex" ? <View className="gap-6">
         <SettingsGroup title={t("Sign in", "Anmelden")}
             note={silo
-                ? t("The address of your Silo server and your Silo user. Silo's Jellyfin compatible API must be on. The password only goes to the server and is not kept.",
+                ? t("The address of your Silo server and your Silo user. Silo's Jellyfin compatible API must be on. The password only goes to the server and is not saved.",
                     "Die Adresse deines Silo-Servers und dein Silo-Nutzer. Die Jellyfin-kompatible API von Silo muss an sein. Das Passwort geht nur an den Server und wird nicht gespeichert.")
                 : kind === "emby"
-                    ? t("The address of your Emby server and your Emby user. The password only goes to the server and is not kept.",
+                    ? t("The address of your Emby server and your Emby user. The password only goes to the server and is not saved.",
                         "Die Adresse deines Emby-Servers und dein Emby-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")
-                    : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not kept.",
+                    : t("The address of your Jellyfin server and your Jellyfin user. The password only goes to the server and is not saved.",
                         "Die Adresse deines Jellyfin-Servers und dein Jellyfin-Nutzer. Das Passwort geht nur an den Server und wird nicht gespeichert.")}>
             <ServerKindChoice t={t} kind={kind} onChange={choose} disabled={isPending} />
             <View className="gap-2 bg-sm-surface px-0 py-1">
@@ -265,18 +265,18 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
                 </Text>}
                 <TextInput {...accentInput} ref={usernameRef} value={username} onChangeText={edit(setUsername)} editable={!isPending}
                     placeholder={t("Username", "Nutzername")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Username", "Nutzername")}
-                    accessibilityHint={silo ? t("For a profile write name#profile.", "Für ein Profil schreib name#profil.") : undefined}
+                    accessibilityHint={silo ? t("For a profile write name#profile.", "Für ein Profil schreibst du name#profil.") : undefined}
                     autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="next"
                     submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} className={cn(FIELD, usernameMissing && "border-2 border-sm-danger")} />
                 {silo && <Text importantForAccessibility="no" className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
-                    {t("For a profile write name#profile.", "Für ein Profil schreib name#profil.")}
+                    {t("For a profile write name#profile.", "Für ein Profil schreibst du name#profil.")}
                 </Text>}
                 <View className="justify-center">
                     <TextInput {...accentInput} ref={passwordRef} value={password} onChangeText={edit(setPassword)} editable={!isPending}
                         placeholder={t("Password", "Passwort")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Password", "Passwort")}
                         autoCapitalize="none" autoCorrect={false} spellCheck={false} secureTextEntry={!shown} autoComplete="current-password" textContentType="password"
                         returnKeyType="go" onSubmitEditing={submit} className={cn(FIELD, "pr-14", (passwordMissing || statusOf(error) === 422) && "border-2 border-sm-danger")} />
-                    <Pressable accessibilityRole="button" accessibilityLabel={shown ? t("Hide password", "Passwort verbergen") : t("Show password", "Passwort zeigen")}
+                    <Pressable accessibilityRole="button" accessibilityLabel={shown ? t("Hide password", "Passwort ausblenden") : t("Show password", "Passwort anzeigen")}
                         onPress={() => setShown(value => !value)} className="absolute right-1 h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
                         <PasswordIcon size={20} color={colors.smTextMuted} />
                     </Pressable>
@@ -288,7 +288,7 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
         {checked.ok && checked.unencrypted && <Notice text={t("This address has no https://, so your password goes over the network unencrypted. Use https:// if your server supports it.",
             "Diese Adresse hat kein https://, deshalb geht dein Passwort unverschlüsselt durchs Netzwerk. Nutze https://, wenn dein Server es unterstützt.")} />}
         <Button intent="primary" disabled={isPending} loading={isPending} onPress={submit}>
-            {isPending ? t("Signing in…", "Melde an …") : t("Sign in", "Anmelden")}
+            {isPending ? t("Signing in…", "Wird angemeldet …") : t("Sign in", "Anmelden")}
         </Button>
     </View> : <PlexSignIn t={t} kind={kind} onKindChange={choose} />
 }
@@ -409,15 +409,15 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
 
     return <View className="gap-6">
         <SettingsGroup title={t("Sign in", "Anmelden")}
-            note={t("You sign in on the Plex website in the browser with a PIN. Your Plex password never goes through this app.",
-                "Du meldest dich im Browser auf der Plex-Website mit einer PIN an. Dein Plex-Passwort geht nie durch diese App.")}>
+            note={t("You sign in with a PIN on the Plex website in your browser. This app never sees your Plex password.",
+                "Du meldest dich im Browser auf der Plex-Website mit einer PIN an. Diese App sieht dein Plex-Passwort nie.")}>
             <ServerKindChoice t={t} kind={kind} onChange={onKindChange} disabled={starting || waiting || choosing} />
-            {waiting && <InfoRow label={t("Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Diese Seite macht dann von selbst weiter.")} />}
-            {waiting && !!authUrl && <LinkRow label={t("Open the Plex page again", "Plex-Seite noch mal öffnen")} onPress={() => openInAppBrowser(authUrl)} />}
+            {waiting && <InfoRow label={t("Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Hier geht es dann von selbst weiter.")} />}
+            {waiting && !!authUrl && <LinkRow label={t("Open the Plex page again", "Plex-Seite erneut öffnen")} onPress={() => openInAppBrowser(authUrl)} />}
             {!!servers?.length && <RadioRows label={t("Choose your server", "Wähle deinen Server")}
                 options={servers.map(server => ({ value: server.id, label: server.name }))} value={picked} onChange={pick} disabled={choosing} />}
             {servers?.length === 0 && <InfoRow label={t("Your Plex account has no server.", "Dein Plex-Konto hat keinen Server.")}
-                note={t("Set up a Plex Media Server first, then sign in again.", "Richte zuerst einen Plex Media Server ein und melde dich dann neu an.")} />}
+                note={t("Set up a Plex Media Server first, then sign in again.", "Richte zuerst einen Plex Media Server ein und melde dich dann noch einmal an.")} />}
             {!!failure && <View className="bg-sm-surface px-0 py-1">
                 <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{failureText(t, failure, "plex")}</Text>
             </View>}
@@ -474,16 +474,16 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
             {status.series === 0 && !reading
                 ? <InfoRow label={t("No series yet", "Noch keine Serien")}
                     note={status.kind === "silo"
-                        ? t("The server showed this user no series. Add some in Silo and read again.",
-                            "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Silo welche hinzu und lies dann neu ein.")
+                        ? t("The server showed no series to this user. Add some in Silo, then refresh.",
+                            "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Silo welche hinzu und aktualisiere dann.")
                         : status.kind === "emby"
-                            ? t("The server showed no series to this user. Add some in Emby, then read again.",
-                                "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Emby welche hinzu und lies dann neu ein.")
+                            ? t("The server showed no series to this user. Add some in Emby, then refresh.",
+                                "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Emby welche hinzu und aktualisiere dann.")
                             : status.kind === "plex"
-                                ? t("The server showed no series to this user. Add some in Plex, then read again.",
-                                    "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Plex welche hinzu und lies dann neu ein.")
-                                : t("The server showed no series to this user. Add some in Jellyfin, then read again.",
-                                    "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und lies dann neu ein.")} />
+                                ? t("The server showed no series to this user. Add some in Plex, then refresh.",
+                                    "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Plex welche hinzu und aktualisiere dann.")
+                                : t("The server showed no series to this user. Add some in Jellyfin, then refresh.",
+                                    "Der Server hat diesem Nutzer keine Serien gezeigt. Füge in Jellyfin welche hinzu und aktualisiere dann.")} />
                 : <>
                     <InfoRow label={t("Series on the server", "Serien auf dem Server")} value={String(status.series)} />
                     <InfoRow label={t("Matched", "Zugeordnet")} value={String(status.matched)} />
@@ -491,23 +491,23 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
                     {/* always there, like "Not matched": the settings search offers it (settings-search-index.ts) */}
                     <InfoRow label={t("Left out", "Ausgelassen")} value={String(status.leftOutSeries)} />
                 </>}
-            <InfoRow label={t("Last read", "Zuletzt eingelesen")} value={readAgo(t, status.lastReadAt, now)} />
-            <LinkRow label={reading ? t("Reading…", "Lese ein …") : t("Read again", "Neu einlesen")} chevron={false} disabled={reading || logout.isPending}
-                note={t("Reads the series from the server now. Your library updates afterwards.", "Liest die Serien jetzt vom Server. Deine Bibliothek wird danach aktualisiert.")}
+            <InfoRow label={t("Last refreshed", "Zuletzt aktualisiert")} value={readAgo(t, status.lastReadAt, now)} />
+            <LinkRow label={reading ? t("Refreshing…", "Wird aktualisiert …") : t("Refresh", "Aktualisieren")} chevron={false} disabled={reading || logout.isPending}
+                note={t("Loads the series from the server and updates your library.", "Lädt die Serien vom Server und aktualisiert deine Bibliothek.")}
                 onPress={readAgain} />
         </SettingsGroup>
 
         {status.unmatched.length > 0 && <SettingsGroup title={t("Not matched", "Nicht zugeordnet")}
-            note={t("These series could not be matched to an AniList entry, so they do not show up in your library.",
-                "Diese Serien ließen sich keinem AniList-Eintrag zuordnen, deshalb erscheinen sie nicht in deiner Bibliothek.")}>
+            note={t("No AniList entry was found for these series, so they do not show up in your library.",
+                "Für diese Serien wurde kein AniList-Eintrag gefunden, deshalb fehlen sie in deiner Bibliothek.")}>
             <SeriesRows t={t} items={status.unmatched} render={show => <LinkRow key={show.seriesId} label={show.year ? `${show.name} (${show.year})` : show.name}
                 note={show.suggestion ? t(`Suggestion: ${show.suggestion.title}`, `Vorschlag: ${show.suggestion.title}`) : t("No suggestion", "Kein Vorschlag")}
                 onPress={() => { setMatching(subjectOfUnmatched(show)); setMatchOpen(true) }} />} />
         </SettingsGroup>}
         {/* shown even when empty: the settings search leads here, and the note says what the group is for */}
         <SettingsGroup title={t("Left out", "Ausgelassen")}
-            note={t("Series you marked as belonging to nothing. They stay out of your library.",
-                "Serien, die du als „gehört zu nichts“ markiert hast. Sie bleiben aus deiner Bibliothek heraus.")}>
+            note={t("Series you marked as \"Belongs to nothing\". They stay out of your library.",
+                "Serien, die du mit „Gehört zu nichts“ markiert hast. Sie erscheinen nicht in deiner Bibliothek.")}>
             {status.leftOut.length === 0
                 ? <InfoRow label={t("No series left out", "Keine Serie ausgelassen")} />
                 : <SeriesRows t={t} items={status.leftOut} render={item => <LinkRow key={item.itemId} label={item.year ? `${item.name} (${item.year})` : item.name}
@@ -520,7 +520,7 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
         <ProgressSwitch status={status} t={t} />
 
         <SettingsGroup>
-            <LinkRow label={logout.isPending ? t("Signing out…", "Melde ab …") : t("Sign out", "Abmelden")} tone="danger" chevron={false}
+            <LinkRow label={logout.isPending ? t("Signing out…", "Wird abgemeldet …") : t("Sign out", "Abmelden")} tone="danger" chevron={false}
                 disabled={logout.isPending || refresh.isPending}
                 note={t("The server's series leave your library. Your matches stay.", "Die Serien des Servers verschwinden aus deiner Bibliothek. Deine Zuordnungen bleiben.")}
                 onPress={() => setConfirmOut(true)} />
@@ -544,7 +544,7 @@ function SeriesRows<T>({ t, items, render }: { t: Translate, items: readonly T[]
     return <>
         {items.slice(0, shown).map(render)}
         {!all && items.length > PREVIEW_SERIES &&
-            <LinkRow label={t(`Show all ${items.length}`, `Alle ${items.length} zeigen`)} tone="accent" chevron={false} onPress={() => setAll(true)} />}
+            <LinkRow label={t(`Show all ${items.length}`, `Alle ${items.length} anzeigen`)} tone="accent" chevron={false} onPress={() => setAll(true)} />}
     </>
 }
 
@@ -560,8 +560,8 @@ function ProgressSwitch({ status, t }: { status: MediaServerStatus, t: Translate
     const save = useSaveMediaServerSettings()
     return <SettingsGroup title={t("Progress", "Fortschritt")}>
         <LocalSwitch label={t("Report progress to the server", "Fortschritt an den Server melden")}
-            note={t("Episodes you play from the server tell it where you are, so it can show them under Continue Watching and mark them as played. AniList is updated as before.",
-                "Folgen, die du vom Server abspielst, melden ihm deinen Stand. So zeigt er sie unter „Weiterschauen“ und markiert sie als gesehen. AniList wird wie bisher aktualisiert.")}
+            note={t("Tells the server how far you have watched its episodes, so it can show them under Continue Watching and mark them as played. AniList is updated as before.",
+                "Meldet dem Server, wie weit du seine Folgen geschaut hast. So zeigt er sie unter „Weiterschauen“ und markiert sie als gesehen. AniList wird wie bisher aktualisiert.")}
             checked={status.sendProgress} disabled={save.isPending} onCheckedChange={value => save.mutate({ sendProgress: value })} />
     </SettingsGroup>
 }

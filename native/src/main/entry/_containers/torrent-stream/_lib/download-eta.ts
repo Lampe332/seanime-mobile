@@ -19,9 +19,9 @@ export function estimateDownload(prev: DownloadSample | null, bytes: number, per
 }
 
 export function etaLabel(seconds: number, tr: Translate) {
-    if (seconds < 60) return tr("< 1 min left", "< 1 Min. übrig")
+    if (seconds < 60) return tr("< 1 min left", "noch < 1 Min.")
     const minutes = Math.round(seconds / 60)
-    if (minutes < 60) return tr(`≈ ${minutes} min left`, `≈ ${minutes} Min. übrig`)
+    if (minutes < 60) return tr(`≈ ${minutes} min left`, `noch ≈ ${minutes} Min.`)
     const hours = Math.floor(minutes / 60)
-    return tr(`≈ ${hours} h ${minutes % 60} min left`, `≈ ${hours} Std. ${minutes % 60} Min. übrig`)
+    return tr(`≈ ${hours} h ${minutes % 60} min left`, `noch ≈ ${hours} Std. ${minutes % 60} Min.`)
 }

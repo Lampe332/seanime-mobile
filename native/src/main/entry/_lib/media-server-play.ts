@@ -47,7 +47,7 @@ export function mediaServerStreamError(reason: string, t: (english: string, germ
 /** The core's reason why a server episode did not start, in the app's language (never carries the token) */
 export function mediaServerPlayError(message: string, t: (english: string, german: string) => string): string {
     if (message.includes("address is missing")) return t("The media server's address is missing. Add it in the settings.", "Die Adresse des Medienservers fehlt. Trage sie in den Einstellungen ein.")
-    if (message.includes("Not signed in")) return t("You are not signed in to the media server. Sign in again in the settings.", "Du bist nicht beim Medienserver angemeldet. Melde dich in den Einstellungen neu an.")
+    if (message.includes("Not signed in")) return t("You are not signed in to the media server. Sign in again in the settings.", "Du bist nicht beim Medienserver angemeldet. Melde dich in den Einstellungen erneut an.")
     if (message.includes("not in the media server's library")) return t("This episode is no longer on the media server. Read the server again in the settings.", "Diese Folge ist nicht mehr auf dem Medienserver. Lies den Server in den Einstellungen neu ein.")
     return t("The episode could not be started from the media server.", "Die Folge konnte nicht vom Medienserver gestartet werden.")
 }

@@ -307,7 +307,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
             {pageContainerError ? <View className="flex-1 items-center justify-center p-4">
                 <View className="w-full max-w-[416px]">
                     <PhoneEmpty title={t("Pages could not be loaded", "Seiten konnten nicht geladen werden")}
-                        text={t("Try again, or change the source on the manga's page.", "Versuch es erneut oder wechsle auf der Seite des Manga die Quelle.")}>
+                        text={t("Try again or change the source on the manga's page.", "Versuch es erneut oder wechsle auf der Seite des Manga die Quelle.")}>
                         <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={() => void retryPages()}>{t("Try again", "Erneut versuchen")}</Button>
                         <Button intent="secondary" onPress={close}>{t("Close chapter", "Kapitel schließen")}</Button>
                     </PhoneEmpty>
@@ -323,7 +323,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         {/* "Update progress" at the top once the chapter is read */}
         {showSave && <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }} className="items-center">
             <Button size="lg" className="rounded-t-none" loading={isUpdatingProgress} onPress={() => handleUpdateProgress(true)}>
-                {`${nextChapter ? t("Save and continue", "Speichern und weiter") : t("Update progress", "Fortschritt speichern")} (${chapterNumber} / ${total || "-"})`}
+                {`${nextChapter ? t("Save and continue", "Speichern und weiter") : t("Save progress", "Fortschritt speichern")} (${chapterNumber} / ${total || "-"})`}
             </Button>
         </View>}
 

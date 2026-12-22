@@ -37,8 +37,8 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
     }
     if (failed || !chosen || !rows.length) {
         return <SheetGroup title={t("Files", "Dateien")}>
-            <Notice text={t("The file list didn't come, so you can't pick files. The download loads the whole torrent.",
-                "Die Dateiliste kam nicht, deshalb kannst du keine Dateien wählen. Der Download lädt den ganzen Torrent.")}>
+            <Notice text={t("The file list didn't load, so you can't choose files. The whole torrent is downloaded.",
+                "Die Dateiliste wurde nicht geladen, deshalb kannst du keine Dateien wählen. Der ganze Torrent wird heruntergeladen.")}>
                 {failed && <TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} />}
             </Notice>
         </SheetGroup>
@@ -51,7 +51,7 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
     const summary = [count, sizeText(bytes), free !== null ? t(`${sizeText(free)} free`, `${sizeText(free)} frei`) : ""].filter(Boolean).join(" · ")
 
     return <SheetGroup title={t("Files", "Dateien")}
-        action={<TextAction label={all ? t("Select none", "Keine wählen") : t("Select all", "Alle wählen")}
+        action={<TextAction label={all ? t("Clear selection", "Auswahl aufheben") : t("Select all", "Alle auswählen")}
             onPress={() => onChange(new Set(all ? [] : rows.map(row => row.index)))} />}>
         <Text accessibilityLiveRegion="polite" className={cn("-mt-1 text-[13px] leading-[19px]", space === "full" ? "text-sm-danger" : "text-sm-text-muted")} style={DIGITS}>
             {space === "full"

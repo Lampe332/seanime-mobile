@@ -110,9 +110,9 @@ export function WrappedPhone() {
                     </Notice>
                     : loading ? <View className="gap-6"><LoadingRows label={t("Loading your year", "Dein Jahr wird geladen")} count={3} />
                             <View className="h-[216px] rounded-surface bg-sm-surface-raised" /></View>
-                        : (!view || view.empty) && undated > 0 ? <PhoneEmpty title={t("No completion dates yet", "Noch keine Abschluss-Daten")}
-                                text={`${undatedText(t, undated)} ${t("Your year counts a title once its completion date is set in the list entry.",
-                                    "Dein Jahr zählt einen Titel, sobald im Listeneintrag sein Abschluss-Datum steht.")}`} />
+                        : (!view || view.empty) && undated > 0 ? <PhoneEmpty title={t("No completion dates yet", "Noch kein Abschlussdatum")}
+                                text={`${undatedText(t, undated)} ${t("A title counts for your year once its list entry has a completion date.",
+                                    "Ein Titel zählt für dein Jahr, sobald in seinem Listeneintrag ein Abschlussdatum steht.")}`} />
                         : !view || view.empty ? <PhoneEmpty title={t("Nothing finished yet", "Noch nichts abgeschlossen")}
                                 text={t("Your year appears once an anime on your list is marked as completed.",
                                     "Dein Jahr erscheint, sobald ein Anime auf deiner Liste als abgeschlossen markiert ist.")} />
@@ -130,7 +130,7 @@ export function WrappedPhone() {
 function undatedText(t: Translate, count: number) {
     return plural(t, count,
         ["1 finished title has no completion date and is not counted.", "{0} finished titles have no completion date and are not counted."],
-        ["1 abgeschlossener Titel hat kein Abschluss-Datum und wird nicht gezählt.", "{0} abgeschlossene Titel haben kein Abschluss-Datum und werden nicht gezählt."])
+        ["1 abgeschlossener Titel hat kein Abschlussdatum und wird nicht gezählt.", "{0} abgeschlossene Titel haben kein Abschlussdatum und werden nicht gezählt."])
 }
 
 function BackRow({ label, onPress }: { label: string, onPress: () => void }) {

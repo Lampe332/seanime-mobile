@@ -122,7 +122,7 @@ export function ChapterReaderSettings() {
     return <Sheet compact title={t("Reader settings", "Lese-Einstellungen")} open={open} onOpenChange={setOpen}>
         {/* `.reader-settings`: the groups 1rem apart (the sheet's own body gap is 1.25rem) */}
         <View className="gap-4 pb-1">
-        <ReaderGroup title={t("Reading", "Lesen")}>
+        <ReaderGroup title={t("[settings] Reading", "Lesen")}>
             <ReaderSegment label={t("Mode", "Modus")} value={readingMode} onChange={setReadingMode} options={[
                 { value: MangaReadingMode.LONG_STRIP, label: t("Long strip", "Endlos") },
                 { value: MangaReadingMode.PAGED, label: t("Single page", "Einzelseite") },
@@ -133,10 +133,10 @@ export function ChapterReaderSettings() {
                 ? t("Double page in landscape, single page in portrait. Now: double page.", "Quer Doppelseite, hochkant Einzelseite. Gerade: Doppelseite.")
                 : t("Double page in landscape, single page in portrait. Now: single page.", "Quer Doppelseite, hochkant Einzelseite. Gerade: Einzelseite.")) : undefined} />
             {effectiveMode !== MangaReadingMode.LONG_STRIP && <ReaderSegment label={t("Direction", "Richtung")} value={readingDirection} onChange={setReadingDirection} options={[
-                { value: MangaReadingDirection.LTR, label: t("Left to right", "Links → rechts") },
-                { value: MangaReadingDirection.RTL, label: t("Right to left", "Rechts → links") },
+                { value: MangaReadingDirection.LTR, label: t("Left to right", "Links nach rechts") },
+                { value: MangaReadingDirection.RTL, label: t("Right to left", "Rechts nach links") },
             ]} />}
-            <ReaderSwitch label={t("Tap the middle to show or hide controls", "Mitte antippen blendet Steuerung ein/aus")} checked={tapToggleControls} onChange={setTapToggleControls} />
+            <ReaderSwitch label={t("Tap the middle to show or hide controls", "Mitte antippen, um die Steuerung ein- oder auszublenden")} checked={tapToggleControls} onChange={setTapToggleControls} />
             {effectiveMode === MangaReadingMode.LONG_STRIP && <ReaderSwitch label={t("Hide controls while scrolling down", "Steuerung beim Runterscrollen ausblenden")}
                 checked={autoHideControls} onChange={setAutoHideControls} />}
             {/* the offset counts the pages shown alone at the start (the cover): below 0 it had no effect (4.3.1) */}
@@ -148,7 +148,7 @@ export function ChapterReaderSettings() {
             <ReaderSegment label={t("Fit", "Anpassen")} value={pageFit} onChange={setPageFit} options={[
                 { value: MangaPageFit.CONTAIN, label: t("Whole page", "Ganze Seite") },
                 { value: MangaPageFit.COVER, label: t("Fit width", "Breite") },
-                { value: MangaPageFit.LARGER, label: t("Overflow", "Überlauf") },
+                { value: MangaPageFit.LARGER, label: t("Custom width", "Eigene Breite") },
                 { value: MangaPageFit.TRUE_SIZE, label: t("Original", "Original") },
             ]} />
             <ReaderStepper t={t} label={t("Zoom", "Zoom")} value={Math.round(pageZoom * 100)} display={`${Math.round(pageZoom * 100)} %`}

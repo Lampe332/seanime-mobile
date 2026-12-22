@@ -38,7 +38,7 @@ describe("history", () => {
     it("leaves out an episode number the player did not note instead of saying undefined", () => {
         const [entry] = animeHistory({ 7: { mediaId: 7, timeUpdated: "2026-11-24T10:00:00Z" } } as never)
         expect(entry.number).toBe("")
-        expect(entryLine(entry, "de")).toBe("Geschaut")
+        expect(entryLine(entry, "de")).toBe("Gesehen")
         expect(entryLine({ ...entry, currentTime: 60, duration: 1440 }, "en")).toBe("23 min left")
         // the other app languages come from their catalogs, numbers kept
         expect(entryLine({ ...entry, number: "3", currentTime: 60, duration: 1440 }, "ko")).toBe("3화 · 23분 남음")

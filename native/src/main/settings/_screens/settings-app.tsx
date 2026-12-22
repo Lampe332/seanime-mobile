@@ -56,14 +56,14 @@ function PrivacyGroup({ t }: { t: Translate }) {
                     ? t("Set up a screen lock or fingerprint on this device first.", "Richte zuerst eine Displaysperre oder einen Fingerabdruck auf diesem Gerät ein.")
                     : hasLock === false
                     // on, but the device lock was removed since: it asks for nothing until one is set up again
-                    ? t("This device has no screen lock any more, so the app lock asks for nothing. Set one up again, or turn it off.",
-                        "Dieses Gerät hat keine Displaysperre mehr, die App-Sperre fragt daher nichts ab. Richte wieder eine ein oder schalte sie aus.")
+                    ? t("This device no longer has a screen lock, so the app lock does nothing. Set one up again, or turn the app lock off.",
+                        "Dieses Gerät hat keine Displaysperre mehr, deshalb wirkt die App-Sperre nicht. Richte wieder eine ein oder schalte die App-Sperre aus.")
                     : t("Asks for your fingerprint, face or screen lock when the app starts and after a minute away.",
                         "Fragt nach Fingerabdruck, Gesicht oder Displaysperre, wenn die App startet und nach einer Minute im Hintergrund.")} />
             <LocalSwitch label={t("Send anonymous usage count", "Anonyme Nutzungszählung senden")} checked={usageCount} onCheckedChange={setUsageCount} defaultChecked
                 note={t(
-                    "Once a day the app sends a random ID and its version, so we know how many people use it. No account, no email, no IP is stored.",
-                    "Einmal am Tag sendet die App eine zufällige ID und ihre Version, damit wir wissen, wie viele sie nutzen. Kein Konto, keine E-Mail, keine IP wird gespeichert.",
+                    "Once a day the app sends a random ID and its version, so we know how many people use it. Your account, email and IP address are not stored.",
+                    "Einmal am Tag sendet die App eine zufällige ID und ihre Version, damit wir wissen, wie viele sie nutzen. Konto, E-Mail und IP-Adresse werden nicht gespeichert.",
                 )} />
         </SettingsGroup>
     )
@@ -88,13 +88,13 @@ export function SettingsAppSection({ t }: { t: Translate }) {
         <SettingsGroup title={t("Progress", "Fortschritt")}
             note={t("What the app remembers about the episodes you watch.", "Was sich die App über die Folgen merkt, die du schaust.")}>
             <SettingSwitch path="library.autoUpdateProgress" label={t("Update progress automatically", "Fortschritt automatisch speichern")} defaultChecked
-                note={t("Marks an episode as watched once you have seen 80% of it.", "Setzt eine Folge auf gesehen, sobald du 80\u00a0% davon geschaut hast.")} />
+                note={t("Marks an episode as watched once you have seen 80% of it.", "Markiert eine Folge als gesehen, sobald du 80 % davon geschaut hast.")} />
             <SettingSwitch path="library.enableWatchContinuity" label={t("Watch history", "Wiedergabeverlauf")} defaultChecked
                 note={t("Remembers where you stopped and resumes there.", "Merkt sich, wo du aufgehört hast, und setzt dort fort.")} />
             <LocalSwitch label={t("Incognito mode", "Inkognito-Modus")} checked={incognito} onCheckedChange={checked => setSwitches({ incognitoMode: checked })}
                 defaultChecked={false}
-                note={t("While on, nothing you watch or read is added to History or Continue watching, and no progress goes to AniList. Also in the Menu.",
-                    "Solange an, landet nichts, was du schaust oder liest, im Verlauf oder bei „Weiterschauen“, und kein Fortschritt geht an AniList. Auch im Menü.")} />
+                note={t("While this is on, nothing you watch or read is added to History or Continue watching, and no progress goes to AniList. The switch is also in the menu.",
+                    "Solange das an ist, landet nichts, was du schaust oder liest, im Verlauf oder unter „Weiterschauen“, und kein Fortschritt geht an AniList. Den Schalter findest du auch im Menü.")} />
         </SettingsGroup>
 
         <PrivacyGroup t={t} />
@@ -108,12 +108,12 @@ export function SettingsAppSection({ t }: { t: Translate }) {
         <NotificationsGroup t={t} />
 
         <SettingsGroup title={t("Content", "Inhalte")}>
-            <SettingSwitch path="anilist.hideAudienceScore" label={t("Hide audience score", "Publikumswertung verbergen")} defaultChecked={false}
+            <SettingSwitch path="anilist.hideAudienceScore" label={t("Hide average score", "Wertung ausblenden")} defaultChecked={false}
                 note={t("Leaves AniList's score off the Discover cards.", "Blendet die AniList-Wertung auf den Entdecken-Karten aus.")} />
             <SettingSwitch path="anilist.enableAdultContent" label={t("Adult content", "Inhalte für Erwachsene")} defaultChecked={false}
-                note={t("When off, adult titles are hidden from search and your library.", "Wenn aus, sind Titel für Erwachsene in Suche und Bibliothek verborgen.")} />
-            {adult && <SettingSwitch path="anilist.blurAdultContent" label={t("Blur adult covers", "Cover für Erwachsene verwischen")} sub defaultChecked={false}
-                note={t("Covers of adult titles show blurred.", "Cover von Titeln für Erwachsene erscheinen verwischt.")} />}
+                note={t("When off, adult titles are hidden from search and your library.", "Wenn aus, werden Titel für Erwachsene in Suche und Bibliothek ausgeblendet.")} />
+            {adult && <SettingSwitch path="anilist.blurAdultContent" label={t("Blur adult covers", "Cover von Titeln für Erwachsene unscharf")} sub defaultChecked={false}
+                note={t("Covers of adult titles show blurred.", "Cover von Titeln für Erwachsene werden unscharf angezeigt.")} />}
         </SettingsGroup>
 
         <LanguageGroup t={t} />
@@ -122,16 +122,16 @@ export function SettingsAppSection({ t }: { t: Translate }) {
         {Platform.OS === "android" && <WidgetsGroup t={t} onAdd={widget => void addWidget(t, widget)} />}
 
         <SettingsGroup title={t("Extensions", "Erweiterungen")}>
-            <LinkRow label={t("Show the setup tutorial", "Einrichtungs-Tutorial zeigen")}
+            <LinkRow label={t("Show the setup tutorial", "Anleitung zur Einrichtung anzeigen")}
                 note={t("How to add a marketplace and install a source.", "Wie du einen Marktplatz hinzufügst und eine Quelle installierst.")}
                 onPress={() => startTutorial()} />
         </SettingsGroup>
 
         <SettingsGroup title={t("Metadata", "Metadaten")}
             note={t("How the app deals with AniList's data when AniList is slow or down.", "Wie die App mit den Daten von AniList umgeht, wenn AniList langsam ist oder ausfällt.")}>
-            <SettingSwitch path="anilist.disableCacheLayer" label={t("Turn off AniList caching", "AniList-Zwischenspeicher ausschalten")} defaultChecked={false}
-                note={t("The app keeps a copy of AniList's data (the cache). With this on, pages show an error instead when AniList is down.",
-                    "Die App hält eine Kopie der AniList-Daten (den Cache). Ist das an, zeigen Seiten stattdessen einen Fehler, wenn AniList ausfällt.")} />
+            <SettingSwitch path="anilist.disableCacheLayer" label={t("Don't use saved AniList data", "Gespeicherte AniList-Daten nicht nutzen")} defaultChecked={false}
+                note={t("The app keeps a copy of AniList's data for when AniList is down. With this on, pages show an error instead.",
+                    "Die App hält eine Kopie der AniList-Daten bereit, falls AniList ausfällt. Ist das hier an, zeigen Seiten dann stattdessen einen Fehler.")} />
             {!cacheDisabled && <CacheOnlySwitch t={t} />}
         </SettingsGroup>
 
@@ -168,7 +168,7 @@ function DefaultSourceSelect({ t }: { t: Translate }) {
         }] : []),
         ...(torrentstream ? [{
             value: "torrentstream", label: t("Torrent streaming", "Torrent-Streaming"),
-            note: t("Plays a torrent while it downloads.", "Spielt einen Torrent ab, während er lädt."),
+            note: t("Plays a torrent while it downloads.", "Spielt einen Torrent ab, während er heruntergeladen wird."),
         }] : []),
         ...(debridstream ? [{
             value: "debridstream", label: t("Debrid streaming", "Debrid-Streaming"),
@@ -239,7 +239,7 @@ function AppFeedbackGroup({ t }: { t: Translate }) {
 function LanguageGroup({ t }: { t: Translate }) {
     const [language, setLanguage] = useAtom(appLanguageAtom)
     return <SettingsGroup title={t("Language", "Sprache")}
-        note={t("For the app's own screens: tabs, downloads, calendar, player menu.", "Für die eigenen Bildschirme der App: Tabs, Downloads, Kalender, Player-Menü.")}>
+        note={t("For the app's own screens: tabs, downloads, schedule, player menu.", "Für die eigenen Bildschirme der App: Tabs, Downloads, Sendeplan, Player-Menü.")}>
         <SelectRow label={t("App language", "App-Sprache")} value={language} options={[...APP_LANGUAGES]}
             note={t("Switches right away, no restart needed.", "Wechselt sofort, ohne Neustart.")}
             onChange={next => setLanguage(asAppLanguage(next) ?? "en")} />
@@ -253,17 +253,17 @@ function LocalAccountGroup({ t, isSimulated }: { t: Translate, isSimulated: bool
         method: API_ENDPOINTS.LOCAL.LocalSyncSimulatedDataToAnilist.methods[0],
         mutationKey: [API_ENDPOINTS.LOCAL.LocalSyncSimulatedDataToAnilist.key],
         onSuccess: async () => {
-            toast.success(t("Your local lists are being added to AniList. Long lists take a few minutes.", "Deine lokalen Listen kommen jetzt zu AniList. Lange Listen brauchen ein paar Minuten."))
+            toast.success(t("Your local lists are being added to AniList. Long lists take a few minutes.", "Deine lokalen Listen werden jetzt zu AniList hinzugefügt. Bei langen Listen dauert das ein paar Minuten."))
         },
         onError: () => {
             toast.error(t("The lists could not be uploaded to AniList.", "Die Listen konnten nicht zu AniList hochgeladen werden."))
         },
     })
     return <SettingsGroup title={t("Local account", "Lokales Konto")}
-        note={t("Used when you are not signed in with AniList.", "Wird benutzt, wenn du nicht mit AniList angemeldet bist.")}>
+        note={t("Used when you are not signed in with AniList.", "Wird genutzt, wenn du nicht bei AniList angemeldet bist.")}>
         <LinkRow label={uploading ? t("Uploading…", "Wird hochgeladen …") : t("Upload local lists to AniList", "Lokale Listen zu AniList hochladen")}
             disabled={isSimulated || uploading} onPress={() => setConfirm(true)}
-            note={isSimulated ? t("Sign in with AniList first.", "Melde dich zuerst bei AniList an.")
+            note={isSimulated ? t("Sign in to AniList first.", "Melde dich zuerst bei AniList an.")
                 : t("Copies the lists of the local account into your AniList account.", "Kopiert die Listen des lokalen Kontos in dein AniList-Konto.")} />
         <ConfirmSheet open={confirm} onOpenChange={setConfirm} title={t("Upload to AniList?", "Zu AniList hochladen?")}
             text={t("Adds what your AniList lists are still missing. Anything further along there stays as it is.", "Ergänzt, was in deinen AniList-Listen noch fehlt. Was dort schon weiter ist, bleibt so.")}
@@ -295,9 +295,9 @@ function CacheOnlySwitch({ t }: { t: Translate }) {
             toast.error(t("The setting could not be saved. Try again.", "Die Einstellung konnte nicht gespeichert werden. Versuch es noch einmal."))
         },
     })
-    return <LocalSwitch label={t("Cache-only mode", "Nur Zwischenspeicher")} checked={apiWorking === false} disabled={isLoading || isPending} sub
-        note={t("Uses cached AniList data and sends no requests. Turns on by itself when AniList fails and off again once AniList answers.",
-            "Nutzt gespeicherte AniList-Daten und stellt keine Anfragen. Schaltet sich ein, wenn AniList ausfällt, und wieder aus, sobald AniList antwortet.")}
+    return <LocalSwitch label={t("Saved data only", "Nur gespeicherte Daten")} checked={apiWorking === false} disabled={isLoading || isPending} sub
+        note={t("Uses saved AniList data and sends no requests. Turns on by itself when AniList fails and off again once AniList answers.",
+            "Nutzt gespeicherte AniList-Daten und stellt keine Anfragen. Schaltet sich von selbst ein, wenn AniList ausfällt, und wieder aus, sobald AniList antwortet.")}
         onCheckedChange={() => toggle()} />
 }
 
@@ -310,7 +310,7 @@ function NavigationGroup({ t }: { t: Translate }) {
         <LinkRow label={t("Customize navigation", "Navigation anpassen")} onPress={() => setEditing(true)}
             note={t("Move entries between the bar and the menu, and change their order.", "Verschiebe Einträge zwischen Leiste und Menü und ändere ihre Reihenfolge.")} />
         <LinkRow label={t("Reset navigation", "Navigation zurücksetzen")} tone="danger" onPress={() => setConfirm(true)}
-            note={t("Puts the bar and the menu back as they came with the app.", "Stellt Leiste und Menü so her, wie sie mit der App kamen.")} />
+            note={t("Puts the bar and the menu back as they came with the app.", "Setzt Leiste und Menü auf den ursprünglichen Stand zurück.")} />
         <NavigationEditor open={editing} onOpenChange={setEditing} />
         <ConfirmSheet open={confirm} onOpenChange={setConfirm} title={t("Reset to defaults?", "Auf Standard zurücksetzen?")}
             text={t("This will restore the default navigation and reset your menu customizations.",

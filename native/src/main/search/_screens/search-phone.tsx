@@ -374,7 +374,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
                 {chips.length > 0 && <ActiveFilters t={t} chips={chips} onRemove={removeFilter} onClear={clearFilters} />}
             </View>
 
-            <PhoneSection title={t("Results", "Ergebnisse")}
+            <PhoneSection title={t("Results", "Treffer")}
                 count={!stale && items.length ? `${items.length}${canLoadMore || results.isFetchingNextPage ? "+" : ""}` : undefined}
                 
                 note={title && !!items.length && sort === "SEARCH_MATCH" ? t("Best matches first", "Beste Treffer zuerst") : undefined}>
@@ -389,13 +389,13 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     const footer = body ? null : canLoadMore || loading || failed ? (
         <View className="items-center gap-2 pt-1">
             {failed && <Text accessibilityRole="alert" className="text-center text-sm leading-[21px] text-sm-text-muted">
-                {offlineAware(["More results could not be loaded.", "Weitere Ergebnisse konnten nicht geladen werden."],
-                    ["No internet connection, so no more results could be loaded.", "Keine Internetverbindung, deshalb konnten keine weiteren Ergebnisse geladen werden."])}
+                {offlineAware(["More results could not be loaded.", "Weitere Treffer konnten nicht geladen werden."],
+                    ["No internet connection, so no more results could be loaded.", "Keine Internetverbindung, deshalb konnten keine weiteren Treffer geladen werden."])}
             </Text>}
             {loading ? (
                 <View accessibilityRole="progressbar" className="min-h-12 min-w-48 flex-row items-center justify-center gap-2 px-5">
                     <ActivityIndicator size="small" color={colors.smTextMuted} />
-                    <Text className="text-[15px] font-medium text-sm-text-muted">{t("Loading more…", "Weitere Ergebnisse werden geladen …")}</Text>
+                    <Text className="text-[15px] font-medium text-sm-text-muted">{t("Loading more…", "Weitere Treffer werden geladen …")}</Text>
                 </View>
             ) : <Button intent="secondary" wrapperClassName="min-w-48" onPress={loadMore}>{failed ? t("Try again", "Erneut versuchen") : t("Load more", "Mehr laden")}</Button>}
         </View>

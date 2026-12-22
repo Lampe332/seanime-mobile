@@ -193,7 +193,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
             : !allCounts ? t("All anime on AniList", "Alle Anime auf AniList")
                 : view === "week" ? `${episodes(countIn(week.map(d => format(d, "yyyy-MM-dd"))))} · ${weekLabel}`
                     : `${episodes(countIn(days.filter(d => d.isCurrentMonth).map(d => d.date)))} · ${date(currentDate, "month")}`
-        : loading ? t("Loading…", "Lädt …") : error ? t("Not loaded", "Nicht geladen")
+        : loading ? t("Loading…", "Wird geladen …") : error ? t("Not loaded", "Nicht geladen")
             : view === "week" ? `${episodes(weekCount)} · ${weekLabel}`
                 : `${episodes(monthCount)} · ${date(currentDate, "month")}`
 
@@ -289,9 +289,9 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                             // V17: a real empty state with its next step, worded for an account or a list on this device
                             ? <PhoneEmpty title={t("No episodes from your list in these 7 days", "In diesen 7 Tagen keine Folgen aus deiner Liste")}
                                 text={signedOut
-                                    ? t("Airing anime you add to your list on this device show here. See what airs from all anime meanwhile.", "Laufende Anime, die du deiner Liste auf diesem Gerät hinzufügst, erscheinen hier. Sieh dir solange an, was von allen Anime läuft.")
-                                    : t("Airing anime on your AniList show here. See what airs from all anime meanwhile.", "Laufende Anime auf deiner AniList erscheinen hier. Sieh dir solange an, was von allen Anime läuft.")}>
-                                <Button intent="secondary" onPress={() => props.onSource("all")}>{t("Show all anime", "Alle Anime zeigen")}</Button>
+                                    ? t("Airing anime from your list on this device show up here. Until then, you can look at all airing anime.", "Hier erscheinen laufende Anime aus deiner Liste auf diesem Gerät. Bis dahin kannst du dir alle laufenden Anime ansehen.")
+                                    : t("Airing anime on your AniList show up here. Until then, you can look at all airing anime.", "Hier erscheinen laufende Anime aus deiner AniList. Bis dahin kannst du dir alle laufenden Anime ansehen.")}>
+                                <Button intent="secondary" onPress={() => props.onSource("all")}>{t("Show all anime", "Alle Anime anzeigen")}</Button>
                             </PhoneEmpty>
                             : <DayColumns>
                                 {weekEvents.filter(d => d.events.length > 0).map(d =>
@@ -323,8 +323,8 @@ function CalendarError({ onRetry }: { onRetry: () => void }) {
     const t = useTr()
     const offlineAware = useOfflineAware()
     return (
-        <Notice text={offlineAware(["The calendar could not be loaded.", "Der Kalender konnte nicht geladen werden."],
-            ["No internet connection, so the calendar could not be loaded.", "Keine Internetverbindung, deshalb konnte der Kalender nicht geladen werden."])}>
+        <Notice text={offlineAware(["The schedule could not be loaded.", "Der Sendeplan konnte nicht geladen werden."],
+            ["No internet connection, so the schedule could not be loaded.", "Keine Internetverbindung, deshalb konnte der Sendeplan nicht geladen werden."])}>
             <TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} />
         </Notice>
     )
@@ -489,16 +489,16 @@ function FilterSheet(props: PhoneScheduleProps & { open: boolean, onOpenChange: 
     const { statuses, isAllAnime } = props
     const toggle = (value: AL_MediaListStatus) => props.onStatuses(statuses.includes(value) ? statuses.filter(s => s !== value) : [...statuses, value])
     return (
-        <Sheet title={t("Calendar filter", "Kalenderfilter")} open={props.open} onOpenChange={props.onOpenChange}
+        <Sheet title={t("Schedule filter", "Sendeplan-Filter")} open={props.open} onOpenChange={props.onOpenChange}
             footer={<Button wrapperClassName="flex-1" onPress={() => props.onOpenChange(false)}>{t("Done", "Fertig")}</Button>}>
             <Tabs variant="segment" value={props.source} onValueChange={value => props.onSource(value as "list" | "all")}
                 items={[{ value: "list", label: listLabel }, { value: "all", label: t("All anime", "Alle Anime") }]} />
 
             {isAllAnime
-                ? <Muted className="text-sm leading-[21px]">{t("Every episode AniList knows, regardless of your list. The calendar shows how many air each day; pick a day to see them.",
-                    "Alle bei AniList erfassten Folgen, unabhängig von deiner Liste. Der Kalender zeigt, wie viele pro Tag laufen; Tag antippen, um sie zu sehen.")}</Muted>
+                ? <Muted className="text-sm leading-[21px]">{t("Every episode AniList knows, even if the anime is not on your list. The schedule shows how many air each day. Tap a day to see them.",
+                    "Alle Folgen, die AniList kennt, auch wenn der Anime nicht auf deiner Liste steht. Der Sendeplan zeigt, wie viele pro Tag laufen. Tippe auf einen Tag, um sie zu sehen.")}</Muted>
                 : <SheetGroup title={t("Statuses", "Status")}
-                    action={<TextAction label={t("Select all", "Alle wählen")} onPress={() => props.onStatuses(STATUS_FILTERS.map(f => f.value))} />}
+                    action={<TextAction label={t("Select all", "Alle auswählen")} onPress={() => props.onStatuses(STATUS_FILTERS.map(f => f.value))} />}
                     note={statuses.length === 0 ? t("Pick at least one status.", "Wähle mindestens einen Status aus.") : undefined}>
                     <RowGroup>
                         {STATUS_FILTERS.map(f => <PickRow key={f.value} checked={statuses.includes(f.value)} label={t(f.en, f.de)} onPress={() => toggle(f.value)} />)}

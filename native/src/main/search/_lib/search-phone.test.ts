@@ -201,13 +201,13 @@ describe("phone search: results", () => {
         expect(listStatusLabel(de, "anime", "REPEATING")).toBe("Schaue erneut")
         expect(listStatusLabel(de, "manga", "CURRENT")).toBe("Lese ich")
         expect(listStatusLabel(de, "manga", "REPEATING")).toBe("Lese erneut")
-        expect(listStatusLabel(de, "anime", "COMPLETED")).toBe("Fertig")
+        expect(listStatusLabel(de, "anime", "COMPLETED")).toBe("Abgeschlossen")
         expect(listStatusLabel(en, "manga", undefined)).toBe("")
     })
 
     it("words release statuses unlike the list statuses on the covers", () => {
         expect(SEARCH_STATUSES.map(option => option.en)).toEqual(["Finished", "Releasing", "Upcoming", "Hiatus", "Cancelled"])
-        expect(SEARCH_STATUSES.map(option => option.de)).toEqual(["Abgeschlossen", "Läuft", "Demnächst", "Unterbrochen", "Eingestellt"])
+        expect(SEARCH_STATUSES.map(option => option.de)).toEqual(["Beendet", "Läuft", "Demnächst", "Unterbrochen", "Eingestellt"])
         const listWords = ["CURRENT", "PLANNING", "COMPLETED", "DROPPED", "PAUSED", "REPEATING"].map(status => listStatusLabel(de, "anime", status as never))
         expect(SEARCH_STATUSES.filter(option => listWords.includes(option.de))).toEqual([])
     })
@@ -231,7 +231,7 @@ describe("phone search: result cards", () => {
 
     it("puts the list status in the line, the progress (else airing) and what is left on the cover, the own score under it", () => {
         expect(resultCardFacts(en, "anime", anime({}), { status: "CURRENT", progress: 10 })).toMatchObject({ meta: "Watching · 2023", onList: true, tag: "10/28" })
-        expect(resultCardFacts(de, "anime", anime({}), { status: "COMPLETED", progress: 28, score: 85 })).toMatchObject({ meta: "Fertig · 2023", tag: "28/28", badge: undefined, score: "8,5" })
+        expect(resultCardFacts(de, "anime", anime({}), { status: "COMPLETED", progress: 28, score: 85 })).toMatchObject({ meta: "Abgeschlossen · 2023", tag: "28/28", badge: undefined, score: "8,5" })
         expect(resultCardFacts(en, "anime", anime({ status: "NOT_YET_RELEASED", episodes: undefined }), { status: "PLANNING", progress: 0 }).tag).toBe("Upcoming")
         // the same count My lists calls "left": unwatched episodes, not only new ones; unread chapters stay "new"
         expect(resultCardFacts(de, "anime", anime({}), { status: "CURRENT", progress: 10 }, { unseen: 18 })).toMatchObject({ badge: "18 offen", badgeFirst: false })
@@ -261,7 +261,7 @@ describe("phone search: result cards", () => {
 
     it("announces how a new search turned out", () => {
         expect(searchAnnouncement(en, "anime", 48, true)).toBe("More than 48 results")
-        expect(searchAnnouncement(de, "manga", 1, false)).toBe("1 Ergebnis")
+        expect(searchAnnouncement(de, "manga", 1, false)).toBe("1 Treffer")
         expect(searchAnnouncement(de, "manga", 0, false)).toBe("Keine passenden Manga")
     })
 })

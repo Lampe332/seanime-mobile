@@ -68,7 +68,7 @@ type SortOption = SearchOption<SearchSort> & {
 }
 
 const SEARCH_SORTS: SortOption[] = [
-    { value: "SCORE_DESC", en: "Highest score", de: "Beste Wertung" },
+    { value: "SCORE_DESC", en: "Highest score", de: "Höchste Wertung" },
     { value: "TRENDING_DESC", en: "Trending", de: "Im Trend" },
     { value: "POPULARITY_DESC", en: "Popular", de: "Beliebt" },
     { value: "START_DATE_DESC", en: "Newest", de: "Neueste" },
@@ -148,7 +148,7 @@ export const SEARCH_SEASONS: SearchOption<AL_MediaSeason>[] = [
  * words mean the user's own list status.
  */
 export const SEARCH_STATUSES: SearchOption<AL_MediaStatus>[] = [
-    { value: "FINISHED", en: "Finished", de: "Abgeschlossen" }, { value: "RELEASING", en: "Releasing", de: "Läuft" },
+    { value: "FINISHED", en: "Finished", de: "Beendet" }, { value: "RELEASING", en: "Releasing", de: "Läuft" },
     { value: "NOT_YET_RELEASED", en: "Upcoming", de: "Demnächst" }, { value: "HIATUS", en: "Hiatus", de: "Unterbrochen" },
     { value: "CANCELLED", en: "Cancelled", de: "Eingestellt" },
 ]
@@ -188,7 +188,7 @@ export function listStatusLabel(t: Translate, type: SearchType, status: AL_Media
         case "PLANNING":
             return t("Planning", "Geplant")
         case "COMPLETED":
-            return t("Completed", "Fertig")
+            return t("Completed", "Abgeschlossen")
         case "PAUSED":
             return t("Paused", "Pausiert")
         case "DROPPED":
@@ -530,7 +530,7 @@ export function resultCardFacts(t: Translate, type: SearchType, media: AL_BaseAn
         badgeFirst: type === "manga",
         score: score > 0 ? scoreText : undefined,
         label: [media.title?.userPreferred || media.title?.romaji || media.title?.english, status, done, fresh,
-            score > 0 && t(`your score ${scoreText}`, `deine Wertung ${scoreText}`), local && t("in your library", "in deiner Bibliothek"),
+            score > 0 && t(`your score ${scoreText}`, `deine Bewertung ${scoreText}`), local && t("in your library", "in deiner Bibliothek"),
             [seasonYear, format].filter(Boolean).join(", "), release].filter(Boolean).join(", "),
     }
 }
@@ -560,8 +560,8 @@ export function unseenCount(type: SearchType, media: AL_BaseAnime | AL_BaseManga
 /** What a screen reader hears once a new search has loaded (not each further page). */
 export function searchAnnouncement(t: Translate, type: SearchType, loaded: number, more: boolean) {
     if (!loaded) return type === "anime" ? t("No anime match", "Keine passenden Anime") : t("No manga match", "Keine passenden Manga")
-    if (more) return t(`More than ${loaded} results`, `Mehr als ${loaded} Ergebnisse`)
-    return t(count(loaded, "1 result", `${loaded} results`), count(loaded, "1 Ergebnis", `${loaded} Ergebnisse`))
+    if (more) return t(`More than ${loaded} results`, `Mehr als ${loaded} Treffer`)
+    return t(count(loaded, "1 result", `${loaded} results`), count(loaded, "1 Treffer", `${loaded} Treffer`))
 }
 
 /* ---------------------------------------------------- Tags ---------------------------------------------------- */

@@ -187,7 +187,7 @@ function HeroSlide({ page, width, height, topPad, fade, near, position, watchHis
     const about = [media.format ? formatLabel(t, media.format) : null, media.seasonYear ? String(media.seasonYear) : null]
     // a title of yours says what is left of its episode, a trending one what it is about
     const facts = (page.kind === "list"
-        ? [t(`Episode ${page.episode}`, `Folge ${page.episode}`), minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`) : fresh, ...about]
+        ? [t(`Episode ${page.episode}`, `Folge ${page.episode}`), minutesLeft ? t(`${minutesLeft} min left`, `noch ${minutesLeft} Min.`) : fresh, ...about]
         : [t("Trending", "Im Trend"), ...about, media.genres?.[0]]).filter((fact): fact is string => !!fact)
     // the episode starts right away, as from its card in Continue watching; one that cannot play opens its series
     const resume = page.resume && !page.resume.isInvalid ? page.resume : null

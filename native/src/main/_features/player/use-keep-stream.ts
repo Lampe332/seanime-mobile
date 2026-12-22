@@ -43,7 +43,7 @@ export function useKeepStream(info: NativePlayer_PlaybackInfo | null, offline: b
             onSuccess: () => {
                 setState(previous => previous.id === id ? { id, state: "kept" } : previous)
                 successFeedback()
-                toast.success(t("Kept in library. It keeps loading in Downloads.", "In die Bibliothek übernommen. Es lädt unter Downloads weiter."))
+                toast.success(t("Kept in library. It keeps loading in Downloads.", "In die Bibliothek übernommen. Der Rest lädt unter Downloads weiter."))
                 void askForDownloadNotices().catch(() => undefined)
             },
         })

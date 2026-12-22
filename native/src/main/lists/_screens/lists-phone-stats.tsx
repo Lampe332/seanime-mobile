@@ -107,7 +107,7 @@ function formats(t: Translate) {
         titles: (value: number) => amount(value, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"]),
         started: (value: number) => amount(value, ["1 title started", "{0} titles started"], ["1 Titel begonnen", "{0} Titel begonnen"]),
         mean: (score: number | undefined) => score ? formatMeanScore(t, score) : "–",
-        avg: (score: number | undefined) => score ? t(`Score avg ${number(score / 10, 1)}`, `Ø-Bewertung ${number(score / 10, 1)}`) : "",
+        avg: (score: number | undefined) => score ? t(`Average score ${number(score / 10, 1)}`, `Durchschnittswertung ${number(score / 10, 1)}`) : "",
     }
 }
 
@@ -144,7 +144,7 @@ function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListTyp
                         { label: t("Episodes", "Folgen"), value: f.number(view.episodes) },
                         { label: t("Watch time", "Geschaute Zeit"), value: f.days(hours / 24, 1), note: f.hours(hours) },
                     ] : [{ label: t("Chapters", "Kapitel"), value: f.number(view.chapters) }]),
-                    { label: t("Mean score", "Durchschnittsbewertung"), value: f.mean(view.meanScore), note: t("All rated titles", "Alle bewerteten Titel") },
+                    { label: t("Average score", "Durchschnittsbewertung"), value: f.mean(view.meanScore), note: t("All rated titles", "Alle bewerteten Titel") },
                     ...(view.finishedThisYear !== null ? [{ label: t(`Finished in ${thisYear}`, `${thisYear} beendet`), value: f.number(view.finishedThisYear) }] : []),
                     ...(view.finishedLastYear !== null ? [{ label: t(`Finished in ${thisYear - 1}`, `${thisYear - 1} beendet`), value: f.number(view.finishedLastYear) }] : []),
                 ]} />
@@ -160,7 +160,7 @@ function StatsContent({ t, type, view, thisYear }: { t: Translate, type: ListTyp
                                 `${f.number(view.completion.completed)} von ${f.number(view.completion.started)} begonnenen Titeln`),
                         }] : []),
                         ...(view.topGenre ? [{ label: t("Top genre", "Top-Genre"), value: genreLabel(t, view.topGenre.genre), note: meta(f.titles(view.topGenre.count), f.avg(view.topGenre.meanScore)) }] : []),
-                        ...(view.peakYear ? [{ label: t("Peak start year", "Stärkstes Startjahr"), value: String(view.peakYear.year), note: f.started(view.peakYear.count) }] : []),
+                        ...(view.peakYear ? [{ label: t("Most active year", "Aktivstes Jahr"), value: String(view.peakYear.year), note: f.started(view.peakYear.count) }] : []),
                     ]} />
                 </PhoneSection>
             )}
@@ -217,7 +217,7 @@ function BarSection({ t, title, bars }: { t: Translate, title: string, bars: Bar
             {cut && (
                 <Pressable accessibilityRole="button" onPress={() => setAll(true)}
                     className="-mt-1 min-h-12 flex-row items-center justify-center rounded-surface-sm px-4 active:bg-sm-surface-control">
-                    <Text className="text-sm text-sm-text-muted">{t(`Show all ${bars.length}`, `Alle ${bars.length} zeigen`)}</Text>
+                    <Text className="text-sm text-sm-text-muted">{t(`Show all ${bars.length}`, `Alle ${bars.length} anzeigen`)}</Text>
                 </Pressable>
             )}
         </PhoneSection>
