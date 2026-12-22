@@ -333,8 +333,12 @@ export function AnimeEntryPage() {
     // turned without full screen, what stands above the box gets another height: a box that was on screen comes back into view
     const store = useStore()
     const turnedWidth = React.useRef(window.width)
-    const topInset = insets.top
+    // read when it runs: the safe area may follow the new width a render later, and must not end what the turn began
+    const topInset = React.useRef(insets.top)
     React.useEffect(() => {
+        topInset.current = insets.top
+    }, [insets.top])
+    const onTurn = React.useEffectEvent(() => {
         if (turnedWidth.current === window.width) return
         turnedWidth.current = window.width
         const playing = () => store.get(player_boxLiveAtom) && !store.get(player_fullscreenAtom) ? store.get(player_boxSlotAtom) : null
@@ -348,12 +352,13 @@ export function AnimeEntryPage() {
             if (!slot || boxInView(slot.geometry, boxScroll.get())) return
             const { clip, box } = boxFrame(slot.geometry, boxScroll.get())
             slot.scroller.begin()
-            slot.scroller.move(Math.max(clip.top, topInset) - clip.top - box.top)
+            slot.scroller.move(Math.max(clip.top, topInset.current) - clip.top - box.top)
             // the move is applied with the next frame, an end in the same one would drop it
             requestAnimationFrame(() => slot.scroller.end(0))
         }, ms))
         return () => timers.forEach(clearTimeout)
-    }, [window.width, focused, store, topInset])
+    })
+    React.useEffect(() => onTurn(), [window.width])
     // "Continue with episode N" waits only while its view is on screen (play-request.ts)
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
     const staleRequest = !!playRequest && (!focused || String(playRequest.mediaId) !== mediaId || playRequest.view !== view)

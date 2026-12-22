@@ -1,4 +1,4 @@
-import { useHostPickerSources } from "@/aniyomi"
+import { useHostPickerSources, useHostSourcesReady } from "@/aniyomi"
 import { useListMangaProviderExtensions, useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useStremioAddons } from "@/api/hooks/stremio.hooks"
 import { Button } from "@/components/ui/button/button"
@@ -369,8 +369,9 @@ function useSetupState() {
     const manga = useListMangaProviderExtensions()
     const addons = useStremioAddons()
     const apkSources = useHostPickerSources()
+    const apkSourcesReady = useHostSourcesReady()
     return {
-        loaded: !!serverStatus?.settings && streaming.isSuccess && manga.isSuccess && !addons.isPending,
+        loaded: !!serverStatus?.settings && streaming.isSuccess && manga.isSuccess && !addons.isPending && apkSourcesReady,
         sources: (streaming.data?.length ?? 0) + (manga.data?.length ?? 0) + (addons.data?.filter(addon => addon.enabled).length ?? 0) + apkSources.length,
         otherWay: !!serverStatus?.settings?.library?.libraryPath || !!serverStatus?.torrentstreamSettings?.enabled || !!serverStatus?.debridSettings?.enabled,
     }

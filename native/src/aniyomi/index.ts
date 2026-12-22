@@ -130,6 +130,13 @@ export function useHostPickerSources(): SourceEntry[] {
     return hooks.useHostPickerSources()
 }
 
+/** Whether those sources are known yet (hooks.ts) */
+export function useHostSourcesReady(): boolean {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const hooks = require("./hooks") as { useHostSourcesReady: () => boolean }
+    return hooks.useHostSourcesReady()
+}
+
 /** "Check for updates" for this host's repos (hooks.ts): one fresh read, answers the number of updates */
 export function useCheckHostUpdates(): () => Promise<number> {
     // eslint-disable-next-line @typescript-eslint/no-require-imports

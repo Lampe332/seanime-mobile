@@ -228,7 +228,7 @@ export type PlayerOffline = {
 // The offline position is stored this often while playing, and on pause, close and end (OfflineActivity.kt savePosition)
 const OFFLINE_SAVE_EVERY_S = 15
 
-export function PlayerScreen({ info, loadingState, playbackError, onClose, offline, online, failedStart, onRestart, onClearError }: {
+export function PlayerScreen({ info, loadingState, playbackError, onClose, offline, online, startingMediaId, failedStart, onRestart, onClearError }: {
     info: NativePlayer_PlaybackInfo | null
     loadingState: string | null
     playbackError: string | null
@@ -236,6 +236,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     offline?: PlayerOffline
     /** an online stream (onlinestream page): its episode list, quality, subtitle preference and "Save this episode" */
     online?: OnlinePlayback
+    /** the anime of the torrent or debrid stream asked for last */
+    startingMediaId?: number
     /** the torrent or debrid stream that did not start: "Try again" sends its request once more */
     failedStart?: StreamStart | null
     onRestart?: () => void
@@ -331,6 +333,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // between two server streams there is no info for a moment: the last episode's picture stands meanwhile, not black
     const [lastInfo, setLastInfo] = React.useState(info)
     if (info && info.id !== lastInfo?.id) setLastInfo(info)
+    const pictureInfo = info ?? (startingMediaId === undefined || lastInfo?.media?.id === startingMediaId ? lastInfo : null)
     // the tracks belong to one episode: the next one can keep the playback id ("file") and only change the address
     const episodeKey = trackEpisodeKey(info?.id, info?.streamUrl)
     const [trackEpisode, setTrackEpisode] = React.useState(episodeKey)
@@ -1547,7 +1550,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     subtitle={animeTitle}
                     playing={playing}
                     loading={spinning && !errorText}
-                    picture={loadingPicture({ started, failed: !!errorText, pip }) ? <EpisodePicture info={info ?? lastInfo} /> : null}
+                    picture={loadingPicture({ started, failed: !!errorText, pip }) ? <EpisodePicture info={pictureInfo} /> : null}
                     error={errorShown}
                     onExpand={() => {
                         // the box's anime page, unless it is the page on screen already (its box is not shown there, e.g.
@@ -1568,7 +1571,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 <>
                     {loadingPicture({ started, failed: !!errorText, pip }) && (
                         <Animated.View pointerEvents="none" exiting={reduceMotion ? undefined : PICTURE_OUT} style={StyleSheet.absoluteFill}>
-                            <EpisodePicture info={info ?? lastInfo} />
+                            <EpisodePicture info={pictureInfo} />
                         </Animated.View>
                     )}
 
@@ -1806,7 +1809,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             {/* mpv drops its picture before the view goes: the episode's picture covers that. Fullscreen turns black with the screen */}
             {closing && (
                 <View pointerEvents="none" style={[mini ? videoStyle : StyleSheet.absoluteFill, { backgroundColor: "#000", overflow: "hidden" }]}>
-                    {!fullscreen && <EpisodePicture info={info ?? lastInfo} />}
+                    {!fullscreen && <EpisodePicture info={pictureInfo} />}
                 </View>
             )}
             {!!box && !pip && <BoxCorners />}

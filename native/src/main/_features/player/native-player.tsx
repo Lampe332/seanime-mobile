@@ -192,6 +192,7 @@ export function NativePlayer() {
             loadingState={state.loadingState}
             playbackError={state.playbackError}
             onClose={closeByUser}
+            startingMediaId={streamStart?.request.mediaId}
             failedStart={state.playbackError && !state.playbackInfo ? streamStart : null}
             onRestart={() => { restarting.current = true }}
             onClearError={() => setState(draft => { draft.playbackError = null })}

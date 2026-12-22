@@ -146,6 +146,14 @@ export function useHostPickerSources() {
     return useMemo(() => (enabled ? pickerSources(data?.installed ?? []) : []), [enabled, data])
 }
 
+/** Whether the list above is known: an empty one before that says nothing */
+export function useHostSourcesReady(): boolean {
+    const state = useHostState()
+    const enabled = state.data?.available === true && state.data.enabled === true
+    const extensions = useHostExtensions(enabled)
+    return !state.isPending && (!enabled || !extensions.isPending)
+}
+
 /** The settings of the installed extension's sources (anime or manga), read from the host while the sheet is open */
 export function useHostSettings(pkg: string) {
     return useServerQuery<SourceSettings[]>({

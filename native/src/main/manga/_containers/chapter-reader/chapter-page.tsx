@@ -36,6 +36,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
     const [attempt, setAttempt] = React.useState(0)
     const [failed, setFailed] = React.useState(false)
     const [loaded, setLoaded] = React.useState(false)
+    const [sharpFailed, setSharpFailed] = React.useState(false)
     // a new page (or a new address) starts over
     const [shownUrl, setShownUrl] = React.useState(url)
     if (shownUrl !== url) {
@@ -43,6 +44,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
         setAttempt(0)
         setFailed(false)
         setLoaded(false)
+        setSharpFailed(false)
     }
     // a page that failed while it waited gets its tries again once it is on the screen
     const [waited, setWaited] = React.useState(waits)
@@ -73,7 +75,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
     }, [failed, attempt])
 
     // drawn larger and scaled back to its place: the picture on the screen stays until the sharper one is there
-    const sharp = zoomed && loaded ? sharpFactor(width, height, PixelRatio.get()) : 1
+    const sharp = zoomed && loaded && !sharpFailed ? sharpFactor(width, height, PixelRatio.get()) : 1
     const givenUp = (failed && attempt >= 3) || (!url && missing)
     return <View style={{ width, height }} className="items-center justify-center">
         {!!url && <Image
@@ -94,7 +96,8 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
                 onSize?.(index, { width: event.source.width, height: event.source.height })
                 onLoaded?.(index)
             }}
-            onError={() => setFailed(true)}
+            // the sharper picture did not come: the page goes on as it was
+            onError={() => sharp === 1 ? setFailed(true) : setSharpFailed(true)}
         />}
         {!givenUp && (!url || !loaded) && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
             <ActivityIndicator color={colors.smTextMuted} />

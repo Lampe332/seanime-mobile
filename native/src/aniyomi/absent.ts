@@ -56,6 +56,10 @@ export function useHostPickerSources(): never[] {
     return NO_SOURCES
 }
 
+export function useHostSourcesReady(): boolean {
+    return true
+}
+
 export type HostBrowseHit = { id: string; title: string; image?: string; imageHeaders?: Record<string, string> }
 
 /** Without the host there is no source list to browse */
