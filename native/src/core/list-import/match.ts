@@ -58,7 +58,7 @@ export async function matchImport(environment: CoreEnvironment, kind: ListKind, 
     const missing = items.filter(item => needsLookup(known.get(item.malId), now) && !asked.has(item.malId) && asked.add(item.malId))
     if (missing.length > 0) {
         const titles = missing.map(item => ({ malId: item.malId, title: item.title || null, total: item.total, totalVolumes: item.totalVolumes }))
-        const { failed } = await lookUpTitles(environment, kind, titles)
+        const { failed } = await lookUpTitles(environment, kind, titles, undefined, true)
         if (failed) throw new ListImportError(ANILIST_UNREACHABLE)
         known = await knownTitles(environment, kind, numbers)
     }

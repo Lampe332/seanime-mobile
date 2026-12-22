@@ -270,6 +270,12 @@ describe("the plan's rules", () => {
         expect(fieldsFor(item({ progress: 3 }), existing({ status: "CURRENT", progress: 4 })).progress).toBeUndefined()
     })
 
+    it("a rewatch keeps its round, and the number of rewatches there stays", () => {
+        expect(fieldsFor(item({ status: "COMPLETED", progress: 12 }), existing({ status: "REPEATING", progress: 3 }))).toEqual({})
+        expect(fieldsFor(item({ repeat: 5 }), existing({ status: "COMPLETED", repeat: 2 })).repeat).toBeUndefined()
+        expect(fieldsFor(item({ repeat: 5 }), existing({ status: "COMPLETED", repeat: 0 })).repeat).toBe(5)
+    })
+
     it("the status only moves forward and a completed title never becomes current", () => {
         expect(fieldsFor(item({ status: "CURRENT" }), existing({ status: "PLANNING" })).status).toBe("CURRENT")
         expect(fieldsFor(item({ status: "DROPPED" }), existing({ status: "PLANNING" })).status).toBe("DROPPED")
@@ -324,6 +330,26 @@ describe("matching and applying", () => {
         // known now: not asked again
         await matchImport(environment, "ANIME", [item({ malId: 1 })])
         expect(asked).toHaveLength(1)
+    })
+
+    it("a list with more titles than AniList answers in a minute is looked up to the end", async () => {
+        const start = clock
+        let times: number[] = []
+        let most = 0
+        const limited = {
+            ...environment,
+            fetch: async (url: string, init: { body?: string }) => {
+                times = [...times.filter(time => clock - time < 60_000), clock]
+                most = Math.max(most, times.length)
+                const answer = await environment.fetch(url, init as never) as unknown as Response
+                return new Response(await answer.text(), { status: answer.status, headers: { "x-ratelimit-limit": "30" } })
+            },
+        } as unknown as CoreEnvironment
+        const matches = await matchImport(limited, "ANIME", Array.from({ length: 3_200 }, (_, n) => item({ malId: 200_000 + n })))
+        expect(matches).toHaveLength(3_200)
+        expect(asked).toHaveLength(64)
+        expect(most).toBeLessThanOrEqual(30)
+        expect(clock - start).toBeLessThan(180_000)
     })
 
     it("AniList out of reach stops the import with a clear error", async () => {

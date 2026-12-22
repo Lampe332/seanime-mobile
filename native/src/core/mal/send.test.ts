@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
-import { MAL_KEPT_FOR_LATER, deleteListEntry, editListEntry, forgetChanges, sendWaitingChanges, updateProgressOf, updateRepeat, waitingChanges } from "../anilist/changes"
+import { MAL_KEPT_FOR_LATER, deleteListEntry, editListEntry, forgetChanges, sendWaitingChanges, updateProgressOf, updateRepeat, waitingChanges, saveImportedEntry } from "../anilist/changes"
 import { ANILIST_URL } from "../anilist/client"
 import { type ListCollection, type ListKind, keepCollection, storedAnswer, storedEntry } from "../anilist/store"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
@@ -291,6 +291,15 @@ describe("changes sent to MAL", () => {
         expect(malCalls().map(call => call.method)).toEqual(["GET"])
         expect(await entryOf("ANIME", 101)).toMatchObject({ progress: 8 })
         expect(await waitingChanges(environment)).toBe(0)
+    })
+
+    it("an import only adds to the entry MAL has", async () => {
+        await malIsTheListService()
+        sent.length = 0
+        malReplies = [{ status: 200, body: { id: 1001, title: "Title", my_list_status: { status: "completed", score: 9, num_episodes_watched: 12, is_rewatching: false, num_times_rewatched: 0, updated_at: "2026-11-13T09:00:00+00:00" } } }]
+        await saveImportedEntry(environment, "ANIME", 101, { status: "CURRENT", progress: 3, score: 40, repeat: 0 })
+        expect(changesSent()).toEqual([])
+        expect(await entryOf("ANIME", 101)).toMatchObject({ status: "COMPLETED", progress: 12, score: 90 })
     })
 
     it("refuses the user's change of a title without a MAL number (422); the app's own one says so once", async () => {

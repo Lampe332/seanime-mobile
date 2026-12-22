@@ -2,24 +2,22 @@
 
 import { type EntryFields, localCollection, withoutAnilistAccount } from "../anilist/changes"
 import { type ListKind, storedCollection, storedEntry } from "../anilist/store"
-import { type FuzzyDate, scoreFromMal } from "../mal/mapping"
+import { scoreFromMal } from "../mal/mapping"
 import type { CoreEnvironment } from "../registry"
+import { type EntryState, better, stateOf } from "./better"
 import { type ImportMatch, matchImport } from "./match"
 import { type ImportItem, ListImportError } from "./read"
 
 /*
- * What an import would change in the list, title by title, before anything is written. With an entry already there:
- * - the higher progress (and number of rewatches) wins;
- * - the status only moves forward: PLANNING < PAUSED/DROPPED < CURRENT < COMPLETED (a rewatch counts as completed),
- *   so a completed title never becomes current again;
- * - Shikimori's "Rewatching" is REPEATING only for a title not in the list yet;
- * - the user's own score stays; the file's (MAL 0 to 10, as the core's 0 to 100 like mal/mapping.ts) only fills an empty one;
- * - a date is set only where the entry has none.
+ * What an import would change in the list, title by title, before anything is written. An entry already there is only
+ * added to, by the rules of better.ts; the queue holds them once more against the entry the service has when it sends.
+ * Shikimori's "Rewatching" is REPEATING only for a title not in the list yet. The file's score (MAL 0 to 10) counts as
+ * the core's 0 to 100, like mal/mapping.ts.
  */
 
 type Json = Record<string, unknown>
 
-export type EntryState = { status: string | null, progress: number, score: number, repeat: number, startedAt: FuzzyDate | null, completedAt: FuzzyDate | null }
+export { type EntryState, stateOf }
 export type FieldChange = { field: keyof EntryState, from: unknown, to: unknown }
 export type PlanEntry = {
     malId: number
@@ -44,28 +42,6 @@ export type ImportPlan = {
 
 export const LIST_NOT_READ = "Your list is not loaded on this device yet. Open it once, then import again."
 
-const RANK: Record<string, number> = { PLANNING: 0, PAUSED: 1, DROPPED: 1, CURRENT: 2, COMPLETED: 3, REPEATING: 3 }
-
-const whole = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0)
-
-function dateOf(value: unknown): FuzzyDate | null {
-    const { year, month, day } = (typeof value === "object" && value !== null ? value : {}) as FuzzyDate
-    if (typeof year !== "number" || year <= 0) return null
-    return { year, month: typeof month === "number" ? month : null, day: typeof day === "number" ? day : null }
-}
-
-/** An entry of the core's lists in the plan's terms */
-export function stateOf(entry: Json): EntryState {
-    return {
-        status: typeof entry.status === "string" ? entry.status : null,
-        progress: whole(entry.progress),
-        score: whole(entry.score),
-        repeat: whole(entry.repeat),
-        startedAt: dateOf(entry.startedAt),
-        completedAt: dateOf(entry.completedAt),
-    }
-}
-
 function anilistTitleOf(media: Json | null): string | null {
     const title = (media?.title ?? {}) as Json
     const name = title.userPreferred ?? title.romaji ?? title.english ?? title.native
@@ -74,25 +50,14 @@ function anilistTitleOf(media: Json | null): string | null {
 
 /** The fields to set for one title, by the rules above */
 export function fieldsFor(item: ImportItem, before: EntryState | null): EntryFields {
-    const fields: EntryFields = {}
-    const score = item.score > 0 ? scoreFromMal(item.score) : 0
-    if (!before) {
-        fields.status = item.rewatching ? "REPEATING" : item.status ?? (item.progress > 0 ? "CURRENT" : "PLANNING")
-        if (item.progress > 0) fields.progress = item.progress
-        if (score > 0) fields.score = score
-        if (item.repeat > 0) fields.repeat = item.repeat
-        if (item.startedAt) fields.startedAt = item.startedAt
-        if (item.completedAt) fields.completedAt = item.completedAt
-        return fields
-    }
-    const status = item.status ?? (item.rewatching ? "CURRENT" : null)
-    if (status && (before.status === null || RANK[status] > (RANK[before.status] ?? 0))) fields.status = status
-    if (item.progress > before.progress) fields.progress = item.progress
-    if (score > 0 && before.score === 0) fields.score = score
-    if (item.repeat > before.repeat) fields.repeat = item.repeat
-    if (item.startedAt && !before.startedAt) fields.startedAt = item.startedAt
-    if (item.completedAt && !before.completedAt) fields.completedAt = item.completedAt
-    return fields
+    return better({
+        status: item.rewatching && !before ? "REPEATING" : item.status ?? (item.rewatching ? "CURRENT" : undefined),
+        progress: item.progress,
+        score: item.score > 0 ? scoreFromMal(item.score) : 0,
+        repeat: item.repeat,
+        startedAt: item.startedAt,
+        completedAt: item.completedAt,
+    }, before)
 }
 
 function entryOf(match: ImportMatch, current: Json | null): PlanEntry {

@@ -117,7 +117,7 @@ export async function malCollection(environment: CoreEnvironment, kind: ListKind
     const collection = await keepMalLists(environment, kind, items)
     if (!failed && done < missing.length) {
         const rest = async () => {
-            await lookUpTitles(environment, kind, missing.slice(done))
+            await lookUpTitles(environment, kind, missing.slice(done), undefined, true)
             // read again: the lists from the start would take back what was changed meanwhile
             await listsWithWaitingChanges(environment, kind, await keepMalLists(environment, kind, await readMalList(environment, kind)))
             emitCoreEvent(kind === "ANIME" ? "refreshed-anilist-anime-collection" : "refreshed-anilist-manga-collection", null)

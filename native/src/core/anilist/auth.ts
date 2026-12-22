@@ -61,7 +61,7 @@ export async function login(request: CoreRequest, environment: CoreEnvironment):
     // from the local account: its lists are put aside for "Upload local lists", then forgotten, so that the next read
     // (the home screen's too, home.ts `listEntries`) asks AniList instead of giving the local account's (empty) lists
     else if (!before) {
-        await keepLocalListsAside(database, now)
+        await keepLocalListsAside(environment)
         await forgetLists(environment, [LOCAL_LISTS_QUESTION("ANIME"), LOCAL_LISTS_QUESTION("MANGA")])
     }
     // the id stays in the viewer: the app's saved accounts know an account by it (lib/anilist/anilist-accounts.ts)

@@ -1,6 +1,6 @@
 // geschrieben nach: Aufzeichnung api-anilist-schreibend vom 13.11.2026 (changes.recorded.json) und Plan „Eigener Kern" Stufe 2b (was die Warteschlange halten muss); AniList ist hier ein Test-Double, keine Anfrage verlässt den Test
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
@@ -14,6 +14,9 @@ import {
     KEPT_FOR_LATER,
     entryWithWaitingChange,
     forgetChanges,
+    LOCAL_LISTS_QUESTION,
+    MAL_ASIDE_QUESTION,
+    saveImportedEntry,
     localEntryDates,
     sendWaitingChanges,
     waitingChanges,
@@ -26,7 +29,8 @@ import { watchAnilistState } from "./cache-only"
 import { AnilistFailure, type HttpFetch, askAnilist, changeAnilist, rejectsSignIn } from "./client"
 import { VIEWER_ID, saveEntryMutation } from "./queries"
 import { readListsAnew } from "./anilist"
-import { keepAnswer, keepCollection, keepStudios, putEntry, removeEntry, storedCollection, storedEntry } from "./store"
+import { keepAnswer, keepCollection, keepStudios, putEntry, removeEntry, storedCollection, storedEntry, storedAnswer } from "./store"
+import { writeMalState } from "../mal/client"
 import { forgetStudioQuestions } from "./studios"
 import { getWrappedView } from "@/main/lists/_lib/wrapped"
 import { listEntryPayload, submitListEntry } from "@/main/_features/media/_lib/list-entry-form"
@@ -115,6 +119,7 @@ const anilist: HttpFetch = async (_url, init) => {
         if (!KINDS[id]) return answer(404, { errors: [{ message: "Not Found.", status: 404 }], data: { Media: null } })
         return ok({ Media: { mediaListEntry: entries.get(id) ?? null } })
     }
+    if (operation === "ViewerEntries") return ok({ Page: { media: (variables.ids as number[]).filter(id => KINDS[id]).map(id => ({ id, mediaListEntry: entries.get(id) ?? null })) } })
     if (operation === "ListCollection") {
         const kind = /type: (ANIME|MANGA)/.exec(query)?.[1]
         const lists = new Map<string, Json[]>()
@@ -892,6 +897,117 @@ describe("the app without AniList", () => {
         expect((await entryInLists(ANIME))?.entry).toMatchObject({ status: "COMPLETED", progress: 24 })
         // put aside once: a second upload has nothing left
         await expect(ask("POST", "/api/v1/local/sync-simulated-to-anilist")).rejects.toThrow("no local lists")
+    })
+
+    it("never makes a better entry on AniList worse when uploading local lists", async () => {
+        token = null
+        await (await environment.database()).delete(account)
+        await keepAnswer(await environment.database(), `library-media:${ANIME}`, titleOf(ANIME), clock)
+        await edit({ mediaId: ANIME, status: "CURRENT", score: 0, progress: 3, type: "anime" })
+        put(ANIME, { status: "COMPLETED", progress: 24, score: 90, repeat: 2 })
+        const signing = { ...environment, keepSecret: async (_name: string, value: string | null) => void (token = value) }
+        const login = matchCoreRoute("POST", "/api/v1/auth/login")!
+        await login.route.answer({ path: login.path, query: null, body: { token: "test-token" } }, signing)
+
+        expect(await ask("POST", "/api/v1/local/sync-simulated-to-anilist")).toBe(true)
+        expect(entries.get(ANIME)).toMatchObject({ status: "COMPLETED", progress: 24, score: 90, repeat: 2 })
+        expect(await rows()).toHaveLength(0)
+    })
+})
+
+describe("what an import or the local lists bring", () => {
+    /** Local lists put aside at the sign-in, as auth.ts leaves them */
+    const putAside = async (items: Json[]) => keepAnswer(await environment.database(), LOCAL_LISTS_QUESTION("ANIME"),
+        { MediaListCollection: { lists: [{ status: "CURRENT", name: "Watching", isCustomList: false, entries: items }] } }, clock)
+    const upload = () => ask("POST", "/api/v1/local/sync-simulated-to-anilist")
+
+    it("is held against the entry AniList has when it is sent, not against this device's copy", async () => {
+        await signIn("tester")
+        put(ANIME, { status: "PLANNING" })
+        expect((await entryInLists(ANIME))?.entry).toMatchObject({ status: "PLANNING" })
+        // finished on another device meanwhile
+        put(ANIME, { status: "COMPLETED", progress: 24, score: 90 })
+        expect(await saveImportedEntry(environment, "ANIME", ANIME, { status: "CURRENT", progress: 5, score: 60, repeat: 1 })).toBe("done")
+        expect(entries.get(ANIME)).toMatchObject({ status: "COMPLETED", progress: 24, score: 90, repeat: 1 })
+        expect(sent("SaveEntry").at(-1)?.variables).toEqual({ mediaId: ANIME, repeat: 1 })
+    })
+
+    it("lets a change of the user's own win over what still waits, and a removal take it along", async () => {
+        await signIn("tester")
+        put(ANIME, { status: "CURRENT", progress: 2 })
+        put(20, { status: "CURRENT", progress: 2 })
+        await lists()
+        reach = "down"
+        expect(await saveImportedEntry(environment, "ANIME", ANIME, { status: "COMPLETED", progress: 24, score: 70 })).toBe("waiting")
+        expect(await saveImportedEntry(environment, "ANIME", 20, { status: "COMPLETED", progress: 24 })).toBe("waiting")
+        await watched(ANIME, 3)
+        await remove({ mediaId: 20, type: "anime" })
+        reach = "up"
+        clock += 120_000
+        await sendWaitingChanges(environment)
+        expect(entries.get(ANIME)).toMatchObject({ status: "CURRENT", progress: 3, score: 70 })
+        expect(entries.has(20)).toBe(false)
+        expect(await rows()).toHaveLength(0)
+    })
+
+    it("goes out within AniList's limit in minutes, and an episode watched meanwhile goes first", async () => {
+        await signIn("tester")
+        const ids = Array.from({ length: 200 }, (_, n) => 5000 + n)
+        for (const id of ids) KINDS[id] = "ANIME"
+        await putAside(ids.map(id => ({ id: -id, status: "COMPLETED", progress: 12, score: 80, repeat: 0, media: titleOf(id) })))
+        put(5199, { status: "COMPLETED", progress: 24, score: 95, repeat: 2 })
+        put(ANIME, { status: "CURRENT", progress: 2 })
+
+        let times: number[] = []
+        let most = 0
+        const plain = environment.fetch
+        environment.fetch = async (url, init) => {
+            times = [...times.filter(time => clock - time < 60_000), clock]
+            most = Math.max(most, times.length)
+            const answer = await plain(url, init)
+            return { ...answer, headers: { get: (name: string) => (name.toLowerCase() === "x-ratelimit-limit" ? "30" : answer.headers.get(name)) } }
+        }
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+        try {
+            const start = clock
+            await upload()
+            let watchedAfter: number | null = null
+            while ((await rows()).length > 0 && clock - start < 3_600_000) {
+                clock += 1_000
+                await vi.advanceTimersByTimeAsync(1_000)
+                for (let turn = 0; turn < 20; turn++) await new Promise(resolve => setImmediate(resolve))
+                if (watchedAfter === null && clock - start >= 90_000) {
+                    await watched(ANIME, 3)
+                    watchedAfter = (await rows()).length
+                    expect(entries.get(ANIME)?.progress).toBe(3)
+                }
+            }
+            const minutes = (clock - start) / 60_000
+            expect(watchedAfter).toBeGreaterThan(100)
+            expect(await rows()).toHaveLength(0)
+            expect(ids.slice(0, 199).every(id => entries.get(id)?.status === "COMPLETED" && entries.get(id)?.progress === 12)).toBe(true)
+            expect(entries.get(5199)).toMatchObject({ progress: 24, score: 95, repeat: 2 })
+            expect(minutes).toBeLessThan(10)
+            expect(most).toBeLessThanOrEqual(30)
+        }
+        finally {
+            vi.useRealTimers()
+            environment.fetch = plain
+        }
+    }, 60_000)
+
+    it("puts the local account's own lists aside when signing in to AniList while MAL is the list service", async () => {
+        token = null
+        const db = await environment.database()
+        await db.delete(account)
+        const own = { MediaListCollection: { lists: [{ status: "CURRENT", name: "Watching", isCustomList: false, entries: [{ id: 1, status: "CURRENT", progress: 3, media: titleOf(ANIME) }] }] } }
+        const fromMal = { MediaListCollection: { lists: [{ status: "CURRENT", name: "Watching", isCustomList: false, entries: [{ id: 2, status: "CURRENT", progress: 9, media: titleOf(20) }] }] } }
+        await keepAnswer(db, MAL_ASIDE_QUESTION("ANIME"), own, clock)
+        await keepCollection(db, "ANIME", fromMal as never, clock)
+        await writeMalState(environment, { listService: "mal" })
+        const login = matchCoreRoute("POST", "/api/v1/auth/login")!
+        await login.route.answer({ path: login.path, query: null, body: { token: "test-token" } }, environment)
+        expect(await storedAnswer(db, LOCAL_LISTS_QUESTION("ANIME"))).toEqual(own)
     })
 })
 

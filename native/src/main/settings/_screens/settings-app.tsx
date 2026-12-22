@@ -253,7 +253,7 @@ function LocalAccountGroup({ t, isSimulated }: { t: Translate, isSimulated: bool
         method: API_ENDPOINTS.LOCAL.LocalSyncSimulatedDataToAnilist.methods[0],
         mutationKey: [API_ENDPOINTS.LOCAL.LocalSyncSimulatedDataToAnilist.key],
         onSuccess: async () => {
-            toast.success(t("Your local lists are on AniList now", "Deine lokalen Listen sind jetzt auf AniList"))
+            toast.success(t("Your local lists are being added to AniList. Long lists take a few minutes.", "Deine lokalen Listen kommen jetzt zu AniList. Lange Listen brauchen ein paar Minuten."))
         },
         onError: () => {
             toast.error(t("The lists could not be uploaded to AniList.", "Die Listen konnten nicht zu AniList hochgeladen werden."))
@@ -266,7 +266,7 @@ function LocalAccountGroup({ t, isSimulated }: { t: Translate, isSimulated: bool
             note={isSimulated ? t("Sign in with AniList first.", "Melde dich zuerst bei AniList an.")
                 : t("Copies the lists of the local account into your AniList account.", "Kopiert die Listen des lokalen Kontos in dein AniList-Konto.")} />
         <ConfirmSheet open={confirm} onOpenChange={setConfirm} title={t("Upload to AniList?", "Zu AniList hochladen?")}
-            text={t("Your local Seanime Mobile lists will be written to your AniList account.", "Deine lokalen Seanime-Mobile-Listen werden in dein AniList-Konto geschrieben.")}
+            text={t("Adds what your AniList lists are still missing. Anything further along there stays as it is.", "Ergänzt, was in deinen AniList-Listen noch fehlt. Was dort schon weiter ist, bleibt so.")}
             action={t("Upload", "Hochladen")} onConfirm={() => upload()} />
     </SettingsGroup>
 }

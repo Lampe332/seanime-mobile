@@ -2,7 +2,7 @@
 
 import { count, inArray, like, notLike } from "drizzle-orm"
 import { forgetLists } from "../anilist/auth"
-import { LOCAL_LISTS_QUESTION, sendWaitingChanges, withoutAnilistAccount } from "../anilist/changes"
+import { LOCAL_LISTS_QUESTION, MAL_ASIDE_QUESTION, sendWaitingChanges, withoutAnilistAccount } from "../anilist/changes"
 import { type ListCollection, type ListKind, keepAnswer, keepCollection, storedAnswer, storedCollection } from "../anilist/store"
 import { inOrder } from "../database/database"
 import { anilistAnswers, anilistChanges } from "../database/schema"
@@ -21,7 +21,7 @@ import { listServiceOf } from "./lists"
 
 const KINDS: ListKind[] = ["ANIME", "MANGA"]
 /** The local account's lists while MAL is the list service */
-export const MAL_ASIDE_QUESTION = (kind: ListKind) => `mal-switch-local-lists:${kind}`
+export { MAL_ASIDE_QUESTION }
 /** The answers no switch or MAL account change forgets */
 export const KEPT_ON_SWITCH = KINDS.flatMap(kind => [MAL_ASIDE_QUESTION(kind), LOCAL_LISTS_QUESTION(kind)])
 

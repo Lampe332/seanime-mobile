@@ -1,7 +1,7 @@
 // geschrieben nach: Bauplan MAL Teil A (Stück S3: MAL-Nummern auf AniList-Nummern in Blöcken zu 50, mal_ids, §5 Rate-Limit), öffentliche AniList-GraphQL-Doku (Page.media mit idMal_in, Rate-Limit 90/min); kein Server-Quelltext
 
 import { and, eq, inArray } from "drizzle-orm"
-import { AnilistFailure, askAnilist, clientFor } from "../anilist/client"
+import { AnilistFailure, askAnilist, clientFor, waitForRateLimit } from "../anilist/client"
 import { malTitlesQuery } from "../anilist/queries"
 import { type ListKind, keepAnswer, storedAnswer } from "../anilist/store"
 import { inOrder } from "../database/database"
@@ -48,15 +48,31 @@ export function needsLookup(known: KnownTitle | undefined, now: number): boolean
     return known.media === null
 }
 
+/** How often one block waits for the rate limit before it counts as failed */
+const RATE_LIMIT_TRIES = 3
+
+async function askTitles(client: ReturnType<typeof clientFor>, kind: ListKind, block: MalTitle[], patient: boolean): Promise<Json> {
+    for (let tries = 0; ; tries++) {
+        try {
+            return await askAnilist(client, malTitlesQuery(kind), { ids: block.map(title => title.malId) })
+        }
+        catch (error) {
+            if (!patient || !(error instanceof AnilistFailure) || error.status !== 429 || tries >= RATE_LIMIT_TRIES || !(await waitForRateLimit(client))) throw error
+        }
+    }
+}
+
 /**
  * Asks AniList for the titles in blocks of 50 (at most `maxBlocks`) and keeps each answer at once. When AniList fails,
- * the lookup stops and what is known stays: `failed`.
+ * the lookup stops and what is known stays: `failed`. `patient`: a full rate limit is waited for (big lists need more
+ * blocks than AniList allows in a minute); never within a request the app waits for.
  */
 export async function lookUpTitles(
     environment: CoreEnvironment,
     kind: ListKind,
     titles: MalTitle[],
     maxBlocks = Number.POSITIVE_INFINITY,
+    patient = false,
 ): Promise<{ done: number, failed: boolean }> {
     const database = await environment.database()
     const client = clientFor(environment)
@@ -65,7 +81,7 @@ export async function lookUpTitles(
         const block = titles.slice(start, start + MAL_BLOCK)
         let data: Json
         try {
-            data = await askAnilist(client, malTitlesQuery(kind), { ids: block.map(title => title.malId) })
+            data = await askTitles(client, kind, block, patient)
         }
         catch (error) {
             if (!(error instanceof AnilistFailure)) throw error
