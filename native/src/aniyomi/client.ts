@@ -1,7 +1,7 @@
 // The app's client for the extension host (Aniyomi plan 10.1): every answer of the native module becomes a HostResult.
 import type { HostErrorKind, HostNativeModule, HostResult } from "./types"
 
-const KINDS = new Set<string>(["untrusted", "lib-version", "linkage", "not-loaded", "timeout", "crashed", "cloudflare", "http", "unsupported", "source", "host", "incompatible"])
+const KINDS = new Set<string>(["untrusted", "lib-version", "linkage", "not-loaded", "timeout", "crashed", "restarted", "cloudflare", "http", "unsupported", "source", "host", "incompatible"])
 
 function kindOf(kind: unknown): HostErrorKind {
     return typeof kind === "string" && KINDS.has(kind) ? (kind as HostErrorKind) : "host"

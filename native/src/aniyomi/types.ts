@@ -6,6 +6,8 @@ export type HostErrorKind =
     | "not-loaded"
     | "timeout"
     | "crashed"
+    // the process ended because of another call (its time limit, or a crash with calls of several sources open)
+    | "restarted"
     | "cloudflare"
     | "http"
     | "unsupported"

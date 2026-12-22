@@ -6,7 +6,7 @@ export type CoreAniyomiCallResult = { kind?: string; message?: string; json?: st
 
 /**
  * The extension host in the process `:aniyomi` (android/), bound on the first call. `load` answers with the JSON list
- * of the extension's sources, or with a JSON object `{ kind, message }` when it failed.
+ * of the extension's sources, or with a JSON object `{ kind, message }` when it failed (also "timeout", after 45 s).
  */
 export type CoreAniyomiNative = {
     load(apkPath: string, expectedPkg: string, pinnedFingerprint: string): Promise<string>

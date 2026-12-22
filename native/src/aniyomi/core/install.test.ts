@@ -8,7 +8,7 @@ import { type CoreDatabase, openCoreDatabase } from "@/core/database/database"
 
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type HostResult, UPDATE_KEPT_PREFIX } from "../types"
-import { type InstallDeps, installExtension, removeExtension, updateExtension, updatesFor } from "./install"
+import { type InstallDeps, installExtension, limitedDownload, removeExtension, updateExtension, updatesFor } from "./install"
 import type { AniyomiListing } from "./repos"
 import { type StoredRepo, getExtension, listExtensions, saveRepo, setExtensionEnabled } from "./store"
 
@@ -276,5 +276,35 @@ describe("updates and removal", () => {
         expect(calls).toEqual(["removeCopy test.ext.one"])
         expect(await listExtensions(database)).toEqual([])
         await expect(removeExtension(deps(), "test.ext.one")).rejects.toThrow(/not installed/)
+    })
+})
+
+describe("limitedDownload", () => {
+    // writes a first part, then waits until it is aborted (never answers by itself)
+    const hanging = (file: string) => (signal: AbortSignal) => new Promise<string>((_resolve, reject) => {
+        fs.writeFileSync(file, "part")
+        signal.addEventListener("abort", () => reject(new Error("aborted")))
+    })
+
+    it("ends a hanging download at the limit and removes its part", async () => {
+        const file = path.join(dir, "hanging.apk")
+        await expect(limitedDownload(hanging(file), () => fs.rmSync(file), 20)).rejects.toMatchObject({ status: 504, message: expect.stringMatching(/took too long/) })
+        expect(fs.existsSync(file)).toBe(false)
+    })
+
+    it("removes the part of a failed download and keeps its reason; a finished one stays", async () => {
+        const file = path.join(dir, "one.apk")
+        const failing = async () => {
+            fs.writeFileSync(file, "part")
+            throw new Error("HTTP 404")
+        }
+        await expect(limitedDownload(failing, () => fs.rmSync(file))).rejects.toThrow("HTTP 404")
+        expect(fs.existsSync(file)).toBe(false)
+        const whole = async () => {
+            fs.writeFileSync(file, "whole")
+            return file
+        }
+        expect(await limitedDownload(whole, () => fs.rmSync(file))).toBe(file)
+        expect(fs.readFileSync(file, "utf8")).toBe("whole")
     })
 })

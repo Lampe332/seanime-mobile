@@ -1,8 +1,13 @@
-import { describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it } from "vitest"
 
+import { sqlDriverFor } from "@/api/client/core-database"
+import { type CoreDatabase, openCoreDatabase } from "@/core/database/database"
 import { CoreError } from "@/core/errors"
 import { NEEDS_USER_TEXT, type StreamEnvironment, failureOf } from "@/core/streams/onlinestream"
 
+import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
+import type { HostClient } from "../client"
+import type { HostErrorKind } from "../types"
 import { type AniyomiEpisode, type AniyomiVideo, CLOUDFLARE_FAILED_TEXT, type RecordedCall, hostBridge, recordedClient } from "./bridge"
 import recording from "./provider.invented.json"
 import {
@@ -21,6 +26,7 @@ import {
     sourceIdOf,
     sourceTypeOf,
 } from "./provider"
+import { getExtension, saveExtension } from "./store"
 
 const SOURCE = "9223372036854775807"
 const ID = ANIYOMI_PREFIX + SOURCE
@@ -202,5 +208,47 @@ describe("the provider over the recorded host", () => {
         expect(await rejection(provider.call("findEpisodeServer", { id: "/x" }, ""))).toBeInstanceOf(CoreError)
         expect(await rejection(provider.call("nothing"))).toBeInstanceOf(CoreError)
         await expect(aniyomiProvider(environment, "js-provider", bridge)).rejects.toThrow(CoreError)
+    })
+})
+
+describe("the crash count of an extension", () => {
+    const PKG = "ext.one"
+    let database: CoreDatabase
+
+    beforeEach(async () => {
+        forgetDatabases()
+        database = await openCoreDatabase(sqlDriverFor(openDatabaseSync("core.db") as never), () => 1000)
+        await saveExtension(database, {
+            pkg: PKG, repoId: "r1", name: PKG, lang: "en", versionCode: 1, versionName: "14.1", libVersion: "14", fingerprint: "a".repeat(64),
+            nsfw: false, sources: [{ id: SOURCE, name: "One", lang: "en" }], apkPath: "/ext/one.apk", enabled: true, crashes: 0, installedAt: 1000,
+        })
+    })
+
+    // a search the host ends with `kind`; null: it answers
+    async function search(kind: HostErrorKind | null): Promise<unknown> {
+        const host = {
+            call: async () => (kind ? { ok: false, kind, message: "process died" } : { ok: true, json: '{"animes":[],"hasNextPage":false}', filePath: null }),
+        } as unknown as HostClient
+        const core = { ...environment.core, database: async () => database }
+        const provider = await aniyomiProvider({ core } as unknown as StreamEnvironment, ID, hostBridge(host), PKG)
+        return provider.call("search", { query: "x" }).catch((error: unknown) => error)
+    }
+    const crashes = async () => (await getExtension(database, PKG))?.crashes
+
+    it("counts its own crash, but not going down with the process of another call", async () => {
+        expect(await search("crashed")).toBeInstanceOf(CoreError)
+        expect(await crashes()).toBe(1)
+        expect((await search("restarted") as CoreError).message).toBe(`${ID}: search failed (restarted): process died`)
+        expect(await crashes()).toBe(1)
+        await search("timeout")
+        expect(await crashes()).toBe(1)
+    })
+
+    it("starts again at 0 after an answer", async () => {
+        await search("crashed")
+        await search("crashed")
+        expect(await crashes()).toBe(2)
+        expect(await search(null)).toEqual([])
+        expect(await crashes()).toBe(0)
     })
 })

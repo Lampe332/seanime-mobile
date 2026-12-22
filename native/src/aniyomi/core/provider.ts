@@ -7,7 +7,7 @@ import { CoreError } from "@/core/errors"
 import type { StreamEnvironment } from "@/core/streams/onlinestream"
 
 import { type AniyomiAnime, type AniyomiEpisode, type AniyomiSource, type AniyomiVideo, type HostBridge, HostCallError, cloudflareFailure } from "./bridge"
-import { countCrash } from "./store"
+import { countCrash, resetCrashes } from "./store"
 
 export type { AniyomiAnime, AniyomiEpisode, AniyomiVideo } from "./bridge"
 
@@ -198,11 +198,11 @@ function prefixed(id: string, error: unknown): unknown {
     return error instanceof CoreError && error.status === 422 ? new CoreError(`${id}: ${error.message}`, 422) : error
 }
 
-/** Counts a crash of the package's process in the store (the list marks it broken at CRASH_LIMIT) */
-async function noteCrash(environment: StreamEnvironment, pkg: string): Promise<void> {
+/** Counts a crash of the package's process in the store (the list marks it broken at CRASH_LIMIT); an answer clears the count */
+async function noteOutcome(environment: StreamEnvironment, pkg: string, crashed: boolean): Promise<void> {
     try {
         const database = await environment.core.database()
-        await inOrder(database, () => countCrash(database, pkg))
+        await inOrder<unknown>(database, () => (crashed ? countCrash(database, pkg) : resetCrashes(database, pkg)))
     } catch (error) {
         console.warn(`crash count of ${pkg}:`, error instanceof Error ? error.message : String(error))
     }
@@ -250,12 +250,16 @@ export async function aniyomiProvider(environment: StreamEnvironment, id: string
             if (!run) throw new CoreError(`${id}: ${method} is not a method of the source`, 400)
             await environment.core.pause(`streams: ${id} ${method}`)
             environment.core.mark?.(`${id} ${method}: host`)
+            let answer: T
             try {
-                return (await run(...args)) as T
+                answer = (await run(...args)) as T
             } catch (error) {
-                if (pkg && error instanceof HostCallError && error.kind === "crashed") await noteCrash(environment, pkg)
+                // "restarted" is not counted: another call ended the process
+                if (pkg && error instanceof HostCallError && error.kind === "crashed") await noteOutcome(environment, pkg, true)
                 throw prefixed(id, failureOfHost(id, method, error))
             }
+            if (pkg && method !== "getSettings") await noteOutcome(environment, pkg, false) // getSettings asks no host
+            return answer
         },
     }
 }

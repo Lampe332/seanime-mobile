@@ -14,7 +14,7 @@ import type { SourceEntry } from "@/main/extensions/_lib/source-picker"
 
 import { type HostClient, createHostClient } from "./client"
 import { deviceApkCache } from "./core/install"
-import { createHostRoutes, storedSources } from "./core/routes"
+import { createHostRoutes, retryBroken, storedSources } from "./core/routes"
 import { HOST_ENDPOINTS } from "./endpoints"
 import { type HostBridge, type ListedSource, hostBridge } from "./core/bridge"
 import { type HostMangaProvider, type MangaListing, hostManga } from "./core/manga-provider"
@@ -37,6 +37,8 @@ export function runHostSelftest(): Promise<void> {
 
 const bridge: HostBridge | null = hostClient ? hostBridge(hostClient) : null
 
+const beforeList = retryBroken()
+
 /**
  * The installed sources from the store: no host call, so a list does not bind the host. Without a store (a caller that
  * uses the source right away, onlinestream.ts providerOf) the host's answer. A failure: an empty list
@@ -44,7 +46,9 @@ const bridge: HostBridge | null = hostClient ? hostBridge(hostClient) : null
 async function listedSources(database: (() => Promise<CoreDatabase>) | undefined, what: string): Promise<ListedSource[]> {
     try {
         if (!database) return bridge ? await bridge.sources() : []
-        return await storedSources(await database())
+        const store = await database()
+        await beforeList(store)
+        return await storedSources(store)
     } catch (error) {
         console.warn(`${what} sources of the host:`, error instanceof Error ? error.message : String(error))
         return []
@@ -114,6 +118,7 @@ export function registerHostRoutes(): CoreRoute[] {
         host: hostClient,
         fetchBytes,
         cache: deviceApkCache(),
+        beforeList,
         sha256Hex: text => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
     })
 }

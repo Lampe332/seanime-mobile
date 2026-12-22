@@ -94,6 +94,7 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "this title is not known on this device yet; open it once with a network": "Dieser Titel ist auf diesem Gerät noch nicht bekannt. Öffne ihn einmal mit Internet.",
     "This title is not on MyAnimeList": "Diesen Titel gibt es nicht auf MyAnimeList",
     "This title is no longer on MyAnimeList": "Diesen Titel gibt es nicht mehr auf MyAnimeList",
+    "the download of the extension took too long": "Der Download der Erweiterung hat zu lange gedauert",
     // what a starting stream says while it waits (the player shows it with coreErrorText)
     "Looking for a torrent…": "Torrent wird gesucht…",
     "Adding the torrent…": "Torrent wird hinzugefügt…",

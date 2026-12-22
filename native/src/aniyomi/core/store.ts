@@ -1,7 +1,7 @@
 // geschrieben nach: Aniyomi-Plan Phase 2 (store.ts, Tabellen), 10.4 Phase 2 (apkx_repos, apkx_extensions)
 // Reading and writing the repos and the installed extensions. Plain queries; the caller runs them in the database's
 // line (inOrder) where answers could overlap.
-import { eq } from "drizzle-orm"
+import { and, eq, gt, gte } from "drizzle-orm"
 
 import type { CoreDatabase } from "@/core/database/database"
 import { apkxExtensions, apkxRepos } from "@/core/database/schema"
@@ -105,6 +105,16 @@ export async function countCrash(database: CoreDatabase, pkg: string): Promise<n
     if (!current) return 0
     await database.update(apkxExtensions).set({ crashes: current.crashes + 1 }).where(eq(apkxExtensions.pkg, pkg))
     return current.crashes + 1
+}
+
+/** The extension answered: earlier crashes no longer count */
+export async function resetCrashes(database: CoreDatabase, pkg: string): Promise<void> {
+    await database.update(apkxExtensions).set({ crashes: 0 }).where(and(eq(apkxExtensions.pkg, pkg), gt(apkxExtensions.crashes, 0)))
+}
+
+/** Every extension left out at `limit` crashes gets one more try: the next crash leaves it out again */
+export async function allowOneMoreTry(database: CoreDatabase, limit: number): Promise<void> {
+    await database.update(apkxExtensions).set({ crashes: limit - 1 }).where(gte(apkxExtensions.crashes, limit))
 }
 
 export async function deleteExtension(database: CoreDatabase, pkg: string): Promise<void> {

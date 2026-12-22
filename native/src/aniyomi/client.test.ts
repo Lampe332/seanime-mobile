@@ -22,7 +22,7 @@ describe("createHostClient", () => {
         inspect: async () => '{"pkg":"test.ext.one","kind":"manga"}',
         install: async () => '{"kind":"untrusted","message":"other key"}',
         call: async (_callId: string, _sourceId: string, method: string) =>
-            method === "crash" ? { kind: "crashed", message: "process died" } : { json: '{"kind":"anime"}', filePath: null },
+            method === "crash" ? { kind: "crashed", message: "process died" } : method === "other" ? { kind: "restarted", message: "timeout 7" } : { json: '{"kind":"anime"}', filePath: null },
         cancel: async () => {},
         unload: async () => {},
         removeCopy: async () => 2,
@@ -38,6 +38,7 @@ describe("createHostClient", () => {
     it("turns the module's failures into their kind", async () => {
         expect(await client.install("/a.apk", "test.ext.one", "f")).toEqual({ ok: false, kind: "untrusted", message: "other key" })
         expect(await client.call("2", "5", "crash", "{}", 0)).toEqual({ ok: false, kind: "crashed", message: "process died" })
+        expect(await client.call("3", "5", "other", "{}", 0)).toEqual({ ok: false, kind: "restarted", message: "timeout 7" })
         expect(await client.removeCopy("test.ext.one")).toBe(2)
     })
 })

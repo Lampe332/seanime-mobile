@@ -176,7 +176,8 @@ function failureOfHost(id: string, method: string, error: unknown): unknown {
         case "cloudflare": return cloudflareFailure(id)
         case "timeout": return new CoreError(`${id}: ${method} took too long`)
         case "not-loaded": return new CoreError(`${id}: the source is not loaded, open the extensions to load it again`)
-        case "crashed": return new CoreError(`${id}: the extension host stopped during ${method}, try again`)
+        case "crashed":
+        case "restarted": return new CoreError(`${id}: the extension host stopped during ${method}, try again`)
         case "unsupported": return new CoreError(`${id}: the source cannot do ${method}`)
         default: return new CoreError(`${id}: ${method} failed (${error.kind}): ${error.message}`)
     }

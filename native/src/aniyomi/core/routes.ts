@@ -15,7 +15,7 @@ import { HOST_ENDPOINTS as E } from "../endpoints"
 import { type ApkCache, installExtension, removeExtension, updatesFor } from "./install"
 import { type AniyomiListing, type AniyomiRepo, type DecodeStore, type ExtensionKind, libKind, libSupported, normalizeFingerprint, normalizeRepoUrl, pinCheck, readListings, readRepoMeta, repoAddresses, repoCandidates } from "./repos"
 import { type HostPreference, readPreferences, writePreference } from "./settings"
-import { type StoredExtension, type StoredRepo, deleteRepo, getExtension, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
+import { type StoredExtension, type StoredRepo, allowOneMoreTry, deleteRepo, getExtension, getRepo, listExtensions, listRepos, markRepoChecked, saveRepo } from "./store"
 
 export type HostRouteDeps = {
     /** null: the build has the host's code, but the device has no native module */
@@ -25,6 +25,8 @@ export type HostRouteDeps = {
     cache: ApkCache
     /** SHA-256 of a text as 64 lowercase hex digits */
     sha256Hex(text: string): Promise<string>
+    /** runs before the installed extensions are listed (retryBroken) */
+    beforeList?(database: CoreDatabase): Promise<void>
 }
 
 /** `acknowledged`: the warning was confirmed once; turning on again needs no new warning */
@@ -37,6 +39,15 @@ export type InstalledExtension = Omit<StoredExtension, "apkPath"> & { hasUpdate:
 export type SourceSettings = { sourceId: string; name: string; preferences: HostPreference[]; error?: string }
 
 export const CRASH_LIMIT = 3
+
+/** Once per run of the app: extensions marked broken get one more try, as their crashes may have been another one's */
+export function retryBroken(): (database: CoreDatabase) => Promise<void> {
+    let done: Promise<void> | null = null
+    return database => (done ??= inOrder(database, () => allowOneMoreTry(database, CRASH_LIMIT)).catch((error: unknown) => {
+        console.warn("another try for broken extensions:", error instanceof Error ? error.message : String(error))
+    }))
+}
+
 export type HostExtensions = { available: AvailableExtension[]; installed: InstalledExtension[]; failures: { repoId: string; message: string }[] }
 
 const DECODE_MS = 20_000
@@ -210,6 +221,7 @@ export function createHostRoutes(deps: HostRouteDeps): CoreRoute[] {
 
     async function extensions(_request: CoreRequest, environment: Env): Promise<HostExtensions> {
         const database = await environment.database()
+        await deps.beforeList?.(database)
         const installed = await inOrder(database, () => listExtensions(database))
         const answer: HostExtensions = { available: [], installed: [], failures: [] }
         const updates = new Set<string>()

@@ -31,6 +31,26 @@ export type InstallDeps = {
 
 type Archive = { pkg: string; versionCode: number; versionName: string; fingerprint: string }
 
+const DOWNLOAD_MS = 120_000
+
+/** A download with a time limit; however it fails, `discard` removes what was written so far */
+export async function limitedDownload<T>(run: (signal: AbortSignal) => Promise<T>, discard: () => void, ms = DOWNLOAD_MS): Promise<T> {
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), ms)
+    try {
+        return await run(abort.signal)
+    } catch (error) {
+        try {
+            discard()
+        } catch (left) {
+            console.warn("part of a download not removed:", left instanceof Error ? left.message : String(left))
+        }
+        throw abort.signal.aborted ? new CoreError("the download of the extension took too long", 504) : error
+    } finally {
+        clearTimeout(timer)
+    }
+}
+
 /** The app's cache folder through expo-file-system */
 export function deviceApkCache(): ApkCache {
     const pathOf = (file: File) => decodeURIComponent(file.uri.replace(/^file:\/\//, ""))
@@ -38,7 +58,10 @@ export function deviceApkCache(): ApkCache {
         async download(url, name) {
             const target = new File(Paths.cache, name)
             if (target.exists) target.delete()
-            return pathOf(await File.downloadFileAsync(url, target))
+            const discard = () => {
+                if (target.exists) target.delete()
+            }
+            return pathOf(await limitedDownload(signal => File.downloadFileAsync(url, target, { signal }), discard))
         },
         async keep(path, name) {
             const target = new File(Paths.cache, name)

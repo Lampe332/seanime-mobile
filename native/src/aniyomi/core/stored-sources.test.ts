@@ -10,8 +10,8 @@ import type { HostResult } from "../types"
 import { hostBridge } from "./bridge"
 import { hostManga } from "./manga-provider"
 import { listingOf } from "./provider"
-import { CRASH_LIMIT, storedSources } from "./routes"
-import { type StoredExtension, saveExtension } from "./store"
+import { CRASH_LIMIT, retryBroken, storedSources } from "./routes"
+import { type StoredExtension, countCrash, saveExtension } from "./store"
 
 /*
  * The provider lists from the store: the same entries the host's "sources" answer gave, without one host call.
@@ -92,6 +92,19 @@ describe("provider lists from the store", () => {
         expect(mangas).toEqual(manga.providers(asked))
         expect(streams.map(listing => listing.id)).toHaveLength(2)
         expect(mangas.map(listing => listing.name)).toEqual(["Manga One"])
+    })
+
+    it("lists a broken extension once more per run of the app, until its next crash", async () => {
+        const listed = async () => (await storedSources(database)).some(source => source.pkg === "ext.broken")
+        const beforeList = retryBroken()
+        expect(await listed()).toBe(false)
+        await beforeList(database)
+        expect(await listed()).toBe(true)
+        await countCrash(database, "ext.broken")
+        await beforeList(database)
+        expect(await listed()).toBe(false)
+        await retryBroken()(database)
+        expect(await listed()).toBe(true)
     })
 
     it("lists nothing while the switch is off", async () => {

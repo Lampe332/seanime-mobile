@@ -43,7 +43,22 @@ async function textOf(uri: string): Promise<string | null> {
     return info.exists && !info.isDirectory ? readAsStringAsync(uri) : null
 }
 
+let swept: Promise<void> | null = null
+
+/** Removes what an app killed during writeIn left beside the files; once, before the run's first list or write */
+function sweepParts(): Promise<void> {
+    return swept ??= (async () => {
+        for (const folder of [EXTENSIONS, "cache"]) {
+            // a missing folder has none, and a part that stays is no extension: nothing to report
+            const names = await readDirectoryAsync(under(folder)).catch((): string[] => [])
+            const parts = names.filter(name => name.endsWith(".part"))
+            await Promise.all(parts.map(name => deleteAsync(under(folder, name), { idempotent: true }).catch(() => undefined)))
+        }
+    })()
+}
+
 async function writeIn(folder: string, name: string, text: string): Promise<void> {
+    await sweepParts()
     await makeDirectoryAsync(under(folder), { intermediates: true })
     // written beside the file and put in its place whole: an app killed meanwhile or a full storage leaves the old one
     const part = under(folder, `${name}.part`)
@@ -65,6 +80,7 @@ export function extensionPlaceFor(watch: Watch): ExtensionPlace {
     place = placeWithWaits({
         folder: {
             names: async () => {
+                await sweepParts()
                 const folder = await getInfoAsync(under(EXTENSIONS))
                 if (!folder.exists) return []
                 // only files are extensions; each name is asked about on the module's thread too
