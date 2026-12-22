@@ -128,12 +128,12 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
             </Text>}
             <View className="mt-2.5 flex-row flex-wrap gap-x-2 gap-y-1">
                 {!!version && !complete && !ready && (
-                    <Button wrapperClassName="w-full" className="rounded-xl" disabled={busy} onPress={s.start} leftIcon={<MobileIcon name="download" size={20} color={colors.onBrand} />}>
+                    <Button wrapperClassName="w-full" disabled={busy} onPress={s.start} leftIcon={<MobileIcon name="download" size={20} color={colors.onBrand} />}>
                         {busy ? t("Update in progress…", "Update läuft…") : failed ? t("Retry download", "Download wiederholen") : t("Download and update", "Herunterladen und aktualisieren")}
                     </Button>
                 )}
                 {ready && (
-                    <Button wrapperClassName="w-full" className="rounded-xl" disabled={busy} onPress={s.install} leftIcon={<MobileIcon name="update" size={20} color={colors.onBrand} />}>
+                    <Button wrapperClassName="w-full" disabled={busy} onPress={s.install} leftIcon={<MobileIcon name="update" size={20} color={colors.onBrand} />}>
                         {state.status === "confirmation" ? t("Confirm installation", "Installation bestätigen") : state.status === "permission" ? t("Allow installation", "Installation erlauben") : t("Install update", "Update installieren")}
                     </Button>
                 )}

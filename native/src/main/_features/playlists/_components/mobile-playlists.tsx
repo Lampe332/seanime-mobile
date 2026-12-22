@@ -67,11 +67,14 @@ function RoundAction({ label, icon: Icon, disabled, onPress }: { label: string, 
     )
 }
 
+/** the anime step sits in the sheet's scroll view, so a long list is drawn in parts */
+const ANIME_PER_PAGE = 50
+
 export function MobilePlaylists() {
     const colors = useThemeColors()
     const t = useTr()
     const manager = usePlaylistEditorManager()
-    const { data: library, isLoading: libraryLoading } = useGetLibraryCollection()
+    const { data: library, isLoading: libraryLoading, isError: libraryError, refetch: refetchLibrary } = useGetLibraryCollection()
     const collection = React.useMemo(() => playlistLibraryCollection(library), [library])
     const { data: playlists, isLoading, isError, refetch } = useGetPlaylists()
     const create = useCreatePlaylist()
@@ -90,6 +93,7 @@ export function MobilePlaylists() {
     const [opened, setOpened] = React.useState<PlaylistDraft>({ name: "", episodes: [] })
     const [category, setCategory] = React.useState("CURRENT")
     const [search, setSearch] = React.useState("")
+    const [shownAnime, setShownAnime] = React.useState(ANIME_PER_PAGE)
     const [media, setMedia] = React.useState<Anime_LibraryCollectionEntry | null>(null)
     const [error, setError] = React.useState("")
     const [busy, setBusy] = React.useState(false)
@@ -121,6 +125,7 @@ export function MobilePlaylists() {
         setMedia(null)
         setError("")
         setSearch("")
+        setShownAnime(ANIME_PER_PAGE)
     }
     function close(open: boolean) {
         if (busy) return
@@ -300,13 +305,23 @@ export function MobilePlaylists() {
             </View>}
 
             {step === "anime" && <View className="gap-3">
-                <SearchField value={search} onChangeText={setSearch} placeholder={t("Search anime…", "Anime suchen…")} />
-                {!search.trim() && <Select value={category} onValueChange={setCategory} placeholder={t("Collection", "Sammlung")} accessibilityLabel={t("Collection", "Sammlung")}
+                <SearchField value={search} placeholder={t("Search anime…", "Anime suchen…")} onChangeText={value => {
+                    setSearch(value)
+                    setShownAnime(ANIME_PER_PAGE)
+                }} />
+                {!search.trim() && <Select value={category} placeholder={t("Collection", "Sammlung")} accessibilityLabel={t("Collection", "Sammlung")}
+                    onValueChange={value => {
+                        setCategory(value)
+                        setShownAnime(ANIME_PER_PAGE)
+                    }}
                     options={[{ value: "CURRENT", label: t("Current", "Aktuell") }, { value: "PAUSED", label: t("Paused", "Pausiert") },
                         { value: "PLANNING", label: t("Planning", "Geplant") }, { value: "-", label: t("All", "Alle") }]} />}
                 {libraryLoading && <ActivityIndicator color={colors.smAccent} />}
-                {!libraryLoading && !entries.length && <Muted>{t("No anime found in this collection.", "Keine Anime in dieser Sammlung gefunden.")}</Muted>}
-                {entries.map(entry => (
+                {!library && libraryError && <Notice text={t("Your anime list could not be loaded.", "Deine Anime-Liste konnte nicht geladen werden.")}>
+                    <TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void refetchLibrary()} />
+                </Notice>}
+                {!libraryLoading && (!!library || !libraryError) && !entries.length && <Muted>{t("No anime found in this collection.", "Keine Anime in dieser Sammlung gefunden.")}</Muted>}
+                {entries.slice(0, shownAnime).map(entry => (
                     <Pressable key={entry.mediaId} accessibilityRole="button" onPress={() => {
                         setMedia(entry)
                         setStep("episodes")
@@ -320,6 +335,9 @@ export function MobilePlaylists() {
                         <Plus size={20} color={colors.smTextMuted} />
                     </Pressable>
                 ))}
+                {entries.length > shownAnime && <Button intent="text" onPress={() => setShownAnime(shownAnime + ANIME_PER_PAGE)}>
+                    {t(`Show more (${entries.length - shownAnime})`, `Mehr anzeigen (${entries.length - shownAnime})`)}
+                </Button>}
             </View>}
 
             {step === "episodes" && !!media && <EpisodeSelection t={t} entry={media} episodes={draft.episodes} defaultWatchType={defaultWatchType}

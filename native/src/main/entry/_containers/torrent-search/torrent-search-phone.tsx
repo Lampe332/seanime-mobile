@@ -12,7 +12,7 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type AutoSelectProfile, seasonOfAnime } from "@/core/torrent/autoselect"
-import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
+import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -485,9 +485,10 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                             <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
                         </Notice>
                         : torrents.length === 0 && found.length > 0 ? <EmptyState title={t("No torrents match the filters", "Kein Torrent passt zu den Filtern")}
-                                description={t(`The filters hide ${found.length} results.`, `Die Filter blenden ${found.length} Treffer aus.`)
-                                    + (multiCount > 0 ? t(` ${multiCount} multi-sub releases often hold more subtitle languages without naming them.`,
-                                        ` ${multiCount} Multi-Sub-Releases enthalten oft weitere Untertitel-Sprachen, ohne sie zu nennen.`) : "")
+                                description={plural(t, found.length, ["The filters hide 1 result.", "The filters hide {0} results."], ["Die Filter blenden 1 Treffer aus.", "Die Filter blenden {0} Treffer aus."])
+                                    + (multiCount > 0 ? plural(t, multiCount,
+                                        [" 1 multi-sub release often holds more subtitle languages without naming them.", " {0} multi-sub releases often hold more subtitle languages without naming them."],
+                                        [" 1 Multi-Sub-Release enthält oft weitere Untertitel-Sprachen, ohne sie zu nennen.", " {0} Multi-Sub-Releases enthalten oft weitere Untertitel-Sprachen, ohne sie zu nennen."]) : "")
                                     + (canSearchWithLanguage ? t(` Releases in a language are often only found with "${searchWord}" in the search.`,
                                         ` Releases in einer Sprache findet oft erst die Suche mit „${searchWord}“.`) : "")}>
                                 {multiCount > 0 && <Button intent="secondary" onPress={() => setLanguages([...languages, "multi"])}>{t("Add Multi-Sub", "Multi-Sub dazunehmen")}</Button>}

@@ -1,4 +1,5 @@
 import type { AL_MediaListStatus, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList } from "@/api/generated/types"
+import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -79,9 +80,7 @@ const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMed
             {genreFiltered && !entries.length && (
                 <View className="flex-row flex-wrap items-center gap-x-1 py-3">
                     <Text className="text-sm text-sm-text-muted">{t("No series match these genres.", "Keine Serie passt zu diesen Genres.")}</Text>
-                    <Pressable accessibilityRole="button" onPress={() => setGenres([])} className="min-h-11 justify-center">
-                        <Text className="text-sm font-semibold text-sm-accent">{t("Reset", "Zurücksetzen")}</Text>
-                    </Pressable>
+                    <TextAction label={t("Reset", "Zurücksetzen")} onPress={() => setGenres([])} />
                 </View>
             )}
             {!!entries.length && <EntryRow entries={entries} streamingMediaIds={streamingMediaIds} />}

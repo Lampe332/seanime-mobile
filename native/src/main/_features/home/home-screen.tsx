@@ -54,6 +54,7 @@ import RefreshCcw from "lucide-react-native/icons/refresh-ccw"
 import Search from "lucide-react-native/icons/search"
 import Settings2 from "lucide-react-native/icons/settings-2"
 import { VideoLibraryIcon } from "@/components/shared/legacy-icons"
+import { TextAction } from "@/components/shared/phone-kit"
 import React from "react"
 import { SetupSourcesCard } from "@/main/_features/tour/mobile-tutorial"
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
@@ -563,9 +564,7 @@ function MangaListRow({ list }: { list: Manga_CollectionList }) {
             <View className="mb-3 mt-5 min-h-12 flex-row items-center justify-between gap-3">
                 <SectionTitle className="min-w-0 flex-1">{current ? t("Continue reading", "Weiterlesen") : getMangaCollectionTitle(list.type, t)}</SectionTitle>
                 {current && params.unreadOnly && (
-                    <Pressable accessibilityRole="button" onPress={() => setParams(draft => { draft.unreadOnly = false })} className="min-h-12 justify-center px-2">
-                        <Text className="text-sm font-medium">{t("Show all", "Alle zeigen")}</Text>
-                    </Pressable>
+                    <TextAction label={t("Show all", "Alle zeigen")} onPress={() => setParams(draft => { draft.unreadOnly = false })} />
                 )}
                 {current && <MangaListMenu />}
             </View>

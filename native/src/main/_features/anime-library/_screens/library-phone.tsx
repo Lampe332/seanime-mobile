@@ -6,7 +6,7 @@ import { useAddUnknownMedia, useGetLibraryCollection } from "@/api/hooks/anime_c
 import { useAnimeEntryBulkAction, useAnimeEntryManualMatch, useFetchAnimeEntrySuggestions, useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useLocalFileBulkAction, useRemoveEmptyDirectories, useUpdateLocalFiles } from "@/api/hooks/localfiles.hooks"
 import { useScanLocalFiles } from "@/api/hooks/scan.hooks"
-import { ActionRow, Facts, FloatStatus, FORMAT_LABELS, PickRow, RowGroup, SearchField } from "@/components/shared/phone-kit"
+import { ActionRow, Facts, FloatStatus, FORMAT_LABELS, PickRow, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { EmptyState } from "@/components/ui/card/card"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
@@ -407,7 +407,7 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
                     ? <Muted accessibilityRole="progressbar">{t("Looking…", "Suche…")}</Muted>
                     : !choices.length && failed ? <View>
                         <Muted>{search ? t("The search failed.", "Die Suche ist fehlgeschlagen.") : t("The suggestions could not be loaded.", "Die Vorschläge konnten nicht geladen werden.")}</Muted>
-                        <TextAction label={t("Try again", "Erneut versuchen")} onPress={tryAgain} />
+                        <View className="-mx-2 items-start"><TextAction label={t("Try again", "Erneut versuchen")} onPress={tryAgain} /></View>
                     </View>
                     : !choices.length
                         ? <Muted>{search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
@@ -419,8 +419,8 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
             </SheetGroup>
 
             <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} picked`, `${picked.length} von ${files.length} gewählt`)}>
-                {files.length > 1 && <TextAction label={allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
-                    onPress={() => setPicked(allPicked ? [] : files.map(lf => lf.path))} />}
+                {files.length > 1 && <View className="-mx-2 items-start"><TextAction label={allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
+                    onPress={() => setPicked(allPicked ? [] : files.map(lf => lf.path))} /></View>}
                 <RowGroup>
                     {files.map(lf => <PickRow key={lf.path} checked={picked.includes(lf.path)} label={fileName(lf)}
                         note={lf.parsedInfo?.episode ? t(`Episode ${lf.parsedInfo.episode}`, `Folge ${lf.parsedInfo.episode}`) : undefined}
@@ -428,14 +428,6 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
                 </RowGroup>
             </SheetGroup>
         </Sheet>
-    )
-}
-
-function TextAction({ label, onPress }: { label: string, onPress: () => void }) {
-    return (
-        <Pressable accessibilityRole="button" onPress={onPress} className="min-h-12 self-start justify-center rounded-full px-1 active:bg-sm-surface-control">
-            <Text className="text-sm font-semibold text-sm-accent">{label}</Text>
-        </Pressable>
     )
 }
 
@@ -516,8 +508,8 @@ export function IgnoredFilesPhoneSheet({ files }: { files: Anime_LocalFile[] }) 
             {!files.length
                 ? <EmptyState title={t("No ignored files", "Keine ignorierten Dateien")} description={t("Files you ignore are skipped by every scan.", "Dateien, die du ignorierst, überspringt jeder Scan.")} />
                 : <SheetGroup title={t("Files", "Dateien")} note={t(`${picked.length} of ${files.length} picked`, `${picked.length} von ${files.length} gewählt`)}>
-                    {files.length > 1 && <TextAction label={allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
-                        onPress={() => setPicked(allPicked ? [] : files.map(lf => lf.path))} />}
+                    {files.length > 1 && <View className="-mx-2 items-start"><TextAction label={allPicked ? t("Pick none", "Keine wählen") : t("Pick all", "Alle wählen")}
+                        onPress={() => setPicked(allPicked ? [] : files.map(lf => lf.path))} /></View>}
                     <RowGroup>
                         {files.map(lf => <PickRow key={lf.path} checked={picked.includes(lf.path)} label={fileName(lf)} note={upath.dirname(lf.path)}
                             onPress={() => setPicked(list => list.includes(lf.path) ? list.filter(path => path !== lf.path) : [...list, lf.path])} />)}

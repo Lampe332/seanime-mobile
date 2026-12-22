@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 
-/** `quietFailure`: a failed login shows no toast and stays on the page; the caller tells why (the account switch) */
+/** `quietFailure`: a failed login shows no toast; the caller tells why (the account switch) */
 export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = {}) {
     const queryClient = useQueryClient()
     const router = useRouter()
@@ -43,7 +43,6 @@ export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = 
         onError: async error => {
             if (quietFailure) return
             toast.error(error.message)
-            router.push("/")
         },
     })
 }

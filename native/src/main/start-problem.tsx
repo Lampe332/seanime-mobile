@@ -10,7 +10,8 @@ import { useQueryClient } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import { Image } from "expo-image"
 import React from "react"
-import { View } from "react-native"
+import { ScrollView } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 const STATUS_KEY = [API_ENDPOINTS.STATUS.GetStatus.key]
 
@@ -50,6 +51,7 @@ export function StartScreen() {
 function StartProblem({ problem }: { problem: Problem }) {
     const t = useTr()
     const client = useQueryClient()
+    const insets = useSafeAreaInsets()
     const [trying, setTrying] = React.useState(false)
 
     const tryAgain = async () => {
@@ -69,7 +71,11 @@ function StartProblem({ problem }: { problem: Problem }) {
     }
 
     return (
-        <View className="flex-1 justify-center bg-background px-4">
+        // scrolls: held sideways or with large text the card is taller than the screen
+        <ScrollView className="flex-1 bg-background" contentContainerStyle={{
+            flexGrow: 1, justifyContent: "center",
+            paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16, paddingLeft: insets.left + 16, paddingRight: insets.right + 16,
+        }}>
             <Card className="w-full max-w-[768px] items-center gap-4 self-center px-4 py-10">
                 <Image source={require("../../assets/images/seanime-logo.png")} style={{ width: 96, height: 96 }} contentFit="contain" />
                 <Text accessibilityRole="header" className="text-center text-xl font-bold">
@@ -96,6 +102,6 @@ function StartProblem({ problem }: { problem: Problem }) {
                     {t("Copy diagnostic report", "Fehlerbericht kopieren")}
                 </Button>
             </Card>
-        </View>
+        </ScrollView>
     )
 }

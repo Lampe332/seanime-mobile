@@ -13,7 +13,7 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import * as Clipboard from "expo-clipboard"
 import * as WebBrowser from "expo-web-browser"
 import React from "react"
-import { AppState, Pressable, TextInput, View } from "react-native"
+import { ActivityIndicator, AppState, Pressable, TextInput, View } from "react-native"
 import Svg, { Path } from "react-native-svg"
 
 const ANILIST_LOGO = "M6.361 2.943 0 21.056h4.942l1.077-3.133H11.4l1.052 3.133H22.9c.71 0 1.1-.392 1.1-1.101V17.53c0-.71-.39-1.101-1.1-1.101h-6.483V4.045c0-.71-.392-1.102-1.101-1.102h-2.422c-.71 0-1.101.392-1.101 1.102v1.064l-.758-2.166zm2.324 5.948 1.688 5.018H7.144z"
@@ -25,7 +25,8 @@ const VIEWER_WAIT_MS = 10_000
  * (anilist-login-steps.ts): "Log in with AniList" opens AniList's PIN page (ANILIST_PIN_URL, client 13985), which shows
  * the token on AniList's own page instead of redirecting, so it works without a deep link. When the user comes back to
  * the app, the sheet looks for the copied token on the clipboard and offers "Connect"; pasting by hand stays as a small
- * second way. The sheet logs in directly with the login mutation, the token never enters a URL or history.
+ * second way. The sheet logs in directly with the login mutation, the token never enters a URL or history; it steps aside
+ * meanwhile and comes back with the code when the login failed.
  * `preview` (test and scratch only, intro-preview.ts): Connect closes the sheet without logging in.
  */
 export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: boolean, onOpenChange: (open: boolean) => void, preview?: boolean }) {
@@ -41,7 +42,8 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     // Connect asks AniList whose code it is first; `checkRun` moves on when the sheet closes, so a late answer signs nobody in
     const [checking, setChecking] = React.useState(false)
     const checkRun = React.useRef(0)
-    const { mutate: login, isPending } = useLogin()
+    const { mutateAsync: login } = useLogin()
+    const [signingIn, setSigningIn] = React.useState(false)
     const step = anilistLoginStep({ opened, token: found, manual })
 
     // every way of closing goes through here, so the next opening starts at the first step
@@ -100,7 +102,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     }
 
     const connect = async (token: string) => {
-        if (!token || checking) return
+        if (!token || checking || signingIn) return
         // another account than the signed-in one: the active account's changes must be sent first (as for a switch)
         if (!preview && active) {
             const run = ++checkRun.current
@@ -115,9 +117,18 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                 if (run === checkRun.current) setChecking(false)
             }
         }
-        // saved for the account switch (anilist-accounts-sheet.tsx) once AniList took it
-        if (!preview) login({ token }, { onSuccess: status => void rememberAnilistAccount(status?.user?.viewer, token) })
-        setOpen(false)
+        if (preview) return setOpen(false)
+        setSigningIn(true)
+        try {
+            const status = await login({ token })
+            // saved for the account switch (anilist-accounts-sheet.tsx) once AniList took it
+            void rememberAnilistAccount(status?.user?.viewer, token)
+            setOpen(false)
+        } catch {
+            // the toast of useLogin says why; the sheet is back with the code, so Connect can be tapped again
+        } finally {
+            setSigningIn(false)
+        }
     }
 
     const manualToken = manualAnilistToken(typed)
@@ -137,7 +148,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     return (
         <>
             <Sheet
-                open={open}
+                open={open && !signingIn}
                 onOpenChange={setOpen}
                 title={t("Connect AniList", "Mit AniList verbinden")}
                 footer={
@@ -148,16 +159,14 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                             disabled={!main.enabled}
                             onPress={pressMain}
                             className={cn("min-h-[52px] flex-row items-center justify-center gap-2.5 rounded-full",
-                                !main.enabled ? "bg-sm-surface-control"
-                                    : step === "start" ? "bg-white active:bg-[#dfe3e8]" : "bg-brand-500 active:bg-brand-600")}
+                                !main.enabled ? "bg-sm-surface-control" : "bg-brand-500 active:bg-brand-600")}
                         >
                             {step === "start" && (
-                                <Svg width={22} height={22} viewBox="0 0 24 24" fill="#0b1622">
+                                <Svg width={22} height={22} viewBox="0 0 24 24" fill={colors.onBrand}>
                                     <Path d={ANILIST_LOGO} />
                                 </Svg>
                             )}
-                            <Text className={cn("text-base font-semibold",
-                                !main.enabled ? "text-sm-text-subtle" : step === "start" ? "text-[#0b1622]" : "text-white")}>
+                            <Text className={cn("text-base font-semibold", !main.enabled ? "text-sm-text-subtle" : "text-white")}>
                                 {main.label}
                             </Text>
                         </Pressable>
@@ -233,7 +242,7 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                     </View>
                 )}
             </Sheet>
-            {isPending && <AuthenticatingOverlay />}
+            {signingIn && <AuthenticatingOverlay />}
         </>
     )
 }
@@ -259,6 +268,7 @@ function AuthenticatingOverlay() {
                 </Svg>
             </View>
             <Text className="text-lg font-semibold">{t("Authenticating...", "Anmeldung läuft …")}</Text>
+            <ActivityIndicator color={colors.smAccentStrong} />
         </View>
     )
 }

@@ -2,6 +2,7 @@ import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
+import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { Text } from "@/components/ui/text/text"
@@ -18,7 +19,7 @@ import { heroPictureOf, isTallHero } from "@/lib/helpers/media-images"
 import { Image } from "expo-image"
 import { atom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
-import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
+import { ScrollView, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { type HeroPage, heroFade, heroPages, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
@@ -84,9 +85,9 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
                 {isError && (
                     <View className="rounded-surface bg-sm-surface p-5">
                         <Text accessibilityRole="alert" className="text-sm-text-muted">{t("This section could not load. AniList may be busy or unreachable.", "Dieser Bereich konnte nicht geladen werden. AniList ist vielleicht ausgelastet oder nicht erreichbar.")}</Text>
-                        <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-12 justify-center self-start">
-                            <Text className="text-sm font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
-                        </Pressable>
+                        <View className="-mx-2 mt-2 items-start">
+                            <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+                        </View>
                     </View>
                 )}
             </View>

@@ -53,12 +53,8 @@ function ContentGateScreen() {
                     )}
                 </Text>
                 <View className="gap-3">
-                    {/* Button intent="white" */}
                     <Button
-                        intent="secondary"
-                        className="bg-white active:bg-gray-200"
-                        labelClassName="text-black"
-                        leftIcon={<LogInIcon color="#000000" />}
+                        leftIcon={<LogInIcon color={colors.onBrand} />}
                         onPress={() => setLoginModal(true)}
                     >
                         {t("Add AniList token", "AniList-Token hinzufügen")}

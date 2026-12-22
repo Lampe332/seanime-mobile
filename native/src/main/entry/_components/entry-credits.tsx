@@ -1,6 +1,6 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { plural, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { type CreditRole, type CreditRow, creditRoleAbove, type EntryTag, pickCredits, pickTags, type StaffEdgeInput, type TagInput } from "@/main/entry/_lib/entry-credits"
 import Eye from "lucide-react-native/icons/eye"
@@ -73,8 +73,8 @@ export function EntryCredits({ kind, staff, tags }: { kind: "anime" | "manga", s
             {picked.spoilers.length > 0 && <Pressable hitSlop={4} accessibilityRole="button"
                 accessibilityState={{ expanded: spoilersShown }}
                 accessibilityLabel={spoilersShown
-                    ? t(`Hide ${picked.spoilers.length} spoiler tags`, `${picked.spoilers.length} Spoiler-Tags ausblenden`)
-                    : t(`Show ${picked.spoilers.length} spoiler tags`, `${picked.spoilers.length} Spoiler-Tags zeigen`)}
+                    ? plural(t, picked.spoilers.length, ["Hide 1 spoiler tag", "Hide {0} spoiler tags"], ["1 Spoiler-Tag ausblenden", "{0} Spoiler-Tags ausblenden"])
+                    : plural(t, picked.spoilers.length, ["Show 1 spoiler tag", "Show {0} spoiler tags"], ["1 Spoiler-Tag zeigen", "{0} Spoiler-Tags zeigen"])}
                 onPress={() => setSpoilersShown(shown => !shown)}
                 className="min-h-9 flex-row items-center gap-1.5 rounded-full border border-sm-line px-3.5 active:opacity-70">
                 {spoilersShown ? <EyeOff size={14} color={colors.smTextSubtle} /> : <Eye size={14} color={colors.smTextSubtle} />}

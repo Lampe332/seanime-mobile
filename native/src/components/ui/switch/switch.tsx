@@ -100,7 +100,8 @@ export function SwitchRow({ label, description, checked, onCheckedChange, disabl
                 {!!description && <Muted className="leading-[19px]">{description}</Muted>}
             </View>
             <View pointerEvents="none">
-                <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+                {/* the row already dims as a whole; the switch would dim twice */}
+                <Switch checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} className={disabled ? "opacity-100" : undefined} />
             </View>
         </Pressable>
     )

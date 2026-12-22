@@ -16,7 +16,7 @@ import type { ApplyResult } from "@/core/list-import/apply"
 import { entriesToApply } from "@/core/list-import/apply"
 import { type ImportPlan, LIST_NOT_READ, type PlanEntry } from "@/core/list-import/plan"
 import { ListImportError, readMalExport } from "@/core/list-import/read"
-import { type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useTr } from "@/lib/app-language"
 import { pickFiles } from "@/lib/file-transfer"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -322,14 +322,14 @@ function Summary({ t, plan, result, failedAfter }: { t: Translate, plan: ImportP
             {importResultText(t, result, failedAfter)}
         </Text>
         {result.failed.length > 0 && <View className="gap-1">
-            <Text className="text-[15px] text-sm-danger">{t(`${result.failed.length} could not be written:`, `${result.failed.length} konnten nicht geschrieben werden:`)}</Text>
+            <Text className="text-[15px] text-sm-danger">{plural(t, result.failed.length, ["1 could not be written:", "{0} could not be written:"], ["1 konnte nicht geschrieben werden:", "{0} konnten nicht geschrieben werden:"])}</Text>
             {result.failed.slice(0, limit).map(({ entry, message }) =>
                 <Muted key={entry.malId} className="text-[13px] leading-[18px]">{`${entry.anilistTitle || entry.title}: ${coreErrorText(message)}`}</Muted>)}
             <ShowMore hidden={result.failed.length - limit} onPress={() => setLimit(limit + SHOWN_PER_GROUP)} />
         </View>}
         <Muted className="text-[13px] leading-[19px]">{planCounts(t, plan)}</Muted>
         {plan.notFound.length > 0 && <Button intent="secondary" onPress={() => void copyToClipboard(missing).then(() => toast.success(t("Copied", "Kopiert")))}>
-            {t(`Copy ${plan.notFound.length} titles not found`, `${plan.notFound.length} nicht gefundene Titel kopieren`)}
+            {plural(t, plan.notFound.length, ["Copy 1 title not found", "Copy {0} titles not found"], ["1 nicht gefundenen Titel kopieren", "{0} nicht gefundene Titel kopieren"])}
         </Button>}
     </View>
 }

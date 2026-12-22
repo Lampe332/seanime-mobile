@@ -1,3 +1,4 @@
+import { usePageHead } from "@/components/shared/floating-head"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useGetAnilistStaffDetails } from "@/api/hooks/anilist.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
@@ -81,24 +82,39 @@ export function StaffPhone({ id, name, kind }: { id: number, name?: string, kind
     const subtitle = items.length
         ? shown === "anime" ? t(`${items.length}${more} anime · most popular first`, `${items.length}${more} Anime · beliebteste zuerst`) : t(`${items.length}${more} manga · most popular first`, `${items.length}${more} Manga · beliebteste zuerst`)
         : undefined
-    const header = <View className="gap-4 pb-4" style={{ paddingHorizontal: grid.gap / 2 }}>
+    const portrait = <View className="h-24 w-[72px] items-center justify-center overflow-hidden rounded-xl bg-sm-surface-raised">
+        {image
+            ? <Image source={{ uri: getImageUrl(image) }} style={{ width: 72, height: 96 }} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
+            : <UserRound size={28} color={colors.smTextSubtle} />}
+    </View>
+    const facts = <>
+        {!!native && native !== title && <Muted>{native}</Muted>}
+        {!!occupations && <Muted numberOfLines={2}>{occupations}</Muted>}
+    </>
+    // part "headers": Classic keeps the name beside the picture, New the large title with the floating Back (as studio-phone.tsx)
+    const pageHead = usePageHead({
+        title, tray: true,
+        classic: (
         <View className="flex-row items-start gap-3 pt-1">
-            <View className="h-24 w-[72px] items-center justify-center overflow-hidden rounded-xl bg-sm-surface-raised">
-                {image
-                    ? <Image source={{ uri: getImageUrl(image) }} style={{ width: 72, height: 96 }} contentFit="cover" transition={150} accessibilityIgnoresInvertColors />
-                    : <UserRound size={28} color={colors.smTextSubtle} />}
-            </View>
+            {portrait}
             <View className="min-w-0 flex-1 gap-1">
                 <View className="flex-row items-start justify-between gap-x-2">
                     <Heading className="min-w-0 flex-1" accessibilityRole="header">{title}</Heading>
                     <View style={HEAD_ACTIONS_STYLE}><PhoneHeadTray /></View>
                 </View>
-                {!!native && native !== title && <Muted>{native}</Muted>}
-                {!!occupations && <Muted numberOfLines={2}>{occupations}</Muted>}
+                {facts}
             </View>
         </View>
+        ),
+    })
+    const header = <View className="gap-4 pb-4" style={{ paddingHorizontal: grid.gap / 2 }}>
+        {pageHead.head}
+        {!!pageHead.overlay && <View className="flex-row items-center gap-3">
+            {portrait}
+            <View className="min-w-0 flex-1 gap-1">{facts}</View>
+        </View>}
         {both && <View className="flex-row gap-2" accessibilityRole="tablist">
-            {(["anime", "manga"] as const).map(option => <Pressable key={option} accessibilityRole="tab" accessibilityState={{ selected: shown === option }}
+            {(["anime", "manga"] as const).map(option => <Pressable key={option} hitSlop={6} accessibilityRole="tab" accessibilityState={{ selected: shown === option }}
                 onPress={() => setPicked(option)}
                 className={cn("min-h-9 justify-center rounded-full px-4 active:opacity-70", shown === option ? "bg-sm-accent-softer" : "bg-sm-surface-raised")}>
                 <Text className={cn("text-[13px] font-semibold", shown === option ? "text-sm-text" : "text-sm-text-muted")}>
@@ -115,24 +131,30 @@ export function StaffPhone({ id, name, kind }: { id: number, name?: string, kind
             text={t("AniList lists no anime or manga for this person yet.", "AniList führt noch keine Anime oder Manga für diese Person.")} />}
     </View>
 
+    const footer = loading || failed ? null : <MorePagesFooter loading={loadingMore} failed={isFetchNextPageError} onRetry={retryMore} inset={grid.gap / 2} />
+
     return (
         <View className="flex-1">
             {!rail && <View pointerEvents="none" className="absolute inset-x-0 top-0 h-[568px]" style={{ backgroundImage: pageTint }} />}
             <View className={cn("w-full flex-1", !rail && "max-w-[1152px] self-center")} style={{ paddingHorizontal: gutter }}
                 onLayout={event => setContentWidth(event.nativeEvent.layout.width - gutter * 2)}>
-                <FlashList
+                {/* loading, error and empty states in a plain view, as in studio-phone.tsx (V13): the empty list showed only the title on the tablet */}
+                {!items.length || loading || failed ? (
+                    <View style={{ paddingTop: top, marginHorizontal: -grid.gap / 2 }}>{header}{footer}</View>
+                ) : <FlashList
                     ref={list}
-                    data={loading || failed ? [] : items}
+                    data={items}
                     keyExtractor={work => String(work.media.id)}
                     numColumns={Math.max(1, grid.columns)}
                     renderItem={renderItem}
                     ListHeaderComponent={header}
-                    ListFooterComponent={loading || failed ? null : <MorePagesFooter loading={loadingMore} failed={isFetchNextPageError} onRetry={retryMore} inset={grid.gap / 2} />}
+                    ListFooterComponent={footer}
                     showsVerticalScrollIndicator={false}
                     style={{ marginHorizontal: -grid.gap / 2 }}
                     contentContainerStyle={{ paddingTop: top, paddingBottom: pageBottom }}
-                />
+                />}
             </View>
+            {pageHead.overlay}
         </View>
     )
 }

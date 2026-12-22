@@ -1,5 +1,5 @@
 import { useGetPluginSettings, useListDevelopmentModeExtensions, useReloadExternalExtension, useSetPluginSettingsPinnedTrays } from "@/api/hooks/extensions.hooks"
-import { SearchField } from "@/components/shared/phone-kit"
+import { SearchField, TextAction } from "@/components/shared/phone-kit"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
@@ -226,9 +226,7 @@ function PluginChooser({ open, onOpenChange, icons }: { open: boolean, onOpenCha
             {isLoading && <Muted>{t("Loading saved pins…", "Angeheftete Plugins werden geladen…")}</Muted>}
             {isError && <View className="flex-row flex-wrap items-center gap-2">
                 <Muted>{t("Saved pins could not load.", "Angeheftete Plugins konnten nicht geladen werden.")}</Muted>
-                <Pressable accessibilityRole="button" onPress={() => void refetch()} className="min-h-11 justify-center px-1">
-                    <Text className="text-sm text-sm-accent underline">{t("Try again", "Erneut versuchen")}</Text>
-                </Pressable>
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
             </View>}
             {mutation.isError && <Muted accessibilityRole="alert">{t("Pin could not be saved. Try again.", "Anheften konnte nicht gespeichert werden. Versuche es erneut.")}</Muted>}
             <View className="gap-0.5 overflow-hidden rounded-surface">

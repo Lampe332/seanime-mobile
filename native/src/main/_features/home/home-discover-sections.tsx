@@ -2,6 +2,7 @@ import type { Anime_UpcomingEpisode } from "@/api/generated/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
+import { TextAction } from "@/components/shared/phone-kit"
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { getAppLanguage, useTr } from "@/lib/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
@@ -96,9 +97,9 @@ export function HomeDiscoverFeature() {
     if (!media && isError) return (
         <View className="my-3 rounded-surface bg-sm-surface p-5">
             <Text accessibilityRole="alert" className="text-sm-text-muted">{t("This section could not load. AniList may be busy or unreachable.", "Dieser Bereich konnte nicht geladen werden. AniList ist vielleicht ausgelastet oder nicht erreichbar.")}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-12 justify-center self-start">
-                <Text className="text-sm font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
-            </Pressable>
+            <View className="-mx-2 mt-2 items-start">
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+            </View>
         </View>
     )
     if (!media && data) return null
@@ -161,9 +162,9 @@ export function LibraryUpcomingEpisodes({ hasEntries }: { hasEntries: boolean })
                     <Text accessibilityRole={isError ? "alert" : undefined} className="text-sm-text-muted">{isError
                         ? t("Upcoming episodes could not load.", "Kommende Folgen konnten nicht geladen werden.")
                         : t("No upcoming episodes. They show for anime in your library that are still airing.", "Keine kommenden Folgen. Sie erscheinen für Anime in deiner Bibliothek, die noch laufen.")}</Text>
-                    {isError && <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-12 justify-center self-start">
-                        <Text className="text-sm font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
-                    </Pressable>}
+                    {isError && <View className="-mx-2 mt-2 items-start">
+                        <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+                    </View>}
                 </View>
             </View>
         )
