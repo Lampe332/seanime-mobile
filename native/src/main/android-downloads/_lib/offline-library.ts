@@ -42,6 +42,9 @@ export const resumeAction = (item: OfflineItem) => item.status === "failed" ? "r
 /** A download that loaded part of the file keeps showing how far it got, also while paused or failed. */
 export const showsProgress = (item: OfflineItem) => !item.ready && item.progress > 0
 
+/** The core counts a download from 0 to 1 (core/offline/offline.ts), the screens show percent */
+export const downloadPercent = (item: Pick<OfflineItem, "progress">) => Math.round(item.progress * 100)
+
 export function stateLabel(item: OfflineItem, t: Translate, now = Date.now()): string {
     switch (item.status) {
         case "ready": return t("Available offline", "Offline verfügbar")

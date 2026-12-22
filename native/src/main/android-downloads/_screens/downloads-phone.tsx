@@ -36,7 +36,7 @@ import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import {
     animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, isStarted, nextEpisode, offlineColumns,
-    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, showsProgress, startedItems, stateLabel, totalBytes, watchedShare,
+    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, downloadPercent, showsProgress, startedItems, stateLabel, totalBytes, watchedShare,
 } from "../_lib/offline-library"
 import { usePlayOffline } from "../_lib/use-offline"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
@@ -218,7 +218,7 @@ function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: 
 }
 
 function pendingMeta(item: OfflineItem, t: Translate) {
-    return `${stateLabel(item, t)}${showsProgress(item) ? ` · ${t(`${Math.round(item.progress)}%`, `${Math.round(item.progress)} %`)}` : ""} · ${audioLabel(item, t)}`
+    return `${stateLabel(item, t)}${showsProgress(item) ? ` · ${t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`)}` : ""} · ${audioLabel(item, t)}`
 }
 
 function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onPlay, onRemove, onSearch }: {
@@ -279,7 +279,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         <View className="min-w-0 flex-1 gap-0.5">
                             <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{item.title}</Text>
                             <Text className="text-[15px] font-semibold">{t("Episode", "Folge")} {item.episode}</Text>
-                            {showsProgress(item) && <ProgressLine value={item.progress} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
+                            {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
                             <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>
                                 {pendingMeta(item, t)}
                             </Text>
@@ -540,7 +540,7 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
                 <Text numberOfLines={2} className={cn("text-[15px] font-semibold leading-5", !item.ready && "text-sm-text-muted")}>
                     {item.episodeTitle || t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
                 </Text>
-                {showsProgress(item) && <ProgressLine value={item.progress} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
+                {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
                 <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>
             </View>
         </Pressable>

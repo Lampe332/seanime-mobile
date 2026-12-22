@@ -1,9 +1,6 @@
 import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import {
-    activePreset, batchRequest, collapsedEpisodes, isStarted, canResume, clock, downloadPresets, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, nextEpisode, noticeName, offlineColumns,
-    type OfflineItem, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, watchedShare,
-} from "./offline-library"
+import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -196,5 +193,11 @@ describe("download notices", () => {
     it("names the episode in both languages", () => {
         expect(noticeName(item("3"), de)).toBe("Frieren · Folge 3")
         expect(noticeName(item("3", { title: "" }), en)).toBe("Anime episode · Episode 3")
+    })
+})
+
+describe("downloadPercent", () => {
+    it("shows the core's 0 to 1 as percent", () => {
+        expect([0, 0.004, 0.3, 0.996, 1].map(progress => downloadPercent({ progress }))).toEqual([0, 0, 30, 100, 100])
     })
 })

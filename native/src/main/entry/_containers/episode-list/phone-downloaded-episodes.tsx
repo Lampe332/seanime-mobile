@@ -6,7 +6,7 @@ import { cn } from "@/components/ui/core/styling"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { audioLabel, collapsedEpisodes, showsProgress, stateLabel } from "@/main/android-downloads/_lib/offline-library"
+import { audioLabel, collapsedEpisodes, downloadPercent, showsProgress, stateLabel } from "@/main/android-downloads/_lib/offline-library"
 import { useOfflineEpisodes, usePlayOffline } from "@/main/android-downloads/_lib/use-offline"
 import { Artwork, PlayMark } from "@/main/android-downloads/_screens/downloads-parts"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -60,7 +60,7 @@ export function PhoneDownloadedEpisodes({ mediaId }: { mediaId: number }) {
                             {episode.status === "paused" && <Pause size={13} color={colors.smTextMuted} />}
                             <Text className={cn("text-[13px]", episode.ready ? "text-sm-accent" : failed ? "text-sm-danger" : "text-sm-text-muted")}>
                                 {episode.ready ? t("Saved offline", "Offline gespeichert") : failed ? t("Failed · try again", "Fehlgeschlagen · erneut versuchen")
-                                    : `${stateLabel(episode, t)}${showsProgress(episode) ? ` · ${Math.round(episode.progress)} %` : ""}`}
+                                    : `${stateLabel(episode, t)}${showsProgress(episode) ? ` · ${downloadPercent(episode)} %` : ""}`}
                                 {` · ${audioLabel(episode, t)}`}
                             </Text>
                         </View>
