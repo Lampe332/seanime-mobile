@@ -72,7 +72,12 @@ export function useExternalPlayerLink() {
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-const __playback_playNext = atom<number | null>(null)
+export const __playback_playNext = atom<number | null>(null)
+
+/** An anime page that is left takes its own "Continue" along: its list may still load, and would start the player over the next page */
+export const __playback_dropPlayNextAtom = atom(null, (get, set, mediaId: string | null) => {
+    if (mediaId && get(__playback_playNext) === Number(mediaId)) set(__playback_playNext, null)
+})
 
 export function usePlayNext() {
     const [playNext, _setPlayNext] = useAtom(__playback_playNext)

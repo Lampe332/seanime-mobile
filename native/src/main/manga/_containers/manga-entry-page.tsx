@@ -109,6 +109,13 @@ export function MangaEntryPage() {
     // the head is built anew when the tablet is turned: its open About and the edit sheet are kept here
     const [aboutOpen, setAboutOpen] = React.useState(false)
     const [editOpen, setEditOpen] = React.useState(false)
+    // ...for this manga only: the page stays mounted and the next one starts closed
+    const [headFor, setHeadFor] = React.useState(mediaId)
+    if (headFor !== mediaId) {
+        setHeadFor(mediaId)
+        setAboutOpen(false)
+        setEditOpen(false)
+    }
     const reduceMotion = useReducedMotion()
     const setSelectedChapter = useSetAtom(__manga_selectedChapterAtom)
 

@@ -3,6 +3,7 @@ import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-head"
 import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
 import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
+import { __playback_dropPlayNextAtom } from "@/main/_atoms/playback.atoms"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots, headProgressTotal } from "@/main/entry/_lib/anime-head"
 import { AnimeEntryBanner, AnimeEntryBannerVeil, ClassicTopRow, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
@@ -85,7 +86,7 @@ import { Image } from "expo-image"
 import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useImageFade } from "@/components/ui/core/image-fade"
-import { useAtom, useAtomValue, useStore } from "jotai"
+import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
 import { playRequestAtom, playRequestStep } from "@/main/entry/_lib/play-request"
 import BadgeCheck from "lucide-react-native/icons/badge-check"
 import Bell from "lucide-react-native/icons/bell"
@@ -219,6 +220,13 @@ export function AnimeEntryPage() {
     // the head is built anew when the tablet is turned: its open About and the edit sheet are kept here
     const [aboutPicked, setAboutPicked] = React.useState<boolean | null>(null)
     const [editOpen, setEditOpen] = React.useState(false)
+    // ...for this anime only: the page stays mounted and the next one starts closed
+    const [headFor, setHeadFor] = React.useState(mediaId)
+    if (headFor !== mediaId) {
+        setHeadFor(mediaId)
+        setAboutPicked(null)
+        setEditOpen(false)
+    }
     // The jump glides down the page instead of cutting (mobile-anime-header.tsx glideToEpisodes), except with reduced motion
     const reduceMotion = useReducedMotion()
     // part "anime-header" (4.6.0 package 11a): its one switch point, Classic head or New head with floating buttons
@@ -407,6 +415,8 @@ export function AnimeEntryPage() {
         setBackTo(null)
         setShownId(null)
     }, []))
+    const dropPlayNext = useSetAtom(__playback_dropPlayNextAtom)
+    useFocusEffect(React.useCallback(() => () => dropPlayNext(mediaId), [dropPlayNext, mediaId]))
 
     // A failed load (offline, server busy) shows an error with retry instead of leaving the page
     React.useEffect(() => {
