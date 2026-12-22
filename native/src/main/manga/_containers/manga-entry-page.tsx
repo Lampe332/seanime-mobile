@@ -157,30 +157,26 @@ export function MangaEntryPage() {
     return <>
         {banner && wide && <AnimeEntryBanner media={entry.media} height={bannerHeight} follow={pageScroll} />}
         {banner && wide && <AnimeEntryBannerVeil height={bannerHeight} left={0} edge={0} follow={pageScroll} />}
-        {wide
-            // tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
-            // column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters
-            ? <View className="flex-1 flex-row px-6" style={{ columnGap: window.width >= 1400 ? 48 : 40 }}>
-                <ScrollView ref={columnRef} style={{ width: entryColumnWidth(window.width), flexGrow: 0 }} contentContainerStyle={scrollPadding}
-                    showsVerticalScrollIndicator={false}>
-                    {header}
-                </ScrollView>
-                <Animated.ScrollView ref={scrollRef} className="min-w-0 flex-1" contentContainerStyle={scrollPadding}>
-                    {chapters}
-                    {more}
-                    <PluginWebviewSlot slot="manga-entry-screen-bottom" />
-                </Animated.ScrollView>
-            </View>
-            : <Animated.ScrollView ref={scrollRef} className="flex-1"
-                contentContainerStyle={{ ...scrollPadding, ...(!rail && !fresh ? { backgroundImage: pageTint(0, palette) } : null) }}
-                contentContainerClassName={cn("w-full self-center", rail ? "px-6" : "")}>
-                {banner && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
+        {/* one tree for both layouts (as on the anime page): turning the tablet does not remount the chapter list, which would
+            forget its tab, Unread/All and the rows shown; only the left column comes and goes */}
+        <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
+            {/* tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
+                column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters */}
+            {wide ? <ScrollView ref={columnRef} style={{ width: entryColumnWidth(window.width), flexGrow: 0 }} contentContainerStyle={scrollPadding}
+                showsVerticalScrollIndicator={false}>
+                {header}
+            </ScrollView> : null}
+            <Animated.ScrollView ref={scrollRef} style={wide ? { minWidth: 0, flex: 1 } : { flex: 1 }}
+                contentContainerStyle={wide ? scrollPadding
+                    : { ...scrollPadding, width: "100%", alignSelf: "center", paddingHorizontal: rail ? 24 : 0, ...(!rail && !fresh ? { backgroundImage: pageTint(0, palette) } : null) }}>
+                {banner && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
                     style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
-                <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>
+                {!wide && <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>}
                 {chapters}
                 {more}
-                <View className={rail ? "" : "px-4"}><PluginWebviewSlot slot="manga-entry-screen-bottom" /></View>
-            </Animated.ScrollView>}
+                <View className={wide || rail ? "" : "px-4"}><PluginWebviewSlot slot="manga-entry-screen-bottom" /></View>
+            </Animated.ScrollView>
+        </View>
         {fresh && <FloatingBackHead onBack={() => router.back()} edgeStyle={edgeStyle}
             actions={<RoundButton label={t("More for this manga", "Mehr zu diesem Manga")} onPress={() => setMoreOpen(true)}>
                 <EllipsisVertical size={22} color={colors.smText} />

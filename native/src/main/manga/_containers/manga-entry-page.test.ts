@@ -25,6 +25,13 @@ describe("top of the entry pages (Nick 10.11.: no empty bar or dark strip, on pu
 })
 
 describe("manga page on the tablet", () => {
+    it("keeps one scroll view for both layouts, so turning it does not reset the chapter list", () => {
+        for (const source of [anime, manga]) {
+            expect(source.match(/<Animated\.ScrollView\s/g)).toHaveLength(1)
+            expect(source).toMatch(/<\/ScrollView> : null\}\s*<Animated\.ScrollView/)
+        }
+        expect(manga.match(/\{chapters\}/g)).toHaveLength(1)
+    })
 
     it("lets the read action run the wide column's width (justify-self: stretch), 18rem at the start below it", () => {
         expect(manga).toContain(`tablet && !wide && "min-w-[288px] self-start"`)
