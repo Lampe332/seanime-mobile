@@ -129,6 +129,8 @@ describe("groupBadge", () => {
     it("spans the seasons of the group's series parts, films and specials between them not counted", () => {
         expect(groupBadge(buta, library(...buta))).toBe("S1-2")
         expect(groupBadge([...kusuriya, kusuriya3], library(...kusuriya, kusuriya3))).toBe("S1-3")
+        // a season that stands in another list is not claimed: season 2 is still being watched
+        expect(groupBadge([kusuriya[0]!, kusuriya3], library(...kusuriya, kusuriya3))).toBe("S1+3")
         expect(groupBadge([blackClover, blackCloverMovie, blackClover2], library(blackClover, blackCloverMovie, blackClover2))).toBe("S1-2")
     })
 

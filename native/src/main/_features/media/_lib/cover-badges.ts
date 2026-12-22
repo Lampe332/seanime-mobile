@@ -226,13 +226,19 @@ export function coverBadge(media: BadgeMedia, lookup: (id: number) => BadgeMedia
 }
 
 /**
- * The top right tab of a series group (My lists, 4.6.0): the seasons of its series parts ("S1-3", one season "S2"), else
- * (only films, specials, OVAs) the tab of its first part. `parts` by start date, as the group keeps them.
+ * The top right tab of a series group (My lists, 4.6.0): the seasons of its series parts ("S1-3", one season "S2", with a
+ * season in another list "S1-2+4"), else (only films, specials, OVAs) the tab of its first part. `parts` by start date, as
+ * the group keeps them.
  */
 export function groupBadge(parts: readonly BadgeMedia[], lookup: (id: number) => BadgeMedia | undefined): string {
     const seasons = parts.map(part => coverBadge(part, lookup))
         .flatMap(tab => /^S(\d+)$/.exec(tab) ? [Number(tab.slice(1))] : [])
     if (!seasons.length) return parts.length ? coverBadge(parts[0]!, lookup) : "TV"
-    const low = Math.min(...seasons), high = Math.max(...seasons)
-    return low === high ? `S${low}` : `S${low}-${high}`
+    const runs: [number, number][] = []
+    for (const season of [...new Set(seasons)].sort((a, b) => a - b)) {
+        const run = runs.at(-1)
+        if (run && season === run[1] + 1) run[1] = season
+        else runs.push([season, season])
+    }
+    return `S${runs.map(([low, high]) => low === high ? low : `${low}-${high}`).join("+")}`
 }
