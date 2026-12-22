@@ -138,6 +138,7 @@ import {
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
 import { player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_leavingAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
+import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { anime4kModeOf } from "./player-anime4k"
 import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
@@ -150,7 +151,7 @@ import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from
 import {
     boxFrame, boxInView, boxOwner, boxPageWidth, COVER_FRAMES, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
-    loadingPicture, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
+    loadingPicture, retryWay, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePlayerPlaylist } from "./use-player-playlist"
@@ -1179,7 +1180,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const barIcon = box ? Math.max(22, vc.icon) : vc.icon
     const hasVideo = !!source && loaded
     // the spinner comes only when the wait lasts; until then the play button (or the loading picture) stands still
-    const stalled = buffering || !hasVideo
+    // an open file has no picture before its first time (paused at its start it reports one too)
+    const stalled = buffering || !hasVideo || (!started && !playbackError && !videoError)
     const [slow, setSlow] = React.useState(false)
     React.useEffect(() => {
         if (!stalled) return
@@ -1254,8 +1256,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const pickAnotherTorrent = usePickAnotherTorrent()
     // a torrent that broke off, or one that cannot start for want of sharers or of the episode; a debrid stream has its own list
     const offerTorrents = torrentStream && failedStart?.kind !== "debrid" && (!!info || suggestsOtherTorrent(errorText))
-    const canRetry = online && !online.pageGone ? true : !!info?.streamUrl || !!failedStart
+    const retryBy = retryWay({ online: !!online, pageGone: !!online?.pageGone, hasUrl: !!info?.streamUrl, failedStart: !!failedStart, episodeKnown: !!mediaId })
+    const canRetry = retryBy !== null
+    const setPlayRequest = useSetAtom(playRequestAtom)
     const tryAgain = () => {
+        if (retryBy === "reopen" && online && mediaId) {
+            setPlayRequest({ mediaId, episode: online.params.episodeNumber, view: "onlinestream", opening: true })
+            const onItsPage = mini && routeRef.current.pathname === "/entry" && routeRef.current.id === String(mediaId)
+            if (!onItsPage) router.push(`/entry?id=${mediaId}&tab=onlinestream`)
+            if (fullscreen) toggleFullscreen()
+            return
+        }
         // a stream that did not start has no address yet: its error stays until the core announces the new start
         if (!info && failedStart) {
             onRestart?.()
@@ -1624,7 +1635,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     subtitle={animeTitle}
                     playing={playing}
                     loading={spinning && !errorText}
-                    picture={loadingPicture({ started, failed: !!errorText, pip }) ? <EpisodePicture info={pictureInfo} /> : null}
+                    picture={loadingPicture({ started, failed: !!errorText, pip, mini }) ? <EpisodePicture info={pictureInfo} /> : null}
                     error={errorShown}
                     onExpand={() => {
                         // the box's anime page, unless it is the page on screen already (its box is not shown there, e.g.
@@ -1783,7 +1794,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             </BarsLayer>
                             </BarDiscContext></BarSizeContext>
                             {spinning && (
-                                <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={hasVideo} below={vc.play / 2 + 8} />
+                                <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={hasVideo && started} below={vc.play / 2 + 8} />
                             )}
                         </View>
                     )}
@@ -2383,7 +2394,7 @@ function MiniPlayer({ frame, title, subtitle, playing, loading, picture, error, 
                 <View pointerEvents="none" className="min-w-0 flex-1 justify-center pr-1">
                     {!!title && <Text numberOfLines={1} className="text-[14px] font-semibold" style={{ color: colors.smText }}>{title}</Text>}
                     {!!(error || subtitle) && (
-                        <Text numberOfLines={1} className="text-[12px]" style={{ color: error ? colors.smDanger : colors.smTextMuted }}>{error || subtitle}</Text>
+                        <Text numberOfLines={error ? 2 : 1} className={cn("text-[12px]", error && "leading-[15px]")} style={{ color: error ? colors.smDanger : colors.smTextMuted }}>{error || subtitle}</Text>
                     )}
                 </View>
                 <BarSizeContext value={44}>

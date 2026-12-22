@@ -213,7 +213,7 @@ function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: 
         accessibilityLabel={resume
             ? item.status === "failed" ? t(`Try episode ${item.episode} again`, `Folge ${item.episode} erneut versuchen`) : t(`Resume episode ${item.episode}`, `Folge ${item.episode} fortsetzen`)
             : t(`Pause episode ${item.episode}`, `Folge ${item.episode} pausieren`)}>
-        {resume ? <RefreshCw size={20} color={colors.smTextMuted} /> : <Pause size={20} color={colors.smTextMuted} />}
+        {item.status === "failed" ? <RefreshCw size={20} color={colors.smTextMuted} /> : resume ? <Play size={20} color={colors.smTextMuted} /> : <Pause size={20} color={colors.smTextMuted} />}
     </Button>
 }
 
@@ -268,10 +268,13 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
     })
 
     return <>
-        {active.length > 0 && <PhoneSection title={t("Downloading", "Wird heruntergeladen")} count={active.length} titleClassName={look.titleClass}
-            note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined}>
+        {[
+            { title: t("Downloading", "Wird heruntergeladen"), rows: active.filter(item => item.status !== "failed"), failed: false },
+            { title: t("Failed", "Fehlgeschlagen"), rows: active.filter(item => item.status === "failed"), failed: true },
+        ].map(({ title, rows, failed }) => rows.length > 0 && <PhoneSection key={title} title={title} count={rows.length} titleClassName={look.titleClass}
+            note={failed ? undefined : waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined}>
             <RowGroup>
-                {active.map(item => <View key={item.id} className="bg-sm-surface-raised"><View className="flex-row items-center pr-1">
+                {rows.map(item => <View key={item.id} className="bg-sm-surface-raised"><View className="flex-row items-center pr-1">
                     <Pressable accessibilityRole="button" onPress={() => onOpen(animeKey(item))}
                         className="min-h-[72px] min-w-0 flex-1 flex-row items-center gap-3.5 px-3 py-2.5 active:bg-sm-surface-control">
                         <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl}
@@ -294,7 +297,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                 {item.status === "failed" && <Muted className="px-3 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
                 </View>)}
             </RowGroup>
-        </PhoneSection>}
+        </PhoneSection>)}
 
         {started.length > 0 && !selecting && <PhoneSection title={t("Continue offline", "Offline weiterschauen")} titleClassName={look.titleClass}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-4 grow-0" contentContainerClassName="gap-3 px-4">
@@ -340,7 +343,8 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                     {!!cardWidth && filtered.map(group => {
                         const item = group.items.find(entry => entry.coverAsset) ?? group.items[0]
                         const ready = group.items.filter(entry => entry.ready).length
-                        const pending = group.items.length - ready
+                        const failed = group.items.filter(entry => entry.status === "failed").length
+                        const pending = group.items.length - ready - failed
                         const isPicked = picked.has(group.key)
                         const cover = <Pressable key={group.key} style={{ width: cardWidth }} className="gap-1 active:opacity-85"
                             accessibilityRole={selecting ? "checkbox" : "button"} accessibilityState={selecting ? { checked: isPicked } : undefined}
@@ -359,6 +363,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                                 {[ready ? plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : null, size(totalBytes(group.items))].filter(Boolean).join(" · ")}
                             </Text>
                             {pending > 0 && <Text className="text-xs text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
+                            {failed > 0 && <Text className="text-xs text-sm-danger">{t("Failed", "Fehlgeschlagen")}</Text>}
                         </Pressable>
                         return cover
                     })}

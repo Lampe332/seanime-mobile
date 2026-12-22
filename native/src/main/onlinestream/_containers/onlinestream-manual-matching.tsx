@@ -51,7 +51,7 @@ function MatchContent({ entry, provider, noMatch, onMatched }: { entry: Anime_En
     const { mutate: search, data: results, isPending: searching, isSuccess, isError, error } = useOnlinestreamManualSearch(entry.mediaId, provider)
     // "No entry found" comes as an error too and gets the same hint as an empty list
     const searched = isSuccess || isError
-    const { mutate: match, isPending: matching } = useOnlinestreamManualMapping()
+    const { mutateAsync: match, isPending: matching } = useOnlinestreamManualMapping()
     const { mutate: unmatch, isPending: unmatching } = useRemoveOnlinestreamMapping()
     // Provider searches match short titles best: start with the part before the subtitle
     const [query, setQuery] = React.useState((entry.media?.title?.romaji || entry.media?.title?.userPreferred || "").split(/[:：]/)[0].trim())
@@ -116,13 +116,11 @@ function MatchContent({ entry, provider, noMatch, onMatched }: { entry: Anime_En
                 <Button intent="secondary" onPress={() => setChosen(null)}>{t("Cancel", "Abbrechen")}</Button>
                 <Button loading={matching} onPress={() => {
                     if (!chosen) return
-                    match({ provider, mediaId: entry.mediaId, animeId: chosen.id }, {
-                        // the sheet covered the episodes that load now
-                        onSuccess: () => {
-                            setChosen(null)
-                            onMatched()
-                        },
-                    })
+                    // not a callback of the call: the page may be built anew while this runs, and the sheet has to close anyway
+                    match({ provider, mediaId: entry.mediaId, animeId: chosen.id }).then(() => {
+                        setChosen(null)
+                        onMatched()
+                    }, () => {})
                 }}>{t("Use title", "Titel verwenden")}</Button>
             </>} />
     </View>

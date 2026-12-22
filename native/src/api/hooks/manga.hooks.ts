@@ -190,11 +190,12 @@ export function useMangaManualMapping() {
         endpoint: API_ENDPOINTS.MANGA.MangaManualMapping.endpoint,
         method: API_ENDPOINTS.MANGA.MangaManualMapping.methods[0],
         mutationKey: [API_ENDPOINTS.MANGA.MangaManualMapping.key],
-        onSuccess: async () => {
+        onSuccess: () => {
+            // not awaited: the match is saved, its sheet closes while the chapters load again
             toast.success(tr("Match saved", "Zuordnung gespeichert"))
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryChapters.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryPages.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaMapping.key] })
+            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryChapters.key] })
+            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntryPages.key] })
+            void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaMapping.key] })
         },
     })
 }

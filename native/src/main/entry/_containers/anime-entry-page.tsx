@@ -86,7 +86,7 @@ import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } 
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { useAtom, useAtomValue, useStore } from "jotai"
-import { playRequestAtom } from "@/main/entry/_lib/play-request"
+import { playRequestAtom, playRequestStep } from "@/main/entry/_lib/play-request"
 import BadgeCheck from "lucide-react-native/icons/badge-check"
 import Bell from "lucide-react-native/icons/bell"
 import BellOff from "lucide-react-native/icons/bell-off"
@@ -365,10 +365,14 @@ export function AnimeEntryPage() {
     React.useEffect(() => onTurn(), [window.width])
     // "Continue with episode N" waits only while its view is on screen (play-request.ts)
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
-    const staleRequest = !!playRequest && (!focused || String(playRequest.mediaId) !== mediaId || playRequest.view !== view)
+    const openRequestedView = useLatestFunction(pickView)
     React.useEffect(() => {
-        if (staleRequest) setPlayRequest(null)
-    }, [staleRequest, setPlayRequest])
+        if (!playRequest) return
+        const step = playRequestStep(playRequest, { focused, ready, mediaId, view, available: isBuiltInAnimeEntryViewAvailable(playRequest.view, serverStatus, hidden) })
+        if (step.openView) openRequestedView(playRequest.view)
+        // the view below may have taken the request in the same go
+        if (step.request !== playRequest) setPlayRequest(current => current === playRequest ? step.request : current)
+    }, [playRequest, focused, ready, mediaId, view, serverStatus, hidden, openRequestedView, setPlayRequest])
     React.useEffect(() => startScroll(), [mediaId, startScroll])
     // V3: the same anime opened anew (not by Back) starts at the top too; the effect above only sees a new id
     useOnFreshOpen(startScroll)

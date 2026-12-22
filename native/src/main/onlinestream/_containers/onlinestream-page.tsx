@@ -1,3 +1,4 @@
+import { askPlayOnLoad, playEpisodeKey } from "@/main/_features/player/player-chrome"
 import type { Anime_Entry, NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/generated/types"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { forEpisodeType, usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
@@ -21,7 +22,7 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import List from "lucide-react-native/icons/list"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useTr, type Translate } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { useRouter } from "@/lib/navigation"
 import { SetupSourceButton } from "@/main/_features/tour/mobile-tutorial"
@@ -83,7 +84,7 @@ import type { AxiosError } from "axios"
 import { Image } from "expo-image"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
-import { useLocalSearchParams } from "expo-router"
+import { useIsFocused, useLocalSearchParams } from "expo-router"
 import { useSetRouteParams } from "@/lib/route-params"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
@@ -461,6 +462,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         play()
     }
 
+    // the play button on the card is no mere opening: it plays, whatever "Play as soon as it opens" says
+    const playCurrent = () => {
+        if (currentEpisodeNumber === null) return
+        askPlayOnLoad(playEpisodeKey(mediaId, currentEpisodeNumber))
+        selectEpisode(currentEpisodeNumber)
+    }
+
     // the episode the arrows turned to while nothing played: its card stays a card while the source loads
     const [steppedTo, setSteppedTo] = React.useState<number | null>(null)
     const handlePlayEpisode = useLatestFunction((which: "next" | "previous", fromPage = true) => {
@@ -645,15 +653,19 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // ── The player's view of this stream ──
     // the running episode at a source whose list lacks it (the source was changed elsewhere)
     const missingHere = active && !cycler.isTrying && !episodeListLoading && !!episodes?.length && currentEpisodeNumber !== null && !currentEpisode && !url
-    const sourceFailure = onlineSourceFailure({
-        noPlayableSource: !episodeLoading && !!episodeSource && !videoSource,
+    const noPlayableSource = !episodeLoading && !!episodeSource && !videoSource
+    const onlyTorrents = torrents.length > 0
+    // said in the language asked for: the player keeps it past this page (OnlinePlayback playbackError)
+    const failureIn = React.useCallback((t: Translate) => onlineSourceFailure({
+        noPlayableSource,
         sourceError: episodeSourceError || missingHere,
-        onlyTorrents: torrents.length > 0,
+        onlyTorrents,
         sourceErrorText: missingHere ? t(`Episode ${currentEpisodeNumber} isn't available here`, `Folge ${currentEpisodeNumber} gibt es hier nicht`)
             : episodeSourceErrorValue instanceof TimeLimitError ? episodeSourceErrorValue.message
             : sourceErrorInAppLanguage((episodeSourceErrorValue as AxiosError<{ error: string }> | null)?.response?.data?.error, t),
         playbackError,
-    }, t)
+    }, t), [noPlayableSource, episodeSourceError, missingHere, onlyTorrents, currentEpisodeNumber, episodeSourceErrorValue, playbackError])
+    const sourceFailure = failureIn(t)
     const shownError = cycler.isTrying ? null : sourceFailure
     const info = React.useMemo<NativePlayer_PlaybackInfo>(() => {
         // beyond the generated type: the player reads them itself (player-logic sourceAudioFiles/sourceMpvOptions)
@@ -693,7 +705,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             startSeconds,
             startPaused,
             loadingState,
-            playbackError: shownError,
+            playbackError: shownError ? failureIn : null,
             hasNext,
             hasPrevious,
             qualities,
@@ -703,7 +715,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             download,
             events: eventsRef,
         })
-    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, startSeconds, startPaused, loadingState, shownError, hasNext,
+    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, startSeconds, startPaused, loadingState, shownError, failureIn, hasNext,
         hasPrevious, qualities, videoSource?.quality, choices, subtitlePreferences, download, setOnline])
 
     // Another anime opened on this page: the stream of the one before keeps playing, without this page's controls
@@ -753,15 +765,41 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         if (listed !== null) selectEpisode(listed)
         else showMissing(number)
     })
+    // the page's own notice lies below its head, so a tap there gets its answer as a toast too
+    const sayNoList = useLatestFunction((episode: number) => {
+        if (provider) toast.warning(episodeListError ? t("Source error", "Fehler bei der Quelle") : missingText(episode))
+    })
     const listGivesNothing = provider ? episodeListFailed || (episodeListFetched && !episodes?.length) : extensionsReady
     React.useEffect(() => {
         if (requested === null) return
-        if (listGivesNothing) setPlayRequest(null)
-        else if (provider && episodes?.length && initializedMedia === mediaId) startRequested(requested)
-    }, [requested, listGivesNothing, provider, episodes, initializedMedia, mediaId, setPlayRequest, startRequested])
+        if (listGivesNothing) {
+            setPlayRequest(null)
+            sayNoList(requested)
+        } else if (provider && episodes?.length && initializedMedia === mediaId) startRequested(requested)
+    }, [requested, listGivesNothing, provider, episodes, initializedMedia, mediaId, setPlayRequest, startRequested, sayNoList])
+    // Home "Continue" the same: with an empty list playWanted never runs
+    const wantedFromEmpty = mediaId && playNext === mediaId && listGivesNothing ? urlEpisode ?? (progress ?? 0) + 1 : null
+    React.useEffect(() => {
+        if (wantedFromEmpty === null) return
+        resetPlayNext()
+        sayNoList(wantedFromEmpty)
+    }, [wantedFromEmpty, resetPlayNext, sayNoList])
     // r10a: New's anime page (part "anime-header"): compact glass controls and the next episode as a small card
     const fresh = usePart("anime-header") === "new"
     const [optionsOpen, setOptionsOpen] = React.useState(false)
+    // sheets stand over every page: left through a link or for another anime, this page takes its own along
+    const sheetsPage = useIsFocused() ? mediaId : null
+    const [sheetsFor, setSheetsFor] = React.useState(sheetsPage)
+    if (sheetsFor !== sheetsPage) {
+        setSheetsFor(sheetsPage)
+        if (sheetsFor !== null) {
+            setMatchOpen(false)
+            setPicker(null)
+            setCacheOpen(false)
+            setOptionsOpen(false)
+            setPluginMenu(null)
+        }
+    }
     const canMatch = !!provider && !isStremioProvider(provider)
     // the player lies over the box (its stream is there); before, the box shows the episode and what the source does
     const playerOver = playing && !!url
@@ -795,7 +833,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             tryAllSources()
         }} />
     const sourceButtons = <>
-        {!noEpisodes && <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
+        {!noEpisodes && <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} providerName={extension?.name || provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
             currentEpisode={currentEpisodeNumber} />}
         <RoundButton size={48} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
             <SlidersHorizontal size={19} color={colors.smText} />
@@ -866,6 +904,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     // New: the box is the 16:9 player place once the episode loads or plays; before that a compact card (r10a)
     const boxOpen = playing || (episodeLoading && steppedTo !== currentEpisodeNumber)
+    // the player over the box shows the reason with its own "Try again"
+    const playerSaysIt = playing && !!shownError
     const slotLoading = episodeLoading || (playing && !url && !shownError)
     const heading = currentEpisodeNumber !== null ? t(`Episode ${currentEpisodeNumber}`, `Folge ${currentEpisodeNumber}`) : t("Episodes", "Folgen")
     const card = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : currentEpisode?.image || currentEpisode?.metadata?.episodeMetadata?.image) || backdropImageOf(media, entry.fanartImage)
@@ -874,7 +914,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         {sourceOptions}
 
         {!(fresh && !boxOpen) && !(extensionsReady && !provider) && !(episodeListFetched && !episodes?.length) && <View className="mb-2 mt-1 flex-row items-center gap-2">
-            <Text numberOfLines={2} className="min-w-0 flex-1 text-[17px] font-bold leading-[23px]">{heading}{currentEpisode?.title && !spoiler.hideFileName ? ` · ${currentEpisode.title}` : ""}</Text>
+            <Text numberOfLines={2} className="min-w-0 flex-1 text-[17px] font-bold leading-[23px]">{heading}{currentEpisode?.title && !spoiler.hideFileName ? ` · ${currentEpisode.title.replaceAll("`", "'")}` : ""}</Text>
             <View className="flex-row overflow-hidden rounded-surface-sm" style={{ gap: 2 }}>
                 <NavButton label={t("Previous episode", "Vorherige Folge")} disabled={!hasPrevious} onPress={() => handlePlayEpisode("previous")}>
                     <ChevronLeft size={20} color={colors.smText} />
@@ -917,7 +957,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 box scrolled up under it showed the episode picture over the video there (P15, 4.6.0) */}
             {fresh && !boxOpen ? <PlayerBoxSlot owner="online" active={playing} className="w-full flex-row items-center overflow-hidden rounded-surface bg-sm-surface-raised/90 p-2 pr-1">
                 <Pressable accessibilityRole="button" accessibilityLabel={`${t("Play", "Abspielen")}: ${heading}`} disabled={currentEpisodeNumber === null}
-                    onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
+                    onPress={playCurrent}
                     className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
                     <View className="aspect-video w-[128px] items-center justify-center overflow-hidden rounded-[10px] bg-sm-surface-control">
                         {!!card && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
@@ -927,7 +967,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     </View>
                     <View className="min-w-0 flex-1 gap-0.5">
                         <Text numberOfLines={1} className="text-[16px] font-bold leading-[21px] text-sm-text">{heading}</Text>
-                        {!!currentEpisode?.title && !spoiler.hideFileName && <Muted numberOfLines={2} className="text-[14px] leading-[19px]">{currentEpisode.title}</Muted>}
+                        {!!currentEpisode?.title && !spoiler.hideFileName && <Muted numberOfLines={2} className="text-[14px] leading-[19px]">{currentEpisode.title.replaceAll("`", "'")}</Muted>}
                     </View>
                 </Pressable>
                 <View className="flex-row">
@@ -944,7 +984,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 </View>
             </PlayerBoxSlot> : <PlayerBoxSlot owner="online" active={playing} className={`aspect-video w-full overflow-hidden rounded-surface ${playerOver ? "bg-black" : "bg-sm-surface-raised"}`}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${t("Play", "Abspielen")}: ${heading}`} disabled={currentEpisodeNumber === null}
-                onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
+                onPress={playCurrent}
                 className="flex-1 active:opacity-90">
                 {!!card && !playerOver && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
                 {/* full colour to start from; while it loads as dark as the player's own loading picture, which follows it */}
@@ -958,8 +998,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 </View>
             </Pressable>
             </PlayerBoxSlot>}
-            {!!sourceFailure && !cycler.isTrying && missingEpisode === null && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
-            {(episodeSourceError || !!playbackError || (!episodeLoading && !!episodeSource && !videoSource)) &&
+            {!!sourceFailure && !playerSaysIt && !cycler.isTrying && missingEpisode === null && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
+            {!playerSaysIt && (episodeSourceError || !!playbackError || noPlayableSource) &&
                 <Button intent="secondary" wrapperClassName="mt-3 self-start" loading={episodeLoading} onPress={retrySource}>{t("Try again", "Erneut versuchen")}</Button>}
             {!!mediaId && currentEpisodeNumber != null && <OnlinestreamTorrents torrents={torrents} mediaId={mediaId} episodeNumber={currentEpisodeNumber}
                 aniDBEpisode={currentEpisode?.metadata?.aniDBEpisode || String(currentEpisodeNumber)} />}

@@ -176,7 +176,7 @@ export function NativePlayer() {
         <PlayerScreen
             info={online.info}
             loadingState={online.loadingState}
-            playbackError={online.playbackError}
+            playbackError={online.playbackError?.(t) ?? null}
             onClose={() => {
                 endOnline()
                 setMini(false)

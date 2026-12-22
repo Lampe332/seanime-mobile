@@ -341,8 +341,21 @@ export const SPINNER_DELAY_MS = 300
 
 /**
  * The episode's picture over the black video while it loads. `started` = the video reported a time since its file opened:
- * with that the picture goes even if the video itself stays black. Picture in picture shows only the video.
+ * with that the picture goes even if the video itself stays black. Picture in picture shows only the video. The mini
+ * player keeps it after a failed start (its error stands beside the picture, not on it).
  */
-export function loadingPicture({ started, failed, pip }: { started: boolean, failed: boolean, pip: boolean }): boolean {
-    return !started && !failed && !pip
+export function loadingPicture({ started, failed, pip, mini }: { started: boolean, failed: boolean, pip: boolean, mini?: boolean }): boolean {
+    return !started && (!failed || !!mini) && !pip
+}
+
+/**
+ * What "Try again" does: the stream's page asks its source again (`page`), a server stream that never started starts anew
+ * (`restart`), the same address loads again (`address`), or the anime page opens and starts the episode (`reopen`: the
+ * stream's own page is gone and it had no address yet).
+ */
+export function retryWay(s: { online: boolean, pageGone: boolean, hasUrl: boolean, failedStart: boolean, episodeKnown: boolean }): "page" | "restart" | "address" | "reopen" | null {
+    if (s.online && !s.pageGone) return "page"
+    if (s.hasUrl) return "address"
+    if (s.online) return s.episodeKnown ? "reopen" : null
+    return s.failedStart ? "restart" : null
 }

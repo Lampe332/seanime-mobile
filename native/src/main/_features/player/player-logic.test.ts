@@ -657,6 +657,9 @@ describe("the player's episode title", () => {
         expect(playerEpisodeTitle("The Stone World", 1, de)).toBe("The Stone World")
         expect(playerEpisodeTitle("Special 2", 2, de)).toBe("Special 2")
     })
+    it("writes a backtick as the apostrophe it stands for, like the episode list", () => {
+        expect(playerEpisodeTitle("The Hero`s Party", 1, de)).toBe("The Hero's Party")
+    })
     it("falls back to the progress number, else nothing", () => {
         expect(playerEpisodeTitle("", 3, de)).toBe("Folge 3")
         expect(playerEpisodeTitle(undefined, undefined, de)).toBe("")

@@ -30,10 +30,12 @@ import { Pressable, View } from "react-native"
  * Mounted by the online stream screen (E2 2.15) with the provider, server, quality and audio it plays with.
  */
 
-export function EpisodeDownloadButton({ media, episodes, provider, server, quality, sureQuality, dubbed, progress, currentEpisode, compact }: {
+export function EpisodeDownloadButton({ media, episodes, provider, providerName, server, quality, sureQuality, dubbed, progress, currentEpisode, compact }: {
     media: AL_BaseAnime
     episodes?: Onlinestream_Episode[]
     provider?: string | null
+    /** the source's name as the page shows it */
+    providerName?: string | null
     server?: string | null
     quality?: string | null
     /** What the current episode will be loaded in, when its source tells; `quality` is only the wish */
@@ -127,7 +129,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
                     {!!cover && <Image source={cover} contentFit="cover" style={{ width: 48, height: 68, borderRadius: 8 }} accessibilityIgnoresInvertColors />}
                     <View className="min-w-0 flex-1 gap-0.5">
                         <Text numberOfLines={2} className="text-[15px] font-semibold">{media.title?.userPreferred || media.title?.romaji}</Text>
-                        <Muted className="text-[13px]">{[plural(t, all.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]), dubbed ? "Dub" : t("Original audio", "Originalton"), provider, sheetQuality(selected, currentEpisode, sureQuality ?? null, quality ?? null, t)].filter(Boolean).join(" · ")}</Muted>
+                        <Muted className="text-[13px]">{[plural(t, all.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]), dubbed ? "Dub" : t("Original audio", "Originalton"), providerName ?? provider, sheetQuality(selected, currentEpisode, sureQuality ?? null, quality ?? null, t)].filter(Boolean).join(" · ")}</Muted>
                     </View>
                 </View>
                 <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Quick selection", "Schnellauswahl")}>

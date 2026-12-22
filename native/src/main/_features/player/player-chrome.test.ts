@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull,
+    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -383,6 +383,28 @@ describe("loading picture", () => {
     it("gives way to an error and never shows in picture in picture", () => {
         expect(loadingPicture({ started: false, failed: true, pip: false })).toBe(false)
         expect(loadingPicture({ started: false, failed: false, pip: true })).toBe(false)
+    })
+
+    it("stays in the mini player after a failed start, a stream that ran keeps its last picture", () => {
+        expect(loadingPicture({ started: false, failed: true, pip: false, mini: true })).toBe(true)
+        expect(loadingPicture({ started: true, failed: true, pip: false, mini: true })).toBe(false)
+    })
+})
+
+describe("retryWay", () => {
+    const none = { online: false, pageGone: false, hasUrl: false, failedStart: false, episodeKnown: true }
+
+    it("asks the page of an online stream, and opens it again once it is gone without an address", () => {
+        expect(retryWay({ ...none, online: true })).toBe("page")
+        expect(retryWay({ ...none, online: true, pageGone: true, hasUrl: true })).toBe("address")
+        expect(retryWay({ ...none, online: true, pageGone: true })).toBe("reopen")
+        expect(retryWay({ ...none, online: true, pageGone: true, episodeKnown: false })).toBeNull()
+    })
+
+    it("starts a failed server stream anew, loads a file again, else offers nothing", () => {
+        expect(retryWay({ ...none, failedStart: true })).toBe("restart")
+        expect(retryWay({ ...none, hasUrl: true })).toBe("address")
+        expect(retryWay(none)).toBeNull()
     })
 })
 

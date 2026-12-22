@@ -655,6 +655,6 @@ export function stepPlays(fromPage: boolean, active: boolean): boolean {
  * language; without a title "Episode N" of the progress number.
  */
 export function playerEpisodeTitle(displayTitle: string | undefined, progressNumber: number | undefined, t: Translate): string {
-    if (displayTitle) return episodeTitleText(t, displayTitle)
+    if (displayTitle) return episodeTitleText(t, displayTitle).replaceAll("`", "'")
     return progressNumber ? t(`Episode ${progressNumber}`, `Folge ${progressNumber}`) : ""
 }

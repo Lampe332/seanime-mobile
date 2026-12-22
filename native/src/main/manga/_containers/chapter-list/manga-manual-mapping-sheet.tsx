@@ -41,7 +41,7 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
     const { mutate: search, data: searchResults, isPending: searchLoading, isSuccess, isError, reset } = useMangaManualSearch(entry.mediaId, selectedProvider)
     // sources answer "no results" with an error, so both end in the same hint
     const searched = isSuccess || isError
-    const { mutate: match, isPending: isMatching } = useMangaManualMapping()
+    const { mutateAsync: match, isPending: isMatching } = useMangaManualMapping()
     const { mutate: previewMapping, data: mappingPreview, isPending: previewLoading, reset: resetPreview } = usePreviewMangaMapping()
     const { mutate: unmatch, isPending: isUnmatching } = useRemoveMangaMapping()
     const [query, setQuery] = React.useState((entry.media?.title?.english || entry.media?.title?.romaji || entry.media?.title?.userPreferred || "").split(/[:：]/)[0].trim())
@@ -86,7 +86,7 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
     const confirm = () => {
         if (!selected || !selectedProvider) return
         setMatchedTitles(titles => withMatchedTitle(titles, selectedProvider, entry.mediaId, selected.id, selected.title))
-        match({ provider: selectedProvider, mediaId: entry.mediaId, mangaId: selected.id }, { onSuccess: onDone })
+        match({ provider: selectedProvider, mediaId: entry.mediaId, mangaId: selected.id }).then(onDone, () => {})
         reset()
         cancel()
     }

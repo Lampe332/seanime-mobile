@@ -47,6 +47,8 @@ describe("offline library", () => {
         const waiting = item("1", { status: "queued", ready: false, retryAt: 1000 + 4.2 * 60000 })
         expect(stateLabel(waiting, de, 1000)).toBe("Neuer Versuch in 5 Min.")
         expect(stateLabel(waiting, en, 1000)).toBe("Next try in 5 min")
+        expect(stateLabel({ ...waiting, retryAt: 16_000 }, en, 1000)).toBe("Next try soon")
+        expect(stateLabel({ ...waiting, retryAt: 16_000 }, de, 1000)).toBe("Neuer Versuch gleich")
         expect(stateLabel(waiting, en, 1000 + 5 * 60000)).toBe("Queued")
     })
 

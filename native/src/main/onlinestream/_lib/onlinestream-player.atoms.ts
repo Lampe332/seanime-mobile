@@ -1,6 +1,7 @@
 import { useState } from "react"
 import type { MobileOfflineDownload_Variables } from "@/api/generated/endpoint.types"
 import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { Translate } from "@/lib/app-language"
 import { atom } from "jotai"
 import type React from "react"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
@@ -47,7 +48,8 @@ export type OnlinePlayback = {
     /** the stream was switched while paused: the new one loads paused at startSeconds (player-chrome loadStart) */
     startPaused?: boolean
     loadingState: string | null
-    playbackError: string | null
+    /** the reason in the app language of the moment: the page that knew it may be gone when the language changes */
+    playbackError: ((t: Translate) => string | null) | null
     hasNext: boolean
     hasPrevious: boolean
     qualities: string[]
