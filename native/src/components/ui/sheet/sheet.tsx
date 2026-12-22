@@ -1,3 +1,4 @@
+import { useRealWindow } from "@/main/_features/player/page-window"
 import { dialogIn, dialogOut, scrimIn, scrimOut, sheetMotion } from "@/components/ui/core/animations"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { usePortalKey } from "@/components/ui/core/portal-key"
@@ -169,7 +170,9 @@ export function Sheet({ open, onOpenChange, title, description, children, footer
     useDismissKeyboardOnToggle(open)
     const insets = useSafeAreaInsets()
     const tourRef = useTourTarget(open && tourTarget ? tourTarget : null)
-    const { isTablet, window } = useTabletLayout()
+    const { isTablet } = useTabletLayout()
+    // the real one: a sheet can open over the fullscreen player, whose turn the pages do not hear of
+    const window = useRealWindow()
     const side = isTablet && window.width >= WIDE_MIN_WIDTH
     // The body's own max height: the sheet's room less its head, foot and paddings. Yoga does not shrink a ScrollView
     // reliably inside a parent that only has a maxHeight: once the body grew while open (results arriving, a section
@@ -283,7 +286,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
     useDismissKeyboardOnToggle(open)
     // centred in the room above an open keyboard
     const keyboard = useKeyboardHeight()
-    const { window } = useTabletLayout()
+    const window = useRealWindow()
     const insets = useSafeAreaInsets()
     // that room less 8dp above and below and the dialog's own padding: what does not fit (landscape, keyboard, large text) scrolls
     const edge = Math.max(insets.top, keyboard > 0 ? 0 : insets.bottom)

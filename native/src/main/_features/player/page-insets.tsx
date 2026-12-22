@@ -1,0 +1,57 @@
+import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { useAtomValue } from "jotai"
+import React from "react"
+import { type EdgeInsets, SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context"
+import { useRealWindow } from "./page-window"
+import { player_boxLiveAtom } from "./player-box"
+import { player_fullscreenAtom, player_leavingAtom } from "./player.atoms"
+
+/** The bars and the window come back a moment after the player is gone */
+const INSETS_SETTLE_MS = 500
+
+const RealInsetsContext = React.createContext<EdgeInsets | null>(null)
+
+function sameInsets(a: EdgeInsets, b: EdgeInsets) {
+    return a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right
+}
+
+/**
+ * The insets of the pages and the frame around them. Under a phone's fullscreen player they keep the ones from before it,
+ * as they keep their window (page-window.ts): the turn and the bars changed them two times each way, and every opened page
+ * rendered anew for it. The player has the real ones (RealInsets).
+ */
+export function PageInsets({ children }: { children: React.ReactNode }) {
+    const insets = useSafeAreaInsets()
+    const frame = useSafeAreaFrame()
+    const window = useRealWindow()
+    const isTablet = useIsTabletScreen()
+    const fullscreen = useAtomValue(player_fullscreenAtom)
+    const leaving = useAtomValue(player_leavingAtom)
+    const boxShown = useAtomValue(player_boxLiveAtom)
+    // a phone turned by hand reports its insets before the player is fullscreen
+    const turning = boxShown && frame.width > frame.height && window.width <= window.height
+    const covered = !isTablet && (fullscreen || leaving || turning)
+    const [settling, setSettling] = React.useState(false)
+    if (covered && !settling) setSettling(true)
+    React.useEffect(() => {
+        if (covered || !settling) return
+        const timer = setTimeout(() => setSettling(false), INSETS_SETTLE_MS)
+        return () => clearTimeout(timer)
+    }, [covered, settling])
+    const [page, setPage] = React.useState({ insets, frame })
+    if (!covered && !settling && (page.frame !== frame || !sameInsets(page.insets, insets))) {
+        setPage({ insets: sameInsets(page.insets, insets) ? page.insets : insets, frame })
+    }
+    return (
+        <RealInsetsContext.Provider value={insets}>
+            <SafeAreaFrameContext.Provider value={page.frame}>
+                <SafeAreaInsetsContext.Provider value={page.insets}>{children}</SafeAreaInsetsContext.Provider>
+            </SafeAreaFrameContext.Provider>
+        </RealInsetsContext.Provider>
+    )
+}
+
+/** The insets as they are, for the player inside PageInsets */
+export function RealInsets({ children }: { children: React.ReactNode }) {
+    return <SafeAreaInsetsContext.Provider value={React.use(RealInsetsContext)}>{children}</SafeAreaInsetsContext.Provider>
+}

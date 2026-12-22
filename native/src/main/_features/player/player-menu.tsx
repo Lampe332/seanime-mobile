@@ -40,13 +40,14 @@ import PictureInPicture2 from "lucide-react-native/icons/picture-in-picture-2"
 import Plus from "lucide-react-native/icons/plus"
 import XIcon from "lucide-react-native/icons/x"
 import React from "react"
-import { BackHandler, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, useWindowDimensions, View } from "react-native"
+import { BackHandler, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, View } from "react-native"
 import Animated, { Easing, Keyframe, ReduceMotion, useAnimatedStyle, withTiming } from "react-native-reanimated"
 import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, runningQuality, sleepTimerChoice, sleepTimerFrom, sleepTimerRemainingMs } from "./player-logic"
+import { useRealWindow } from "./page-window"
 import { player_sleepPickAtom } from "./player.atoms"
 import { type KeepState, keepRowOf } from "./keep-stream"
 import {
@@ -196,7 +197,7 @@ export function PlayerMenu(props: {
     if (!open && entry) setEntry(null)
     const canGoBack = page !== "main" && page !== (entry ?? page)
     const t = useTr()
-    const windowSize = useWindowDimensions()
+    const windowSize = useRealWindow()
     // the size the menu really has: the window's dimensions can still be the portrait ones right after the turn into
     // landscape fullscreen, which docked a portrait sheet taller than the screen (title and Playback above the top, S22 4.5.1)
     const [measured, setMeasured] = React.useState<{ width: number, height: number } | null>(null)

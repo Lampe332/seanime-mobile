@@ -76,8 +76,10 @@ const COVER_SETTLE_MS = 150
 /** A window that does not turn (split screen) */
 const COVER_MAX_MS = 1200
 
-/** How long the cover waits for the window as it is now: fullscreen wants it sideways, the way back upright. */
-export function coverWaitMs(leaving: boolean, landscape: boolean) {
+/** How long the cover waits for the window as it is now: fullscreen wants it sideways, the way back upright, where a page
+ *  that kept its size (turnKeptFromPages) and its measured box has nothing left to settle. */
+export function coverWaitMs(leaving: boolean, landscape: boolean, boxKnown = false) {
+    if (leaving && !landscape && boxKnown) return 0
     return leaving !== landscape ? COVER_SETTLE_MS : COVER_MAX_MS
 }
 
@@ -206,6 +208,12 @@ export function boxSlotMeasures(live: boolean, playerFullscreen: boolean) {
  * they never lay out in landscape, no image of theirs loads anew for the turn (E-F5). A tablet lets go at once. */
 export function pagesHiddenUnderPlayer(hidden: boolean, fullscreen: boolean, width: number, height: number) {
     return fullscreen || (hidden && width > height && Math.min(width, height) < 600)
+}
+
+/** Whether a window is a phone's turned one that the pages under the player do not hear of (page-window.ts): they keep their
+ * upright size there. */
+export function turnKeptFromPages(held: boolean, window: { width: number, height: number }) {
+    return pagesHiddenUnderPlayer(held, false, window.width, window.height)
 }
 
 /** The width the page is laid out for: under a phone's fullscreen it stays upright (pagesHiddenUnderPlayer), so its box

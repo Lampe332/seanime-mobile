@@ -22,6 +22,8 @@ import { MobileTutorialListener } from "@/main/_features/tour/mobile-tutorial"
 import { __plugin_sidebarItemsAtom, PluginManager } from "@/main/_features/plugin/plugin-manager"
 import { NativePlayer } from "@/main/_features/player/native-player"
 import { pagesHiddenUnderPlayer, turnsIntoFull } from "@/main/_features/player/player-chrome"
+import { PageInsets, RealInsets } from "@/main/_features/player/page-insets"
+import { holdPageWindow, useRealWindow } from "@/main/_features/player/page-window"
 import { player_fullscreenAtom, player_leavingAtom } from "@/main/_features/player/player.atoms"
 import { player_boxLiveAtom } from "@/main/_features/player/player-box"
 import { MangaReader } from "@/main/manga/_containers/chapter-reader/manga-reader"
@@ -59,8 +61,10 @@ import { BlurTargetView } from "expo-blur"
 import React from "react"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { sheetMotion } from "@/lib/motion"
+import { showNavigationBarAtom, showStatusBarAtom } from "@/lib/status-bar-setting"
+import { applySystemBars, systemBarsHidden } from "@/lib/system-bars"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { type LayoutChangeEvent, Platform, useWindowDimensions, View } from "react-native"
+import { type LayoutChangeEvent, Platform, View } from "react-native"
 
 /*
  * The app's frame (web app/(main)/layout + the native bar of UIBottomNav.kt): every main screen is a tab of one headless
@@ -73,7 +77,9 @@ import { type LayoutChangeEvent, Platform, useWindowDimensions, View } from "rea
 export default function MainLayout() {
     return (
         <ServerDataWrapper>
-            <MainFrame />
+            <PageInsets>
+                <MainFrame />
+            </PageInsets>
         </ServerDataWrapper>
     )
 }
@@ -108,7 +114,7 @@ function MainFrame() {
     const menuActions: NavMenuAction[] = []
     // A phone head too narrow for the title and all of Home's icons hands "Customize" to More (customizeInHomeHead);
     // it opens Home and its sheet there
-    const { width: windowWidth, height: windowHeight } = useWindowDimensions()
+    const { width: windowWidth, height: windowHeight } = useRealWindow()
     // the fullscreen player covers the pages: they keep their last size (held, clipped) until the phone is upright again,
     // so nothing of theirs lays out, mounts or loads anew for the turn; a hold that outlives fullscreen (the window stays
     // landscape) lets go after a moment
@@ -140,6 +146,14 @@ function MainFrame() {
         const timer = setTimeout(() => setPagesHidden(false), 1500)
         return () => clearTimeout(timer)
     }, [playerCovers, pagesHidden])
+    // so they hear nothing of the turn either: all opened pages rendering anew held the way back up by more than a second
+    // (page-window.ts, page-insets.tsx). A window that is wide without the player's fullscreen is theirs again
+    const pagesHeld = playerCovers || hidePages
+    React.useLayoutEffect(() => holdPageWindow(pagesHeld || (boxShown && !isTablet && !sideways)), [pagesHeld, boxShown, isTablet, sideways])
+    // the root's bars listen to the held window (useKeepSystemBarsHidden), a turn can bring a bar back
+    const bars = systemBarsHidden(useAtomValue(showStatusBarAtom), useAtomValue(showNavigationBarAtom), playerHolds)
+    const keepBars = React.useEffectEvent(() => applySystemBars({ statusBar: bars.statusBar, navigationBar: bars.navigationBar }))
+    React.useEffect(() => keepBars(), [sideways])
     // PL5 1: Android draws every view under the fullscreen player each frame, so the bars' fade redrew the whole page
     // (its icon paths) under the video. Once the player has settled full, the pages and rail are not drawn (opacity 0
     // skips them); they come back with the first step out of fullscreen
@@ -297,7 +311,7 @@ function MainFrame() {
             </View>
             {/* The one player (E3, r22): full over everything (its own z-order), else the box on its anime page or the mini
                 player – both under the bar, menu and sheets that follow */}
-            <NativePlayer />
+            <RealInsets><NativePlayer /></RealInsets>
             <LibraryStatus />
             {/* the fullscreen player's picture lies over the bar by elevation only, yet the S22 drew the bar over the video
                 (4.5.0); under fullscreen the bar is not drawn at all. The holder always exists, so only its opacity changes

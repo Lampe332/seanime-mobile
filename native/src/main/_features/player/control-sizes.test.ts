@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     assSubtitlePos, barButtonHitSlop, BOX_SKIP_HEIGHT, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, centreGap, centreRowWidth, controlSizes, headerPills, pictureArea,
-    NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
+    NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipShortened, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
 } from "./control-sizes"
 
 describe("controlSizes", () => {
@@ -234,19 +234,16 @@ describe("headerPills", () => {
     })
 })
 
-describe("the row over the time bar: skip at the left, auto skip at the right", () => {
-    const pill = (text: string, small = false) => textRoom(text, small ? 13 : 14) + (small ? 26 : 34)
-    const widths = (small = false) => ({ skipLong: pill("Opening überspringen", small), autoLong: pill("Auto überspringen", small) + 36, autoShort: pill("Auto", small) + 36 })
+describe("skip over the time bar", () => {
+    const width = (text: string, small = false) => textRoom(text, small ? 13 : 14) + (small ? 26 : 34)
 
-    it("has room for both whole names in fullscreen, upright and in landscape", () => {
-        expect(skipRow({ room: 915 - 28, smallCard: false, ...widths() })).toEqual({ skipShort: false, autoShort: false })
-        expect(skipRow({ room: 411 - 12, smallCard: false, ...widths() })).toEqual({ skipShort: false, autoShort: false })
-        expect(skipRow({ room: 360 - 12, smallCard: false, ...widths() })).toEqual({ skipShort: false, autoShort: true })
+    it("has room for its whole name in fullscreen, upright and in landscape", () => {
+        for (const room of [915 - 28, 411 - 12, 360 - 12]) expect(skipShortened({ room, smallCard: false, width: width("Opening überspringen") })).toBe(false)
     })
 
-    it("keeps the short names on a small card, 'Skip Opening' stays whole", () => {
-        expect(skipRow({ room: 367, smallCard: true, ...widths(true) })).toEqual({ skipShort: true, autoShort: true })
-        expect(skipRow({ room: 367, smallCard: true, ...widths(true), skipLong: pill("Skip Opening", true) })).toEqual({ skipShort: false, autoShort: true })
+    it("is short on a small card when the name is long, 'Skip Opening' stays whole", () => {
+        expect(skipShortened({ room: 367, smallCard: true, width: width("Opening überspringen", true) })).toBe(true)
+        expect(skipShortened({ room: 367, smallCard: true, width: width("Skip Opening", true) })).toBe(false)
     })
 
     it("stands clear of the centre row in every size", () => {

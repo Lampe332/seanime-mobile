@@ -1,3 +1,4 @@
+import { useRealWindow } from "@/main/_features/player/page-window"
 import { GlassFill } from "@/components/ui/glass/glass-surface"
 import { useMiniPlayerFrame } from "@/components/shared/phone-screen"
 import { TOAST_STACK_MOVE, toastInFor, toastOut } from "@/components/ui/core/animations"
@@ -130,7 +131,8 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
 
 export function Toaster() {
     const toasts = React.useSyncExternalStore(subscribeToasts, getToasts, getToasts)
-    const { rail, window } = useTabletLayout()
+    const { rail } = useTabletLayout()
+    const window = useRealWindow()
     const insets = useSafeAreaInsets()
     const mini = useMiniPlayerFrame()
     const visible = toasts.slice(-VISIBLE_TOASTS)

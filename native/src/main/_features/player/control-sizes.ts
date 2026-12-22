@@ -211,19 +211,18 @@ export function headerPills({ room, title, texts, fontScale = 1 }: { room: numbe
 }
 
 /**
- * The row right over the time bar (Nick, 22.12.): "Skip Opening" at the left, "Auto skip" at the right. Which of the two
- * have room for their whole name in `room` dp; a small card always keeps the middle free for the subtitle.
+ * "Skip Opening" stands alone at the left over the time bar (Nick, 22.12.; "Auto skip" is in the player's settings).
+ * Whether it says only "Skip" in `room` dp; a small card always keeps the middle free for the subtitle.
  */
-export function skipRow({ room, smallCard, skipLong, autoLong, autoShort }: { room: number, smallCard: boolean, skipLong: number, autoLong: number, autoShort: number }) {
-    if (smallCard) return { skipShort: skipLong > room * 0.35, autoShort: true }
-    return { skipShort: skipLong + PILL_GAP + autoShort > room, autoShort: skipLong + PILL_GAP + autoLong > room }
+export function skipShortened({ room, smallCard, width }: { room: number, smallCard: boolean, width: number }) {
+    return width > room * (smallCard ? 0.35 : 1)
 }
 
 /** mpv's own side margin of a subtitle line. Unlike the one below, 960 of these units are the picture's whole width */
 export const SUB_MARGIN_X = 19
 
 /**
- * The side margin while those two stand beside the subtitle: a long line wraps between them. `side`: how far the wider one
+ * The side margin while that button stands beside the subtitle: a long line wraps beside it. `side`: how far it
  * reaches in from its edge of the frame. Half of the picture always stays for the line.
  */
 export function sideSubtitleMargin({ picture, frameWidth, aspect, cover, side }: { picture: PictureArea, frameWidth: number, aspect: number, cover: boolean, side: number }) {
@@ -233,7 +232,7 @@ export function sideSubtitleMargin({ picture, frameWidth, aspect, cover, side }:
     return Math.max(SUB_MARGIN_X, Math.ceil(inside / width * 960))
 }
 
-/** Beside the two buttons on a small card a line has so little width that it breaks into three */
+/** Beside the button on a small card a line has so little width that it breaks into three */
 export const NARROW_SUB_LINES = 3
 
 /**

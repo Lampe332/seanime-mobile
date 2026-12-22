@@ -1,3 +1,4 @@
+import { useRealWindow } from "./page-window"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
@@ -153,7 +154,8 @@ export function CastSheet({ cast: c, title, hasNext, onNext }: { cast: PlayerCas
     const colors = useThemeColors()
     const t = useTr()
     const { state, cast, open, setOpen, casting, start } = c
-    const { isTablet, window } = useTabletLayout()
+    const { isTablet } = useTabletLayout()
+    const window = useRealWindow()
     // A phone on its side (the player in full screen) has no room for the whole remote: its ways out sit in the sheet's
     // foot, in one row, so "Stop casting" shows without scrolling
     const leaveInFoot = casting && !isTablet && window.width > window.height

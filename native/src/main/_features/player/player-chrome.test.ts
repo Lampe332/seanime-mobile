@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollCheck, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxShownScroll, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, firstPictureShown, FIRST_PICTURE_PAUSED_MS, miniBarSpan
+    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, firstPictureShown, FIRST_PICTURE_PAUSED_MS, miniBarSpan, turnKeptFromPages
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -350,6 +350,13 @@ describe("a phone changes places under a cover", () => {
         expect(coverWaitMs(false, false)).toBeGreaterThan(coverWaitMs(false, true))
     })
 
+    it("uncovers a page that kept its box as soon as the window is upright, never while it is sideways", () => {
+        expect(coverWaitMs(true, false, true)).toBe(0)
+        expect(coverWaitMs(true, false, false)).toBeGreaterThan(0)
+        expect(coverWaitMs(true, true, true)).toBe(coverWaitMs(true, true))
+        expect(coverWaitMs(false, true, true)).toBe(coverWaitMs(false, true))
+    })
+
     it("keeps the video 16:9 while the window turns, a window that stays upright is filled", () => {
         const phone = { full: true, isTablet: false, fit: "contain", aspect: 16 / 9 } as const
         expect(pictureKeepsShape({ ...phone, settled: false, landscape: false })).toBe(true)
@@ -479,6 +486,17 @@ describe("miniBarSpan", () => {
         expect(at(412, 915)).toEqual({ width: 396 })
         const card = miniFrame({ width: 1280, rail: true, navBar: 0, insets: { bottom: 0, left: 0, right: 0 } })
         expect(miniBarSpan(card, { width: 1280, height: 800 })).toEqual({ width: card.width })
+    })
+})
+
+describe("turnKeptFromPages", () => {
+    it("keeps a phone's turn under the player from the pages", () => {
+        expect(turnKeptFromPages(true, { width: 823, height: 384 })).toBe(true)
+    })
+    it("lets the upright window, a tablet's and any window without the player through", () => {
+        expect(turnKeptFromPages(true, { width: 384, height: 823 })).toBe(false)
+        expect(turnKeptFromPages(true, { width: 1280, height: 800 })).toBe(false)
+        expect(turnKeptFromPages(false, { width: 823, height: 384 })).toBe(false)
     })
 })
 

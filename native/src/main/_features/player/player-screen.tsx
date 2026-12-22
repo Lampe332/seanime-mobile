@@ -17,7 +17,7 @@ import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import {
     assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes, centreGap,
-    controlSizes, headerPills, NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X,
+    controlSizes, headerPills, NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipShortened, SUB_MARGIN_X,
     textRoom, topPad,
 } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
@@ -59,7 +59,7 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { type BarsStore, barsTimeStore, createBarsStore, createPlayerTimeStore, type PlayerTimeStore, useBarsShown, usePlayerTime } from "./player-time"
 import { beginTrackLoad, createTrackLoadGuard, trackEpisodeKey, trackLoadCurrent } from "./track-load"
-import { AccessibilityInfo, ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native"
+import { AccessibilityInfo, ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, View, type ViewStyle } from "react-native"
 import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
@@ -145,6 +145,7 @@ import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
 import { SHEET_PICTURE_TOP, sheetPictureAlign } from "./player-window-layout"
+import { useRealWindow } from "./page-window"
 import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
@@ -263,7 +264,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const colors = useThemeColors()
     const t = useTr()
     const insets = useSafeAreaInsets()
-    const window = useWindowDimensions()
+    const window = useRealWindow()
     const isTablet = useIsTabletScreen()
     const reduceMotion = useMotionMode() === "reduced"
     const mpv = React.useRef<ExpoMpvViewRef>(null)
@@ -286,7 +287,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const settings = useAtomValue(vc_settings)
     const preferences = useAtomValue(mediaCorePreferencesAtom)
     const autoNext = useAtomValue(vc_autoNextAtom)
-    const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
+    const autoSkip = useAtomValue(vc_autoSkipOPEDAtom)
     const [sleepTimer, setSleepTimer] = useAtom(vc_sleepTimerAtom)
     const [speed, setSpeed] = useAtom(vc_storedPlaybackRateAtom)
 
@@ -1370,8 +1371,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
     const skipText = (label: string) => t(`Skip ${label}`, `${label} überspringen`)
     const skipShort = t("Skip", "Überspringen")
-    const autoText = t("Auto skip", "Auto überspringen")
-    const autoTextShort = t("Auto", "Auto")
     const skipWidth = (text: string) => textRoom(text, smallCard ? 13 : 14, window.fontScale) + (smallCard ? 26 : 34)
     const rowGap = centreGap(vc, episodeButtons, frameWidth)
 
@@ -1379,18 +1378,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const skipRowOn = countdown === null && !errorText && !mini && !pip
     const skipPart = !autoSkip && skipRowOn ? skipSegment : null
     const skipAlone = useSkipAlone(skipPart, playing)
-    // "Auto skip" at the right end of the same row, only with the bars and where the episode has a part to skip
-    const autoShown = skipRowOn && segments.length > 0
     const skipFull = skipWidth(skipText(skipPart?.label ?? ""))
-    const autoWidth = (text: string) => skipWidth(text) + AUTO_SWITCH + 8
-    const skipLabels = skipRow({ room: barRoom, smallCard, skipLong: skipPart ? skipFull : 0, autoLong: autoWidth(autoText), autoShort: autoWidth(autoTextShort) })
+    const skipIsShort = skipShortened({ room: barRoom, smallCard, width: skipFull })
     const skipBottom = barHeight + (box ? 0 : 4)
     const skipHeight = box ? BOX_SKIP_HEIGHT : SKIP_HEIGHT
-    // a long subtitle line wraps between the two while the bars are shown
+    // a long subtitle line wraps beside it while the bars are shown
     const subMarginX = sideSubtitleMargin({
         picture, frameWidth, aspect, cover: videoFit === "cover",
-        side: Math.max(skipPart ? edge.left + vc.padX + (skipLabels.skipShort ? skipWidth(skipShort) : skipFull) : 0,
-            autoShown ? edge.right + vc.padX + autoWidth(skipLabels.autoShort ? autoTextShort : autoText) : 0),
+        side: skipPart ? edge.left + vc.padX + (skipIsShort ? skipWidth(skipShort) : skipFull) : 0,
     })
 
     // on a small card that width breaks a line into three, which would reach the play button: smaller while the bars are shown
@@ -1473,7 +1468,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         const timer = setTimeout(() => {
             bringBox()
             cancel = afterFrames(COVER_FRAMES, () => uncover())
-        }, coverWaitMs(true, landscape))
+        }, coverWaitMs(true, landscape, slotReady))
         return () => {
             clearTimeout(timer)
             cancel()
@@ -1613,7 +1608,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     timeRef.current = { ...timeRef.current, currentTime: p, duration: d }
                     // the seek landed: from here mpv's own time counts again
                     if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
-                    // in picture in picture too: no bars are mounted there to redraw, but "Auto skip" reads this time
+                    // in picture in picture too: no bars are mounted there to redraw, but skipping by itself reads this time
                     timeStore.set(seekSettling(pendingSeek.current, p) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
                     if (d > 0 && d !== duration) setDuration(d)
                     onlineEvents?.current?.time(p)
@@ -1898,22 +1893,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         </View>
                     </BarsLayer>
 
-                    {/* Over the time bar: skip at the left, "Auto skip" at the right */}
-                    {autoShown && (
-                        <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ position: "absolute", right: edge.right + vc.padX, bottom: skipBottom }}>
-                            <Pressable accessibilityRole="switch" accessibilityState={{ checked: autoSkip }} accessibilityLabel={autoText}
-                                onPress={() => { setAutoSkip(!autoSkip); showBars() }} hitSlop={barButtonHitSlop(skipHeight)}
-                                className={cn("flex-row items-center gap-2 rounded-full border border-white/25 bg-black/70 active:bg-black/85", smallCard ? "px-3" : "px-4")} style={{ height: skipHeight }}>
-                                <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: smallCard ? 13 : 14 }}>{skipLabels.autoShort ? autoTextShort : autoText}</Text>
-                                <View className={cn("h-4 justify-center rounded-full px-0.5", autoSkip ? "items-end bg-brand-500" : "items-start bg-white/30")} style={{ width: AUTO_SWITCH }}>
-                                    <View className="h-3 w-3 rounded-full bg-white" />
-                                </View>
-                            </Pressable>
-                        </BarsLayer>
-                    )}
+                    {/* Over the time bar, at the left */}
                     {!!skipPart && (
                         <SkipPill bars={bars} covered={menuOpen} alone={skipAlone} still={reduceMotion} place={{ left: edge.left + vc.padX, bottom: skipBottom }} height={skipHeight} small={smallCard}
-                            label={skipText(skipPart.label)} text={skipLabels.skipShort ? skipShort : skipText(skipPart.label)}
+                            label={skipText(skipPart.label)} text={skipIsShort ? skipShort : skipText(skipPart.label)}
                             onTouchStart={() => { if (bars.get()) scheduleHide() }} onSkip={() => seekTo(skipPart.end)} />
                     )}
                     </View>
@@ -2110,9 +2093,6 @@ function useSkipAlone(part: SkipSegment | null | undefined, playing: boolean) {
     }, [start, playing])
     return start !== null && over !== start
 }
-
-/** The little switch in "Auto skip", dp wide */
-const AUTO_SWITCH = 28
 
 /** "Skip Opening": its own small layer, shown while it stands `alone` or with the bars */
 function SkipPill({ bars, covered, alone, still, place, height, small, label, text, onSkip, onTouchStart }: {
