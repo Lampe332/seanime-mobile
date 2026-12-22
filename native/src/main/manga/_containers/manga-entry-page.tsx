@@ -56,7 +56,7 @@ import { FloatingBackHead, RoundButton } from "@/components/shared/floating-head
 import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
-import { AnimeEntryBanner, AnimeEntryColumnVeil, ClassicTopRow } from "@/main/entry/_containers/anime-entry-head"
+import { AnimeEntryBanner, AnimeEntryBannerVeil, ClassicTopRow } from "@/main/entry/_containers/anime-entry-head"
 import { NewMangaHeader } from "@/main/manga/_containers/manga-entry-head"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { __manga_selectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
@@ -156,13 +156,13 @@ export function MangaEntryPage() {
     const bannerHeight = Math.round(window.height * 0.55)
     return <>
         {banner && wide && <AnimeEntryBanner media={entry.media} height={bannerHeight} follow={pageScroll} />}
+        {banner && wide && <AnimeEntryBannerVeil height={bannerHeight} left={24 + entryColumnWidth(window.width)} edge={window.width >= 1400 ? 48 : 40} follow={pageScroll} under="left" />}
         {wide
             // tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
             // column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters
             ? <View className="flex-1 flex-row px-6" style={{ columnGap: window.width >= 1400 ? 48 : 40 }}>
                 <ScrollView ref={columnRef} style={{ width: entryColumnWidth(window.width), flexGrow: 0 }} contentContainerStyle={scrollPadding}
                     showsVerticalScrollIndicator={false}>
-                    {banner && <AnimeEntryColumnVeil height={bannerHeight} top={scrollPadding.paddingTop} />}
                     {header}
                 </ScrollView>
                 <Animated.ScrollView ref={scrollRef} className="min-w-0 flex-1" contentContainerStyle={scrollPadding}>
