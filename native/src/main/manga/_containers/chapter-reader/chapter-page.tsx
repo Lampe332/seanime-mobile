@@ -3,7 +3,8 @@ import { useTr } from "@/lib/app-language"
 import { Image } from "expo-image"
 import RotateCw from "lucide-react-native/icons/rotate-cw"
 import React from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
+import { ActivityIndicator, PixelRatio, Pressable, View } from "react-native"
+import { sharpFactor } from "./reader-pages"
 
 /*
  * One page of a chapter (chapter-page.tsx): expo-image with a spinner while it loads; a failed page tries again up to
@@ -14,7 +15,7 @@ import { ActivityIndicator, Pressable, View } from "react-native"
 /** A page without an address waits this long before it offers to load again */
 const MISSING_AFTER_MS = 5000
 
-export const ChapterPage = React.memo(function ChapterPage({ url, headers, index, width, height, onSize, onLoaded, recycle }: {
+export const ChapterPage = React.memo(function ChapterPage({ url, headers, index, width, height, onSize, onLoaded, recycle, waits = false, zoomed = false }: {
     url: string | undefined
     /** Headers the picture needs, given straight to it (area manga on, §4n) */
     headers?: Record<string, string>
@@ -25,6 +26,10 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
     onLoaded?: (index: number) => void
     /** FlashList reuses the view: a new page must not show the previous one's picture for a frame */
     recycle?: boolean
+    /** Mounted ahead, not on the screen yet */
+    waits?: boolean
+    /** A gesture enlarges the page: it is loaded at a higher resolution */
+    zoomed?: boolean
 }) {
     const t = useTr()
     const [attempt, setAttempt] = React.useState(0)
@@ -37,6 +42,15 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
         setAttempt(0)
         setFailed(false)
         setLoaded(false)
+    }
+    // a page that failed while it waited gets its tries again once it is on the screen
+    const [waited, setWaited] = React.useState(waits)
+    if (waited !== waits) {
+        setWaited(waits)
+        if (!waits && failed && attempt >= 3) {
+            setFailed(false)
+            setAttempt(0)
+        }
     }
     // no address for the page (4.3.1): after a while it shows the retry button instead of an endless spinner
     const [missing, setMissing] = React.useState(false)
@@ -57,6 +71,8 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
         return () => clearTimeout(timer)
     }, [failed, attempt])
 
+    // drawn larger and scaled back to its place: the picture on the screen stays until the sharper one is there
+    const sharp = zoomed && loaded ? sharpFactor(width, height, PixelRatio.get()) : 1
     const givenUp = (failed && attempt >= 3) || (!url && missing)
     return <View style={{ width, height }} className="items-center justify-center">
         {!!url && <Image
@@ -65,10 +81,14 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
             recyclingKey={recycle ? `${url}#${attempt}` : undefined}
             contentFit="contain"
             cachePolicy="memory-disk"
-            style={{ width, height }}
+            style={sharp === 1 ? { width, height } : {
+                position: "absolute", width: width * sharp, height: height * sharp, left: width * (1 - sharp) / 2, top: height * (1 - sharp) / 2, transform: [{ scale: 1 / sharp }],
+            }}
             accessibilityLabel={t(`Page ${index + 1}`, `Seite ${index + 1}`)}
             accessibilityIgnoresInvertColors
             onLoad={event => {
+                // the sharper picture of a zoomed page is no new page
+                if (sharp !== 1) return
                 setLoaded(true)
                 onSize?.(index, { width: event.source.width, height: event.source.height })
                 onLoaded?.(index)

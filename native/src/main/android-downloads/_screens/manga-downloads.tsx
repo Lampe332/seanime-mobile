@@ -203,6 +203,9 @@ function MangaCard({ group, width, t, onOpen }: { group: MangaDownloadGroup, wid
     </Pressable>
 }
 
+/** So many chapters at once, as in the chapter list of the manga page */
+const CHAPTERS_STEP = 30
+
 function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup, queue: Models_ChapterDownloadQueueItem[], t: Translate, onChanged: () => void }) {
     // the entry with the list's data: the reader holds the chapter against the saved progress, as from the manga's page (4.3.1)
     const colors = useThemeColors()
@@ -242,6 +245,8 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
         : status === "errored" ? t("Failed · try again", "Fehlgeschlagen · erneut versuchen") : t("Waiting to download", "Wartet auf Download")
     const ready = readyChapters(group).length
     const description = plainDescription(media?.description)
+    const chapters = mangaDownloadRows(group)
+    const [visible, setVisible] = React.useState(CHAPTERS_STEP)
     const queued = !!deleting && deleting.status !== "ready"
 
     return <View className="gap-6">
@@ -268,7 +273,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
         {group.queued.length > 0 && <QueueBlock queue={queue} t={t} />}
         <PhoneSection title={t("Your chapters", "Deine Kapitel")}>
             <View className="gap-0.5 overflow-hidden rounded-surface">
-                {mangaDownloadRows(group).map(ch => {
+                {chapters.slice(0, visible).map(ch => {
                     const isReady = ch.status === "ready"
                     const openable = isReady && readable.some(c => c.provider === ch.provider && c.chapters?.some(item => item.id === ch.chapterId))
                     return <View key={`${ch.provider}:${ch.chapterId}`} className="min-h-14 flex-row items-center bg-sm-surface-raised">
@@ -293,6 +298,11 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
                     </View>
                 })}
             </View>
+            {chapters.length > visible && <Pressable accessibilityRole="button" onPress={() => setVisible(v => v + CHAPTERS_STEP)}
+                className="min-h-12 flex-row items-center justify-center gap-2 rounded-surface-sm bg-sm-surface-raised active:bg-sm-surface-control">
+                <ChevronDown size={18} color={colors.smText} />
+                <Text className="text-sm font-semibold">{t(`Show more (${chapters.length - visible})`, `Mehr anzeigen (${chapters.length - visible})`)}</Text>
+            </Pressable>}
         </PhoneSection>
         <Dialog title={queued ? t("Remove chapter from the queue?", "Kapitel aus der Warteschlange entfernen?") : t("Delete chapter from device?", "Kapitel vom Gerät löschen?")}
             open={!!deleting} onOpenChange={value => { if (!value) setDeleting(null) }}

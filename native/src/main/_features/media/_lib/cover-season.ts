@@ -1,4 +1,5 @@
 import React from "react"
+import { AppState } from "react-native"
 import { anilist } from "@/lib/airing/anilist-public"
 import { localStore } from "@/lib/storage"
 import { chainSeason, coverBadge, groupBadge, type BadgeMedia } from "./cover-badges"
@@ -8,7 +9,8 @@ import { chainSeason, coverBadge, groupBadge, type BadgeMedia } from "./cover-ba
  * (coverBadge). The cards' own data has no relations, so each anime of a chain is asked of AniList once and kept on the
  * device (KEEP_MS), so a card starts with the season it showed last; up to 50 in one public request, one request at a time and at least 1.5 s apart (AniList allows 90 a minute): a card asks
  * only for the next link it misses, and chains share their first seasons. Until a chain is known, or when AniList does
- * not answer, the title decides (else TV).
+ * not answer, the title decides (else TV). A card draws again only when its own tab changes, and the copy on the device is
+ * written once the answers pause (SAVE_MS) or the app leaves the screen: both ran per answer and held up scrolling.
  */
 type Kept = { media: BadgeMedia, at: number }
 const KEPT_KEY = "sea-cover-chain"
@@ -20,10 +22,13 @@ const listeners = new Set<() => void>()
 const AT_ONCE = 50
 const GAP_MS = 1500
 const SETTLE_MS = 400
+const SAVE_MS = 5000
+/** the newest anime kept on the device */
+const KEPT_MAX = 2000
 let timer: ReturnType<typeof setTimeout> | null = null
 let busy = false
 let lastAt = 0
-let version = 0
+let saveTimer: ReturnType<typeof setTimeout> | null = null
 
 const CHAIN = `query CoverChain($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) {
     id format episodes title { romaji english } relations { edges { relationType(version: 2) node { id type format } } } } } }`
@@ -44,8 +49,27 @@ function known(): Map<number, Kept> {
 /** Only what the chain reads: the prequels of all relations */
 function keep(media: BadgeMedia) {
     const edges = media.relations?.edges?.filter(edge => edge?.relationType === "PREQUEL") ?? []
+    // set anew, so the map stays in the order of the answers (save keeps the newest)
+    known().delete(media.id)
     known().set(media.id, { media: { ...media, relations: { edges } }, at: Date.now() })
 }
+
+function save() {
+    if (!saveTimer) return
+    clearTimeout(saveTimer)
+    saveTimer = null
+    localStore.setItem(KEPT_KEY, JSON.stringify([...known().values()].slice(-KEPT_MAX)))
+}
+
+function saveSoon() {
+    if (saveTimer) clearTimeout(saveTimer)
+    saveTimer = setTimeout(save, SAVE_MS)
+}
+
+// the app may be closed from the background without another word
+AppState.addEventListener("change", state => {
+    if (state !== "active") save()
+})
 
 type Answer = { Page?: { media?: (BadgeMedia | null)[] | null } | null }
 
@@ -63,15 +87,19 @@ function ask() {
     lastAt = Date.now()
     void anilist<Answer>(CHAIN, { ids })
         .then(data => {
-            for (const media of data.Page?.media ?? []) if (media) keep(media)
+            const media = data.Page?.media?.filter(one => !!one) ?? []
+            media.forEach(keep)
             for (const id of ids) if (!known().has(id)) failed.add(id)
-            localStore.setItem(KEPT_KEY, JSON.stringify([...known().values()]))
-        }, () => ids.forEach(id => failed.add(id)))
-        .finally(() => {
+            if (media.length) saveSoon()
+            return media.length > 0
+        }, () => {
+            ids.forEach(id => failed.add(id))
+            return false
+        })
+        .then(news => {
             busy = false
             lastAt = Date.now()
-            version++
-            listeners.forEach(listener => listener())
+            if (news) listeners.forEach(listener => listener())
             schedule()
         })
 }
@@ -83,14 +111,6 @@ function want(id: number) {
 }
 
 const lookup = (id: number) => known().get(id)?.media
-const getVersion = () => version
-
-function subscribe(listener: () => void) {
-    listeners.add(listener)
-    return () => {
-        listeners.delete(listener)
-    }
-}
 
 /** The card's own anime with its relations from the cache when the card's data has none */
 function withRelations(media: BadgeMedia): BadgeMedia {
@@ -100,20 +120,40 @@ function withRelations(media: BadgeMedia): BadgeMedia {
 
 const SERIES = new Set(["TV", "TV_SHORT", "ONA"])
 
+/** One cover's tab as a store: `read` gives its text, `subscribe` asks for the links its chain misses and follows the answers */
+export function coverSource(media: BadgeMedia, enabled: boolean, group?: readonly BadgeMedia[]) {
+    const selves = () => (group?.length ? group : [media]).map(withRelations)
+    const ask = () => {
+        for (const self of selves()) {
+            const missing = SERIES.has(self.format ?? "") ? chainSeason(self, lookup).missing : null
+            if (missing !== null) want(missing)
+        }
+    }
+    return {
+        read: (): string | null => {
+            if (!enabled) return null
+            return group?.length ? groupBadge(selves(), lookup) : coverBadge(selves()[0]!, lookup)
+        },
+        subscribe: (changed: () => void) => {
+            if (!enabled) return () => undefined
+            const listener = () => {
+                ask()
+                changed()
+            }
+            ask()
+            listeners.add(listener)
+            return () => {
+                listeners.delete(listener)
+            }
+        },
+    }
+}
+
 /**
  * The tab to show on an anime's cover ("S3", "MOV", ...), or null (manga and TVmaze titles pass `enabled` false). A series
  * group (My lists) passes its parts: the tab then spans their seasons ("S1-3", groupBadge).
  */
 export function useCoverBadge(media: BadgeMedia, enabled: boolean, group?: readonly BadgeMedia[]): string | null {
-    // a new link of a chain re-renders the cards (the cache's version)
-    React.useSyncExternalStore(subscribe, getVersion)
-    const selves = (group?.length ? group : [media]).map(withRelations)
-    const missing = enabled
-        ? selves.flatMap(self => SERIES.has(self.format ?? "") ? [chainSeason(self, lookup).missing] : []).filter(id => id !== null).join(",")
-        : ""
-    React.useEffect(() => {
-        if (missing) missing.split(",").forEach(id => want(Number(id)))
-    }, [missing])
-    if (!enabled) return null
-    return group?.length ? groupBadge(selves, lookup) : coverBadge(selves[0]!, lookup)
+    const source = React.useMemo(() => coverSource(media, enabled, group), [media, enabled, group])
+    return React.useSyncExternalStore(source.subscribe, source.read)
 }

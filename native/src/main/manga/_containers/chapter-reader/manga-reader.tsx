@@ -193,11 +193,13 @@ function Reader({ source }: { source: MangaReaderSource }) {
     const [startPage, setStartPage] = React.useState(0)
     const [startFor, setStartFor] = React.useState("")
     const [restoredFor, setRestoredFor] = React.useState("")
+    const [draggedPage, setDraggedPage] = React.useState<number | null>(null)
     if (startFor !== chapterKey) {
         // a new chapter: not read, at its saved page or the first
         setStartFor(chapterKey)
         setStartPage(restoresSaved && saved ? saved.pageIndex : 0)
         setRestoredFor("")
+        setDraggedPage(null)
     }
     // 4.3.1: the start state is set before the pages are laid out (`started`). Pages from the cache used to mount the
     // reader in the same commit, its effects ran first, and this reset then put the step back to 0 and saved page 1 as the
@@ -280,6 +282,9 @@ function Reader({ source }: { source: MangaReaderSource }) {
     const readerHeight = window.height - (hiddenBar ? 0 : BAR_HEIGHT + insets.bottom)
     const showSave = started && shouldUpdateProgress && isLastPage && pagesReady
 
+    // dragging the slider only shows the page; the reader goes there once it is let go, not to every page on the way
+    const shownPage = draggedPage ?? currentPageIndex
+    const pageOfValue = (value: number) => reversed ? pageCount - 1 - value : value
     const changePage = (index: number) => {
         setCurrentPageIndex(index)
         if (paged) setCurrentMapIndex(mapIndexForPage(paginationMap, index))
@@ -337,9 +342,13 @@ function Reader({ source }: { source: MangaReaderSource }) {
                 44dp, the knob's middle 24dp from the top; the 48dp touch row reaches 4dp into the bar below */}
             {pageCount > 1 && <View style={{ height: 44 }} className="bg-[rgba(20,20,22,0.9)] px-4">
                 <Slider min={0} max={pageCount - 1} step={1} fromRight={reversed}
-                    value={reversed ? pageCount - 1 - Math.min(currentPageIndex, pageCount - 1) : Math.min(currentPageIndex, pageCount - 1)}
-                    onValueChange={value => changePage(reversed ? pageCount - 1 - value : value)}
-                    accessibilityLabel={`${t(`Page ${currentPageIndex + 1}`, `Seite ${currentPageIndex + 1}`)} / ${pageCount}`} />
+                    value={reversed ? pageCount - 1 - Math.min(shownPage, pageCount - 1) : Math.min(shownPage, pageCount - 1)}
+                    onValueChange={value => setDraggedPage(pageOfValue(value))}
+                    onValueCommit={value => {
+                        changePage(pageOfValue(value))
+                        setDraggedPage(null)
+                    }}
+                    accessibilityLabel={`${t(`Page ${shownPage + 1}`, `Seite ${shownPage + 1}`)} / ${pageCount}`} />
             </View>}
             <View style={{ height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }} className="flex-row items-center gap-2 bg-[rgba(20,20,22,0.96)] px-2">
                 <BarButton label={t("Close reader", "Leser schließen")} onPress={close}><X size={16} strokeWidth={2.5} color={ON_BAR} /></BarButton>
@@ -350,7 +359,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
                 </View>
                 <View className="flex-1" />
                 {pageCount > 0 && <Text accessibilityLiveRegion="polite" className="px-2 text-[15px] font-semibold" style={{ color: ON_BAR, fontVariant: ["tabular-nums"] }}>
-                    {currentPageIndex + 1}{secondPageLabel(paginationMap, currentPageIndex)}<Text className="font-medium" style={{ color: ON_BAR_MUTED }}> / {pageCount}</Text>
+                    {shownPage + 1}{secondPageLabel(paginationMap, shownPage)}<Text className="font-medium" style={{ color: ON_BAR_MUTED }}> / {pageCount}</Text>
                 </Text>}
                 <BarButton label={t("Reader settings", "Lese-Einstellungen")} onPress={() => setSettingsOpen(true)}><Settings size={20} color={ON_BAR} /></BarButton>
             </View>

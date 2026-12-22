@@ -114,7 +114,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     useCloseOnBack(focused && kind === "manga" && mangaId > 0, () => router.replace(`${PATH}?kind=manga`))
 
     const { mutate: runAction } = useMobileOfflineAction()
-    const act = (item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => runAction({ id: item.id, action })
+    const act = React.useCallback((item: OfflineItem, action: "pause" | "resume" | "retry" | "remove") => runAction({ id: item.id, action }), [runAction])
     const playOffline = usePlayOffline()
 
     const deleteAnime = (keys: string[]) => {
@@ -125,7 +125,7 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     }
 
     const language = useAtomValue(appLanguageAtom)
-    const size = (bytes: number) => formatSize(bytes, language)
+    const size = React.useCallback((bytes: number) => formatSize(bytes, language), [language])
 
     const overview = kind === "manga" ? !mangaId : !selectedKey
     const noManga = useNoMangaDownloads(kind === "manga")
@@ -510,7 +510,8 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
     </>
 }
 
-function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
+/** Kept as it is while another episode loads: every progress event brings a new list */
+const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
     item: OfflineItem
     width: number
     size: (bytes: number) => string
@@ -548,4 +549,4 @@ function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
             <Trash2 size={20} color={colors.smTextMuted} />
         </Button>
     </View>
-}
+})

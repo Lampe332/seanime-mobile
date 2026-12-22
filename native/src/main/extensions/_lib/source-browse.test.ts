@@ -9,7 +9,6 @@ import {
     entryHref,
     failPage,
     hitsOf,
-    nearEnd,
     startPage,
     tabForProvider,
     withMappedSource,
@@ -62,11 +61,6 @@ describe("page loading", () => {
         expect(failed.error).toBe("boom")
         expect(canLoadMore(failed)).toBe(false)
         expect(canLoadMore(EMPTY_BROWSE)).toBe(true)
-    })
-    it("asks for the next page near the end of the grid", () => {
-        expect(nearEnd(0, 800, 3000)).toBe(false)
-        expect(nearEnd(1700, 800, 3000)).toBe(true)
-        expect(nearEnd(0, 800, 0)).toBe(false)
     })
     it("normalizes search answers, anime ones without image", () => {
         expect(hitsOf([{ id: "1", title: "A", image: "" }, { id: "1", title: "A" }, { id: "", title: "x" }, { id: "2", title: "B", image: "u", year: 2020 }]))

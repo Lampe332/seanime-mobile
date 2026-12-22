@@ -4,15 +4,21 @@ import { useAnilistListManga, useMangaManualMapping, useMangaManualSearch } from
 import { useOnlinestreamManualMapping, useOnlinestreamManualSearch } from "@/api/hooks/onlinestream.hooks"
 import { serverErrorOf } from "@/api/hooks/stremio.hooks"
 import { coreErrorText } from "@/api/client/core-error-text"
+import { useNavBarHeight } from "@/components/navigation/app-navigation"
+import { usePageHead } from "@/components/shared/floating-head"
+import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
 import { GridBones, PhoneEmpty, breakableTitle, useGridColumns } from "@/components/shared/phone-cards"
 import { FORMAT_LABELS, LoadingRows, Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
-import { PhoneScreen } from "@/components/shared/phone-screen"
+import { PhoneHeadTray, usePageBottomPad, usePageTop, usePhonePageTint } from "@/components/shared/phone-screen"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Tabs } from "@/components/ui/tabs/tabs"
-import { Text } from "@/components/ui/text/text"
+import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
+import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
+import { navPillScrolled } from "@/lib/nav/nav-pill"
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useTabletLayout } from "@/lib/use-tablet-ui"
 import {
     type BrowseHit,
     type BrowseKind,
@@ -26,17 +32,23 @@ import {
     entryHref,
     failPage,
     hitsOf,
-    nearEnd,
     startPage,
     tabForProvider,
     withMappedSource,
 } from "@/main/extensions/_lib/source-browse"
 import { __manga_entryProviderAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { __onlinestream_providerByMediaAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import { FlashList, type FlashListRef, type ListRenderItemInfo } from "@shopify/flash-list"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
+
+/** the page's side padding and widest content, as PhoneScreen's */
+const GUTTER = 16
+const PAGE_MAX_WIDTH = 1152
+const hitKey = (hit: BrowseHit) => hit.id
 
 type Props = { provider: string; kind: BrowseKind; apk: boolean; name: string; options: BrowseOption[] }
 
@@ -55,7 +67,6 @@ export function SourceBrowsePhone(props: Props) {
     const [contentWidth, setContentWidth] = React.useState(0)
     const [picked, setPicked] = React.useState<BrowseHit | null>(null)
     const grid = useGridColumns(contentWidth)
-    const gridEnd = React.useRef(0)
     const request = React.useRef(0)
     const stateRef = React.useRef(state)
     stateRef.current = state
@@ -93,7 +104,6 @@ export function SourceBrowsePhone(props: Props) {
 
     React.useEffect(() => {
         request.current++
-        gridEnd.current = 0
         setState(EMPTY_BROWSE)
         if (tab !== "search") void load(tab, 1, "")
         else if (query.trim()) void load("search", 1, query.trim())
@@ -108,15 +118,49 @@ export function SourceBrowsePhone(props: Props) {
     const searching = tab === "search"
     const loading = state.status === "loading"
 
-    return (
-        <PhoneScreen
-            title={props.name}
-            subtitle={props.kind === "anime" ? t("Anime source", "Anime-Quelle") : t("Manga source", "Manga-Quelle")}
-            onOffset={y => {
-                if (nearEnd(y, height, gridEnd.current)) loadMore()
-            }}
-        >
-            <View className="gap-4" onLayout={event => setContentWidth(event.nativeEvent.layout.width)}>
+    const insets = useSafeAreaInsets()
+    const top = usePageTop()
+    const barHeight = useNavBarHeight()
+    const { rail } = useTabletLayout()
+    const pageTint = usePhonePageTint()
+    const bottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
+    const list = React.useRef<FlashListRef<BrowseHit>>(null)
+    const reportPill = useNavPillReport()
+    useOnFreshOpen(() => {
+        list.current?.scrollToOffset({ offset: 0, animated: false })
+        navPillScrolled(0)
+    })
+    const subtitle = props.kind === "anime" ? t("Anime source", "Anime-Quelle") : t("Manga source", "Manga-Quelle")
+    const { head, overlay } = usePageHead({
+        title: props.name, subtitle, tray: true,
+        classic: (
+            <View className="flex-row flex-wrap items-center justify-between gap-x-2 pt-1">
+                <Heading className="min-w-0 flex-1">{props.name}</Heading>
+                <View style={HEAD_ACTIONS_STYLE}><PhoneHeadTray /></View>
+                <Muted className="mt-[3px] w-full">{subtitle}</Muted>
+            </View>
+        ),
+    })
+    const { width: cardWidth, gap, rowGap } = grid
+    // kept by hand: typing in the search field must not draw the covers again
+    const renderItem = React.useCallback(({ item }: ListRenderItemInfo<BrowseHit>) => (
+        <View style={{ paddingHorizontal: gap / 2, paddingBottom: rowGap }}>
+            <HitCard hit={item} width={cardWidth} onPress={() => setPicked(item)} />
+        </View>
+    ), [cardWidth, gap, rowGap])
+
+    const failure = state.status === "error" && (
+        <Notice text={t(`The source did not answer: ${state.error ?? ""}`, `Die Quelle hat nicht geantwortet: ${state.error ?? ""}`)}>
+            <TextAction label={t("Try again", "Nochmal versuchen")} onPress={retry} />
+        </Notice>
+    )
+    const more = !searching && state.status === "ready" && state.hasNext && (
+        <TextAction label={t("Load more", "Mehr laden")} onPress={loadMore} />
+    )
+    const header = (
+        <View className="gap-6 pb-4" style={{ paddingHorizontal: gap / 2 }}>
+            {head}
+            <View className="gap-4">
                 {props.options.length > 1 && (
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2">
                         {props.options.map(option => {
@@ -150,35 +194,62 @@ export function SourceBrowsePhone(props: Props) {
                         {t("This extension can only search. Lists like Popular exist on APK sources.", "Diese Erweiterung kann nur suchen. Listen wie Beliebt gibt es bei APK-Quellen.")}
                     </Text>
                 )}
-
-                {state.hits.length > 0 && (
-                    <View onLayout={event => { gridEnd.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height }}
-                        style={{ columnGap: grid.gap, rowGap: grid.rowGap }} className="flex-row flex-wrap">
-                        {state.hits.map(hit => <HitCard key={hit.id} hit={hit} width={grid.width} onPress={() => setPicked(hit)} />)}
-                    </View>
-                )}
-
-                {loading && state.hits.length === 0 && contentWidth > 0 && <GridBones label={t("Loading the source", "Quelle wird geladen")} contentWidth={contentWidth} />}
-                {loading && state.hits.length > 0 && <LoadingRows label={t("Loading more", "Lädt mehr")} count={1} />}
-                {state.status === "error" && (
-                    <Notice text={t(`The source did not answer: ${state.error ?? ""}`, `Die Quelle hat nicht geantwortet: ${state.error ?? ""}`)}>
-                        <TextAction label={t("Try again", "Nochmal versuchen")} onPress={retry} />
-                    </Notice>
-                )}
-                {state.status === "ready" && state.hits.length === 0 && (
-                    <PhoneEmpty title={t("Nothing found", "Nichts gefunden")}
-                        text={searching ? t("Try another title.", "Versuch einen anderen Titel.") : t("The source returned an empty list.", "Die Quelle hat eine leere Liste geliefert.")} />
-                )}
-                {searching && state.status === "idle" && (
-                    <PhoneEmpty title={t("Search this source", "Diese Quelle durchsuchen")} text={t("Type a title and press enter.", "Titel eingeben und Enter drücken.")} />
-                )}
-                {!searching && state.status === "ready" && state.hasNext && (
-                    <TextAction label={t("Load more", "Mehr laden")} onPress={loadMore} />
-                )}
+                {state.hits.length === 0 && <>
+                    {loading && contentWidth > 0 && <GridBones label={t("Loading the source", "Quelle wird geladen")} contentWidth={contentWidth} />}
+                    {failure}
+                    {state.status === "ready" && (
+                        <PhoneEmpty title={t("Nothing found", "Nichts gefunden")}
+                            text={searching ? t("Try another title.", "Versuch einen anderen Titel.") : t("The source returned an empty list.", "Die Quelle hat eine leere Liste geliefert.")} />
+                    )}
+                    {searching && state.status === "idle" && (
+                        <PhoneEmpty title={t("Search this source", "Diese Quelle durchsuchen")} text={t("Type a title and press enter.", "Titel eingeben und Enter drücken.")} />
+                    )}
+                    {more}
+                </>}
             </View>
+        </View>
+    )
+    // the last row brings its own space below (rowGap); 16dp stay between the covers and what follows
+    const footer = state.hits.length > 0 && (loading || failure || more) ? (
+        <View style={{ paddingHorizontal: gap / 2, marginTop: 16 - rowGap }}>
+            {loading && <LoadingRows label={t("Loading more", "Lädt mehr")} count={1} />}
+            {failure}
+            {more}
+        </View>
+    ) : null
 
+    return (
+        <View className="flex-1" onLayout={event => setContentWidth((rail ? event.nativeEvent.layout.width : Math.min(event.nativeEvent.layout.width, PAGE_MAX_WIDTH)) - GUTTER * 2)}>
+            <FlashList
+                ref={list}
+                data={state.hits}
+                keyExtractor={hitKey}
+                numColumns={Math.max(1, grid.columns)}
+                renderItem={renderItem}
+                ListHeaderComponent={header}
+                ListFooterComponent={footer}
+                onEndReached={loadMore}
+                onEndReachedThreshold={1}
+                onScroll={event => reportPill(event.nativeEvent.contentOffset.y)}
+                onScrollEndDrag={event => reportPill(event.nativeEvent.contentOffset.y)}
+                onMomentumScrollEnd={event => reportPill(event.nativeEvent.contentOffset.y)}
+                scrollEventThrottle={64}
+                // another list starts where the page is; FlashList's default would scroll to keep an old cover in place
+                maintainVisibleContentPosition={{ disabled: true }}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                    // at least a screen tall, so the tint never ends at the content edge (PhoneScreen)
+                    minHeight: height,
+                    paddingTop: top,
+                    paddingBottom: bottom,
+                    paddingHorizontal: GUTTER - gap / 2,
+                    ...(!rail ? { width: "100%", maxWidth: PAGE_MAX_WIDTH, alignSelf: "center" } : null),
+                    ...(!rail && pageTint ? { backgroundImage: pageTint } : null),
+                }}
+            />
+            {overlay}
             {picked && <MappingSheet t={t} kind={props.kind} provider={provider} hit={picked} onClose={() => setPicked(null)} />}
-        </PhoneScreen>
+        </View>
     )
 }
 
@@ -194,7 +265,7 @@ function HitCard({ hit, width, onPress }: { hit: BrowseHit; width: number; onPre
         <Pressable accessibilityRole="button" accessibilityLabel={hit.title} onPress={onPress} className="gap-1" style={{ width }}>
             <View className="mb-1 aspect-[2/3] w-full items-center justify-center rounded-surface-sm bg-sm-surface-control px-2">
                 {hit.image
-                    ? <Image source={{ uri: hit.image, headers: hit.imageHeaders }} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors
+                    ? <Image source={{ uri: hit.image, headers: hit.imageHeaders }} recyclingKey={hit.id} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors
                         style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, borderRadius: 12 }} />
                     : <Text numberOfLines={5} className="text-center font-semibold text-[15px] leading-[20px] text-sm-text-subtle">{breakableTitle(hit.title)}</Text>}
             </View>

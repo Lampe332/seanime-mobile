@@ -49,11 +49,6 @@ export function canLoadMore(state: BrowseState): boolean {
     return state.hasNext && state.status !== "loading" && state.status !== "error"
 }
 
-/** True once the scroll position is within `threshold` of the grid's end */
-export function nearEnd(offsetY: number, viewportHeight: number, contentEnd: number, threshold = 600): boolean {
-    return contentEnd > 0 && offsetY + viewportHeight >= contentEnd - threshold
-}
-
 /** Search answers of both kinds as grid hits, without duplicates; anime hits carry no image */
 export function hitsOf(results: { id: string; title: string; image?: string; imageHeaders?: Record<string, string>; year?: number }[]): BrowseHit[] {
     const seen = new Set<string>()
