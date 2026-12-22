@@ -720,7 +720,7 @@ function EntryNotes({ entry }: { entry: Anime_Entry }) {
         {(!entry.anidbId || entry.anidbId === 0) && !isCustomSource(entry.mediaId) && entry.media?.status !== "NOT_YET_RELEASED" &&
             <View className="flex-row items-center gap-1 opacity-50">
                 <Info size={14} color={light ? colors.smText : "#e5e7eb"} />
-                <Text className={cn("text-sm", light ? "text-sm-text" : "text-[#e5e7eb]")}>{t("Episode metadata retrieval not available for this entry.", "Für diesen Eintrag gibt es keine Episoden-Metadaten.")}</Text>
+                <Text className={cn("text-sm", light ? "text-sm-text" : "text-[#e5e7eb]")}>{t("Episode metadata retrieval not available for this entry.", "Für diesen Eintrag gibt es keine Metadaten zu den Folgen.")}</Text>
             </View>}
     </>
 }

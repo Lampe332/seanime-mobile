@@ -291,15 +291,12 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const shown = React.useMemo(() => searchPhoneLists(filtered, typedSearch), [filtered, typedSearch])
     // Series groups (setting groupSeriesInLists): the parts of one series with the same status share a card.
     // Grouped over the status lists only; a custom list keeps every title on its own. The filtered lists are what the tabs
-    // show and count; the whole ones only join their parts.
+    // show; the whole ones only join their parts. The tabs count titles, not cards, so they add up to the header and match
+    // the stats ("48" on the tab beside "50 planned" looked like two titles were missing).
     const allStatus = React.useMemo(() => lists.filter(list => !list.custom).flatMap(list => list.entries), [lists])
     const shownStatus = React.useMemo(() => shown.filter(list => !list.custom).flatMap(list => list.entries), [shown])
     const { items: groupItems, grouped } = useSeriesGroups(shownStatus, allStatus, query.dataUpdatedAt)
-    const tabs = React.useMemo(() => {
-        const plain = getStatusTabs(type, lists, shown)
-        if (!grouped) return plain
-        return plain.map(tab => tab.custom ? tab : { ...tab, count: groupItems.filter(item => item.status === tab.value).length })
-    }, [type, lists, shown, grouped, groupItems])
+    const tabs = React.useMemo(() => getStatusTabs(type, lists, shown), [type, lists, shown])
 
     // No "All lists" grid as on the desktop: one grid of every list repeats the titles of custom lists and hides their status.
     // Instead a new search follows its hits: when the shown list has none, the first list that has some shows instead, and the

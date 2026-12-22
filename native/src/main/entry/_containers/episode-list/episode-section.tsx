@@ -130,7 +130,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
         <PhoneDownloadedEpisodes mediaId={entry.mediaId} />
         {hasInvalidEpisodes &&<View className="flex-row items-center gap-2 rounded-surface-sm bg-[rgba(234,179,8,0.12)] p-3">
             <CircleAlert size={18} color={colors.smWarning} />
-            <Text className="flex-1 text-sm">{t("Some episodes are invalid. Update the metadata to fix this.", "Einige Episoden sind ungültig. Aktualisiere die Metadaten, um das zu beheben.")}</Text>
+            <Text className="flex-1 text-sm">{t("Some episodes are invalid. Update the metadata to fix this.", "Einige Folgen sind ungültig. Aktualisiere die Metadaten, um das zu beheben.")}</Text>
         </View>}
 
         {episodesToWatch.length > 0 && <UpNextRow episodes={episodesToWatch} entry={entry} watchHistory={watchHistory} onPlay={play} />}
@@ -483,8 +483,8 @@ function MetadataSheet({ episode, onClose }: { episode: Anime_Episode, onClose: 
     const field = "min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text"
     return <Sheet title={episode.displayTitle} description={episode.localFile?.name} open onOpenChange={open => !open && onClose()}
         footer={<Button wrapperClassName="flex-1" loading={isPending} disabled={!valid} onPress={save}>{t("Save", "Speichern")}</Button>}>
-        <SheetGroup title={t("Episode number", "Episodennummer")} note={t("Relative episode number. If movie, episode number = 1", "Relative Episodennummer. Bei einem Film ist sie 1.")}>
-            <TextInput {...accentInput} value={number} onChangeText={v => setNumber(v.replace(/[^0-9]/g, ""))} keyboardType="number-pad" accessibilityLabel={t("Episode number", "Episodennummer")} className={field} />
+        <SheetGroup title={t("Episode number", "Nummer der Folge")} note={t("Relative episode number. If movie, episode number = 1", "Relative Nummer der Folge. Bei einem Film ist sie 1.")}>
+            <TextInput {...accentInput} value={number} onChangeText={v => setNumber(v.replace(/[^0-9]/g, ""))} keyboardType="number-pad" accessibilityLabel={t("Episode number", "Nummer der Folge")} className={field} />
         </SheetGroup>
         <SheetGroup title={t("AniDB episode", "AniDB-Episode")} note={t("Specials typically contain the letter S", "Specials enthalten meist den Buchstaben S")}>
             <TextInput {...accentInput} value={anidb} onChangeText={setAnidb} autoCapitalize="characters" accessibilityLabel={t("AniDB episode", "AniDB-Episode")} className={field} />
@@ -543,7 +543,7 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
     const pages = paginate ? Math.ceil(episodes.length / PAGE) : 1
     const page = pageWithin(chosenPage, pages)
     const pageEpisodes = !allShown ? windowed : paginate ? episodes.slice((page - 1) * PAGE, page * PAGE) : episodes
-    const text = !hasTorrentProvider ? t("The following episodes are not in your library:", "Diese Episoden sind nicht in deiner Bibliothek:")
+    const text = !hasTorrentProvider ? t("The following episodes are not in your library:", "Diese Folgen sind nicht in deiner Bibliothek:")
         : downloadInfo?.rewatch ? t("You have not downloaded the following:", "Das hast du noch nicht heruntergeladen:")
             : t("You have not watched nor downloaded the following:", "Das hast du weder gesehen noch heruntergeladen:")
     // under the "Not in your library" heading the same sentence again only repeats it

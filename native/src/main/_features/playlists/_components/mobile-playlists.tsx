@@ -43,7 +43,7 @@ type Step = PlaylistStep
 type Draft = PlaylistDraft & { dbId?: number }
 
 function episodeLabel(ep: Anime_PlaylistEpisode, t: Translate) {
-    return ep.episode?.baseAnime?.format === "MOVIE" ? t("Movie", "Film") : t(`Episode ${ep.episode?.episodeNumber ?? "?"}`, `Episode ${ep.episode?.episodeNumber ?? "?"}`)
+    return ep.episode?.baseAnime?.format === "MOVIE" ? t("Movie", "Film") : t(`Episode ${ep.episode?.episodeNumber ?? "?"}`, `Folge ${ep.episode?.episodeNumber ?? "?"}`)
 }
 
 function Thumbnail({ src }: { src?: string }) {
@@ -168,7 +168,7 @@ export function MobilePlaylists() {
     }, [stepping])
     async function persist(deleting = false) {
         if (!deleting && (!draft.name.trim() || !draft.episodes.length)) {
-            setError(t("Enter a name and select at least one episode.", "Name eingeben und mindestens eine Episode auswählen."))
+            setError(t("Enter a name and select at least one episode.", "Name eingeben und mindestens eine Folge auswählen."))
             return
         }
         try {
@@ -194,12 +194,12 @@ export function MobilePlaylists() {
         }
     }
 
-    const title = step === "list" ? t("Playlists", "Playlists") : step === "anime" ? t("Add episodes", "Episoden hinzufügen")
-        : step === "episodes" ? t("Select episodes", "Episoden auswählen") : step === "delete" ? t("Delete playlist?", "Playlist löschen?")
+    const title = step === "list" ? t("Playlists", "Playlists") : step === "anime" ? t("Add episodes", "Folgen hinzufügen")
+        : step === "episodes" ? t("Select episodes", "Folgen auswählen") : step === "delete" ? t("Delete playlist?", "Playlist löschen?")
             : step === "discard" ? t("Discard changes?", "Änderungen verwerfen?")
             : draft.dbId !== undefined ? t("Edit playlist", "Playlist bearbeiten") : t("New playlist", "Neue Playlist")
     const subtitle = step === "episodes" ? (media?.media?.title?.userPreferred || media?.media?.title?.romaji)
-        : step !== "list" ? `${draft.episodes.length} / ${plural(t, MAX_PLAYLIST_EPISODES, ["1 episode", "{0} episodes"], ["1 Episode", "{0} Episoden"])}` : undefined
+        : step !== "list" ? `${draft.episodes.length} / ${plural(t, MAX_PLAYLIST_EPISODES, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}` : undefined
 
     const footer = step === "list"
         ? <Button size="lg" wrapperClassName="flex-1" disabled={libraryLoading} onPress={() => openEditor()}>
@@ -229,7 +229,7 @@ export function MobilePlaylists() {
                     <View className="items-center gap-3 px-3 py-8">
                         <PlaySolidIcon size={44} color={colors.smAccent} />
                         <Text className="font-semibold">{t("No playlists yet", "Noch keine Playlists")}</Text>
-                        <Muted className="text-center">{t("Combine episodes from your anime into a playlist.", "Stelle Episoden deiner Anime zu einer Playlist zusammen.")}</Muted>
+                        <Muted className="text-center">{t("Combine episodes from your anime into a playlist.", "Stelle Folgen deiner Anime zu einer Playlist zusammen.")}</Muted>
                     </View>
                 )}
                 {playlists?.map(playlist => (
@@ -237,7 +237,7 @@ export function MobilePlaylists() {
                         <Thumbnail src={playlist.episodes?.[0]?.episode?.baseAnime?.coverImage?.large} />
                         <View className="min-w-0 flex-1 gap-1">
                             <Text className="font-semibold">{playlist.name}</Text>
-                            <Text className="text-[13px] text-sm-text-muted">{plural(t, playlist.episodes?.length ?? 0, ["1 episode", "{0} episodes"], ["1 Episode", "{0} Episoden"])}</Text>
+                            <Text className="text-[13px] text-sm-text-muted">{plural(t, playlist.episodes?.length ?? 0, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}</Text>
                         </View>
                         <View className="flex-row gap-1">
                             <RoundAction label={`${manager.selectedMedia ? t("Add to", "Hinzufügen zu") : t("Edit", "Bearbeiten")}: ${playlist.name}`}
@@ -259,9 +259,9 @@ export function MobilePlaylists() {
                         className="min-h-12 rounded-surface-sm border border-sm-line-strong bg-sm-surface-sunken px-3.5 font-sans text-base text-sm-text" />
                 </View>
                 <Button intent="secondary" leftIcon={<Plus size={18} color={colors.smText} />} disabled={draft.episodes.length >= MAX_PLAYLIST_EPISODES} onPress={() => setStep("anime")}>
-                    {t("Add episodes", "Episoden hinzufügen")}
+                    {t("Add episodes", "Folgen hinzufügen")}
                 </Button>
-                {!draft.episodes.length && <Muted>{t("Select anime, then choose episodes. Saving is the final step.", "Wähle Anime und danach Episoden. Erst Speichern übernimmt den Entwurf.")}</Muted>}
+                {!draft.episodes.length && <Muted>{t("Select anime, then choose episodes. Saving is the final step.", "Wähle Anime und danach Folgen. Erst Speichern übernimmt den Entwurf.")}</Muted>}
                 {draft.episodes.map((ep, i) => (
                     <View key={`${ep.episode?.baseAnime?.id}-${ep.episode?.aniDBEpisode}-${i}`} className="overflow-hidden rounded-surface border border-sm-line bg-sm-surface-raised">
                         <View className="flex-row items-center gap-3 p-3">
@@ -273,11 +273,11 @@ export function MobilePlaylists() {
                             </View>
                         </View>
                         <View className="flex-row flex-wrap items-center gap-2 px-3 pb-3">
-                            <RoundAction label={t("Move episode up", "Episode nach oben")} icon={ChevronUp} disabled={i === 0}
+                            <RoundAction label={t("Move episode up", "Folge nach oben")} icon={ChevronUp} disabled={i === 0}
                                 onPress={() => setDraft(prev => ({ ...prev, episodes: movePlaylistEpisode(prev.episodes, i, -1) }))} />
-                            <RoundAction label={t("Move episode down", "Episode nach unten")} icon={ChevronDown} disabled={i === draft.episodes.length - 1}
+                            <RoundAction label={t("Move episode down", "Folge nach unten")} icon={ChevronDown} disabled={i === draft.episodes.length - 1}
                                 onPress={() => setDraft(prev => ({ ...prev, episodes: movePlaylistEpisode(prev.episodes, i, 1) }))} />
-                            <RoundAction label={t("Remove episode", "Episode entfernen")} icon={Trash2}
+                            <RoundAction label={t("Remove episode", "Folge entfernen")} icon={Trash2}
                                 onPress={() => setDraft(prev => ({ ...prev, episodes: prev.episodes.filter((_, index) => index !== i) }))} />
                             {!ep.episode?.localFile && !ep.isNakama && !!options.length && (
                                 <View className="min-w-[144px] flex-1">
@@ -331,7 +331,7 @@ export function MobilePlaylists() {
                 <View className="items-center gap-3 px-3 py-8">
                     <Trash2 size={44} color={colors.smAccent} />
                     <Text className="font-semibold">{draft.name}</Text>
-                    <Muted className="text-center">{t("This deletes this playlist. Your anime and episode files are kept.", "Diese Playlist wird gelöscht. Deine Anime und Episodendateien bleiben erhalten.")}</Muted>
+                    <Muted className="text-center">{t("This deletes this playlist. Your anime and episode files are kept.", "Diese Playlist wird gelöscht. Deine Anime und Folgen auf dem Gerät bleiben erhalten.")}</Muted>
                 </View>
             )}
         </Sheet>
@@ -361,7 +361,7 @@ function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
 
     const allSelected = available.length > 0 && available.every(ep => episodes.some(n => samePlaylistEpisode(n, ep)))
     const selectedCount = available.filter(ep => episodes.some(n => samePlaylistEpisode(n, ep))).length
-    const limit = () => toast.error(t(`A playlist can contain up to ${MAX_PLAYLIST_EPISODES} episodes.`, `Eine Playlist kann höchstens ${MAX_PLAYLIST_EPISODES} Episoden enthalten.`))
+    const limit = () => toast.error(t(`A playlist can contain up to ${MAX_PLAYLIST_EPISODES} episodes.`, `Eine Playlist kann höchstens ${MAX_PLAYLIST_EPISODES} Folgen enthalten.`))
     return (
         <View className="gap-3">
             <View className="flex-row flex-wrap items-center justify-between gap-3">
@@ -372,8 +372,8 @@ function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
                 }}>{allSelected ? t("Deselect all", "Alle abwählen") : t("Select all", "Alle auswählen")}</Button>
             </View>
             {isLoading && <ActivityIndicator color={colors.smAccent} />}
-            {isError && <Notice text={t("Could not load episodes.", "Episoden konnten nicht geladen werden.")}><TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void refetch()} /></Notice>}
-            {!isLoading && !isError && !available.length && <Muted>{t("No episodes found.", "Keine Episoden gefunden.")}</Muted>}
+            {isError && <Notice text={t("Could not load episodes.", "Folgen konnten nicht geladen werden.")}><TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void refetch()} /></Notice>}
+            {!isLoading && !isError && !available.length && <Muted>{t("No episodes found.", "Keine Folgen gefunden.")}</Muted>}
             {available.map((ep, i) => {
                 const checked = episodes.some(n => samePlaylistEpisode(n, ep))
                 return (

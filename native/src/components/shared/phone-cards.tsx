@@ -161,7 +161,8 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     const t = useTr()
     // New brings its own tile unless the screen set one (Discover, Downloads New); the card inside is the tile's inner width
     const look = useCardLook()
-    const tiled = look.tile && !useOnTile()
+    const onTile = useOnTile()
+    const tiled = look.tile && !onTile
     const width = tiled ? tileInner(outerWidth) : outerWidth
     const coverRadius = look.coverRadius(width)
     const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)

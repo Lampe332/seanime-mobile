@@ -1,6 +1,7 @@
 import type { AL_BaseAnime, AL_BaseManga, AL_FuzzyDateInput, AL_MediaListStatus, Anime_EntryListData, Manga_EntryListData } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
 import { normalizeDate } from "@/lib/helpers/date"
+import { formatDate } from "@/lib/i18n/format"
 
 /*
  * The AniList list entry editor (anilist-media-entry-modal.tsx, Android sheet): the same defaults, limits and submit
@@ -198,9 +199,7 @@ export function addingDone(adding: boolean, listData: unknown): boolean {
     return adding && !!listData
 }
 
-/** "2026-10-05" in the date fields */
-export function formatFieldDate(date: Date | null) {
-    if (!date) return ""
-    const pad = (n: number) => String(n).padStart(2, "0")
-    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+/** The date fields' date, written as everywhere else in the app: "5.10.2026", "10/5/2026" */
+export function formatFieldDate(date: Date | null, language: string) {
+    return date ? formatDate(date, language, "numeric") : ""
 }

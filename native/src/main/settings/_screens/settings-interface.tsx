@@ -56,7 +56,7 @@ export function LayoutGroups({ t }: { t: Translate }) {
             <PartRow t={t} part="home-rows" label={t("Home rows", "Home-Reihen")} />
             <PartRow t={t} part="cards" label={t("Cards and cover badges", "Karten und Cover-Schilder")} />
             <PartRow t={t} part="anime-header" label={t("Anime page header", "Kopf der Anime-Seite")} />
-            <PartRow t={t} part="episode-list" label={t("Episode list", "Episodenliste")} />
+            <PartRow t={t} part="episode-list" label={t("Episode list", "Folgenliste")} />
             <PartRow t={t} part="lists" label={t("Lists page", "Listen-Seite")} />
             <PartRow t={t} part="discover" label={t("Discover page", "Entdecken-Seite")} />
             <PartRow t={t} part="downloads" label={t("Downloads page", "Downloads-Seite")} />

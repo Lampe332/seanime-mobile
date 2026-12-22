@@ -166,13 +166,13 @@ export function TmdbGroup({ t }: { t: Translate }) {
         "Du bekommst ihn kostenlos auf themoviedb.org: Einstellungen, API, API-Lesezugriffstoken.")
     return <SettingsGroup title="TMDB"
         note={t("Optional. Your own TMDB token adds more pictures and episode titles in the app language.",
-            "Optional. Mit deinem eigenen TMDB-Token zeigt die App mehr Bilder und Episodentitel in der App-Sprache.") + " " + where}>
+            "Optional. Mit deinem eigenen TMDB-Token zeigt die App mehr Bilder und Folgentitel in der App-Sprache.") + " " + where}>
         {/* value stays "": the kept token never comes back into the app */}
         <TextSettingRow label={t("TMDB token", "TMDB-Token")} value="" secure
             empty={enabled ? "••••••" : t("Not set", "Nicht gesetzt")}
             sheetTitle={t("TMDB token", "TMDB-Token")}
             note={t("Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.",
-                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Episodentitel in der App-Sprache.") + " " + where}
+                "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Folgentitel in der App-Sprache.") + " " + where}
             onApply={value => {
                 const token = value.trim()
                 if (token) keep(token)

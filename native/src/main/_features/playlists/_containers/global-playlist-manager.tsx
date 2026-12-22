@@ -238,7 +238,7 @@ export function GlobalPlaylistManager() {
         <Dialog open={confirmProgress !== null} onOpenChange={next => {
             if (!next) setConfirmProgress(null)
         }} title={t("Update progress?", "Fortschritt aktualisieren?")}
-            description={t("Do you want to update the progress of the current episode?", "Möchtest du den Fortschritt der aktuellen Episode aktualisieren?")}
+            description={t("Do you want to update the progress of the current episode?", "Möchtest du den Fortschritt der aktuellen Folge aktualisieren?")}
             footer={<>
                 <Button intent="secondary" disabled={manager.playEpisodeRequestPending} onPress={() => manager.onConfirmedProgress(false)}>{t("No", "Nein")}</Button>
                 <Button disabled={manager.playEpisodeRequestPending} onPress={() => manager.onConfirmedProgress(true)}>{t("Yes", "Ja")}</Button>
@@ -248,17 +248,17 @@ export function GlobalPlaylistManager() {
 
         <Sheet open={open && !nativePlayerState.active} onOpenChange={setOpen} title={currentPlaylist.name || t("Playing playlist", "Laufende Playlist")}
             footer={<View className="flex-1 flex-row items-center">
-                <Button intent="icon" accessibilityLabel={t("Previous episode", "Vorherige Episode")} disabled={!manager.prevPlaylistEpisode || manager.playEpisodeRequestPending}
+                <Button intent="icon" accessibilityLabel={t("Previous episode", "Vorherige Folge")} disabled={!manager.prevPlaylistEpisode || manager.playEpisodeRequestPending}
                     onPress={() => manager.playEpisode("previous", false)}><SkipBack size={22} color={colors.smText} /></Button>
                 <View className="flex-1" />
-                <Button intent="icon" accessibilityLabel={t("Reopen episode", "Episode erneut öffnen")} disabled={manager.playEpisodeRequestPending}
+                <Button intent="icon" accessibilityLabel={t("Reopen episode", "Folge erneut öffnen")} disabled={manager.playEpisodeRequestPending}
                     onPress={manager.reopenEpisode}><RefreshCw size={22} color={colors.smTextMuted} /></Button>
                 <Button intent="icon" accessibilityLabel={t("Stop playlist", "Playlist stoppen")} onPress={() => {
                     manager.stopPlaylist()
                     setOpen(false)
                 }}><X size={22} color={colors.smDanger} /></Button>
                 <View className="flex-1" />
-                <Button intent="icon" accessibilityLabel={t("Next episode", "Nächste Episode")} disabled={!manager.nextPlaylistEpisode || manager.playEpisodeRequestPending}
+                <Button intent="icon" accessibilityLabel={t("Next episode", "Nächste Folge")} disabled={!manager.nextPlaylistEpisode || manager.playEpisodeRequestPending}
                     onPress={() => manager.playEpisode("next", false)}><SkipForward size={22} color={colors.smText} /></Button>
             </View>}>
             <View className="gap-2">{currentPlaylist.episodes?.map(ep => <PlayingEpisode key={playlistEpisodeKey(ep)} episode={ep} />)}</View>
@@ -305,7 +305,7 @@ function PlayingEpisode({ episode }: { episode: Anime_PlaylistEpisode }) {
             </View>
             <View className="min-w-0 flex-1 gap-0.5">
                 <Text numberOfLines={2} className="text-sm text-sm-text-muted">{episode.episode?.baseAnime?.title?.userPreferred}</Text>
-                <Text>{episode.episode?.baseAnime?.format !== "MOVIE" ? t(`Episode ${episode.episode?.episodeNumber}`, `Episode ${episode.episode?.episodeNumber}`) : t("Movie", "Film")}</Text>
+                <Text>{episode.episode?.baseAnime?.format !== "MOVIE" ? t(`Episode ${episode.episode?.episodeNumber}`, `Folge ${episode.episode?.episodeNumber}`) : t("Movie", "Film")}</Text>
                 {!!source && <Text numberOfLines={1} className="text-xs text-sm-text-muted">{source}</Text>}
             </View>
         </View>

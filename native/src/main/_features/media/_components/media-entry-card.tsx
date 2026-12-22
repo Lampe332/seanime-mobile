@@ -73,7 +73,8 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const colors = useThemeColors()
     // part "cards" New: the card stands on its own tile (unless the screen set one), the content at the tile's inner width
     const look = useCardLook()
-    const tiled = look.tile && !useOnTile()
+    const onTile = useOnTile()
+    const tiled = look.tile && !onTile
     const width = tiled ? tileInner(outerWidth) : outerWidth
     const coverRadius = look.fresh ? look.coverRadius(width) : undefined
     const serverStatus = useServerStatus()

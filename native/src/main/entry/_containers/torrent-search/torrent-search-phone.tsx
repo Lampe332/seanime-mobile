@@ -320,7 +320,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
         if (!canStream) return
         const episode = torrentSearchStreamEpisode
         if (!episode?.aniDBEpisode) {
-            toast.error(t("This episode has no episode data yet, so it can't be streamed.", "Für diese Folge fehlen noch Episodendaten, deshalb kann sie nicht gestreamt werden."))
+            toast.error(t("This episode has no episode data yet, so it can't be streamed.", "Für diese Folge fehlen noch Angaben, deshalb kann sie nicht gestreamt werden."))
             return
         }
         const aniDBEpisode = episode.aniDBEpisode
@@ -469,7 +469,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
             </SheetGroup>
 
             {noEpisodeData && <Notice text={t("This episode has no episode data yet, so it can't be streamed.",
-                "Für diese Folge fehlen noch Episodendaten, deshalb kann sie nicht gestreamt werden.")} />}
+                "Für diese Folge fehlen noch Angaben, deshalb kann sie nicht gestreamt werden.")} />}
 
             {warnings.extensionDoesNotSupportAdult && <Notice text={t("This provider does not search adult titles.", "Dieser Anbieter sucht keine Titel für Erwachsene.")} />}
 

@@ -166,7 +166,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "interface", group: ["Parts", "Teile"], label: ["Home rows", "Home-Reihen"] },
     { section: "interface", group: ["Parts", "Teile"], label: ["Cards and cover badges", "Karten und Cover-Schilder"] },
     { section: "interface", group: ["Parts", "Teile"], label: ["Anime page header", "Kopf der Anime-Seite"] },
-    { section: "interface", group: ["Parts", "Teile"], label: ["Episode list", "Episodenliste"] },
+    { section: "interface", group: ["Parts", "Teile"], label: ["Episode list", "Folgenliste"] },
     { section: "interface", group: ["Parts", "Teile"], label: ["Lists page", "Listen-Seite"] },
     { section: "interface", group: ["Parts", "Teile"], label: ["Discover page", "Entdecken-Seite"] },
     { section: "interface", group: ["Parts", "Teile"], label: ["Downloads page", "Downloads-Seite"] },

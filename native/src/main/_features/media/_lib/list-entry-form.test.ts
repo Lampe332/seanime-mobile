@@ -61,7 +61,9 @@ describe("list entry editor", () => {
         expect(form.status).toBe("REPEATING")
         expect(form.score).toBe(8.5)
         expect(form.progress).toBe(7)
-        expect(formatFieldDate(form.startedAt)).toBe("2026-10-05")
+        expect(formatFieldDate(form.startedAt, "de")).toBe("5.10.2026")
+        expect(formatFieldDate(form.startedAt, "en")).toBe("10/5/2026")
+        expect(formatFieldDate(null, "en")).toBe("")
         expect(form.completedAt).toBeNull()
         expect(listEntryDefaults({ score: 0 }).score).toBeNull()
         // an entry without progress starts at 0 like the detail page; no entry at all stays empty
