@@ -1082,6 +1082,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         timeRef.current = { ...timeRef.current, paused: !isPlaying }
         pausedOnUi.set(!isPlaying)
         onlineEvents?.current?.playing(isPlaying)
+        // the time comes in ticks: a pause between two of them would show up to a second too little
+        if (!isPlaying && !ended) mpv.current?.getPlaybackInfo().then(({ position }) => {
+            if (playingRef.current || pendingSeek.current || Math.abs(position - timeRef.current.currentTime) > 2) return
+            timeRef.current = { ...timeRef.current, currentTime: position }
+            setPosition(position)
+        }).catch(() => {})
         if (isPlaying) {
             setCountdown(null)
             scheduleHide()

@@ -167,12 +167,12 @@ export const CAPTION_SHADOWS: MenuOption<number>[] = [
     { en: "Large", de: "Groß", value: 6 },
 ]
 export const CAPTION_BACKGROUND_OPACITIES: MenuOption<number>[] = [
-    { label: "0%", value: 0 },
-    { label: "25%", value: 0.25 },
-    { label: "50%", value: 0.5 },
-    { label: "70%", value: 0.7 },
-    { label: "80%", value: 0.8 },
-    { label: "100%", value: 1 },
+    { label: "0 %", value: 0 },
+    { label: "25 %", value: 0.25 },
+    { label: "50 %", value: 0.5 },
+    { label: "70 %", value: 0.7 },
+    { label: "80 %", value: 0.8 },
+    { label: "100 %", value: 1 },
 ]
 
 type SubtitleLook = Required<Omit<VideoCoreSettings["subtitleCustomization"], "fontName">>

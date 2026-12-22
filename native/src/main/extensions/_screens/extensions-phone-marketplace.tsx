@@ -207,7 +207,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                         <View className="min-w-[192px] flex-1"><SearchField value={search} onChangeText={setSearch} placeholder={t("Search", "Suchen")} /></View>
                         {view.languages.length > 1 && (
                             <View className="min-w-[144px] flex-1">
-                                <Select value={language} onValueChange={setLanguage} placeholder={t("All languages", "Alle Sprachen")} accessibilityLabel={t("Content language", "Sprache der Inhalte")}
+                                <Select value={language} onValueChange={setLanguage} placeholder={t("All languages", "Alle Sprachen")} accessibilityLabel={t("Content language", "Sprache der Inhalte")} triggerClassName="min-h-12"
                                     options={[{ value: "all", label: t("All languages", "Alle Sprachen") }, ...view.languages.map(code => ({
                                         value: code, label: code === "multi" ? t("Multiple languages", "Mehrere Sprachen") : LANGUAGES_LIST[code]?.nativeName || code.toUpperCase(),
                                     }))]} />
