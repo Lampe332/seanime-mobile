@@ -1,4 +1,5 @@
 import type { AL_ListRecentAnime_Page_AiringSchedules, AL_MediaListStatus } from "@/api/generated/types"
+import { previousSeason, seasonOfDate, type SeasonYear } from "@/core/anilist/season"
 import type { Translate } from "@/lib/app-language"
 import { formatAverageScore } from "@/lib/helpers/score"
 
@@ -12,18 +13,12 @@ export function pickDiscoverTab(type: string | null | undefined, mangaEnabled: b
     return "anime"
 }
 
-export const DISCOVER_SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
-export type DiscoverSeason = typeof DISCOVER_SEASONS[number]
-export type SeasonYear = { season: DiscoverSeason, year: number }
+export type { SeasonYear }
 
-/** This season by month (Jan-Mar Winter … Oct-Dec Fall) and the one before it; Winter's is last year's Fall. */
+/** This season as AniList counts it (core/anilist/season.ts: December is already next year's Winter) and the one before it. */
 export function discoverSeasons(date: Date): { current: SeasonYear, previous: SeasonYear } {
-    const index = Math.floor(date.getMonth() / 3)
-    const year = date.getFullYear()
-    return {
-        current: { season: DISCOVER_SEASONS[index], year },
-        previous: index === 0 ? { season: "FALL", year: year - 1 } : { season: DISCOVER_SEASONS[index - 1], year },
-    }
+    const current = seasonOfDate(date.getFullYear(), date.getMonth() + 1)
+    return { current, previous: previousSeason(current) }
 }
 
 /** A Search URL from the row's query, in the parameter order Search links use elsewhere; empty values are left out. */

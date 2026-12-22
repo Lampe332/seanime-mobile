@@ -3,6 +3,7 @@
 import { animeCollection, readThrough } from "../anilist/anilist"
 import { askAnilist, clientFor } from "../anilist/client"
 import { AIRING_SCHEDULES } from "../anilist/queries"
+import { nextSeason, previousSeason, seasonOfDate } from "../anilist/season"
 import { type ListCollection, keepAnswer, storedAnswer, storedCollection } from "../anilist/store"
 import { inOrder } from "../database/database"
 import { watchPositions } from "../database/schema"
@@ -210,31 +211,11 @@ export async function upcomingEpisodes(_request: unknown, environment: Environme
     return { episodes }
 }
 
-const SEASONS = ["WINTER", "SPRING", "SUMMER", "FALL"] as const
-
 /** The previous, the current and the next season as "SEASON YEAR" (AniList: winter is December to February) */
 export function seasonsAround(now: number): Set<string> {
     const date = new Date(now)
-    const month = date.getUTCMonth()
-    // December belongs to the winter of the next year
-    let index = Math.floor(((month + 1) % 12) / 3)
-    let year = date.getUTCFullYear() + (month === 11 ? 1 : 0)
-    const names = new Set<string>()
-    let previousIndex = index - 1
-    let previousYear = year
-    if (previousIndex < 0) {
-        previousIndex = 3
-        previousYear--
-    }
-    names.add(`${SEASONS[previousIndex]} ${previousYear}`)
-    names.add(`${SEASONS[index]} ${year}`)
-    index++
-    if (index > 3) {
-        index = 0
-        year++
-    }
-    names.add(`${SEASONS[index]} ${year}`)
-    return names
+    const current = seasonOfDate(date.getUTCFullYear(), date.getUTCMonth() + 1)
+    return new Set([previousSeason(current), current, nextSeason(current)].map(({ season, year }) => `${season} ${year}`))
 }
 
 const SCHEDULE_QUESTION = "library-schedule"

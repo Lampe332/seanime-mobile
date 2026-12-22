@@ -1,5 +1,6 @@
 // geschrieben nach: öffentliche TVmaze-Doku (www.tvmaze.com/api: Felder von show, episode, image, search), den App-Typen AL_BaseAnime und Metadata_AnimeMetadata (src/api/generated/types.ts) und docs/EIGENER-KERN.md §4t; kein Server-Quelltext
 
+import { seasonOfDate } from "../anilist/season"
 import { keepAnswer, storedAnswer, storedAnswerWithTime } from "../anilist/store"
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
@@ -66,10 +67,8 @@ function fuzzyDate(date: string): Json | null {
 /** AniList's seasons: December to February WINTER (December counts to the next year), then SPRING, SUMMER, FALL */
 function seasonOf(date: Json | null): { season: string, seasonYear: number } | null {
     if (!date) return null
-    const month = date.month as number
-    const year = date.year as number
-    if (month === 12) return { season: "WINTER", seasonYear: year + 1 }
-    return { season: ["WINTER", "WINTER", "SPRING", "SPRING", "SPRING", "SUMMER", "SUMMER", "SUMMER", "FALL", "FALL", "FALL"][month - 1], seasonYear: year }
+    const { season, year } = seasonOfDate(date.year as number, date.month as number)
+    return { season, seasonYear: year }
 }
 
 function statusOf(show: Json, now: number): string {
