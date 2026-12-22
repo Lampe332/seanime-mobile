@@ -2748,6 +2748,8 @@
   "1 chapter skipped: the source no longer has it": "1 capítulo omitido: la fuente ya no lo tiene",
   "{0} chapters skipped: the source no longer has them": "{0} capítulos omitidos: la fuente ya no los tiene",
   "1 playlist": "1 lista de reproducción",
+  "The update did not work. The old version is still installed.": "La actualización no funcionó. La versión anterior sigue instalada.",
+  "The addon list cannot be read.": "No se puede leer la lista de addons.",
   "{0} playlists": "{0} listas de reproducción",
   "1 watch position": "1 posición de reproducción",
   "{0} watch positions": "{0} posiciones de reproducción",

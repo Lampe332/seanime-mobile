@@ -58,6 +58,7 @@ export function stremioErrorText(message: string, t: Translate): string {
         case "The addon found no streams for this episode":
             return t("The addon found no streams for this episode.", "Das Addon hat für diese Folge keine Streams gefunden.")
         case "You can add up to 10 addons": return t("You can add up to 10 addons.", "Du kannst bis zu 10 Addons hinzufügen.")
+        case "The addon list cannot be read": return t("The addon list cannot be read.", "Die Addon-Liste lässt sich nicht lesen.")
         case "Not needed for addons: they find the anime by its ID":
             return t("Not needed for addons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")
         default: return coreErrorText(message)

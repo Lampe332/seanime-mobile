@@ -69,6 +69,14 @@ async function databaseText(): Promise<string> {
 }
 
 describe("stream addons", () => {
+    it.each(["{broken", "[]", "{}"])("an unreadable list (%s) is an error, stays as it is and does not take the other providers along", async kept => {
+        secrets.set(STREMIO_ADDONS_SECRET, kept)
+        expect((await failureOf(ask("GET"))).message).toBe("The addon list cannot be read")
+        expect((await failureOf(ask("POST", { url: "https://addon.test/manifest.json" }))).message).toBe("The addon list cannot be read")
+        expect(secrets.get(STREMIO_ADDONS_SECRET)).toBe(kept)
+        expect(await stremioProviders(environment)).toEqual([])
+    })
+
     it("keeps the list only in the secured storage, never in the database", async () => {
         await ask("POST", { url: `stremio://addon.test/${KEY}/manifest.json` })
         expect(secrets.get(STREMIO_ADDONS_SECRET)).toContain(KEY)

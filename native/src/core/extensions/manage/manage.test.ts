@@ -307,6 +307,15 @@ describe("the interfaces, in the form of the recordings", () => {
         expect(openExtensionSandboxes(place)).toBe(4)
     })
 
+    it("lists an extension whose getSettings() gives nothing", async () => {
+        const code = (value: string) => TORRENT_JS.replace(/return \{ canSmartSearch[^\n]*/, value)
+        files.set("null.json", JSON.stringify(manifest("null", "anime-torrent-provider", "javascript", code("return null"))))
+        files.set("none.json", JSON.stringify(manifest("none", "anime-torrent-provider", "javascript", code("return undefined"))))
+        const listed = await ask("GET", "/api/v1/extensions/list/anime-torrent-provider") as { id: string, settings: unknown }[]
+        expect(listed.map(item => item.id).sort()).toEqual(["none", "null", "tracker"])
+        expect(listed.find(item => item.id === "null")?.settings).toEqual({})
+    })
+
     it("lists code that does not load as invalid, until it is reloaded", async () => {
         files.set("crash.json", JSON.stringify(manifest("crash", "onlinestream-provider", "typescript", BROKEN_TS)))
         expect((await ask("GET", "/api/v1/extensions/list/onlinestream-provider") as { id: string }[]).map(item => item.id)).toEqual(["stream"])

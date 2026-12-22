@@ -2729,6 +2729,8 @@
   "1 chapter skipped: the source no longer has it": "1개 챕터를 건너뛰었어요. 소스에 더 이상 없어요",
   "{0} chapters skipped: the source no longer has them": "{0}개 챕터를 건너뛰었어요. 소스에 더 이상 없어요",
   "1 playlist": "재생목록 1개",
+  "The update did not work. The old version is still installed.": "업데이트에 실패했어요. 이전 버전은 그대로 설치되어 있어요.",
+  "The addon list cannot be read.": "애드온 목록을 읽을 수 없어요.",
   "{0} playlists": "재생목록 {0}개",
   "1 watch position": "시청 위치 1개",
   "{0} watch positions": "시청 위치 {0}개",

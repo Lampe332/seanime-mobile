@@ -25,18 +25,23 @@ import { Pressable, View } from "react-native"
 
 /** The stream addons on the Installed tab: added by link, listed with name and host only, switched on and off, removed */
 export function StreamAddonsSection({ t }: { t: Translate }) {
-    const { data: addons } = useStremioAddons()
+    const { data: addons, isError, refetch } = useStremioAddons()
+    const unreadable = isError && !addons
     const [adding, setAdding] = React.useState(false)
     const [openId, setOpenId] = React.useState<string | null>(null)
     const list = addons ?? []
     const opened = list.find(addon => addon.id === openId) ?? null
 
     return (
-        <PhoneSection title={t("Stream addons", "Stream-Addons")} count={list.length}
+        <PhoneSection title={t("Stream addons", "Stream-Addons")} count={unreadable ? undefined : list.length}
             note={t("Addons stay on this device and are not synced with your account.",
                 "Addons bleiben auf diesem Gerät und werden nicht mit deinem Konto synchronisiert.")}
-            action={<TextAction label={`+ ${t("Add", "Hinzufügen")}`} onPress={() => setAdding(true)} />}>
-            {list.length ? (
+            action={unreadable ? undefined : <TextAction label={`+ ${t("Add", "Hinzufügen")}`} onPress={() => setAdding(true)} />}>
+            {unreadable ? (
+                <Notice text={t("The addon list cannot be read.", "Die Addon-Liste lässt sich nicht lesen.")}>
+                    <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+                </Notice>
+            ) : list.length ? (
                 <RowGroup>
                     {list.map(addon => <AddonRow key={addon.id} t={t} addon={addon} onPress={() => setOpenId(addon.id)} />)}
                 </RowGroup>

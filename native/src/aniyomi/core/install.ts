@@ -9,7 +9,7 @@ import type { CoreDatabase } from "@/core/database/database"
 import { CoreError } from "@/core/errors"
 
 import type { HostClient } from "../client"
-import { type HostResult, type HostErrorKind, INCOMPATIBLE_PREFIX } from "../types"
+import { type HostResult, type HostErrorKind, INCOMPATIBLE_PREFIX, UPDATE_KEPT_PREFIX } from "../types"
 import { type AniyomiListing, libSupported, normalizeFingerprint } from "./repos"
 import { type StoredExtension, type StoredRepo, deleteExtension, getExtension, saveExtension } from "./store"
 
@@ -17,6 +17,8 @@ import { type StoredExtension, type StoredRepo, deleteExtension, getExtension, s
 export type ApkCache = {
     /** fetches `url` into the cache as `name`; returns the file's path */
     download(url: string, name: string): Promise<string>
+    /** copies the host's file of an installed extension into the cache as `name`; returns the copy's path */
+    keep(path: string, name: string): Promise<string>
     remove(path: string): void
 }
 
@@ -37,6 +39,12 @@ export function deviceApkCache(): ApkCache {
             const target = new File(Paths.cache, name)
             if (target.exists) target.delete()
             return pathOf(await File.downloadFileAsync(url, target))
+        },
+        async keep(path, name) {
+            const target = new File(Paths.cache, name)
+            if (target.exists) target.delete()
+            await new File(`file://${path}`).copy(target)
+            return pathOf(target)
         },
         remove(path) {
             const file = new File(`file://${path}`)
@@ -90,19 +98,35 @@ export async function installExtension(deps: InstallDeps, repo: StoredRepo, list
     checkListing(repo, listing, installed)
     const name = `${listing.pkg}-${listing.versionCode}.apk`
     let cached: string | null = null
+    let kept: string | null = null
     try {
         cached = await deps.cache.download(listing.apkUrl, name)
         const archive = archiveOf(await deps.host.inspect(cached))
         checkArchive(repo, listing, archive, installed)
-        if (installed) await deps.host.unload(listing.pkg)
-        const copy = hostJson<{ path?: unknown }>(await deps.host.install(cached, listing.pkg, normalizeFingerprint(repo.fingerprint)), "install")
-        if (typeof copy.path !== "string" || !copy.path) throw new CoreError("install: the host named no file", 502)
-        // probe load: a package the app cannot run is not installed; its copy goes, and an older row with it
-        const probe = await deps.host.load(copy.path, `${listing.pkg}#${listing.kind}`, normalizeFingerprint(repo.fingerprint))
-        if (!probe.ok) {
-            await deps.host.removeCopy(listing.pkg).catch(() => 0)
-            if (installed) await deleteExtension(deps.database, listing.pkg)
-            throw probeFailure(listing.pkg, probe.kind, probe.message)
+        if (installed) {
+            // the host keeps one version of a package only; without the copy the update still goes on (it may repair a broken one)
+            kept = await deps.cache.keep(installed.apkPath, `${listing.pkg}-${installed.versionCode}-kept.apk`).catch(error => {
+                console.warn("the old version of an extension could not be kept:", error instanceof Error ? error.message : String(error))
+                return null
+            })
+            await deps.host.unload(listing.pkg)
+        }
+        let apkPath = ""
+        try {
+            apkPath = await copyOf(deps, cached, listing.pkg, repo.fingerprint)
+            // probe load: a package the app cannot run is not installed
+            const probe = await deps.host.load(apkPath, `${listing.pkg}#${listing.kind}`, normalizeFingerprint(repo.fingerprint))
+            if (!probe.ok) throw probeFailure(listing.pkg, probe.kind, probe.message)
+        } catch (error) {
+            if (installed && kept && await putBack(deps, installed, kept)) {
+                throw new CoreError(`${UPDATE_KEPT_PREFIX}${error instanceof Error ? error.message : String(error)}`, error instanceof CoreError ? error.status : 502)
+            }
+            // nothing to go back to: the new copy goes, and an older row with it
+            if (apkPath) {
+                await deps.host.removeCopy(listing.pkg).catch(() => 0)
+                if (installed) await deleteExtension(deps.database, listing.pkg)
+            }
+            throw error
         }
         const row: StoredExtension = {
             pkg: listing.pkg,
@@ -115,7 +139,7 @@ export async function installExtension(deps: InstallDeps, repo: StoredRepo, list
             fingerprint: normalizeFingerprint(archive.fingerprint),
             nsfw: listing.nsfw,
             sources: listing.sources,
-            apkPath: copy.path,
+            apkPath,
             enabled: installed?.enabled ?? true,
             crashes: 0,
             installedAt: deps.now(),
@@ -123,13 +147,34 @@ export async function installExtension(deps: InstallDeps, repo: StoredRepo, list
         await saveExtension(deps.database, row)
         return row
     } finally {
-        if (cached) {
+        for (const file of [cached, kept]) {
+            if (!file) continue
             try {
-                deps.cache.remove(cached)
+                deps.cache.remove(file)
             } catch (error) {
                 console.warn("cache file of an extension:", error instanceof Error ? error.message : String(error))
             }
         }
+    }
+}
+
+/** Has the host take the file as the package's copy; returns the copy's path */
+async function copyOf(deps: InstallDeps, file: string, pkg: string, fingerprint: string): Promise<string> {
+    const copy = hostJson<{ path?: unknown }>(await deps.host.install(file, pkg, normalizeFingerprint(fingerprint)), "install")
+    if (typeof copy.path !== "string" || !copy.path) throw new CoreError("install: the host named no file", 502)
+    return copy.path
+}
+
+/** Installs the kept old version again after a failed update; false when that failed too */
+async function putBack(deps: InstallDeps, installed: StoredExtension, kept: string): Promise<boolean> {
+    try {
+        await deps.host.unload(installed.pkg)
+        const apkPath = await copyOf(deps, kept, installed.pkg, installed.fingerprint)
+        if (apkPath !== installed.apkPath) await saveExtension(deps.database, { ...installed, apkPath })
+        return true
+    } catch (error) {
+        console.warn("the old version of an extension did not come back:", error instanceof Error ? error.message : String(error))
+        return false
     }
 }
 

@@ -124,6 +124,10 @@ describe("the extension list", () => {
 })
 
 describe("installProblemOf", () => {
+    it("says that the old version stays after an update that did not work", () => {
+        const error = { response: { status: 422, data: { error: "update failed, the old version stays: test.ext: incompatible with this app version: a.b.C" } } }
+        expect(installProblemOf(error, t)).toBe("The update did not work. The old version is still installed.")
+    })
     it("names an APK signed with another key instead of a changed repo key", () => {
         const error = { response: { status: 409, data: { error: "com.seanime.testextension is not signed with the repo's key" } } }
         expect(installProblemOf(error, t)).toBe("This APK is not signed with the repo's key. It was not installed.")

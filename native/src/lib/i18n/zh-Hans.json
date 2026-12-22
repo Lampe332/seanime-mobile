@@ -2733,6 +2733,8 @@
   "1 chapter skipped: the source no longer has it": "已跳过 1 话：来源中已不存在",
   "{0} chapters skipped: the source no longer has them": "已跳过 {0} 话：来源中已不存在",
   "1 playlist": "1 个播放列表",
+  "The update did not work. The old version is still installed.": "更新失败。旧版本仍已安装。",
+  "The addon list cannot be read.": "无法读取插件列表。",
   "{0} playlists": "{0} 个播放列表",
   "1 watch position": "1 个观看位置",
   "{0} watch positions": "{0} 个观看位置",

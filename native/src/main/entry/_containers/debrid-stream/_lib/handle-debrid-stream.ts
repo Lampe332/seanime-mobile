@@ -1,8 +1,12 @@
+import { buildSeaQuery } from "@/api/client/requests"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { DebridStartStream_Variables } from "@/api/generated/endpoint.types"
 import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/generated/types"
 import { useDebridStartStream } from "@/api/hooks/debrid.hooks"
 import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
+import { cancelWhenClosed, wasCancelled } from "@/main/entry/_containers/debrid-stream/_lib/cancel-when-closed"
 import { reportFailedStreamStart } from "@/main/entry/_containers/torrent-stream/_lib/failed-stream-start"
 import { __debridstream_stateAtom, __debridStream_currentSessionAutoSelectAtom } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { type ForcePlaybackMethod, useForcePlaybackMethod } from "@/main/entry/_lib/handle-play-media"
@@ -34,7 +38,9 @@ type DebridStreamAutoSelectProps = {
 export function useHandleStartDebridStream() {
     const t = useTr()
     const store = useStore()
-    const { mutate, isPending } = useDebridStartStream(error => reportFailedStreamStart(error, t, store))
+    const { mutateAsync, isPending } = useDebridStartStream(error => {
+        if (!wasCancelled(error)) reportFailedStreamStart(error, t, store)
+    })
 
     const { externalPlayerLink } = useExternalPlayerLink()
     const clientId = useAtomValue(clientIdAtom)
@@ -53,11 +59,27 @@ export function useHandleStartDebridStream() {
         return "default"
     }, [externalPlayerLink])
 
+    // The core waits up to two hours for the service; closing the player ends that. The torrent stays at the service.
+    const start = (variables: DebridStartStream_Variables, onError: () => void) => {
+        const started = mutateAsync(variables)
+        if (variables.playbackType === "nativeplayer") {
+            cancelWhenClosed(store, started, () => {
+                const { endpoint, methods } = API_ENDPOINTS.DEBRID.DebridCancelStream
+                buildSeaQuery({ endpoint, method: methods[0], data: { options: { removeTorrent: false } } })
+                    .catch(error => logger("DEBRID STREAM SELECTION").error("Could not cancel the stream", error))
+            })
+        }
+        started.catch(error => {
+            setState(null)
+            if (!wasCancelled(error)) onError()
+        })
+    }
+
     const handleStreamSelection = (params: DebridStreamSelectionProps) => {
         const forcePlaybackMethod = getForcePlaybackMethod()
         resetForcePlaybackMethod()
         logger("DEBRID STREAM SELECTION").info("Starting debrid stream", params, getPlaybackType(forcePlaybackMethod))
-        mutate({
+        start({
             mediaId: params.mediaId,
             episodeNumber: params.episodeNumber,
             torrent: params.torrent,
@@ -67,18 +89,14 @@ export function useHandleStartDebridStream() {
             clientId: clientId || "",
             autoSelect: false,
             batchEpisodeFiles: params.batchEpisodeFiles,
-        }, {
-            onError: () => {
-                setState(null)
-            },
-        })
+        }, () => undefined)
     }
 
     const handleAutoSelectStream = (params: DebridStreamAutoSelectProps) => {
         const forcePlaybackMethod = getForcePlaybackMethod()
         resetForcePlaybackMethod()
         logger("DEBRID STREAM SELECTION").info("Starting debrid stream (auto select)", params, getPlaybackType(forcePlaybackMethod))
-        mutate({
+        start({
             mediaId: params.mediaId,
             episodeNumber: params.episodeNumber,
             torrent: undefined,
@@ -87,13 +105,10 @@ export function useHandleStartDebridStream() {
             playbackType: getPlaybackType(forcePlaybackMethod),
             clientId: clientId || "",
             autoSelect: true,
-        }, {
-            onError: () => {
-                setState(null)
-                React.startTransition(() => {
-                    setCurrentSessionAutoSelect(false)
-                })
-            },
+        }, () => {
+            React.startTransition(() => {
+                setCurrentSessionAutoSelect(false)
+            })
         })
     }
 

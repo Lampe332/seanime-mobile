@@ -148,11 +148,14 @@ async function stampsOf(environment: ManageEnvironment, id: string, file: string
     return `${code ?? "none"}.${config ?? "none"}`
 }
 
+/** What the lists carry when getSettings() gives nothing; null there means that the code does not load */
+const settingsOrNone = (settings: unknown) => settings ?? {}
+
 /** Keeps what getSettings() gave, in memory and in the core's database (the next app start lists without a sandbox) */
 export async function rememberSettings(environment: ManageEnvironment, manifest: ExtensionManifest, file: string, preferences: Record<string, string>, settings: unknown): Promise<void> {
     const state = stateOf(environment)
     const stamps = await stampsOf(environment, manifest.id, file)
-    state.settings.set(manifest.id, { stamps, settings })
+    state.settings.set(manifest.id, { stamps, settings: settingsOrNone(settings) })
     state.failed.delete(manifest.id)
     // what getSettings() depends on: the files and the values the sandbox is opened with
     const codeKey = `${stamps}.${fingerprint(JSON.stringify(preferences))}`
@@ -174,13 +177,14 @@ async function settingsOf(environment: ManageEnvironment, manifest: ExtensionMan
     const codeKey = `${stamps}.${fingerprint(JSON.stringify(preferences))}`
     const row = (await (await environment.database()).select().from(extensionSettings).where(eq(extensionSettings.id, manifest.id)))[0]
     if (row && row.codeKey === codeKey) {
-        state.settings.set(manifest.id, { stamps, settings: row.settings.value })
-        return row.settings.value
+        const settings = settingsOrNone(row.settings.value)
+        state.settings.set(manifest.id, { stamps, settings })
+        return settings
     }
     try {
         const settings = await state.loader.call(manifest, preferences, "getSettings")
         await rememberSettings(environment, manifest, file, preferences, settings)
-        return settings
+        return settingsOrNone(settings)
     }
     catch (error) {
         state.failed.set(manifest.id, { payload: manifest.payload, reason: error instanceof Error ? error.message : String(error) })

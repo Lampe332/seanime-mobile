@@ -219,7 +219,11 @@ export function hostManga(client: HostClient, randomBytes: (count: number) => Ui
     /** search hits from the host's WireManga list; covers go through the image server */
     const resultsOf = async (sourceId: string, list: unknown): Promise<MangaSearchResult[]> => {
         const found = records(list).filter(item => text(item.id) !== "")
-        const covers = found.some(item => coverKeyOf(sourceId, text(item.image)) !== null) ? await imageServer() : null
+        // without the image server the list comes without covers
+        const covers = found.some(item => coverKeyOf(sourceId, text(item.image)) !== null) ? await imageServer().catch(error => {
+            console.warn("covers of a manga extension:", error instanceof Error ? error.message : String(error))
+            return null
+        }) : null
         return found.map(item => {
             const result: MangaSearchResult = { id: text(item.id), title: text(item.title) }
             const cover = coverKeyOf(sourceId, text(item.image))

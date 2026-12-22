@@ -140,15 +140,25 @@ export function forgetDebridStream() {
     current = null
 }
 
-/** Asks the service until `done`, a step apart; an error of the torrent, a cancel or the end of the patience stop it */
+/** So many failed questions in a row are taken for a short outage */
+const FAILURES_IN_A_ROW = 4
+
+/** Asks the service until `done`, a step apart; an error of the torrent, a refused key, a cancel or the end of the patience stop it */
 async function until(run: Run, done: (item: DebridItem) => boolean, patienceMs: number, each?: (item: DebridItem) => void): Promise<DebridItem> {
     const rounds = Math.max(1, Math.ceil(patienceMs / debridTiming.stepMs))
+    let failures = 0
     for (let round = 0; ; round++) {
         if (run.cancelled) throw new CoreError("debrid: the stream was cancelled", 400)
-        const item = await run.provider.item(run.id)
-        each?.(item)
-        if (done(item)) return item
-        if (item.status === "error") throw new CoreError(`debrid: ${run.provider.id} could not load the torrent`, 502)
+        const item = await run.provider.item(run.id).catch((error: unknown) => {
+            if ((error instanceof CoreError && error.status === 401) || ++failures > FAILURES_IN_A_ROW) throw error
+            return null
+        })
+        if (item) {
+            failures = 0
+            each?.(item)
+            if (done(item)) return item
+            if (item.status === "error") throw new CoreError(`debrid: ${run.provider.id} could not load the torrent`, 502)
+        }
         if (round + 1 >= rounds) throw new CoreError(`debrid: ${run.provider.id} was not ready in time`, 504)
         await debridTiming.wait(debridTiming.stepMs)
     }
@@ -279,7 +289,8 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
         if (run.replaced) return true
         const words = error instanceof Error ? error.message : String(error)
         state("failed", words)
-        if (shown) emitCoreEvent("native-player", { type: "abort-open", payload: words })
+        // cancelled: its player is closed, and the next one must not take this for its own end
+        if (shown && !run.cancelled) emitCoreEvent("native-player", { type: "abort-open", payload: words })
         throw error
     }
     finally {

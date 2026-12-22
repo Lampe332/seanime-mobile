@@ -271,7 +271,9 @@ export function useHandleTorrentSearch(props: TorrentSearchHookProps) {
         setSmartSearchBest,
         soughtEpisode,
         data: _data,
-        isLoading: _isLoading,
+        // also while the typed title waits for its debounce: nothing was searched yet, so nothing is "not found"
+        isLoading: _isLoading || (searchType === Torrent_SearchType.SIMPLE && !warnings.noProvider && !_data
+            && globalFilter.length > 0 && debouncedGlobalFilter.length === 0),
         isFetching: _isFetching,
         isError: _isError,
         isAutoRetrying: canAutoRetry && _isFetching && !_isLoading,

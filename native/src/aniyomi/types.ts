@@ -24,3 +24,6 @@ export type HostResult = { ok: true; json: string; filePath: string | null } | {
 
 /** The start of the core's message when the probe load finds the package not compatible; the class name follows */
 export const INCOMPATIBLE_PREFIX = "incompatible with this app version: "
+
+/** The start of the core's message when an update failed and the old version is installed again; the reason follows */
+export const UPDATE_KEPT_PREFIX = "update failed, the old version stays: "

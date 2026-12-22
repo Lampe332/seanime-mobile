@@ -75,6 +75,7 @@ function deps(withHost = true): HostRouteDeps {
                 const [, pkg, code] = /\/([^/]+)-(\d+)\.apk$/.exec(url)!
                 return JSON.stringify({ pkg, versionCode: Number(code), versionName: `14.${code}`, fingerprint: KEY })
             },
+            keep: async file => file,
             remove: () => {},
         },
         sha256Hex: sha,

@@ -129,6 +129,14 @@ describe("host manga provider", () => {
         expect(await provider.resolvePages([])).toEqual([])
     })
 
+    it("search: the list comes without covers when the image server fails", async () => {
+        const { manga } = mangaOf([
+            { method: "mangaSearch", sourceId: SOURCE, args: { query: "sky", page: 1 }, answer: [{ id: "bTE", title: "Sky", image: "https://img.example/c.webp" }] },
+            { method: "imageServer", sourceId: "", args: { key: KEY }, failure: { kind: "timeout", message: "late" } },
+        ])
+        expect(await manga.provider(ID)!.call("search", { query: "sky" })).toEqual([{ id: "bTE", title: "Sky" }])
+    })
+
     it("search: covers through the image server with the key header, none for an address that is not http", async () => {
         const { manga } = mangaOf([
             { method: "mangaSearch", sourceId: SOURCE, args: { query: "sky", page: 1 }, answer: [{ id: "bTE", title: "Sky", image: "https://img.example/c.webp" }, { id: "bTI", title: "Other", image: "data:x" }, { id: "", title: "none" }] },

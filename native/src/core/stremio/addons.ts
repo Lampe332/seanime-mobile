@@ -16,6 +16,7 @@ export const STREMIO_PROVIDER_PREFIX = "stremio-addon:"
 export const ADDONS_MAX = 10
 export const TOO_MANY_ADDONS = "You can add up to 10 addons"
 export const ADDON_ALREADY_ADDED = "This addon is already added"
+export const ADDONS_UNREADABLE = "The addon list cannot be read"
 export const ADDON_NOT_FOUND = "This addon is off or removed"
 
 export type StoredAddon = { number: number, url: string, name: string, version: string, enabled: boolean, resource: StreamResource }
@@ -42,6 +43,7 @@ function storedAddonOf(value: unknown): StoredAddon | null {
     }
 }
 
+/** An unreadable list is an error, not an empty one: the next change would write over it */
 async function readStored(environment: Pick<AddonsEnvironment, "secret">): Promise<Stored> {
     const raw = await environment.secret(STREMIO_ADDONS_SECRET)
     if (!raw) return { next: 1, addons: [] }
@@ -50,11 +52,12 @@ async function readStored(environment: Pick<AddonsEnvironment, "secret">): Promi
         parsed = JSON.parse(raw)
     }
     catch {
-        return { next: 1, addons: [] }
+        throw new CoreError(ADDONS_UNREADABLE)
     }
-    const addons = (isRecord(parsed) && Array.isArray(parsed.addons) ? parsed.addons : []).map(storedAddonOf).filter((addon): addon is StoredAddon => addon !== null).slice(0, ADDONS_MAX)
+    if (!isRecord(parsed) || !Array.isArray(parsed.addons)) throw new CoreError(ADDONS_UNREADABLE)
+    const addons = parsed.addons.map(storedAddonOf).filter((addon): addon is StoredAddon => addon !== null).slice(0, ADDONS_MAX)
     const highest = addons.reduce((most, addon) => Math.max(most, addon.number), 0)
-    const next = isRecord(parsed) && typeof parsed.next === "number" && Number.isInteger(parsed.next) ? parsed.next : 1
+    const next = typeof parsed.next === "number" && Number.isInteger(parsed.next) ? parsed.next : 1
     return { next: Math.max(next, highest + 1), addons }
 }
 
@@ -102,7 +105,12 @@ export async function storedAddon(environment: Pick<AddonsEnvironment, "secret">
 
 /** The switched-on addons in the form of GET /api/v1/extensions/list/onlinestream-provider */
 export async function stremioProviders(environment: Pick<AddonsEnvironment, "secret">) {
-    return (await readAddons(environment)).filter(addon => addon.enabled)
+    // the other providers of the list do not depend on the addons
+    const addons = await readAddons(environment).catch(error => {
+        console.warn("stream addons:", error instanceof Error ? error.message : String(error))
+        return []
+    })
+    return addons.filter(addon => addon.enabled)
         .map(addon => ({ id: addon.id, name: addon.name, lang: "multi", episodeServers: [] as string[], supportsDub: false }))
 }
 

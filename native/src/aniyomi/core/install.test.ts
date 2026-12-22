@@ -7,7 +7,7 @@ import { sqlDriverFor } from "@/api/client/core-database"
 import { type CoreDatabase, openCoreDatabase } from "@/core/database/database"
 
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
-import type { HostResult } from "../types"
+import { type HostResult, UPDATE_KEPT_PREFIX } from "../types"
 import { type InstallDeps, installExtension, removeExtension, updateExtension, updatesFor } from "./install"
 import type { AniyomiListing } from "./repos"
 import { type StoredRepo, getExtension, listExtensions, saveRepo, setExtensionEnabled } from "./store"
@@ -25,10 +25,16 @@ type FakeApk = { pkg: string; versionCode: number; versionName: string; fingerpr
 let dir: string
 let served: Map<string, FakeApk>
 let calls: string[]
+/** The host's read-only copies by path */
+let copies: Map<string, FakeApk>
 let database: CoreDatabase
 let repo: StoredRepo
 
 const ok = (value: unknown): HostResult => ({ ok: true, json: JSON.stringify(value), filePath: null })
+
+function dropCopies(pkg: string) {
+    for (const [file, apk] of copies) if (apk.pkg === pkg) copies.delete(file)
+}
 
 function deps(): InstallDeps {
     return {
@@ -41,6 +47,13 @@ function deps(): InstallDeps {
                 const file = path.join(dir, name)
                 fs.writeFileSync(file, JSON.stringify(apk))
                 return file
+            },
+            async keep(file, name) {
+                const apk = copies.get(file)
+                if (!apk) throw new Error(`no copy ${file}`)
+                const kept = path.join(dir, name)
+                fs.writeFileSync(kept, JSON.stringify(apk))
+                return kept
             },
             remove: file => fs.rmSync(file, { force: true }),
         },
@@ -56,13 +69,17 @@ function deps(): InstallDeps {
                 calls.push("install")
                 const apk = JSON.parse(fs.readFileSync(file, "utf8")) as FakeApk
                 if (apk.pkg !== expectedPkg || apk.fingerprint !== pinned) return { ok: false, kind: "untrusted", message: "pin" }
-                return ok({ ...apk, path: `/no_backup/ext/${apk.pkg}-${apk.versionCode}.apk` })
+                const copy = `/no_backup/ext/${apk.pkg}-${apk.versionCode}.apk`
+                dropCopies(apk.pkg)
+                copies.set(copy, apk)
+                return ok({ ...apk, path: copy })
             },
             async unload(pkg) {
                 calls.push(`unload ${pkg}`)
             },
             async removeCopy(pkg) {
                 calls.push(`removeCopy ${pkg}`)
+                dropCopies(pkg)
                 return 1
             },
         },
@@ -100,6 +117,7 @@ beforeEach(async () => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), "apkx-"))
     served = new Map()
     calls = []
+    copies = new Map()
     database = await openCoreDatabase(sqlDriverFor(openDatabaseSync("core.db") as never), () => 1000)
     repo = await saveRepo(database, { id: "r1", baseUrl: "https://repo.test/x", format: "legacy", name: "Repo", fingerprint: KEY }, 1000)
 })
@@ -202,6 +220,50 @@ describe("updates and removal", () => {
         expect(row).toMatchObject({ versionCode: 4, enabled: false })
         expect(calls).toEqual(["inspect", "unload test.ext.one", "install"])
         await expect(updateExtension(deps(), repo, next)).rejects.toThrow(/no newer version/)
+        expect(cacheFiles()).toEqual([])
+    })
+
+    it.each([
+        ["does not load in time", async (): Promise<HostResult> => ({ ok: false, kind: "timeout", message: "late" })],
+        ["is not compatible", async (): Promise<HostResult> => ({ ok: false, kind: "incompatible", message: "a.b.C" })],
+        ["makes the host stop", async (): Promise<HostResult> => { throw new Error("host gone") }],
+    ])("keeps the old version when the new one %s, and says so", async (_, load) => {
+        const first = listing()
+        serve(first)
+        const before = await installExtension(deps(), repo, first)
+        const next = listing({ versionCode: 4 })
+        serve(next)
+        const failing = deps()
+        failing.host.load = load
+        await expect(updateExtension(failing, repo, next)).rejects.toThrow(UPDATE_KEPT_PREFIX)
+        expect(await getExtension(database, "test.ext.one")).toEqual(before)
+        expect([...copies.keys()]).toEqual([before.apkPath])
+        expect(cacheFiles()).toEqual([])
+    })
+
+    it("cleans up as for a new install when the old version cannot come back", async () => {
+        const first = listing()
+        serve(first)
+        await installExtension(deps(), repo, first)
+        copies.clear()
+        const next = listing({ versionCode: 4 })
+        serve(next)
+        const failing = deps()
+        failing.host.load = async () => ({ ok: false, kind: "timeout", message: "late" })
+        await expect(updateExtension(failing, repo, next)).rejects.toThrow(/^load: timeout/)
+        expect(await listExtensions(database)).toEqual([])
+        expect(copies.size).toBe(0)
+        expect(cacheFiles()).toEqual([])
+    })
+
+    it("removes a new install that does not load", async () => {
+        const entry = listing()
+        serve(entry)
+        const failing = deps()
+        failing.host.load = async () => ({ ok: false, kind: "timeout", message: "late" })
+        await expect(installExtension(failing, repo, entry)).rejects.toThrow(/^load: timeout/)
+        expect(await listExtensions(database)).toEqual([])
+        expect(copies.size).toBe(0)
         expect(cacheFiles()).toEqual([])
     })
 

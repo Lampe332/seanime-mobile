@@ -362,6 +362,48 @@ describe.each(Object.keys(SERVICES))("service %s", provider => {
     })
 })
 
+describe("a waiting stream", () => {
+    /** The status questions from the `from`th on that fail, and with what */
+    let broken: (question: number) => Answer | null
+    let questions = 0
+    beforeEach(async () => {
+        broken = () => null
+        service = request => (request.url.includes("/torrents/mylist") ? broken(++questions) : null) ?? torboxService(request)
+        await useProvider("torbox")
+        questions = 0
+        readyAfter = 3
+        debridTiming.wait = async () => undefined
+    })
+
+    it("goes on after a few failed questions, also when asked too often", async () => {
+        broken = question => (question === 2 || question === 3 ? json(null, 502) : question === 5 ? json(null, 429) : null)
+        expect(await start()).toBe(true)
+        await settled()
+        expect(player().at(-1)!.type).toBe("watch")
+    })
+
+    it("ends when the service keeps failing, and at once when it refuses the key", async () => {
+        broken = () => json(null, 502)
+        await expect(start()).rejects.toMatchObject({ status: 502 })
+        expect(questions).toBe(5)
+        questions = 0
+        broken = () => json(null, 401)
+        await expect(start()).rejects.toMatchObject({ status: 401 })
+        expect(questions).toBe(1)
+        await settled()
+    })
+
+    it("cancelled: asks no more and tells no player, which may already wait for the next stream", async () => {
+        broken = () => null
+        readyAfter = 1000
+        debridTiming.wait = async () => void await ask("POST", "/api/v1/debrid/stream/cancel", { options: { removeTorrent: false } })
+        await expect(start()).rejects.toMatchObject({ message: "debrid: the stream was cancelled" })
+        await settled()
+        expect(questions).toBeLessThanOrEqual(2)
+        expect(player().some(message => message.type === "abort-open")).toBe(false)
+    })
+})
+
 describe("Offcloud", () => {
     beforeEach(async () => {
         await useProvider("offcloud")

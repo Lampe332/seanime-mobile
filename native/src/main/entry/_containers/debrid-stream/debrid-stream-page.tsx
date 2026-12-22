@@ -1,6 +1,9 @@
 import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
 import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
 import { useDeleteTorrentstreamBatchHistory, useGetTorrentstreamBatchHistory } from "@/api/hooks/torrentstream.hooks"
+import { Notice, TextAction } from "@/components/shared/phone-kit"
+import { toast } from "@/components/ui/toast/toast-store"
+import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { DEBRID_SERVICE } from "@/lib/server/settings"
 import { useSetTorrentstreamAutoplayInfo } from "@/main/_features/autoplay/autoplay.atoms"
@@ -27,6 +30,7 @@ import { View } from "react-native"
  * torrent sheet for an episode. Starting a stream needs the app's player (IN_APP_PLAYER_READY, E3).
  */
 export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
+    const t = useTr()
     const serverStatus = useServerStatus()
     const [autoSelect, setAutoSelect] = React.useState(serverStatus?.debridSettings?.streamAutoSelect ?? false)
     const autoSelectFile = useAtomValue(__debridStream_autoSelectFileAtom)
@@ -36,7 +40,7 @@ export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         setCurrentSessionAutoSelect(autoSelect)
     }, [autoSelect, setCurrentSessionAutoSelect])
 
-    const { data: episodeCollection, isLoading } = useGetAnimeEpisodeCollection(entry.mediaId)
+    const { data: episodeCollection, isLoading, isError, refetch } = useGetAnimeEpisodeCollection(entry.mediaId)
 
     // The setting decides again when it changes or the episodes turn out to have no AniDB data (then pick yourself).
     // The web keyed this on the torrent streaming setting by mistake; here it is the debrid one.
@@ -90,7 +94,10 @@ export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     }
 
     const handleEpisodeClick = (episode: Anime_Episode, forcePlaybackMethod?: ForcePlaybackMethod) => {
-        if (!episode || !episode.aniDBEpisode) return
+        if (!episode.aniDBEpisode) {
+            toast.error(t("This episode can't be streamed", "Diese Folge lässt sich nicht streamen"))
+            return
+        }
         setTorrentSearchStreamEpisode(episode)
 
         if (autoSelect) {
@@ -152,6 +159,14 @@ export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     if (!entry.media) return null
     if (isLoading) return <StreamPageSkeleton />
+    if (isError && !episodeCollection) {
+        return <View className="gap-6">
+            <Notice text={t("The episodes could not be loaded.", "Die Folgen konnten nicht geladen werden.")}>
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+            </Notice>
+            {bottomSection}
+        </View>
+    }
 
     // Without the player only the taps that open the torrent sheet are possible
     const canTap = IN_APP_PLAYER_READY || (!autoSelect && !usePreviousBatch)

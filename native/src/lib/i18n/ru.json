@@ -2911,6 +2911,8 @@
     "many": "Пропущено {0} глав: в источнике их больше нет"
   },
   "1 playlist": "1 плейлист",
+  "The update did not work. The old version is still installed.": "Обновление не удалось. Старая версия осталась установленной.",
+  "The addon list cannot be read.": "Не удаётся прочитать список аддонов.",
   "{0} playlists": {
     "one": "{0} плейлист",
     "few": "{0} плейлиста",

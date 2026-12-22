@@ -2916,6 +2916,8 @@
   "1 chapter skipped: the source no longer has it": "1 chapitre ignoré : la source ne l'a plus",
   "{0} chapters skipped: the source no longer has them": "{0} chapitres ignorés : la source ne les a plus",
   "1 playlist": "1 playlist",
+  "The update did not work. The old version is still installed.": "La mise à jour a échoué. L'ancienne version est toujours installée.",
+  "The addon list cannot be read.": "La liste des addons est illisible.",
   "{0} playlists": "{0} playlists",
   "1 watch position": "1 position de lecture",
   "{0} watch positions": "{0} positions de lecture",

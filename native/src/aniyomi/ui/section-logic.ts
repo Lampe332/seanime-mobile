@@ -1,7 +1,7 @@
 // The decisions of the extensions screen's section (ui/extensions-section.tsx), kept apart so the tests reach them.
 import type { SourceSettings } from "../core/routes"
 import type { HostPreference, PreferenceValue } from "../core/settings"
-import { INCOMPATIBLE_PREFIX } from "../types"
+import { INCOMPATIBLE_PREFIX, UPDATE_KEPT_PREFIX } from "../types"
 import type { Translate } from "@/lib/app-language"
 import { languageChips, type LanguageChip, type SourceEntry, sourceLanguage } from "@/main/extensions/_lib/source-picker"
 
@@ -199,6 +199,7 @@ export function iconEntry(row: ExtensionRow): SourceEntry {
 export function installProblemOf(error: unknown, t: Translate): string {
     const response = (error as { response?: { status?: number; data?: { error?: unknown } } } | null)?.response
     const message = typeof response?.data?.error === "string" ? response.data.error : ""
+    if (message.startsWith(UPDATE_KEPT_PREFIX)) return t("The update did not work. The old version is still installed.", "Das Update hat nicht geklappt. Die alte Version ist weiter installiert.")
     const at = message.indexOf(INCOMPATIBLE_PREFIX)
     if (at >= 0) {
         const name = message.slice(at + INCOMPATIBLE_PREFIX.length).trim()
