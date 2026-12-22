@@ -6,7 +6,7 @@ import { anilistMedia, mangaDownloads, offlineMoves } from "../database/schema"
 import type { LoaderEvent, LoaderPart, LoaderRequest } from "../download/loader"
 import { CoreError } from "../errors"
 import { emitCoreEvent } from "../events"
-import type { OfflineDevice } from "../offline/offline"
+import type { OfflineDevice, OfflineNetwork } from "../offline/offline"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { oldChapterDetails, oldChapters } from "./legacy"
 import { type MangaEnvironment, chapterListOf, mangaPages, pageListOf } from "./manga"
@@ -24,7 +24,7 @@ export const DATA_EVENT = "refreshed-manga-download-data"
 
 export type MangaDownloadEnvironment = {
     manga: MangaEnvironment
-    device: Pick<OfflineDevice, "loader" | "removeFolder" | "mangaRoot" | "oldMangaRoot" | "oldManga" | "told">
+    device: Pick<OfflineDevice, "loader" | "network" | "onNetwork" | "removeFolder" | "mangaRoot" | "oldMangaRoot" | "oldManga" | "told">
     /** Work no request started (CoreEnvironment.unasked) */
     unasked?: CoreEnvironment["unasked"]
 }
@@ -61,6 +61,9 @@ type Service = {
     nextId: number
     /** The pause after the system stopped the loader; null: none */
     afterStop: ReturnType<typeof setTimeout> | null
+    network: OfflineNetwork
+    /** The network was away since the loading chapter took its turn */
+    lost: boolean
     end: () => void
 }
 
@@ -164,6 +167,24 @@ function unasked(s: Service, what: string, work: () => Promise<unknown>): void {
     void (run ? run(what, work) : work()).catch(() => undefined)
 }
 
+const isAway = (network: OfflineNetwork) => network.known && !network.connected
+
+/** Whether the network was away while the chapter had its turn: then its failure says nothing about the source */
+async function cutOff(s: Service): Promise<boolean> {
+    const before = s.network
+    const now = await s.environment.device.network().catch(() => before)
+    // an event of the network meanwhile is newer
+    if (s.network === before) s.network = now
+    if (isAway(now)) s.lost = true
+    return s.lost
+}
+
+/** The chapter waits again; the queue goes on once the network is back (serviceOf) */
+async function waitForNetwork(s: Service, row: Row): Promise<void> {
+    await keep(s, change(s, row, { status: "not_started", error: "" }))
+    tellQueue()
+}
+
 async function fail(s: Service, row: Row, error: string): Promise<void> {
     const failed = change(s, row, { status: "errored", error: error.slice(0, 300) })
     await keep(s, failed)
@@ -194,6 +215,7 @@ export function requestOf(root: string, row: Row, pages: { url: string, index: n
  */
 async function start(s: Service, row: Row): Promise<void> {
     const { environment } = s
+    s.lost = false
     let current = change(s, row, { status: "downloading", error: "" })
     // still the row this start set: stop, delete and clearing the queue all replace or drop it
     const mine = () => s.rows.get(row.id) === current
@@ -217,7 +239,10 @@ async function start(s: Service, row: Row): Promise<void> {
     }
     catch (error) {
         if (!mine()) return
-        await fail(s, current, error instanceof Error ? error.message : String(error))
+        const away = await cutOff(s)
+        if (!mine()) return
+        if (away) await waitForNetwork(s, current)
+        else await fail(s, current, error instanceof Error ? error.message : String(error))
     }
 }
 
@@ -245,7 +270,7 @@ async function pump(s: Service): Promise<void> {
     if (s.pumping) return
     s.pumping = true
     try {
-        while (s.running && !s.afterStop) {
+        while (s.running && !s.afterStop && !isAway(s.network)) {
             const rows = [...s.rows.values()]
             if (rows.some(row => row.status === "downloading")) return
             const next = rows.filter(row => row.status === "not_started").sort((a, b) => a.id - b.id)[0]
@@ -271,7 +296,11 @@ async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<void> {
     else if (event.kind === "CANCELLED") {
         await stopped(s, row)
     }
-    else {
+    else if (event.kind === "CONNECTION" && await cutOff(s)) {
+        // stopped or deleted meanwhile
+        if (s.rows.get(row.id) === row) await waitForNetwork(s, row)
+    }
+    else if (s.rows.get(row.id) === row) {
         await fail(s, row, `${event.kind}${event.httpStatus ? ` ${event.httpStatus}` : ""}: ${event.message}`)
     }
     await pump(s)
@@ -292,12 +321,22 @@ function serviceOf(environment: MangaDownloadEnvironment): Promise<Service> {
             after = page[page.length - 1].id
             await environment.manga.core.pause("manga downloads: rows")
         }
-        const s: Service = { environment, rows, running: false, pumping: false, nextId: Math.max(0, ...rows.keys()) + 1, afterStop: null, end: () => undefined }
+        const s: Service = { environment, rows, running: false, pumping: false, nextId: Math.max(0, ...rows.keys()) + 1, afterStop: null, network: { known: false, connected: true, metered: false }, lost: false, end: () => undefined }
         const again = oldAgain
         oldAgain = false
         const moved = await takeOldChapters(s, again).catch(() => null)
         if (moved) environment.device.told?.(`move from the server${again ? " (again)" : ""}: saved manga chapters taken ${moved.taken}, left with the server ${moved.left}`)
-        s.end = environment.device.loader.listen(event => unasked(s, "event of the loader", () => onLoaderEvent(s, event)))
+        const endLoader = environment.device.loader.listen(event => unasked(s, "event of the loader", () => onLoaderEvent(s, event)))
+        const endNetwork = environment.device.onNetwork(network => {
+            s.network = network
+            if (isAway(network)) s.lost = true
+            else unasked(s, "queue after a change of the network", () => pump(s))
+        })
+        s.end = () => {
+            endLoader()
+            endNetwork()
+        }
+        await cutOff(s)
         // after a restart: what the loader finished meanwhile is ready, what it still holds goes on, the rest starts again
         for (const row of [...rows.values()].filter(row => row.status === "downloading")) {
             const status = await environment.device.loader.status(loaderId(row)).catch(() => null)

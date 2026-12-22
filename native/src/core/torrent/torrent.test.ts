@@ -185,6 +185,20 @@ describe("picking the file in a collection (phase 6e)", () => {
         expect(chooseFile([video(0, "Show/Episode 01.mp4"), video(1, "Show/Episode 02.mp4")], { episodeNumber: 2 })?.index).toBe(1)
     })
 
+    it("finds episode 0 by a name that numbers it so, and nothing when none does", () => {
+        for (const name of ["[Grp] Show - 00 [1080p].mkv", "Show.S01E00.1080p.WEB.mkv", "Show/00.mkv", "[Grp][Show][00][1080p].mkv"]) {
+            const files = [video(1, name.replace("00", "01")), video(2, name.replace("00", "02"), 900_000_000), video(0, name)]
+            expect(chooseFile(files, { episodeNumber: 0, episodeCount: 12 })?.index, name).toBe(0)
+            expect(chooseFile(files, { episodeNumber: 1, episodeCount: 12 })?.index, name).toBe(1)
+            expect(chooseFile(files.slice(0, 2), { episodeNumber: 0, episodeCount: 12 }), name).toBeNull()
+        }
+        // a file without any number is no episode 0
+        expect(chooseFile([video(0, "Show/Trailer cut.mkv"), video(1, "Show/01.mkv")], { episodeNumber: 0 })).toBeNull()
+        // numbered on through the seasons: 24 is the first season's last episode, not the second's episode 0
+        const flat = Array.from({ length: 48 }, (_, at) => video(at, `[Grp] Show - ${String(at + 1).padStart(2, "0")}.mkv`))
+        expect(chooseFile(flat, { episodeNumber: 0, episodeCount: 24, absoluteOffset: 24 })).toBeNull()
+    })
+
     it("maps absolute numbers onto the entry's episodes only when the numbers go past its count", () => {
         const absolute = Array.from({ length: 12 }, (_, at) => video(at, `[Grp] Show - ${at + 25} [1080p].mkv`))
         expect(chooseFile(absolute, { episodeNumber: 1 })).toBeNull()

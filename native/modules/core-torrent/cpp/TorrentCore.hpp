@@ -181,6 +181,8 @@ namespace seanime::torrent {
       int trackersOk = 0;
       int trackersFailed = 0;
       std::string trackerError;
+      /** Why the session stopped writing (the storage is full): libtorrent only goes to upload mode then, without an error of the torrent */
+      std::string storageError;
       /**
        * In the download queue (setQueued), as far as this run of the session knows. A pause of the user's takes
        * libtorrent's flag (auto managed) away and this stays, so a resume in the same run finds the queue again. It

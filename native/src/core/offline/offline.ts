@@ -159,8 +159,9 @@ type Direct = { url: string, type: string, headers: Record<string, string>, subt
 /**
  * How the files of an episode are found: `direct` is the address the player had open; without it the provider is asked.
  * `wanted`: the quality the user asked for, noted once the item names the one that is loaded.
+ * `kept`: what the parts on disk belong to (`markOf`); missing before the first run.
  */
-type Source = { direct?: Direct, old?: true, wanted?: string }
+type Source = { direct?: Direct, old?: true, wanted?: string, kept?: string }
 
 type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number }
 
@@ -396,7 +397,7 @@ function soundLanguage(language: string, dubbed: boolean): string {
 const wantedQuality = (row: Row): string => row.source.wanted ?? row.item.quality
 
 /** The provider's source for the episode (quality.ts chooseSource) and the label of its quality */
-async function providerSource(s: Service, row: Row): Promise<Direct & { label: string }> {
+async function providerSource(s: Service, row: Row): Promise<Direct & { label: string, server: string }> {
     const item = row.item
     const answer = await s.environment.sources({
         mediaId: item.mediaId,
@@ -409,18 +410,32 @@ async function providerSource(s: Service, row: Row): Promise<Direct & { label: s
     const sources = (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord)
     const chosen = chooseSource(sources, item.server, wantedQuality(row))
     if (!chosen) throw new CoreError(`${item.provider}: no video sources found for episode ${item.episode}`, 404)
-    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality) }
+    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality), server: text(chosen.server) }
+}
+
+/**
+ * What the parts of a run belong to: the loader keeps finished ones by their number alone, so parts of another source
+ * or quality would end up in one file. The provider's addresses stay out of it: a new one with another token is the
+ * same source. The player's own address never changes, its query aside.
+ */
+function markOf(row: Row, source: Direct & { server: string, label: string }, height: number, bandwidth: number, parts: LoaderPart[], subtitles: OfflineSubtitle[]): string {
+    const from = row.source.direct ? row.source.direct.url.split(/[?#]/)[0]! : JSON.stringify([row.item.provider, source.server, source.label])
+    const shape = [from, height, bandwidth, ...subtitles.map(subtitle => subtitle.language), ...parts.map(part => `${part.path!.slice(part.path!.lastIndexOf("/") + 1)} ${part.weight ?? ""} ${part.range?.length ?? ""}`)].join("\n")
+    let hash = 0x811c9dc5
+    for (let i = 0; i < shape.length; i++) hash = Math.imul(hash ^ shape.charCodeAt(i), 0x01000193) >>> 0
+    return `${parts.length}-${shape.length}-${hash.toString(36)}`
 }
 
 /**
  * The loader's request for an episode, the names its files will have and the quality they have. The subtitles come first: they are small, and
  * the bar then runs with the picture's parts to its end.
  */
-async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string }> {
+async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string, mark: string }> {
     const { core, device } = s.environment
     const item = row.item
-    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row) } : await providerSource(s, row)
+    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row), server: "" } : await providerSource(s, row)
     let height = heightOf(source.label)
+    let bandwidth = 0
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
@@ -443,6 +458,7 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
             const variant = chooseVariant(master.variants, wantedQuality(row))
             if (!variant) throw new HlsUnavailable("the playlist names no stream")
             if (variant.height > 0) height = variant.height
+            bandwidth = variant.bandwidth
             const rendition = chooseAudio(master, variant, item.dubbed)
             address = variant.url
             playlist = await playlistOf(core, address, source.headers)
@@ -469,6 +485,7 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
         files.video = `video.${endingOf(source.url, ["mp4", "mkv", "webm", "m4v", "mov"], "mp4")}`
         parts.push({ url: source.url, path: `${folder}/${files.video}` })
     }
+    const mark = markOf(row, source, height, bandwidth, parts, subtitles)
     // the pictures last: the episode does not wait for them, and it is ready without them when their source gives none
     for (const picture of picturesOf(item)) parts.push({ url: picture.url, path: `${device.root}/artwork/${picture.name}`, weight: 0, extra: true })
     const title = [item.title, item.episode ? `Episode ${item.episode}` : ""].filter(Boolean).join(" · ") || "Download"
@@ -476,6 +493,7 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
         files,
         audioLanguage,
         quality: qualityName(height),
+        mark,
         request: { id: item.id, url: parts[0]!.url, headers: source.headers, path: `${folder}/${files.video}`, title, parts, continueParts: true },
     }
 }
@@ -484,11 +502,20 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
 function planFailure(error: unknown, row: Row): { failure: OfflineFailure, again: boolean, wait?: number } {
     if (error instanceof HlsUnavailable) return { failure: "SOURCE_UNAVAILABLE", again: false }
     if (error instanceof SourceRefused) return { failure: "SOURCE_REFUSED", again: refusedAgain(row, error.status), wait: error.wait }
-    // the provider has no such episode or no source, or its extension failed
-    if (error instanceof CoreError) return { failure: "SOURCE_UNAVAILABLE", again: false }
+    // the provider has no such episode or no source; its site or extension failing may be over in a moment
+    if (error instanceof CoreError) return { failure: "SOURCE_UNAVAILABLE", again: !finalAnswer(error) && worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: error.status }) }
     // fetch could not reach the source, or the patience ran out
     if (error instanceof TypeError || (error instanceof Error && error.name === "AbortError")) return { failure: "CONNECTION", again: true }
     return { failure: "UNKNOWN", again: false }
+}
+
+/**
+ * Whether a provider's failure stays one although its status is a 5xx: a site that asks for a human check
+ * (streams/onlinestream.ts NEEDS_USER_TEXT), and an extension's own error (500) whose words say that there is nothing.
+ */
+function finalAnswer(error: CoreError): boolean {
+    if (/human check/i.test(error.message)) return true
+    return error.status === 500 && /\b(?:401|403|404|410)\b|not found|\bno (?:\w+ )?(?:episode|source|video|server|stream|match)|ran out of memory|went too deep/i.test(error.message)
 }
 
 /**
@@ -572,6 +599,20 @@ async function begin(s: Service, row: Row): Promise<void> {
         // handing some hundred parts to the loader is a piece of its own
         await s.environment.core.pause("offline: loader")
         if (!mine()) return
+        if (row.source.kept !== plan.mark) {
+            const { device } = s.environment
+            // a run before this one: `wanted` tells it for one of 4.6.0, which noted no mark
+            if (row.source.kept !== undefined || row.source.wanted !== undefined) {
+                await device.loader.forget(id).catch(() => undefined)
+                if (!mine()) return
+                await device.removeFolder(`${device.root}/episodes/${id}`).catch(() => undefined)
+                if (!mine()) return
+            }
+            // noted before the loader has the request: ended in between, the next start finds nothing to keep
+            row.source = { ...row.source, kept: plan.mark }
+            await change(s, row, { progress: 0, bytes: 0 })
+            if (!mine()) return
+        }
         await s.environment.device.loader.enqueue(plan.request)
         if (!mine()) {
             // the loader knows one run per id: with a later start under way it is not this one's to cancel
@@ -856,7 +897,8 @@ async function enqueue(s: Service, wanted: NewEpisode, source: Source): Promise<
         order,
         metadataSaved: false,
     }
-    const row: Row = { item, source, tries: 0, retryAt: 0 }
+    // a failed run may have left parts; "": nothing says what they belong to
+    const row: Row = { item, source: known ? { ...source, kept: known.source.kept ?? "" } : source, tries: 0, retryAt: 0 }
     s.rows.set(id, row)
     await store(s, row)
     return { row, added: true }

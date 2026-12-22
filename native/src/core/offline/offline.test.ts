@@ -378,6 +378,150 @@ describe("failures", () => {
     })
 })
 
+describe("a source that does not answer for a moment", () => {
+    const working = (episodeNumber: number) => ({ videoSources: [{ server: "First", url: `https://cdn.example/${episodeNumber}.mp4`, quality: "auto", type: "mp4" }] })
+
+    it("is asked again after a pause: a 5xx, a time-out, an extension that failed; then the episode loads", async () => {
+        const errors = [new CoreError("prov: the site answered 503", 503), new CoreError("prov: findEpisodeServer took too long", 500), new CoreError("the source gave no answer in time", 504)]
+        answer = async episodeNumber => {
+            const error = errors.shift()
+            if (error) throw error
+            return working(episodeNumber)
+        }
+        await offlineBatch(environment(), batch([1]))
+        for (const [index, pause] of RETRY_PAUSES_MS.entries()) {
+            await vi.waitFor(async () => expect((await database!.then(db => db.select().from(offlineItems)))[0]).toMatchObject({ status: "queued", tries: index + 1, retryAt: now + pause }))
+            now += pause + 1
+            await lookAgain()
+        }
+        await reaches("105333-1-sub", "downloading")
+        expect(asked).toHaveLength(1 + RETRY_PAUSES_MS.length)
+    })
+
+    it("fails after the last pause, with what the source said", async () => {
+        answer = async () => { throw new CoreError("prov: the site answered 502", 502) }
+        await offlineBatch(environment(), batch([1]))
+        for (const [index, pause] of RETRY_PAUSES_MS.entries()) {
+            await vi.waitFor(() => expect(asked).toHaveLength(index + 1))
+            await reaches("105333-1-sub", "queued")
+            now += pause + 1
+            await lookAgain()
+        }
+        await reaches("105333-1-sub", "failed")
+        expect(await itemOf("105333-1-sub")).toMatchObject({ failure: "SOURCE_UNAVAILABLE", error: "prov: the site answered 502" })
+        expect(asked).toHaveLength(1 + RETRY_PAUSES_MS.length)
+    })
+
+    it("is not asked again when the answer is final: not there, a human check, an extension that says 404", async () => {
+        const errors: Record<number, CoreError> = {
+            1: new CoreError("prov: no video sources found for episode 1", 404),
+            2: new CoreError("prov: the site asks for a human check (Cloudflare) that the app cannot pass by itself.", 503),
+            3: new CoreError("prov: findEpisodeServer failed: HTTP 404", 500),
+            4: new CoreError("prov: findEpisodeServer failed: no server found", 500),
+        }
+        answer = async episodeNumber => { throw errors[episodeNumber]! }
+        await offlineBatch(environment(), batch([1, 2, 3, 4]))
+        for (const episode of [1, 2, 3, 4]) await reaches(`105333-${episode}-sub`, "failed")
+        expect(asked).toHaveLength(4)
+    })
+})
+
+describe("the parts of an earlier run", () => {
+    const id = "105333-1-sub"
+    const offers = (...sources: Record<string, unknown>[]) => { answer = async () => ({ videoSources: sources.map(source => ({ type: "mp4", ...source })) }) }
+    const breakOff = async () => {
+        t.send(failedEvent(id, "CONNECTION"))
+        await reaches(id, "queued")
+        t.calls.length = 0
+        t.removed.length = 0
+        now += RETRY_PAUSES_MS.at(-1)! + 1
+        await lookAgain()
+        await reaches(id, "downloading")
+    }
+
+    it("are kept when the same source comes with a new address", async () => {
+        offers({ server: "First", quality: "1080p", url: "https://cdn1.example/a.mp4?token=1" })
+        await offlineBatch(environment(), batch([1]))
+        await reaches(id, "downloading")
+        offers({ server: "First", quality: "1080p", url: "https://cdn2.example/f/9x8y/a.mp4?token=2" })
+        await breakOff()
+        expect(t.calls).toEqual([`enqueue ${id}`])
+        expect(t.removed).toEqual([])
+        expect(t.requests.at(-1)).toMatchObject({ continueParts: true, url: "https://cdn2.example/f/9x8y/a.mp4?token=2" })
+        // also over a restart of the app
+        await forgetOfflineService()
+        t.statuses.set(id, { id, state: "interrupted", bytes: 4000, total: null, validator: null, failure: null })
+        t.calls.length = 0
+        await offlineSnapshot(environment())
+        await vi.waitFor(() => expect(t.calls).toEqual([`enqueue ${id}`]))
+    })
+
+    it("are thrown away when another server or quality steps in with as many parts", async () => {
+        offers({ server: "First", quality: "1080p", url: "https://cdn.example/a.mp4" })
+        await offlineBatch(environment(), batch([1]))
+        await reaches(id, "downloading")
+        offers({ server: "Second", quality: "1080p", url: "https://cdn.example/a.mp4" })
+        t.send({ type: "progress", id, bytes: 4096, total: null, fraction: 0.25 })
+        await breakOff()
+        expect(t.calls).toEqual([`forget ${id}`, `enqueue ${id}`])
+        expect(t.removed).toEqual([`${ROOT}/episodes/${id}`])
+        expect(await itemOf(id)).toMatchObject({ progress: 0, bytes: 0 })
+        offers({ server: "Second", quality: "720p", url: "https://cdn.example/a.mp4" })
+        await breakOff()
+        expect(t.calls).toEqual([`forget ${id}`, `enqueue ${id}`])
+    })
+
+    it("are thrown away when an HLS source gives another stream of the same length", async () => {
+        const master = "https://cdn.example/ep/master.m3u8"
+        const stream = (height: number, bandwidth: number) => [`#EXT-X-STREAM-INF:BANDWIDTH=${bandwidth},RESOLUTION=100x${height}`, `${height}/index.m3u8`]
+        const media = ["#EXTM3U", "#EXTINF:4,", "0.ts", "#EXTINF:4,", "1.ts", "#EXT-X-ENDLIST"].join("\n")
+        for (const height of [720, 1080]) pages.set(`https://cdn.example/ep/${height}/index.m3u8`, media)
+        pages.set(master, ["#EXTM3U", ...stream(1080, 5_000_000), ...stream(720, 2_000_000)].join("\n"))
+        offers({ server: "First", quality: "auto", url: master, type: "m3u8" })
+        await offlineBatch(environment(), batch([1]))
+        await reaches(id, "downloading")
+        pages.set(master, ["#EXTM3U", ...stream(720, 2_000_000)].join("\n"))
+        await breakOff()
+        expect(t.calls).toEqual([`forget ${id}`, `enqueue ${id}`])
+        await breakOff()
+        expect(t.calls).toEqual([`enqueue ${id}`])
+    })
+
+    it("of a run before the marks (4.6.0) are thrown away once, nobody knows what they belong to", async () => {
+        offers({ server: "First", quality: "1080p", url: "https://cdn.example/a.mp4" })
+        await offlineBatch(environment(), batch([1]))
+        await reaches(id, "downloading")
+        expect(t.calls, "nothing to throw away before the first run").toEqual([`enqueue ${id}`])
+        await forgetOfflineService()
+        const db = await database!
+        await db.update(offlineItems).set({ source: { wanted: "Auto" } })
+        t.statuses.set(id, { id, state: "interrupted", bytes: 4000, total: null, validator: null, failure: null })
+        t.calls.length = 0
+        await offlineSnapshot(environment())
+        await reaches(id, "downloading")
+        expect(t.calls).toEqual([`forget ${id}`, `enqueue ${id}`])
+        await breakOff()
+        expect(t.calls).toEqual([`enqueue ${id}`])
+    })
+
+    it("of a failed episode queued anew go with another quality and stay with the same one", async () => {
+        offers({ server: "First", quality: "1080p", url: "https://cdn.example/a.mp4" }, { server: "First", quality: "720p", url: "https://cdn.example/b.mp4" })
+        const again = async (quality: string) => {
+            t.send(failedEvent(id, "STORAGE_FULL"))
+            await reaches(id, "failed")
+            t.calls.length = 0
+            await offlineBatch(environment(), batch([1], { quality }))
+            await reaches(id, "downloading")
+        }
+        await offlineBatch(environment(), batch([1], { quality: "1080p" }))
+        await reaches(id, "downloading")
+        await again("1080p")
+        expect(t.calls).toEqual([`enqueue ${id}`])
+        await again("720p")
+        expect(t.calls).toEqual([`forget ${id}`, `enqueue ${id}`])
+    })
+})
+
 describe("the user's actions", () => {
     it("pause, resume and remove an episode; an unknown id is an error", async () => {
         await offlineBatch(environment(), batch([1, 2, 3]))

@@ -10,7 +10,7 @@ import { onCoreEvent } from "../events"
 import type { ExtensionPlace } from "../extensions/manage/installed"
 import { closeExtensionSandboxes } from "../extensions/manage/manage"
 import { nodeSandboxEngine } from "../extensions/sandbox/node-engine"
-import type { OfflineDevice } from "../offline/offline"
+import type { OfflineDevice, OfflineNetwork } from "../offline/offline"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { AFTER_STOP_MS, folderName, forgetMangaDownloads, pageFile, repeatOldChapters } from "./downloads"
 import { type OldChapterFolder, oldChapters } from "./legacy"
@@ -52,6 +52,10 @@ let stopEvents: () => void = () => undefined
 /** The server's manga folder as the device lists it (phase 4c-2); null: the device has none */
 let oldFolders: OldChapterFolder[] | null
 let lines: string[]
+let network: OfflineNetwork
+let networkListeners: ((network: OfflineNetwork) => void)[]
+const ONLINE: OfflineNetwork = { known: true, connected: true, metered: false }
+const AWAY: OfflineNetwork = { known: true, connected: false, metered: false }
 
 const device = (): OfflineDevice => ({
     loader: {
@@ -72,8 +76,11 @@ const device = (): OfflineDevice => ({
     },
     ...(oldFolders ? { oldMangaRoot: "file:///data/files/manga", oldManga: async () => structuredClone(oldFolders ?? []) } : {}),
     told: line => void lines.push(line),
-    network: async () => ({ known: true, connected: true, metered: false }),
-    onNetwork: () => () => undefined,
+    network: async () => network,
+    onNetwork: listener => {
+        networkListeners.push(listener)
+        return () => void (networkListeners = networkListeners.filter(item => item !== listener))
+    },
 })
 
 async function call<T>(method: "GET" | "POST" | "DELETE", endpoint: string, body?: unknown): Promise<T> {
@@ -103,6 +110,8 @@ beforeEach(async () => {
     events = []
     oldFolders = null
     lines = []
+    network = ONLINE
+    networkListeners = []
     stopEvents = onCoreEvent(event => void events.push(event.type))
     files = new Map([["manga.json", JSON.stringify({
         id: "manga", name: "Test manga", version: "1.0.0", manifestURI: "https://ext.example/manga/manifest.json", language: "typescript",
@@ -206,6 +215,54 @@ describe("manga downloads in the core", () => {
         expect(online.pages?.[0].url).toMatch(/^https:/)
         expect(events).toContain("chapter-download-queue-updated")
         expect(events).toContain("refreshed-manga-download-data")
+    })
+
+    it("waits without a network and goes on by itself when it is back; no chapter fails for it", async () => {
+        const networkIs = (value: OfflineNetwork) => {
+            network = value
+            networkListeners.forEach(listener => listener(value))
+        }
+        const states = async () => (await queue()).map(item => [item.chapterId, item.status])
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0", "c-2"], startNow: true })
+        expect(requests).toHaveLength(1)
+        networkIs(AWAY)
+        loaderSays({ type: "failed", id: requests[0].id, kind: "CONNECTION", httpStatus: null, message: "no route" })
+        await settle()
+        expect(await states()).toEqual([["c-0", "not_started"], ["c-2", "not_started"]])
+        expect(requests).toHaveLength(1)
+        networkIs(ONLINE)
+        await settle()
+        expect(requests.map(request => request.id)).toEqual([requests[0].id, requests[0].id])
+
+        // the network was away only while the chapter loaded: its failure comes after the return
+        networkIs(AWAY)
+        networkIs(ONLINE)
+        loaderSays({ type: "failed", id: requests[0].id, kind: "CONNECTION", httpStatus: null, message: "no route" })
+        await settle()
+        expect(await states()).toEqual([["c-0", "downloading"], ["c-2", "not_started"]])
+        expect(requests).toHaveLength(3)
+        // with a network all the time the failure is the source's
+        loaderSays({ type: "failed", id: requests[0].id, kind: "CONNECTION", httpStatus: null, message: "no answer" })
+        await settle()
+        expect(await states()).toEqual([["c-0", "errored"], ["c-2", "downloading"]])
+    })
+
+    it("keeps a chapter waiting whose pages could not be asked for without a network", async () => {
+        // the device knows it, its event has not come yet
+        network = AWAY
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-1", "c-0"], startNow: false })
+        network = ONLINE
+        networkListeners.forEach(listener => listener(ONLINE))
+        network = AWAY
+        await call("POST", "/api/v1/manga/download-queue/start")
+        await settle()
+        expect((await queue()).map(item => item.status)).toEqual(["not_started", "not_started"])
+        expect(requests).toEqual([])
+        network = ONLINE
+        networkListeners.forEach(listener => listener(ONLINE))
+        await settle()
+        // c-1 fails for a reason of its own now
+        expect((await queue()).map(item => item.status)).toEqual(["errored", "downloading"])
     })
 
     it("marks a chapter as errored when its pages fail or a page does not load, goes on with the next, and resets", async () => {

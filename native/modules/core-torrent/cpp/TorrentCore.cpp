@@ -279,6 +279,8 @@ namespace seanime::torrent {
       lt::add_torrent_params resume = lt::read_resume_data(lt::span<char const>(bytes.data(), static_cast<std::ptrdiff_t>(bytes.size())), error);
       if (error) continue;
       applyFlags(resume, true);
+      // stopped writing before the restart (a full storage): it tries again, and says so again when it still fails
+      resume.flags &= ~lt::torrent_flags::upload_mode;
       // Only what the resume data still says: a torrent the user paused lost the flag with the pause (setPaused), so
       // it comes back as not queued. The app knows which torrents are queued and says so again (setQueued).
       const bool queued = static_cast<bool>(resume.flags & lt::torrent_flags::auto_managed);
@@ -471,11 +473,17 @@ namespace seanime::torrent {
       // libtorrent would start an auto managed torrent again: the flag goes, so the pause is the user's until changed
       found.handle.unset_flags(lt::torrent_flags::auto_managed);
       found.handle.pause();
-    } else if (found.queued && !found.served) {
-      // back into the queue, which starts it when it is its turn
-      found.handle.set_flags(lt::torrent_flags::auto_managed);
     } else {
-      found.handle.resume();
+      // an error of the files stays until it is cleared, and a torrent with one does not start
+      found.handle.clear_error();
+      found.handle.unset_flags(lt::torrent_flags::upload_mode);
+      found.storageError.clear();
+      if (found.queued && !found.served) {
+        // back into the queue, which starts it when it is its turn
+        found.handle.set_flags(lt::torrent_flags::auto_managed);
+      } else {
+        found.handle.resume();
+      }
     }
     requestSave(found.handle);
   }
@@ -651,7 +659,8 @@ namespace seanime::torrent {
     out.infoHash = infoHash;
     out.name = status.name;
     out.state = stateName(status);
-    out.error = status.errc ? status.errc.message() : "";
+    if (!(status.flags & lt::torrent_flags::upload_mode)) found.storageError.clear();
+    out.error = status.errc ? status.errc.message() : found.storageError;
     out.hasMetadata = status.has_metadata;
     out.progress = status.progress_ppm / 1000000.0;
     out.downRate = status.download_payload_rate;
@@ -745,6 +754,8 @@ namespace seanime::torrent {
           found->trackersFailed++;
           found->trackerError = refused->error ? refused->error.message() : std::string(refused->error_message());
         }
+      } else if (auto* unwritten = lt::alert_cast<lt::file_error_alert>(alert)) {
+        if (Entry* found = entryOf(unwritten->handle)) found->storageError = unwritten->error.message();
       } else if (auto* moved = lt::alert_cast<lt::storage_moved_alert>(alert)) {
         finishMove(moved->handle, "");
       } else if (auto* unmoved = lt::alert_cast<lt::storage_moved_failed_alert>(alert)) {

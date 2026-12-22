@@ -331,6 +331,19 @@ export function episodeOfName(path: string): { episode: number, season: number, 
     return { episode, season, extra }
 }
 
+/** Whether a file's name numbers it episode 0 (a prologue): `episodeOfName` gives 0 for a name without a number too */
+function isEpisodeZero(path: string): boolean {
+    const isZero = (value: unknown) => /^0+(?:v\d)?$/i.test(String(value ?? ""))
+    const name = nameOf(path)
+    const read = readName(name).parsed.episode
+    if (read !== undefined) return isZero(read)
+    const stem = name.slice(0, name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length)
+    const both = SEASON_EPISODE.exec(stem)
+    if (both) return isZero(both[2])
+    const last = stem.replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g, " ").split(/[\s._-]+/).filter(word => /^\d{1,4}(?:v\d)?$/i.test(word)).at(-1)
+    return isZero(last ?? BRACKET_NUMBER.exec(stem)?.[1])
+}
+
 export type FileWanted = {
     /** The file the user chose */
     fileIndex?: unknown
@@ -375,13 +388,13 @@ export function fileChoiceOf(files: TorrentDeviceFile[], wanted: FileWanted): { 
     const videos = files.filter(isVideo)
     if (videos.length <= 1) return videos[0] ? { file: videos[0], how: "the only video file" } : null
     const read = videos.map(file => ({ file, ...episodeOfName(file.path) }))
-    const all = read.filter(one => !one.extra && one.episode > 0)
+    const all = read.filter(one => !one.extra && (one.episode > 0 || (wanted.episodeNumber === 0 && isEpisodeZero(one.file.path))))
     const largest = (list: typeof all) => list.sort((a, b) => b.file.size - a.file.size)[0]
     const count = wanted.episodeCount ?? 0
     const offset = wanted.absoluteOffset ?? 0
     // a later season in a collection that numbers on: before the seasons are told apart, a season folder of it holds
     // only its own numbers (Season 2/25.mkv)
-    if (offset > 0 && count > 0 && wanted.episodeNumber <= count && all.length > 0 && Math.max(...all.map(one => one.episode)) > count && numbersOn(all)) {
+    if (offset > 0 && count > 0 && wanted.episodeNumber > 0 && wanted.episodeNumber <= count && all.length > 0 && Math.max(...all.map(one => one.episode)) > count && numbersOn(all)) {
         const onward = all.filter(one => one.episode === offset + wanted.episodeNumber)
         if (onward.length > 0) {
             const file = largest(onward)!.file
