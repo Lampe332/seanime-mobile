@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
-    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxShownScroll, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
+    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollCheck, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxShownScroll, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
     loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
@@ -293,6 +293,14 @@ describe("4.3.2 device test: the box after the page's ScrollView was mounted aga
         const g: BoxGeometry = { viewport: { x: 0, y: 0, width: 360, height: 700 }, content: { x: 16, y: 1100, width: 328, height: 184.5 }, topInset: 30 }
         expect(boxFrame(g, 900).box.top).toBe(170)
         expect(boxFrame(g, measuredScroll(0, 24, 24) ?? 900).box.top).toBe(1070)
+    })
+    it("an offset measured right after a scroll is not taken, it is measured again", () => {
+        // the jump to the box went to 1270, the layout still says 0: taken, the player stood 1270dp too low, out of sight
+        expect(scrollCheck(1270, 0, 40)).toEqual({ take: false, again: true })
+        // still off once the page rests: the page was mounted again, and it is checked once more
+        expect(scrollCheck(900, 0, 5000)).toEqual({ take: true, again: true })
+        expect(scrollCheck(1270, 1270.3, 40)).toEqual({ take: false, again: false })
+        expect(scrollCheck(1270, null, 5000)).toEqual({ take: false, again: false })
     })
 })
 

@@ -177,6 +177,22 @@ export function scrollIsStale(known: number, measured: number | null) {
     return measured !== null && Math.abs(known - measured) > 1
 }
 
+/** The layout a measure reads learns of a scroll a moment after the screen: sooner than this the measured offset may be the old one */
+export const SCROLL_SETTLED_MS = 300
+
+/**
+ * What to do with an offset that was measured: `take` it when it is off the known one and no scroll just happened, and
+ * `again` whenever they differ. A measure from before the jump to the box, taken as the page's place, left the player
+ * beside its box: sound, but a black card until the page was scrolled by hand (S22).
+ */
+export function scrollCheck(known: number, measured: number | null, sinceScrollMs: number) {
+    const again = scrollIsStale(known, measured)
+    return { take: again && sinceScrollMs >= SCROLL_SETTLED_MS, again }
+}
+
+/** After the player came to its box: its place is checked again, the page under it settles late (a turn, a jump, a list that fills) */
+export const BOX_RECHECK_MS = [400, 1200, 2500] as const
+
 /** After the window changed (a turn), when the box's scroll area is measured again: the turn and the bars settle late. */
 export const VIEWPORT_REMEASURE_MS = [0, 450, 1000] as const
 

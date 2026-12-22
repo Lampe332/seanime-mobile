@@ -13,7 +13,8 @@ import Animated, {
 } from "react-native-reanimated"
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets"
 import {
-    type BoxGeometry, boxPageWidth, boxSlotMeasures, boxVisible, measuredScroll, sameRect, scrollIsStale, scrollTarget, VIEWPORT_REMEASURE_MS, viewportFits,
+    BOX_RECHECK_MS, type BoxGeometry, boxPageWidth, boxSlotMeasures, boxVisible, measuredScroll, sameRect, SCROLL_SETTLED_MS, scrollCheck, scrollTarget, VIEWPORT_REMEASURE_MS,
+    viewportFits,
 } from "./player-chrome"
 import { player_fullscreenAtom } from "./player.atoms"
 
@@ -128,9 +129,14 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
     const driveY = useSharedValue(0)
     const jumpTo = useSharedValue(-1)
     const lastSignal = useSharedValue(0)
+    const lastScroll = useSharedValue(0)
+    // only the page on screen says where the box is: one held under it scrolls too when a turn lays it out anew
+    const onScreen = useSharedValue(focused)
+    React.useLayoutEffect(() => onScreen.set(focused), [focused, onScreen])
     const onScroll = useAnimatedScrollHandler({
         onScroll: e => {
-            boxScroll.value = e.contentOffset.y
+            if (onScreen.value) boxScroll.value = e.contentOffset.y
+            lastScroll.value = Date.now()
             maxScroll.value = Math.max(0, e.contentSize.height - e.layoutMeasurement.height)
             const now = Date.now()
             if (now - lastSignal.value >= signalMs) {
@@ -205,7 +211,9 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
     const updateMax = React.useCallback(() => {
         if (viewport.current) maxScroll.set(Math.max(0, contentHeight.current - viewport.current.height))
     }, [maxScroll])
-    const measureViewport = React.useCallback(() => {
+    const recheck = React.useRef<ReturnType<typeof setTimeout>>(undefined)
+    React.useEffect(() => () => clearTimeout(recheck.current), [])
+    const measureViewport = React.useCallback(function measureAgain() {
         // measure's page offset is relative to the root view; measureInWindow subtracts the status bar while it shows for a
         // moment (a turn back from fullscreen), so the box sat a bar's height too high until the page laid out again (4.3.1)
         const view = scrollRef.current as unknown as { measure?: (cb: (x: number, y: number, w: number, h: number, pageX: number, pageY: number) => void) => void } | null
@@ -214,7 +222,12 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
             // scroll event, boxScroll kept the old offset and the box lay over the page's head (4.3.2)
             contentRef.current?.measure((_cx, _cy, _cw, _ch, _cpx, contentPageY) => {
                 const real = measuredScroll(pageY, contentOffset.current.y, contentPageY)
-                if (real !== null && scrollIsStale(boxScroll.get(), real)) boxScroll.set(real)
+                if (real === null || !onScreen.get()) return
+                const check = scrollCheck(boxScroll.get(), real, Date.now() - lastScroll.get())
+                if (check.take) boxScroll.set(real)
+                if (!check.again) return
+                clearTimeout(recheck.current)
+                recheck.current = setTimeout(measureAgain, SCROLL_SETTLED_MS)
             })
             const next = { x: pageX, y: pageY, width, height }
             if (!viewportFits(next, laidOutWidth.current)) return
@@ -224,7 +237,7 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
             updateMax()
             notify()
         })
-    }, [scrollRef, notify, updateMax])
+    }, [scrollRef, notify, updateMax, onScreen, lastScroll])
     // a turn: the page is laid out anew with this commit, its box is measured before that is drawn
     React.useLayoutEffect(() => {
         if (laidOutWidth.current === pageWidth) return
@@ -328,10 +341,18 @@ export function PlayerBoxSlot({ owner, active, style, className, children }: {
     React.useEffect(() => {
         if (!measures || !host) return
         // the player comes to the box (Back from fullscreen): the offset it follows is checked against the page
-        host.sync()
-        measure()
+        const place = () => {
+            host.sync()
+            measure()
+        }
+        place()
+        const timers = BOX_RECHECK_MS.map(ms => setTimeout(place, ms))
         // things above the box change size (the header, the source options): measured again with the page
-        return host.subscribe(measure)
+        const unsubscribe = host.subscribe(measure)
+        return () => {
+            timers.forEach(clearTimeout)
+            unsubscribe()
+        }
     }, [measures, host, measure])
 
     return (
