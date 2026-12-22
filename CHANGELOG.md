@@ -8,6 +8,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - ⚡️ Player: Fewer buttons, with play, seek and previous or next episode in the exact middle of the screen. Everything else is in one settings menu
 - ⚡️ Player: Subtitles sit smaller and lower. Language, size, height and delay are in one window with the audio track, and the subtitle stays visible while you change it
 - ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
+- ⚡️ Player: The change between the small player and fullscreen is cleaner, also when you turn a phone or tablet
 - ⚡️ Lists: Importing a list or uploading your local lists sends far fewer requests to AniList. 200 titles should take around 8 minutes instead of almost an hour
 - ⚡️ Home: New episodes are marked, Continue watching shows the time left, and tablets use the full width. Home no longer waits for AniList before it shows your saved lists
 - ⚡️ First start: The tour opens the marketplace for you and picks up where you left off until you have a source
@@ -32,10 +33,14 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version
 - 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
   - Unfinished downloads from 4.6.0 start over once after the update
+- 🦺 Downloads: Fixed the progress bar staying near 0% until the download was finished
 - 🦺 Notifications: Episodes that came out while the phone was off should now be announced, and moved episodes at their new time
 - 🦺 Manga: Each manga keeps its own source and reader settings, and the reader is readable in light mode
+- 🦺 Manga: The phone no longer stays sideways if you close the app while reading, and saved manga show their title and cover offline
+- 🦺 Manga: Pages wait when AniList is busy instead of showing an error
 - 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
 - 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
+- 🦺 App language: Your choice stays after a restart of the phone. On some devices it could go back to the system language
 
 ## 4.6.0 (versionCode 40600)
 
