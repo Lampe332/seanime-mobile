@@ -183,7 +183,9 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
         setIsLastPage(fits || isNearStripEnd(offset, height, contentHeight.current, count > 0))
         if (pending.current !== null) return
         const tops = stripPageTops(heights, gap, index => list.current?.getLayout(index)?.y)
-        const page = stripScrollPage({ restoring: false, tops, offset, line: Math.min(120, height / 4) })
+        // at the very end the last page counts, also one too short to reach the reading line
+        const atEnd = count > 0 && contentHeight.current > height && offset + height >= contentHeight.current - 2
+        const page = atEnd ? count - 1 : stripScrollPage({ restoring: false, tops, offset, line: Math.min(120, height / 4) })
         if (page === null) return
         setCurrentPageIndex(page)
         // hide the controls while reading down, bring them back scrolling up

@@ -69,6 +69,9 @@ export function Button(props: ButtonProps) {
     const colors = useThemeColors()
     const contextSize = React.useContext(ButtonSizeContext)
     const { intent = "primary", size = contextSize, className, wrapperClassName, labelClassName, children, leftIcon, rightIcon, loading, disabled, onPressIn, onPressOut, accessibilityLabel, style, ...rest } = props
+    // `Save ({n} / {total})` comes as several parts: they are one label too
+    const parts = React.Children.toArray(children)
+    const text = parts.length > 0 && parts.every(part => typeof part === "string" || typeof part === "number") ? parts.join("") : null
     const isDisabled = !!disabled || !!loading
     const resolvedIntent = intent ?? "primary"
     // glass (package 4c): secondary is a tinted small part, the icon button a header disc; primary stays filled
@@ -96,8 +99,8 @@ export function Button(props: ButtonProps) {
                 {...rest}
             >
                 {loading ? <ActivityIndicator size="small" color={resolvedIntent === "text" ? colors.smAccent : colors[SPINNER_COLOR[resolvedIntent]]} /> : leftIcon}
-                {typeof children === "string"
-                    ? <Text numberOfLines={1} className={cn(ButtonAnatomy.label({ intent }), labelClassName)} style={glass && resolvedIntent === "secondary" ? { color: glass.label } : undefined}>{children}</Text>
+                {text !== null
+                    ? <Text numberOfLines={1} className={cn(ButtonAnatomy.label({ intent }), labelClassName)} style={glass && resolvedIntent === "secondary" ? { color: glass.label } : undefined}>{text}</Text>
                     : children ? <View>{children}</View> : null}
                 {rightIcon}
             </Pressable>

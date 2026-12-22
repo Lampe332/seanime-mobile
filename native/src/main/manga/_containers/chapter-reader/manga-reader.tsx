@@ -315,7 +315,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         {/* "Update progress" at the top once the chapter is read */}
         {showSave && <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }} className="items-center">
             <Button size="lg" className="rounded-t-none" loading={isUpdatingProgress} onPress={() => handleUpdateProgress(true)}>
-                {nextChapter ? t("Save and continue", "Speichern und weiter") : t("Update progress", "Fortschritt speichern")} ({chapterNumber} / {total || "-"})
+                {`${nextChapter ? t("Save and continue", "Speichern und weiter") : t("Update progress", "Fortschritt speichern")} (${chapterNumber} / ${total || "-"})`}
             </Button>
         </View>}
 

@@ -298,7 +298,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
         {mobileTab === "online" && !selectedExtension && <PhoneEmpty
             title={selectedProvider ? t("Saved source unavailable", "Gespeicherte Quelle nicht verfügbar") : t("No manga source available", "Keine Manga-Quelle verfügbar")}
             text={selectedProvider
-                ? t(`The saved source “${selectedProvider}” is not installed. Install it again or choose another source.`, `Die gespeicherte Quelle „${selectedProvider}“ ist nicht installiert. Installiere sie wieder oder wähle eine andere.`)
+                ? t("Your source for this manga is switched off or not installed. Turn it on again or choose another one.", "Deine Quelle für diesen Manga ist ausgeschaltet oder nicht installiert. Schalte sie wieder ein oder wähle eine andere.")
                 : t("Install a manga source in Extensions to load chapters.", "Installiere unter Erweiterungen eine Manga-Quelle, um Kapitel zu laden.")}>
             {/* the button appears once the Extensions screen exists (2.11); until then the hint names the place */}
             {extensionsReady && <Button leftIcon={<Puzzle size={18} color="#fff" />} onPress={() => router.push("/extensions")}>{t("Open Extensions", "Erweiterungen öffnen")}</Button>}

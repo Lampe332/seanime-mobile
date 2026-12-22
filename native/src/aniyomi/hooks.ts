@@ -4,6 +4,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useMemo } from "react"
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
 
 import type { HostExtensions, HostState, InstalledExtension, RepoPreview, SourceSettings } from "./core/routes"
 import type { StoredRepo } from "./core/store"
@@ -14,11 +15,15 @@ import { pickerSources } from "./ui/section-logic"
 export type { AvailableExtension, HostExtensions, HostState, InstalledExtension, RepoPreview } from "./core/routes"
 export type { StoredRepo as HostRepo } from "./core/store"
 
+const X = API_ENDPOINTS.EXTENSIONS
+
 function useRefreshHost() {
     const qc = useQueryClient()
     return () => {
         void qc.invalidateQueries({ queryKey: [E.GetHostRepos.key] })
         void qc.invalidateQueries({ queryKey: [E.GetHostExtensions.key] })
+        // the pages' own lists of sources hold the extensions' sources too: switched on again they stayed away until a restart
+        for (const { key } of [X.ListMangaProviderExtensions, X.ListOnlinestreamProviderExtensions]) void qc.invalidateQueries({ queryKey: [key] })
     }
 }
 

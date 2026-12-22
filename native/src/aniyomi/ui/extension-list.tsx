@@ -127,7 +127,7 @@ function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: Extensio
             <View className={`min-w-0 flex-1 flex-row items-center gap-3.5 self-stretch py-3 pl-4${row.compatible ? "" : " opacity-60"}`}>
                 <ExtensionIcon extension={iconEntry(row)} />
                 <View className="min-w-0 flex-1 gap-0.5">
-                    <Text numberOfLines={1} className="font-semibold leading-[20px]">{name}</Text>
+                    <Text numberOfLines={2} className="font-semibold leading-[20px]">{name}</Text>
                     <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{meta}</Text>
                     {!!status && <Text accessibilityLiveRegion="polite" numberOfLines={2} className="text-xs text-sm-text-subtle">{status}</Text>}
                 </View>

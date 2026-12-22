@@ -15,7 +15,7 @@ import { useAtom } from "jotai/react"
 import { Image } from "expo-image"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import React from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
+import { ActivityIndicator, Keyboard, Pressable, View } from "react-native"
 
 /*
  * "Manual match" (manga-manual-mapping-modal.tsx, the phone sheet): the current match with Remove, a search row filled
@@ -26,13 +26,13 @@ export function MangaManualMappingSheet({ entry, open, onOpenChange }: { entry: 
     const t = useTr()
     return <Sheet compact title={t("Manual match", "Manuell zuordnen")} description={t("Pick the matching title from the selected source.", "Wähle den passenden Titel der gewählten Quelle.")}
         open={open} onOpenChange={onOpenChange}>
-        {open && <MappingContent entry={entry} />}
+        {open && <MappingContent entry={entry} onDone={() => onOpenChange(false)} />}
     </Sheet>
 }
 
 const matchedTitlesAtom = atomWithStorage<MatchedTitles>("sea-manga-matched-titles", {})
 
-function MappingContent({ entry }: { entry: Manga_Entry }) {
+function MappingContent({ entry, onDone }: { entry: Manga_Entry, onDone: () => void }) {
     const colors = useThemeColors()
     const t = useTr()
     const { selectedProvider } = useSelectedMangaProvider(entry.mediaId)
@@ -52,6 +52,7 @@ function MappingContent({ entry }: { entry: Manga_Entry }) {
     const image = (item: HibikeManga_SearchResult) => item.image && imageProxyReady ? getChapterPageUrl(item.image, false) : undefined
 
     const runSearch = () => {
+        Keyboard.dismiss()
         if (selectedProvider && query.trim()) search({ provider: selectedProvider, query: query.trim() })
     }
     const pick = (item: HibikeManga_SearchResult) => {
@@ -78,7 +79,7 @@ function MappingContent({ entry }: { entry: Manga_Entry }) {
     const confirm = () => {
         if (!selected || !selectedProvider) return
         setMatchedTitles(titles => withMatchedTitle(titles, selectedProvider, entry.mediaId, selected.id, selected.title))
-        match({ provider: selectedProvider, mediaId: entry.mediaId, mangaId: selected.id })
+        match({ provider: selectedProvider, mediaId: entry.mediaId, mangaId: selected.id }, { onSuccess: onDone })
         reset()
         cancel()
     }
