@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PAGE_TOP_GAP, pageTop } from "./page-top"
+import { PAGE_TOP_GAP, PAGE_TOP_GAP_RAIL, pageTop } from "./page-top"
 
 describe("pageTop", () => {
     it("starts right under the camera cutout plus the small gap (S22: 97 px cutout at 3.75 px/dp)", () => {
@@ -21,6 +21,12 @@ describe("pageTop", () => {
 
     it("is never less than the inset, so a head never starts under the camera", () => {
         for (const inset of [0, 12, 24, 25.9, 48]) expect(pageTop(inset)).toBeGreaterThanOrEqual(inset)
+    })
+
+    it("keeps more room beside the tablet rail", () => {
+        expect(pageTop(0, true)).toBe(PAGE_TOP_GAP_RAIL)
+        expect(pageTop(24, true)).toBe(24 + PAGE_TOP_GAP_RAIL)
+        expect(PAGE_TOP_GAP_RAIL).toBeGreaterThan(PAGE_TOP_GAP)
     })
 
     it("keeps the gap small", () => {

@@ -18,7 +18,7 @@ import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useTourTarget } from "@/main/_features/tour/tour-targets"
 import * as DialogPrimitive from "@rn-primitives/dialog"
 import React from "react"
-import { Keyboard, Pressable, StyleSheet, View } from "react-native"
+import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native"
 import Animated, { useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import Svg, { Path } from "react-native-svg"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
@@ -283,6 +283,11 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
     useDismissKeyboardOnToggle(open)
     // centred in the room above an open keyboard
     const keyboard = useKeyboardHeight()
+    const { window } = useTabletLayout()
+    const insets = useSafeAreaInsets()
+    // that room less 8dp above and below and the dialog's own padding: what does not fit (landscape, keyboard, large text) scrolls
+    const edge = Math.max(insets.top, keyboard > 0 ? 0 : insets.bottom)
+    const maxHeight = Math.max(96, window.height - keyboard - 2 * edge - 16 - 42)
     return (
         <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} style={OUT_OF_FLOW}>
             <DialogPrimitive.Portal>
@@ -292,13 +297,18 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
                             <Animated.View
                                 entering={dialogIn}
                                 exiting={dialogOut}
-                                className={cn(glassOn ? "w-full max-w-[512px] gap-4 rounded-surface-lg p-5" : "w-full max-w-[512px] gap-4 rounded-surface-lg border border-white/5 bg-sm-surface p-5", className)}
+                                className={cn(glassOn ? "w-full max-w-[512px] rounded-surface-lg p-5" : "w-full max-w-[512px] rounded-surface-lg border border-white/5 bg-sm-surface p-5", className)}
                             >
                                 <GlassFill overBlur shape={{ borderRadius: radii.smLg }} />
                                 <CloseButton />
-                                <Header title={title} description={description} />
-                                {children}
-                                {!!footer && <View className="flex-row flex-wrap justify-end gap-2">{footer}</View>}
+                                <ScrollView style={{ maxHeight, flexGrow: 0 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
+                                    {/* the Content takes every touch outside a button, which blocks the native scroll; a responder in here lets it take over */}
+                                    <View onStartShouldSetResponder={() => true} className="gap-4">
+                                        <Header title={title} description={description} />
+                                        {children}
+                                        {!!footer && <View className="flex-row flex-wrap justify-end gap-2">{footer}</View>}
+                                    </View>
+                                </ScrollView>
                             </Animated.View>
                         </DialogPrimitive.Content>
                     </View>

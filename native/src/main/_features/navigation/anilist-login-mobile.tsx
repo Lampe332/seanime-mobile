@@ -17,6 +17,8 @@ import { AppState, Pressable, TextInput, View } from "react-native"
 import Svg, { Path } from "react-native-svg"
 
 const ANILIST_LOGO = "M6.361 2.943 0 21.056h4.942l1.077-3.133H11.4l1.052 3.133H22.9c.71 0 1.1-.392 1.1-1.101V17.53c0-.71-.39-1.101-1.1-1.101h-6.483V4.045c0-.71-.392-1.102-1.101-1.102h-2.422c-.71 0-1.101.392-1.101 1.102v1.064l-.758-2.166zm2.324 5.948 1.688 5.018H7.144z"
+/** how long Connect waits for AniList to say whose code it is */
+const VIEWER_WAIT_MS = 10_000
 
 /*
  * Android: connect AniList on a bottom sheet (anilist-login-mobile.tsx/.css), with one main button per step
@@ -36,12 +38,17 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     const [manual, setManual] = React.useState(false)
     const [typed, setTyped] = React.useState("")
     const [pasteFailed, setPasteFailed] = React.useState(false)
+    // Connect asks AniList whose code it is first; `checkRun` moves on when the sheet closes, so a late answer signs nobody in
+    const [checking, setChecking] = React.useState(false)
+    const checkRun = React.useRef(0)
     const { mutate: login, isPending } = useLogin()
     const step = anilistLoginStep({ opened, token: found, manual })
 
     // every way of closing goes through here, so the next opening starts at the first step
     const setOpen = (next: boolean) => {
         if (!next) {
+            checkRun.current += 1
+            setChecking(false)
             setOpened(false)
             setFound(null)
             setManual(false)
@@ -93,11 +100,20 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     }
 
     const connect = async (token: string) => {
-        if (!token) return
+        if (!token || checking) return
         // another account than the signed-in one: the active account's changes must be sent first (as for a switch)
         if (!preview && active) {
-            const next = await fetchAnilistViewer(token)
-            if ((!next || !sameAccount(next, active)) && !await otherAccountMaySignIn(active, t)) return
+            const run = ++checkRun.current
+            setChecking(true)
+            try {
+                // no answer in time counts as another account
+                const next = await Promise.race([fetchAnilistViewer(token), new Promise<null>(resolve => setTimeout(() => resolve(null), VIEWER_WAIT_MS))])
+                if (run !== checkRun.current) return
+                if ((!next || !sameAccount(next, active)) && !await otherAccountMaySignIn(active, t)) return
+                if (run !== checkRun.current) return
+            } finally {
+                if (run === checkRun.current) setChecking(false)
+            }
         }
         // saved for the account switch (anilist-accounts-sheet.tsx) once AniList took it
         if (!preview) login({ token }, { onSuccess: status => void rememberAnilistAccount(status?.user?.viewer, token) })
@@ -105,12 +121,18 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
     }
 
     const manualToken = manualAnilistToken(typed)
+    const connectLabel = checking ? t("Checking…", "Prüfung läuft…") : t("Connect", "Verbinden")
     const main = {
-        start: { label: t("Log in with AniList", "Mit AniList anmelden"), onPress: openAnilist, enabled: true },
-        waiting: { label: t("Paste code", "Code einfügen"), onPress: () => void pasteWaiting(), enabled: true },
-        found: { label: t("Connect", "Verbinden"), onPress: () => void connect(found ?? ""), enabled: true },
-        manual: { label: t("Connect", "Verbinden"), onPress: () => void connect(manualToken), enabled: !!manualToken },
+        start: { label: t("Log in with AniList", "Mit AniList anmelden"), enabled: true },
+        waiting: { label: t("Paste code", "Code einfügen"), enabled: true },
+        found: { label: connectLabel, enabled: !checking },
+        manual: { label: connectLabel, enabled: !!manualToken && !checking },
     }[step]
+    const pressMain = () => {
+        if (step === "start") return openAnilist()
+        if (step === "waiting") return void pasteWaiting()
+        void connect(step === "found" ? found ?? "" : manualToken)
+    }
 
     return (
         <>
@@ -122,9 +144,9 @@ export function MobileAnilistLogin({ open, onOpenChange, preview }: { open: bool
                     <View className="flex-1 gap-1">
                         <Pressable
                             accessibilityRole="button"
-                            accessibilityState={{ disabled: !main.enabled }}
+                            accessibilityState={{ disabled: !main.enabled, busy: checking }}
                             disabled={!main.enabled}
-                            onPress={main.onPress}
+                            onPress={pressMain}
                             className={cn("min-h-[52px] flex-row items-center justify-center gap-2.5 rounded-full",
                                 !main.enabled ? "bg-sm-surface-control"
                                     : step === "start" ? "bg-white active:bg-[#dfe3e8]" : "bg-brand-500 active:bg-brand-600")}

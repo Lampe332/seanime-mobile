@@ -220,12 +220,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     const [tapped, setTapped] = React.useState<string | null>(null)
     const pageLit = useOriginLit(menuOpen, !!pill, items, pathname)
     const lit = tapped && !menuOpen ? tapped : pageLit
+    // the route got there
+    if (tapped && pageLit === tapped) setTapped(null)
     React.useEffect(() => {
         if (!tapped) return
-        if (pageLit === tapped) {
-            setTapped(null)
-            return
-        }
         const timer = setTimeout(() => setTapped(null), TAPPED_HOLD_MS)
         return () => clearTimeout(timer)
     }, [tapped, pageLit])
@@ -239,8 +237,9 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
         if (item.id === lit) return onNavigate(item)
         setTapped(item.id)
         glide.select(item.id)
-        // the page in front starts its fade on the UI thread now, the next one fades in over it once built (page-transition.tsx)
-        beginPageLeave()
+        // the page in front starts its fade on the UI thread now, the next one fades in over it once built (page-transition.tsx);
+        // the entry of the page in front (tapped while More is open) only closes the panel, so nothing leaves
+        if (item.href !== pathname) beginPageLeave()
         // the capsule's spring starts on the UI thread now and runs while the JS thread builds the page (a few hundred
         // ms); deferring the navigation a frame made the page come ~100 ms later (S22), so it starts in this tap too
         onNavigate(item)
@@ -339,10 +338,10 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
  * the entry of the tab it was opened from stays lit, else none
  */
 function useOriginLit(menuOpen: boolean, keep: boolean, items: NavItem[], pathname: string, rail = false): string | null {
-    const origin = React.useRef<string | null>(null)
+    const [origin, setOrigin] = React.useState<string | null>(null)
     const menuPage = useAtomValue(menuPageAtom)
-    const lit = originHighlight(items, pathname, menuOpen, origin.current, menuPage, keep, rail)
-    if (lit && !menuOpen) origin.current = lit
+    const lit = originHighlight(items, pathname, menuOpen, origin, menuPage, keep, rail)
+    if (lit && !menuOpen && lit !== origin) setOrigin(lit)
     return lit
 }
 
@@ -387,7 +386,7 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
                         active={item.id === lit}
                         onPress={() => {
                             // New's floating sidebar (Kritik 14): the page in front starts its fade with the tap
-                            if (floating && !item.isMenu && item.id !== lit) beginPageLeave()
+                            if (floating && !item.isMenu && item.id !== lit && item.href !== pathname) beginPageLeave()
                             if (item.isMenu) onMenu()
                             else onNavigate(item)
                         }}
@@ -475,7 +474,7 @@ function MenuRow({ label, icon, current, first, tourTarget, onPress, count, coun
                 onPressIn={pressIn}
                 onPressOut={pressOut}
                 style={current ? { backgroundImage: highlight.row } : undefined}
-                className={cn(compact ? "min-h-11" : "min-h-14", "flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight")}
+                className={cn(compact ? "min-h-12" : "min-h-14", "flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight")}
             >
                 <View
                     style={current ? {
@@ -522,7 +521,7 @@ function SupportRow({ label, onPress }: { label: string, onPress: () => void }) 
         <Animated.View style={animatedStyle}>
             <View pointerEvents="none" className={cn("absolute left-16 right-3 top-0 h-px", light ? "bg-black/5" : "bg-white/5")} />
             <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut}
-                className="min-h-11 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight">
+                className="min-h-12 flex-row items-center gap-3.5 rounded-[16px] pl-2.5 pr-3 active:bg-subtle-highlight">
                 <View className="w-[38px] items-center">
                     <Heart size={17} strokeWidth={1.8} color={light ? colors.muted : "rgba(255,255,255,0.5)"} />
                 </View>
@@ -727,7 +726,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
             {/* next to the rail the panel floats over the page: the page dims as under the sheets (sheet.tsx bg-black/80, the
                 rail stays lit); the phone's panel keeps its undimmed page */}
             {/* the catcher leaves the rail/bar free: a tap on an entry there closes the panel and opens the page in one go */}
-            {open && <Pressable accessibilityLabel={navLabel("More", language)} onPress={onClose}
+            {open && <Pressable accessibilityRole="button" accessibilityLabel={translate(language, "Close", "Schließen")} onPress={onClose}
                 style={{ position: "absolute", ...moreBackdropInsets(rail, sizes.tabletRail, barHeight, insets.bottom) }}>
                 {rail && <Animated.View pointerEvents="none" entering={scrimIn} exiting={scrimOut}
                     style={[StyleSheet.absoluteFill, railScrim.color ? { backgroundColor: railScrim.color } : null]} className={railScrim.className} />}

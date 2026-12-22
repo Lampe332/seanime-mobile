@@ -269,7 +269,10 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
         body = <PhoneEmpty title={searchAnnouncement(t, state.type, 0, false)}
             text={allGenres && text ? (title ? `${text} ${allGenres}` : `${allGenres} ${text}`) : text}>
             {chips.length > 0 && <Button intent="secondary" onPress={clearFilters}>{t("Clear filters", "Filter zurücksetzen")}</Button>}
-            {!!title && <Button intent="secondary" onPress={() => inputRef.current?.focus()}>{t("Try other words", "Anderen Suchbegriff versuchen")}</Button>}
+            {!!title && <Button intent="secondary" onPress={() => {
+                commitTitle("")
+                inputRef.current?.focus()
+            }}>{t("Try other words", "Anderen Suchbegriff versuchen")}</Button>}
         </PhoneEmpty>
     }
     const gridItems = body ? EMPTY : items

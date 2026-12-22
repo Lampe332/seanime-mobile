@@ -2,7 +2,7 @@
 
 import { useClearWatchHistory, useHistoryMedia, useIncognito, useRemoveWatchHistoryItem } from "@/api/hooks/app-switches.hooks"
 import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
-import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Text } from "@/components/ui/text/text"
@@ -28,6 +28,7 @@ import { type HistoryEntry, type HistoryMedia, animeHistory, entryLine, groupByD
  */
 export function HistoryPhone() {
     const colors = useThemeColors()
+    const offlineAware = useOfflineAware()
     const t = useTr()
     const language = useAtomValue(appLanguageAtom)
     const router = useRouter()
@@ -78,7 +79,8 @@ export function HistoryPhone() {
                 </View>
             )}
             {/* the watched episodes failed to load: said so, the chapters read on this device still show */}
-            {isError && !watchHistory && <Notice text={t("The watched episodes could not be loaded.", "Die geschauten Folgen konnten nicht geladen werden.")}>
+            {isError && !watchHistory && <Notice text={offlineAware(["The watched episodes could not be loaded.", "Die geschauten Folgen konnten nicht geladen werden."],
+                ["No internet connection, so the episodes could not be loaded.", "Keine Internetverbindung, deshalb konnten die Folgen nicht geladen werden."])}>
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchHistory()} />
             </Notice>}
             {isLoading ? <LoadingRows label={t("Loading history", "Verlauf wird geladen")} count={4} />

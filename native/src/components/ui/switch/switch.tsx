@@ -44,6 +44,7 @@ export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel,
     const knobStyle = useAnimatedStyle(() => ({ transform: [{ translateX: progress.get() * KNOB_TRAVEL }] }))
     return (
         <SwitchPrimitive.Root
+            hitSlop={10}
             checked={checked}
             onCheckedChange={value => {
                 // every switch of the app ticks when it is flipped (lib/feedback.ts in the web app)

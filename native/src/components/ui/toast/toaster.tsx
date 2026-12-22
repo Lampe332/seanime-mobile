@@ -116,7 +116,7 @@ function ToastRow({ item, index, edge, frontHeight, onFrontHeight }: {
                                     item.action?.onClick()
                                     toast.dismiss(item.id)
                                 }}
-                                className="min-h-11 items-center justify-center rounded-full bg-[#fcfcfc] px-3.5"
+                                className="min-h-12 items-center justify-center rounded-full bg-[#fcfcfc] px-3.5"
                             >
                                 <Text style={BUTTON_LABEL_STYLE}>{item.action.label}</Text>
                             </Pressable>

@@ -25,8 +25,8 @@ import { homeBannerOpacity, homeBannerPosition } from "./home-layout"
  */
 export function HomeMobileHeader({ actions }: { actions?: React.ReactNode }) {
     const t = useTr()
-    const top = pageTop(useSafeAreaInsets().top)
     const { rail } = useTabletLayout()
+    const top = pageTop(useSafeAreaInsets().top, rail)
     const ts = useThemeSettings()
     const banner = useHomeBanner()
     const image = rail ? undefined : banner
@@ -36,7 +36,7 @@ export function HomeMobileHeader({ actions }: { actions?: React.ReactNode }) {
         <View style={{ paddingTop: top }} className="px-4">
             {!!image && <HomeBanner image={image} top={top} opacity={homeBannerOpacity(ts.libraryScreenCustomBannerOpacity)} position={ts.libraryScreenCustomBannerPosition} />}
             {/* With a banner the head gets the height of a picture strip; title and actions sit at its foot. */}
-            <View className={cn("flex-row flex-wrap justify-between gap-x-3 gap-y-1 pt-2 pb-1", image ? "min-h-36 items-end pb-3" : "items-center")}>
+            <View className={cn("flex-row flex-wrap justify-between gap-x-3 gap-y-1 pb-1", !rail && "pt-2", image ? "min-h-36 items-end pb-3" : "items-center")}>
                 <View className="min-w-0 shrink">
                     {!rail && <Text className="text-[11px] font-semibold uppercase tracking-[1.3px] text-sm-accent opacity-85">Seanime Mobile</Text>}
                     <Text accessibilityRole="header" className="mt-[2px] text-[28px] font-bold leading-[32px] tracking-[-0.84px]">{t("Home", "Startseite")}</Text>

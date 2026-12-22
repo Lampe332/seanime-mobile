@@ -3,6 +3,7 @@ import { Text } from "@/components/ui/text/text"
 import { accountAtom, lastSyncAtom } from "@/lib/account/account-app"
 import { useProfileAvatar } from "@/lib/account/profile-picture"
 import { useTr } from "@/lib/app-language"
+import { useClock } from "@/lib/use-clock"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { moreProfile, profileHeadOpens } from "@/lib/nav/more-panel"
 import { accountLoadFailedAtom } from "@/main/_features/account/account-service"
@@ -11,7 +12,6 @@ import { Image } from "expo-image"
 import { useAtomValue } from "jotai"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import UserRound from "lucide-react-native/icons/user-round"
-import React from "react"
 import { Pressable, View } from "react-native"
 
 /*
@@ -32,8 +32,8 @@ export function MoreProfileHead({ onPress }: {
     const account = useAtomValue(accountAtom)
     const lastResult = useAtomValue(lastSyncAtom)
     const loadFailed = useAtomValue(accountLoadFailedAtom)
-    // the panel mounts on every opening, so "Synced 2 min ago" counts from that moment
-    const [now] = React.useState(Date.now)
+    // the panel stays mounted once opened, so "Synced 2 min ago" moves on by the minute
+    const now = useClock(60_000)
     const viewer = user && !user.isSimulated ? user.viewer : undefined
     const profile = moreProfile(t, {
         anilist: viewer?.name ? { name: viewer.name, avatar: viewer.avatar?.medium || viewer.avatar?.large || null } : null,

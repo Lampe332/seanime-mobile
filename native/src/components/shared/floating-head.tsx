@@ -62,8 +62,9 @@ export function usePageHead(o: HeadOptions): { head: React.ReactNode, overlay: R
 /** New: the large title scrolls with the page, under the free row the buttons float in */
 function NewPageTitle({ title, subtitle, top = 0, className }: { title: string, subtitle?: string, top?: number, className?: string }) {
     const insets = useSafeAreaInsets()
+    const { rail } = useTabletLayout()
     // the tablet's head stands lower than the page top (useFloatingTop), the title moves with it
-    const lower = useFloatingTop() - pageTop(insets.top)
+    const lower = useFloatingTop() - pageTop(insets.top, rail)
     return (
         <View style={{ paddingTop: top + lower + FLOATING_HEAD_ROW }} className={className}>
             <Heading className="min-w-0">{title}</Heading>

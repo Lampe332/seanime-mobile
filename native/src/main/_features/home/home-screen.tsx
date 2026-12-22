@@ -131,7 +131,7 @@ export function HomeScreen() {
         // the framed Search button stands at the far right (4.5.1)
         classic: <HomeMobileHeader actions={<>{pageActions}<SearchHeadAction href="/search" /></>} />,
         title: t("Home", "Startseite"), actions: pageActions, search: "/search", bell: true,
-        titleTop: pageTop(insets.top), titleClassName: "px-4 pb-2", edge: scrolled,
+        titleTop: pageTop(insets.top, rail), titleClassName: "px-4 pb-2", edge: scrolled,
     })
 
     let body: React.ReactNode
@@ -227,7 +227,7 @@ export function HomeScreen() {
 function PlaylistsAction() {
     const t = useTr()
     const { setModalOpen } = usePlaylistEditorManager()
-    return <HomeHeaderAction icon={VideoLibraryIcon} label={t("Playlists", "Wiedergabelisten")} accessibilityLabel={t("Playlists", "Playlists")} onPress={() => setModalOpen(true)} />
+    return <HomeHeaderAction icon={VideoLibraryIcon} label={t("Playlists", "Playlists")} accessibilityLabel={t("Playlists", "Playlists")} onPress={() => setModalOpen(true)} />
 }
 
 function CustomizeAction() {
@@ -560,10 +560,10 @@ function MangaListRow({ list }: { list: Manga_CollectionList }) {
     const current = list.type === "CURRENT"
     return (
         <View>
-            <View className="mb-3 mt-5 min-h-11 flex-row items-center justify-between gap-3">
+            <View className="mb-3 mt-5 min-h-12 flex-row items-center justify-between gap-3">
                 <SectionTitle className="min-w-0 flex-1">{current ? t("Continue reading", "Weiterlesen") : getMangaCollectionTitle(list.type, t)}</SectionTitle>
                 {current && params.unreadOnly && (
-                    <Pressable accessibilityRole="button" onPress={() => setParams(draft => { draft.unreadOnly = false })} className="min-h-11 justify-center px-2">
+                    <Pressable accessibilityRole="button" onPress={() => setParams(draft => { draft.unreadOnly = false })} className="min-h-12 justify-center px-2">
                         <Text className="text-sm font-medium">{t("Show all", "Alle zeigen")}</Text>
                     </Pressable>
                 )}
@@ -593,7 +593,7 @@ function MangaListMenu() {
         <Popover>
             <PopoverTrigger asChild>
                 <Pressable accessibilityRole="button" accessibilityLabel={t("Manga list actions", "Aktionen der Manga-Liste")}
-                    className="h-11 w-11 items-center justify-center rounded-full active:bg-sm-surface-control">
+                    className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
                     <EllipsisVertical size={22} color={colors.smTextMuted} />
                 </Pressable>
             </PopoverTrigger>
@@ -625,7 +625,7 @@ function MenuRow({ icon: Icon, label, disabled, onPress, ...rest }: { icon: Reac
         <Pressable {...rest} accessibilityRole="menuitem" disabled={disabled} onPress={onPress}
             className={cn("min-h-12 flex-row items-center gap-3 rounded-[10px] px-3 active:bg-sm-surface-control", disabled && "opacity-50")}>
             <Icon size={18} color={colors.smTextMuted} />
-            <Text className="text-[15px]">{label}</Text>
+            <Text className="min-w-0 shrink text-[15px]">{label}</Text>
         </Pressable>
     )
 }

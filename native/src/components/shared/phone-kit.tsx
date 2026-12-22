@@ -222,7 +222,7 @@ export function Notice({ text, children }: { text: string, children?: React.Reac
 /** `.ps-text-action`: the accent text button of a head or a notice */
 export function TextAction({ label, onPress, disabled, expanded, accessibilityLabel, brand }: {
     label: string
-    /** the accent itself (brand 500, the same gold in light and dark) instead of the mode's accent text (#33: "See all") */
+    /** in light the accent itself (brand 500, #33: "See all"); on dark ground that falls under 4.5:1, so there the accent text */
     brand?: boolean
     onPress: () => void
     disabled?: boolean
@@ -230,10 +230,11 @@ export function TextAction({ label, onPress, disabled, expanded, accessibilityLa
     /** when the label alone is unclear ("Clear" → "Clear genres") */
     accessibilityLabel?: string
 }) {
+    const light = usePalette().mode === "light"
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled, expanded }} disabled={disabled} onPress={onPress}
             className={cn("min-h-12 justify-center rounded-full px-2 active:bg-sm-surface-control", disabled && "opacity-50")}>
-            <Text className={cn("text-[15px] font-semibold", brand ? "text-brand-500" : "text-sm-accent")}>{label}</Text>
+            <Text className={cn("text-[15px] font-semibold", brand && light ? "text-brand-500" : "text-sm-accent")}>{label}</Text>
         </Pressable>
     )
 }

@@ -120,11 +120,12 @@ export function DiscoverPhone() {
     const [pageType, setPageType] = useAtom(__discord_pageTypeAtom)
     const { type: urlType, at: urlAt } = useLocalSearchParams<{ type?: string, at?: string }>()
     // A link with ?type= (My lists, Manga: "/discover?type=manga") picks the tab when it arrives, in its first frame, so the
-    // other tab is neither shown nor loaded; tapping a tab changes it afterwards.
-    const [seenType, setSeenType] = React.useState<string | undefined>(undefined)
+    // other tab is neither shown nor loaded; tapping a tab changes it afterwards. `at` tells a second link to the same tab apart.
+    const link = urlType ? `${urlType}#${urlAt ?? ""}` : undefined
+    const [seenLink, setSeenLink] = React.useState<string | undefined>(undefined)
     const [linkTab, setLinkTab] = React.useState<string | undefined>(undefined)
-    if (urlType !== seenType) {
-        setSeenType(urlType)
+    if (link !== seenLink) {
+        setSeenLink(link)
         if (urlType && urlType !== "schedule") setLinkTab(urlType)
     }
     // the Schedule tab is gone (4.6.0): an old "?type=schedule" link opens the schedule on "All anime", once per link
@@ -259,7 +260,7 @@ function seasonTitle(t: Translate, kind: "season" | "top" | "best", { season, ye
     if (kind === "season") {
         switch (season) {
             case "WINTER": return t(`Winter ${year} season`, `Winter-Saison ${year}`)
-            case "SPRING": return t(`Spring ${year} season`, `Frühling-Saison ${year}`)
+            case "SPRING": return t(`Spring ${year} season`, `Frühlings-Saison ${year}`)
             case "SUMMER": return t(`Summer ${year} season`, `Sommer-Saison ${year}`)
             default: return t(`Fall ${year} season`, `Herbst-Saison ${year}`)
         }
@@ -442,15 +443,26 @@ const MangaTab = React.memo(function MangaTab() {
     const [genre, setGenre] = useAtom(mangaGenreAtom)
     const blurAdult = !!useServerStatus()?.settings?.anilist?.blurAdultContent
     const jp = useMangaRow("JP", genre)
+    const kr = useMangaRow("KR", genre)
+    const cn = useMangaRow("CN", genre)
     const spotlight = React.useMemo(() => pickSpotlight(jp.items, { hideAdult: blurAdult }), [jp.items, blurAdult])
     const rest = React.useMemo(() => withoutFeatured(jp.items, spotlight), [jp.items, spotlight])
     const clearGenre = () => setGenre(null)
+    // nothing loads at all: one notice for the tab, as on Anime
+    if (unavailable(jp) && unavailable(kr) && unavailable(cn)) return <>
+        {!!genre && <GenreChips genre={genre} onChange={setGenre} />}
+        <TabNotice offline={jp.offline || kr.offline || cn.offline} retry={() => {
+            jp.retry()
+            kr.retry()
+            cn.retry()
+        }} />
+    </>
     return <>
         <GenreChips genre={genre} onChange={setGenre} />
         <Spotlight key={genre ?? ALL} items={spotlight} type="manga" loading={spotlightLoading(jp, spotlight)} stale={jp.stale} />
         <MangaRow country="JP" genre={genre} row={{ ...jp, items: rest }} onClearGenre={clearGenre} />
-        <CountryRow country="KR" genre={genre} onClearGenre={clearGenre} />
-        <CountryRow country="CN" genre={genre} onClearGenre={clearGenre} />
+        <MangaRow country="KR" genre={genre} row={kr} onClearGenre={clearGenre} />
+        <MangaRow country="CN" genre={genre} row={cn} onClearGenre={clearGenre} />
     </>
 })
 
@@ -469,10 +481,6 @@ function MangaRow({ country, genre, row, onClearGenre }: { country: string, genr
     return <DiscoverRow title={t(...MANGA_ROWS[country])} qualifier={genre ? genreLabel(t, genre) : undefined} seeAll={seeAllLinks.manga(country, genre)}
         row={row} genre={genre} onClearGenre={onClearGenre} empty={t("Nothing is trending here right now.", "Hier ist gerade nichts angesagt.")}
         renderCard={(media, width) => <DiscoverCover media={media} type="manga" width={width} />} />
-}
-
-function CountryRow({ country, genre, onClearGenre }: { country: string, genre: string | null, onClearGenre: () => void }) {
-    return <MangaRow country={country} genre={genre} row={useMangaRow(country, genre)} onClearGenre={onClearGenre} />
 }
 
 type RowItems<T = Media> = {

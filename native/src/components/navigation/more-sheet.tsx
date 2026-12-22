@@ -175,7 +175,7 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
             {!rail && !liquid && <Animated.View pointerEvents="none" style={[{ position: "absolute", backgroundColor: "#000",
                 ...moreBackdropInsets(rail, sizes.tabletRail, barHeight, insets.bottom) }, dimStyle]} />}
             {/* a tap outside closes; the bar/rail stays free, so a tap on its entry closes and opens the page in one go */}
-            {open && <Pressable accessibilityLabel={navLabel("More", language)} onPress={onClose}
+            {open && <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={onClose}
                 style={{ position: "absolute", ...moreBackdropInsets(rail, sizes.tabletRail, barHeight, insets.bottom) }}>
                 {rail && <Animated.View pointerEvents="none" entering={scrimIn} exiting={scrimOut}
                     style={[StyleSheet.absoluteFill, railScrim.color ? { backgroundColor: railScrim.color } : null]} className={railScrim.className} />}
@@ -248,7 +248,7 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
                     <Pressable accessibilityRole="link" accessibilityLabel={support.label} onPress={() => {
                         onClose()
                         openTab(support.href)
-                    }} className="mt-1 min-h-11 flex-row items-center justify-center gap-2 rounded-full active:bg-subtle-highlight">
+                    }} className="mt-1 min-h-12 flex-row items-center justify-center gap-2 rounded-full active:bg-subtle-highlight">
                         <Heart size={15} strokeWidth={1.8} color={tone.muted} />
                         <Text numberOfLines={1} className="text-[13.5px] font-medium" style={{ color: tone.muted }}>{support.label}</Text>
                     </Pressable>

@@ -8,7 +8,7 @@ import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { cardMenuFrame } from "./card-menu-layout"
 import { Portal } from "@rn-primitives/portal"
 import React from "react"
-import { BackHandler, Pressable, StyleSheet, useWindowDimensions } from "react-native"
+import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native"
 import Animated from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -46,7 +46,7 @@ export function CardMenu({ anchor, title, items, onClose }: { anchor: CardMenuAn
             item.onPress()
         }} className="min-h-12 flex-row items-center gap-3 rounded-lg px-3 active:bg-sm-surface-control">
             <item.icon size={20} color={colors.smTextMuted} />
-            <Text className="text-[15px]">{item.label}</Text>
+            <Text className="min-w-0 flex-1 text-[15px]">{item.label}</Text>
         </Pressable>
     ))
     const frame = cardMenuFrame(width, rail ? { width: sizes.tabletRail } : null, insets.bottom, barHeight)
@@ -59,9 +59,12 @@ export function CardMenu({ anchor, title, items, onClose }: { anchor: CardMenuAn
                         elevation: 16, shadowColor: light ? colors.smShadowStrong : "#000", shadowOpacity: light ? 1 : 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 12 } }}
                     className="overflow-hidden rounded-surface bg-sm-surface-raised p-1.5">
                     <GlassFill surface="menu" flat shape={{ borderRadius: radii.sm }} />
-                    {/* `.UI-ContextMenu__label` (semibold) with the card menu's `my-2` around the phone padding */}
-                    <Text numberOfLines={2} className="my-2 px-3 pb-1.5 pt-2.5 text-[13px] font-semibold leading-[18.2px] text-sm-text-muted">{title}</Text>
-                    {rows}
+                    {/* many plugin items, landscape or large text: the rows scroll (own max height: the menu's less its padding) */}
+                    <ScrollView style={{ maxHeight: height - 172, flexGrow: 0 }} showsVerticalScrollIndicator={false} bounces={false} overScrollMode="never">
+                        {/* `.UI-ContextMenu__label` (semibold) with the card menu's `my-2` around the phone padding */}
+                        <Text numberOfLines={2} className="my-2 px-3 pb-1.5 pt-2.5 text-[13px] font-semibold leading-[18.2px] text-sm-text-muted">{title}</Text>
+                        {rows}
+                    </ScrollView>
                 </Animated.View>
             </Pressable>
         </Portal>

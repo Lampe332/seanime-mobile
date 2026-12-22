@@ -12,6 +12,7 @@ import { homeCurrentGenresAtom } from "@/main/_features/anime-library/library-ph
 import { filterByGenres, genreCounts } from "@/main/_features/home/home-layout"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
 import { MediaEntryCard } from "@/main/_features/media/_components/media-entry-card"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { useAtom } from "jotai"
 import Check from "lucide-react-native/icons/check"
 import ListFilter from "lucide-react-native/icons/list-filter"
@@ -171,12 +172,12 @@ function HomeCurrentFilter({ list }: { list: Anime_LibraryCollectionList }) {
                                         key={genre}
                                         accessibilityRole="button"
                                         accessibilityState={{ selected: on }}
-                                        accessibilityLabel={`${genre}, ${count}`}
+                                        accessibilityLabel={`${genreLabel(t, genre)}, ${count}`}
                                         onPress={() => toggle(genre)}
                                         className={cn("min-h-11 flex-row items-center gap-1.5 rounded-full px-3.5", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}
                                     >
                                         {on && <Check size={14} color={colors.smAccent} strokeWidth={2.5} />}
-                                        <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "text-sm-text")}>{genre}</Text>
+                                        <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "text-sm-text")}>{genreLabel(t, genre)}</Text>
                                         <Text className={cn("text-xs", on ? "text-sm-accent" : "text-sm-text-subtle")} style={{ fontVariant: ["tabular-nums"] }}>{count}</Text>
                                     </Pressable>
                                 )

@@ -161,7 +161,7 @@ export function LibraryUpcomingEpisodes({ hasEntries }: { hasEntries: boolean })
                     <Text accessibilityRole={isError ? "alert" : undefined} className="text-sm-text-muted">{isError
                         ? t("Upcoming episodes could not load.", "Kommende Folgen konnten nicht geladen werden.")
                         : t("No upcoming episodes. They show for anime in your library that are still airing.", "Keine kommenden Folgen. Sie erscheinen für Anime in deiner Bibliothek, die noch laufen.")}</Text>
-                    {isError && <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-11 justify-center self-start">
+                    {isError && <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-12 justify-center self-start">
                         <Text className="text-sm font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
                     </Pressable>}
                 </View>

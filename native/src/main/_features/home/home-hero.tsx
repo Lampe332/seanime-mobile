@@ -13,6 +13,7 @@ import { glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
+import { formatLabel } from "@/main/_features/media/_lib/media-labels"
 import { heroPictureOf, isTallHero } from "@/lib/helpers/media-images"
 import { Image } from "expo-image"
 import { atom, useAtomValue, useSetAtom } from "jotai"
@@ -61,7 +62,9 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
     // under floating head buttons the hero runs behind the status bar and leaves their row free
     const topPad = top ? pageTop(insets.top) + FLOATING_HEAD_ROW : 16
     const height = Math.max(topPad + 236, Math.round(window.height * (top ? 0.42 : 0.34)))
-    const current = pages[Math.min(index, Math.max(0, pages.length - 1))]
+    // the list can get shorter while a later page is in view
+    const shown = Math.min(index, Math.max(0, pages.length - 1))
+    const current = pages[shown]
     const color = coverColor ? current?.media.coverImage?.color ?? null : null
 
     const setColor = useSetAtom(homeHeroColorAtom)
@@ -70,8 +73,8 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
 
     // the pages change their width with the window (turning, split screen): the page in view stays in view
     const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
-    const shownIndex = React.useRef(index)
-    React.useLayoutEffect(() => { shownIndex.current = index }, [index])
+    const shownIndex = React.useRef(shown)
+    React.useLayoutEffect(() => { shownIndex.current = shown }, [shown])
     React.useEffect(() => { scroll.current?.scrollTo({ x: shownIndex.current * width, animated: false }) }, [width])
 
     // nothing to show and nothing on its way (AniList unreachable, or an empty answer): no skeleton that never ends
@@ -107,22 +110,20 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
                 {pages.map((page, i) => (
                     <HeroSlide key={page.media.id} page={page} width={width} height={height} topPad={topPad}
                         fade={fade}
-                        near={Math.abs(i - index) <= 1} position={`${i + 1} / ${pages.length}`} />
+                        near={Math.abs(i - shown) <= 1} position={`${i + 1} / ${pages.length}`} />
                 ))}
             </ScrollView>
             {pages.length > 1 && (
                 <View pointerEvents="none" className="absolute bottom-3 left-0 right-0 flex-row items-center justify-center gap-1.5"
-                    accessibilityLabel={t(`Page ${index + 1} of ${pages.length}`, `Seite ${index + 1} von ${pages.length}`)}>
+                    accessibilityLabel={t(`Page ${shown + 1} of ${pages.length}`, `Seite ${shown + 1} von ${pages.length}`)}>
                     {pages.map((page, i) => (
-                        <View key={page.media.id} className={i === index ? "h-1.5 w-5 rounded-full bg-sm-text" : "h-1.5 w-1.5 rounded-full bg-sm-text-muted opacity-50"} />
+                        <View key={page.media.id} className={i === shown ? "h-1.5 w-5 rounded-full bg-sm-text" : "h-1.5 w-1.5 rounded-full bg-sm-text-muted opacity-50"} />
                     ))}
                 </View>
             )}
         </View>
     )
 }
-
-const FORMATS: Record<string, string> = { TV: "TV", TV_SHORT: "TV Short", MOVIE: "Movie", SPECIAL: "Special", OVA: "OVA", ONA: "ONA", MUSIC: "Music" }
 
 function HeroSlide({ page, width, height, topPad, fade, near, position }: {
     page: HeroPage, width: number, height: number, topPad: number, fade: string, near: boolean, position: string
@@ -143,7 +144,7 @@ function HeroSlide({ page, width, height, topPad, fade, near, position }: {
     const shown = hideScene ? cover : picture.uri
     const title = media.title?.userPreferred ?? media.title?.romaji ?? ""
     const lead = page.kind === "list" ? t(`Episode ${page.episode}`, `Folge ${page.episode}`) : t("Trending", "Im Trend")
-    const facts = [lead, media.format ? FORMATS[media.format] ?? media.format : null, media.seasonYear ? String(media.seasonYear) : null, media.genres?.[0]]
+    const facts = [lead, media.format ? formatLabel(t, media.format) : null, media.seasonYear ? String(media.seasonYear) : null, media.genres?.[0]]
         .filter((fact): fact is string => !!fact)
     const action = page.kind === "list" ? t(`Go to episode ${page.episode}`, `Weiter bei Folge ${page.episode}`) : t("Open series", "Serie öffnen")
 

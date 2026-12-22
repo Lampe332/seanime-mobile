@@ -39,7 +39,8 @@ export function usePhonePageTint() {
  * tablet's 1.25rem), so each page starts right under the safe-area inset plus one small gap.
  */
 export function usePageTop() {
-    return pageTop(useSafeAreaInsets().top)
+    const { rail } = useTabletLayout()
+    return pageTop(useSafeAreaInsets().top, rail)
 }
 
 /** The phone's plugin tray (PluginSidebarTray, once in the empty navbar) joins the head's actions; nothing without plugins. */
