@@ -84,7 +84,7 @@ index 3dc1ab9..3eed04c 100644
              AsyncFunction("play") { view: ExpoMpvView ->
                  view.play()
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
-index 5a8262d..83077af 100644
+index 5a8262d..dd50a7d 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
 @@ -28,7 +28,8 @@ internal class ExpoMpvPictureInPicture(
@@ -97,7 +97,7 @@ index 5a8262d..83077af 100644
      private val onClosed: () -> Unit,
  ) {
      private var enabled = false
-@@ -36,11 +37,17 @@ internal class ExpoMpvPictureInPicture(
+@@ -36,11 +37,21 @@ internal class ExpoMpvPictureInPicture(
      private var ratio = Rational(16, 9)
      private var active = false
      private var released = false
@@ -107,6 +107,10 @@ index 5a8262d..83077af 100644
 +    // views moved by a translation (a player box that follows its page: React Native/Reanimated translate it, and their
 +    // frame loop is paused while pinned) are put back at their layout place while pinned, else the window shows black
 +    private val movedViews = mutableMapOf<View, Pair<Float, Float>>()
++    // Where React Native laid out the video and its parents (card or full screen). Its mounts stop when the Activity is
++    // paused, so a render after that never fills the window: the video stayed at the card's place and size, cut off
++    private val placedViews = mutableMapOf<View, Rect>()
++    private var filled = Rect()
      private val action = "${activity.packageName}.expo.mpv.PIP_${System.identityHashCode(this)}"
      private val receiver = object : BroadcastReceiver() {
          override fun onReceive(context: Context, intent: Intent) {
@@ -116,7 +120,19 @@ index 5a8262d..83077af 100644
          }
      }
      private val modeListener = Consumer<PictureInPictureModeChangedInfo> { info ->
-@@ -81,6 +88,7 @@ internal class ExpoMpvPictureInPicture(
+@@ -53,7 +64,10 @@ internal class ExpoMpvPictureInPicture(
+         updateParams()
+     }
+     private val drawListener = ViewTreeObserver.OnPreDrawListener {
+-        if (active) hideSiblings()
++        if (active) {
++            hideSiblings()
++            fillWindow()
++        }
+         true
+     }
+     private val lifecycleListener = LifecycleEventObserver { _, event ->
+@@ -81,6 +95,7 @@ internal class ExpoMpvPictureInPicture(
          if (enabled && owners[activity] !== this) {
              owners[activity]?.changeMode(false)
              owners[activity] = this
@@ -124,7 +140,7 @@ index 5a8262d..83077af 100644
          }
          updateParams()
          // Source replacement can attach a new view while the Activity is
-@@ -95,19 +103,42 @@ internal class ExpoMpvPictureInPicture(
+@@ -95,19 +110,42 @@ internal class ExpoMpvPictureInPicture(
      private fun canAutoEnter() = enabled && playing && view.isShown &&
          owners[activity] === this && !released
  
@@ -176,7 +192,7 @@ index 5a8262d..83077af 100644
          if (Build.VERSION.SDK_INT >= 31) {
              builder.setAutoEnterEnabled(canAutoEnter()).setSeamlessResizeEnabled(false)
          }
-@@ -116,8 +147,14 @@ internal class ExpoMpvPictureInPicture(
+@@ -116,8 +154,14 @@ internal class ExpoMpvPictureInPicture(
  
      private fun updateParams() {
          if (released || owners[activity] !== this || !supported()) return
@@ -192,7 +208,7 @@ index 5a8262d..83077af 100644
          } catch (_: IllegalStateException) {
              // Unsupported host manifest or an Activity that is already leaving.
          } catch (_: IllegalArgumentException) {
-@@ -129,7 +166,7 @@ internal class ExpoMpvPictureInPicture(
+@@ -129,7 +173,7 @@ internal class ExpoMpvPictureInPicture(
          if (!enabled || released || !view.isShown || !supported()) return false
          if (activity.isInPictureInPictureMode) return true
          return try {
@@ -201,7 +217,7 @@ index 5a8262d..83077af 100644
          } catch (_: IllegalStateException) {
              false
          } catch (_: IllegalArgumentException) {
-@@ -148,6 +185,11 @@ internal class ExpoMpvPictureInPicture(
+@@ -148,9 +192,18 @@ internal class ExpoMpvPictureInPicture(
          } else {
              hiddenViews.forEach { (sibling, alpha) -> sibling.alpha = alpha }
              hiddenViews.clear()
@@ -210,10 +226,17 @@ index 5a8262d..83077af 100644
 +                moved.translationY = at.second
 +            }
 +            movedViews.clear()
++            // a view React Native has laid out again since then keeps its new place
++            placedViews.forEach { (placed, at) -> if (boundsOf(placed) == filled) place(placed, at) }
++            placedViews.clear()
              // Some Android versions dispatch mode=false before onStop when
              // closing PiP. Distinguish that from expansion back into the app.
              view.postDelayed({
-@@ -163,6 +205,11 @@ internal class ExpoMpvPictureInPicture(
++                updateParams() // the source bounds are back at their place
+                 if (!released && !active && !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                     onClosed()
+                 }
+@@ -163,6 +216,11 @@ internal class ExpoMpvPictureInPicture(
          var child = view
          var parent = child.parent as? ViewGroup
          while (parent != null) {
@@ -225,7 +248,40 @@ index 5a8262d..83077af 100644
              for (index in 0 until parent.childCount) {
                  val sibling = parent.getChildAt(index)
                  if (sibling !== child) {
-@@ -193,6 +240,7 @@ internal class ExpoMpvPictureInPicture(
+@@ -177,6 +235,32 @@ internal class ExpoMpvPictureInPicture(
+         }
+     }
+ 
++    /** Lays out the video and its parents to the size of the pinned window, also when that size changes. */
++    private fun fillWindow() {
++        val content = activity.findViewById<View>(android.R.id.content) ?: return
++        val window = Rect(0, 0, content.width, content.height)
++        if (window.isEmpty) return
++        val chain = generateSequence(view) { it.parent as? View }.takeWhile { it !== content }.toList()
++        for (child in chain.asReversed()) {
++            val at = boundsOf(child)
++            if (at == window) continue
++            // laid out by React Native while pinned: that is the place to go back to
++            if (child !in placedViews || at != filled) placedViews[child] = at
++            place(child, window)
++        }
++        filled = window
++    }
++
++    private fun boundsOf(child: View) = Rect(child.left, child.top, child.right, child.bottom)
++
++    private fun place(child: View, at: Rect) {
++        child.measure(
++            View.MeasureSpec.makeMeasureSpec(at.width(), View.MeasureSpec.EXACTLY),
++            View.MeasureSpec.makeMeasureSpec(at.height(), View.MeasureSpec.EXACTLY),
++        )
++        child.layout(at.left, at.top, at.right, at.bottom)
++    }
++
+     fun release() {
+         if (released) return
+         enabled = false
+@@ -193,6 +277,7 @@ internal class ExpoMpvPictureInPicture(
      }
  
      companion object {
@@ -498,10 +554,10 @@ index fdc5613..0109ea4 100644
              listener.onError(message)
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt
 new file mode 100644
-index 0000000..8bd8e75
+index 0000000..76a7d69
 --- /dev/null
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt
-@@ -0,0 +1,50 @@
+@@ -0,0 +1,53 @@
 +package expo.modules.mpv
 +
 +/** How mpv draws the picture: its "vo" list and "gpu-dumb-mode" */
@@ -522,6 +578,7 @@ index 0000000..8bd8e75
 +/** The last output's settings, GL driver and errors for the app's diagnostic report; mpv_jni.cpp picks the lines */
 +internal object VideoOutputLog {
 +    private const val MAX_PROBLEMS = 8
++    private const val FRAMEBUFFER = "Using FBO"
 +    private var output = ""
 +    private val driver = LinkedHashMap<String, String>()
 +    private val problems = LinkedHashSet<String>()
@@ -530,7 +587,7 @@ index 0000000..8bd8e75
 +    fun setOutput(vo: String, dumbMode: String, hwdec: String) {
 +        output = "vo=$vo gpu-dumb-mode=$dumbMode hwdec=$hwdec"
 +        // the driver stays the same; mpv names it only when the player starts
-+        driver.remove("Using FBO")
++        driver.remove(FRAMEBUFFER)
 +        problems.clear()
 +    }
 +
@@ -538,7 +595,9 @@ index 0000000..8bd8e75
 +    fun add(prefix: String, level: String, text: String) {
 +        val line = text.trim()
 +        if (level == "v") {
-+            driver[line.substringBefore('=').substringBefore(" format")] = line
++            // mpv tests the framebuffer first, also when it then draws without one (dumb mode): the later line counts
++            val key = if (line.contains("dumb mode")) FRAMEBUFFER else line.substringBefore('=').substringBefore(" format")
++            driver[key] = line
 +            return
 +        }
 +        // an output that fails can report the same error with every frame
@@ -553,7 +612,7 @@ index 0000000..8bd8e75
 +        prefix == "vo" || prefix.startsWith("vo/") || prefix.startsWith("libplacebo") || prefix.startsWith("gpu")
 +}
 diff --git a/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp b/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp
-index 64a8f5e..b54045a 100644
+index 64a8f5e..ef139ab 100644
 --- a/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp
 +++ b/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp
 @@ -209,6 +209,21 @@ static jobject propertyValueToJavaObject(JNIEnv *env, mpv_event_property *prop)
@@ -561,7 +620,7 @@ index 64a8f5e..b54045a 100644
  }
  
 +// Errors go on as before. Of the rest only what tells how the picture is drawn: warnings of the video output, and
-+// the GL driver and framebuffer format, which mpv logs at verbose level.
++// the GL driver, the framebuffer format and dumb mode (drawn without that framebuffer), which mpv logs at verbose level.
 +static bool isWantedLogLine(const mpv_event_log_message *msg) {
 +    if (msg->log_level <= MPV_LOG_LEVEL_ERROR) return true;
 +    const char *prefix = msg->prefix ? msg->prefix : "";
@@ -572,7 +631,7 @@ index 64a8f5e..b54045a 100644
 +    const char *text = msg->text ? msg->text : "";
 +    return msg->log_level == MPV_LOG_LEVEL_V &&
 +           (strncmp(text, "GL_VERSION=", 11) == 0 || strncmp(text, "GL_RENDERER=", 12) == 0 ||
-+            strncmp(text, "Using FBO format", 16) == 0);
++            strncmp(text, "Using FBO format", 16) == 0 || strstr(text, "Enabling dumb mode") != nullptr);
 +}
 +
  // ---- Event Thread ----
