@@ -3,7 +3,6 @@ import { Sheet } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { defaultPageLayout, isDefaultPageLayout } from "@/main/manga/_lib/chapter-reader"
@@ -208,7 +207,7 @@ function ReaderSegment({ label, value, onChange, options, note }: { label: strin
                 const pressed = value === option.value
                 return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={() => onChange(option.value)}
                     style={{ width: `${100 / columns - 2}%`, flexGrow: 1 }}
-                    className={cn("min-h-12 items-center justify-center rounded-[8px] px-2 py-1", pressed ? "bg-sm-surface-control" : "bg-transparent")}>
+                    className={cn("min-h-12 items-center justify-center rounded-[8px] px-2 py-1", pressed ? "border border-sm-segment-line bg-sm-segment shadow-segment" : "border border-transparent")}>
                     <Text numberOfLines={2} className={cn("text-center text-sm leading-[17px]", pressed ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{option.label}</Text>
                 </Pressable>
             })}
@@ -220,6 +219,7 @@ function ReaderSegment({ label, value, onChange, options, note }: { label: strin
 function ReaderStepper({ t, label, value, display, onChange, min, max, step, onReset }: {
     t: Translate, label: string, value: number, display: string, onChange: (value: number) => void, min: number, max: number, step: number, onReset?: () => void,
 }) {
+    const colors = useThemeColors()
     const set = (next: number) => onChange(Math.min(max, Math.max(min, Math.round(next * 100) / 100)))
     return <View className="min-h-12 flex-row items-center gap-3 bg-sm-surface-raised px-3 py-1.5">
         <Text className="min-w-0 flex-1 text-[15px]">{label}</Text>

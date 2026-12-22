@@ -1,4 +1,5 @@
 import { Text } from "@/components/ui/text/text"
+import { useThemeColors } from "@/lib/theme/appearance"
 import { colors } from "@/lib/theme/tokens"
 import { useTr } from "@/lib/app-language"
 import { Image } from "expo-image"
@@ -33,6 +34,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
     zoomed?: boolean
 }) {
     const t = useTr()
+    const themed = useThemeColors()
     const [attempt, setAttempt] = React.useState(0)
     const [failed, setFailed] = React.useState(false)
     const [loaded, setLoaded] = React.useState(false)
@@ -108,7 +110,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
                 setMissing(false)
                 setAttempt(a => a + 1)
             }} className="min-h-12 flex-row items-center justify-center gap-2 rounded-full border border-sm-line-strong bg-sm-surface-control px-4 py-2 active:bg-sm-surface-raised">
-                <RotateCw size={18} color={colors.smText} />
+                <RotateCw size={18} color={themed.smText} />
                 <Text className="shrink text-sm font-semibold">{t("Load the page again", "Seite erneut laden")}</Text>
             </Pressable>
         </View>}
