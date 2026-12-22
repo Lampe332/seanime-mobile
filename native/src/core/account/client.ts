@@ -415,6 +415,7 @@ export class AccountClient {
         return this.call<{ dekId: string, version: number, recoveryRenewalNeeded: boolean }>("POST", "account/rotate", {
             bytes: body,
             headers: { "Content-Type": `multipart/form-data; boundary=${boundary}`, "If-Match": String(ifMatch) },
+            patience: TRANSFER_TIMEOUT_MS,
         })
     }
 

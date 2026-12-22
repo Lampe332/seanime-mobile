@@ -65,6 +65,11 @@ describe("incognito mode", () => {
         await expect(ask("PATCH", "/api/v1/app-switches", { incognitoMode: "yes" })).rejects.toMatchObject({ status: 400 })
     })
 
+    it("keeps both switches when two changes arrive at the same time", async () => {
+        await Promise.all([ask("PATCH", "/api/v1/app-switches", { incognitoMode: true }), ask("PATCH", "/api/v1/app-switches", { deleteWatchedEpisodes: "watched" })])
+        expect(await ask("GET", "/api/v1/app-switches")).toEqual({ incognitoMode: true, deleteWatchedEpisodes: "watched", prefetchEpisodes: 0 })
+    })
+
     it("keeps nothing in the watch history: the screens' update and the player's messages", async () => {
         await start(true)
         expect(await ask("PATCH", "/api/v1/continuity/item", update)).toBe(true)

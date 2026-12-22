@@ -234,6 +234,22 @@ describe("MAL's lists in AniList's form", () => {
         expect(kept.filter(entry => entry.progress === 9)).toHaveLength(1)
     })
 
+    it("leaves the lists alone when AniList is the list service again before the rest is looked up", async () => {
+        const db = await environment.database()
+        const own = { MediaListCollection: { lists: [{ name: "Watching", status: "CURRENT", isCustomList: false, entries: [
+            { id: 1, status: "CURRENT", progress: 3, media: { id: 777, idMal: 7, type: "ANIME", title: { userPreferred: "Own title" } } },
+        ] }] } } as unknown as ListCollection
+        await keepCollection(db, "ANIME", own, clock)
+        await malIsTheListService()
+        const many = { data: Array.from({ length: 10 * MAL_BLOCK + 7 }, (_, n) => ({ ...invented.animelist.data[0], node: { id: 60_000 + n, title: null } })), paging: {} }
+        malReplies = [{ status: 200, body: many }, { status: 200, body: many }]
+        await readAnime()
+        expect(later).toHaveLength(1)
+        await chooseListService(request({ service: "anilist" }), environment)
+        await later[0]!()
+        expect(entriesOf(await storedCollection(db, "ANIME")).map(entry => (entry.media as Json).id)).toEqual([777])
+    })
+
     // last: AniList's failures may switch the shared cache-only state on
     it("keeps what is known when AniList does not answer the numbers", async () => {
         await malIsTheListService()

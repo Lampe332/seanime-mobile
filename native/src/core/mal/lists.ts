@@ -66,8 +66,8 @@ const titleOf = (item: MalListItem, kind: ListKind): MalTitle => ({
     totalVolumes: kind === "MANGA" ? item.node.num_volumes || null : null,
 })
 
-/** The lists in AniList's form from what is known; kept as a whole, the titles left out by a double named */
-async function keepMalLists(environment: CoreEnvironment, kind: ListKind, items: MalListItem[]): Promise<ListCollection> {
+/** The lists in AniList's form from what is known; kept as a whole, the titles left out by a double named; null, and nothing kept, when MAL is no longer the list service */
+async function keepMalLists(environment: CoreEnvironment, kind: ListKind, items: MalListItem[]): Promise<ListCollection | null> {
     const database = await environment.database()
     const known = await knownTitles(environment, kind, items.map(item => item.node.id))
     const chosen = new Map<number, { malId: number, title: string | null, updated: number, entry: Json }>()
@@ -89,6 +89,7 @@ async function keepMalLists(environment: CoreEnvironment, kind: ListKind, items:
     }
     const collection = groupIntoLists([...chosen.values()].map(choice => choice.entry), kind)
     const now = environment.now()
+    if ((await listServiceOf(environment)) !== "mal") return null
     await keepCollection(database, kind, collection, now)
     await keepAnswer(database, malDuplicatesQuestion(kind), duplicates, now)
     await keepAnswer(database, malNotOnAnilistQuestion(kind), notOnAnilist, now)
@@ -115,11 +116,14 @@ export async function malCollection(environment: CoreEnvironment, kind: ListKind
     const missing = items.filter(item => needsLookup(known.get(item.node.id), now)).map(item => titleOf(item, kind))
     const { done, failed } = await lookUpTitles(environment, kind, missing, IN_REQUEST_BLOCKS)
     const collection = await keepMalLists(environment, kind, items)
+    if (!collection) return null
     if (!failed && done < missing.length) {
         const rest = async () => {
             await lookUpTitles(environment, kind, missing.slice(done), undefined, true)
             // read again: the lists from the start would take back what was changed meanwhile
-            await listsWithWaitingChanges(environment, kind, await keepMalLists(environment, kind, await readMalList(environment, kind)))
+            const all = await keepMalLists(environment, kind, await readMalList(environment, kind))
+            if (!all) return
+            await listsWithWaitingChanges(environment, kind, all)
             emitCoreEvent(kind === "ANIME" ? "refreshed-anilist-anime-collection" : "refreshed-anilist-manga-collection", null)
         }
         const later = () => rest().catch((error: unknown) => console.log(`[Core] info mal: looking up the rest failed: ${error instanceof Error ? error.message : String(error)}`))

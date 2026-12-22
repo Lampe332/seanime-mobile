@@ -1,7 +1,7 @@
 // geschrieben nach: Mihon FAQ (Inkognito pausiert den Lese-Verlauf, https://mihon.app/docs/faq/library), Mihon „Delete after reading“ (https://mihon.app/changelogs) und dem eigenen Kern settings.ts (Tabelle settings_sections); kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
-import { inOrder } from "../database/database"
+import { type CoreDatabase, inOrder } from "../database/database"
 import { settingsSections } from "../database/schema"
 import { CoreError } from "../errors"
 import { type DeleteWatchedMode, DELETE_WATCHED_MODES, deleteWatchedModeOf } from "../offline/auto-delete"
@@ -30,7 +30,11 @@ type Environment = Pick<CoreEnvironment, "database">
 
 export async function appSwitchesOf(environment: Environment): Promise<AppSwitches> {
     const database = await environment.database()
-    const [row] = await inOrder(database, () => database.select().from(settingsSections).where(eq(settingsSections.section, SECTION)))
+    return inOrder(database, () => storedSwitches(database))
+}
+
+async function storedSwitches(database: CoreDatabase): Promise<AppSwitches> {
+    const [row] = await database.select().from(settingsSections).where(eq(settingsSections.section, SECTION))
     const content = row?.content ?? {}
     return {
         incognitoMode: content.incognitoMode === true,
@@ -55,15 +59,18 @@ export async function patchAppSwitches(request: CoreRequest, environment: Pick<C
     if (incognitoMode !== undefined && typeof incognitoMode !== "boolean") throw new CoreError("incognitoMode must be yes or no", 400)
     if (deleteWatchedEpisodes !== undefined && !(DELETE_WATCHED_MODES as readonly unknown[]).includes(deleteWatchedEpisodes)) throw new CoreError("unknown deleteWatchedEpisodes", 400)
     if (prefetchEpisodes !== undefined && !(PREFETCH_COUNTS as readonly unknown[]).includes(prefetchEpisodes)) throw new CoreError("prefetchEpisodes must be 0 to 3", 400)
-    const next: AppSwitches = { ...await appSwitchesOf(environment) }
-    if (incognitoMode !== undefined) next.incognitoMode = incognitoMode
-    if (deleteWatchedEpisodes !== undefined) next.deleteWatchedEpisodes = deleteWatchedEpisodes as DeleteWatchedMode
-    if (prefetchEpisodes !== undefined) next.prefetchEpisodes = prefetchEpisodes as PrefetchCount
     const database = await environment.database()
-    const values = { section: SECTION, content: next, changedAt: environment.now() }
-    await inOrder(database, () => database.insert(settingsSections).values(values)
-        .onConflictDoUpdate({ target: settingsSections.section, set: { content: next, changedAt: values.changedAt } }))
-    return next
+    // read and written in one turn: two changes at once would otherwise take each other's switch back
+    return inOrder(database, async () => {
+        const next = await storedSwitches(database)
+        if (incognitoMode !== undefined) next.incognitoMode = incognitoMode
+        if (deleteWatchedEpisodes !== undefined) next.deleteWatchedEpisodes = deleteWatchedEpisodes as DeleteWatchedMode
+        if (prefetchEpisodes !== undefined) next.prefetchEpisodes = prefetchEpisodes as PrefetchCount
+        const changedAt = environment.now()
+        await database.insert(settingsSections).values({ section: SECTION, content: next, changedAt })
+            .onConflictDoUpdate({ target: settingsSections.section, set: { content: next, changedAt } })
+        return next
+    })
 }
 
 /** The error a progress change answers with while incognito mode is on (the screens show it as their toast) */

@@ -46,6 +46,15 @@ describe("a server that does not answer (F6)", () => {
         expect(await failed(upload)).toBe(true)
     })
 
+    it("a rotation carries the package too, so it gets the package's time", async () => {
+        const client = new AccountClient({ baseUrl: "https://account.test", fetch: silent, sodium, credentials: async () => null })
+        const rotation = client.rotate({ oldDekId: "dek-1", dekId: "dek-2", dekProof: "proof", chainMac: "mac", devices: [], removed: [] }, bytes(8), 1)
+        await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS)
+        expect(await failed(rotation)).toBe(false)
+        await vi.advanceTimersByTimeAsync(TRANSFER_TIMEOUT_MS - REQUEST_TIMEOUT_MS)
+        expect(await failed(rotation)).toBe(true)
+    })
+
     it("an answer whose body never arrives fails the same way", async () => {
         const headersOnly: HttpFetch = async () => ({ status: 200, headers: { get: () => null }, json: () => new Promise(() => undefined), arrayBuffer: () => new Promise(() => undefined) })
         const client = new AccountClient({ baseUrl: "https://account.test", fetch: headersOnly, sodium, credentials: async () => null })

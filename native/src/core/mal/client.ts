@@ -195,6 +195,8 @@ export function renewMalSession(environment: CoreEnvironment, session: MalSessio
         const current = await malSessionOf(environment)
         // renewed by someone else in between: its answer is the one to use
         if (current && current.refresh !== session.refresh) return current
+        // signed out in between
+        if (!current) return null
         if (!session.refresh) {
             await markMalSignedOut(environment)
             return null
@@ -202,10 +204,15 @@ export function renewMalSession(environment: CoreEnvironment, session: MalSessio
         try {
             const renewed = await tokenRequest(environment, { grant_type: "refresh_token", refresh_token: session.refresh, client_id: malClientId() })
             const kept = { ...renewed, refresh: renewed.refresh ?? session.refresh }
+            // signed out, or in as someone else, while MAL answered: that stays
+            const now = await malSessionOf(environment)
+            if (now?.refresh !== session.refresh) return now
             await keepMalSession(environment, kept)
             return kept
         } catch (error) {
             if (error instanceof MalFailure && error.kind === "refused") {
+                const now = await malSessionOf(environment)
+                if (now?.refresh !== session.refresh) return now
                 await markMalSignedOut(environment)
                 return null
             }

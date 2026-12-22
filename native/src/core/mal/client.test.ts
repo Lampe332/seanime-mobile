@@ -5,7 +5,7 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import type { CoreEnvironment } from "../registry"
 
 import invented from "./auth.invented.json"
-import { askMal, changeMal, forgetMalClient, keepMalSession, MalFailure, malSessionOf, malStateOf, writeMalState } from "./client"
+import { askMal, changeMal, forgetMalClient, keepMalSession, MalFailure, malSessionOf, renewMalSession, malStateOf, writeMalState } from "./client"
 import { MAL_SESSION_SECRET, MAL_TOKEN_URL } from "./config"
 
 /* The one way to MAL against a fetch double: one timeline, renewal, 401, 429, nothing secret in logs or errors. */
@@ -107,6 +107,20 @@ describe("MAL client", () => {
         await Promise.all([askMal(environment, "/anime/1"), askMal(environment, "/anime/2")])
         expect(tokenCalls()).toHaveLength(1)
         expect(sent.slice(1).map(request => request.headers.Authorization)).toEqual(["Bearer invented-access-2", "Bearer invented-access-2"])
+    })
+
+    it("stays signed out when the user disconnects while the sign-in is renewed", async () => {
+        await signedIn(HOUR)
+        const old = (await malSessionOf(environment))!
+        replies = [() => {
+            secrets.delete(MAL_SESSION_SECRET)
+            return { status: 200, body: invented.renewed }
+        }]
+        await expect(askMal(environment, "/anime/1")).rejects.toMatchObject({ kind: "signedOut" })
+        expect(secrets.has(MAL_SESSION_SECRET)).toBe(false)
+        // and a request that still has the old sign-in does not renew it
+        await expect(renewMalSession(environment, old)).resolves.toBeNull()
+        expect(sent).toHaveLength(1)
     })
 
     it("signs out when MAL refuses the renewal, without the token in the error or the log", async () => {
