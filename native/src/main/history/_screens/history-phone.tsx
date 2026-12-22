@@ -6,9 +6,10 @@ import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Text } from "@/components/ui/text/text"
-import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
+import { appLanguageAtom, plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useClock } from "@/lib/use-clock"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
 import { ConfirmSheet } from "@/main/settings/_components/settings-kit"
@@ -42,8 +43,8 @@ export function HistoryPhone() {
     const { shown, hidden } = React.useMemo(() => titledEntries(entries, media, mediaLoaded), [entries, media, mediaLoaded])
     // pull to refresh: the watch history and the titles again (read only); manga places live on this device
     const refresh = () => Promise.all([refetchHistory(), ids.length > 0 ? refetchMedia() : null])
-    // the day the screen was opened ("Today"): read once, not on every render
-    const [now] = React.useState(() => Date.now())
+    // for "Today": moves on with the day, not on every render
+    const now = useClock()
     const days = React.useMemo(() => groupByDay(shown, now, language), [shown, now, language])
     const { mutate: removeAnime } = useRemoveWatchHistoryItem()
     const { mutate: clearAnime } = useClearWatchHistory()
@@ -68,7 +69,7 @@ export function HistoryPhone() {
 
     return (
         <PhoneScreen title={t("History", "Verlauf")} onRefresh={refresh}
-            subtitle={shown.length ? t(`${shown.length} titles`, `${shown.length} Titel`) : undefined}
+            subtitle={shown.length ? plural(t, shown.length, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"]) : undefined}
             actions={entries.length ? <TextAction label={t("Clear history", "Verlauf löschen")} onPress={() => setClearing(true)} /> : undefined}>
             {incognito && (
                 <View accessibilityRole="text" className="flex-row items-center gap-2 self-start rounded-full bg-sm-accent-soft px-3 py-1.5">

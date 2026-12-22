@@ -3,7 +3,8 @@ import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { getAppLanguage, useTr } from "@/lib/app-language"
+import { dateFnsLocale } from "@/lib/i18n/format"
 import { getImageUrl } from "@/lib/server/assets"
 import { backdropImageOf, heroFanartIds } from "@/lib/helpers/media-images"
 import { useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
@@ -70,7 +71,7 @@ export function HomeDiscoverFeature() {
     const t = useTr()
     const { rail } = useTabletLayout()
     const { setPreviewModalMediaId } = useMediaPreviewModal()
-    const { data } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
+    const { data, isError, refetch } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
     const released = React.useMemo(() => (data?.Page?.media ?? []).filter(Boolean).filter(media => media.status !== "NOT_YET_RELEASED").slice(0, FEATURE_COUNT), [data])
     const [index, setIndex] = React.useState(0)
     // only while Home is in front: a visited tab stays mounted, and turning a card nobody sees re-renders and redraws it
@@ -92,6 +93,15 @@ export function HomeDiscoverFeature() {
     const [width, setWidth] = React.useState(0)
     const height = Math.min(width / (rail ? 21 / 9 : 16 / 9), rail ? 352 : 256)
 
+    if (!media && isError) return (
+        <View className="my-3 rounded-surface bg-sm-surface p-5">
+            <Text accessibilityRole="alert" className="text-sm-text-muted">{t("This section could not load. AniList may be busy or unreachable.", "Dieser Bereich konnte nicht geladen werden. AniList ist vielleicht ausgelastet oder nicht erreichbar.")}</Text>
+            <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-12 justify-center self-start">
+                <Text className="text-sm font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
+            </Pressable>
+        </View>
+    )
+    if (!media && data) return null
     if (!media) return <View accessibilityRole="progressbar" accessibilityLabel={t("Featured", "Im Fokus")} className="my-3 h-48 rounded-xl bg-sm-surface-raised" />
     return (
         <Pressable
@@ -233,7 +243,9 @@ const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActi
     const shown = spoiler.replaceImage ? getSpoilerFreeAnimeImage(anime, item.fanartImage) || image : image
     const veiled = !!serverStatus?.settings?.anilist?.blurAdultContent && !!anime?.isAdult
     const title = anime?.title?.userPreferred ?? ""
-    const when = formatDistanceToNow(addSeconds(new Date(), item.timeUntilAiring ?? 0), { addSuffix: true })
+    // the airing time itself: the seconds left are those of the moment the list was loaded
+    const at = item.airingAt ? new Date(item.airingAt * 1000) : addSeconds(new Date(), item.timeUntilAiring ?? 0)
+    const when = formatDistanceToNow(at, { addSuffix: true, ...dateFnsLocale(getAppLanguage()) })
     // the still narrows into the page's cover and cross-fades into it (cover-flight.tsx); a blurred one does not fly
     const shownUri = shown ? getImageUrl(shown) : ""
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(item.mediaId, veiled ? "" : shownUri,
@@ -249,7 +261,7 @@ const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActi
             <View>
                 <Text numberOfLines={1} className="w-[80%] text-base font-semibold">{title}</Text>
                 <View className="flex-row items-center justify-between gap-2">
-                    <Text numberOfLines={1} className="shrink text-base font-medium">{`Episode ${item.episodeNumber}`}</Text>
+                    <Text numberOfLines={1} className="shrink text-base font-medium">{t(`Episode ${item.episodeNumber}`, `Folge ${item.episodeNumber}`)}</Text>
                     <Text numberOfLines={2} className="text-right text-sm text-sm-text-muted">{when}</Text>
                 </View>
             </View>

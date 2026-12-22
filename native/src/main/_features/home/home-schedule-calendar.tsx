@@ -1,4 +1,6 @@
+import { useToday } from "@/lib/use-clock"
 import { addDays } from "date-fns/addDays"
+import { parseISO } from "date-fns/parseISO"
 import { ScheduleCalendar, ScheduleMonthCalendar } from "@/main/schedule/_screens/schedule-phone"
 import { useGlobalScheduleItems } from "@/main/schedule/_lib/use-global-schedule"
 import React from "react"
@@ -13,8 +15,9 @@ export function HomeScheduleCalendar({ global }: { global: boolean }) {
 }
 
 function GlobalCalendar() {
-    // fixed for the visit, so the query keeps its key
-    const [range] = React.useState(() => ({ start: addDays(new Date(), -14), end: addDays(new Date(), 14) }))
+    // the same all day, so the query keeps its key
+    const today = useToday()
+    const range = React.useMemo(() => ({ start: addDays(parseISO(today), -14), end: addDays(parseISO(today), 15) }), [today])
     const query = useGlobalScheduleItems(range.start, range.end, true)
     return <ScheduleMonthCalendar items={query.data} loading={query.isLoading} error={query.isError && !query.data} onRetry={() => void query.refetch()} />
 }

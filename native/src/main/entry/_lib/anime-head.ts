@@ -42,3 +42,8 @@ export function hexToRgb(hex?: string | null): string | null {
     const n = parseInt(m[1], 16)
     return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`
 }
+
+/** "Continue" only for an episode after the watched ones: a finished anime offers its last, watched episode again ("Play") */
+export function continuesWatching(progress: number, nextProgressNumber: number): boolean {
+    return progress > 0 && nextProgressNumber > progress
+}

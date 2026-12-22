@@ -499,7 +499,7 @@ function useSearchResults(type: SearchType, variables: ReturnType<typeof searchV
 function ActiveFilters({ t, chips, onRemove, onClear }: { t: Translate, chips: SearchFilterChip[], onRemove: (id: string) => void, onClear: () => void }) {
     const colors = useThemeColors()
     return (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={t("Active filters", "Aktive Filter")}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityLabel={t("Active filters", "Aktive Filter")}
             className="-mx-4 grow-0" contentContainerClassName="items-center gap-2 px-4">
             {chips.map(chip => (
                 <Pressable key={chip.id} accessibilityRole="button" accessibilityLabel={t(`Remove ${chip.name}`, `${chip.name} entfernen`)} onPress={() => onRemove(chip.id)}

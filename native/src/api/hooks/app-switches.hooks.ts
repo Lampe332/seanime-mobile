@@ -3,7 +3,7 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { AL_BaseAnime } from "@/api/generated/types"
-import { useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query"
 
 /** The app's own switches (core/settings/incognito.ts) */
 export type AppSwitches = { incognitoMode: boolean, deleteWatchedEpisodes: "" | "watched" | "keep-one", prefetchEpisodes: 0 | 1 | 2 | 3 }
@@ -47,6 +47,8 @@ export function useHistoryMedia(ids: number[]) {
         queryKey: [HISTORY.GetHistoryMedia.key, ids.join(",")],
         data: { ids },
         enabled: ids.length > 0,
+        // removing an entry asks with other ids: the titles and covers on screen stay meanwhile
+        placeholderData: keepPreviousData,
     })
 }
 

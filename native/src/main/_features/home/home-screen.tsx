@@ -14,6 +14,7 @@ import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/compone
 import { SectionTitle, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
+import { useClock } from "@/lib/use-clock"
 import { useRouter } from "@/lib/navigation"
 import { getLibraryCollectionTitle, getMangaCollectionTitle } from "@/lib/server/utils"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
@@ -136,7 +137,7 @@ export function HomeScreen() {
     let body: React.ReactNode
     // V6: an empty Home shows one hint; its hero then shows trending titles only, each marked "Trending"
     let emptyHome = false
-    if (itemsError || (collectionError && !library.hasEntries)) {
+    if ((itemsError && !savedItems) || (collectionError && !library.hasEntries)) {
         body = (
             <View accessibilityRole="alert" className="mx-4 my-3 rounded-surface bg-sm-surface p-5">
                 <SectionTitle>{t("Home could not load", "Startseite konnte nicht geladen werden")}</SectionTitle>
@@ -261,8 +262,9 @@ function EmptyHome() {
     const hasLibraryPath = !!serverStatus?.settings?.library?.libraryPath
     const streaming = !!(serverStatus?.torrentstreamSettings?.includeInLibrary || serverStatus?.debridSettings?.includeDebridStreamInLibrary
         || serverStatus?.settings?.library?.includeOnlineStreamingInLibrary)
-    const { data, isLoading } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
-    const trending = data?.Page?.media?.filter(Boolean) ?? []
+    const trendingQuery = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
+    const trending = mediaPage<AL_BaseAnime>(trendingQuery.data as never)
+    const trendingState = listRowState(trendingQuery, trending)
 
     const signedOut = useIsSimulatedUser()
     // V6: one hint with one next step (the title, one sentence, one button) instead of two texts saying the same
@@ -287,7 +289,7 @@ function EmptyHome() {
                     onPress={hint.onPress}>{hint.label}</Button>
             </View>
             <SectionTitle className="mb-3">{t("Trending right now", "Gerade beliebt")}</SectionTitle>
-            {isLoading ? <MediaCardRowSkeleton /> : (
+            {trendingState === "loading" ? <MediaCardRowSkeleton /> : !trending?.length ? <SectionError onRetry={() => void trendingQuery.refetch()} reload /> : (
                 <MediaCardRow data={trending} keyOf={media => String(media.id)}
                     renderCard={(media, width) => <MediaEntryCard media={media} type="anime" width={width} showLibraryBadge />} />
             )}
@@ -440,28 +442,31 @@ function CarouselEmpty({ item, type }: { item: Models_HomeItem, type: "anime" | 
 /** Aired recently (global): episodes of the last 14 days, the newest first, Japanese TV and films, no adult titles. */
 function AiredRecently() {
     const t = useTr()
-    const [now] = React.useState(() => new Date())
-    const { data, isLoading, isError, refetch } = useAnilistListRecentAiringAnime({
+    const now = useClock()
+    const { data: answer, isLoading, isError, refetch } = useAnilistListRecentAiringAnime({
         page: 1,
         perPage: 50,
-        airingAt_lesser: Math.floor(now.getTime() / 1000),
+        airingAt_lesser: Math.floor(now / 1000),
         airingAt_greater: Math.floor(subDays(now, 14).getTime() / 1000),
         // without a sort AniList starts with the oldest of the 14 days
         sort: ["TIME_DESC"],
     })
+    // the clock moves the range on: the shown episodes stay until the new ones are there
+    const [data, setData] = React.useState(answer)
+    if (answer && answer !== data) setData(answer)
     const aired = (data?.Page?.airingSchedules ?? []).filter(item => item?.media?.isAdult === false && item.media.type === "ANIME"
         && item.media.countryOfOrigin === "JP" && item.media.format !== "TV_SHORT")
     return (
         <View className="pb-6">
             <CarouselHeading>{t("Aired recently", "Kürzlich ausgestrahlt")}</CarouselHeading>
-            {isLoading ? <MediaCardRowSkeleton />
+            {!data && isLoading ? <MediaCardRowSkeleton />
                 : !data && isError ? <SectionError onRetry={() => void refetch()} />
                 : !aired.length ? <SectionNote>{t("No Japanese TV episodes or films aired in the last 14 days.", "In den letzten 14 Tagen wurden keine japanischen TV-Folgen oder Filme ausgestrahlt.")}</SectionNote>
                 : (
                 <MediaCardRow data={aired} keyOf={item => String(item.id)}
                     renderCard={(item, width) => (
                         <MediaEntryCard media={item.media as AL_BaseAnime} type="anime" width={width} showLibraryBadge hideReleasingBadge
-                            episodeTag={episodeTag(t, item)} subline={airedAgoLabel(t, item.airingAt, now.getTime())} />
+                            episodeTag={episodeTag(t, item)} subline={airedAgoLabel(t, item.airingAt, now)} />
                     )} />
             )}
         </View>
@@ -492,9 +497,9 @@ function MyLists({ item }: { item: Models_HomeItem }) {
     const t = useTr()
     const type: "anime" | "manga" = item.options?.type === "manga" ? "manga" : "anime"
     const lists = useHandleUserAnilistLists("", type)
-    const { data: animeLists } = useGetRawAnimeCollection()
-    const { data: mangaLists } = useGetRawAnilistMangaCollection()
-    const loaded = !!(type === "anime" ? animeLists : mangaLists)
+    const animeLists = useGetRawAnimeCollection()
+    const mangaLists = useGetRawAnilistMangaCollection()
+    const query = type === "anime" ? animeLists : mangaLists
     const statuses: string[] | undefined = item.options?.statuses?.length ? item.options.statuses : undefined
     const customName = String(item.options?.customListName ?? "").trim()
     const byStatus: [string, string, AL_AnimeCollection_MediaListCollection_Lists | undefined][] = [
@@ -510,14 +515,16 @@ function MyLists({ item }: { item: Models_HomeItem }) {
         : byStatus.filter(([status, , list]) => !!list?.entries?.length && (!statuses || statuses.includes(status)))
             .map(([status, title, list]) => ({ key: status, title, count: list!.entries!.length, list: list! }))
 
-    if (loaded && customName && !shown.length) {
+    // lists that load or failed say so instead of leaving the section away
+    if (!query.data) return listRowState(query, undefined) === "loading" ? <MediaCardRowSkeleton /> : <SectionError onRetry={() => void query.refetch()} />
+    if (customName && !shown.length) {
         return <SectionNote>{type === "manga"
             ? t(`You have no manga list named "${customName}" with entries on AniList. Check the name in Customize Home.`,
                 `Du hast auf AniList keine Manga-Liste „${customName}“ mit Einträgen. Prüfe den Namen unter „Startseite anpassen“.`)
             : t(`You have no anime list named "${customName}" with entries on AniList. Check the name in Customize Home.`,
                 `Du hast auf AniList keine Anime-Liste „${customName}“ mit Einträgen. Prüfe den Namen unter „Startseite anpassen“.`)}</SectionNote>
     }
-    if (loaded && !shown.length) return <SectionNote>{t("Your lists have no entries with the picked statuses.", "Deine Listen haben keine Einträge mit den gewählten Status.")}</SectionNote>
+    if (!shown.length) return <SectionNote>{t("Your lists have no entries with the picked statuses.", "Deine Listen haben keine Einträge mit den gewählten Status.")}</SectionNote>
     return (
         <View className="gap-6">
             {shown.map(({ key, title, count, list }) => (
@@ -536,9 +543,11 @@ function MyLists({ item }: { item: Models_HomeItem }) {
 
 /** The manga library: one row per reading status, "Continue reading" with its ⋮ menu. */
 function MangaLibrary({ item }: { item: Models_HomeItem }) {
-    const { mangaCollection, mangaCollectionLoading } = useHandleMangaCollection()
+    // on Home itself: the section shows its error, nothing to leave for
+    const { mangaCollection, mangaCollectionLoading, mangaCollectionError, refetchMangaCollection } = useHandleMangaCollection({ redirectOnError: false })
     const statuses: string[] | undefined = item.options?.statuses?.length ? item.options.statuses : undefined
     const t = useTr()
+    if (!mangaCollection && mangaCollectionError) return <View className="pt-5"><SectionError onRetry={() => void refetchMangaCollection()} /></View>
     if (!mangaCollection || mangaCollectionLoading) return <View className="gap-3 pt-5"><View className="h-7 w-40 rounded-ui bg-sm-surface-raised" /><MediaCardRowSkeleton /></View>
     const shown = mangaCollection.lists?.filter(list => !!list.entries?.length && (!statuses || (!!list.type && statuses.includes(list.type)))) ?? []
     if (!shown.length) return <View className="pt-5"><SectionNote>{t("Your lists have no entries with the picked statuses.", "Deine Listen haben keine Einträge mit den gewählten Status.")}</SectionNote></View>

@@ -16,7 +16,7 @@ import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_feature
 import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { genreLabel, listStatusLabel } from "@/main/discover/_lib/discover-phone"
-import { hexToRgb, scoreRankParts } from "@/main/entry/_lib/anime-head"
+import { continuesWatching, hexToRgb, scoreRankParts } from "@/main/entry/_lib/anime-head"
 import { airingYears, rankingBadges, rankingLabel } from "@/main/entry/_lib/anime-meta"
 import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
 import type { AnimeEntryView } from "@/main/entry/_lib/anime-entry-view"
@@ -170,7 +170,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
     }
     const synopsis = plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")
     const primaryLabel = next
-        ? (progress > 0 ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
+        ? (continuesWatching(progress, next.progressNumber) ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
         : upNext ? t(`Continue with episode ${upNext}`, `Weiter mit Folge ${upNext}`) : t("Episodes & playback", "Folgen & Wiedergabe")
 
     return <View>

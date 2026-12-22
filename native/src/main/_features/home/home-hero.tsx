@@ -17,7 +17,7 @@ import { heroPictureOf, isTallHero } from "@/lib/helpers/media-images"
 import { Image } from "expo-image"
 import { atom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
-import { ScrollView, useWindowDimensions, View } from "react-native"
+import { Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { type HeroPage, heroFade, heroPages, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
@@ -52,7 +52,7 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
     const insets = useSafeAreaInsets()
     const palette = usePalette()
     const coverColor = usePart("cover-color") === "new"
-    const { data } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
+    const { data, isError, refetch } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
     const pages = React.useMemo(() => heroPages(list, data?.Page?.media as AL_BaseAnime[] | undefined), [list, data])
     const [index, setIndex] = React.useState(0)
     const [width, setWidth] = React.useState(window.width)
@@ -68,6 +68,28 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
     React.useEffect(() => { setColor(color) }, [color, setColor])
     React.useEffect(() => () => setColor(null), [setColor])
 
+    // the pages change their width with the window (turning, split screen): the page in view stays in view
+    const scroll = React.useRef<React.ComponentRef<typeof ScrollView>>(null)
+    const shownIndex = React.useRef(index)
+    React.useLayoutEffect(() => { shownIndex.current = index }, [index])
+    React.useEffect(() => { scroll.current?.scrollTo({ x: shownIndex.current * width, animated: false }) }, [width])
+
+    // nothing to show and nothing on its way (AniList unreachable, or an empty answer): no skeleton that never ends
+    if (!current && (isError || data)) {
+        return (
+            <View style={{ paddingTop: topPad }} className="px-5 pb-2">
+                {isError && (
+                    <View className="rounded-surface bg-sm-surface p-5">
+                        <Text accessibilityRole="alert" className="text-sm-text-muted">{t("This section could not load. AniList may be busy or unreachable.", "Dieser Bereich konnte nicht geladen werden. AniList ist vielleicht ausgelastet oder nicht erreichbar.")}</Text>
+                        <Pressable accessibilityRole="button" onPress={() => void refetch()} className="mt-2 min-h-12 justify-center self-start">
+                            <Text className="text-sm font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
+                        </Pressable>
+                    </View>
+                )}
+            </View>
+        )
+    }
+
     if (!current) {
         return <View accessibilityLabel={t("Loading", "Wird geladen")} accessibilityState={{ busy: true }} style={{ height }} className="bg-sm-surface" />
     }
@@ -80,7 +102,7 @@ function HomeHero({ list, top, tinted }: { list?: Anime_Episode[], top: boolean,
             setWidth(event.nativeEvent.layout.width)
             setOffset(event.nativeEvent.layout.y)
         }}>
-            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} disableIntervalMomentum
+            <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} disableIntervalMomentum
                 onMomentumScrollEnd={event => setIndex(Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width)))}>
                 {pages.map((page, i) => (
                     <HeroSlide key={page.media.id} page={page} width={width} height={height} topPad={topPad}

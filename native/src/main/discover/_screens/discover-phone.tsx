@@ -30,6 +30,7 @@ import { SectionTitle, Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { anilist_getCurrentEpisodes } from "@/lib/helpers/media"
 import { DISTANCE, swapTiming } from "@/lib/motion"
+import { useClock } from "@/lib/use-clock"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
@@ -149,7 +150,8 @@ export function DiscoverPhone() {
     const [firstTab] = React.useState(tab)
     const part = usePart("discover")
     const look = React.useMemo(() => discoverLook(part), [part])
-    const { current } = React.useMemo(() => discoverSeasons(new Date()), [])
+    const now = useClock()
+    const { current } = React.useMemo(() => discoverSeasons(new Date(now)), [now])
     const facts = tab === "manga" ? t("Trending manga, manhwa and manhua", "Angesagte Manga, Manhwa und Manhua") : seasonTitle(t, "season", current)
 
     const tabs = [
@@ -287,10 +289,11 @@ const AnimeTab = React.memo(function AnimeTab() {
     const t = useTr()
     const [genre, setGenre] = useAtom(animeGenreAtom)
     const look = useDiscoverLook()
-    const seasons = React.useMemo(() => discoverSeasons(new Date()), [])
+    const now = useClock()
+    const seasons = React.useMemo(() => discoverSeasons(new Date(now)), [now])
     const blurAdult = !!useServerStatus()?.settings?.anilist?.blurAdultContent
     const trending = useRowItems(usePhoneListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"], genres: genre ? [genre] : undefined }, true), mediaOf)
-    const [recentRange] = React.useState(() => recentWindow(Date.now()))
+    const recentRange = recentWindow(now)
     const recent = useRowItems(usePhoneRecentAiring({ page: 1, perPage: 50, ...recentRange }, true), recentOf)
     const spotlight = React.useMemo(() => pickSpotlight(trending.items, { hideAdult: blurAdult, skipUnreleased: true }), [trending.items, blurAdult])
     const rest = React.useMemo(() => withoutFeatured(trending.items, spotlight), [trending.items, spotlight])
@@ -377,7 +380,7 @@ function AnimeBlock({ title, seeAll, variables, empty, releaseMark = true }: {
  */
 function RecentBlock({ row }: { row: RowItems<Airing> }) {
     const t = useTr()
-    const [now] = React.useState(() => Date.now())
+    const now = useClock()
     if (row.items && !row.items.length) return null
     return <DiscoverRow title={t("Aired recently", "Kürzlich ausgestrahlt")} row={row} empty=""
         renderCard={(item, width) => <DiscoverCover media={item.media!} type="anime" width={width} tag={episodeTag(t, item)} after={airedAgoLabel(t, item.airingAt, now)} />} />

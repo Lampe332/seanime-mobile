@@ -162,7 +162,7 @@ export function AnimeEntryPhoneMenu({ entry, details, open, onOpenChange, isLibr
             </SheetGroup>}
         </Sheet>
 
-        <MetadataSheet t={t} entry={entry} details={details} open={shown === "metadata"} onOpenChange={close} />
+        <MetadataSheet key={entry.mediaId} t={t} entry={entry} details={details} open={shown === "metadata"} onOpenChange={close} />
         {hasFiles && <FilesSheet t={t} entry={entry} mode="unmatch" open={shown === "unmatch"} onOpenChange={close} />}
         {hasFiles && <FilesSheet t={t} entry={entry} mode="delete" open={shown === "delete"} onOpenChange={close} />}
         {!!matchSubject && <MediaServerMatchSheet subject={matchSubject} open={shown === "match"} onOpenChange={close}

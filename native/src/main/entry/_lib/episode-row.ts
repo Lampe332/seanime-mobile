@@ -45,3 +45,8 @@ export function episodeRowLine({ title, episodeTitle, length, episodeNumber, wat
         status: isWatched ? "watched" : known ? "open" : null,
     }
 }
+
+/** The page of a list that may have got shorter since it was chosen (another anime, episodes saved on the phone) */
+export function pageWithin(page: number, pages: number): number {
+    return Math.min(Math.max(1, page), Math.max(1, pages))
+}

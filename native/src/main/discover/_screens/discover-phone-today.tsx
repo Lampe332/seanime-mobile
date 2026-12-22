@@ -2,12 +2,13 @@ import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useToday } from "@/lib/use-clock"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { cn } from "@/components/ui/core/styling"
 import { chipInk } from "@/components/shared/card-look"
 import { scheduleAllAnimeHref, todayEpisodesLabel } from "@/main/discover/_lib/discover-phone"
 import { useGlobalScheduleDay } from "@/main/schedule/_lib/use-global-schedule"
-import { format } from "date-fns/format"
+import { parseISO } from "date-fns/parseISO"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import React from "react"
 import { Pressable, View } from "react-native"
@@ -23,8 +24,9 @@ export function DiscoverTodayLine({ fresh = false }: { fresh?: boolean }) {
     const router = useRouter()
     const colors = useThemeColors()
     const glass = useGlassParts()
-    const [today] = React.useState(() => new Date())
-    const day = useGlobalScheduleDay(format(today, "yyyy-MM-dd"), true)
+    const date = useToday()
+    const today = parseISO(date)
+    const day = useGlobalScheduleDay(date, true)
     const label = todayEpisodesLabel(t, day.data?.length)
     const open = t("Open schedule", "Sendeplan öffnen")
     return (

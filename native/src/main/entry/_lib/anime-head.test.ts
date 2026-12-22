@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
-import { animeHeadSlots, hexToRgb, scoreRankParts } from "./anime-head"
+import { animeHeadSlots, continuesWatching, hexToRgb, scoreRankParts } from "./anime-head"
 
 describe("animeHeadSlots (part anime-header)", () => {
     it("keeps the Classic head unchanged", () => {
@@ -31,5 +31,15 @@ describe("hexToRgb", () => {
         expect(hexToRgb("#e4a15d")).toBe("228,161,93")
         expect(hexToRgb(null)).toBeNull()
         expect(hexToRgb("red")).toBeNull()
+    })
+})
+
+describe("continuesWatching", () => {
+    it("continues with an episode after the watched ones", () => {
+        expect(continuesWatching(4, 5)).toBe(true)
+    })
+    it("plays the first episode, and the last one of a finished anime again", () => {
+        expect(continuesWatching(0, 1)).toBe(false)
+        expect(continuesWatching(12, 12)).toBe(false)
     })
 })

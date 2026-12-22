@@ -38,6 +38,7 @@ import { addDays } from "date-fns/addDays"
 import { addMonths } from "date-fns/addMonths"
 import { format } from "date-fns/format"
 import { isSameMonth } from "date-fns/isSameMonth"
+import { useToday } from "@/lib/use-clock"
 import { isToday } from "date-fns/isToday"
 import { isTomorrow } from "date-fns/isTomorrow"
 import { parseISO } from "date-fns/parseISO"
@@ -77,6 +78,16 @@ export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "
     const anilistListData = useAtomValue(__anilist_userAnimeListDataAtom)
     const [currentDate, setCurrentDate] = React.useState(() => new Date())
     const [selectedDate, setSelectedDate] = React.useState(() => format(new Date(), "yyyy-MM-dd"))
+    // another day while the calendar stayed open: "today" moves on, and the selection with it when it stood there
+    const today = useToday()
+    const [shownToday, setShownToday] = React.useState(today)
+    if (shownToday !== today) {
+        setShownToday(today)
+        if (selectedDate === shownToday) {
+            setSelectedDate(today)
+            setCurrentDate(monthOf(today, currentDate))
+        }
+    }
     const [savedSource, setSavedSource] = useAtom(calendarSourceAtom)
     const [visitSource, setVisitSource] = React.useState(initialSource)
     const source = visitSource ?? savedSource
@@ -94,7 +105,8 @@ export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "
     const language = useAtomValue(appLanguageAtom)
     const eventsOn = React.useCallback((day: Date) => scheduleEvents(query.data, day, anilistListData, isAllAnime ? null : params.listStatuses, language),
         [query.data, anilistListData, isAllAnime, params.listStatuses, language])
-    const days = React.useMemo(() => calendarDays(currentDate, weekStartsOn, eventsOn), [currentDate, weekStartsOn, eventsOn])
+    // today: the grid marks it
+    const days = React.useMemo(() => calendarDays(currentDate, weekStartsOn, eventsOn), [currentDate, weekStartsOn, eventsOn, today])
 
     return <PhoneSchedule
         days={days} eventsOn={eventsOn} isAllAnime={isAllAnime} source={source} onSource={setSource}
@@ -102,7 +114,7 @@ export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "
         indicateWatched={params.indicateWatchedEpisodes} onIndicateWatched={value => setParams({ ...params, indicateWatchedEpisodes: value })}
         weekStartsOn={weekStartsOn} onWeekStartsOn={setWeekStartsOn}
         currentDate={currentDate} onMonth={setCurrentDate} selectedDate={selectedDate} onSelectDate={setSelectedDate}
-        loading={query.isLoading} error={query.isError} onRetry={() => void query.refetch()}
+        loading={query.isLoading} error={query.isError && !query.data} onRetry={() => void query.refetch()}
     />
 }
 
@@ -267,7 +279,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                         {isAllAnime ? <>
                             <DayStrip week={week} selectedDate={selectedDate} onSelect={selectWeekDay} counts={allCounts} />
                             {status ?? <DayList key={selectedDate} title={dayTitle(parseISO(selectedDate))} events={eventsOn(parseISO(selectedDate))}
-                                indicateWatched={props.indicateWatched} episodes={episodes} />}
+                                indicateWatched={props.indicateWatched} episodes={episodes} showEmpty />}
                         </> : status ?? (weekCount === 0
                             // V17: a real empty state with its next step, worded for an account or a list on this device
                             ? <PhoneEmpty title={t("No episodes from your list in these 7 days", "In diesen 7 Tagen keine Folgen aus deiner Liste")}
@@ -370,7 +382,7 @@ function DayStrip({ week, selectedDate, onSelect, counts }: { week: Date[], sele
 /** `counts` replaces the per-day events for All anime, which loads only the chosen day's episodes. */
 export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { days: CalendarDayItem[], selected: string, weekStartsOn: number, counts?: Record<string, number>, onSelect: (date: string) => void }) {
     const t = useTr()
-    const { language } = useDateLocale()
+    const { language, date } = useDateLocale()
     return (
         <View className="gap-1">
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" className="flex-row">
@@ -383,7 +395,7 @@ export function MonthGrid({ days, selected, weekStartsOn, counts, onSelect }: { 
                     return (
                         <View key={day.date} style={{ width: `${100 / 7}%` }} className="p-0.5">
                             <Pressable accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={() => onSelect(day.date)}
-                                accessibilityLabel={`${format(parseISO(day.date), "dd.MM.yyyy")}, ${plural(t, count, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}${day.isToday ? t(", today", ", heute") : ""}`}
+                                accessibilityLabel={`${date(parseISO(day.date), "weekdayDayMonth")}, ${plural(t, count, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}${day.isToday ? t(", today", ", heute") : ""}`}
                                 className={cn("min-h-[52px] items-center justify-center gap-0.5 rounded-surface-sm",
                                     pressed ? "bg-brand-500" : count > 0 ? "bg-sm-surface-raised active:bg-sm-surface-control" : "active:bg-sm-surface-control",
                                     !day.isCurrentMonth && "opacity-40")}>
@@ -502,10 +514,21 @@ export function ScheduleMonthCalendar({ items, loading, error, onRetry }: { item
     const params = useAtomValue(calendarParamsAtom)
     const [currentDate, setCurrentDate] = React.useState(() => new Date())
     const [selectedDate, setSelectedDate] = React.useState(() => format(new Date(), "yyyy-MM-dd"))
+    // another day while the calendar stayed open: "today" moves on, and the selection with it when it stood there
+    const today = useToday()
+    const [shownToday, setShownToday] = React.useState(today)
+    if (shownToday !== today) {
+        setShownToday(today)
+        if (selectedDate === shownToday) {
+            setSelectedDate(today)
+            setCurrentDate(monthOf(today, currentDate))
+        }
+    }
     const [step, setStep] = React.useState(0)
     const language = useAtomValue(appLanguageAtom)
     const eventsOn = React.useCallback((day: Date) => scheduleEvents(items, day, anilistListData, null, language), [items, anilistListData, language])
-    const days = React.useMemo(() => calendarDays(currentDate, weekStartsOn, eventsOn), [currentDate, weekStartsOn, eventsOn])
+    // today: the grid marks it
+    const days = React.useMemo(() => calendarDays(currentDate, weekStartsOn, eventsOn), [currentDate, weekStartsOn, eventsOn, today])
     const selected = days.find(d => d.date === selectedDate) ?? days.find(d => d.isCurrentMonth)!
     const episodes = (n: number) => plural(t, n, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])
     const goMonth = (by: number) => {

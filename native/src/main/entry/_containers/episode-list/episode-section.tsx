@@ -20,7 +20,8 @@ import { accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
-import { episodeListSlots, episodeRowLine } from "@/main/entry/_lib/episode-row"
+import { episodeListSlots, episodeRowLine, pageWithin } from "@/main/entry/_lib/episode-row"
+import { parseISO } from "date-fns/parseISO"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHasTorrentProvider, useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleEpisodeSection } from "@/main/entry/_lib/handle-episode-section"
@@ -81,7 +82,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
     const { media, hasInvalidEpisodes, episodesToWatch, mainEpisodes, specialEpisodes, ncEpisodes } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
     const { data: watchHistory } = useGetContinuityWatchHistory()
-    const [page, setPage] = React.useState(1)
+    const [chosenPage, setPage] = React.useState(1)
     // R18 (V1): ten episodes from the next unwatched one, the rest (and the pages) behind "Show all" in place (per anime)
     const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
     // the tap's frame builds only the rows on screen; the rest (below the fold) follows once the page has come in, a few
@@ -121,6 +122,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
     const allShown = allShownFor === entry.mediaId || windowed.length === mainEpisodes.length
     const paginate = allShown && mainEpisodes.length >= PAGINATE_FROM
     const pages = paginate ? Math.ceil(mainEpisodes.length / PAGE) : 1
+    const page = pageWithin(chosenPage, pages)
     const pageEpisodes = !allShown ? windowed : paginate ? mainEpisodes.slice((page - 1) * PAGE, page * PAGE) : mainEpisodes
     const shown = pageEpisodes.slice(0, rows)
 
@@ -138,7 +140,10 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
                 {shown.map(episode => <EpisodeItem key={episode.localFile?.path || episode.episodeNumber} mobileEntry episode={episode} media={media}
                     isWatched={!!entry.listData?.progress && entry.listData.progress >= episode.progressNumber} watchedProgress={entry.listData?.progress}
                     onPlay={play} percentageComplete={getEpisodePercentageComplete(watchHistory, entry.mediaId, episode.episodeNumber)} />)}
-                {!allShown && <ShowAllEpisodes count={mainEpisodes.length} onPress={() => setAllShownFor(entry.mediaId)} />}
+                {!allShown && <ShowAllEpisodes count={mainEpisodes.length} onPress={() => {
+                    setAllShownFor(entry.mediaId)
+                    setPage(1)
+                }} />}
                 {pages > 1 && <View className="mt-6 flex-row flex-wrap justify-center gap-1">
                     {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
                         onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
@@ -530,12 +535,13 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
         .sort((a, b) => a.episodeNumber - b.episodeNumber)
     // R21a (n): a long list (Black Clover 170, not in the library) shows 10 from the next unwatched one, then "Show all" in place
     const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
-    const [page, setPage] = React.useState(1)
+    const [chosenPage, setPage] = React.useState(1)
     if (!episodes?.length) return null
     const windowed = episodeWindowBy(episodes, e => e.episodeNumber, watchedProgress ?? 0)
     const allShown = allShownFor === media.id || windowed.length === episodes.length
     const paginate = allShown && episodes.length >= PAGINATE_FROM
     const pages = paginate ? Math.ceil(episodes.length / PAGE) : 1
+    const page = pageWithin(chosenPage, pages)
     const pageEpisodes = !allShown ? windowed : paginate ? episodes.slice((page - 1) * PAGE, page * PAGE) : episodes
     const text = !hasTorrentProvider ? t("The following episodes are not in your library:", "Diese Episoden sind nicht in deiner Bibliothek:")
         : downloadInfo?.rewatch ? t("You have not downloaded the following:", "Das hast du noch nicht heruntergeladen:")
@@ -568,7 +574,10 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
                 </EpisodeRow>
             })}
         </View>
-        {!allShown && <ShowAllEpisodes count={episodes.length} onPress={() => setAllShownFor(media.id)} />}
+        {!allShown && <ShowAllEpisodes count={episodes.length} onPress={() => {
+            setAllShownFor(media.id)
+            setPage(1)
+        }} />}
         {pages > 1 && <View className="flex-row flex-wrap justify-center gap-1">
             {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
                 onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
@@ -581,6 +590,6 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
 
 /** "Aired on 10/23/2026" in the app language */
 function airedOn(t: Translate, airDate: string) {
-    const day = formatDate(new Date(airDate), getAppLanguage(), "numeric")
+    const day = formatDate(parseISO(airDate), getAppLanguage(), "numeric")
     return t(`Aired on ${day}`, `Ausgestrahlt am ${day}`)
 }

@@ -35,6 +35,8 @@ export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100
         latest.current = value
     }, [value])
 
+    const dragged = React.useRef(false)
+
     const toValue = (x: number) => {
         const usable = Math.max(1, width - KNOB)
         const ratio = Math.min(1, Math.max(0, (x - KNOB / 2) / usable))
@@ -57,9 +59,17 @@ export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100
         // a slider inside a vertical list: only a sideways drag takes it, a vertical one scrolls the list
         activeOffsetX: [-4, 4],
         failOffsetY: [-12, 12],
-        onActivate: event => update(event.x),
+        onActivate: event => {
+            dragged.current = true
+            update(event.x)
+        },
         onUpdate: event => update(event.x),
-        onFinalize: () => onValueCommit?.(latest.current),
+        // also called for a touch that never became a drag (a tap, scrolling the page over the slider): nothing to save then
+        onFinalize: () => {
+            if (!dragged.current) return
+            dragged.current = false
+            onValueCommit?.(latest.current)
+        },
     })
     const tap = useTapGesture({
         enabled: !disabled,
