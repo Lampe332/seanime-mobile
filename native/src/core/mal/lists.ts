@@ -118,7 +118,8 @@ export async function malCollection(environment: CoreEnvironment, kind: ListKind
     if (!failed && done < missing.length) {
         const rest = async () => {
             await lookUpTitles(environment, kind, missing.slice(done))
-            await keepMalLists(environment, kind, items)
+            // read again: the lists from the start would take back what was changed meanwhile
+            await listsWithWaitingChanges(environment, kind, await keepMalLists(environment, kind, await readMalList(environment, kind)))
             emitCoreEvent(kind === "ANIME" ? "refreshed-anilist-anime-collection" : "refreshed-anilist-manga-collection", null)
         }
         const later = () => rest().catch((error: unknown) => console.log(`[Core] info mal: looking up the rest failed: ${error instanceof Error ? error.message : String(error)}`))

@@ -98,17 +98,19 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     const [seasonId, setSeasonId] = React.useState<string | null>(null)
     const [firstEpisode, setFirstEpisode] = React.useState("1")
     const [query, setQuery] = React.useState("")
-    const search = useDebounce(query.trim(), 400)
+    const typed = useDebounce(query.trim(), 400)
+    const asId = /^\d+$/.test(typed) ? Number(typed) : 0
+    // one letter is not searched yet
+    const search = typed.length > 1 || asId ? typed : ""
     // Searching with the keyboard up (a tablet on its side keeps little room): the field leads the body, the series'
     // summary and the hint give way, and the sheet is not held at its open height
     const keyboard = useKeyboardHeight()
     const [searchFocused, setSearchFocused] = React.useState(false)
     const searchingUp = searchFocused && keyboard > 0
-    const asId = /^\d+$/.test(search) ? Number(search) : 0
 
     const { data: results, isFetching: searching, isError: searchFailed } = useAnilistListAnime({
         search, page: 1, perPage: 8, isAdult: serverStatus?.settings?.anilist?.enableAdultContent ? undefined : false,
-    }, open && search.length > 1 && !asId)
+    }, open && search.length > 1)
     const { data: byId, isFetching: loadingId } = useGetAnimeEntry(open && asId ? asId : null)
     // the sheet says why under the fields, in the app's language: no toast with the core's English text
     const save = useSaveMediaServerMapping(() => undefined)
@@ -135,13 +137,18 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     React.useEffect(() => forgetFailure(), [openKey])
 
     const itemId = matchItemId(subject, seasonId)
-    const episode = parseFirstEpisode(firstEpisode)
+    // the untouched start value counts as it is, also one below 1
+    const start = startFirstEpisode(subject, itemId)
+    const episode = firstEpisode === String(start) ? start : parseFirstEpisode(firstEpisode)
     const error = save.error ?? remove.error
+    // digits can be an AniList ID or a title ("86"): the ID's anime first, then the titles found
+    const idHit = asId ? byId?.media : undefined
+    const titleHits = search.length > 1 ? results?.Page?.media?.filter((m): m is AL_BaseAnime => !!m && m.id !== idHit?.id) ?? [] : []
     const choices: Picked[] = search
-        ? (asId ? (byId?.media ? [byId.media] : []) : (results?.Page?.media?.filter((m): m is AL_BaseAnime => !!m) ?? []))
+        ? [...(idHit ? [idHit] : []), ...titleHits]
             .map(media => ({ id: media.id, title: animeTitle(media) || String(media.id), cover: media.coverImage?.medium || media.coverImage?.large, note: animeNote(t, media) }))
         : (anime ? [anime] : [])
-    const loading = search ? (asId ? loadingId : searching) : false
+    const loading = (!!asId && loadingId) || (search.length > 1 && searching)
     const part = seasonId ? subject.seasons.find(season => season.id === seasonId)?.name : undefined
     // a season of "Left out": the header names it, so it is clear the rest of the series is not left out
     const leftSeason = subject.seasons.find(season => subject.mappings.some(row => row.itemId === season.id))
@@ -212,9 +219,9 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
                 note={t("Change it when the server counts on from an earlier season, for example 13 for a second season that starts at episode 13.",
                     "Ändere sie, wenn der Server ab einer früheren Staffel weiterzählt, zum Beispiel 13 für eine zweite Staffel, die bei Folge 13 beginnt.")}>
                 <View className="gap-1.5">
-                    <Text className="text-[13px] font-medium text-sm-text-muted">{t("Episode 1 on the server is AniList episode", "Folge 1 auf dem Server ist bei AniList Folge")}</Text>
+                    <Text className="text-[13px] font-medium text-sm-text-muted">{t("Episode 1 on AniList is the server's episode", "Folge 1 bei AniList ist auf dem Server Folge")}</Text>
                     <TextInput {...accentInput} value={firstEpisode} onChangeText={v => setFirstEpisode(v.replace(/[^0-9]/g, ""))} placeholder="1" keyboardType="number-pad" onFocus={() => setSearchFocused(false)}
-                        placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Episode 1 on the server is AniList episode", "Folge 1 auf dem Server ist bei AniList Folge")}
+                        placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Episode 1 on AniList is the server's episode", "Folge 1 bei AniList ist auf dem Server Folge")}
                         className="min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text" />
                     {episode === null && <Text accessibilityRole="alert" className="text-sm text-sm-danger">{t("Enter an episode number of 1 or more.", "Gib eine Folgennummer ab 1 ein.")}</Text>}
                 </View>

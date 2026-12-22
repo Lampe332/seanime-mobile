@@ -32,7 +32,7 @@ export type MalStatus = {
     waiting: number
 }
 
-export type MalUnmatchedTitle = { malId: number, kind: "anime" | "manga", title: string }
+export type MalUnmatchedTitle = { malId: number, kind: "ANIME" | "MANGA", title: string | null }
 
 export type MalLoginAnswer = { state: string, code: string | null, error: string | null }
 

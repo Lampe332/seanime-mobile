@@ -165,9 +165,10 @@ const TORBOX = "https://api.torbox.app/v1/api"
 function torboxStatus(state: string, finished: boolean, present: boolean): DebridStatus {
     const word = state.toLowerCase()
     if (word.includes("error") || word.includes("failed")) return "error"
+    // before "stalled" and "paused": a finished torrent nobody loads from can be played all the same
+    if (finished && present) return word.includes("upload") || word.includes("seed") ? "seeding" : "completed"
     if (word.startsWith("stalled")) return "stalled"
     if (word === "paused") return "paused"
-    if (finished && present) return word.includes("upload") || word.includes("seed") ? "seeding" : "completed"
     if (word === "completed" || word === "cached") return "completed"
     if (word === "downloading" || word === "metadl" || word.startsWith("checking")) return "downloading"
     return "other"

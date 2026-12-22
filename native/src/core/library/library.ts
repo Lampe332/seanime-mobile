@@ -122,9 +122,9 @@ async function savedEpisodes(database: CoreDatabase, id: number): Promise<Set<nu
 type Built = { media: Json, metadata: Json | null, episodes: Json[], out: number }
 
 /** The anime and its main episodes as the core builds them (also for the online streams, streams/onlinestream.ts) */
-export async function animeWithEpisodes(environment: Environment, id: number): Promise<Built> {
+export async function animeWithEpisodes(environment: Environment, id: number, readMetadata = animeMetadata): Promise<Built> {
     const database = await environment.database()
-    const [media, metadata] = await Promise.all([mediaOf(environment, database, id), animeMetadata(environment, id)])
+    const [media, metadata] = await Promise.all([mediaOf(environment, database, id), readMetadata(environment, id)])
     const out = episodesOut(media, metadata, environment.now())
     const saved = await savedEpisodes(database, id)
     const metaEpisodes = isRecord(metadata?.episodes) ? metadata.episodes : {}

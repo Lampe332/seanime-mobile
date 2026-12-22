@@ -155,8 +155,8 @@ function UnmatchedSheet({ t, open, onOpenChange }: { t: Translate, open: boolean
                 : isError || !data ? <InfoRow label={t("Could not load the titles", "Die Titel konnten nicht geladen werden")} />
                     : data.length === 0 ? <InfoRow label={t("Every title is on AniList", "Jeder Titel ist auf AniList")} />
                         : <View>
-                            {data.map(title => <LinkRow key={`${title.kind}-${title.malId}`} label={title.title}
-                                value={title.kind === "manga" ? t("Manga", "Manga") : t("Anime", "Anime")}
+                            {data.map(title => <LinkRow key={`${title.kind}-${title.malId}`} label={title.title ?? String(title.malId)}
+                                value={title.kind === "MANGA" ? t("Manga", "Manga") : t("Anime", "Anime")}
                                 onPress={() => void openInAppBrowser(malPageOf(title))} />)}
                         </View>}
         </ScrollView>

@@ -8,7 +8,7 @@ import { inOrder } from "../database/database"
 import { watchPositions } from "../database/schema"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { animeWithEpisodes } from "./library"
-import { animeMetadata, fanartPart } from "./metadata"
+import { fanartPart, quickMetadata } from "./metadata"
 import { type LocalFileRow, allFiles, asLocalFile, episodeOfFile, libraryDataOf } from "./local-files"
 import { listDataOf } from "../anilist/changes"
 import { ownSettingsAndLook } from "../settings/settings"
@@ -134,37 +134,35 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
     if (!await streamingInLists(environment)) return own
     // the app shows both parts in one row: an anime whose next episode is on the device is there once, with that file
     const onDevice = new Set((own.continueWatchingList as Json[]).map(episode => (episode.baseAnime as Json | undefined)?.id))
-    const continueWatching: Json[] = []
-    for (const item of watching) {
-        if (onDevice.has(item.media.id)) continue
+    // all at once: a metadata service that does not answer is waited for once, not title by title
+    const fromLists = await Promise.all(watching.filter(item => !onDevice.has(item.media.id)).map(async item => {
         await environment.pause("home next episodes")
         const progress = whole(item.entry.progress)
-        const { episodes, out, metadata } = await animeWithEpisodes(environment, item.media.id as number)
-        if (progress + 1 > out) continue
-        const next = episodes[progress]
-        if (next) continueWatching.push({ ...next, fileMetadata: null, baseAnime: item.media, ...fanartPart(metadata) })
-    }
+        const { episodes, out, metadata } = await animeWithEpisodes(environment, item.media.id as number, quickMetadata)
+        const next = progress + 1 > out ? undefined : episodes[progress]
+        return next ? { ...next, fileMetadata: null, baseAnime: item.media, ...fanartPart(metadata) } : null
+    }))
     // anime watched without being on the lists (played online): the episode left unfinished, else the next one that is out
     const listed = new Set(entries.map(item => item.media.id as number))
     const now = environment.now()
     const unlisted = positions.filter(row => !listed.has(row.mediaId) && !onDevice.has(row.mediaId) && (row.expiresAt === null || row.expiresAt > now))
         .sort((a, b) => b.changedAt - a.changedAt)
-    for (const row of unlisted) {
+    const outsideLists = await Promise.all(unlisted.map(async row => {
         await environment.pause("home watched outside the lists")
         const number = resumeEpisodeNumber(row)
         let built: Awaited<ReturnType<typeof animeWithEpisodes>>
         try {
-            built = await animeWithEpisodes(environment, row.mediaId)
+            built = await animeWithEpisodes(environment, row.mediaId, quickMetadata)
         } catch {
-            continue // AniList away and the anime never kept: it shows once it can be read
+            return null // AniList away and the anime never kept: it shows once it can be read
         }
         const next = number <= built.out ? built.episodes[number - 1] : undefined
-        if (next) continueWatching.push({ ...next, fileMetadata: null, ...fanartPart(built.metadata) })
-    }
+        return next ? { ...next, fileMetadata: null, ...fanartPart(built.metadata) } : null
+    }))
     return {
         ...own,
         stream: {
-            continueWatchingList: continueWatching,
+            continueWatchingList: [...fromLists, ...outsideLists].filter(episode => episode !== null),
             anime: watching.map(item => item.media),
             listData: Object.fromEntries(watching.map(item => [String(item.media.id), streamListData(item.entry)])),
         },
@@ -190,7 +188,7 @@ export async function upcomingEpisodes(_request: unknown, environment: Environme
         const next = item.media.nextAiringEpisode as Json
         const episodeNumber = whole(next.episode)
         const airingAt = whole(next.airingAt)
-        const metadata = await animeMetadata(environment, item.media.id as number)
+        const metadata = await quickMetadata(environment, item.media.id as number)
         const meta = isRecord(metadata?.episodes) ? metadata.episodes[String(episodeNumber)] : undefined
         // an episode not yet aired often has no picture: ani.zip's landscape picture of the anime (4.5.0, sharper in the 2:1
         // card than the flat banner), else the anime's banner, else its cover (as the server answered on the device)
@@ -317,7 +315,7 @@ async function ownFilesPart(environment: Environment, entries: ListEntry[]): Pro
     for (const file of files) if (file.mediaId > 0 && !file.ignored) byMedia.set(file.mediaId, [...(byMedia.get(file.mediaId) ?? []), file])
     const listed = new Set<number>()
     const lists = new Map<string, Json[]>(LIST_ORDER.map(status => [status, []]))
-    const continueWatching: Json[] = []
+    const upNext: Promise<Json>[] = []
     for (const item of entries) {
         const id = item.media.id as number
         const own = (byMedia.get(id) ?? []).sort((a, b) => a.episode - b.episode)
@@ -328,13 +326,14 @@ async function ownFilesPart(environment: Environment, entries: ListEntry[]): Pro
         lists.get(status)?.push({ media: item.media, mediaId: id, libraryData: libraryDataOf(own, progress), listData: listDataOf(item.entry) })
         if (status === "CURRENT") {
             const next = own.find(file => file.type === "main" && file.episode === progress + 1)
-            if (next) {
+            if (next) upNext.push((async () => {
                 await environment.pause("home local files")
-                const { episodes, metadata } = await animeWithEpisodes(environment, id)
-                continueWatching.push({ ...episodeOfFile(next, item.media, episodes), ...fanartPart(metadata) })
-            }
+                const { episodes, metadata } = await animeWithEpisodes(environment, id, quickMetadata)
+                return { ...episodeOfFile(next, item.media, episodes), ...fanartPart(metadata) }
+            })())
         }
     }
+    const continueWatching = await Promise.all(upNext)
     const unmatched = files.filter(file => file.mediaId === 0 && !file.ignored)
     const folders = new Map<string, LocalFileRow[]>()
     for (const file of unmatched) {

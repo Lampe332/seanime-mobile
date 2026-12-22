@@ -2,8 +2,8 @@ import type { MediaServerMapping, MediaServerSeason, MediaServerStatus } from "@
 
 /*
  * "Change match" of a media server series (media-server-match-sheet.tsx): what the sheet shows and what it saves. The
- * core subtracts the offset (server episode 1 with offset -12 is AniList episode 13), so the sheet asks for the AniList
- * episode of server episode 1 and works the offset out itself.
+ * core subtracts the offset (server episode 13 with offset 12 is AniList episode 1), so the sheet asks for the server's
+ * number of AniList episode 1 and works the offset out itself.
  */
 
 /** The series the sheet is about: the match of an anime page, or a series of "Not matched" */
@@ -45,14 +45,14 @@ export function subjectOfLeftOut(item: MediaServerStatus["leftOut"][number]): Ma
     }
 }
 
-/** "Server episode 1 is AniList episode N" as the core's offset (subtracted from the server's number) */
+/** "AniList episode 1 is server episode N" as the core's offset (subtracted from the server's number) */
 export function offsetFromFirstEpisode(firstEpisode: number): number {
-    return 1 - firstEpisode
+    return firstEpisode - 1
 }
 
 /** The other way round, to fill the field from a match made by hand */
 export function firstEpisodeFromOffset(offset: number): number {
-    return 1 - offset
+    return 1 + offset
 }
 
 /** The field's text as an episode number (a whole number of at least 1), or null */
@@ -72,10 +72,13 @@ export function matchItemId(subject: Pick<MatchSubject, "seriesId" | "seasons">,
     return subject.seriesId
 }
 
-/** The field's start value for the picked item: from its match made by hand, else 1 */
+/**
+ * The field's start value for the picked item: from its match made by hand, else 1. Below 1 when the server starts anew
+ * in the middle of the AniList title (offset -12: server episode 1 is AniList episode 13).
+ */
 export function startFirstEpisode(subject: Pick<MatchSubject, "mappings">, itemId: string): number {
     const row = subject.mappings.find(mapping => mapping.itemId === itemId)
-    return row ? Math.max(1, firstEpisodeFromOffset(row.episodeOffset)) : 1
+    return row ? firstEpisodeFromOffset(row.episodeOffset) : 1
 }
 
 /** How the series is matched now, as a kind the sheet names */

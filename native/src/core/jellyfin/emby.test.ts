@@ -119,7 +119,7 @@ describe("an Emby server (emby.invented.json)", () => {
         const query = new URL(items!.url).searchParams
         expect(query.get("Recursive")).toBe("true")
         expect(query.get("IncludeItemTypes")).toBe("Series,Movie")
-        expect(query.get("Fields")).toBe("ProviderIds,Path")
+        expect(query.get("Fields")).toBe("ProviderIds,Path,MediaSources")
         for (const call of calls) {
             expect(call.url).not.toContain(TOKEN)
             expect(call.headers["X-Emby-Token"]).toBe(TOKEN)

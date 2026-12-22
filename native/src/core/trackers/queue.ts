@@ -11,24 +11,44 @@ import type { SendAnswer, TrackerAdapter, TrackerEntry, TrackerOverview, Tracker
 
 const running = new Map<TrackerServiceId, Promise<void>>()
 const lastSent = new Map<TrackerServiceId, number>()
+const renewals = new Map<TrackerServiceId, Promise<TrackerSession | null>>()
 
 export function forgetTrackerSenders() {
     running.clear()
     lastSent.clear()
+    renewals.clear()
 }
 
 /** a sign-in this close to its end is renewed before it is used */
 export const RENEW_AHEAD_MS = 60 * 60 * 1000
 
-/** The sign-in, renewed ahead when its access token (SIMKL: 7 days) is (nearly) over. A refused renewal keeps the old one: the 401 path decides */
+/**
+ * Renews the sign-in and keeps the new one. One renewal at a time: Trakt takes each refresh token only once, so a second
+ * one with the same token would be refused. Null when the service refuses the sign-in; throws when it was not reached.
+ */
+function renew(adapter: TrackerAdapter, session: TrackerSession, environment: CoreEnvironment): Promise<TrackerSession | null> {
+    const service = adapter.service
+    const under = renewals.get(service)
+    if (under) return under
+    const renewal = (async () => {
+        // renewed by someone else since `session` was read
+        const kept = await sessionOf(service, environment)
+        if (kept && kept.access !== session.access) return kept
+        const renewed = await adapter.refresh(session, environment)
+        if (renewed) await keepSession(service, renewed, environment)
+        return renewed
+    })().finally(() => renewals.delete(service))
+    renewals.set(service, renewal)
+    return renewal
+}
+
+/** The sign-in, renewed ahead when its access token (SIMKL: 7 days) is (nearly) over. A renewal that fails keeps the old one: the 401 path decides */
 export async function liveSession(service: TrackerServiceId, environment: CoreEnvironment): Promise<TrackerSession | null> {
     const session = await sessionOf(service, environment)
     if (!session || session.expiresAt === null || !session.refresh || environment.now() < session.expiresAt - RENEW_AHEAD_MS) return session
     const adapter = adapterOf(service)
-    const renewed = adapter ? await adapter.refresh(session, environment).catch(() => null) : null
-    if (!renewed) return session
-    await keepSession(service, renewed, environment)
-    return renewed
+    const renewed = adapter ? await renew(adapter, session, environment).catch(() => null) : null
+    return renewed ?? session
 }
 
 /** Plan §4: sending starts after the sign-in, at the app's start and after each completed episode; no timer runs */
@@ -91,9 +111,16 @@ async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
         if (answer.status === 401) {
             if (!refreshed) {
                 refreshed = true
-                const renewed = await adapter.refresh(session, environment).catch(() => null)
+                let renewed: TrackerSession | null
+                try {
+                    renewed = await renew(adapter, session, environment)
+                }
+                catch {
+                    // not refused, only not reached: the sign-in and the entries wait for the next sending
+                    console.log(`[Core] info tracker: ${service} renewal did not get through, ${ids.length} entries kept`)
+                    return
+                }
                 if (renewed) {
-                    await keepSession(service, renewed, environment)
                     session = renewed
                     continue
                 }

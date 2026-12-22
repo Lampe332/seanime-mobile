@@ -145,6 +145,28 @@ export async function animeMetadata(environment: Environment, anilistId: number)
     return (await withTmdb(environment as TmdbEnvironment, metadata, { hasBanner: true })).metadata
 }
 
+/** How long the home page waits for one title's metadata: with a kept state to show, and without one */
+const QUICK_KEPT_MS = 500
+const QUICK_NONE_MS = 3000
+
+/**
+ * `animeMetadata` for the home page, which shows many titles at once: an answer that takes long gives the kept state
+ * instead (null without one). The asking goes on and keeps its answer for the next time.
+ */
+export async function quickMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
+    const last = await kept(await environment.database(), anilistId)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const patience = new Promise<Json | null>(resolve => {
+        timer = setTimeout(() => resolve(last?.content ?? null), last ? QUICK_KEPT_MS : QUICK_NONE_MS)
+    })
+    try {
+        return await Promise.race([animeMetadata(environment, anilistId), patience])
+    }
+    finally {
+        clearTimeout(timer)
+    }
+}
+
 export async function aniZipMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
     const database = await environment.database()
     const last = await kept(database, anilistId)

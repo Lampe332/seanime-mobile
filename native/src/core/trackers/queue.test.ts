@@ -5,7 +5,7 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import type { CoreEnvironment } from "../registry"
 
 import { backoffMs, forgetTrackerAdapters, registerTrackerAdapter, TRACKER_SECRETS } from "./config"
-import { forgetTrackerSenders, retryAfterSecondsOf, retryTracker, sendTrackerQueue } from "./queue"
+import { forgetTrackerSenders, liveSession, retryAfterSecondsOf, retryTracker, sendTrackerQueue } from "./queue"
 import { enqueueTracker, keepSession, saveAccount, trackerStatus } from "./store"
 import type { SendAnswer, TrackerAdapter, TrackerSession } from "./types"
 
@@ -28,7 +28,7 @@ const environment = {
 
 /* The send queue on a real SQLite, with a service that answers what each test says and a clock that sleeps at once. */
 
-function serviceAnswering(answers: SendAnswer[], renewed: TrackerSession | null = { access: "new", refresh: "r2", expiresAt: null }) {
+function serviceAnswering(answers: SendAnswer[], renewed: TrackerSession | Error | null = { access: "new", refresh: "r2", expiresAt: null }) {
     const sent: { at: number, item: string, access: string }[] = []
     let refreshes = 0
     const adapter: TrackerAdapter = {
@@ -37,6 +37,7 @@ function serviceAnswering(answers: SendAnswer[], renewed: TrackerSession | null 
         checkCode: async () => ({ state: "pending" }),
         refresh: async () => {
             refreshes += 1
+            if (renewed instanceof Error) throw renewed
             return renewed
         },
         send: async (entries, session) => {
@@ -126,6 +127,26 @@ describe("tracker queue", () => {
         expect(refreshes()).toBe(1)
         expect(secrets.has(TRACKER_SECRETS.simkl)).toBe(false)
         expect(await trackerStatus("simkl", environment)).toMatchObject({ connected: false, signedOut: true, username: "tester", waiting: 1 })
+    })
+
+    it("keeps the sign-in and the entries when the renewal only fails to get through", async () => {
+        const { sent } = serviceAnswering([{ status: 401 }], new Error("simkl refresh answered 503"))
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toHaveLength(1)
+        expect(secrets.get(TRACKER_SECRETS.simkl)).toContain("old")
+        const status = await trackerStatus("simkl", environment)
+        expect(status.signedOut).toBe(false)
+        expect(status.waiting).toBe(1)
+        expect(status.gaveUp).toBe(0)
+    })
+
+    it("renews once when two ask for the sign-in at the same time", async () => {
+        const { refreshes } = serviceAnswering([], { access: "new", refresh: "r2", expiresAt: clock + 24 * 60 * 60 * 1000 })
+        await keepSession("simkl", { access: "old", refresh: "r1", expiresAt: clock }, environment)
+        const both = await Promise.all([liveSession("simkl", environment), liveSession("simkl", environment)])
+        expect(both.map(session => session?.access)).toEqual(["new", "new"])
+        expect(refreshes()).toBe(1)
     })
 
     it("drops an entry the service refuses and goes on", async () => {

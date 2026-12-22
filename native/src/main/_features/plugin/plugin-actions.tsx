@@ -2,6 +2,8 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import type { CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
 import { useTr } from "@/lib/app-language"
+import { WSEvents } from "@/lib/server/ws-events"
+import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { Image } from "expo-image"
 import { atom, getDefaultStore, useAtomValue } from "jotai"
 import Library from "lucide-react-native/icons/library"
@@ -68,6 +70,15 @@ export function PluginActionsListener() {
     usePluginListen<P>(PluginServerEvents.ActionRenderMediaCardContextMenuItems, "", (p, id) => update("mediaCardItems", id, p))
     usePluginListen<P>(PluginServerEvents.ActionRenderEpisodeCardContextMenuItems, "", (p, id) => update("episodeCardItems", id, p))
     usePluginListen<P>(PluginServerEvents.ActionRenderEpisodeGridItemMenuItems, "", (p, id) => update("episodeGridItems", id, p))
+    // a plugin switched off or removed takes its items along
+    useWebsocketMessageListener<string>({
+        type: WSEvents.PLUGIN_UNLOADED,
+        onMessage: extensionId => {
+            const id = String(extensionId || "")
+            if (!id) return
+            for (const kind of Object.keys(KINDS) as PluginActionKind[]) update(kind, id, undefined)
+        },
+    })
     return null
 }
 

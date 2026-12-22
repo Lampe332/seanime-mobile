@@ -47,6 +47,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path)
 const AnimatedRect = Animated.createAnimatedComponent(SvgRect)
 
 export function TourOverlay() {
+    const t = useTr()
     const colors = useThemeColors()
     const state = useTourState()
     const { active, steps, currentIndex, status, asModal } = state
@@ -242,7 +243,7 @@ export function TourOverlay() {
                 <View pointerEvents="none" style={StyleSheet.absoluteFill} className="items-center justify-center">
                     <Animated.View entering={fade(200)} className="flex-row items-center gap-3 rounded-xl border border-white/10 bg-gray-900 px-5 py-3">
                         <ActivityIndicator size="small" color={colors.brand400} />
-                        <Text className="text-sm text-gray-300">Loading…</Text>
+                        <Text className="text-sm text-gray-300">{t("Loading…", "Lädt…")}</Text>
                     </Animated.View>
                 </View>
             )}

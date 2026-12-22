@@ -104,7 +104,7 @@ describe("jellyfin client, against the recorded server", () => {
         const season = "2a7e096873b4d64d948de691c44fe3d6"
         const episodes = await listEpisodes(fetch, real, BEBOP, season)
         expect(calls.map(call => call.url)).toEqual([
-            `${BASE}/Items?userId=recorded-user&includeItemTypes=Series%2CMovie&recursive=true&fields=ProviderIds%2CPath&startIndex=0&limit=200`,
+            `${BASE}/Items?userId=recorded-user&includeItemTypes=Series%2CMovie&recursive=true&fields=ProviderIds%2CPath%2CMediaSources&startIndex=0&limit=200`,
             `${BASE}/Shows/${MOB}/Seasons?userId=recorded-user&fields=ProviderIds`,
             `${BASE}/Shows/${BEBOP}/Episodes?userId=recorded-user&seasonId=${season}&fields=ProviderIds%2CMediaSources&isMissing=false`,
         ])

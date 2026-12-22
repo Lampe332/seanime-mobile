@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest"
 import type { HttpFetch } from "../anilist/client"
 import { CoreError } from "../errors"
 import { ADDON_NOT_JSON, ADDON_TIMEOUT } from "./client"
-import { INVALID_ADDON_URL, NO_STREAM_RESOURCE, fetchManifest, hostOf, manifestOf, normalizeAddonUrl, streamResourceOf } from "./manifest"
+import { ADDON_NEEDS_SETUP, INVALID_ADDON_URL, NO_STREAM_RESOURCE, PLAIN_HTTP_ADDON_URL, fetchManifest, hostOf, manifestOf, normalizeAddonUrl, streamResourceOf } from "./manifest"
 
 const BASE = "https://addon.test/secret-config"
 
@@ -47,8 +47,14 @@ describe("normalizeAddonUrl", () => {
         expect(normalizeAddonUrl("http://172.20.0.5/abc")).toBe("http://172.20.0.5/abc")
         expect(normalizeAddonUrl("http://localhost:7000/abc")).toBe("http://localhost:7000/abc")
         for (const url of ["http://addon.test/abc", "http://172.32.0.1/abc", "http://8.8.8.8/abc", "http://10.0.0.1@addon.test/abc"]) {
-            expect(() => normalizeAddonUrl(url)).toThrow(INVALID_ADDON_URL)
+            expect(() => normalizeAddonUrl(url)).toThrow(PLAIN_HTTP_ADDON_URL)
         }
+    })
+
+    it("takes the address of the addon's settings page", () => {
+        expect(normalizeAddonUrl("https://addon.test/abc/configure")).toBe("https://addon.test/abc")
+        expect(normalizeAddonUrl("https://addon.test/configure/")).toBe("https://addon.test")
+        expect(normalizeAddonUrl("https://configure")).toBe("https://configure")
     })
 
     it("takes http from loopback, link-local, private IPv6 and .local hosts too", () => {
@@ -59,7 +65,7 @@ describe("normalizeAddonUrl", () => {
         expect(normalizeAddonUrl("https://8.8.8.8/abc")).toBe("https://8.8.8.8/abc")
         for (const url of ["http://128.0.0.1/abc", "http://169.255.0.1/abc", "http://[2001:db8::1]/abc", "http://[::2]/abc",
             "http://local/abc", "http://addon.local.test/abc", "http://192.169.0.1/abc", "http://127.0.0.256/abc"]) {
-            expect(() => normalizeAddonUrl(url)).toThrow(INVALID_ADDON_URL)
+            expect(() => normalizeAddonUrl(url)).toThrow(PLAIN_HTTP_ADDON_URL)
         }
     })
 
@@ -75,6 +81,7 @@ describe("normalizeAddonUrl", () => {
             })()
             expect(error).toBeInstanceOf(CoreError)
             expect((error as CoreError).status).toBe(400)
+            expect((error as CoreError).message).toBe(INVALID_ADDON_URL)
         }
     })
 
@@ -105,6 +112,12 @@ describe("streamResourceOf", () => {
 })
 
 describe("fetchManifest", () => {
+    it("refuses an addon that has to be set up first", async () => {
+        const raw = manifest({ resources: ["stream"], behaviorHints: { configurable: true, configurationRequired: true } })
+        const error = await failureOf(fetchManifest(answering(200, raw), BASE, 1000))
+        expect(error.message).toBe(ADDON_NEEDS_SETUP)
+    })
+
     it("asks <base>/manifest.json", async () => {
         const seen: string[] = []
         const result = await fetchManifest(answering(200, manifest({ resources: ["stream"] }), seen), BASE, 1000)

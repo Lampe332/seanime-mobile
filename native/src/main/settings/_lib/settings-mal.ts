@@ -75,7 +75,7 @@ export function unmatchedLabel(t: Translate, unmatched: number): string {
 
 /** The title's own page on MyAnimeList */
 export function malPageOf(title: Pick<MalUnmatchedTitle, "malId" | "kind">): string {
-    return `https://myanimelist.net/${title.kind === "manga" ? "manga" : "anime"}/${title.malId}`
+    return `https://myanimelist.net/${title.kind === "MANGA" ? "manga" : "anime"}/${title.malId}`
 }
 
 /** The core's English sentence of a failed call (core-switch.ts puts it into `response.data.error`) */

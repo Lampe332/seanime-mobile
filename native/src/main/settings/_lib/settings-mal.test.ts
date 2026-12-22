@@ -58,8 +58,8 @@ describe("switching the list service", () => {
 
 describe("titles without AniList", () => {
     it("links each to its MyAnimeList page", () => {
-        expect(malPageOf({ malId: 5114, kind: "anime" })).toBe("https://myanimelist.net/anime/5114")
-        expect(malPageOf({ malId: 2, kind: "manga" })).toBe("https://myanimelist.net/manga/2")
+        expect(malPageOf({ malId: 5114, kind: "ANIME" })).toBe("https://myanimelist.net/anime/5114")
+        expect(malPageOf({ malId: 2, kind: "MANGA" })).toBe("https://myanimelist.net/manga/2")
     })
 })
 

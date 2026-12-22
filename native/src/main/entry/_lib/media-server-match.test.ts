@@ -13,15 +13,15 @@ import {
 const season = (id: string, episodes: number, index: number) => ({ id, name: `Season ${index}`, index, episodes })
 
 describe("offsetFromFirstEpisode", () => {
-    it("is 0 when server episode 1 is AniList episode 1", () => {
+    it("is 0 when AniList episode 1 is server episode 1", () => {
         expect(offsetFromFirstEpisode(1)).toBe(0)
     })
 
-    it("is subtracted by the core: server episode 1 as AniList episode 13 gives -12", () => {
+    it("is subtracted by the core: a second season the server counts from 13 to 24 becomes 1 to 12", () => {
         const offset = offsetFromFirstEpisode(13)
-        expect(offset).toBe(-12)
-        expect(1 - offset).toBe(13)
-        expect(12 - offset).toBe(24)
+        expect(offset).toBe(12)
+        expect(13 - offset).toBe(1)
+        expect(24 - offset).toBe(12)
     })
 
     it("goes back to the episode the field showed", () => {
@@ -66,9 +66,15 @@ describe("startFirstEpisode", () => {
     })
 
     it("takes the picked item's offset made by hand", () => {
-        const subject = { mappings: [{ itemId: "s2", episodeOffset: -12 }, { itemId: "series", episodeOffset: 0 }] }
+        const subject = { mappings: [{ itemId: "s2", episodeOffset: 12 }, { itemId: "series", episodeOffset: 0 }] }
         expect(startFirstEpisode(subject, "s2")).toBe(13)
         expect(startFirstEpisode(subject, "series")).toBe(1)
+    })
+
+    it("does not hide an offset below 0, so that saving keeps it", () => {
+        const start = startFirstEpisode({ mappings: [{ itemId: "s2", episodeOffset: -12 }] }, "s2")
+        expect(start).toBe(-11)
+        expect(offsetFromFirstEpisode(start)).toBe(-12)
     })
 })
 

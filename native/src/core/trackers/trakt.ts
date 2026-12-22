@@ -115,7 +115,9 @@ async function refresh(session: TrackerSession, environment: TrackerEnvironment)
     })
     if (answer.status !== 200) {
         console.log(`[Core] info tracker: trakt refresh answered ${answer.status}`)
-        return null
+        // only these refuse the sign-in itself; no answer, a limit or a server error says nothing about it
+        if (answer.status === 400 || answer.status === 401) return null
+        throw new Error(`trakt refresh answered ${answer.status}`)
     }
     return sessionOfAnswer(answer.json, environment)
 }

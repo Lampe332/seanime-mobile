@@ -13,6 +13,8 @@ import { askAddon, isRecord } from "./client"
 export const ADDON_URL_MAX_CHARS = 4096
 export const MANIFEST_TIMEOUT_MS = 10_000
 export const INVALID_ADDON_URL = "This is not a valid addon link"
+export const PLAIN_HTTP_ADDON_URL = "Outside your home network an addon link needs https"
+export const ADDON_NEEDS_SETUP = "This addon has to be set up on its own page first"
 export const NO_STREAM_RESOURCE = "This addon gives no streams (only catalogs or metadata)"
 
 export type StremioManifest = {
@@ -66,11 +68,12 @@ export function normalizeAddonUrl(input: string): string {
     let url = input.trim()
     if (url.length === 0 || url.length > ADDON_URL_MAX_CHARS || /\s/.test(url)) throw new CoreError(INVALID_ADDON_URL, 400)
     if (/^stremio:\/\//i.test(url)) url = "https://" + url.slice("stremio://".length)
-    url = url.replace(/\/manifest\.json$/i, "").replace(/\/+$/, "")
+    // an addon's settings page has the same address with /configure behind it
+    url = url.replace(/\/manifest\.json$/i, "").replace(/\/+$/, "").replace(/([^/])\/configure$/i, "$1")
     const scheme = /^(https?):\/\//i.exec(url)?.[1]?.toLowerCase()
     const host = hostOf(url)
     if (!scheme || host === "" || /[^a-z0-9.\-[\]:]/.test(host)) throw new CoreError(INVALID_ADDON_URL, 400)
-    if (scheme === "http" && !isHomeNetwork(host)) throw new CoreError(INVALID_ADDON_URL, 400)
+    if (scheme === "http" && !isHomeNetwork(host)) throw new CoreError(PLAIN_HTTP_ADDON_URL, 400)
     return url
 }
 
@@ -105,9 +108,10 @@ export function manifestOf(raw: Record<string, unknown>): StremioManifest {
     }
 }
 
-/** Reads `<base>/manifest.json`; an addon without a `stream` resource is refused with 400 */
+/** Reads `<base>/manifest.json`; an addon that is not set up yet or has no `stream` resource is refused with 400 */
 export async function fetchManifest(fetch: HttpFetch, base: string, timeoutMs: number = MANIFEST_TIMEOUT_MS): Promise<StremioManifest> {
     const manifest = manifestOf(await askAddon(fetch, `${base}/manifest.json`, timeoutMs))
+    if (manifest.configurationRequired) throw new CoreError(ADDON_NEEDS_SETUP, 400)
     if (!streamResourceOf(manifest)) throw new CoreError(NO_STREAM_RESOURCE, 400)
     return manifest
 }

@@ -221,12 +221,17 @@ describe("MAL's lists in AniList's form", () => {
     it("looks the rest up outside the request", async () => {
         await malIsTheListService()
         const many = { data: Array.from({ length: 10 * MAL_BLOCK + 7 }, (_, n) => ({ ...invented.animelist.data[0], node: { id: 60_000 + n, title: null } })), paging: {} }
-        malReplies = [{ status: 200, body: many }]
+        // an episode ticked off while the rest is looked up
+        const [first, ...others] = many.data
+        const changed = { ...many, data: [{ ...first!, list_status: { ...first!.list_status, status: "watching", num_episodes_watched: 9 } }, ...others] }
+        malReplies = [{ status: 200, body: many }, { status: 200, body: changed }]
         expect(entriesOf(await readAnime())).toHaveLength(10 * MAL_BLOCK)
         expect(later).toHaveLength(1)
         await later[0]!()
         expect(askedIds.at(-1)).toHaveLength(7)
-        expect(entriesOf(await storedCollection(await environment.database(), "ANIME"))).toHaveLength(many.data.length)
+        const kept = entriesOf(await storedCollection(await environment.database(), "ANIME"))
+        expect(kept).toHaveLength(many.data.length)
+        expect(kept.filter(entry => entry.progress === 9)).toHaveLength(1)
     })
 
     // last: AniList's failures may switch the shared cache-only state on

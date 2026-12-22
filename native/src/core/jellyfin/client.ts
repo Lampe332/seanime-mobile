@@ -19,6 +19,8 @@ type Json = Record<string, unknown>
 
 export const JELLYFIN_CLIENT = "Seanime Mobile"
 const JELLYFIN_TIMEOUT_MS = 10_000
+/** The lists of a big library or a very long series, also from a disk that has to wake up */
+const LIBRARY_TIMEOUT_MS = 30_000
 
 /** How the server is spoken to: Emby is Jellyfin's origin with its own header lines, the `/emby` base and a few paths */
 export type ServerDialect = "jellyfin" | "emby"
@@ -49,6 +51,8 @@ export interface JellyfinSeries {
     year: number
     providerIds: Record<string, string>
     path: string
+    /** a movie's own files (a series has none) */
+    mediaSources?: JellyfinMediaSource[]
 }
 
 export interface JellyfinSeason {
@@ -97,11 +101,14 @@ export interface JellyfinEpisode {
 /** The server could not be asked or did not answer usefully */
 export class JellyfinFailure extends Error {
     readonly status: number
+    /** the time limit ran out (status 0), unlike a server that cannot be reached */
+    readonly timedOut: boolean
 
-    constructor(message: string, status: number) {
+    constructor(message: string, status: number, timedOut = false) {
         super(message)
         this.name = "JellyfinFailure"
         this.status = status
+        this.timedOut = timedOut
     }
 }
 
@@ -166,11 +173,12 @@ export async function tellServer(fetch: HttpFetch, session: JellyfinSession, pat
     await ask(fetch, sessionUrl(session, path, query), sessionHeaders(session), "POST", body, true)
 }
 
-async function ask(fetch: HttpFetch, url: string, who: Record<string, string>, method = "GET", body?: Json, noContent = false): Promise<unknown> {
+async function ask(fetch: HttpFetch, url: string, who: Record<string, string>, method = "GET", body?: Json, noContent = false, timeoutMs = JELLYFIN_TIMEOUT_MS): Promise<unknown> {
     const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), JELLYFIN_TIMEOUT_MS)
+    const timer = setTimeout(() => controller.abort(), timeoutMs)
     // the time limit holds even for a fetch that does not listen to the signal
-    const late = new Promise<never>((_resolve, reject) => controller.signal.addEventListener("abort", () => reject(new JellyfinFailure("Jellyfin did not answer in time", 0))))
+    const tooLate = () => new JellyfinFailure("Jellyfin did not answer in time", 0, true)
+    const late = new Promise<never>((_resolve, reject) => controller.signal.addEventListener("abort", () => reject(tooLate())))
     try {
         const headers: Record<string, string> = { Accept: "application/json", ...who }
         if (body) headers["Content-Type"] = "application/json"
@@ -181,6 +189,7 @@ async function ask(fetch: HttpFetch, url: string, who: Record<string, string>, m
     }
     catch (error) {
         if (error instanceof JellyfinFailure) throw error
+        if (controller.signal.aborted) throw tooLate()
         throw new JellyfinFailure(error instanceof Error ? error.message : "Jellyfin could not be asked", 0)
     }
     finally {
@@ -213,6 +222,7 @@ export function seriesOf(serverId: string, raw: Json): JellyfinSeries {
         year: count(raw.ProductionYear) ?? 0,
         providerIds: providerIdsOf(raw.ProviderIds),
         path: text(raw.Path),
+        ...(Array.isArray(raw.MediaSources) ? { mediaSources: raw.MediaSources.filter(isRecord).map(mediaSourceOf) } : {}),
     }
 }
 
@@ -286,12 +296,12 @@ export async function listSeries(
 ): Promise<{ items: JellyfinSeries[], total: number }> {
     const url = session.identity.dialect === "emby"
         ? sessionUrl(session, `/Users/${encodeURIComponent(session.userId)}/Items`, {
-            Recursive: true, IncludeItemTypes: "Series,Movie", Fields: "ProviderIds,Path", StartIndex: startIndex, Limit: limit,
+            Recursive: true, IncludeItemTypes: "Series,Movie", Fields: "ProviderIds,Path,MediaSources", StartIndex: startIndex, Limit: limit,
         })
         : sessionUrl(session, "/Items", {
-            userId: session.userId, includeItemTypes: "Series,Movie", recursive: true, fields: "ProviderIds,Path", startIndex, limit,
+            userId: session.userId, includeItemTypes: "Series,Movie", recursive: true, fields: "ProviderIds,Path,MediaSources", startIndex, limit,
         })
-    const raw = await ask(fetch, url, sessionHeaders(session))
+    const raw = await ask(fetch, url, sessionHeaders(session), "GET", undefined, false, LIBRARY_TIMEOUT_MS)
     const items = itemsOf(raw).map(item => seriesOf(session.serverId, item))
     return { items, total: isRecord(raw) ? count(raw.TotalRecordCount) ?? items.length : items.length }
 }
@@ -308,6 +318,6 @@ export async function listSeasons(fetch: HttpFetch, session: JellyfinSession, se
 export async function listEpisodes(fetch: HttpFetch, session: JellyfinSession, seriesId: string, seasonId?: string): Promise<JellyfinEpisode[]> {
     const raw = await ask(fetch, sessionUrl(session, `/Shows/${encodeURIComponent(seriesId)}/Episodes`, {
         userId: session.userId, seasonId, fields: "ProviderIds,MediaSources", isMissing: false,
-    }), sessionHeaders(session))
+    }), sessionHeaders(session), "GET", undefined, false, LIBRARY_TIMEOUT_MS)
     return itemsOf(raw).map(episodeOfItem)
 }

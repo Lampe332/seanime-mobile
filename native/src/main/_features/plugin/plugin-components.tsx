@@ -259,7 +259,17 @@ function PluginForm(props: Record<string, unknown>) {
         if (data.formName === name) setValues(prev => ({ ...prev, ...data.data }))
     })
 
-    const submit = () => send(PluginClientEvents.FormSubmitted, { formName: name, data: values }, extensionId)
+    const submit = () => {
+        const data = { ...values }
+        // a number stays text while it is typed ("1." and "1,5" on the way to a decimal number)
+        for (const field of fields) {
+            const typed = data[field.name]
+            if (field.type !== "number" || typeof typed !== "string" || !typed.trim()) continue
+            const number = Number(typed.trim().replace(",", "."))
+            if (Number.isFinite(number)) data[field.name] = number
+        }
+        send(PluginClientEvents.FormSubmitted, { formName: name, data }, extensionId)
+    }
     return <View className="gap-4">
         {fields.map(field => {
             if (!field.name && field.type !== "submit") return null
@@ -271,7 +281,7 @@ function PluginForm(props: Record<string, unknown>) {
                         <FieldLabel label={field.label} />
                         <TextInput {...accentInput} value={value === undefined || value === null ? "" : String(value)} placeholder={field.placeholder} placeholderTextColor={colors.smTextSubtle}
                             keyboardType={field.type === "number" ? "numeric" : "default"} accessibilityLabel={field.label}
-                            onChangeText={text => set(field.name, field.type === "number" && text.trim() !== "" && Number.isFinite(Number(text)) ? Number(text) : text)}
+                            onChangeText={text => set(field.name, text)}
                             className="min-h-12 rounded-surface bg-sm-surface-raised px-4 font-sans text-base text-sm-text" />
                     </View>
                 case "select": {

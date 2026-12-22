@@ -124,7 +124,9 @@ async function refresh(session: TrackerSession, environment: TrackerEnvironment)
     const answer = await ask("/oauth2/token", environment, { form: { grant_type: "refresh_token", client_id: simklClientId(), refresh_token: session.refresh } })
     if (answer.status !== 200) {
         console.log(`[Core] info tracker: simkl refresh answered ${answer.status}`)
-        return null
+        // only these refuse the sign-in itself; no answer, a limit or a server error says nothing about it
+        if (answer.status === 400 || answer.status === 401) return null
+        throw new Error(`simkl refresh answered ${answer.status}`)
     }
     return sessionOfAnswer(answer.json, environment, session)
 }

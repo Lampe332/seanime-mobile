@@ -7,7 +7,7 @@ import { ANILIST_URL, type HttpFetch } from "../anilist/client"
 import { keepCollection } from "../anilist/store"
 import { LONGEST_PIECE_MS, type PieceWhere, createBlockingWatch } from "../blocking"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { anilistMedia, localFiles, watchPositions } from "../database/schema"
+import { anilistMedia, episodeMetadata, localFiles, watchPositions } from "../database/schema"
 import { type CoreEnvironment, type CoreMethod, matchCoreRoute } from "../registry"
 import { resumeEpisodeNumber, seasonsAround } from "./home"
 import { METADATA_URL } from "./metadata"
@@ -54,6 +54,8 @@ const service = (id: number) => ({
 
 let database: CoreDatabase | null = null
 let anilistUp = true
+/** ani.zip takes the question and never answers */
+let aniZipStuck = false
 let asked: { query: string, variables: Json }[] = []
 let relations: Record<number, Json[]> = {}
 let schedules: Record<number, Json[]> = {}
@@ -61,6 +63,7 @@ let schedules: Record<number, Json[]> = {}
 const reply = (data: unknown) => ({ status: 200, headers: { get: () => null }, text: async () => JSON.stringify(data) })
 
 const httpFetch: HttpFetch = async (url, init) => {
+    if (url.startsWith(METADATA_URL) && aniZipStuck) return new Promise(() => undefined)
     if (url.startsWith(METADATA_URL)) return reply(service(Number(url.slice(METADATA_URL.length))))
     if (url === ANILIST_URL) {
         if (!anilistUp) throw new TypeError("no network")
@@ -139,6 +142,7 @@ beforeEach(() => {
     forgetDatabases()
     database = null
     anilistUp = true
+    aniZipStuck = false
     asked = []
     relations = {}
     schedules = {}
@@ -238,6 +242,28 @@ describe("library collection (home)", () => {
         expect((stream.continueWatchingList as Json[]).map(item => [(item.baseAnime as Json).id, item.episodeNumber])).toEqual([[1, 4], [8, 2], [7, 2]])
         expect((stream.anime as Json[]).map(item => item.id)).toEqual([1])
     })
+
+    it("does not wait for a silent ani.zip title by title, and shows what is kept of it at once", async () => {
+        await lists([1, 2, 3, 4].map(id => entry(id, "CURRENT", { updatedAt: 100 - id })))
+        aniZipStuck = true
+        const next = async () => {
+            const started = Date.now()
+            const stream = (await call("GET", "/api/v1/library/collection") as Json).stream as Json
+            return { took: Date.now() - started, items: stream.continueWatchingList as Json[] }
+        }
+        const without = await next()
+        expect(without.items.map(item => [(item.baseAnime as Json).id, item.episodeNumber])).toEqual([[1, 4], [2, 4], [3, 4], [4, 4]])
+        expect(without.took).toBeLessThan(6000)
+        // answers of last week: older than a day, but better than none
+        const opened = await environment.database()
+        for (const id of [1, 2, 3, 4]) {
+            const content = { titles: {}, episodes: { 4: { title: `Kept ${id}`, episodeNumber: 4 } }, episodeCount: 12, specialCount: 0, mappings: {} }
+            await opened.insert(episodeMetadata).values({ anilistId: id, content, fetchedAt: now - 7 * DAY })
+        }
+        const kept = await next()
+        expect(kept.took).toBeLessThan(2000)
+        expect(kept.items.map(item => item.episodeTitle)).toEqual(["Kept 1", "Kept 2", "Kept 3", "Kept 4"])
+    }, 90_000)
 
     it("resumes the watched position's episode until 80 % of it, then the next one", () => {
         expect(resumeEpisodeNumber({ episodeNumber: 3, positionSeconds: 1000, durationSeconds: 1400 })).toBe(3)

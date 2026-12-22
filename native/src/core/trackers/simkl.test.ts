@@ -231,6 +231,17 @@ describe("simkl", () => {
         expect((await sessionOf("simkl", environment))?.expiresAt).toBe(clock + 7 * 24 * 60 * 60 * 1000)
     })
 
+    it.each([429, 500, 503])("stays connected when the renewal answers %i", async status => {
+        await connect()
+        await queueEpisodes(2)
+        replies = [{ status: 401 }, { status }]
+        await sendTrackerQueue("simkl", environment)
+        const overview = await trackerStatus("simkl", environment)
+        expect(overview.signedOut).toBe(false)
+        expect(overview.waiting).toBe(2)
+        expect(secrets.has(TRACKER_SECRETS.simkl)).toBe(true)
+    })
+
     it("asks to connect again when the refresh is refused, and keeps the entries", async () => {
         await connect()
         await queueEpisodes(2)

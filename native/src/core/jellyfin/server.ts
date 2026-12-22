@@ -22,8 +22,8 @@ const PAGE = 200
 /* ── Reading ──────────────────────────────────────────────────────────── */
 
 /** A movie as a series of one season with one episode, so that the rules for series fit it */
-function movieShow(series: JellyfinSeries): ServerShow {
-    return { series, seasons: [], episodes: [{ id: series.id, seriesId: series.id, seasonId: "", season: 1, index: 1, name: series.name, providerIds: {}, mediaSources: [] }] }
+export function movieShow(series: JellyfinSeries): ServerShow {
+    return { series, seasons: [], episodes: [{ id: series.id, seriesId: series.id, seasonId: "", season: 1, index: 1, name: series.name, providerIds: {}, mediaSources: series.mediaSources ?? [] }] }
 }
 
 /** Runs `work` over the items with at most `limit` of them at once; the first failure fails all */
@@ -48,25 +48,32 @@ export async function atMost<T>(limit: number, items: T[], work: (item: T) => Pr
 /** The shows of the reading before, by the server's series id */
 export type KeptShows = ReadonlyMap<string, ServerShow>
 
-/** An answer that concerns the whole server: none at all (0) or a sign-in it does not accept */
+const timedOut = (error: unknown) => error instanceof Error && "timedOut" in error && error.timedOut === true
+
+/** An answer that concerns the whole server: not reached (0) or a sign-in it does not accept. One series that takes too long does not */
 function endsReading(error: unknown): boolean {
+    if (timedOut(error)) return false
     const status = error instanceof Error && "status" in error ? error.status : undefined
     return typeof status !== "number" || status === 0 || status === 401 || status === 403
 }
 
 /**
  * Reads the seasons and episodes of each series. One the server fails on stays as it was kept (or is left out), so that
- * it does not hold up the others; no answer, a refused sign-in or a failure on every series fails all.
+ * it does not hold up the others; a server not reached, a refused sign-in, a failure on every series or only timeouts in
+ * a row (as many as are asked at once) fail all.
  */
 export async function readEachShow(series: JellyfinSeries[], kept: KeptShows, read: (item: JellyfinSeries) => Promise<ServerShow>): Promise<Map<string, ServerShow>> {
     const shows = new Map<string, ServerShow>()
     let failures = 0
+    let silent = 0
     await atMost(REQUESTS_AT_ONCE, series, async item => {
         try {
             shows.set(item.id, await read(item))
+            silent = 0
         }
         catch (error) {
-            if (endsReading(error) || ++failures === series.length) throw error
+            silent = timedOut(error) ? silent + 1 : 0
+            if (endsReading(error) || ++failures === series.length || silent >= REQUESTS_AT_ONCE) throw error
             const before = kept.get(item.id)
             if (before) shows.set(item.id, before)
         }

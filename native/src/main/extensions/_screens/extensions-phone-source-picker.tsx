@@ -1,6 +1,7 @@
 import { useHostPickerSources } from "@/aniyomi"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
-import { LoadingRows, Notice, RowGroup } from "@/components/shared/phone-kit"
+import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet, SheetGroup, useSheetScroll } from "@/components/ui/sheet/sheet"
@@ -10,6 +11,7 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { PickSourceStepText, usePickSourceStep } from "@/main/_features/tour/mobile-tutorial"
 import type { PickSheetExit } from "@/main/_features/tour/tour-logic"
 import { TOUR_TARGETS } from "@/main/_features/tour/tour-targets"
+import { useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import Check from "lucide-react-native/icons/check"
 import Download from "lucide-react-native/icons/download"
@@ -43,6 +45,7 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
     /** "Add another marketplace": opens the sheet for a marketplace link */
     onOtherMarketplace: () => void
 }) {
+    const queryClient = useQueryClient()
     const appLanguage = useAtomValue(appLanguageAtom)
     const [chosenKind, setChosenKind] = React.useState<SourceKind | null>(null)
     const [chosenLanguage, setChosenLanguage] = React.useState<string | null>(null)
@@ -93,7 +96,10 @@ export function SourcePickerSheet({ t, open, onOpenChange, extensions, loading, 
                 </View>
             )}
             {loading ? <LoadingRows label={t("Loading sources", "Quellen werden geladen")} />
-                : failed ? <Notice text={t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden.")} />
+                : failed ? <Notice text={t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden.")}>
+                    <TextAction label={t("Try again", "Erneut versuchen")}
+                        onPress={() => void queryClient.refetchQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetMarketplaceExtensions.key], type: "active" })} />
+                </Notice>
                     : !kinds.length ? (
                         <View className="gap-3">
                             <Notice text={t("This marketplace has no streaming, manga or torrent sources.", "Dieser Marktplatz hat keine Streaming-, Manga- oder Torrent-Quellen.")} />
