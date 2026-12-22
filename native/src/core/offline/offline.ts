@@ -512,13 +512,19 @@ async function failed(s: Service, row: Row, failure: OfflineFailure, error: stri
 }
 
 /**
- * The system stopped the run (its limits, its list of tasks, a power manager): the episode waits its pause and goes on
- * by itself. Only the user's own "pause" pauses, and a stop is no failure, so it does not use up the last try.
+ * The system stopped the run and says the user did it. Phones say so for their own power managers too, so the episode
+ * waits its pause and goes on by itself, but only as often as the other tries: a user who stops it again and again in
+ * the system's list of tasks means it, and then it pauses like the app's own button.
  */
 async function stopped(s: Service, row: Row): Promise<void> {
-    const last = RETRY_PAUSES_MS.length - 1
-    row.retryAt = s.environment.core.now() + RETRY_PAUSES_MS[Math.min(row.tries, last)]!
-    if (row.tries < last) row.tries += 1
+    const pause = RETRY_PAUSES_MS[row.tries]
+    if (pause === undefined) {
+        await change(s, row, { status: "paused" })
+        pump(s)
+        return
+    }
+    row.retryAt = s.environment.core.now() + pause
+    row.tries += 1
     await change(s, row, { status: "queued" })
     pump(s)
 }

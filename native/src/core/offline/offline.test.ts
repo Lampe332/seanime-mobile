@@ -334,9 +334,9 @@ describe("failures", () => {
         expect((await itemOf("7-6-sub"))?.failure).toBe("UNKNOWN")
     })
 
-    it("a stop by the system never pauses: the episode waits and goes on by itself, however often it is stopped", async () => {
+    it("a stop by the system waits and goes on by itself, and pauses once it was stopped again after every pause", async () => {
         await offlineDownload(environment(), direct({ episode: "7" }))
-        for (const pause of [...RETRY_PAUSES_MS, RETRY_PAUSES_MS.at(-1)!]) {
+        for (const pause of RETRY_PAUSES_MS) {
             await reaches("7-7-sub", "downloading")
             const before = t.requests.length
             t.send(failedEvent("7-7-sub", "CANCELLED"))
@@ -349,6 +349,15 @@ describe("failures", () => {
             now += 2
             await lookAgain()
         }
+        await reaches("7-7-sub", "downloading")
+        const before = t.requests.length
+        t.send(failedEvent("7-7-sub", "CANCELLED"))
+        await reaches("7-7-sub", "paused")
+        now += 10 * 60_000
+        await lookAgain()
+        expect(t.requests).toHaveLength(before)
+        // the user's own tap starts it afresh
+        await offlineAction(environment(), { id: "7-7-sub", action: "resume" })
         await reaches("7-7-sub", "downloading")
     })
 
