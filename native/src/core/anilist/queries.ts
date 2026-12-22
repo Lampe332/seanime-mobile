@@ -34,16 +34,16 @@ export const MEDIA_STUDIOS = `query MediaStudios($ids: [Int]) { Page(perPage: 50
 
 export function collectionQuery(kind: "ANIME" | "MANGA"): string {
     const media = kind === "ANIME" ? `${animeFields} ${nextEpisode} ${mainStudios}` : mangaFields
-    return `query ListCollection($userName: String) {
-        MediaListCollection(userName: $userName, forceSingleCompletedList: true, type: ${kind}) {
+    return `query ListCollection($userId: Int, $userName: String) {
+        MediaListCollection(userId: $userId, userName: $userName, forceSingleCompletedList: true, type: ${kind}) {
             lists { status name isCustomList entries { ${entryFields} media { ${media} } } }
         }
     }`
 }
 
 export function collectionTagsQuery(kind: "ANIME" | "MANGA"): string {
-    return `query ListCollectionTags($userName: String) {
-        MediaListCollection(userName: $userName, forceSingleCompletedList: true, type: ${kind}) {
+    return `query ListCollectionTags($userId: Int, $userName: String) {
+        MediaListCollection(userId: $userId, userName: $userName, forceSingleCompletedList: true, type: ${kind}) {
             lists { entries { media { id tags { name } } } }
         }
     }`

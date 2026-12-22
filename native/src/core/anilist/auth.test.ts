@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { account, anilistListEntries, anilistMedia } from "../database/schema"
+import { account, anilistChanges, anilistListEntries, anilistMedia } from "../database/schema"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { type CoreEnvironment, type CoreMethod, matchCoreRoute } from "../registry"
 import { OTHER_ACCOUNT_REFUSED } from "./auth"
@@ -88,6 +88,23 @@ describe("auth", () => {
         await opened.insert(anilistListEntries).values({ anilistId: 1, media: media.id, kind: "ANIME", list: 0, position: 0, content: {}, changedAt: now })
         await post("/api/v1/auth/login", { token: "t" })
         expect(await opened.select().from(anilistListEntries)).toEqual([])
+    })
+
+    it("keeps the lists and the waiting changes when the same account signs in under a new name", async () => {
+        const opened = await environment.database()
+        await opened.insert(account).values({ id: 1, username: "Old Name", viewer: JSON.stringify({ id: 77, name: "Old Name" }), createdAt: now, changedAt: now })
+        await keepCollection(opened, "ANIME", { MediaListCollection: { lists: [{ status: "CURRENT", isCustomList: false, entries: [{ id: 1, status: "CURRENT", progress: 2, media: { id: 5 } }] }] } }, now)
+        const change = { mediaId: 5, kind: "ANIME", action: "progress", change: { progress: 3 }, createdAt: now, changedAt: now }
+        await opened.insert(anilistChanges).values([{ ...change, account: "Old Name" }, { ...change, mediaId: 6, account: "mal:Old Name" }])
+        // the sending after the sign-in waits, so that the rows can be looked at
+        let asked = 0
+        await matchCoreRoute("POST", "/api/v1/auth/login")!.route.answer(
+            { path: {}, query: null, body: { token: "t" } },
+            { ...environment, unasked: async () => void (asked += 1) } as unknown as CoreEnvironment,
+        )
+        expect(asked).toBe(1)
+        expect(await storedCollection(opened, "ANIME")).not.toBeNull()
+        expect((await opened.select().from(anilistChanges)).map(row => row.account)).toEqual(["Made Up", "mal:Old Name"])
     })
 
     it("forgets the local account's empty lists at sign-in, so that the home screen asks AniList (4.0.1)", async () => {

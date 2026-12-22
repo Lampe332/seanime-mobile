@@ -290,6 +290,13 @@ describe("answers in the recorded form", () => {
         await ask("GET", "/api/v1/manga/anilist/collection/raw")
         expect(asked).toEqual([{ operation: "ListCollection", variables: { userName: "kept-user" }, authorized: true }])
     })
+
+    it("asks for the lists by the account's id, which stays when the user takes a new name on AniList", async () => {
+        answers.ListCollection = ok(recorded.mangaCollection)
+        await (await environment.database()).insert(account).values({ id: 1, username: "old-name", viewer: JSON.stringify({ id: 77, name: "old-name" }), createdAt: clock, changedAt: clock })
+        await ask("GET", "/api/v1/manga/anilist/collection/raw")
+        expect(asked).toEqual([{ operation: "ListCollection", variables: { userId: 77 }, authorized: true }])
+    })
 })
 
 describe("when AniList cannot be reached", () => {

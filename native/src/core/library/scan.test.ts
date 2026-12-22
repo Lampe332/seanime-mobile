@@ -463,6 +463,16 @@ describe("the folders beyond the scan (5b-2)", () => {
         await expect(ask("DELETE", "/api/v1/library/empty-directories")).rejects.toThrow(/cannot read the library folder/)
     })
 
+    it("empty folders: an empty library folder inside another one stays", async () => {
+        await ask("PATCH", "/api/v1/settings", { library: { libraryPath: ROOT, libraryPaths: [`${ROOT}/Inner`] } })
+        tree[ROOT].push(folder("Inner"), folder("Empty"))
+        tree[`${ROOT}/Inner`] = []
+        tree[`${ROOT}/Empty`] = []
+        expect(await ask("DELETE", "/api/v1/library/empty-directories")).toBe(true)
+        expect(removed).toEqual([`${ROOT}/Empty`])
+        await flush()
+    })
+
     it("suggestions: AniList's anime for the folder's title, else for its first file's title; nothing without a title", async () => {
         searchAnswer = [media(OTHER, "Made Astra")]
         expect(await ask("POST", "/api/v1/library/anime-entry/suggestions", { dir: `${ROOT}/Made Astra/` })).toEqual([searchAnswer[0]])

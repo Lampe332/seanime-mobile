@@ -136,6 +136,8 @@ async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
     let renewedAccess: string | null = null
     let misses = 0
     let slowed = 0
+    // of a batch the service refused: how many entries still go out one by one, to find the one it means
+    let alone = 0
     for (;;) {
         const next = await nextTryOf(service, environment)
         if (next === null) return
@@ -144,7 +146,7 @@ async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
         // read after the wait: the account and its queue can change meanwhile
         const session = await liveSession(service, environment)
         if (!session) return
-        const entries = await readyEntries(service, adapter.batchSize ?? 1, environment)
+        const entries = await readyEntries(service, alone > 0 ? 1 : adapter.batchSize ?? 1, environment)
         if (entries.length === 0) continue
         const ids = entries.map(entry => entry.id)
         const answer = await sendOnce(adapter, entries, session, environment)
@@ -152,6 +154,7 @@ async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
         if (answer.status !== 429) slowed = 0
         if ((answer.status >= 200 && answer.status < 300) || answer.status === 409) {
             await markSent(ids, environment)
+            alone = Math.max(0, alone - 1)
             continue
         }
         if (answer.status === 401) {
@@ -192,10 +195,17 @@ async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
         }
         if (answer.status >= 500 || NOT_ABOUT_ENTRIES.includes(answer.status)) {
             const given = await markFailed(entries, environment)
+            alone = Math.max(0, alone - 1)
             if (given > 0) console.log(`[Core] info tracker: ${service} gave up on ${given} entries`)
             continue
         }
+        if (ids.length > 1) {
+            alone = ids.length
+            console.log(`[Core] info tracker: ${service} refused ${ids.length} entries together (${answer.status}), sending them one by one`)
+            continue
+        }
         await dropEntries(ids, environment)
+        alone = Math.max(0, alone - 1)
         console.log(`[Core] info tracker: ${service} refused ${ids.length} entries (${answer.status})`)
     }
 }

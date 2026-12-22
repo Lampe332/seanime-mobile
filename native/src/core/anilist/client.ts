@@ -276,3 +276,14 @@ async function sendNow(client: AnilistClient, document: string, variables: Recor
         return parsed.data
     }
 }
+
+/** The AniList id in an account's kept viewer (JSON text); null when it names none */
+export function viewerIdOf(viewer: string | null | undefined): number | null {
+    try {
+        const id = (JSON.parse(viewer ?? "null") as { id?: unknown } | null)?.id
+        return typeof id === "number" && id > 0 ? id : null
+    }
+    catch {
+        return null
+    }
+}

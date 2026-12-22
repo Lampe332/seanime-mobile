@@ -2,13 +2,13 @@
 
 import { eq, notInArray } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
-import { account, anilistAnswers, anilistListEntries } from "../database/schema"
+import { account, anilistAnswers, anilistChanges, anilistListEntries } from "../database/schema"
 import { CoreError } from "../errors"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { startStatus } from "../start/start"
 import { LOCAL_LISTS_QUESTION, keepLocalListsAside, sendWaitingChanges } from "./changes"
-import { askAnilist, clientFor } from "./client"
+import { askAnilist, clientFor, viewerIdOf } from "./client"
 import { listsChanged } from "./store"
 
 /*
@@ -55,9 +55,12 @@ export async function login(request: CoreRequest, environment: CoreEnvironment):
     const only = environment.onlyAccount?.() ?? null
     if (only !== null && viewer.id !== only) throw new CoreError(OTHER_ACCOUNT_REFUSED, 403)
     const database = await environment.database()
-    const [before] = await inOrder(database, () => database.select({ username: account.username }).from(account).where(eq(account.id, 1)))
+    const [before] = await inOrder(database, () => database.select({ username: account.username, viewer: account.viewer }).from(account).where(eq(account.id, 1)))
     const now = environment.now()
-    if (before && before.username !== viewer.name) await forgetLists(environment)
+    const idBefore = viewerIdOf(before?.viewer)
+    // known by the id: the name can change on AniList
+    const sameAccount = before !== undefined && (idBefore === null ? before.username === viewer.name : idBefore === viewer.id)
+    if (before && !sameAccount) await forgetLists(environment)
     // from the local account: its lists are put aside for "Upload local lists", then forgotten, so that the next read
     // (the home screen's too, home.ts `listEntries`) asks AniList instead of giving the local account's (empty) lists
     else if (!before) {
@@ -66,8 +69,14 @@ export async function login(request: CoreRequest, environment: CoreEnvironment):
     }
     // the id stays in the viewer: the app's saved accounts know an account by it (lib/anilist/anilist-accounts.ts)
     const shown = JSON.stringify(viewer)
-    await inOrder(database, () => database.insert(account).values({ id: 1, username: viewer.name as string, viewer: shown, createdAt: now, changedAt: now })
-        .onConflictDoUpdate({ target: account.id, set: { username: viewer.name as string, viewer: shown, changedAt: now } }))
+    await inOrder(database, async () => {
+        await database.insert(account).values({ id: 1, username: viewer.name as string, viewer: shown, createdAt: now, changedAt: now })
+            .onConflictDoUpdate({ target: account.id, set: { username: viewer.name as string, viewer: shown, changedAt: now } })
+        // the waiting changes name their account: they go on under its new name
+        if (before && sameAccount && before.username !== viewer.name) {
+            await database.update(anilistChanges).set({ account: viewer.name as string }).where(eq(anilistChanges.account, before.username))
+        }
+    })
     await environment.keepSecret(ACCOUNT_TOKEN_SECRET, token)
     // nor those asked for with the token before
     bothListsChanged(database)

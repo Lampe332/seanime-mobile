@@ -95,8 +95,8 @@ export async function refreshFileTree(): Promise<boolean> {
     return true
 }
 
-/** Removes the empty folders below `path` (deepest first); the folder itself only when it is not a library folder */
-async function removeEmptyBelow(device: LocalFolders, path: string, depth: number, environment: CoreEnvironment): Promise<boolean> {
+/** Removes the empty folders below `path` (deepest first); the folder itself only when it is not a library folder (one of `roots`) */
+async function removeEmptyBelow(device: LocalFolders, roots: string[], path: string, depth: number, environment: CoreEnvironment): Promise<boolean> {
     await environment.pause("library empty folders")
     let entries
     try {
@@ -110,9 +110,9 @@ async function removeEmptyBelow(device: LocalFolders, path: string, depth: numbe
     for (const entry of entries) {
         // a hidden folder is something in its folder: it is not entered and keeps its folder
         if (!entry.folder || entry.name.startsWith(".") || depth >= MAX_DEPTH) continue
-        if (await removeEmptyBelow(device, `${path}/${entry.name}`, depth + 1, environment)) left--
+        if (await removeEmptyBelow(device, roots, `${path}/${entry.name}`, depth + 1, environment)) left--
     }
-    return depth > 0 && left === 0 && await device.removeEmptyFolder(path)
+    return depth > 0 && !roots.includes(path) && left === 0 && await device.removeEmptyFolder(path)
 }
 
 /**
@@ -122,7 +122,7 @@ async function removeEmptyBelow(device: LocalFolders, path: string, depth: numbe
 export async function removeEmptyDirectories(_request: CoreRequest, environment: CoreEnvironment): Promise<boolean> {
     const { device, roots } = await devicePart(environment)
     if (roots.length === 0) throw new CoreError("no library folder is set", 400)
-    for (const root of roots) await removeEmptyBelow(device, root, 0, environment)
+    for (const root of roots) await removeEmptyBelow(device, roots, root, 0, environment)
     return true
 }
 

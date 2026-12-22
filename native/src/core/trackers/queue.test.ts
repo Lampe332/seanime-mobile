@@ -254,6 +254,34 @@ describe("tracker queue", () => {
         expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 0 })
     })
 
+    it.each([400, 404, 422])("drops only the refused entry of a batch (%i), the others arrive", async status => {
+        const { sent } = serviceAnswering([])
+        const arrived: string[] = []
+        const sizes: number[] = []
+        registerTrackerAdapter({
+            ...adapterOf("simkl")!,
+            batchSize: 50,
+            send: async entries => {
+                const items = entries.map(entry => entry.item)
+                sizes.push(items.length)
+                if (items.includes("1:3")) return { status }
+                arrived.push(...items)
+                return { status: 200 }
+            },
+        })
+        for (const item of ["1:1", "1:2", "1:3", "1:4", "1:5"]) await add(item)
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toEqual([])
+        expect(arrived).toEqual(["1:1", "1:2", "1:4", "1:5"])
+        expect(sizes).toEqual([5, 1, 1, 1, 1, 1])
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 0 })
+        // the next ones go out together again
+        await add("1:6")
+        await add("1:7")
+        await sendTrackerQueue("simkl", environment)
+        expect(sizes.at(-1)).toBe(2)
+    })
+
     it.each([403, 408, 412, 420, 423, 425])("keeps the entries when the service answers %i, which says nothing about them", async status => {
         const { sent } = serviceAnswering([{ status }])
         await add("1:1")

@@ -9,7 +9,7 @@ import type { CoreEnvironment, CoreRequest } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
 import { listsWithWaitingChanges, localCollection, sendWaitingChanges, withoutAnilistAccount } from "./changes"
-import { AnilistFailure, askAnilist, clientFor, waitForRateLimit } from "./client"
+import { AnilistFailure, askAnilist, clientFor, viewerIdOf, waitForRateLimit } from "./client"
 import {
     ANIME_DETAILS,
     LIST_ANIME,
@@ -112,14 +112,16 @@ export async function readThrough<T>(
     return answer
 }
 
-/** The user's name on AniList: from the account the core keeps, else asked of AniList with the token */
-async function userName(environment: CoreEnvironment): Promise<string> {
+/** Whose lists: by the id of the account the core keeps (a name can change on AniList), else by its name, else asked of AniList with the token */
+async function listOwner(environment: CoreEnvironment): Promise<{ userId: number } | { userName: string }> {
     const database = await environment.database()
-    const rows = await database.select({ username: account.username }).from(account).where(eq(account.id, 1))
-    if (rows[0]?.username) return rows[0].username
+    const rows = await database.select({ username: account.username, viewer: account.viewer }).from(account).where(eq(account.id, 1))
+    const userId = viewerIdOf(rows[0]?.viewer)
+    if (userId !== null) return { userId }
+    if (rows[0]?.username) return { userName: rows[0].username }
     const viewer = (await askAnilist(clientFor(environment), VIEWER_NAME, {})).Viewer as Json | null | undefined
     if (typeof viewer?.name !== "string" || !viewer.name) throw new AnilistFailure("not logged in to AniList", 401)
-    return viewer.name
+    return { userName: viewer.name }
 }
 
 /** How long lists just read count as read: Home, the lists and a page ask for them one after the other */
@@ -159,7 +161,7 @@ async function anilistCollection(kind: ListKind, environment: CoreEnvironment, d
     read.running = readThrough(
         environment,
         async () => {
-            const data = await askAnilist(clientFor(environment), collectionQuery(kind), { userName: await userName(environment) })
+            const data = await askAnilist(clientFor(environment), collectionQuery(kind), await listOwner(environment))
             // a megabyte for a long list: entry by entry, with a pause between, instead of the whole tree in one piece
             await environment.pause("shaping the lists")
             const lists: Json[] = []
@@ -237,7 +239,7 @@ export function collectionTagsOf(kind: ListKind) {
         return readThrough<Json>(
             environment,
             async () => {
-                const data = await askAnilist(clientFor(environment), collectionTagsQuery(kind), { userName: await userName(environment) })
+                const data = await askAnilist(clientFor(environment), collectionTagsQuery(kind), await listOwner(environment))
                 await environment.pause("collecting the tags")
                 const tags: Json = {}
                 for (const list of ((data.MediaListCollection as Json | null)?.lists ?? []) as Json[]) {
