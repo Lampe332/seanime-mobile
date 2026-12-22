@@ -441,6 +441,58 @@ describe("manga downloads in the core", () => {
         expect(await queue()).toEqual([])
     })
 
+    it("a full storage that also refuses the core's notes leaves the chapter as errored and the queue free", async () => {
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0", "c-2"], startNow: false })
+        const run = async (statement: string) => (await openDatabaseSync("core.db").prepareAsync(statement)).executeForRawResultAsync([])
+        await run("CREATE TRIGGER full_storage BEFORE INSERT ON manga_downloads BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+        await call("POST", "/api/v1/manga/download-queue/start").catch(() => undefined)
+        expect((await queue()).map(item => item.status)).toEqual(["errored", "errored"])
+        // room again: they load without a restart of the app
+        await run("DROP TRIGGER full_storage")
+        await call("POST", "/api/v1/manga/download-queue/reset-errored")
+        expect(requests).toHaveLength(1)
+
+        // the note of a saved chapter fails: the next one takes its turn all the same
+        await run("CREATE TRIGGER full_storage BEFORE INSERT ON manga_downloads WHEN NEW.status = 'ready' BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+        loaderSays({ type: "done", id: requests[0].id, bytes: 10, resumedFrom: 0 })
+        await settle()
+        expect(requests).toHaveLength(2)
+        await run("DROP TRIGGER full_storage")
+    })
+
+    it("a chapter deleted while the queue stops stays deleted, and one queued again during its removal keeps its files", async () => {
+        const base = device()
+        let letGo = () => undefined as void
+        let held = false
+        environment = { ...environment, offline: async () => ({ ...base, loader: { ...base.loader, forget: async id => {
+            forgotten.push(id)
+            if (held) await new Promise<void>(resolve => { letGo = resolve })
+        } } }) }
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0"], startNow: true })
+        const chapter = { downloadIds: [{ provider: "manga", mediaId: 30, chapterId: "c-0", chapterNumber: "1" }] }
+        held = true
+        const stop = call("POST", "/api/v1/manga/download-queue/stop")
+        await vi.waitFor(() => expect(forgotten).toHaveLength(1))
+        held = false
+        await call("DELETE", "/api/v1/manga/download-chapter", chapter)
+        letGo()
+        await stop
+        expect(await queue()).toEqual([])
+
+        await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0"], startNow: true })
+        expect(requests).toHaveLength(2)
+        held = true
+        const removal = call("DELETE", "/api/v1/manga/download-chapter", chapter)
+        await vi.waitFor(() => expect(forgotten.length).toBeGreaterThan(1))
+        const again = call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0"], startNow: true })
+        await settle()
+        expect(requests, "not before the old folder is gone").toHaveLength(2)
+        held = false
+        letGo()
+        await Promise.all([removal, again])
+        expect(requests).toHaveLength(3)
+    })
+
     it("queues the chapters the source has when one of many is missing there", async () => {
         expect(await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["nope", "c-0", "c-2"], startNow: true })).toEqual({ missing: 1 })
         expect((await queue()).map(item => item.chapterId)).toEqual(["c-0", "c-2"])

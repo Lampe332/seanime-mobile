@@ -64,6 +64,8 @@ type Service = {
     network: OfflineNetwork
     /** The network was away since the loading chapter took its turn */
     lost: boolean
+    /** The folders of deleted chapters on their way out: chapters queued meanwhile wait for them, theirs may be the same */
+    removing: Promise<unknown>
     end: () => void
 }
 
@@ -187,7 +189,8 @@ async function waitForNetwork(s: Service, row: Row): Promise<void> {
 
 async function fail(s: Service, row: Row, error: string): Promise<void> {
     const failed = change(s, row, { status: "errored", error: error.slice(0, 300) })
-    await keep(s, failed)
+    // a full storage refuses the note too: the chapter still shows as failed and the queue goes on
+    await keep(s, failed).catch(() => undefined)
     await s.environment.device.loader.forget(loaderId(row)).catch(() => undefined)
     tellQueue()
 }
@@ -219,9 +222,10 @@ async function start(s: Service, row: Row): Promise<void> {
     let current = change(s, row, { status: "downloading", error: "" })
     // still the row this start set: stop, delete and clearing the queue all replace or drop it
     const mine = () => s.rows.get(row.id) === current
-    await keep(s, current)
-    tellQueue()
     try {
+        await keep(s, current)
+        tellQueue()
+        if (!mine()) return
         const pages = await pageListOf(environment.manga, row.provider, row.mediaId, row.chapterId)
         if (!mine()) return
         await environment.manga.core.pause("manga download: request")
@@ -242,7 +246,8 @@ async function start(s: Service, row: Row): Promise<void> {
         const away = await cutOff(s)
         if (!mine()) return
         if (away) await waitForNetwork(s, current)
-        else await fail(s, current, error instanceof Error ? error.message : String(error))
+        // the database's own error names the whole statement, its cause what happened
+        else await fail(s, current, error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error))
     }
 }
 
@@ -287,23 +292,29 @@ async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<void> {
     if (!event.id.startsWith("manga-") || event.type === "progress") return
     const row = s.rows.get(Number(event.id.slice(6)))
     if (!row || row.status !== "downloading") return
-    if (event.type === "done") {
-        await keep(s, change(s, row, { status: "ready", error: "" }))
-        await s.environment.device.loader.forget(event.id).catch(() => undefined)
-        tellQueue()
-        tellData()
+    try {
+        if (event.type === "done") {
+            const ready = change(s, row, { status: "ready", error: "" })
+            tellQueue()
+            tellData()
+            // not written down (a full storage): the loader's record stays, the next start of the app takes the chapter from it
+            await keep(s, ready)
+            await s.environment.device.loader.forget(event.id).catch(() => undefined)
+        }
+        else if (event.kind === "CANCELLED") {
+            await stopped(s, row)
+        }
+        else if (event.kind === "CONNECTION" && await cutOff(s)) {
+            // stopped or deleted meanwhile
+            if (s.rows.get(row.id) === row) await waitForNetwork(s, row)
+        }
+        else if (s.rows.get(row.id) === row) {
+            await fail(s, row, `${event.kind}${event.httpStatus ? ` ${event.httpStatus}` : ""}: ${event.message}`)
+        }
     }
-    else if (event.kind === "CANCELLED") {
-        await stopped(s, row)
+    finally {
+        await pump(s)
     }
-    else if (event.kind === "CONNECTION" && await cutOff(s)) {
-        // stopped or deleted meanwhile
-        if (s.rows.get(row.id) === row) await waitForNetwork(s, row)
-    }
-    else if (s.rows.get(row.id) === row) {
-        await fail(s, row, `${event.kind}${event.httpStatus ? ` ${event.httpStatus}` : ""}: ${event.message}`)
-    }
-    await pump(s)
 }
 
 /** Rows of the table read and shaped in one step */
@@ -321,7 +332,7 @@ function serviceOf(environment: MangaDownloadEnvironment): Promise<Service> {
             after = page[page.length - 1].id
             await environment.manga.core.pause("manga downloads: rows")
         }
-        const s: Service = { environment, rows, running: false, pumping: false, nextId: Math.max(0, ...rows.keys()) + 1, afterStop: null, network: { known: false, connected: true, metered: false }, lost: false, end: () => undefined }
+        const s: Service = { environment, rows, running: false, pumping: false, nextId: Math.max(0, ...rows.keys()) + 1, afterStop: null, network: { known: false, connected: true, metered: false }, lost: false, removing: Promise.resolve(), end: () => undefined }
         const again = oldAgain
         oldAgain = false
         const moved = await takeOldChapters(s, again).catch(() => null)
@@ -340,6 +351,8 @@ function serviceOf(environment: MangaDownloadEnvironment): Promise<Service> {
         // after a restart: what the loader finished meanwhile is ready, what it still holds goes on, the rest starts again
         for (const row of [...rows.values()].filter(row => row.status === "downloading")) {
             const status = await environment.device.loader.status(loaderId(row)).catch(() => null)
+            // its end came as an event meanwhile
+            if (s.rows.get(row.id) !== row) continue
             if (status?.state === "done") await onLoaderEvent(s, { type: "done", id: loaderId(row), bytes: status.bytes, resumedFrom: 0 })
             else if (status?.state !== "running" && status?.state !== "queued") await keep(s, change(s, row, { status: "not_started" }))
             s.running = true
@@ -363,6 +376,13 @@ async function remove(s: Service, rows: Row[]): Promise<void> {
         for (const row of rows) s.rows.set(row.id, row)
         throw error
     }
+    const files = removeFiles(s, rows)
+    s.removing = Promise.all([s.removing, files])
+    await files
+}
+
+/** The files of deleted chapters; never fails, a folder that cannot be deleted is only told */
+async function removeFiles(s: Service, rows: Row[]): Promise<void> {
     for (const row of rows) {
         if (row.status === "downloading") await s.environment.device.loader.forget(loaderId(row)).catch(() => undefined)
         // the server's chapter goes with its folder too (4.3.1): the server is gone (stage 8a-2), nobody else shows or frees them
@@ -452,6 +472,7 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
     const now = environment.manga.core.now()
     let added = 0
     const missing: string[] = []
+    await s.removing
     for (const chapterId of wanted) {
         const known = [...s.rows.values()].find(row => row.provider === provider && row.mediaId === mediaId && row.chapterId === chapterId)
         if (known) {
@@ -535,8 +556,10 @@ export async function stopMangaDownloadQueue(environment: MangaDownloadEnvironme
     s.running = false
     endPause(s)
     for (const row of [...s.rows.values()].filter(row => row.status === "downloading")) {
+        const waiting = change(s, row, { status: "not_started" })
         await environment.device.loader.forget(loaderId(row)).catch(() => undefined)
-        await keep(s, change(s, row, { status: "not_started" }))
+        // deleted or started again meanwhile
+        if (s.rows.get(row.id) === waiting) await keep(s, waiting)
     }
     tellQueue()
     return true
@@ -599,7 +622,7 @@ export async function mangaPagesOrSaved(environment: MangaDownloadEnvironment, b
         const row = [...s.rows.values()].find(item => item.status === "ready" && item.provider === provider && item.mediaId === mediaId && item.chapterId === chapterId)
         const folder = row ? folderOf(environment, row) : null
         if (row && folder) {
-            const pages = [...row.pages].sort((a, b) => a.index - b.index).map(page => ({ provider, url: `${folder}/${page.file}`, index: page.index, headers: {} }))
+            const pages = [...row.pages].sort((a, b) => a.index - b.index).map((page, place) => ({ provider, url: `${folder}/${page.file}`, index: place, headers: {} }))
             return { mediaId, provider, chapterId, pages, pageDimensions: null, isDownloaded: true }
         }
     }

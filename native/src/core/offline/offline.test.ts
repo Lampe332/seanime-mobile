@@ -779,6 +779,86 @@ describe("after the app was ended", () => {
     const offlineSettingsOff = () => setOfflineSettings(environment(), { wifiOnly: false })
 })
 
+describe("several things at once", () => {
+    /** Every write of a download fails like a full storage, until the returned function is called */
+    const fullStorage = async () => {
+        const run = async (statement: string) => (await openDatabaseSync("core.db").prepareAsync(statement)).executeForRawResultAsync([])
+        await run("CREATE TRIGGER full_storage BEFORE INSERT ON offline_items BEGIN SELECT RAISE(ABORT, 'database or disk is full'); END")
+        return () => run("DROP TRIGGER full_storage")
+    }
+
+    it("the same episode wanted twice at the same moment is one download, and every episode has its own place in the order", async () => {
+        await setOfflineSettings(environment(), { wifiOnly: false })
+        t.setNetwork({ known: true, connected: false, metered: false })
+        const added = await Promise.all([offlineBatch(environment(), batch([1, 2])), offlineBatch(environment(), batch([1, 3]))])
+        expect(added[0]! + added[1]!).toBe(3)
+        const orders = (await offlineSnapshot(environment())).items.map(item => item.order)
+        expect(new Set(orders).size).toBe(3)
+    })
+
+    it("an episode queued again while its removal still runs keeps its new files and its entry", async () => {
+        await offlineBatch(environment(), batch([1]))
+        await reaches("105333-1-sub", "downloading")
+        let letGo = () => {}
+        t.device.loader.forget = async id => {
+            t.state.calls.push(`forget ${id}`)
+            await new Promise<void>(resolve => { letGo = resolve })
+        }
+        const removal = offlineAction(environment(), { id: "105333-1-sub", action: "remove" })
+        await vi.waitFor(() => expect(t.calls).toContain("forget 105333-1-sub"))
+        const again = offlineBatch(environment(), batch([1]))
+        await new Promise(resolve => setTimeout(resolve, 20))
+        expect(t.requests, "not before the old files are gone").toHaveLength(1)
+        t.device.loader.forget = async () => {}
+        letGo()
+        await removal
+        expect(await again).toBe(1)
+        await vi.waitFor(() => expect(t.requests).toHaveLength(2))
+        expect((await database!.then(db => db.select().from(offlineItems))).map(row => row.id)).toEqual(["105333-1-sub"])
+    })
+
+    it("a removed episode stays gone after a restart when its folder cannot be deleted", async () => {
+        await offlineBatch(environment(), batch([1]))
+        await reaches("105333-1-sub", "downloading")
+        t.device.removeFolder = async () => { throw new Error("the folder is in use") }
+        expect(await offlineAction(environment(), { id: "105333-1-sub", action: "remove" })).toBe(true)
+        await forgetOfflineService()
+        expect(await itemOf("105333-1-sub")).toBeUndefined()
+    })
+
+    it("a full storage that also refuses the core's own notes does not hold up the queue", async () => {
+        await offlineBatch(environment(), batch([1, 2, 3]))
+        await reaches("105333-2-sub", "downloading")
+        events.length = 0
+        const free = await fullStorage()
+        t.send(failedEvent("105333-1-sub", "STORAGE_FULL"))
+        await vi.waitFor(async () => expect(await itemOf("105333-3-sub")).toMatchObject({ status: "failed", failure: "STORAGE_FULL" }))
+        expect(await itemOf("105333-1-sub")).toMatchObject({ status: "failed", failure: "STORAGE_FULL" })
+        expect(events.some(event => event.type === OFFLINE_EVENT), "the screens hear of it").toBe(true)
+        await free()
+    })
+
+    it("a playlist the phone's own fetch could not load counts as no connection and is asked for again", async () => {
+        // expo/fetch, the app's fetch on the device, throws its own error for a lost network and for a time-out
+        const hls = { ...environment(), core: { ...environment().core, fetch: async () => { throw new Error("fetch failed: The operation was aborted.") } } }
+        await offlineDownload(hls, direct({ url: "https://cdn.example/list.m3u8", type: "hls" }))
+        await vi.waitFor(async () => expect(["queued", "failed"]).toContain((await offlineSnapshot(hls)).items[0]?.status))
+        await new Promise(resolve => setTimeout(resolve, 20))
+        expect((await offlineSnapshot(hls)).items[0]?.status).toBe("queued")
+    })
+
+    it("what the system still holds stops when the app starts on mobile data with Wi-Fi only", async () => {
+        await setOfflineSettings(environment(), { wifiOnly: true })
+        await offlineBatch(environment(), batch([1]))
+        await reaches("105333-1-sub", "downloading")
+        await forgetOfflineService()
+        t.statuses.set("105333-1-sub", { ...failedEvent("105333-1-sub", "UNKNOWN"), state: "running", bytes: 10, total: 100 } as unknown as LoaderStatus)
+        t.setNetwork({ known: true, connected: true, metered: true })
+        expect(await statusOf("105333-1-sub")).toBe("queued")
+        expect(t.calls).toContain("cancel 105333-1-sub")
+    })
+})
+
 describe("the quality", () => {
     const sources = (...qualities: string[]) => async () => ({ videoSources: qualities.map(quality =>
         ({ server: "First", url: `https://cdn.example/${encodeURIComponent(quality)}.mp4`, quality, type: "mp4" })) })

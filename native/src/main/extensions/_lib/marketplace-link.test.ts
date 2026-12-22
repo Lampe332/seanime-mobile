@@ -144,6 +144,7 @@ describe("marketplaceLoadFailure", () => {
 
     it("says unreachable when the link could not be loaded", () => {
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, Network request failed"))).toBe("unreachable")
+        expect(marketplaceLoadFailure(core("failed to get marketplace extensions, fetch failed: java.net.UnknownHostException"))).toBe("unreachable")
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, The operation was aborted due to timeout"))).toBe("unreachable")
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, request failed: Unable to resolve host \"example.com\""))).toBe("unreachable")
         expect(marketplaceLoadFailure(core("failed to get marketplace extensions, failed to connect to /10.0.0.1:443"))).toBe("unreachable")

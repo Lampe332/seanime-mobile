@@ -84,8 +84,8 @@ export function marketplacePreview(data: Extension_Extension[] | undefined, inst
     }
 }
 
-/** Words of a failure on the way there: RN fetch ("Network request failed"), the core's 30 s timeout, OkHttp's IOExceptions */
-const UNREACHABLE = /network request failed|request failed:|abort|timed? ?out|timeout|unable to resolve host|failed to connect|connection|unreachable|socket|offline|no address associated|ssl|handshake|ENOTFOUND|ECONN|EAI_AGAIN/i
+/** Words of a failure on the way there: RN fetch ("Network request failed"), Expo fetch ("fetch failed: ..."), the core's 30 s timeout, OkHttp's IOExceptions */
+const UNREACHABLE = /network request failed|fetch failed|request failed:|abort|timed? ?out|timeout|unable to resolve host|failed to connect|connection|unreachable|socket|offline|no address associated|ssl|handshake|ENOTFOUND|ECONN|EAI_AGAIN/i
 
 /**
  * Why the marketplace check of a link failed: "unreachable" when the address could not be loaded at all (no internet,

@@ -187,6 +187,8 @@ type Service = {
     active: Set<string>
     /** The latest start of each episode: an earlier one that is still on its way has nothing to say any more */
     turns: Map<string, number>
+    /** The removals whose files are still being deleted: the same episode queued anew waits for them */
+    leaving: Map<string, Promise<void>>
     ends: (() => void)[]
     retryTimer: ReturnType<typeof setTimeout> | null
     progressTimer: ReturnType<typeof setTimeout> | null
@@ -342,8 +344,13 @@ async function change(s: Service, row: Row, fields: Partial<OfflineItem>): Promi
     if (row.item.status !== "resolving" && row.item.status !== "downloading") s.active.delete(row.item.id)
     // removed in the meantime: nothing to write
     if (s.rows.get(row.item.id) !== row) return
-    await store(s, row)
-    tell(s)
+    try {
+        await store(s, row)
+    }
+    finally {
+        // a full storage refuses the note too: the screens hear of the change all the same
+        tell(s)
+    }
 }
 
 // ---- finding the files of an episode ----
@@ -498,14 +505,19 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
     }
 }
 
+/** The words of an error, those of its cause first: the database's own error names the whole statement */
+const wordsOf = (error: unknown): string => error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : String(error)
+
 /** What went wrong while finding the files, as the screens' failure, and whether a later try may heal it */
 function planFailure(error: unknown, row: Row): { failure: OfflineFailure, again: boolean, wait?: number } {
     if (error instanceof HlsUnavailable) return { failure: "SOURCE_UNAVAILABLE", again: false }
     if (error instanceof SourceRefused) return { failure: "SOURCE_REFUSED", again: refusedAgain(row, error.status), wait: error.wait }
     // the provider has no such episode or no source; its site or extension failing may be over in a moment
     if (error instanceof CoreError) return { failure: "SOURCE_UNAVAILABLE", again: !finalAnswer(error) && worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: error.status }) }
-    // fetch could not reach the source, or the patience ran out
-    if (error instanceof TypeError || (error instanceof Error && error.name === "AbortError")) return { failure: "CONNECTION", again: true }
+    // the core's own notes or the loader's found no room
+    if (/disk is full|no space left/i.test(wordsOf(error))) return { failure: "STORAGE_FULL", again: false }
+    // fetch could not reach the source, or the patience ran out; Expo's fetch, the app's on the device, throws a plain Error for both
+    if (error instanceof TypeError || (error instanceof Error && (error.name === "AbortError" || error.message.startsWith("fetch failed")))) return { failure: "CONNECTION", again: true }
     return { failure: "UNKNOWN", again: false }
 }
 
@@ -530,16 +542,21 @@ function refusedAgain(row: Row, status: number | null): boolean {
 
 /** `wait`: what the source asked for with its refusal (Retry-After); the next try never comes sooner */
 async function failed(s: Service, row: Row, failure: OfflineFailure, error: string, again: boolean, wait = 0): Promise<void> {
-    if (again && row.tries < RETRY_PAUSES_MS.length) {
-        row.retryAt = s.environment.core.now() + Math.max(RETRY_PAUSES_MS[row.tries]!, Math.min(wait, LONGEST_WAIT_MS))
-        row.tries += 1
-        await change(s, row, { status: "queued" })
+    try {
+        if (again && row.tries < RETRY_PAUSES_MS.length) {
+            row.retryAt = s.environment.core.now() + Math.max(RETRY_PAUSES_MS[row.tries]!, Math.min(wait, LONGEST_WAIT_MS))
+            row.tries += 1
+            await change(s, row, { status: "queued" })
+        }
+        else {
+            await change(s, row, { status: "failed", failure, error })
+            if (s.rows.get(row.item.id) === row) s.environment.device.notify?.(row.item, "failed")
+        }
     }
-    else {
-        await change(s, row, { status: "failed", failure, error })
-        if (s.rows.get(row.item.id) === row) s.environment.device.notify?.(row.item, "failed")
+    finally {
+        // also when the change could not be written down: the free place goes to the next one
+        pump(s)
     }
-    pump(s)
 }
 
 /**
@@ -571,7 +588,14 @@ async function finish(s: Service, row: Row, bytes: number): Promise<void> {
         const there = device.has ? await device.has(`${device.root}/artwork/${picture.name}`).catch(() => false) : false
         if (there) saved[picture.field] = picture.name
     }
-    await change(s, row, { status: "ready", progress: 1, bytes, failure: undefined, error: undefined, ...saved, metadataSaved: Object.keys(saved).length === pictures.length })
+    try {
+        await change(s, row, { status: "ready", progress: 1, bytes, failure: undefined, error: undefined, ...saved, metadataSaved: Object.keys(saved).length === pictures.length })
+    }
+    catch (error) {
+        // not written down: the loader's record stays, the next start of the app takes the episode from it
+        pump(s)
+        throw error
+    }
     if (s.rows.get(row.item.id) === row) device.notify?.(row.item, "finished")
     await device.loader.forget(row.item.id).catch(() => undefined)
     // the next episode's start is a piece of its own (with the end of this one it took 14.8 ms while the app was not in front)
@@ -625,7 +649,7 @@ async function begin(s: Service, row: Row): Promise<void> {
     catch (error) {
         if (!mine()) return
         const { failure, again, wait } = planFailure(error, row)
-        await failed(s, row, failure, (error instanceof Error ? error.message : String(error)).slice(0, 300), again, wait)
+        await failed(s, row, failure, (failure === "STORAGE_FULL" ? wordsOf(error) : error instanceof Error ? error.message : String(error)).slice(0, 300), again, wait)
     }
 }
 
@@ -709,6 +733,7 @@ async function start(environment: OfflineEnvironment): Promise<Service> {
         network: await environment.device.network().catch(() => UNKNOWN_NETWORK),
         active: new Set(),
         turns: new Map(),
+        leaving: new Map(),
         ends: [],
         retryTimer: null,
         progressTimer: null,
@@ -742,7 +767,8 @@ async function start(environment: OfflineEnvironment): Promise<Service> {
             await change(s, row, { status: "queued" })
         }
     }
-    pump(s)
+    // the network may be another one than when the app ended: what the system still holds may not load on it any more
+    await networkChanged(s)
     return s
 }
 
@@ -868,6 +894,9 @@ async function detailsOf(s: Service, mediaId: number): Promise<Partial<OfflineIt
  */
 async function enqueue(s: Service, wanted: NewEpisode, source: Source): Promise<{ row: Row, added: boolean }> {
     const id = idOf(wanted.mediaId, wanted.episode, wanted.dubbed)
+    // everything waited for comes before the look at the queue: from there on no other request comes in between
+    const details = await detailsOf(s, wanted.mediaId)
+    while (s.leaving.has(id)) await s.leaving.get(id)
     const known = s.rows.get(id)
     if (known && known.item.status !== "failed") {
         // queued ahead and now wanted by the user: it loads like every other episode
@@ -876,7 +905,7 @@ async function enqueue(s: Service, wanted: NewEpisode, source: Source): Promise<
     }
     const order = known?.item.order ?? [...s.rows.values()].reduce((highest, row) => Math.max(highest, row.item.order), 0) + 1
     const item: OfflineItem = {
-        ...await detailsOf(s, wanted.mediaId),
+        ...details,
         ...withoutUndefined(Object.fromEntries(Object.entries(wanted).map(([name, value]) => [name, value === "" ? undefined : value])) as Partial<NewEpisode>),
         id,
         key: wanted.key || id,
@@ -1015,29 +1044,52 @@ export async function offlineAction(environment: OfflineEnvironment, body: unkno
 
 /** Removes an episode: its entry and its files, also those of an episode the server saved (4.3.1) */
 async function removeRow(s: Service, row: Row): Promise<void> {
-    const { loader, root, removeFolder, oldRoot: serverRoot } = s.environment.device
     const id = row.item.id
+    // asked for twice at once: the first one does it
+    if (s.rows.get(id) !== row) return
+    let left = () => {}
+    s.leaving.set(id, new Promise(resolve => { left = resolve }))
     s.rows.delete(id)
     s.active.delete(id)
-    const database = await s.environment.core.database()
+    try {
+        // the table first: a folder that cannot be deleted must not bring its episode back after a restart
+        try {
+            const database = await s.environment.core.database()
+            await inOrder(database, () => database.delete(offlineItems).where(eq(offlineItems.id, id)))
+        }
+        catch (error) {
+            s.rows.set(id, row)
+            if (row.item.status === "resolving" || row.item.status === "downloading") s.active.add(id)
+            throw error
+        }
+        tell(s)
+        await removeFiles(s, row)
+    }
+    finally {
+        s.leaving.delete(id)
+        left()
+    }
+}
+
+/** The files of an episode that left the queue; a folder that cannot be deleted is only told */
+async function removeFiles(s: Service, row: Row): Promise<void> {
+    const { loader, root, removeFolder, oldRoot: serverRoot, told } = s.environment.device
+    const id = row.item.id
+    const stays = () => told?.(`offline: the folder of a deleted episode stays, ${id}`)
     if (row.source.old) {
         // taken over from the server (§4o, phase 4c): the server is gone (stage 8a-2), so its files go with the entry; a
         // picture another of its episodes still shows stays
         rememberOld(s)
         if (serverRoot) {
-            await removeFolder(`${serverRoot}/episodes/${id}`)
+            await removeFolder(`${serverRoot}/episodes/${id}`).catch(stays)
             for (const asset of assetsOf(row.item)) if (!oldAssets.has(asset)) await removeFolder(`${serverRoot}/artwork/${asset}`).catch(() => undefined)
         }
-        await inOrder(database, () => database.delete(offlineItems).where(eq(offlineItems.id, id)))
-        tell(s)
         return
     }
     // the loader lets go of the files first
     await loader.forget(id).catch(() => undefined)
-    await removeFolder(`${root}/episodes/${id}`)
+    await removeFolder(`${root}/episodes/${id}`).catch(stays)
     for (const picture of picturesOf(row.item)) await removeFolder(`${root}/artwork/${picture.name}`).catch(() => undefined)
-    await inOrder(database, () => database.delete(offlineItems).where(eq(offlineItems.id, id)))
-    tell(s)
 }
 
 /** "Delete watched episodes" (auto-delete.ts) after `row` was watched; the server's old episodes stay */

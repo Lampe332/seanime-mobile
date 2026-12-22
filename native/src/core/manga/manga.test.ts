@@ -65,6 +65,8 @@ class Provider {
     async findChapterPages(id: string): Promise<ChapterPage[]> {
         console.log("findChapterPages " + id)
         if (id.endsWith("c4")) return []
+        if (id.endsWith("c3")) return ["a", "b", "c"].map(name => ({ url: "https://cdn.example/" + name + ".jpg", index: 1, headers: {} }))
+        if (id.endsWith("c2")) return [2, 1].map(index => ({ url: "https://cdn.example/" + index + ".jpg", index, headers: {} }))
         return [2, 0, 1].map(index => ({ url: "https://cdn.example/" + id + "/" + index + ".jpg", index, headers: { Referer: "https://manga.example/" } }))
     }
 }`
@@ -242,6 +244,12 @@ describe("manga answers against the recorded form", () => {
         // an empty answer is not kept: trying again asks the provider again instead of failing from the cache for 10 minutes
         await expect(ask("POST", "/api/v1/manga/pages", { ...body, chapterId: "m-0/c4" })).rejects.toThrow("no pages found")
         expect(calls.filter(call => call === "findChapterPages m-0/c4")).toHaveLength(2)
+    })
+
+    it("pages: numbered by their place, also when the source counts from 1 or gives every page the same number", async () => {
+        const pagesOf = async (chapterId: string) => ((await ask("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId, doublePage: false })) as { pages: { url: string, index: number }[] }).pages.map(page => [page.index, page.url])
+        expect(await pagesOf("m-0/c3")).toEqual([[0, "https://cdn.example/a.jpg"], [1, "https://cdn.example/b.jpg"], [2, "https://cdn.example/c.jpg"]])
+        expect(await pagesOf("m-0/c2")).toEqual([[0, "https://cdn.example/1.jpg"], [1, "https://cdn.example/2.jpg"]])
     })
 
     it("mapping: null without one, in the recorded form; the server's mappings are taken over once, invalid rows left out", async () => {

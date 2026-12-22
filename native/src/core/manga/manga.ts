@@ -358,7 +358,7 @@ export async function chapterListOf(environment: MangaEnvironment, id: string, m
     return providerChapters(environment, await providerOf(environment, id), mediaId)
 }
 
-/** The pages of a chapter from its provider, by `index`, `headers` always an object; none is an error */
+/** The pages of a chapter from its provider in the order of its `index`, numbered by their place, `headers` always an object; none is an error */
 export async function pageListOf(environment: MangaEnvironment, id: string, mediaId: number, chapterId: string): Promise<Page[]> {
     const provider = await providerOf(environment, id)
     const pages = await keptFor(environment, `${id}|${mediaId}|pages|${chapterId}`, mediaId, PAGES_KEEP_MS, async () => {
@@ -368,7 +368,9 @@ export async function pageListOf(environment: MangaEnvironment, id: string, medi
             url: text(page.url),
             index: typeof page.index === "number" ? page.index : place,
             headers: isRecord(page.headers) ? Object.fromEntries(Object.entries(page.headers).map(([key, value]) => [key, String(value)])) : {},
-        })).sort((a, b) => a.index - b.index)
+        }))
+            // the reader and the files of a download count from 0 without gaps; a source may count from 1 or give every page the same number
+            .sort((a, b) => a.index - b.index).map((page, place) => ({ ...page, index: place }))
     })
     if (pages.length === 0) throw new CoreError(`${id}: no pages found for this chapter`, 404)
     return provider.resolvePages ? provider.resolvePages(pages) : pages

@@ -19,6 +19,7 @@ import {
     type TorrentDeviceStatus,
     type TorrentFinder,
     torrentOf,
+    letGoOfPassing,
 } from "./torrent"
 import {
     endNoticeOf,
@@ -338,8 +339,14 @@ function choiceOf(body: Json): FileChoice | null {
     return smart.length === 0 && deselected.length === 0 ? null : { smart, deselected }
 }
 
-/** The files to load (choiceOf) → the bytes of the files loaded */
-async function chooseFiles(device: TorrentDevice, infoHash: string, { smart, deselected }: FileChoice, environment: CoreEnvironment): Promise<number> {
+/** The session's own priority of a file that is loaded */
+const LOADED = 4
+
+/**
+ * The files to load (choiceOf) → the bytes of the files loaded. `more`: the torrent loads chosen files already; these
+ * come on top, and the ones chosen before go on.
+ */
+async function chooseFiles(device: TorrentDevice, infoHash: string, { smart, deselected }: FileChoice, environment: CoreEnvironment, more = false): Promise<number> {
     // a torrent the session had already may wait in the queue without its file list, and would never get it there
     if (device.setQueued) {
         const status = await device.status(infoHash)
@@ -356,10 +363,13 @@ async function chooseFiles(device: TorrentDevice, infoHash: string, { smart, des
     // nothing would be left: the whole torrent, rather than a download of nothing
     if (wanted.size === 0) {
         device.note?.(`torrent client: no file of ${files.length} fits the missing episodes, all are loaded`)
-        return files.reduce((sum, file) => sum + file.size, 0)
+        for (const file of files) wanted.add(file.index)
     }
+    const stream = runningTorrentStream()
+    const playing = stream?.infoHash === infoHash ? stream.index : -1
     for (const file of files) {
-        if (!wanted.has(file.index)) await device.setFilePriority(infoHash, file.index, 0)
+        if (more && wanted.has(file.index) && file.index !== playing) await device.setFilePriority(infoHash, file.index, LOADED)
+        if (!more && !wanted.has(file.index)) await device.setFilePriority(infoHash, file.index, 0)
     }
     device.note?.(`torrent client: ${wanted.size} of ${files.length} files chosen`)
     return files.filter(file => wanted.has(file.index)).reduce((sum, file) => sum + file.size, 0)
@@ -406,7 +416,11 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
             const listed = typeof torrent.size === "number" && torrent.size > 0 ? torrent.size : 0
             const named = typeof torrent.infoHash === "string" ? torrent.infoHash.toLowerCase() : ""
             if (!choice && free !== null && !had.has(named) && planned + listed > free) throw new CoreError(spaceText(planned + listed, free, t), 507)
-            const infoHash = await addTorrent(device, torrent, magnet, folder)
+            let infoHash = await addTorrent(device, torrent, magnet, folder)
+            if (!had.has(infoHash) && await letGoOfPassing(device, infoHash)) infoHash = await addTorrent(device, torrent, magnet, folder)
+            // files of it are switched off already: by an earlier choice, or by the stream that plays one of them
+            const chosenBefore = before.some(row => row.hash === infoHash && !row.choice) || (!had.has(infoHash) && runningTorrentStream()?.infoHash === infoHash)
+            const more = chosenBefore && (await device.status(infoHash)).hasMetadata
             choosing.delete(infoHash)
             await keep(environment, `${PREFIX}${infoHash}`, {
                 hash: infoHash,
@@ -420,7 +434,7 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
             try {
                 if (choice) {
                     try {
-                        bytes = await chooseFiles(device, infoHash, choice, environment)
+                        bytes = await chooseFiles(device, infoHash, choice, environment, more)
                         await choiceDone(environment, infoHash)
                     }
                     catch (error) {
@@ -430,6 +444,7 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
                         device.note?.("torrent client: no file list yet, the files are chosen once it is there")
                     }
                 }
+                else if (more) await chooseFiles(device, infoHash, { smart: [], deselected: [] }, environment, true)
             }
             finally {
                 // only now: queued before its file list, a magnet link behind `activeDownloads` running downloads would be

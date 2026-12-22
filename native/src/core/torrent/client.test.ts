@@ -200,6 +200,23 @@ describe("torrent client in the core", () => {
         expect(held).toEqual([true])
     })
 
+    it("adds a torrent afresh into the folder when the stream's file chooser still had it", async () => {
+        const previews = coreAnswerFor("POST", "/api/v1/torrentstream/torrent-file-previews")!
+        await previews({ query: undefined, body: { torrent: { infoHash: BATCH }, episodeNumber: 1 } }, environment)
+        expect(disk.get(BATCH)).toMatchObject({ folder: "/cache", priorities: { 0: 0, 1: 0 } })
+        await download({ smartSelect: { enabled: false, missingEpisodeNumbers: [] } })
+        expect(disk.get(BATCH)).toMatchObject({ folder: "/storage/emulated/0/Anime/Show", priorities: {} })
+    })
+
+    it("loads further files of a torrent it has, and goes on with the ones chosen before", async () => {
+        await download()
+        expect(disk.get(BATCH)!.priorities).toEqual({ 0: 0, 3: 0 })
+        await download({ smartSelect: { enabled: true, missingEpisodeNumbers: [1] } })
+        expect(disk.get(BATCH)!.priorities).toEqual({ 0: 4, 3: 0 })
+        await download({ smartSelect: { enabled: false, missingEpisodeNumbers: [] } })
+        expect(Object.values(disk.get(BATCH)!.priorities)).not.toContain(0)
+    })
+
     it("pauses, resumes and removes with or without the files", async () => {
         await download({ smartSelect: { enabled: false, missingEpisodeNumbers: [] } })
         await download({ torrents: [{ name: "Single", infoHash: SINGLE }] })

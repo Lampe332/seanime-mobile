@@ -455,7 +455,9 @@ let previewed: string | null = null
 /** 4.2.0: another torrent than the stream's, added ahead for the next episode; a stream of it takes it over */
 let preloaded: string | null = null
 /** The start under way; a newer one, a stop or the player closed while it loads puts another value here: it ends then */
-let starting: { shown: boolean } | null = null
+let starting: { shown: boolean, infoHash?: string } | null = null
+/** Torrents in the session only until their file list is read (`listOnly`); whoever takes one over takes it out of here */
+let listing = new Set<string>()
 /** One start after the other works on the session: a start that is over takes its torrent away before the next adds its own */
 let sessionTurn: Promise<void> = Promise.resolve()
 
@@ -466,7 +468,25 @@ export function forgetTorrentStream() {
     previewed = null
     preloaded = null
     starting = null
+    listing = new Set()
     sessionTurn = Promise.resolve()
+}
+
+/** Whether a stream that runs or starts, or the next episode's preload, has the torrent */
+const inUse = (infoHash: string) => running?.infoHash === infoHash || starting?.infoHash === infoHash || preloaded === infoHash
+
+/**
+ * For a download: a torrent only looked at or preloaded sits in the streaming folder with its files switched off, and
+ * the session would hand it out as it is. It goes, so that the download adds it afresh → whether it did
+ */
+export async function letGoOfPassing(device: TorrentDevice, infoHash: string): Promise<boolean> {
+    if (running?.infoHash === infoHash || starting?.infoHash === infoHash) return false
+    const listed = listing.delete(infoHash)
+    if (!listed && previewed !== infoHash && preloaded !== infoHash) return false
+    if (previewed === infoHash) previewed = null
+    if (preloaded === infoHash) preloaded = null
+    await drop(device, infoHash)
+    return true
 }
 
 /** The torrent preloaded for the next episode (tests, the log) */
@@ -629,7 +649,7 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
     let added = ""
     let unlisten: (() => void) | null = null
     let endTurn = () => {}
-    const mine = { shown }
+    const mine: NonNullable<typeof starting> = { shown }
     // one that only prepares never ends the one the user waits for
     if (shown || !starting?.shown) starting = mine
     const wanted = () => starting === mine
@@ -648,6 +668,8 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
         tell("Adding the torrent…")
         const infoHash = await addTorrent(device, torrent, magnet)
         added = infoHash
+        mine.infoHash = infoHash
+        listing.delete(infoHash)
         stillWanted()
         await endRunning(device, environment, infoHash)
         if (previewed && previewed !== infoHash) await release(device, environment, previewed)
@@ -1007,16 +1029,21 @@ export async function torrentFilePreviews(request: CoreRequest, environment: Cor
     const device = await deviceOf(environment)
     await applySavedSettings(device, environment)
     const infoHash = await addTorrent(device, torrent, magnet)
-    const held = running?.infoHash === infoHash || preloaded === infoHash || await isClientTorrent(environment, infoHash).catch(() => false)
+    const inClient = await isClientTorrent(environment, infoHash).catch(() => false)
+    const held = inClient || inUse(infoHash)
     const passing = body.listOnly === true && !held && previewed !== infoHash
     if (!held && !passing) {
         if (previewed && previewed !== infoHash) await drop(device, previewed)
         previewed = infoHash
     }
+    if (passing) listing.add(infoHash)
+    // a stream or a download may take the torrent over while its list is waited for
+    const ours = () => !held && !inUse(infoHash) && (passing ? listing.has(infoHash) : previewed === infoHash)
     try {
         const files = await filesOf(device, infoHash, environment)
-        if (!held) {
-            for (const file of files) await device.setFilePriority(infoHash, file.index, 0)
+        for (const file of files) {
+            if (!ours()) break
+            await device.setFilePriority(infoHash, file.index, 0)
         }
         return files.filter(isVideo).map(file => {
             const name = nameOf(file.path)
@@ -1035,17 +1062,19 @@ export async function torrentFilePreviews(request: CoreRequest, environment: Cor
     }
     catch (error) {
         // without its list it would load everything once the list comes, unseen
-        if (previewed === infoHash) {
+        if (!passing && ours()) {
             previewed = null
             await drop(device, infoHash)
         }
         throw error
     }
     finally {
-        if (passing) {
+        const letGo = passing && ours()
+        if (passing) listing.delete(infoHash)
+        if (letGo) {
             await drop(device, infoHash)
             // the session ends when nothing else is in it, as after a stream
-            if (!running && !previewed && !preloaded && !(await hasClientTorrents(environment).catch(() => true))) await device.stop().catch(() => undefined)
+            if (!running && !starting && !previewed && !preloaded && !(await hasClientTorrents(environment).catch(() => true)) && !starting) await device.stop().catch(() => undefined)
         }
     }
 }

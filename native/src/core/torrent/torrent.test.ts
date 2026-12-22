@@ -419,6 +419,41 @@ describe("the file chooser", () => {
     })
 })
 
+describe("a file list read while a stream starts with the same torrent", () => {
+    /** The first file list asked for waits until it is let go */
+    const firstListWaits = () => {
+        let go = () => {}
+        const gate = new Promise<void>(resolve => { go = resolve })
+        let asked = 0
+        current = { ...device, files: async () => (asked++ === 0 && await gate, files) }
+        return { go: () => go(), asked: async () => { while (asked === 0) await settled() } }
+    }
+
+    it.each([true, false])("the stream that took the torrent over keeps it and its priorities (listOnly %s)", async listOnly => {
+        const list = firstListWaits()
+        const previews = ask("torrent-file-previews", { torrent: { infoHash: HASH }, episodeNumber: 3, listOnly })
+        await list.asked()
+        await start({ playbackType: "none" })
+        calls = []
+        list.go()
+        expect(await previews).toHaveLength(4)
+        expect(calls).toEqual([])
+        expect(runningTorrentStream()?.infoHash).toBe(HASH)
+    })
+
+    it("a list asked for while the stream still waits for its own takes nothing from it", async () => {
+        const list = firstListWaits()
+        const started = start({ playbackType: "none" })
+        await list.asked()
+        calls = []
+        await ask("torrent-file-previews", { torrent: { infoHash: HASH }, episodeNumber: 3, listOnly: true })
+        expect(calls.filter(call => !call.startsWith("add"))).toEqual([])
+        list.go()
+        await started
+        expect(runningTorrentStream()?.infoHash).toBe(HASH)
+    })
+})
+
 describe("a magnet link whose file list does not come (phase 6b-3)", () => {
     it("fails after the wait with the numbers the session saw, and the torrent is removed", async () => {
         metadataAfter = Number.MAX_SAFE_INTEGER
