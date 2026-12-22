@@ -235,6 +235,8 @@ function MainFrame() {
     const themeColors = useThemeColors()
     const pillWindow = windowWidth
     React.useEffect(() => navPillReset(), [pathname])
+    // a page opened from outside (a notification, a link) must not lie under the More panel
+    React.useEffect(() => setMenuOpen(false), [pathname])
     const navProps = {
         items,
         pathname,
