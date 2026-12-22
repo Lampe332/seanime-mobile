@@ -78,6 +78,10 @@ export default function MainLayout() {
     )
 }
 
+/** The pages' room. Holding them changes these values and removes none: a width taken away again stayed on this native view,
+ * so after fullscreen a turned tablet cut the pages off (PC1) */
+const PAGES_FREE = { flexGrow: 1, flexShrink: 1, flexBasis: 0, height: "100%", overflow: "visible" } as const
+
 function MainFrame() {
     const pathname = usePathname()
     const router = useRouter()
@@ -251,7 +255,7 @@ function MainFrame() {
                 style={[rail && ground ? { backgroundImage: ground } : undefined, pagesUnseen ? { opacity: 0 } : undefined]}>
                 {rail && <NavRail {...navProps} short={shortRail} floating={navNew} />}
                 <BlurTargetView ref={glassSource ? glassBlurTarget : undefined} onLayout={hidePages ? undefined : onPagesLayout}
-                    style={hidePages && pagesSize ? { flex: 0, width: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : { flex: 1 }}>
+                    style={hidePages && pagesSize ? { ...PAGES_FREE, flexGrow: 0, flexShrink: 0, flexBasis: pagesSize.width, height: pagesSize.height, overflow: "hidden" } : PAGES_FREE}>
                     <LiquidGlassHost barHeight={liquidHeight} active={liquidBar && !playerFullscreen} flow={liquidFlow} light={lightGlass}
                         readable={lightGlass ? LIQUID_READABLE.light : LIQUID_READABLE.dark}
                         panel={liquidPanel && menuOpen && panelGlass ? panelGlass : undefined}

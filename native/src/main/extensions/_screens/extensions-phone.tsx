@@ -23,6 +23,7 @@ import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import GraduationCap from "lucide-react-native/icons/graduation-cap"
 import Plus from "lucide-react-native/icons/plus"
 import RefreshCcw from "lucide-react-native/icons/refresh-ccw"
+import { useStremioAddons } from "@/api/hooks/stremio.hooks"
 import { StreamAddonsSection } from "@/main/extensions/_screens/extensions-phone-stream-addons"
 import React from "react"
 import { ActivityIndicator, Pressable, View } from "react-native"
@@ -178,10 +179,13 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
     // the same for Installed: switching back shows the drawn list instead of mounting it again
     const [installedMounted, setInstalledMounted] = React.useState(installed)
     if (installed && !installedMounted) setInstalledMounted(true)
+    // with a stream addon in use the missing streaming source is no lack: its card would say nothing can be streamed (PC4)
+    const addonOn = !!useStremioAddons().data?.some(addon => addon.enabled)
+    const groups = overview.groups.filter(group => !(addonOn && group.key === "onlinestream-provider" && !group.items.length))
     const nothingFound = !!search.trim() && !overview.permissions.length && !overview.broken.length && !overview.groups.length
     const attention = [...overview.permissions, ...overview.broken]
     // Tablet: two columns once there are two type lists (tablet.css .mex-panel:has(> .mex-section + .mex-section))
-    const twoColumns = rail && overview.groups.length + (attention.length ? 1 : 0) > 1
+    const twoColumns = rail && groups.length + (attention.length ? 1 : 0) > 1
     const columnClass = twoColumns ? "w-[48.5%]" : "w-full"
 
     return (
@@ -260,7 +264,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                     </PhoneSection>
                                 )}
 
-                                {overview.groups.map(group => (
+                                {groups.map(group => (
                                     <PhoneSection key={group.key} className={columnClass} title={t(group.en, group.de)} count={group.items.length}
                                         action={group.key === "custom-source"
                                             // custom sources list their media through the server: left out without it (phase 7f)

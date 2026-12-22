@@ -832,7 +832,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     return <View className="min-w-0">
         {sourceOptions}
 
-        {!(fresh && !boxOpen) && <View className="mb-2 mt-1 flex-row items-center gap-2">
+        {!(fresh && !boxOpen) && !(extensionsReady && !provider) && <View className="mb-2 mt-1 flex-row items-center gap-2">
             <Text numberOfLines={2} className="min-w-0 flex-1 text-[17px] font-bold leading-[23px]">{heading}{currentEpisode?.title && !spoiler.hideFileName ? ` · ${currentEpisode.title}` : ""}</Text>
             <View className="flex-row overflow-hidden rounded-surface-sm" style={{ gap: 2 }}>
                 <NavButton label={t("Previous episode", "Vorherige Folge")} disabled={!hasPrevious} onPress={() => handlePlayEpisode("previous")}>
