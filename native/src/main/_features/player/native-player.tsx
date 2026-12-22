@@ -13,6 +13,7 @@ import { useAtom, useSetAtom } from "jotai"
 import React from "react"
 import { player_miniAtom, player_offlineItemAtom, player_torrentStateAtom } from "./player.atoms"
 import { PlayerScreen } from "./player-screen"
+import { dropPlayOnLoad } from "./player-chrome"
 import { heardStreamState, offersOtherTorrent } from "./torrent-stream-state"
 import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed } from "./player-open-gate"
 import { useGetMobileOfflineSnapshot, useMobileOfflinePosition } from "@/api/hooks/mobile_offline.hooks"
@@ -72,6 +73,8 @@ export function NativePlayer() {
         setState(nativePlayer_initialState)
         setMini(false)
         setTorrentState(null)
+        // an aborted start plays nothing later on
+        dropPlayOnLoad()
     }, [setState, setMini, setTorrentState])
     const closeByUser = React.useCallback(() => {
         playerClosed(openGate.current)
@@ -201,7 +204,8 @@ function OfflinePlayer({ item, onClose }: { item: MobileOffline_Item, onClose: (
         playback,
         hasNext: !!next,
         playNext: () => { if (next) setOfflineItem(next) },
-        savePosition: (positionMs: number, watched?: boolean) => savePosition({ id: item.id, positionMs, ...(watched ? { watched } : {}) }),
+        savePosition: (positionMs: number, watched?: boolean, playing?: boolean) =>
+            savePosition({ id: item.id, positionMs, ...(watched ? { watched } : {}), ...(playing ? { playing } : {}) }),
     }), [playback, next, item.id, setOfflineItem, savePosition])
     return <PlayerScreen info={info} loadingState={null} playbackError={null} onClose={onClose} offline={offline} />
 }

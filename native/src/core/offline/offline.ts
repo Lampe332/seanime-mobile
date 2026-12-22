@@ -223,6 +223,7 @@ export async function forgetOfflineService(): Promise<void> {
     oldRoot = null
     oldIds.clear()
     oldAssets.clear()
+    handedOn.clear()
     const s = await running?.catch(() => null)
     if (!s) return
     s.ends.forEach(end => end())
@@ -1016,11 +1017,14 @@ export async function setOfflineSettings(environment: OfflineEnvironment, body: 
     return true
 }
 
+/** The episodes the 80 % handed on while they still play, until the player stops */
+const handedOn = new Set<string>()
+
 /**
  * POST /api/v1/mobile-offline/position: where the user stopped watching a saved episode.
- * `watched: true` (the player's 80 % or the end, sent when it stops) notes the episode as watched, hands it on for the
- * list's progress (`environment.watched`) and runs "Delete
- * watched episodes". In incognito mode nothing is kept and nothing deleted.
+ * `watched: true` (the player's 80 % or the end) notes the episode as watched and hands it on for the list's progress
+ * (`environment.watched`): with `playing: true` right at the 80 %, else when the player stops. Only then "Delete watched
+ * episodes" runs, and what the 80 % handed on is not handed on again. In incognito mode nothing is kept and nothing deleted.
  */
 export async function offlinePosition(environment: OfflineEnvironment, body: unknown): Promise<true> {
     const request = bodyOf(body)
@@ -1030,19 +1034,25 @@ export async function offlinePosition(environment: OfflineEnvironment, body: unk
     if (await incognitoOn(s.environment.core)) return true
     const position = typeof request.positionMs === "number" && Number.isFinite(request.positionMs) ? Math.max(0, Math.round(request.positionMs)) : 0
     const watched = request.watched === true
+    const playing = request.playing === true
     row.item = { ...row.item, position, ...(watched ? { watchedAt: s.environment.core.now() } : {}) }
     await store(s, row)
     if (watched) {
         const episodeNumber = Number(row.item.episode)
+        const known = handedOn.has(row.item.id)
+        if (playing) handedOn.add(row.item.id)
+        else handedOn.delete(row.item.id)
         // only noted by a failure: the queue of the lists keeps what can't be sent now (changes.ts)
-        const listed = Number.isInteger(episodeNumber) && episodeNumber > 0
+        const listed = !known && Number.isInteger(episodeNumber) && episodeNumber > 0
             ? environment.watched?.({ mediaId: row.item.mediaId, episodeNumber, totalEpisodes: Number(row.item.totalEpisodes) || 0 })
                 .catch((error: unknown) => s.environment.device.told?.(`progress of a watched download not kept: ${error instanceof Error ? error.message : String(error)}`))
             : undefined
-        await deleteWatched(s, row)
-        pump(s)
+        if (!playing) {
+            await deleteWatched(s, row)
+            pump(s)
+        }
         // the next episodes, from the same provider in the same audio; an episode saved from the player has no provider
-        if (row.item.provider !== "") {
+        if (!known && row.item.provider !== "") {
             await prefetch(s, [{ mediaId: row.item.mediaId, episode: Number(row.item.episode), provider: row.item.provider, dubbed: row.item.dubbed }])
                 .catch(error => s.environment.device.told?.(`download next episodes broke: ${error instanceof Error ? error.message : String(error)}`))
         }

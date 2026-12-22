@@ -104,6 +104,7 @@ import {
     mpvIdToMkvNumber,
     pickTrack,
     type PlayerTrack,
+    ofOpenEpisode,
     rememberTrack,
     SCRUB_IDLE,
     type ScrubState,
@@ -143,7 +144,7 @@ import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, rotationStep,
+    boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
     loadingPicture, SKIP_ALONE_MS, skipAloneLeft,
 } from "./player-chrome"
@@ -217,7 +218,7 @@ export type PlayerOffline = {
     playNext: () => void
     /** stores where the player stopped, in ms (0 after the end) */
     /** watched: it counts as watched now (end or 80 % when closed) */
-    savePosition: (positionMs: number, watched?: boolean) => void
+    savePosition: (positionMs: number, watched?: boolean, playing?: boolean) => void
 }
 
 // The offline position is stored this often while playing, and on pause, close and end (OfflineActivity.kt savePosition)
@@ -339,7 +340,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // PL2 A6: with TalkBack on the bars never hide by themselves (hidden, their buttons are out of its reach)
     const screenReader = useScreenReader()
     const screenReaderRef = React.useRef(screenReader)
-    screenReaderRef.current = screenReader
+    React.useLayoutEffect(() => {
+        screenReaderRef.current = screenReader
+    }, [screenReader])
     const setBars = React.useCallback((on: boolean) => {
         barsOn.set(on ? 1 : 0)
         bars.set(on)
@@ -435,8 +438,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const skippedRef = React.useRef(new Set<number>())
     // the playback on screen, read by close() after its wait
     const playbackRef = React.useRef(info?.id)
+    // a seek's target until mpv reports it: a 2nd double tap right after the 1st starts there, not at the old time
+    const pendingSeek = React.useRef<PendingSeek>(null)
     const hideTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     React.useEffect(() => {
+        // the last episode's time must not be saved or reported for this one while it loads (or never opens)
+        timeRef.current = { currentTime: 0, duration: 0, paused: true }
+        pendingSeek.current = null
+        openedId.current = undefined
         playedRef.current = { played: 0, previous: 0, seeking: false }
         completedRef.current = false
         playOnLoad.current = true
@@ -513,11 +522,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     // ── Offline position ──
     const savedAtRef = React.useRef(0)
-    const saveOffline = React.useCallback((seconds: number, ended: boolean, watched = false) => {
-        if (!offline) return
+    const saveOffline = React.useCallback((seconds: number, ended: boolean, watched = false, playing = false) => {
+        // an episode whose file is not open yet keeps the position it has
+        if (!offline || !ofOpenEpisode(openedId.current, info?.id)) return
         savedAtRef.current = seconds
-        offline.savePosition(offlinePositionToSave(seconds, ended), watched)
-    }, [offline])
+        offline.savePosition(offlinePositionToSave(seconds, ended), watched, playing)
+    }, [offline, info?.id])
 
     // ── "Save this episode" (online streams): the Go server downloads from the provider URL (no app token in it) ──
     const { mutate: download, isPending: saving } = useMobileOfflineDownload()
@@ -563,8 +573,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (hideTimer.current) clearTimeout(hideTimer.current)
     }, [])
 
-    // a seek's target until mpv reports it: a 2nd double tap right after the 1st starts there, not at the old time
-    const pendingSeek = React.useRef<PendingSeek>(null)
     // whether the video played when a finger went down on the time bar
     const playingAtBarTouch = React.useRef(false)
     const seekTo = React.useCallback((time: number) => {
@@ -583,6 +591,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const togglePlay = React.useCallback(() => {
         const { paused, currentTime, duration } = timeRef.current
         if (playsFromStart(paused, currentTime, duration)) {
+            // watched again from the start: opening and ending are skipped again
+            skippedRef.current.clear()
             seekTo(0)
             mpv.current?.play().catch(() => {})
             return
@@ -652,9 +662,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         const current = await view.getCurrentTrackIds().catch(() => null)
         if (!stillCurrent()) return
         const memory = mediaId ? trackMemory[String(mediaId)] : undefined
-        const audio = pickTrack(list, "audio", memory?.audio, languageList(settings.preferredAudioLanguage))
+        const audio = pickTrack(list, "audio", memory?.audio, languageList(settings.preferredAudioLanguage), [], memory?.audioTitle)
         const sub = preferredOnlineSubtitle(list, online?.subtitlePreference)
-            ?? pickTrack(list, "sub", memory?.sub, languageList(settings.preferredSubtitleLanguage), languageList(settings.preferredSubtitleBlacklist))
+            ?? pickTrack(list, "sub", memory?.sub, languageList(settings.preferredSubtitleLanguage), languageList(settings.preferredSubtitleBlacklist), memory?.subTitle)
         if (audio !== null) {
             setAudioId(audio)
             if (audio !== current?.aid) await view.setAudioTrack(audio).catch(() => {})
@@ -901,6 +911,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         await Promise.race([mpv.current?.prepareForExit().catch(() => {}), wait(EXIT_WAIT_MS)])
         // another stream took this player's place meanwhile: that one stays open
         if (closed !== undefined && playbackRef.current !== closed) return
+        // an episode switch that never came: the next episode opened is a new start
+        dropPlayOnLoad()
         events.terminated()
         onClose()
     }, [events, onClose, saveOffline, hideBars, setMenuOpen])
@@ -1210,7 +1222,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the box too, over the row with the time. Only sub-margin-y, set when the bars change (never per frame); after
     // applySubtitleStyle, which sets the resting margin
     const barsSubMarginY = box ? boxBarsSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, barHeight, subFontSize)
-        : fullscreen ? barsSubtitleMarginY(window.height, barHeight) : null
+        // picture in picture shows no bars
+        : fullscreen && !pip ? barsSubtitleMarginY(window.height, barHeight) : null
     React.useEffect(() => {
         if (!loaded || barsSubMarginY === null) return
         const place = (margin: number) => void mpv.current?.setPropertyString("sub-margin-y", String(margin)).catch(() => {})
@@ -1309,19 +1322,21 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     events.pip(nativeEvent.isActive)
                 }}
                 onLoad={({ nativeEvent }) => {
+                    // until the first tick the time is the place the file opens at, else 0 could be saved over it
+                    const opensAt = openedId.current === info?.id ? timeRef.current.currentTime : startPosition
                     openedId.current = info?.id
                     setLoaded(true)
                     setBuffering(false)
                     // "Auto play" only decides for the card on a page (PL1 A2: an episode there started without a tap);
                     // fullscreen and an episode switch the user asked for play on load
-                    const asked = takePlayOnLoad()
+                    const asked = takePlayOnLoad(playEpisodeKey(mediaId, progressNumber))
                     const start = loadStart(autoPlay || asked || view === "full", playOnLoad.current, !!online?.startPaused)
                     playOnLoad.current = false
                     if (start === "pause") void mpv.current?.pause().then(syncPlaying).catch(() => {})
                     else if (start === "play") void mpv.current?.play().then(syncPlaying).catch(() => {})
                     else syncPlaying()
                     setDuration(nativeEvent.duration)
-                    timeRef.current = { ...timeRef.current, duration: nativeEvent.duration }
+                    timeRef.current = { ...timeRef.current, currentTime: opensAt, duration: nativeEvent.duration }
                     loadEvents.opened()
                     onlineEvents?.current?.loaded()
                     applySubtitleStyle()
@@ -1331,13 +1346,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     const { state } = nativeEvent
                     applyPlaying(isPlayingState(state, nativeEvent.isPlaying), state === "ended")
                     endedRef.current = stillEnded(endedRef.current, state)
-                    if (state === "ended") handleEnded()
+                    if (state === "ended" && ofOpenEpisode(openedId.current, info?.id)) handleEnded()
                 }}
                 onProgress={({ nativeEvent }) => {
+                    // mpv also sends the time once the first picture is ready, paused too; a late one of the last file does not count
+                    if (!ofOpenEpisode(openedId.current, info?.id)) return
                     const { position: p, duration: d, bufferedPosition } = nativeEvent
                     timeRef.current = { ...timeRef.current, currentTime: p, duration: d }
-                    // mpv also sends the time once the first picture is ready, paused too; a late one of the last file does not count
-                    if (!started && openedId.current === info?.id) setStarted(true)
+                    if (!started) setStarted(true)
                     // the seek landed: from here mpv's own time counts again
                     if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
                     // picture in picture shows only the picture: no re-render of hidden bars per tick (r22 PiP)
@@ -1356,6 +1372,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     if (shouldSendCompleted(completedRef.current, played, d)) {
                         completedRef.current = true
                         events.completed()
+                        // a saved episode counts for the list now, not only when it stops; it is deleted only then
+                        saveOffline(p, false, true, true)
                     }
                 }}
                 onBuffer={({ nativeEvent }) => setBuffering(nativeEvent.isBuffering)}

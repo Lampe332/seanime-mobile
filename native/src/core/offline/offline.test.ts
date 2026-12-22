@@ -519,6 +519,21 @@ describe("watched episodes (Delete watched episodes, incognito mode)", () => {
         expect(t.removed).toContain(`${ROOT}/episodes/105333-1-sub`)
     })
 
+    it("80 % while it plays: watched and handed on at once, deleted only when it stops, and then not handed on again", async () => {
+        await start({ deleteWatchedEpisodes: "watched" })
+        await settle([1])
+        const handed: unknown[] = []
+        const withLists = { ...environment(), watched: async (episode: unknown) => { handed.push(episode) } }
+        await forgetOfflineService()
+        await offlinePosition(withLists, { id: "105333-1-sub", positionMs: 1_150_000, watched: true, playing: true })
+        expect(handed).toHaveLength(1)
+        expect(await itemOf("105333-1-sub")).toMatchObject({ watchedAt: now, position: 1_150_000 })
+        expect(t.removed).toEqual([])
+        await offlinePosition(withLists, { id: "105333-1-sub", positionMs: 0, watched: true })
+        expect(handed).toHaveLength(1)
+        expect(await itemOf("105333-1-sub")).toBeUndefined()
+    })
+
     it("\"keep-one\": the watched one stays, the watched ones before it go", async () => {
         await start({ deleteWatchedEpisodes: "keep-one" })
         await settle([1, 2, 3])

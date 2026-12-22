@@ -1,4 +1,5 @@
 import type { Translate } from "@/lib/app-language"
+import { trackLanguage, trackLanguageName } from "./track-names"
 
 /*
  * Pure rules of the app's player (E3). No React, no native module: the player screen calls these, the tests in
@@ -149,6 +150,14 @@ function ratioAt(x: number, width: number) {
 }
 
 /* ── Progress ───────────────────────────────────────────────────────────── */
+
+/**
+ * Whether what mpv reports belongs to the episode on screen: only once that episode's file has opened. Until then (it
+ * still loads, or never opens) a late time, end or pause is the last episode's and must not be kept for this one.
+ */
+export function ofOpenEpisode(openedId: string | undefined, currentId: string | undefined): boolean {
+    return openedId !== undefined && openedId === currentId
+}
 
 /** True exactly once per episode: the first time playback reaches 80 %. The server then updates AniList. */
 export function shouldSendCompleted(alreadySent: boolean, position: number, duration: number) {
@@ -353,27 +362,45 @@ function matchesLanguage(track: PlayerTrack, language: string) {
     return lang === language || (language.length > 3 && title.includes(language))
 }
 
+// the language of a code and of a track by its English name, the same for "ja", "jpn" and "ja-JP"
+const codeName = (code: string) => trackLanguageName(code, en => en) || code
+const englishName = (track: PlayerTrack) => trackLanguage(track)?.en
+const titleKey = (track: PlayerTrack) => track.title.trim()
+
 /**
- * The track to start with: the language remembered for this anime first, then the preferred languages in their order.
+ * The track to start with: the one remembered for this anime first (by language and name, which tells "Signs & Songs" from
+ * the full subtitles; 4.6.0 stored no name), then its language, then the preferred languages in their order. A language's
+ * exact code wins over another writing of it ("ja", "en-US").
  * A remembered "off" or "none" in the preferred list (subtitles) returns -1. Without a match, subtitles fall back like the
  * web player (getDefaultSubtitleTrackNumber): the track flagged default, else the first one – mpv alone would show none for
  * a file without default flags (Tablet: no subtitles on a German-only file). Null = keep mpv's own choice (audio).
  * `blacklist` (the settings' "Subtitle blacklist", lower case): subtitle tracks whose name contains an entry are never
  * picked automatically while another track is left (getDefaultSubtitleTrackNumber).
  */
-export function pickTrack(tracks: PlayerTrack[], type: "audio" | "sub", remembered: string | null | undefined, preferred: string[], blacklist: string[] = []) {
+export function pickTrack(tracks: PlayerTrack[], type: "audio" | "sub", remembered: string | null | undefined, preferred: string[], blacklist: string[] = [], rememberedTitle?: string) {
     let ofType = tracks.filter(t => t.type === type)
     if (type === "sub" && blacklist.length && ofType.length > 1) {
         ofType = ofType.filter(t => !t.title || !blacklist.some(entry => t.title.toLowerCase().includes(entry)))
     }
     if (remembered === "off" && type === "sub") return -1
     if (remembered) {
-        const hit = ofType.find(t => t.lang.toLowerCase() === remembered.toLowerCase())
+        const sameCode = (t: PlayerTrack) => t.lang.toLowerCase() === remembered.toLowerCase()
+        const sameLanguage = (t: PlayerTrack) => englishName(t) === codeName(remembered)
+        const named = tracks.filter(t => t.type === type && titleKey(t) === rememberedTitle)
+        // picked by hand under this name, so the blacklist does not count for it
+        const picked = named.find(sameCode) ?? named.find(sameLanguage)
+        const hit = picked ?? ofType.find(sameCode) ?? ofType.find(sameLanguage)
         if (hit) return hit.id
     }
     for (const language of preferred) {
         if (type === "sub" && language === "none") return -1
-        const hit = ofType.find(t => matchesLanguage(t, language))
+        // the list names one language several times ("de,ger,deu,german"): all of its codes before the language's name
+        const name = codeName(language)
+        for (const code of preferred.filter(other => codeName(other) === name)) {
+            const exact = ofType.find(t => matchesLanguage(t, code))
+            if (exact) return exact.id
+        }
+        const hit = ofType.find(t => englishName(t) === name)
         if (hit) return hit.id
     }
     if (type === "sub" && ofType.length) return (ofType.find(t => t.isDefault) ?? ofType[0]).id
@@ -406,14 +433,16 @@ export function mpvTrackValue(id: number) {
     return id > 0 ? String(id) : "no"
 }
 
-export type TrackMemory = Record<string, { audio?: string, sub?: string }>
+/** Per anime the picked language ("off" for no subtitles) and the track's name; 4.6.0 stored the language only */
+export type TrackMemory = Record<string, { audio?: string, sub?: string, audioTitle?: string, subTitle?: string }>
 
-/** Remembers the language of a picked track for this anime ("off" for no subtitles). */
+/** Remembers the language and name of a picked track for this anime ("off" for no subtitles). */
 export function rememberTrack(memory: TrackMemory, mediaId: number, type: "audio" | "sub", track: PlayerTrack | null): TrackMemory {
     const key = String(mediaId)
     const value = track ? track.lang.toLowerCase() : "off"
     if (track && !value) return memory
-    return { ...memory, [key]: { ...memory[key], [type]: value } }
+    const { [`${type}Title` as const]: _, ...rest } = memory[key] ?? {}
+    return { ...memory, [key]: { ...rest, [type]: value, ...(track ? { [`${type}Title`]: titleKey(track) } : {}) } }
 }
 
 /**

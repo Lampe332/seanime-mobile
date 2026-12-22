@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
-    askPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
+    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
     loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewTurn,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
@@ -220,6 +220,20 @@ describe("player frame (r21)", () => {
         askPlayOnLoad()
         expect(takePlayOnLoad()).toBe(true)
         expect(takePlayOnLoad()).toBe(false)
+    })
+
+    it("a switch that started nothing leaves no play behind (N4)", () => {
+        askPlayOnLoad()
+        dropPlayOnLoad()
+        expect(takePlayOnLoad()).toBe(false)
+        // the torrent sheet picks the episode's torrent: only that episode plays, another one opened instead does not
+        askPlayOnLoad("21:5")
+        expect(takePlayOnLoad("99:1")).toBe(false)
+        expect(takePlayOnLoad("21:5")).toBe(false)
+        askPlayOnLoad("21:5")
+        expect(takePlayOnLoad("21:5")).toBe(true)
+        askPlayOnLoad()
+        expect(takePlayOnLoad("99:1")).toBe(true)
     })
 
     it("a stream switched while paused loads paused, one switched while playing plays on", () => {

@@ -27,6 +27,7 @@ import {
     mpvHeaderOptions,
     mpvIdToMkvNumber,
     mpvTrackValue,
+    ofOpenEpisode,
     pickTrack,
     pipAspectRatio,
     playedPosition,
@@ -314,6 +315,18 @@ describe("auto next and sleep timer", () => {
     })
 })
 
+describe("episode switch (M1, M2)", () => {
+    it("time, end and position only count once the file of the episode on screen is open", () => {
+        // episode 1 plays, episode 2 was picked and still loads (or never opens)
+        expect(ofOpenEpisode("offline-1", "offline-1")).toBe(true)
+        expect(ofOpenEpisode("offline-1", "offline-2")).toBe(false)
+        expect(ofOpenEpisode(undefined, "offline-2")).toBe(false)
+        // between two streams there is no episode at all
+        expect(ofOpenEpisode(undefined, undefined)).toBe(false)
+        expect(ofOpenEpisode("offline-2", "offline-2")).toBe(true)
+    })
+})
+
 describe("track memory per anime", () => {
     const tracks: PlayerTrack[] = [
         { id: 1, type: "audio", lang: "jpn", title: "Japanese" },
@@ -358,7 +371,43 @@ describe("track memory per anime", () => {
         expect(pickTrack(tracks, "sub", memory["21"].sub, ["eng"])).toBe(-1)
         memory = rememberTrack(memory, 21, "audio", tracks[1])
         memory = rememberTrack(memory, 99, "audio", tracks[0])
-        expect(memory).toEqual({ "21": { sub: "off", audio: "eng" }, "99": { audio: "jpn" } })
+        expect(memory).toEqual({ "21": { sub: "off", audio: "eng", audioTitle: "English" }, "99": { audio: "jpn", audioTitle: "Japanese" } })
+    })
+
+    it("a preferred language finds its other codes too (N1), the exact code first and the order of the languages kept", () => {
+        const regional: PlayerTrack[] = [
+            { id: 1, type: "sub", lang: "en-US", title: "" },
+            { id: 2, type: "sub", lang: "de-DE", title: "Deutsch" },
+            { id: 1, type: "audio", lang: "en-US", title: "" },
+            { id: 2, type: "audio", lang: "ja", title: "" },
+        ]
+        expect(pickTrack(regional, "sub", null, languageList("de,ger,deu,german"))).toBe(2)
+        expect(pickTrack(regional, "audio", null, languageList("jpn,jp,jap,japanese"))).toBe(2)
+        expect(pickTrack(regional, "sub", null, languageList("en,eng,english"))).toBe(1)
+        expect(pickTrack([...regional, { id: 3, type: "sub", lang: "eng", title: "" }], "sub", null, languageList("en,eng,english"))).toBe(3)
+        expect(pickTrack([{ id: 1, type: "sub", lang: "eng", title: "" }, regional[1]], "sub", null, languageList("ger,eng"))).toBe(2)
+        // remembered for this anime, the next episode writes the code differently
+        expect(pickTrack(regional, "audio", "jpn", languageList("en,eng"))).toBe(2)
+    })
+
+    it("two tracks of one language: the picked one also in the next episode (N3), values of 4.6.0 as before", () => {
+        const twins: PlayerTrack[] = [
+            { id: 1, type: "sub", lang: "eng", title: "Signs & Songs" },
+            { id: 2, type: "sub", lang: "eng", title: "" },
+        ]
+        const pick = (track: PlayerTrack, list = twins, blacklist: string[] = []) => {
+            const memory = rememberTrack({}, 21, "sub", track)["21"]
+            return pickTrack(list, "sub", memory.sub, ["eng"], blacklist, memory.subTitle)
+        }
+        expect(pick(twins[1])).toBe(2)
+        expect(pick(twins[0])).toBe(1)
+        // picked by hand, so the blacklist does not take it away
+        expect(pick(twins[0], twins, ["signs"])).toBe(1)
+        // the next episode names them differently: the language counts as before
+        expect(pick({ ...twins[1], title: "Full" })).toBe(1)
+        // only the language is known (4.6.0)
+        expect(pickTrack(twins, "sub", "eng", ["ger"])).toBe(1)
+        expect(rememberTrack({ "21": { sub: "eng", subTitle: "Full", audio: "jpn" } }, 21, "sub", null)).toEqual({ "21": { sub: "off", audio: "jpn" } })
     })
 
     it("turns subtitles off with sid=no, never mpv's -1 (= auto, which shows the default subtitle again)", () => {

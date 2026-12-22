@@ -236,20 +236,30 @@ export function pageBottomPad(base: number, mini: MiniFrame | null): number {
  * loaded paused (r21 test); with "Auto play" a new episode starts (old `<video autoplay>`) unless a pause came in while it
  * loaded (`playOnLoad` false); without it the file waits paused (2.0.x "Auto play" off).
  */
-let playAsked = false
+let playAsked: boolean | string = false
 
 /**
  * A start the user asked to play at once (Continue, fullscreen, previous/next, auto next): it plays when the file loads,
- * also with "Auto play" off. Taken (and cleared) by the next load.
+ * also with "Auto play" off. Taken (and cleared) by the next load. `episode` (playEpisodeKey): only that one's load, when
+ * something else may open first.
  */
-export function askPlayOnLoad(): void {
-    playAsked = true
+export function askPlayOnLoad(episode?: string): void {
+    playAsked = episode ?? true
 }
 
-export function takePlayOnLoad(): boolean {
+export function takePlayOnLoad(episode?: string): boolean {
     const asked = playAsked
     playAsked = false
-    return asked
+    return asked === true || (asked !== false && asked === episode)
+}
+
+/** The start was given up (nothing started, the player closed): the next episode opened is not the one asked for */
+export function dropPlayOnLoad(): void {
+    playAsked = false
+}
+
+export function playEpisodeKey(mediaId: number | undefined, progressNumber: number | undefined): string {
+    return `${mediaId ?? ""}:${progressNumber ?? ""}`
 }
 
 export function loadStart(autoPlay: boolean, playOnLoad: boolean, startPaused = false): "pause" | "play" | "keep" {

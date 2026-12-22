@@ -19,6 +19,7 @@ import {
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
+import { askPlayOnLoad, dropPlayOnLoad, playEpisodeKey } from "./player-chrome"
 import { adjacentEpisodes, batchFileFor } from "./player-logic"
 import { player_miniAtom } from "./player.atoms"
 
@@ -73,6 +74,7 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
     function startStream(episode: Anime_Episode) {
         if (!animeEntry) return
         if (!episode.aniDBEpisode) {
+            dropPlayOnLoad()
             toast.error(tr("This episode can't be streamed", "Diese Folge lässt sich nicht streamen"))
             return
         }
@@ -113,7 +115,9 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
             }
             return
         }
-        // No torrent to continue with: the torrent sheet on the anime page picks one (web opened its drawer over the player)
+        // No torrent to continue with: the torrent sheet on the anime page picks one (web opened its drawer over the player);
+        // closed without a pick, another episode opened instead does not start by itself
+        askPlayOnLoad(playEpisodeKey(animeEntry.mediaId, episode.progressNumber))
         setTorrentSearchEpisode(episode.episodeNumber)
         setTorrentSearchStreamEpisode(episode)
         if (type === "torrent") setTorrentSearch(torrentAutoFile ? "torrentstream-select" : "torrentstream-select-file")
@@ -124,11 +128,15 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
 
     function playEpisode(which: "previous" | "next") {
         const episode = which === "next" ? nextEpisode : previousEpisode
-        if (!episode || !animeEntry) return
+        if (!episode || !animeEntry) {
+            dropPlayOnLoad()
+            return
+        }
         switch (type) {
             case "localfile":
             case "nakama":
                 if (!episode.localFile?.path) {
+                    dropPlayOnLoad()
                     toast.error(tr("Local file not found", "Lokale Datei nicht gefunden"))
                     return
                 }
