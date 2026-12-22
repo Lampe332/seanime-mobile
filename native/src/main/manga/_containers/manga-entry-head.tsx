@@ -9,7 +9,7 @@ import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
+import { AnilistMediaEntryButton } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { PluginPageButtons } from "@/main/_features/plugin/plugin-actions"
 import { PluginTrayButton } from "@/main/_features/plugin/plugin-tray"
@@ -34,13 +34,17 @@ import { Pressable, useWindowDimensions, View } from "react-native"
  * large cover, title, "Format · Years · Status", one chip row (★ mean score, rankings, genres), the read action, the
  * progress "x/y chapters" with a pencil, the synopsis with More, labelled buttons. Classic keeps MangaHeader.
  */
-export function NewMangaHeader({ entry, details, wide, tablet, about }: {
+export function NewMangaHeader({ entry, details, wide, tablet, about, aboutOpen, onAbout, onEdit }: {
     entry: Manga_Entry
     details?: AL_MangaDetailsById_Media
     wide: boolean
     tablet: boolean
     /** alternative titles, credits and links, shown with the full synopsis */
     about: React.ReactNode
+    /** kept by the page: turning the tablet builds the head anew, the open text and the edit sheet stay */
+    aboutOpen: boolean
+    onAbout: () => void
+    onEdit: () => void
 }) {
     const t = useTr()
     const colors = useThemeColors()
@@ -53,8 +57,6 @@ export function NewMangaHeader({ entry, details, wide, tablet, about }: {
     const coverWidth = wide ? (width >= 1400 ? 176 : 152) : tablet ? 144 : 104
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
     const fade = useImageFade()
-    const [synopsisOpen, setSynopsisOpen] = React.useState(false)
-    const [editOpen, setEditOpen] = React.useState(false)
     const readAction = useAtomValue(mangaReadActionAtom)
 
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
@@ -108,10 +110,10 @@ export function NewMangaHeader({ entry, details, wide, tablet, about }: {
 
         {!listData?.status && <View className="min-h-14 flex-row items-center gap-3 rounded-surface-sm bg-sm-surface-control/60 py-1 pl-4 pr-1">
             <Text className="flex-1 text-[15px] text-sm-text-muted">{t("Not on your list", "Nicht auf deiner Liste")}</Text>
-            <AnilistMediaEntryButton media={media} listData={listData} type="manga" />
+            <AnilistMediaEntryButton media={media} listData={listData} type="manga" onEdit={onEdit} />
         </View>}
         {!!listData?.status && <View className="flex-row items-center gap-4">
-            <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)} className="min-w-0 flex-1 gap-2 active:opacity-70"
+            <Pressable accessibilityRole="button" onPress={onEdit} className="min-w-0 flex-1 gap-2 active:opacity-70"
                 accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${total ? `/${total}` : ""} ${chapters}, ${listStatusLabel(t, "manga", listData.status)}`}
                 accessibilityHint={t("Edit your list entry", "Listeneintrag bearbeiten")}>
                 <View className="flex-row items-baseline gap-2.5">
@@ -129,16 +131,16 @@ export function NewMangaHeader({ entry, details, wide, tablet, about }: {
                     {!!total && <View className="h-1.5 rounded-full bg-brand-500" style={{ width: `${Math.min(100, Math.round(progress / total * 100))}%` }} />}
                 </View>
             </Pressable>
-            <RoundButton size={48} label={t("Edit your list entry", "Listeneintrag bearbeiten")} onPress={() => setEditOpen(true)}>
+            <RoundButton size={48} label={t("Edit your list entry", "Listeneintrag bearbeiten")} onPress={onEdit}>
                 <Pencil size={19} color={colors.smText} />
             </RoundButton>
         </View>}
 
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: synopsisOpen }} onPress={() => setSynopsisOpen(v => !v)} className="gap-0.5">
-            <Text className="text-[15px] leading-[21px] text-sm-text-muted" numberOfLines={synopsisOpen ? undefined : 2}>{synopsis}</Text>
-            <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{synopsisOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout} className="gap-0.5">
+            <Text className="text-[15px] leading-[21px] text-sm-text-muted" numberOfLines={aboutOpen ? undefined : 2}>{synopsis}</Text>
+            <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{aboutOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
         </Pressable>
-        {synopsisOpen && about}
+        {aboutOpen && about}
 
         {/* labelled buttons on the phone too; More sits in the floating head */}
         <View className="flex-row flex-wrap items-center gap-2">
@@ -151,7 +153,5 @@ export function NewMangaHeader({ entry, details, wide, tablet, about }: {
             <PluginTrayButton variant="bar" />
         </View>
         <PluginWebviewSlot slot="after-media-entry-details" />
-
-        {editOpen && !!listData && <AnilistMediaEntrySheet media={media} listData={listData} type="manga" open={editOpen} onOpenChange={setEditOpen} />}
     </View>
 }

@@ -22,7 +22,7 @@ import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { MediaEntryCharactersSection } from "@/main/_features/media/_components/media-entry-characters-section"
 import { EntryAboutLinks } from "@/main/_features/media/_components/entry-about-links"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
-import { AnilistMediaEntryButton } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
+import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { userScoreColor } from "@/main/_features/media/_lib/media-card"
 import { MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { listStatusLabel } from "@/main/discover/_lib/discover-phone"
@@ -106,6 +106,9 @@ export function MangaEntryPage() {
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
     const wide = isTablet && window.width >= WIDE_MIN_WIDTH
     const [moreOpen, setMoreOpen] = React.useState(false)
+    // the head is built anew when the tablet is turned: its open About and the edit sheet are kept here
+    const [aboutOpen, setAboutOpen] = React.useState(false)
+    const [editOpen, setEditOpen] = React.useState(false)
     const reduceMotion = useReducedMotion()
     const setSelectedChapter = useSetAtom(__manga_selectedChapterAtom)
 
@@ -134,10 +137,11 @@ export function MangaEntryPage() {
     </View>
     if (!entry?.media || !mediaId) return null
 
+    const headState = { aboutOpen, onAbout: () => setAboutOpen(open => !open), onEdit: () => setEditOpen(true) }
     const header = fresh
-        ? <NewMangaHeader entry={entry} details={details} wide={wide} tablet={rail}
+        ? <NewMangaHeader {...headState} entry={entry} details={details} wide={wide} tablet={rail}
             about={<AboutManga entry={entry} title={entry.media.title?.userPreferred || entry.media.title?.romaji || entry.media.title?.english || "Manga"} details={details} tablet={rail} />} />
-        : <MangaHeader entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
+        : <MangaHeader {...headState} entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
     const chapters = <View onLayout={event => { chaptersY.current = event.nativeEvent.layout.y }} className={wide ? "min-w-0" : rail ? "pt-4" : "p-4"}>
         <ChapterList key={mediaId} mediaId={mediaId} entry={entry} downloadData={downloadData} downloadDataLoading={downloadDataLoading} onJumpTo={jumpTo} />
         <PluginWebviewSlot slot="after-manga-entry-chapter-list" />
@@ -181,18 +185,23 @@ export function MangaEntryPage() {
             actions={<RoundButton label={t("More for this manga", "Mehr zu diesem Manga")} onPress={() => setMoreOpen(true)}>
                 <EllipsisVertical size={22} color={colors.smText} />
             </RoundButton>} />}
+        {editOpen && !!entry.listData && <AnilistMediaEntrySheet media={entry.media} listData={entry.listData} type="manga" open={editOpen} onOpenChange={setEditOpen} />}
         <MangaEntryPhoneMenu entry={entry} open={moreOpen} onOpenChange={setMoreOpen} />
     </>
 }
 
 /** mobile-anime-header.tsx for manga: identity, progress with Edit, the read action, About, More */
-function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
+function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore, aboutOpen, onAbout, onEdit }: {
     entry: Manga_Entry
     details?: AL_MangaDetailsById_Media
     detailsLoading: boolean
     wide: boolean
     tablet: boolean
     onMore: () => void
+    /** kept by the page: turning the tablet builds the head anew, the open text and the edit sheet stay */
+    aboutOpen: boolean
+    onAbout: () => void
+    onEdit: () => void
 }) {
     const colors = useThemeColors()
     const light = usePalette().mode === "light"
@@ -206,7 +215,6 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
     const coverWidth = wide ? (width >= 1400 ? 208 : 176) : tablet ? 136 : 88
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
     const total = useMangaChapterTotal(entry.mediaId, media.chapters, listData?.progress)
-    const [aboutOpen, setAboutOpen] = React.useState(false)
     const readAction = useAtomValue(mangaReadActionAtom)
     // the tapped cover flies into this one (cover-flight.tsx); hidden until it lands
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
@@ -250,7 +258,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
                     </Text>
                 </View>
             </View>
-            <AnilistMediaEntryButton media={media} listData={listData} type="manga" />
+            <AnilistMediaEntryButton media={media} listData={listData} type="manga" onEdit={onEdit} />
             {!!listData?.status && <Muted className="w-full">{listStatusLabel(t, "manga", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 reread", "{0} rereads"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
         </View>
 
@@ -265,7 +273,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
         </Pressable>}
 
         <View className="border-b border-sm-line" style={gaps ? { marginTop: gaps.about } : undefined}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                 {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                 <Text className="text-[15px] font-semibold">{t("About this manga", "Über diesen Manga")}</Text>
             </Pressable>

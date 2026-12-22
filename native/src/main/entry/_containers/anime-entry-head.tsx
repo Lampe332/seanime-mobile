@@ -13,7 +13,7 @@ import { getImageUrl } from "@/lib/server/assets"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { glowGround } from "@/lib/theme/palette"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
+import { AnilistMediaEntryButton } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { genreLabel, listStatusLabel } from "@/main/discover/_lib/discover-phone"
@@ -125,7 +125,7 @@ export function AnimeEntryBannerVeil({ height, left, edge, follow }: {
 /** where "Continue" plays from the library view, in this order */
 const STREAM_VIEWS = ["onlinestream", "torrentstream", "debridstream"] as const
 
-export function NewEntryHeader({ entry, details, wide, tablet, view, sources, onPickView, onEpisodes, actions, after, aboutMore }: {
+export function NewEntryHeader({ entry, details, wide, tablet, view, sources, onPickView, onEpisodes, actions, after, aboutMore, aboutOpen, onAbout, onEdit }: {
     entry: Anime_Entry
     details?: AL_AnimeDetailsById_Media
     wide: boolean
@@ -142,6 +142,10 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     after: React.ReactNode
     /** alternative titles, credits and links, shown with the full synopsis */
     aboutMore: React.ReactNode
+    /** kept by the page: turning the tablet builds the head anew, the open text and the edit sheet stay */
+    aboutOpen: boolean
+    onAbout: () => void
+    onEdit: () => void
 }) {
     const language = useAppLanguage()
     const t = useTr()
@@ -155,8 +159,6 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     const coverWidth = wide ? (width >= 1400 ? 176 : 152) : tablet ? 144 : 104
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
     const fade = useImageFade()
-    const [synopsisOpen, setSynopsisOpen] = React.useState(false)
-    const [editOpen, setEditOpen] = React.useState(false)
     const [actionsShown, setActionsShown] = React.useState(false)
 
     // the primary button plays the next episode: the library's file (the episode list's own play) or, through its source's
@@ -256,11 +258,11 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
         {/* not on the list: the list's own Add (it adds as Planning, as Classic's button does) */}
         {!listData?.status && <View className="min-h-14 flex-row items-center gap-3 rounded-surface-sm bg-sm-surface-control/60 py-1 pl-4 pr-1">
             <Text className="flex-1 text-[15px] text-sm-text-muted">{t("Not on your list", "Nicht auf deiner Liste")}</Text>
-            <AnilistMediaEntryButton media={media} listData={listData} type="anime" />
+            <AnilistMediaEntryButton media={media} listData={listData} type="anime" onEdit={onEdit} />
         </View>}
         {/* r10c: the progress as legible as Classic's (the number large, the status, a bar) with a clear Edit beside it */}
         {!!listData?.status && <View className="flex-row items-center gap-4">
-            <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)} className="min-w-0 flex-1 gap-2 active:opacity-70"
+            <Pressable accessibilityRole="button" onPress={onEdit} className="min-w-0 flex-1 gap-2 active:opacity-70"
                 accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${shownTotal ? `/${shownTotal}` : ""}, ${listStatusLabel(t, "anime", listData.status)}`}
                 accessibilityHint={t("Edit your list entry", "Listeneintrag bearbeiten")}>
                 <View className="flex-row items-center gap-2.5">
@@ -277,16 +279,16 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
                     {!!total && <View className="h-1.5 rounded-full bg-brand-500" style={{ width: `${Math.min(100, Math.round(progress / total * 100))}%` }} />}
                 </View>
             </Pressable>
-            <RoundButton size={48} label={t("Edit your list entry", "Listeneintrag bearbeiten")} onPress={() => setEditOpen(true)}>
+            <RoundButton size={48} label={t("Edit your list entry", "Listeneintrag bearbeiten")} onPress={onEdit}>
                 <Pencil size={19} color={colors.smText} />
             </RoundButton>
         </View>}
 
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: synopsisOpen }} onPress={() => setSynopsisOpen(v => !v)} className="gap-0.5">
-            <Text className="text-[15px] leading-[21px] text-sm-text-muted" numberOfLines={synopsisOpen ? undefined : 2}>{synopsis}</Text>
-            <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{synopsisOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout} className="gap-0.5">
+            <Text className="text-[15px] leading-[21px] text-sm-text-muted" numberOfLines={aboutOpen ? undefined : 2}>{synopsis}</Text>
+            <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{aboutOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
         </Pressable>
-        {synopsisOpen && aboutMore}
+        {aboutOpen && aboutMore}
         </View>
 
         {/* r11: an empty actions row takes no gap, so the next section sits one section step below "More" */}
@@ -294,7 +296,5 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
             <View onLayout={event => setActionsShown(event.nativeEvent.layout.height > 0)}>{actions}</View>
         </View>
         <View className="gap-3" style={{ paddingTop: actionsShown ? 16 : 8 }}>{after}</View>
-
-        {editOpen && !!listData && <AnilistMediaEntrySheet media={media} listData={listData} type="anime" open={editOpen} onOpenChange={setEditOpen} />}
     </View>
 }

@@ -27,7 +27,7 @@ import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/tablet-
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop, type Palette } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { AnilistMediaEntryButton } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
+import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { formatLabel, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { listStatusLabel } from "@/main/discover/_lib/discover-phone"
@@ -216,6 +216,9 @@ export function AnimeEntryPage() {
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
     const wide = isTablet && window.width >= WIDE_MIN_WIDTH
     const [moreOpen, setMoreOpen] = React.useState(false)
+    // the head is built anew when the tablet is turned: its open About and the edit sheet are kept here
+    const [aboutPicked, setAboutPicked] = React.useState<boolean | null>(null)
+    const [editOpen, setEditOpen] = React.useState(false)
     // The jump glides down the page instead of cutting (mobile-anime-header.tsx glideToEpisodes), except with reduced motion
     const reduceMotion = useReducedMotion()
     // part "anime-header" (4.6.0 package 11a): its one switch point, Classic head or New head with floating buttons
@@ -467,6 +470,7 @@ export function AnimeEntryPage() {
     const Head = fresh ? NewEntryHeader : EntryHeader
     const inlineSwitch = !wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>
     const header = <Head entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
+        aboutOpen={aboutPicked ?? foreign} onAbout={() => setAboutPicked(!(aboutPicked ?? foreign))} onEdit={() => setEditOpen(true)}
         onEpisodes={wide ? undefined : () => toEpisodes(!reduceMotion)}
         view={pageView} sources={tabs} onPickView={pickView}
         topRow={fresh || rail ? undefined : <ClassicTopRow onBack={() => trail.length > 0 ? trailBack() : router.back()}
@@ -549,6 +553,7 @@ export function AnimeEntryPage() {
             middle={!wide && tabs.length > 0 ? <Animated.View style={pinnedTabs}>{pinnedRow}</Animated.View> : undefined}
             actions={<MoreButton tablet={false} floating onPress={() => setMoreOpen(true)} />} />}
         {!foreign && <AnimeEntryPhoneMenu entry={entry} details={details} open={moreOpen} onOpenChange={setMoreOpen} isLibraryView={view === "library"} />}
+        {editOpen && !!entry.listData && <AnilistMediaEntrySheet media={entry.media} listData={entry.listData} type="anime" open={editOpen} onOpenChange={setEditOpen} />}
         <TorrentSearchPhone entry={entry} />
     </BoxHostProvider></EntryScrollProvider>
 }
@@ -566,7 +571,7 @@ const AnimeEntryFacts = React.memo(function AnimeEntryFacts({ media, details, de
 })
 
 /** The header (mobile-anime-header.tsx): identity, progress with Edit, the jump to the episodes, About, the actions */
-function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, onEpisodes, actions, after, topRow }: {
+function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, onEpisodes, actions, after, topRow, aboutOpen, onAbout, onEdit }: {
     entry: Anime_Entry
     /** R18 (V4): Classic's phone head starts with Back and More (it had neither Back nor a place for More) */
     topRow?: React.ReactNode
@@ -575,6 +580,10 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     sources?: unknown
     onPickView?: unknown
     aboutMore?: React.ReactNode
+    /** kept by the page: turning the tablet builds the head anew, the open text and the edit sheet stay */
+    aboutOpen: boolean
+    onAbout: () => void
+    onEdit: () => void
     /** a title of TVmaze: its source instead of the AniList progress, About open */
     foreign: boolean
     details?: AL_AnimeDetailsById_Media
@@ -596,7 +605,6 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     const coverWidth = wide ? (width >= 1400 ? 208 : 176) : tablet ? 136 : 88
     const progressTotal = headProgressTotal(media.episodes, media.nextAiringEpisode?.episode, listData?.progress ?? 0)
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
-    const [aboutOpen, setAboutOpen] = React.useState(foreign)
     // the tapped cover flies into this one (cover-flight.tsx); hidden until it lands
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden } = useCoverFlightTarget(media.id, cover ? getImageUrl(cover) : undefined)
     const fade = useImageFade()
@@ -647,7 +655,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
                     </Text>
                 </View>
             </View>
-            <AnilistMediaEntryButton media={media} listData={listData} type="anime" />
+            <AnilistMediaEntryButton media={media} listData={listData} type="anime" onEdit={onEdit} />
             {!!listData?.status && <Muted className="w-full">{listStatusLabel(t, "anime", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 rewatch", "{0} rewatches"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
         </View>}
         {foreign && <OwnShowBar mediaId={media.id} progress={listData?.progress ?? 0} total={media.episodes ?? undefined} marginTop={gaps?.progress} />}
@@ -660,7 +668,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
         </Pressable>}
 
         <View className="border-b border-sm-line" style={gaps ? { marginTop: gaps.about } : undefined}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)}
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout}
                 className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                 {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                 <Text className="text-[15px] font-semibold">{t("About this anime", "Über diesen Anime")}</Text>

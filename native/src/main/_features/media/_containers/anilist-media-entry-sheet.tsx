@@ -51,12 +51,14 @@ import { ActivityIndicator, Pressable, TextInput, View } from "react-native"
 
 type ListData = Anime_EntryListData | Manga_EntryListData
 
-export function AnilistMediaEntryButton({ media, listData, type = "anime", variant = "round" }: {
+export function AnilistMediaEntryButton({ media, listData, type = "anime", variant = "round", onEdit }: {
     media?: AL_BaseAnime | AL_BaseManga
     listData?: ListData
     type?: "anime" | "manga"
     /** round: the 52dp button of the progress block (tablet: a pill with "Edit"); action: a secondary pill (the preview sheet) */
     variant?: "round" | "action"
+    /** the page shows the sheet itself, so that it stays open when the head around this button is built anew */
+    onEdit?: () => void
 }) {
     const colors = useThemeColors()
     const tr = useTr()
@@ -89,13 +91,14 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
         </Pressable>
     }
 
+    const edit = onEdit ?? (() => setOpen(true))
     const label = tr("Edit list, progress and score", "Liste, Fortschritt und Bewertung bearbeiten")
     return <>
         {variant === "action"
-            ? <Button intent="secondary" leftIcon={<SquarePen size={18} color={colors.smText} />} onPress={() => setOpen(true)} accessibilityLabel={label}>
+            ? <Button intent="secondary" leftIcon={<SquarePen size={18} color={colors.smText} />} onPress={edit} accessibilityLabel={label}>
                 {tr("Edit", "Bearbeiten")}
             </Button>
-            : <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => setOpen(true)}
+            : <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={edit}
                 className={cn("flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-control active:bg-sm-accent-soft",
                     rail ? "h-12 pl-3.5 pr-[18px]" : "h-[52px] w-[52px]")}>
                 <SquarePen size={rail ? 18 : 24} color={colors.smText} />
