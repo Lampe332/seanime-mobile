@@ -4,6 +4,7 @@ import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/p
 import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { Button } from "@/components/ui/button/button"
+import { PageFocusContext } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -101,12 +102,14 @@ export function MedialinksPhone({ mediaId }: { mediaId: string | undefined }) {
     // The episode last sent to the player, marked until another one is
     const [playingPath, setPlayingPath] = React.useState<string>()
 
-    // A file chosen on the anime page starts once its entry is here; the path is cleared so it starts once
+    // A file chosen on the anime page starts once its entry is here; the path is cleared so it starts once. The page stays
+    // mounted when it is left: hidden, it still has the anime before and must not take the file of the next one.
+    const inFront = React.useContext(PageFocusContext)
     React.useEffect(() => {
-        if (!entry || !filePath) return
+        if (!inFront || !entry || !filePath) return
         setFilePath(undefined)
         void play(filePath)
-    }, [entry, filePath, play, setFilePath])
+    }, [inFront, entry, filePath, play, setFilePath])
 
     const groups = downloadedEpisodeGroups(entry, t)
     const progress = entry?.listData?.progress ?? 0

@@ -155,6 +155,14 @@ export function sinceOf(lastVisit: number, now: number): number {
     return lastVisit > 0 ? lastVisit : now - UPDATES_WINDOW_MS
 }
 
+/**
+ * What the dots compare with on a new visit: the visit before it once something came after that one; with nothing new
+ * (back from an opened item) the dots stay as they were.
+ */
+export function visitSince(items: readonly UpdateItem[], since: number, lastVisit: number, now: number): number {
+    return newCount(items, lastVisit) > 0 ? sinceOf(lastVisit, now) : since
+}
+
 /** How many items are newer than `since` (the Menu's count) */
 export function newCount(items: readonly UpdateItem[], since: number): number {
     return items.filter(item => item.at > since).length

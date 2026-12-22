@@ -198,7 +198,9 @@ export async function setAiringEnabled(enabled: boolean) {
     writeJSON(ENABLED_KEY, enabled)
     await syncAiringTask().catch(() => undefined)
     if (!enabled) {
-        await cancelPlanned()
+        // a check that is still under way would plan again after the cancelling; turned on again meanwhile: its plans stay
+        await running?.catch(() => undefined)
+        if (!isAiringEnabled()) await cancelPlanned()
         return
     }
     await Notifications.requestPermissionsAsync()

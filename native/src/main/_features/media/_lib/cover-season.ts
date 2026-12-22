@@ -16,13 +16,15 @@ type Kept = { media: BadgeMedia, at: number }
 const KEPT_KEY = "sea-cover-chain"
 const KEEP_MS = 90 * 24 * 60 * 60 * 1000
 let nodes: Map<number, Kept> | null = null
-const failed = new Set<number>()
+/** anime without an answer and until when (epoch ms) they are not asked again: a failed request RETRY_MS, unknown ones for good */
+const failed = new Map<number, number>()
 const wanted = new Set<number>()
 const listeners = new Set<() => void>()
 const AT_ONCE = 50
 const GAP_MS = 1500
 const SETTLE_MS = 400
 const SAVE_MS = 5000
+const RETRY_MS = 5 * 60 * 1000
 /** the newest anime kept on the device */
 const KEPT_MAX = 2000
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -89,11 +91,11 @@ function ask() {
         .then(data => {
             const media = data.Page?.media?.filter(one => !!one) ?? []
             media.forEach(keep)
-            for (const id of ids) if (!known().has(id)) failed.add(id)
+            for (const id of ids) if (!known().has(id)) failed.set(id, Infinity)
             if (media.length) saveSoon()
             return media.length > 0
         }, () => {
-            ids.forEach(id => failed.add(id))
+            ids.forEach(id => failed.set(id, Date.now() + RETRY_MS))
             return false
         })
         .then(news => {
@@ -105,7 +107,7 @@ function ask() {
 }
 
 function want(id: number) {
-    if (id <= 0 || known().has(id) || failed.has(id) || wanted.has(id)) return
+    if (id <= 0 || known().has(id) || Date.now() < (failed.get(id) ?? 0) || wanted.has(id)) return
     wanted.add(id)
     schedule()
 }

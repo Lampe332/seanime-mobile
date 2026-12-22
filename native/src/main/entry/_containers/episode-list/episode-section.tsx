@@ -596,8 +596,9 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
     </View>
 }
 
-/** "Aired on 10/23/2026" in the app language */
+/** "Aired on 10/23/2026" in the app language; a date a source writes in its own way is shown as it came (format throws on it) */
 function airedOn(t: Translate, airDate: string) {
-    const day = formatDate(parseISO(airDate), getAppLanguage(), "numeric")
+    const date = parseISO(airDate)
+    const day = Number.isNaN(date.getTime()) ? airDate : formatDate(date, getAppLanguage(), "numeric")
     return t(`Aired on ${day}`, `Ausgestrahlt am ${day}`)
 }

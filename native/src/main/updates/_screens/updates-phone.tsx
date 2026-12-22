@@ -9,7 +9,7 @@ import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { checkNewChapters, PAGE_MAX, PAGE_MIN_AGE_MS } from "@/lib/updates/chapter-check"
 import { updatesLastVisitAtom, useUpdateItems } from "@/lib/updates/use-updates"
-import { dayLabel, groupByDay, newCount, sinceOf, type UpdateItem, updatesSubtitle, updatesView } from "@/lib/updates/updates-policy"
+import { dayLabel, groupByDay, newCount, sinceOf, type UpdateItem, updatesSubtitle, updatesView, visitSince } from "@/lib/updates/updates-policy"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { Image } from "expo-image"
 import { useAtom, useAtomValue } from "jotai"
@@ -51,15 +51,17 @@ export function UpdatesPhone() {
     const [lastVisit, setLastVisit] = useAtom(updatesLastVisitAtom)
     // the dots compare with the visit before this one; opening the page is the new visit
     const [since, setSince] = React.useState(() => sinceOf(lastVisit, Date.now()))
-    // the page may be built ahead, hidden (page-warmup.ts): the visit and its check start when it first comes to the front
+    // the page may be built ahead, hidden (page-warmup.ts), and stays mounted when it is left: each time it comes to the
+    // front is a visit with its check
     const inFront = React.useContext(PageFocusContext)
-    const [opened, setOpened] = React.useState(inFront)
-    if (inFront && !opened) setOpened(true)
     React.useEffect(() => {
-        if (opened) setLastVisit(Date.now())
+        if (!inFront) return
+        const at = Date.now()
+        setSince(visitSince(items, since, lastVisit, at))
+        setLastVisit(at)
         // only on opening
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [opened])
+    }, [inFront])
     // the check of this visit runs from the start; without manga it never shows. A check that could not start (the
     // manga list did not load) counts as a failed part of the page; one source that fails is only skipped.
     const [checking, setChecking] = React.useState(true)
@@ -69,8 +71,8 @@ export function UpdatesPhone() {
             .then(() => setCheckFailed(false), () => setCheckFailed(true))
             .finally(() => setChecking(false)), [mangaEnabled])
     React.useEffect(() => {
-        if (opened) void check()
-    }, [check, opened])
+        if (inFront) void check()
+    }, [check, inFront])
     // pull to refresh and "Try again": the schedule and the list again (read only) and the chapter check
     const reload = React.useCallback(() => {
         setChecking(true)

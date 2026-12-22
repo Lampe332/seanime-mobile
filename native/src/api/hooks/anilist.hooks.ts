@@ -188,8 +188,12 @@ function useDetailPages<T>(entry: { key: string, endpoint: string }, id: number,
     })
     const { data: pages, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query
     const data = React.useMemo(() => joinDetailPages(pages?.pages, field, connection, list), [pages, field, connection, list])
+    // the first page being read anew: a next page asked for meanwhile waits, else it would cancel that request
+    const refreshing = React.useRef<Promise<unknown> | null>(null)
     const loadMore = React.useCallback(() => {
-        if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
+        if (!hasNextPage || isFetchingNextPage || isFetchNextPageError) return
+        if (refreshing.current) void refreshing.current.then(() => fetchNextPage({ cancelRefetch: false }))
+        else void fetchNextPage()
     }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
     const retryMore = React.useCallback(() => void fetchNextPage(), [fetchNextPage])
     const queryClient = useQueryClient()
@@ -197,7 +201,11 @@ function useDetailPages<T>(entry: { key: string, endpoint: string }, id: number,
     const refresh = () => {
         queryClient.setQueryData<InfiniteData<T | undefined, number>>([entry.key, String(id), "pages"], old => old
             && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) })
-        return query.refetch()
+        const reading = query.refetch().finally(() => {
+            if (refreshing.current === reading) refreshing.current = null
+        })
+        refreshing.current = reading
+        return reading
     }
     return { ...query, data, loadMore, retryMore, refresh, loadingMore: isFetchingNextPage }
 }

@@ -80,6 +80,18 @@ describe("the season tab of the covers", () => {
         expect(localStore.getItem(KEY)).toBeNull()
     })
 
+    it("asks again some minutes after a failed request (started without network)", async () => {
+        anilist.mockRejectedValue(new Error("offline"))
+        const { coverSource } = await load()
+        coverSource(anime(3, 2), true).subscribe(() => undefined)
+        await vi.advanceTimersByTimeAsync(6 * 60_000)
+        serve(anime(2, 1), anime(1, null))
+        const later = coverSource(anime(3, 2), true)
+        later.subscribe(() => undefined)
+        await vi.advanceTimersByTimeAsync(4500)
+        expect(later.read()).toBe("S3")
+    })
+
     it("writes the chain once the answers pause", async () => {
         serve(anime(2, 1), anime(1, null))
         const { coverSource, localStore } = await load()

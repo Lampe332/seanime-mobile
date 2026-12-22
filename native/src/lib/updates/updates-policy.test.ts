@@ -18,6 +18,8 @@ import {
     sinceOf,
     UPDATES_WINDOW_MS,
     updatesSubtitle,
+    type UpdateItem,
+    visitSince,
     updatesView,
 } from "./updates-policy"
 
@@ -182,6 +184,16 @@ describe("page state", () => {
         expect(updatesView({ count: 3, loading: false, failed: false })).toEqual({ body: "list", notice: false })
         expect(updatesView({ count: 3, loading: false, failed: true })).toEqual({ body: "list", notice: true })
         expect(updatesView({ count: 3, loading: true, failed: true })).toEqual({ body: "list", notice: false })
+    })
+})
+
+describe("visitSince", () => {
+    const at = (value: number) => ({ at: value }) as UpdateItem
+    it("a later visit marks what came after the one before it", () => {
+        expect(visitSince([at(900), at(500)], 100, 800, 1000)).toBe(800)
+    })
+    it("back from an opened item, with nothing new, the dots stay", () => {
+        expect(visitSince([at(700), at(500)], 100, 800, 1000)).toBe(100)
     })
 })
 

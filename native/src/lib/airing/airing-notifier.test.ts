@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 const core = vi.hoisted(() => ({ status: (): Promise<unknown> => Promise.reject(new Error("offline")) }))
 const planned = vi.hoisted(() => new Set<string>())
-const phone = vi.hoisted(() => ({ boot: null as { id: string, startedAt: number } | null, posted: [] as string[], dates: [] as number[] }))
+const phone = vi.hoisted(() => ({ boot: null as { id: string, startedAt: number } | null, posted: [] as string[], dates: [] as number[], held: Promise.resolve() }))
 vi.mock("./boot-time", () => ({ readBoot: () => phone.boot }))
 vi.mock("@/api/client/requests", () => ({ buildSeaQuery: () => core.status() }))
 vi.mock("@/lib/updates/chapter-check", () => ({ checkChaptersInBackground: async () => undefined, isChapterNotifyEnabled: () => false }))
@@ -12,7 +12,7 @@ vi.mock("expo-task-manager", () => ({}))
 vi.mock("expo-notifications", () => ({
     AndroidImportance: { DEFAULT: 3 },
     SchedulableTriggerInputTypes: { DATE: "date" },
-    getPermissionsAsync: async () => ({ granted: true }),
+    getPermissionsAsync: async () => phone.held.then(() => ({ granted: true })),
     setNotificationChannelAsync: async () => null,
     scheduleNotificationAsync: async ({ identifier, content, trigger }: { identifier: string, content: { body: string }, trigger: { date?: number } }) => {
         if (trigger.date === undefined) return void phone.posted.push(content.body)
@@ -23,7 +23,7 @@ vi.mock("expo-notifications", () => ({
     cancelScheduledNotificationAsync: async (identifier: string) => void planned.delete(identifier),
 }))
 
-import { checkAiring, forgetAiring } from "./airing-notifier"
+import { checkAiring, forgetAiring, setAiringEnabled } from "./airing-notifier"
 import { knownUser } from "./anilist-public"
 
 const signedIn = () => Promise.resolve({ user: { isSimulated: false, viewer: { name: "mika" } } })
@@ -70,6 +70,29 @@ describe("announcements after signing out", () => {
         await Promise.all([check, forgotten])
         expect([...planned]).toEqual([])
         expect(knownUser()).toBeNull()
+    })
+})
+
+describe("announcements after turning them off", () => {
+    it("are not planned by a check that was under way", async () => {
+        await forgetAiring()
+        planned.clear()
+        anilistAnswers()
+        core.status = signedIn
+        let answer = () => {}
+        phone.held = new Promise(resolve => {
+            answer = resolve
+        })
+        const check = checkAiring({ force: true })
+        await new Promise(resolve => setTimeout(resolve, 20))
+        const off = setAiringEnabled(false)
+        await new Promise(resolve => setTimeout(resolve, 20))
+        answer()
+        await Promise.all([check, off])
+        const left = [...planned]
+        // on again for the tests below (the mocked phone has no permission dialog)
+        await setAiringEnabled(true).catch(() => undefined)
+        expect(left).toEqual([])
     })
 })
 

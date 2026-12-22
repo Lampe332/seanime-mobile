@@ -73,6 +73,9 @@ describe("list entry editor", () => {
 
     it("limits progress to the aired episodes of a running anime", () => {
         expect(progressMaxFor({ episodes: 12, nextAiringEpisode: { episode: 8 } } as never, "anime")).toBe(7)
+        // kept data from before the air time: that episode is out by now
+        expect(progressMaxFor({ episodes: 12, nextAiringEpisode: { episode: 8, airingAt: 1000 } } as never, "anime", 1000_000)).toBe(8)
+        expect(progressMaxFor({ episodes: 12, nextAiringEpisode: { episode: 8, airingAt: 1000 } } as never, "anime", 999_999)).toBe(7)
         expect(progressMaxFor({ episodes: 12 } as never, "anime")).toBe(12)
         expect(progressMaxFor({ episodes: 0 } as never, "anime")).toBe(9999)
         expect(progressMaxFor(undefined, "manga")).toBe(99999)

@@ -52,10 +52,12 @@ export function listEntryDirty(form: ListEntryForm, repeat: number | null, listD
 export const PROGRESS_CEILING = { anime: 9999, manga: 99999 } as const
 
 /** Highest progress: the last aired episode of a running anime, else its episode count; a manga's chapters; else the ceiling */
-export function progressMaxFor(media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga"): number {
+export function progressMaxFor(media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga", now: number = Date.now()): number {
     if (type === "manga") return (media as AL_BaseManga | undefined)?.chapters || PROGRESS_CEILING.manga
     const anime = media as AL_BaseAnime | undefined
-    if (anime?.nextAiringEpisode?.episode) return anime.nextAiringEpisode.episode - 1
+    const next = anime?.nextAiringEpisode
+    // kept data can be older than the air time: that episode is out by now (like lists-phone.ts)
+    if (next?.episode) return next.airingAt && next.airingAt * 1000 <= now ? next.episode : next.episode - 1
     return anime?.episodes || PROGRESS_CEILING.anime
 }
 

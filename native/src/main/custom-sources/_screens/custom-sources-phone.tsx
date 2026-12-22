@@ -52,8 +52,13 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
 
     // The source in use is remembered for the next visit
     React.useEffect(() => {
-        if (provider && provider !== stored) setStored(provider)
-    }, [provider, stored, setStored])
+        if (!provider || provider === stored) return
+        setStored(provider)
+        // another source by a link ("Browse this source"): the page number of the one before may not exist there
+        setParams(draft => {
+            draft.page = 1
+        })
+    }, [provider, stored, setStored, setParams])
 
     const update = (change: Partial<CustomSourcesParams>) => setParams(draft => {
         Object.assign(draft, { page: 1, ...change })
