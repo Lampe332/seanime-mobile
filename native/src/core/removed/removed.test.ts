@@ -101,6 +101,8 @@ describe("the screens of what phase 7f gave up, without the server", () => {
     })
 
     it("offer only refreshing the chosen manga sources", () => {
-        expect(read("src/main/manga/_components/manga-source-refresh-sheet.tsx")).toContain(".filter(option => !option.discovery)")
+        const sheet = read("src/main/manga/_components/manga-source-refresh-sheet.tsx")
+        expect(sheet).toContain("startRefresh({ mode: \"refresh_selected\" })")
+        expect(sheet).not.toMatch(/find_missing|refresh_and_find/)
     })
 })

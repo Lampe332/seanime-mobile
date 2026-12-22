@@ -170,7 +170,7 @@ export function ChapterReaderSettings() {
         </ReaderGroup>
 
         <ReaderGroup title={t("Display", "Anzeige")}>
-            <ReaderSegment label={t("Background", "Hintergrund")} value={readerBackground} onChange={v => setReaderBackground(v as MangaReaderBackground)} options={[
+            <ReaderSegment label={t("Background color", "Hintergrundfarbe")} value={readerBackground} onChange={v => setReaderBackground(v as MangaReaderBackground)} options={[
                 { value: "black", label: t("Black", "Schwarz") },
                 { value: "gray", label: t("Gray", "Grau") },
                 { value: "white", label: t("White", "Weiß") },

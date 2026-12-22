@@ -1,3 +1,4 @@
+// geschrieben nach: changes.ts und store.ts daneben (Form der gemerkten Listen und Titel-Seiten); kein Server-Quelltext
 type Entries = { entries?: readonly ({ mediaId?: number, media?: { id: number } | null } | null)[] | null } | null
 /** A list answer as the app keeps it: AniList's collection, or the library's and the manga lists' own form */
 export type ListAnswer = { MediaListCollection?: { lists?: readonly Entries[] | null } | null, lists?: readonly Entries[] | null }

@@ -12,8 +12,8 @@ describe("UI round 5", () => {
         expect(read("search/_screens/search-phone-filters.tsx")).toMatch(/<View className="-ml-2 self-start"><TextAction label=\{t\(`Show all \$\{tags\.total\} tags`/)
     })
 
-    it("gives the empty downloads' Search anime the .mdl-secondary padding (1rem)", () => {
-        expect(read("android-downloads/_screens/downloads-phone.tsx")).toMatch(/intent="secondary" className="rounded-\[0\.75rem\] px-4"/)
+    it("draws the empty downloads' Search anime as the app's own secondary button", () => {
+        expect(read("android-downloads/_screens/downloads-phone.tsx")).toMatch(/<Button intent="secondary" style=\{glass\?\.capsule\} onPress=\{onSearch\}>/)
     })
 
     it("draws the online page's Download as the raised .mobile-source-line block, not a pill", () => {
