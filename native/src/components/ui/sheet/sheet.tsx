@@ -121,7 +121,7 @@ function Backdrop({ children }: { children: React.ReactNode }) {
     // glass (package 4b): from level B a blur of the pages under a lighter scrim; off the black 80 % as always
     const glass = useGlass()
     const light = usePalette().mode === "light"
-    const scrim = sheetScrim(glass.level, glass.set.scrim)
+    const scrim = sheetScrim(glass.level, glass.set.scrim, light)
     React.useEffect(() => {
         openScrims++
         return () => {

@@ -271,7 +271,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
         {active.length > 0 && <PhoneSection title={t("Downloading", "Wird heruntergeladen")} count={active.length} titleClassName={look.titleClass}
             note={waiting === "wifi" ? `${waitingText}. ${t("Episode downloads continue on Wi-Fi.", "Die Folgen werden im WLAN weiter heruntergeladen.")}` : waitingText || undefined}>
             <RowGroup>
-                {active.map(item => <View key={item.id} className="flex-row items-center bg-sm-surface-raised pr-1">
+                {active.map(item => <View key={item.id} className="bg-sm-surface-raised"><View className="flex-row items-center pr-1">
                     <Pressable accessibilityRole="button" onPress={() => onOpen(animeKey(item))}
                         className="min-h-[72px] min-w-0 flex-1 flex-row items-center gap-3.5 px-3 py-2.5 active:bg-sm-surface-control">
                         <Artwork asset={item.episodeImageAsset || item.bannerAsset || item.coverAsset} url={item.episodeImageUrl || item.bannerUrl || item.coverUrl}
@@ -283,13 +283,15 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                             <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>
                                 {pendingMeta(item, t)}
                             </Text>
-                            {item.status === "failed" && <Muted className="text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
                         </View>
                     </Pressable>
                     <ToggleButton item={item} onAction={onAction} />
                     <Button intent="icon" onPress={() => onRemove(item)} accessibilityLabel={t(`Remove episode ${item.episode}`, `Folge ${item.episode} entfernen`)}>
                         <X size={20} color={colors.smTextMuted} />
                     </Button>
+                </View>
+                {/* under the row: between the picture and the two buttons it broke into seven lines */}
+                {item.status === "failed" && <Muted className="px-3 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
                 </View>)}
             </RowGroup>
         </PhoneSection>}
@@ -524,7 +526,7 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
     const meta = item.ready
         ? [item.watchedAt ? t("Watched", "Gesehen") : isStarted(item) ? t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`) : null, audioLabel(item, t), item.duration ? `${item.duration} ${t("min", "Min.")}` : null, savedQuality(item), size(item.bytes)].filter(Boolean).join(" · ")
         : pendingMeta(item, t)
-    return <View style={{ width }} className="flex-row items-center border-b border-sm-line">
+    return <View style={{ width }} className="border-b border-sm-line"><View className="flex-row items-center">
         <Pressable accessibilityRole="button" disabled={!item.ready} onPress={() => onPlay(item)}
             accessibilityLabel={item.ready ? t(`Play episode ${item.episode}`, `Folge ${item.episode} abspielen`) : t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
             className="min-h-[72px] min-w-0 flex-1 flex-row items-center gap-3.5 px-1 py-2.5 active:bg-sm-surface-raised">
@@ -540,12 +542,13 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
                 </Text>
                 {showsProgress(item) && <ProgressLine value={item.progress} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
                 <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>
-                {item.status === "failed" && <Muted className="text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
             </View>
         </Pressable>
         {!item.ready && <ToggleButton item={item} onAction={onAction} />}
         <Button intent="icon" onPress={() => onDelete(item)} accessibilityLabel={t(`Delete episode ${item.episode}`, `Folge ${item.episode} löschen`)}>
             <Trash2 size={20} color={colors.smTextMuted} />
         </Button>
+    </View>
+    {item.status === "failed" && <Muted className="px-1 pb-3 text-[13px]">{offlineFailureText(item.failure, t)}</Muted>}
     </View>
 })

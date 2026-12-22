@@ -692,7 +692,7 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
     const panelBackground = menuPanelBackground(navPalette)
     // glass (package 4b): the panel is level A glass (no blur behind a menu); the rail's dimmer the glass scrim
     const glass = useGlass()
-    const railScrim = sheetScrim(glass.on ? "a" : "off", glass.set.scrim)
+    const railScrim = sheetScrim(glass.on ? "a" : "off", glass.set.scrim, navPalette.mode === "light")
     const navColors = useThemeColors()
     const { scrollRef, panelMotion, built, layer } = useMenuPanelMotion(open, rail)
     if (!built) return null
@@ -769,7 +769,8 @@ export function NavMenu({ open, onClose, pathname, onOpen, rail, barItems, actio
                             onClose()
                             openAccounts(true)
                         }} />
-                        {header}
+                        {/* the flat list parts the update line from the rows with a line; a glass group is a card with its own edge */}
+                        {!!header && <View className={glass.on ? undefined : "mb-1.5 border-b border-sm-line"}>{header}</View>}
                     </MenuGroup>
                     <MenuGroup glass={glass.on ? glass.set : null} liquid={liquid} light={navPalette.mode === "light"}>
                     {/* the quick switch: stays open on a tap, so the change is seen */}

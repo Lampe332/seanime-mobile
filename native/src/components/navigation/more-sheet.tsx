@@ -132,7 +132,7 @@ export function MoreSheet({ open, onClose, pathname, onOpen, rail, barItems, act
     const colors = useThemeColors()
     const glass = useGlass()
     const tone = useTone(glass.on)
-    const railScrim = sheetScrim(glass.on ? "a" : "off", glass.set.scrim)
+    const railScrim = sheetScrim(glass.on ? "a" : "off", glass.set.scrim, light)
     const motionMode = useMotionMode()
     const motion = React.useMemo(() => sheetMotion(motionMode, rail, light), [motionMode, rail, light])
     const { scrollRef, panelMotion, built, layer, shown } = useMenuPanelMotion(open, rail, motion)

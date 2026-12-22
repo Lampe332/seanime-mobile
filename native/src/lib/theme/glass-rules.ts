@@ -37,9 +37,10 @@ export type BlurSurface = keyof typeof BLUR_SURFACES
 /** Whether this surface blurs at the shown level */
 export const surfaceBlurs = (level: GlassLevel, surface: BlurSurface) => glassBlurs(level) && BLUR_SURFACES[surface]
 
-/** The sheet scrim: off the old bg-black/80; over a blur the glass scrim at 40 % (plan: 35 to 45 %); without a blur the token's own */
-export function sheetScrim(level: GlassLevel, scrim: Rgba): { className: string, color?: string } {
-    if (!glassOn(level)) return { className: "bg-black/80" }
+/** The sheet scrim: off the old bg-black/80; over a blur the glass scrim at 40 % (plan: 35 to 45 %); without a blur the token's own.
+ *  Light mode without glass takes the light theme's own scrim: black 80 % turned the bright page almost black (O8). */
+export function sheetScrim(level: GlassLevel, scrim: Rgba, light = false): { className: string, color?: string } {
+    if (!glassOn(level)) return { className: light ? "bg-sm-scrim" : "bg-black/80" }
     const a = glassBlurs(level) ? 0.4 : scrim[3]
     return { className: "", color: `rgba(${scrim[0]},${scrim[1]},${scrim[2]},${a})` }
 }
@@ -75,11 +76,21 @@ const withAlpha = (c: [number, number, number], a: number) => `rgba(${c[0]},${c[
  */
 export function glowStops(accent: string, cover: string | null | undefined, light: boolean) {
     const c = glowTone(colorChannels(cover) ?? colorChannels(accent) ?? [230, 180, 85], light)
-    const top = light ? 0.5 : 0.24
-    // Kritik 10/13: one colour, one calm linear fade with eased stops, clear before the middle of the screen (no islands, no edge)
-    const stops: [number, number][] = [[1, 0], [0.72, 10], [0.42, 22], [0.18, 33], [0.05, 41], [0, 48]]
-    const image = `linear-gradient(180deg, ${stops.map(([k, at]) => `${withAlpha(c, +(top * k).toFixed(3))} ${at}%`).join(", ")})`
+    const image = `linear-gradient(180deg, ${GLOW_FADE.map(([k, at]) => `${withAlpha(c, +(glowTop(light) * k).toFixed(3))} ${at}%`).join(", ")})`
     return { image, tone: c }
+}
+
+// Kritik 10/13: one colour, one calm linear fade with eased stops, clear before the middle of the screen (no islands, no edge)
+const GLOW_FADE: readonly (readonly [number, number])[] = [[1, 0], [0.72, 10], [0.42, 22], [0.18, 33], [0.05, 41], [0, 48]]
+const glowTop = (light: boolean) => light ? 0.5 : 0.24
+
+/** The glow's alpha `at` percent down the screen, for a picture that fades into the lit page (Home's hero, O1) */
+export function glowAlphaAt(at: number, light: boolean): number {
+    const next = GLOW_FADE.findIndex(([, stop]) => stop >= at)
+    if (next < 0) return 0
+    if (next === 0) return glowTop(light)
+    const [from, fromAt] = GLOW_FADE[next - 1], [to, toAt] = GLOW_FADE[next]
+    return glowTop(light) * (from + (to - from) * (at - fromAt) / (toAt - fromAt))
 }
 
 /** The glow's one colour: light mode keeps it near grey (HSL saturation at most GLOW_LIGHT_SATURATION, Kritik 13) */

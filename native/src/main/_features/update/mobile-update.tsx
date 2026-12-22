@@ -156,7 +156,7 @@ export function MobileUpdatePanel() {
     const { t, state, version, check, busy } = s
     const quiet = !version && state.status !== "installed" && !installReady(state) && state.status !== "failed" && state.status !== "error" && !busy && !updateHint(state, t)
     return (
-        <View style={{ borderBottomWidth: 1, borderBottomColor: colors.smLine }} className="mb-1.5">
+        <View>
             {quiet ? (
                 <View accessibilityLabel={t("App update", "App-Update")} className="flex-row items-center gap-2.5 py-0.5 pl-4 pr-1">
                     {check.fetching || check.loading ? <Spinner /> : <MobileIcon name={check.error ? "close" : "check"} size={16} color={check.error ? colors.smDanger : colors.smAccent} />}

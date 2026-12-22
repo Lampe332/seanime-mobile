@@ -243,6 +243,8 @@ type EpisodeRowProps = {
     episodeNumber?: number
     watchedProgress?: number
     mobileEntry?: boolean
+    /** the episode the page has open: tinted */
+    selected?: boolean
     onPress?: () => void
     action?: React.ReactNode
     children?: React.ReactNode
@@ -250,11 +252,12 @@ type EpisodeRowProps = {
 
 /** One row of the episode list: the part "episode-list"'s one switch (episode-row.ts), Classic or New */
 export function EpisodeRow(props: EpisodeRowProps) {
-    return episodeListSlots(usePart("episode-list")).fresh ? <EpisodeRowNew {...props} /> : <EpisodeRowClassic {...props} />
+    return episodeListSlots(usePart("episode-list")).fresh ? <EpisodeRowNew {...props} />
+        : <View className={cn(props.selected && "rounded-[10px] bg-sm-accent-soft")}><EpisodeRowClassic {...props} /></View>
 }
 
 /** New (package 11b): each episode a card, the picture flush left with its number and progress, the watched mark on the right */
-function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress,
+function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress, selected,
     onPress, action, children }: EpisodeRowProps) {
     const light = usePalette().mode === "light"
     const colors = useThemeColors()
@@ -274,6 +277,7 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
     return <View style={glass?.track} className={cn("mb-2 flex-row items-center overflow-hidden rounded-[16px]",
         !glass && cn("border bg-sm-surface-raised", light ? "border-sm-line" : "border-white/10"),
         isInvalid && "border-2 border-sm-danger", isFiller && "border-2 border-sm-warning")}>
+        {selected && <View pointerEvents="none" className="absolute inset-0 bg-sm-accent-soft" />}
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !playable }} disabled={!playable} onPress={onPress}
             accessibilityLabel={`${t("Play", "Abspielen")}: ${line.label}${line.heading && !spoiler.blurTitle ? ` · ${line.heading}` : ""}`}
             className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">

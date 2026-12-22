@@ -1042,14 +1042,12 @@ type OnlineEpisodeRowProps = {
 const OnlineEpisodeRow = React.memo(function OnlineEpisodeRow({ episode, media, selected, progress, hasMenu, onSelect, onMenu }: OnlineEpisodeRowProps) {
     const t = useTr()
     const title = media.format === "MOVIE" ? t("Full movie", "Ganzer Film") : t(`Episode ${episode.number}`, `Folge ${episode.number}`)
-    return <View className={cn(selected && "rounded-[10px] bg-sm-accent-soft")}>
-        <EpisodeRow mobileEntry media={media} image={episode.image} title={title} episodeTitle={episode.title}
-            isWatched={progress ? episode.number <= progress : undefined} isFiller={episode.isFiller}
-            episodeNumber={episode.number} watchedProgress={progress}
-            onPress={() => onSelect(episode.number)}
-            action={hasMenu ? <IconAction icon={Ellipsis} label={t("Episode options", "Optionen der Folge")}
-                onPress={anchor => onMenu(anchor, episode, title)} /> : undefined} />
-    </View>
+    return <EpisodeRow mobileEntry selected={selected} media={media} image={episode.image} title={title} episodeTitle={episode.title}
+        isWatched={progress ? episode.number <= progress : undefined} isFiller={episode.isFiller}
+        episodeNumber={episode.number} watchedProgress={progress}
+        onPress={() => onSelect(episode.number)}
+        action={hasMenu ? <IconAction icon={Ellipsis} label={t("Episode options", "Optionen der Folge")}
+            onPress={anchor => onMenu(anchor, episode, title)} /> : undefined} />
 })
 
 /** One grid tile; memo like the row */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { colorChannels, glassBlurs, glassOn, glowStops, glowTone, GLOW_LIGHT_SATURATION, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, liquidActiveLabel, liquidCapsuleGround, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
+import { colorChannels, glassBlurs, glassOn, glowAlphaAt, glowStops, glowTone, GLOW_LIGHT_SATURATION, sheenLeft, sheetScrim, surfaceBlurs, surfaceLiquid, LIQUID_LABEL, LIQUID_READABLE, liquidActiveLabel, liquidCapsuleGround, LIQUID_SURFACES, surfaceClass } from "./glass-rules"
 
 const SCRIM = [4, 6, 7, 0.65] as const
 
@@ -8,6 +8,9 @@ describe("glass rules (package 4b)", () => {
         expect(glassOn("off")).toBe(false)
         expect(glassBlurs("off")).toBe(false)
         expect(sheetScrim("off", SCRIM)).toEqual({ className: "bg-black/80" })
+        // O8: light mode takes its own scrim instead of black 80 %; with glass the mode changes nothing
+        expect(sheetScrim("off", SCRIM, true)).toEqual({ className: "bg-sm-scrim" })
+        expect(sheetScrim("a", SCRIM, true)).toEqual(sheetScrim("a", SCRIM))
         expect(surfaceClass(false, "rounded-surface-sm p-1.5 shadow-menu", "bg-sm-surface-raised"))
             .toBe("rounded-surface-sm p-1.5 shadow-menu bg-sm-surface-raised")
     })
@@ -53,6 +56,13 @@ describe("package 5: blur surfaces and the screen light", () => {
         expect(withCover.image).toContain("rgba(228,161,93,0) 48%")
         expect(withCover.image).not.toContain("radial-gradient")
         expect(glowStops("rgb(230, 180, 85)", undefined, false).image).toContain("rgba(230,180,85,0.24) 0%")
+    })
+    it("tells the glow's alpha at a depth of the screen", () => {
+        expect(glowAlphaAt(0, false)).toBeCloseTo(0.24)
+        expect(glowAlphaAt(22, false)).toBeCloseTo(0.24 * 0.42)
+        expect(glowAlphaAt(16, true)).toBeCloseTo(0.5 * 0.57)
+        expect(glowAlphaAt(48, false)).toBe(0)
+        expect(glowAlphaAt(80, true)).toBe(0)
     })
     it("keeps the light glow at most 12 % saturated", () => {
         const sat = ([r, g, b]: number[]) => {

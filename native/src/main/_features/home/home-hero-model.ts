@@ -70,6 +70,14 @@ export function heroFade(page: string | RGB, light: boolean, height?: number): s
     return `linear-gradient(180deg, ${rgba(0)} 0%, ${rgba(0)} ${HERO_FADE_FROM}%, ${rgba(0.62)} 70%, ${rgba(0.9)} 84%, ${rgba(1)} 100%)`
 }
 
+/** Below a Classic head the hero's picture comes up out of the page over this many dp (O1); eased like the banner's fade */
+export const HERO_HEAD_FADE: readonly (readonly [number, number])[] = [[1, 0], [0.86, 10], [0.5, 30], [0.16, 52], [0, 72]]
+
+/** The fade at the hero's top edge, from the ground right above it to clear: without it the picture starts with a hard edge */
+export function heroHeadFade(ground: RGB | readonly number[]): string {
+    return `linear-gradient(180deg, ${HERO_HEAD_FADE.map(([a, at]) => `rgba(${ground[0]}, ${ground[1]}, ${ground[2]}, ${a}) ${at}px`).join(", ")})`
+}
+
 /**
  * N3: in light mode the dark title and meta need a light ground under them whatever the picture is, so the light fade is
  * set in dp up from the hero's foot (where the words stand), not in % of its height: [dp above the foot, page alpha].

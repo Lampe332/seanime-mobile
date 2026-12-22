@@ -5,6 +5,7 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 
 import { accentRgba, glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
+import { usePart } from "@/lib/theme/use-ui-settings"
 import { useHomeBanner } from "@/lib/theme/banner-presets"
 import type { BannerSource } from "@/lib/theme/home-banner"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -30,22 +31,27 @@ export function HomeMobileHeader({ actions }: { actions?: React.ReactNode }) {
     const ts = useThemeSettings()
     const banner = useHomeBanner()
     const image = rail ? undefined : banner
+    // the New hero right below covers what the banner lets hang under the head: there its fade ends with the head (O1)
+    const heroBelow = usePart("home-header") === "new"
 
     return (
         // the same top as every page (page-top.ts); a banner still reaches up to the edge behind it
         <View style={{ paddingTop: top }} className="px-4">
-            {!!image && <HomeBanner image={image} top={top} opacity={homeBannerOpacity(ts.libraryScreenCustomBannerOpacity)} position={ts.libraryScreenCustomBannerPosition} />}
+            {!!image && <HomeBanner image={image} top={top} opacity={homeBannerOpacity(ts.libraryScreenCustomBannerOpacity)} position={ts.libraryScreenCustomBannerPosition} bleed={heroBelow ? 0 : BANNER_BLEED} />}
             {/* With a banner the head gets the height of a picture strip; title and actions sit at its foot. */}
             <View className={cn("flex-row flex-wrap justify-between gap-x-3 gap-y-1 pb-1", !rail && "pt-2", image ? "min-h-36 items-end pb-3" : "items-center")}>
                 <View className="min-w-0 shrink">
                     {!rail && <Text className="text-[11px] font-semibold uppercase tracking-[1.3px] text-sm-accent opacity-85">Seanime Mobile</Text>}
                     <Text accessibilityRole="header" className="mt-[2px] text-[28px] font-bold leading-[32px] tracking-[-0.84px]">{t("Home", "Startseite")}</Text>
                 </View>
-                {!!actions && <View className="ml-auto max-w-full flex-row flex-wrap items-center justify-end">{actions}</View>}
+                {!!actions && <View className="ml-auto max-w-full flex-row flex-wrap items-center justify-end"><OverPicture value={!!image}>{actions}</OverPicture></View>}
             </View>
         </View>
     )
 }
+
+/** The head's actions stand over the banner: their icons take the full text colour, the muted one drowned in a bright photo (O3) */
+const OverPicture = React.createContext(false)
 
 /** How far the banner reaches below the head: its fade ends under the first row, so no edge shows where the head ends. */
 const BANNER_BLEED = 40
@@ -55,7 +61,7 @@ const BANNER_FOOT_GLOW = 0.085
 const BANNER_FADE: readonly (readonly [number, number])[] = [[0, 44], [0.1, 56], [0.26, 66], [0.48, 76], [0.72, 86], [0.9, 94], [1, 100]]
 /** The scrims over the banner: under the title (::after) and under the status bar */
 const DARK_SCRIM = {
-    title: "linear-gradient(90deg, rgba(12,12,14,0.62), rgba(12,12,14,0.28) 70%, rgba(12,12,14,0.4))",
+    title: "linear-gradient(90deg, rgba(12,12,14,0.62), rgba(12,12,14,0.44) 50%, rgba(12,12,14,0.48))",
     status: "linear-gradient(180deg, rgba(12,12,14,0.45), rgba(12,12,14,0))",
 }
 const lightScrim = (ground: string) => ({
@@ -69,7 +75,7 @@ const lightScrim = (ground: string) => ({
  * bar and a little below the head. It fades in once loaded (opacity only, 320 ms). A bundled picture, the own photo on
  * this device or an old image link (home-banner.ts).
  */
-function HomeBanner({ image, top, opacity, position }: { image: BannerSource, top: number, opacity: number, position?: string }) {
+function HomeBanner({ image, top, opacity, position, bleed }: { image: BannerSource, top: number, opacity: number, position?: string, bleed: number }) {
     const palette = usePalette()
     const ground = glowGround(BANNER_FOOT_GLOW, palette).join(",")
     const fade = `linear-gradient(180deg, ${BANNER_FADE.map(([a, at]) => `rgba(${ground},${a}) ${at}%`).join(", ")})`
@@ -78,7 +84,7 @@ function HomeBanner({ image, top, opacity, position }: { image: BannerSource, to
     const scrim = palette.mode === "light" ? lightScrim(ground) : DARK_SCRIM
     return (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-            style={{ bottom: -BANNER_BLEED }} className="absolute inset-x-0 top-0 overflow-hidden">
+            style={{ bottom: -bleed }} className="absolute inset-x-0 top-0 overflow-hidden">
             <Image
                 key={image.kind === "preset" ? image.id : image.uri}
                 source={image.kind === "preset" ? image.asset : image.uri}
@@ -141,6 +147,7 @@ export function HomeHeaderAction({ icon: Icon, label, accessibilityLabel, dot, o
 }) {
     const colors = useThemeColors()
     const { rail } = useTabletLayout()
+    const overPicture = React.useContext(OverPicture)
     return (
         <Pressable
             accessibilityRole="button"
@@ -148,7 +155,7 @@ export function HomeHeaderAction({ icon: Icon, label, accessibilityLabel, dot, o
             onPress={onPress}
             className={cn("h-12 min-w-12 flex-row items-center justify-center rounded-full active:bg-sm-surface-control", rail && "gap-2 pl-3.5 pr-[18px]")}
         >
-            <Icon size={rail ? 18 : 22} color={colors.smTextMuted} />
+            <Icon size={rail ? 18 : 22} color={overPicture ? colors.smText : colors.smTextMuted} />
             {rail && <Text className="text-sm font-semibold text-sm-text-muted">{label}</Text>}
             {dot && <View style={rail ? { top: 10, left: 14 + 15 } : { top: 11, right: 11 }} className="absolute h-2 w-2 rounded-full bg-sm-accent" />}
         </Pressable>

@@ -5,12 +5,14 @@ import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
 import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
+import { useGlass } from "@/components/ui/glass/glass-surface"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { usePalette } from "@/lib/theme/appearance"
+import { glowAlphaAt, glowStops } from "@/lib/theme/glass-rules"
 import { glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
@@ -25,7 +27,7 @@ import React from "react"
 import { ScrollView, useWindowDimensions, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { type HeroPage, heroFade, heroPages, heroWordsOpacity, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
+import { type HeroPage, heroFade, heroHeadFade, heroPages, heroWordsOpacity, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 import { resumeHomeEpisode } from "./home-playback"
 import { useFreshLabel } from "./resume-tile-parts"
 
@@ -72,6 +74,7 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
     const insets = useSafeAreaInsets()
     const palette = usePalette()
     const coverColor = usePart("cover-color") === "new"
+    const glass = useGlass()
     const { data, isError, refetch } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
     const { data: watchHistory } = useGetContinuityWatchHistory()
     const pages = React.useMemo(() => waiting ? [] : heroPages(list, data?.Page?.media as AL_BaseAnime[] | undefined), [waiting, list, data])
@@ -125,7 +128,12 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
     const light = palette.mode === "light"
     // the fade ends in the ground right below the hero: Home's accent tint at that depth (the screen glow is clear there)
     const ground = glowGround(tinted ? homeTintAlpha(offset + height) : 0, palette)
-    const fade = heroFade(ground, light, height)
+    // below the Classic head the picture also starts in the page's ground there (O1): the tint, and with glass the screen's light
+    const above = glowGround(tinted ? homeTintAlpha(offset) : 0, palette)
+    const lit = glass.on ? glowAlphaAt(offset / Math.max(1, window.height) * 100, light) : 0
+    const tone = glowStops(palette.js.smAccent, color, light).tone
+    const head = heroHeadFade(above.map((v, i) => Math.round(v + (tone[i] - v) * lit)))
+    const fade = top ? heroFade(ground, light, height) : `${head}, ${heroFade(ground, light, height)}`
     return (
         <View style={{ height }} onLayout={event => {
             setWidth(event.nativeEvent.layout.width)

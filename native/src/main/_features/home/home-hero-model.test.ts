@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
+import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroHeadFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
 const anime = (id: number, status: AL_BaseAnime["status"] = "RELEASING") => ({ id, status } as AL_BaseAnime)
 const episode = (id: number, episodeNumber: number) => ({ baseAnime: anime(id), episodeNumber } as Anime_Episode)
@@ -38,6 +38,14 @@ describe("hero fade", () => {
         expect(heroFade("#070707", false)).not.toContain("radial-gradient")
         expect(heroFade("#f3f3f6", true)).toMatch(/^linear-gradient\(180deg, rgba\(243, 243, 246, 0\) 0%/)
         expect(heroFade("#f3f3f6", true)).toMatch(/rgba\(243, 243, 246, 1\) 100%\)$/)
+    })
+})
+
+describe("hero below a Classic head (O1)", () => {
+    it("starts in the ground above it and is clear before the words", () => {
+        const fade = heroHeadFade([20, 30, 40])
+        expect(fade).toMatch(/^linear-gradient\(180deg, rgba\(20, 30, 40, 1\) 0px/)
+        expect(fade).toMatch(/rgba\(20, 30, 40, 0\) 72px\)$/)
     })
 })
 
