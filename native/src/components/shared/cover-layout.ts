@@ -177,3 +177,11 @@ export const compactCard = (width: number, tablet: boolean) => !tablet && width 
 export function emptyStateHeight(windowHeight: number): number {
     return Math.round(Math.min(560, Math.max(280, windowHeight * 0.5)))
 }
+
+/** A character of the line under a cover (text-xs, semibold) on average, in dp */
+const META_CHAR = 6.6
+
+/** "Abgeschlossen · 2023" under a narrow cover: the list's name stays whole, the year goes when both do not fit */
+export function listMetaFor(text: string, width: number, fontScale: number): string {
+    return text.length * META_CHAR * fontScale > width ? text.replace(/ · (?:19|20)\d{2}$/, "") : text
+}

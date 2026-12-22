@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { CARD_SIZE_FACTORS, cardSizeFactor, compactCard, coverColumns, emptyStateHeight, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
+import { CARD_SIZE_FACTORS, cardSizeFactor, compactCard, coverColumns, emptyStateHeight, featureCardWidth, featureGap, fitRowWidth, gridLayout, gridRowWidth, listColumns, listMetaFor, PHONE_ROW_MIN_SHOWN, ROW_GAP, ROW_GUTTER, ROW_PEEK_MAX, ROW_PEEK_MIN, rowCardWidth, rowEndPad, rowCoverWidth, rowRestoreOffset, scaleRowWidth, snappedOffset, snapRow } from "./cover-layout"
 
 const CARD_GAP = 12
+
+describe("listMetaFor", () => {
+    it("keeps the list's name whole under a narrow cover and drops the year instead", () => {
+        expect(listMetaFor("Abgeschlossen · 2023", 118, 1)).toBe("Abgeschlossen")
+        expect(listMetaFor("Geplant · 2024", 118, 1)).toBe("Geplant · 2024")
+        expect(listMetaFor("Abgeschlossen · 2023", 150, 1)).toBe("Abgeschlossen · 2023")
+        expect(listMetaFor("Geplant · 2024", 118, 1.5)).toBe("Geplant")
+    })
+})
 
 describe("cover layout", () => {
     it("fits three result columns on a phone and more 8.75rem columns on a tablet", () => {

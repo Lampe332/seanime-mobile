@@ -23,7 +23,7 @@ import { useCardListItems } from "@/main/_features/media/_containers/use-card-li
 import type { CardListState } from "@/main/_features/media/_lib/card-list-actions"
 import { useAtomValue } from "jotai"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { cardSizeFactor, compactCard, emptyStateHeight, featureCardWidth, featureGap, gridLayout, rowCoverWidth } from "@/components/shared/cover-layout"
+import { cardSizeFactor, compactCard, emptyStateHeight, featureCardWidth, featureGap, gridLayout, listMetaFor, rowCoverWidth } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import { useRowFit } from "@/main/_features/media/_components/media-card-row"
 import { useNetInfo } from "@react-native-community/netinfo"
@@ -174,15 +174,16 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     const fontScale = useWindowDimensions().fontScale
     // a phone's small cards (four across): lower tabs, a smaller title and the progress under it, the tablet as before
     const compact = compactCard(width, useTabletLayout().isTablet)
-    const metaText = meta == null ? "" : typeof meta === "string" ? meta : null
+    // the own score ends the line; a mark in front of it (Search) takes 16dp
+    const lineRoom = width - (metaIcon ? 16 : 0)
+    const metaText = meta == null ? "" : typeof meta !== "string" ? null
+        : metaTone === "accent" ? listMetaFor(meta, lineRoom - (ownScore ? 28 : 0), fontScale) : meta
     // a title of TVmaze (negative id) has no AniList list, library or preview: a tap opens it, nothing more
     const foreign = isTvmazeId(media.id)
     // a wider card's progress moves there too when new episodes leave it no room on the cover ("1176 new" before "4/1180")
     const dub = useCoverDub(media, type === "anime" && !foreign)
     const lineProgress = metaText !== null && !!tag && coverTagKind(tag) === "progress"
         && (compact || progressOffCover({ width, chips: look.chips, inset: look.chips ? look.chipInset : 0, fontScale, badge, badgeFirst, tag, dub })) ? tag : null
-    // the own score ends the line; a mark in front of it (Search) takes 16dp
-    const lineRoom = width - (metaIcon ? 16 : 0)
     const line = metaText === null ? { meta, score: ownScore } : compact ? compactCardLine(metaText, lineProgress, ownScore ?? null, lineRoom, fontScale)
         : lineProgress ? progressLine(metaText, lineProgress, ownScore ?? null, lineRoom, fontScale) : ownScoreLine(metaText, ownScore ?? null, lineRoom, fontScale)
     const metaColor = metaTone === "accent" && !lineProgress ? "font-semibold text-sm-accent" : "text-sm-text-subtle"
