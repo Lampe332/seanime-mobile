@@ -156,7 +156,11 @@ export function HomeScreen() {
         body = <NoSections />
     } else if (!library.hasEntries && showsEmptyHome(homeItems)) {
         emptyHome = true
-        body = <EmptyHome />
+        // the kept titles of the other sources are no library entries: they show above the hint
+        body = <View>
+            <MyShowsRow className="pb-6 pt-3" />
+            <EmptyHome />
+        </View>
     } else {
         body = (
             <View>

@@ -61,10 +61,12 @@ type SecretTable = keyof typeof SECRET_TABLES
  */
 const DEVICE_TABLES = ["waitingChanges", "apkxRepos"] as const satisfies readonly BackupTable[]
 
+/** Also without `emptyLists`, which is for a backup file only: in a package it would change the hash and empty the other device's lists */
 function withoutDeviceTables<T extends BackupFile>(file: T): T {
     const tables = { ...file.tables }
     for (const name of DEVICE_TABLES) delete tables[name]
-    return { ...file, tables }
+    const { emptyLists: _emptyLists, ...rest } = file
+    return { ...rest, tables } as T
 }
 
 /**

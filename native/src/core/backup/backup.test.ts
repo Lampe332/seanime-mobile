@@ -288,6 +288,27 @@ describe("restoring", () => {
         expect((await makeBackup(two.environment, { appVersion: "4.0.0", preferences: {} })).localLists?.ANIME).toEqual(file.localLists?.ANIME)
     })
 
+    it("undoing a restore that brought the first local lists leaves none; a merge and a signed-in device keep theirs", async () => {
+        const file = await makeBackup((await filled()).environment, { appVersion: "4.0.0", preferences: {} })
+        const two = device("b.db")
+        const db = await two.db()
+        const before = readBackup(JSON.stringify(await makeBackup(two.environment, { appVersion: "4.0.0", preferences: {} })))
+        expect(before.emptyLists).toEqual(["ANIME", "MANGA"])
+        await restoreBackup(two.environment, file, "replace")
+        expect((await makeBackup(two.environment, { appVersion: "4.0.0", preferences: {} })).localLists?.ANIME).toBeDefined()
+        await restoreBackup(two.environment, before, "merge")
+        expect((await makeBackup(two.environment, { appVersion: "4.0.0", preferences: {} })).localLists?.ANIME).toBeDefined()
+        await restoreBackup(two.environment, before, "replace")
+        expect((await makeBackup(two.environment, { appVersion: "4.0.0", preferences: {} })).localLists).toBeNull()
+        // signed in, the lists are AniList's: the file says nothing about them and does not touch them
+        await db.insert(account).values({ id: 1, username: "someone", createdAt: CLOCK, changedAt: CLOCK })
+        two.secrets.set("seanime-core.account-token", "t")
+        expect(await makeBackup(two.environment, { appVersion: "4.0.0", preferences: {} })).not.toHaveProperty("emptyLists")
+        await keepCollection(db, "ANIME", collection(500, 9), CLOCK)
+        await restoreBackup(two.environment, before, "replace")
+        expect((await storedCollection(db, "ANIME"))?.MediaListCollection.lists[0].entries).toHaveLength(1)
+    })
+
     it("a restore of a file without extensions in a merge leaves the folder alone", async () => {
         const two = device("b.db")
         two.files.set("ext-a.json", manifest("ext-a"))

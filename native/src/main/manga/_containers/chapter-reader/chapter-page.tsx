@@ -17,7 +17,7 @@ import { sharpFactor } from "./reader-pages"
 /** A page without an address waits this long before it offers to load again */
 const MISSING_AFTER_MS = 5000
 
-export const ChapterPage = React.memo(function ChapterPage({ url, headers, index, width, height, onSize, onLoaded, recycle, waits = false, zoomed = false }: {
+export const ChapterPage = React.memo(function ChapterPage({ url, headers, index, width, height, onSize, onLoaded, onRetry, recycle, waits = false, zoomed = false }: {
     url: string | undefined
     /** Headers the picture needs, given straight to it (area manga on, §4n) */
     headers?: Record<string, string>
@@ -26,6 +26,8 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
     height: number
     onSize?: (index: number, size: { width: number, height: number }) => void
     onLoaded?: (index: number) => void
+    /** "Load the page again" was tapped: the reader asks for the addresses again, a new one starts the page over */
+    onRetry?: () => void
     /** FlashList reuses the view: a new page must not show the previous one's picture for a frame */
     recycle?: boolean
     /** Mounted ahead, not on the screen yet */
@@ -109,6 +111,7 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
                 setFailed(false)
                 setMissing(false)
                 setAttempt(a => a + 1)
+                onRetry?.()
             }} className="min-h-12 flex-row items-center justify-center gap-2 rounded-full border border-sm-line-strong bg-sm-surface-control px-4 py-2 active:bg-sm-surface-raised">
                 <RotateCw size={18} color={themed.smText} />
                 <Text className="shrink text-sm font-semibold">{t("Load the page again", "Seite erneut laden")}</Text>

@@ -68,6 +68,13 @@ export function forgetMangaCache(mediaId?: number): void {
     for (const [key, entry] of kept) if (mediaId === undefined || entry.mediaId === mediaId) kept.delete(key)
 }
 
+const pagesKey = (provider: string, mediaId: number, chapterId: string) => `${provider}|${mediaId}|pages|${chapterId}`
+
+/** Forgets the pages of one chapter: the reader asks again for addresses that ran out */
+export function forgetMangaPages(provider: string, mediaId: number, chapterId: string): void {
+    kept.delete(pagesKey(provider, mediaId, chapterId))
+}
+
 /** How many answers the core keeps now (tests) */
 export function keptMangaAnswers(): number {
     return kept.size
@@ -381,7 +388,7 @@ export async function chapterListOf(environment: MangaEnvironment, id: string, m
 /** The pages of a chapter from its provider in the order of its `index`, numbered by their place, `headers` always an object; none is an error */
 export async function pageListOf(environment: MangaEnvironment, id: string, mediaId: number, chapterId: string): Promise<Page[]> {
     const provider = await providerOf(environment, id)
-    const pages = await keptFor(environment, `${id}|${mediaId}|pages|${chapterId}`, mediaId, PAGES_KEEP_MS, async () => {
+    const pages = await keptFor(environment, pagesKey(id, mediaId, chapterId), mediaId, PAGES_KEEP_MS, async () => {
         const answer = await provider.call<unknown>("findChapterPages", chapterId)
         return (Array.isArray(answer) ? answer : []).filter(isRecord).filter(page => text(page.url) !== "").map((page, place) => ({
             provider: id,

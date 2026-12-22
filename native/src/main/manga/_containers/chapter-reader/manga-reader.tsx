@@ -7,6 +7,7 @@ import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { cn } from "@/components/ui/core/styling"
 import { Slider } from "@/components/ui/slider/slider"
 import { Text } from "@/components/ui/text/text"
+import { forgetMangaPages } from "@/core/manga/manga"
 import { useTr } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
@@ -182,6 +183,13 @@ function Reader({ source }: { source: MangaReaderSource }) {
         }, { onSuccess: () => { if (goToNext) goToChapter("next") } })
     }
 
+    // "Load the page again": the addresses may have run out, so the core asks the source anew instead of giving the kept ones
+    const refreshPages = React.useCallback(() => {
+        if (!currentChapter || !pageContainer || pageContainer.isDownloaded) return
+        forgetMangaPages(currentChapter.provider, entry.media?.id ?? entry.mediaId, currentChapter.chapterId)
+        void retryPages()
+    }, [currentChapter, pageContainer, entry.media?.id, entry.mediaId, retryPages])
+
     // pages that are already here stay when loading them again fails (offline)
     const pageContainerError = pagesFailed && !pageContainer
     const pagesReady = !pageContainerLoading && !pageContainerError
@@ -319,8 +327,8 @@ function Reader({ source }: { source: MangaReaderSource }) {
                 </View>
             </View> : pageContainerLoading || !pageContainer || !started ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.smTextMuted} size="large" /></View>
                 : effectiveMode === MangaReadingMode.LONG_STRIP
-                    ? <MangaVerticalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} initialPageIndex={firstPage} width={window.width} height={readerHeight} />
-                    : <MangaHorizontalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} width={window.width} height={readerHeight} onPastEnd={onPastEnd} />}
+                    ? <MangaVerticalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} onRetry={refreshPages} initialPageIndex={firstPage} width={window.width} height={readerHeight} />
+                    : <MangaHorizontalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} onRetry={refreshPages} width={window.width} height={readerHeight} onPastEnd={onPastEnd} />}
         </View>
 
         {readerBrightness < 100 && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "#000", opacity: (100 - readerBrightness) / 100 }} />}

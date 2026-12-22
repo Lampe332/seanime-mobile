@@ -87,6 +87,8 @@ export type BackupFile = {
     extensions: { files: Record<string, string>, disabled: string[] }
     /** The local account's lists (no AniList account), or the ones kept for uploading to AniList; null: none */
     localLists: Partial<Record<ListKind, ListCollection>> | null
+    /** The kinds the local account had no entries of: a "replace" empties them. Missing when signed in to AniList, and in older files */
+    emptyLists?: ListKind[]
     /** The app's own preferences, key → stored text */
     preferences: Record<string, string>
 }
@@ -175,6 +177,13 @@ async function localLists(environment: Environment, database: CoreDatabase): Pro
     return Object.keys(lists).length > 0 ? lists : null
 }
 
+async function emptyLists(environment: Environment, database: CoreDatabase): Promise<ListKind[]> {
+    if (!await withoutAnilistAccount(environment)) return []
+    const empty: ListKind[] = []
+    for (const kind of KINDS) if (entryCount(await storedCollection(database, kind)) === 0) empty.push(kind)
+    return empty
+}
+
 async function keptLocalLists(database: CoreDatabase, kind: ListKind): Promise<ListCollection | null> {
     const rows = await inOrder(database, () => database.select({ answer: anilistAnswers.answer }).from(anilistAnswers)
         .where(eq(anilistAnswers.question, LOCAL_LISTS_QUESTION(kind))))
@@ -204,6 +213,7 @@ export async function makeBackup(environment: Environment, app: { appVersion: st
         }
         extensions.disabled = [...await disabledIds(place)].sort()
     }
+    const empty = await emptyLists(environment, database)
     return {
         format: BACKUP_FORMAT,
         formatVersion: BACKUP_FORMAT_VERSION,
@@ -212,6 +222,7 @@ export async function makeBackup(environment: Environment, app: { appVersion: st
         tables,
         extensions,
         localLists: await localLists(environment, database),
+        ...(empty.length > 0 ? { emptyLists: empty } : {}),
         preferences: preferencesWithoutSecrets(app.preferences),
     }
 }
@@ -260,6 +271,7 @@ export function readBackup(text: string): BackupFile {
             lists[kind] = collection as ListCollection
         }
     }
+    const empty = Array.isArray(parsed.emptyLists) ? KINDS.filter(kind => (parsed.emptyLists as unknown[]).includes(kind) && !lists[kind]) : []
     const preferences: Record<string, string> = {}
     if (isRecord(parsed.preferences)) {
         for (const [key, value] of Object.entries(parsed.preferences)) if (typeof value === "string") preferences[key] = value
@@ -272,6 +284,7 @@ export function readBackup(text: string): BackupFile {
         tables,
         extensions: { files: files as Record<string, string>, disabled },
         localLists: Object.keys(lists).length > 0 ? lists : null,
+        ...(empty.length > 0 ? { emptyLists: empty } : {}),
         preferences,
     }
 }
@@ -373,6 +386,13 @@ export async function restoreBackup(environment: Environment, file: BackupFile, 
             }
             // signed in to AniList: kept aside, for "Upload local lists" (anilist/changes.ts)
             else if (mode === "replace" || !(await keptLocalLists(database, kind))) await keepAnswer(database, LOCAL_LISTS_QUESTION(kind), collection, environment.now())
+        }
+    }
+
+    // the local account had no lists when the file was made (undoing a restore that brought some): none again
+    if (mode === "replace" && file.emptyLists && await withoutAnilistAccount(environment)) {
+        for (const kind of file.emptyLists) {
+            if (entryCount(await storedCollection(database, kind)) > 0) await keepCollection(database, kind, { MediaListCollection: { lists: [] } }, environment.now())
         }
     }
 

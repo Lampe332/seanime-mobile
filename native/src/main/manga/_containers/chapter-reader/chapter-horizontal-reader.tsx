@@ -35,9 +35,11 @@ import { mountedPages } from "./reader-pages"
  * gesture zoom is on, the finger moves the page instead. The pages of the next step are mounted hidden (the web kept
  * every page so).
  */
-export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, width, height, onPastEnd }: {
+export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, onRetry, width, height, onPastEnd }: {
     /** a tap or swipe forward on the last page */
     onPastEnd: () => void
+    /** a failed page is loaded again */
+    onRetry: () => void
     pageContainer: Manga_PageContainer | undefined
     pageUrl: (index: number) => string | undefined
     pageHeaders?: (index: number) => Record<string, string> | undefined
@@ -141,7 +143,7 @@ export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, wid
                 accessibilityElementsHidden={waits} importantForAccessibility={waits ? "no-hide-descendants" : "auto"}
                 style={[inPair && pageGap ? { marginHorizontal: 4 } : undefined, waits ? { position: "absolute", left: 0, top: 0, opacity: 0 } : undefined]}>
                 <ChapterPage url={pageUrl(index)} headers={pageHeaders?.(index)} index={index} width={size.width} height={size.height}
-                    onSize={onSize} onLoaded={handlePageLoad} waits={waits} zoomed={!waits && gestures.zoomed} />
+                    onSize={onSize} onLoaded={handlePageLoad} onRetry={onRetry} waits={waits} zoomed={!waits && gestures.zoomed} />
                 {/* the shadow on the inner edge of each page, where the two meet */}
                 {showShadows && !waits && <View pointerEvents="none" className="absolute bottom-0 top-0 w-[3%]"
                     style={isLeft ? { right: 0, backgroundImage: "linear-gradient(-90deg, rgba(17,17,17,0.3) 0%, rgba(17,17,17,0) 100%)" }

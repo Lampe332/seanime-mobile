@@ -70,6 +70,17 @@ describe("the sync package", () => {
         expect(pkg.tables).not.toHaveProperty("apkxRepos")
     })
 
+    it("says nothing of the empty local lists a backup file names: the content and the hash stay as they were", async () => {
+        const one = await filled()
+        one.secrets.delete(ACCOUNT_TOKEN_SECRET)
+        const file = await makeBackup(one.environment, { appVersion: "4.2.0", preferences: {} })
+        expect(file.emptyLists).toEqual(["ANIME", "MANGA"])
+        const pkg = await makePackage(one.environment, app(PREFERENCES))
+        expect(pkg).not.toHaveProperty("emptyLists")
+        expect(Object.keys(pkg).sort()).toEqual(["appVersion", "createdAt", "extensions", "format", "formatVersion", "localLists", "preferences", "secrets", "tables"])
+        expect(packageHash(sodium, pkg)).toBe("KOPzzHvuArkIpJTrBQQ2tny8cpkix7NIdksPBQ6E_X4")
+    })
+
     it("carries the secrets the file backup leaves out, never the device's or the account's keys", async () => {
         const one = await filled()
         const pkg = await makePackage(one.environment, app(PREFERENCES))

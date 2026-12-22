@@ -372,6 +372,8 @@ export function MobilePlaylists() {
     )
 }
 
+const limitReached = (t: Translate) => toast.error(t(`A playlist can contain up to ${MAX_PLAYLIST_EPISODES} episodes.`, `Eine Playlist kann höchstens ${MAX_PLAYLIST_EPISODES} Folgen enthalten.`))
+
 function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
     t: Translate
     entry: Anime_LibraryCollectionEntry
@@ -389,13 +391,16 @@ function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
     React.useEffect(() => {
         if (!data || !episodeToAdd || selectedMedia !== entry.mediaId) return
         const found = available.find(n => n.episode?.aniDBEpisode === episodeToAdd)
-        if (found && !episodes.some(n => samePlaylistEpisode(n, found))) onChange(togglePlaylistEpisode(episodes, found))
+        if (found && !episodes.some(n => samePlaylistEpisode(n, found))) {
+            if (episodes.length >= MAX_PLAYLIST_EPISODES) limitReached(t)
+            else onChange(togglePlaylistEpisode(episodes, found))
+        }
         setEpisodeToAdd(null)
-    }, [data, episodeToAdd, selectedMedia, entry.mediaId, available, episodes, onChange, setEpisodeToAdd])
+    }, [data, episodeToAdd, selectedMedia, entry.mediaId, available, episodes, onChange, setEpisodeToAdd, t])
 
     const allSelected = available.length > 0 && available.every(ep => episodes.some(n => samePlaylistEpisode(n, ep)))
     const selectedCount = available.filter(ep => episodes.some(n => samePlaylistEpisode(n, ep))).length
-    const limit = () => toast.error(t(`A playlist can contain up to ${MAX_PLAYLIST_EPISODES} episodes.`, `Eine Playlist kann höchstens ${MAX_PLAYLIST_EPISODES} Folgen enthalten.`))
+    const limit = () => limitReached(t)
     return (
         <View className="gap-3">
             <View className="flex-row flex-wrap items-center justify-between gap-3">

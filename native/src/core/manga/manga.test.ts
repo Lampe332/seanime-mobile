@@ -12,7 +12,7 @@ import { closeExtensionSandboxes } from "../extensions/manage/manage"
 import { nodeSandboxEngine } from "../extensions/sandbox/node-engine"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { chapterNumberOf } from "./library"
-import { CHAPTERS_KEEP_MS, chaptersOf, forgetMangaCache, keptFor, keptMangaAnswers, searchRating } from "./manga"
+import { CHAPTERS_KEEP_MS, chaptersOf, forgetMangaCache, forgetMangaPages, keptFor, keptMangaAnswers, searchRating } from "./manga"
 import { removeMapping, setMapping } from "./mappings"
 import { forgetSourceRefresh } from "./source-refresh"
 import recorded from "./manga.recorded.json"
@@ -244,6 +244,19 @@ describe("manga answers against the recorded form", () => {
         // an empty answer is not kept: trying again asks the provider again instead of failing from the cache for 10 minutes
         await expect(ask("POST", "/api/v1/manga/pages", { ...body, chapterId: "m-0/c4" })).rejects.toThrow("no pages found")
         expect(calls.filter(call => call === "findChapterPages m-0/c4")).toHaveLength(2)
+    })
+
+    it("pages: loading a page again asks the source for the chapter's addresses anew, the other chapters stay kept", async () => {
+        const pages = (chapterId: string) => ask("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId, doublePage: false })
+        const asked = (chapterId: string) => calls.filter(call => call === `findChapterPages ${chapterId}`).length
+        await pages("m-0/c0")
+        await pages("m-0/c1")
+        await pages("m-0/c0")
+        expect(asked("m-0/c0")).toBe(1)
+        forgetMangaPages("manga", 30, "m-0/c0")
+        await pages("m-0/c0")
+        await pages("m-0/c1")
+        expect([asked("m-0/c0"), asked("m-0/c1")]).toEqual([2, 1])
     })
 
     it("pages: numbered by their place, also when the source counts from 1 or gives every page the same number", async () => {

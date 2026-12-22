@@ -31,7 +31,7 @@ type PageSize = { width: number, height: number }
 const DRAW_STEPS = [0, 0.5, 1, 2]
 
 /** One page of the strip; memoized, so a page that loads elsewhere does not draw the visible ones again. */
-const StripCell = React.memo(function StripCell({ index, url, headers, width, height, gapAfter, onPress, onSize, onLoaded }: {
+const StripCell = React.memo(function StripCell({ index, url, headers, width, height, gapAfter, onPress, onSize, onLoaded, onRetry }: {
     index: number
     url: string | undefined
     headers: Record<string, string> | undefined
@@ -41,11 +41,12 @@ const StripCell = React.memo(function StripCell({ index, url, headers, width, he
     onPress: () => void
     onSize: (index: number, size: PageSize) => void
     onLoaded: (index: number) => void
+    onRetry: () => void
 }) {
     return <Pressable accessible={false} onPress={onPress}
         style={{ height: height + gapAfter, alignItems: "center", paddingHorizontal: 16 }}>
         <ChapterPage url={url} headers={headers} index={index} width={width} height={height} recycle
-            onSize={onSize} onLoaded={onLoaded} />
+            onSize={onSize} onLoaded={onLoaded} onRetry={onRetry} />
     </Pressable>
 })
 
@@ -59,10 +60,12 @@ const StripCell = React.memo(function StripCell({ index, url, headers, width, he
  * jump lands on guessed page heights, and a wrong index would be saved). The page under the line comes from the list's
  * own layout, the one the scroll offset belongs to.
  */
-export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initialPageIndex, width, height }: {
+export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, onRetry, initialPageIndex, width, height }: {
     pageContainer: Manga_PageContainer | undefined
     pageUrl: (index: number) => string | undefined
     pageHeaders?: (index: number) => Record<string, string> | undefined
+    /** a failed page is loaded again */
+    onRetry: () => void
     initialPageIndex: number
     width: number
     height: number
@@ -110,12 +113,12 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
         return () => cancelIdleCallback(task)
     }, [drawStep])
 
-    // a new chapter: not read yet, restore its page
+    // a new chapter (the reader is keyed by it): not read yet, restore its page. New addresses of the same pages leave the place alone
     React.useEffect(() => {
         setIsLastPage(false)
         pending.current = initialPageIndex
         if (initialPageIndex > 0) void list.current?.scrollToIndex({ index: initialPageIndex, animated: false })
-    }, [pageContainer?.pages, initialPageIndex, setIsLastPage])
+    }, [initialPageIndex, setIsLastPage])
     // the whole chapter on one screen: nothing scrolls, so it is read once its pages are there
     const fits = stripFitsScreen(heights, gap, height, indexes.every(index => !!(sizes[index] ?? pageContainer?.pageDimensions?.[index])))
     React.useEffect(() => {
@@ -201,11 +204,11 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
     const strip = <FlashList
         ref={list}
         data={indexes}
-        keyExtractor={index => `${index}-${pageContainer?.pages?.[index]?.url}`}
+        keyExtractor={String}
         extraData={pageSizes}
         initialScrollIndex={initialPageIndex > 0 && initialPageIndex < count ? initialPageIndex : undefined}
         renderItem={({ item: index }) => <StripCell index={index} url={pageUrl(index)} headers={pageHeadersList[index]}
-            width={(pageSizes[index] ?? sizeOf(index)).width} height={(pageSizes[index] ?? sizeOf(index)).height} gapAfter={index < count - 1 ? gap : 0} onPress={onPress} onSize={onSize} onLoaded={onLoaded} />}
+            width={(pageSizes[index] ?? sizeOf(index)).width} height={(pageSizes[index] ?? sizeOf(index)).height} gapAfter={index < count - 1 ? gap : 0} onPress={onPress} onSize={onSize} onLoaded={onLoaded} onRetry={onRetry} />}
         // a long chapter loads the next pages before they reach the screen (after the opening, see `drawStep`)
         drawDistance={height * DRAW_STEPS[drawStep]}
         onScrollBeginDrag={() => { pending.current = null }}
