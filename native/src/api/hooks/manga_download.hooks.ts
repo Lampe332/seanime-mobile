@@ -13,7 +13,7 @@ import { tr } from "@/lib/app-language"
 export function useDownloadMangaChapters(id: Nullish<string | number>, provider: Nullish<string>) {
     const queryClient = useQueryClient()
 
-    return useServerMutation<boolean, DownloadMangaChapters_Variables>({
+    return useServerMutation<true | { missing: number }, DownloadMangaChapters_Variables>({
         endpoint: API_ENDPOINTS.MANGA_DOWNLOAD.DownloadMangaChapters.endpoint,
         method: API_ENDPOINTS.MANGA_DOWNLOAD.DownloadMangaChapters.methods[0],
         mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.DownloadMangaChapters.key, String(id), provider],

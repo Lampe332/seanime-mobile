@@ -1,7 +1,7 @@
 // geschrieben nach: settings-account.tsx (Anmeldeformular, PasswordField) und settings-more.tsx (Nakama, Host-Warnung)
 
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { type MediaServerKind, type MediaServerStatus, readingFinished, useCheckPlexSignIn, useChoosePlexServer, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings, useStartPlexSignIn } from "@/api/hooks/mediaserver.hooks"
+import { type MediaServerKind, type MediaServerStatus, failureStands, readingFinished, useCheckPlexSignIn, useChoosePlexServer, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings, useStartPlexSignIn } from "@/api/hooks/mediaserver.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
@@ -432,7 +432,7 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
         if (readingFinished(wasReading.current, status.reading)) reloadLibrary()
         wasReading.current = status.reading
     }, [status.reading, reloadLibrary])
-    const failure = refresh.error ? failureText(t, refresh.error, status.kind) :status.problem ? problemText(t, status.problem) : ""
+    const failure = refresh.error && failureStands(status, refresh.submittedAt) ? failureText(t, refresh.error, status.kind) : status.problem ? problemText(t, status.problem) : ""
 
     function readAgain() {
         refresh.mutate(undefined, {

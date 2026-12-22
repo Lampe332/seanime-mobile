@@ -2,11 +2,11 @@ import { getAppLanguage, tr } from "@/lib/app-language"
 import { storage } from "@/lib/storage"
 import React from "react"
 import { requestWidgetUpdate, type WidgetTaskHandlerProps } from "react-native-android-widget"
-import { anilist, listMedia, NoAniListUserError, resolveUser, UPCOMING_QUERY, UpcomingFetch, userId } from "../airing/anilist-public"
+import { anilist, listMedia, NoAniListUserError, resolveUser, serverUser, UPCOMING_QUERY, UpcomingFetch, userId } from "../airing/anilist-public"
 import { CONTINUE_WIDGET_NAME } from "./continue-widget"
 import { continueView } from "./continue-widget-task"
 import { REFRESH_ACTION, UpcomingWidget, WIDGET_NAME } from "./upcoming-widget"
-import { createWidgetCache, FetchedEntry, stampText } from "./widget-cache"
+import { createWidgetCache, FetchedEntry, listOfUser, stampText } from "./widget-cache"
 
 /*
  * What the widget does (UpcomingAnimeWidget.kt + AnimeListService.kt): redraws use the stored list; a fetch runs when
@@ -47,8 +47,7 @@ function stamp() {
     return stampText(cache.savedAt(), Date.now(), getAppLanguage())
 }
 
-async function fetchUpcoming(): Promise<FetchedEntry[]> {
-    const name = await resolveUser()
+async function fetchUpcoming(name: string): Promise<FetchedEntry[]> {
     const data = await anilist<UpcomingFetch>(UPCOMING_QUERY, { userId: await userId(name) })
     return listMedia(data)
         .map(media => ({
@@ -66,8 +65,8 @@ let fetching: Promise<void> | null = null
 function fetchIntoCache(): Promise<void> {
     if (!fetching) {
         cache.setLoading(true)
-        fetching = fetchUpcoming()
-            .then(fresh => cache.save(fresh))
+        fetching = listOfUser(resolveUser, fetchUpcoming)
+            .then(fresh => cache.save(fresh.list, fresh.user))
             .catch(error => cache.setError(error instanceof NoAniListUserError
                 ? tr("Open Seanime Mobile and log in to AniList, then refresh.", "Seanime Mobile öffnen und bei AniList anmelden, dann aktualisieren.")
                 : tr("No connection. The list updates once you are online.", "Keine Verbindung. Die Liste wird mit Internet aktualisiert.")))
@@ -108,6 +107,8 @@ export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction,
 
 /** The app (root) brings the widget up to date when it starts or the user changes; only fetches when the list is outdated. */
 export async function refreshUpcomingWidget({ force = false }: { force?: boolean } = {}) {
+    const user = await serverUser()
+    if (user) cache.takeUser(user)
     if (force || needsFetch()) await fetchIntoCache()
     await redrawAll()
 }

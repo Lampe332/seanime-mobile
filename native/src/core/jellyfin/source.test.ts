@@ -49,6 +49,8 @@ let silent = false
 let status = 200
 /** Set: the server answers as Silo does (silo.invented.json), and ani.zip knows the title the series belongs to */
 let siloMode = false
+/** The series whose seasons and episodes the server answers with an error, and with which */
+let broken: Record<string, number> = {}
 /** Set: the server has no series at all */
 let noSeries = false
 let calls: { url: string, headers: Record<string, string> }[] = []
@@ -87,6 +89,7 @@ const httpFetch = (async (url: string, init: { headers?: Record<string, string>,
             return answer(200, { Items: SERIES.map(show => ({ Id: show.id, Type: "Series", Name: show.name, ProductionYear: 2020, ProviderIds: show.ids, Path: "" })), TotalRecordCount: SERIES.length })
         }
         const [, id, kind] = /^\/Shows\/([^/]+)\/(Seasons|Episodes)$/.exec(path) ?? []
+        if (broken[id]) return answer(broken[id], {})
         if (kind === "Seasons") return answer(200, { Items: [{ Id: `${id}-s1`, SeriesId: id, IndexNumber: 1, Name: "Season 1", ProductionYear: 2020, ProviderIds: {} }] })
         if (kind === "Episodes") {
             return answer(200, { Items: serverEpisodeNumbers.map(number => ({
@@ -137,6 +140,7 @@ beforeEach(async () => {
     silent = false
     status = 200
     siloMode = false
+    broken = {}
     calls = []
     stuck = null
     noSeries = false
@@ -375,6 +379,29 @@ describe("the library never waits for the media server", () => {
         expect(await shown()).toBe(true)
         expect(await withServerFiles(page(), environment)).toMatchObject({ _isMediaServerEntry: true })
         expect(await (await environment.database()).select().from(mediaserverSeries)).toHaveLength(4)
+    })
+
+    it("takes the other series when the server fails on one, which stays as it was", async () => {
+        await readServer()
+        serverEpisodeNumbers = [1, 2, 3]
+        broken = { sB: 500 }
+        await readServer()
+        const rows = await (await environment.database()).select().from(mediaserverSeries)
+        const counts = Object.fromEntries(rows.map(row => [row.seriesId, (row.content as { episodes: unknown[] }).episodes.length]))
+        expect(counts).toEqual({ sA: 3, sB: 2, sC: 3, sD: 3 })
+        expect((await serverOverview(environment)).problem).toBe("")
+    })
+
+    it("keeps everything as it was when the sign-in is refused on one series or the server fails on all", async () => {
+        await readServer()
+        serverEpisodeNumbers = [1, 2, 3]
+        for (const [failing, problem] of [[{ sB: 401 }, "rejected"], [{ sA: 500, sB: 500, sC: 500, sD: 500 }, "failed"]] as const) {
+            broken = failing
+            await readServer().catch(() => undefined)
+            const rows = await (await environment.database()).select().from(mediaserverSeries)
+            expect(rows.map(row => (row.content as { episodes: unknown[] }).episodes.length)).toEqual([2, 2, 2, 2])
+            expect((await serverOverview(environment)).problem).toBe(problem)
+        }
     })
 
     it("tries again after a failure only when the pause is over", async () => {

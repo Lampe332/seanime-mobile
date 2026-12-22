@@ -26,18 +26,27 @@ const KEY_LOADING = "widget.is_loading"
 const KEY_ERROR = "widget.error_message"
 const KEY_ERROR_TIMESTAMP = "widget.error_timestamp"
 const KEY_NEXT_AIRING = "widget.next_airing"
+const KEY_USER = "widget.user"
 const CACHE_DURATION = 3 * 60 * 60 * 1000
 // a failed fetch is not repeated by every redraw, only by the refresh button or after this
 const ERROR_PAUSE = 15 * 60 * 1000
 
 export function createWidgetCache(store: KeyValue, clock: () => number = Date.now) {
     return {
-        save(entries: FetchedEntry[]) {
+        /** The app's user: another one's list (or one of an unknown user) is dropped, so that the next look fetches */
+        takeUser(user: string) {
+            if (store.getString(KEY_USER) === user) return
+            for (const key of [KEY_DATA, KEY_TIMESTAMP, KEY_NEXT_AIRING, KEY_ERROR, KEY_ERROR_TIMESTAMP]) store.remove(key)
+            store.set(KEY_USER, user)
+        },
+
+        save(entries: FetchedEntry[], user: string) {
             const now = clock()
             const saved: WidgetEntry[] = entries.map(({ timeUntil, ...entry }) => ({ ...entry, airingAt: Math.floor(now / 1000) + timeUntil }))
             const nextAiring = saved.length ? Math.min(...saved.map(it => it.airingAt)) : Number.MAX_SAFE_INTEGER
             store.set(KEY_DATA, JSON.stringify(saved))
             store.set(KEY_TIMESTAMP, now)
+            store.set(KEY_USER, user)
             store.set(KEY_NEXT_AIRING, nextAiring)
             store.set(KEY_LOADING, false)
             store.remove(KEY_ERROR)
@@ -82,6 +91,19 @@ export function createWidgetCache(store: KeyValue, clock: () => number = Date.no
             return store.contains(KEY_DATA) && now - (store.getNumber(KEY_TIMESTAMP) ?? 0) < CACHE_DURATION &&
                 Math.floor(now / 1000) < (store.getNumber(KEY_NEXT_AIRING) ?? Number.MAX_SAFE_INTEGER)
         },
+    }
+}
+
+/** The list of the user signed in when it arrives: when the user changes meanwhile, it is loaded again for the new one */
+export async function listOfUser<T>(resolve: () => Promise<string>, load: (user: string) => Promise<T>): Promise<{ user: string, list: T }> {
+    for (let user = await resolve(); ;) {
+        const loaded = await load(user).then(list => ({ list }), (error: unknown) => ({ error }))
+        const now = await resolve()
+        if (now === user) {
+            if ("error" in loaded) throw loaded.error
+            return { user, list: loaded.list }
+        }
+        user = now
     }
 }
 

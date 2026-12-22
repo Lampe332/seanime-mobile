@@ -365,7 +365,7 @@ describe("manga downloads in the core", () => {
     })
 
     it("queues the chapters the source has when one of many is missing there", async () => {
-        expect(await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["nope", "c-0", "c-2"], startNow: true })).toBe(true)
+        expect(await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["nope", "c-0", "c-2"], startNow: true })).toEqual({ missing: 1 })
         expect((await queue()).map(item => item.chapterId)).toEqual(["c-0", "c-2"])
         expect(requests.length).toBeGreaterThan(0)
     })

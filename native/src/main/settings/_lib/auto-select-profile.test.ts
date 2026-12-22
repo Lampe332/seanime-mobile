@@ -1,6 +1,6 @@
 import type { Anime_AutoSelectProfile } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { addToken, EMPTY_FORM, formEquals, formErrors, formToProfile, isValidSize, profileToForm, removeToken, toggleToken, withStored } from "./auto-select-profile"
+import { addToken, EMPTY_FORM, formEquals, formErrors, formToProfile, isValidSize, profileToForm, removeToken, toggleToken, withStored, withTyped } from "./auto-select-profile"
 
 describe("auto-select profile", () => {
     it("treats the empty profile of the server (null lists, empty preferences) as the empty form", () => {
@@ -44,6 +44,12 @@ describe("auto-select profile", () => {
         expect(removeToken(["A", "B"], "A")).toEqual(["B"])
         expect(toggleToken(["1080p"], "720p")).toEqual(["1080p", "720p"])
         expect(toggleToken(["1080p", "720p"], "1080p")).toEqual(["720p"])
+    })
+
+    it("takes a word along that was typed but not added", () => {
+        const form = { ...EMPTY_FORM, releaseGroups: ["Erai-raws"] }
+        expect(withTyped(form, { releaseGroups: " SubsPlease ", excludeTerms: "CamRip" })).toEqual({ ...form, releaseGroups: ["Erai-raws", "SubsPlease"], excludeTerms: ["CamRip"] })
+        expect(formEquals(withTyped(form, { releaseGroups: "erai-raws", excludeTerms: " " }), form)).toBe(true)
     })
 
     it("validates sizes like the server and rejects a minimum above the maximum", () => {

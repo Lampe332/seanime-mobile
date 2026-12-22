@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { type MediaServerStatus, readingFinished, STATUS_READING_POLL_MS, statusRefetchInterval } from "./mediaserver.hooks"
+import { type MediaServerStatus, failureStands, readingFinished, STATUS_READING_POLL_MS, statusRefetchInterval } from "./mediaserver.hooks"
 
 const status = (reading: boolean): MediaServerStatus => ({
     kind: "silo", signedIn: true, serverName: "Made", username: "made", url: "https://media.example", sendProgress: true,
@@ -19,5 +19,11 @@ describe("the media server status on the settings page", () => {
         expect(readingFinished(true, true)).toBe(false)
         expect(readingFinished(false, false)).toBe(false)
         expect(readingFinished(false, true)).toBe(false)
+    })
+
+    it("lets a later reading that worked settle a failure", () => {
+        expect(failureStands({ lastReadAt: null }, 100)).toBe(true)
+        expect(failureStands({ lastReadAt: 50 }, 100)).toBe(true)
+        expect(failureStands({ lastReadAt: 150 }, 100)).toBe(false)
     })
 })

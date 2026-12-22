@@ -45,8 +45,37 @@ export async function atMost<T>(limit: number, items: T[], work: (item: T) => Pr
     await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
 }
 
+/** The shows of the reading before, by the server's series id */
+export type KeptShows = ReadonlyMap<string, ServerShow>
+
+/** An answer that concerns the whole server: none at all (0) or a sign-in it does not accept */
+function endsReading(error: unknown): boolean {
+    const status = error instanceof Error && "status" in error ? error.status : undefined
+    return typeof status !== "number" || status === 0 || status === 401 || status === 403
+}
+
+/**
+ * Reads the seasons and episodes of each series. One the server fails on stays as it was kept (or is left out), so that
+ * it does not hold up the others; no answer, a refused sign-in or a failure on every series fails all.
+ */
+export async function readEachShow(series: JellyfinSeries[], kept: KeptShows, read: (item: JellyfinSeries) => Promise<ServerShow>): Promise<Map<string, ServerShow>> {
+    const shows = new Map<string, ServerShow>()
+    let failures = 0
+    await atMost(REQUESTS_AT_ONCE, series, async item => {
+        try {
+            shows.set(item.id, await read(item))
+        }
+        catch (error) {
+            if (endsReading(error) || ++failures === series.length) throw error
+            const before = kept.get(item.id)
+            if (before) shows.set(item.id, before)
+        }
+    })
+    return shows
+}
+
 /** Every series and movie of the server with its seasons and episodes, in the server's order */
-async function listShows(session: JellyfinSession, environment: MediaServerEnvironment): Promise<ServerShow[]> {
+async function listShows(session: JellyfinSession, environment: MediaServerEnvironment, kept: KeptShows): Promise<ServerShow[]> {
     const all: JellyfinSeries[] = []
     for (let start = 0; ; start += PAGE) {
         const page = await listSeries(environment.fetch, session, start, PAGE)
@@ -55,14 +84,13 @@ async function listShows(session: JellyfinSession, environment: MediaServerEnvir
         await environment.pause("mediaserver series")
     }
     const series = all.filter(item => item.id)
-    const read = new Map<string, ServerShow>()
-    await atMost(REQUESTS_AT_ONCE, series.filter(item => item.type !== "Movie"), async item => {
+    const read = await readEachShow(series.filter(item => item.type !== "Movie"), kept, async item => {
         await environment.pause("mediaserver series")
         const seasons = await listSeasons(environment.fetch, session, item.id)
         const episodes = await listEpisodes(environment.fetch, session, item.id)
-        read.set(item.id, { series: item, seasons, episodes })
+        return { series: item, seasons, episodes }
     })
-    return series.map(item => (item.type === "Movie" ? movieShow(item) : read.get(item.id) as ServerShow))
+    return series.flatMap(item => (item.type === "Movie" ? movieShow(item) : read.get(item.id) ?? []))
 }
 
 /* ── Playing ──────────────────────────────────────────────────────────── */
@@ -177,7 +205,7 @@ export function jellyfinServer(kind: ServerKind, session: JellyfinSession, envir
     return {
         kind,
         serverId: session.serverId,
-        listShows: () => listShows(session, environment),
+        listShows: (kept = new Map()) => listShows(session, environment, kept),
         playable: async episode => playable(session, episode, environment.now()),
         report: one => report(one, session, environment),
     }

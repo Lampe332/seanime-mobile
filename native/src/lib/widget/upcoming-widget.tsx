@@ -28,26 +28,26 @@ export type UpcomingWidgetProps = {
 
 export function UpcomingWidget({ title, note, entries, nowSeconds, episodeText }: UpcomingWidgetProps) {
     return (
-        <FlexWidget style={{ height: "match_parent", width: "match_parent", backgroundColor: "#000000", padding: 12, flexDirection: "column" }}>
-            <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center", marginBottom: 12 }}>
-                {/* the refresh button is 24 dp wide: the same space on the left keeps logo and title in the middle */}
-                <FlexWidget style={{ width: 24, height: 24 }} />
+        <FlexWidget style={{ height: "match_parent", width: "match_parent", backgroundColor: "#000000", paddingBottom: 12, flexDirection: "column" }}>
+            <FlexWidget style={{ width: "match_parent", flexDirection: "row", alignItems: "center" }}>
+                {/* the refresh button is 48 dp wide (its icon stays 12 dp from the edges): the same space on the left keeps logo and title in the middle */}
+                <FlexWidget style={{ width: 48, height: 48 }} />
                 <FlexWidget style={{ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center" }} clickAction="OPEN_APP">
                     <ImageWidget image={require("../../../assets/images/icon.png")} imageWidth={24} imageHeight={24} radius={12} />
                     <TextWidget text={title} style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "bold", marginLeft: 10 }} maxLines={1} truncate="END" />
                 </FlexWidget>
-                <FlexWidget style={{ width: 24, height: 24, padding: 2 }} clickAction={REFRESH_ACTION}>
+                <FlexWidget style={{ width: 48, height: 48, padding: 14 }} clickAction={REFRESH_ACTION}>
                     <SvgWidget svg={SYNC_SVG} style={{ width: 20, height: 20 }} />
                 </FlexWidget>
             </FlexWidget>
             {note !== null && (
                 <TextWidget
                     text={note}
-                    style={{ width: "match_parent", color: "#888888", fontSize: 14, textAlign: "center", marginBottom: 8 }}
+                    style={{ width: "match_parent", color: "#888888", fontSize: 14, textAlign: "center", marginBottom: 8, marginHorizontal: 12 }}
                     maxLines={3}
                 />
             )}
-            <ListWidget style={{ height: "match_parent", width: "match_parent" }}>
+            <ListWidget style={{ height: "match_parent", width: "match_parent", marginHorizontal: 12 }}>
                 {entries.map(entry => (
                     <FlexWidget key={entry.mediaId} style={{ width: "match_parent", height: 95, paddingBottom: 10 }}>
                         <FlexWidget

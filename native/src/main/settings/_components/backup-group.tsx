@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { type BackupFile, type BackupSummary, type RestoreMode, backupFileName } from "@/core"
 import { coreErrorText } from "@/api/client/core-error-text"
 import { SafetyBackupError, hasSafetyBackup, lastSafetyBackup, pickBackup, restoreBackupFile, saveBackupToDevice, shareBackup } from "@/lib/app-backup"
-import { getAppLanguage, type Translate } from "@/lib/app-language"
+import { getAppLanguage, plural, type Translate } from "@/lib/app-language"
 import { LinkRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { reloadAppAsync } from "expo"
 import { markAppReload } from "@/lib/reload-mark"
@@ -23,18 +23,18 @@ import { formatDate } from "@/lib/i18n/format"
 
 /** "6 extensions · 12 playlists · …": only the parts the file has */
 function summaryLines(t: Translate, summary: BackupSummary): string[] {
-    const parts: [number, string, string][] = [
-        [summary.extensions, "extensions", "Erweiterungen"],
-        [summary.playlists, "playlists", "Playlists"],
-        [summary.watchPositions, "watch positions", "Wiedergabe-Stände"],
-        [summary.settings, "settings groups", "Einstellungs-Bereiche"],
-        [summary.homeItems, "home screen rows", "Startseiten-Reihen"],
-        [summary.localListEntries, "local list entries", "Einträge lokaler Listen"],
-        [summary.waitingChanges, "changes waiting for AniList", "wartende AniList-Änderungen"],
-        [summary.mangaPreferences, "manga choices", "Manga-Vorlieben"],
-        [summary.preferences, "app preferences", "App-Vorlieben"],
+    const parts: [number, [string, string], [string, string]][] = [
+        [summary.extensions, ["1 extension", "{0} extensions"], ["1 Erweiterung", "{0} Erweiterungen"]],
+        [summary.playlists, ["1 playlist", "{0} playlists"], ["1 Playlist", "{0} Playlists"]],
+        [summary.watchPositions, ["1 watch position", "{0} watch positions"], ["1 Wiedergabe-Stand", "{0} Wiedergabe-Stände"]],
+        [summary.settings, ["1 settings group", "{0} settings groups"], ["1 Einstellungs-Bereich", "{0} Einstellungs-Bereiche"]],
+        [summary.homeItems, ["1 home screen row", "{0} home screen rows"], ["1 Startseiten-Reihe", "{0} Startseiten-Reihen"]],
+        [summary.localListEntries, ["1 local list entry", "{0} local list entries"], ["1 Eintrag lokaler Listen", "{0} Einträge lokaler Listen"]],
+        [summary.waitingChanges, ["1 change waiting for AniList", "{0} changes waiting for AniList"], ["1 wartende AniList-Änderung", "{0} wartende AniList-Änderungen"]],
+        [summary.mangaPreferences, ["1 manga choice", "{0} manga choices"], ["1 Manga-Vorliebe", "{0} Manga-Vorlieben"]],
+        [summary.preferences, ["1 app preference", "{0} app preferences"], ["1 App-Vorliebe", "{0} App-Vorlieben"]],
     ]
-    return parts.filter(([count]) => count > 0).map(([count, en, de]) => `${count} ${t(en, de)}`)
+    return parts.filter(([count]) => count > 0).map(([count, en, de]) => plural(t, count, en, de))
 }
 
 function madeOn(t: Translate, summary: BackupSummary): string {

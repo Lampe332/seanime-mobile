@@ -106,7 +106,7 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     const searchingUp = searchFocused && keyboard > 0
     const asId = /^\d+$/.test(search) ? Number(search) : 0
 
-    const { data: results, isFetching: searching } = useAnilistListAnime({
+    const { data: results, isFetching: searching, isError: searchFailed } = useAnilistListAnime({
         search, page: 1, perPage: 8, isAdult: serverStatus?.settings?.anilist?.enableAdultContent ? undefined : false,
     }, open && search.length > 1 && !asId)
     const { data: byId, isFetching: loadingId } = useGetAnimeEntry(open && asId ? asId : null)
@@ -188,7 +188,7 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
                 {loading && !choices.length
                     ? <Muted accessibilityRole="progressbar">{t("Looking…", "Suche…")}</Muted>
                     : !choices.length
-                        ? <Muted>{search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
+                        ? <Muted>{searchFailed ? t("The search failed.", "Die Suche ist fehlgeschlagen.") : search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
                             : t("No suggestion for this series. Search above.", "Kein Vorschlag für diese Serie. Such oben.")}</Muted>
                         : <RowGroup>
                             {choices.map(choice => <PickRow key={choice.id} radio checked={anime?.id === choice.id} onPress={() => setAnime(choice)}

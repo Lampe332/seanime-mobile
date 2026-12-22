@@ -24,6 +24,11 @@ export function watchPartyMembership(status: Nakama_NakamaStatus | null | undefi
     return { me, isHost: me === "host", isParticipant, isPeer }
 }
 
+/** A host is set up on this device, so "not connected" means it does not answer or refuses */
+export function hasNakamaHost(nakama: { enabled?: boolean, isHost?: boolean, remoteServerURL?: string } | null | undefined): boolean {
+    return !!nakama?.enabled && !nakama.isHost && !!nakama.remoteServerURL?.trim()
+}
+
 /** The quiet line under a participant: Host, Relay, Origin, buffer (nakama-phone.tsx) */
 export function participantTags(participant: Nakama_WatchPartyParticipant, relayMode: boolean, t: Translate) {
     return [

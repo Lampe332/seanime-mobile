@@ -1,6 +1,6 @@
 import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { nakamaBadge, participantTags, watchPartyMembership } from "./nakama-status"
+import { hasNakamaHost, nakamaBadge, participantTags, watchPartyMembership } from "./nakama-status"
 
 const person = (id: string, extra: Partial<Nakama_WatchPartySessionParticipant> = {}) => ({
     id, username: id, isHost: false, canControl: false, isReady: true, latency: 0, useDenshiPlayer: false, isBuffering: false, bufferHealth: 1,
@@ -27,6 +27,15 @@ describe("watchPartyMembership", () => {
     it("the host is always in its session", () => {
         expect(watchPartyMembership(status({ isHost: true, currentWatchPartySession: session })).isHost).toBe(true)
         expect(watchPartyMembership(undefined)).toEqual({ me: null, isHost: false, isParticipant: false, isPeer: false })
+    })
+})
+
+describe("hasNakamaHost", () => {
+    it("tells a host that is set up from Nakama switched off or without an address", () => {
+        expect(hasNakamaHost({ enabled: true, isHost: false, remoteServerURL: "192.168.1.5:43211" })).toBe(true)
+        expect(hasNakamaHost({ enabled: false, isHost: false, remoteServerURL: "192.168.1.5:43211" })).toBe(false)
+        expect(hasNakamaHost({ enabled: true, isHost: false, remoteServerURL: " " })).toBe(false)
+        expect(hasNakamaHost(undefined)).toBe(false)
     })
 })
 

@@ -117,6 +117,14 @@ export function addToken(items: string[], raw: string, max = Infinity): string[]
     return [...items, token]
 }
 
+/** Words typed into a list's field but not added yet */
+export type TypedTokens = { releaseGroups: string, excludeTerms: string }
+
+/** The form as "Save" stores it: a word still standing in its field counts as added, so it is not lost with the sheet. */
+export function withTyped(form: AutoSelectForm, typed: TypedTokens): AutoSelectForm {
+    return { ...form, releaseGroups: addToken(form.releaseGroups, typed.releaseGroups), excludeTerms: addToken(form.excludeTerms, typed.excludeTerms) }
+}
+
 export function removeToken(items: string[], token: string): string[] {
     return items.filter(item => item !== token)
 }

@@ -3,7 +3,7 @@
 import type { JellyfinEpisode, JellyfinSession } from "../jellyfin/client"
 import type { ServerShow } from "../jellyfin/match"
 import type { PlaybackReport } from "../jellyfin/playback"
-import { type ServerSubtitleTrack, jellyfinServer } from "../jellyfin/server"
+import { type KeptShows, type ServerSubtitleTrack, jellyfinServer } from "../jellyfin/server"
 import type { ServerKind, ServerSettings } from "../jellyfin/source"
 import { plexServer } from "../plex/server"
 import type { CoreEnvironment } from "../registry"
@@ -33,8 +33,8 @@ export interface PlayableFile {
 export interface MediaServer {
     kind: ServerKind
     serverId: string
-    /** Every series and movie with its seasons and episodes, in the form of match.ts `ServerShow` */
-    listShows(): Promise<ServerShow[]>
+    /** Every series and movie with its seasons and episodes, in the form of match.ts `ServerShow`; `kept`: the ones read before */
+    listShows(kept?: KeptShows): Promise<ServerShow[]>
     /** One episode of the kept shows, ready to play */
     playable(episode: JellyfinEpisode): Promise<PlayableFile>
     /** True when the server took every call of the report; never fails */

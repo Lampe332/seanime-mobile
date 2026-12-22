@@ -3,7 +3,7 @@
 import type { HttpFetch } from "../anilist/client"
 import type { JellyfinEpisode, JellyfinMediaSource, JellyfinSeason, JellyfinSeries, JellyfinStream } from "../jellyfin/client"
 import type { ServerShow } from "../jellyfin/match"
-import { REQUESTS_AT_ONCE, atMost } from "../jellyfin/server"
+import { type KeptShows, readEachShow } from "../jellyfin/server"
 import type { MediaServerEnvironment, ServerSession } from "../mediaserver/server"
 import { askPlex, containerOf, count, plexUrl, records, text } from "./client"
 
@@ -159,7 +159,7 @@ function movieShow(series: JellyfinSeries, mediaSources: JellyfinMediaSource[]):
 }
 
 /** Every series and movie of the server's sections with seasons and episodes, in the server's order */
-export async function listPlexShows(session: ServerSession, environment: MediaServerEnvironment): Promise<ServerShow[]> {
+export async function listPlexShows(session: ServerSession, environment: MediaServerEnvironment, kept: KeptShows = new Map()): Promise<ServerShow[]> {
     const all: JellyfinSeries[] = []
     const movieSources = new Map<string, JellyfinMediaSource[]>()
     for (const section of await listSections(environment.fetch, session)) {
@@ -172,12 +172,11 @@ export async function listPlexShows(session: ServerSession, environment: MediaSe
         }
     }
     const series = all.filter(item => item.id)
-    const read = new Map<string, ServerShow>()
-    await atMost(REQUESTS_AT_ONCE, series.filter(item => item.type !== "Movie"), async item => {
+    const read = await readEachShow(series.filter(item => item.type !== "Movie"), kept, async item => {
         await environment.pause("mediaserver series")
         const seasons = await listPlexSeasons(environment.fetch, session, item.id)
         const episodes = await listPlexEpisodes(environment.fetch, session, item.id)
-        read.set(item.id, { series: item, seasons, episodes })
+        return { series: item, seasons, episodes }
     })
-    return series.map(item => (item.type === "Movie" ? movieShow(item, movieSources.get(item.id) ?? []) : read.get(item.id) as ServerShow))
+    return series.flatMap(item => (item.type === "Movie" ? movieShow(item, movieSources.get(item.id) ?? []) : read.get(item.id) ?? []))
 }

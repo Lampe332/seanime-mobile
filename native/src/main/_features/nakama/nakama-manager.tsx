@@ -45,7 +45,7 @@ import Settings from "lucide-react-native/icons/settings"
 import Unplug from "lucide-react-native/icons/unplug"
 import User from "lucide-react-native/icons/user"
 import React from "react"
-import { participantTags, watchPartyMembership } from "./nakama-status"
+import { hasNakamaHost, participantTags, watchPartyMembership } from "./nakama-status"
 import { formatDate } from "@/lib/i18n/format"
 
 /*
@@ -164,7 +164,7 @@ export function NakamaManager() {
 
     return <>
         <Sheet open={open} onOpenChange={setOpen} title="Nakama">
-            <NakamaPhoneContent t={t} status={status} roomsAvailable={!!roomsAvailable} hostPassword={serverStatus?.settings?.nakama?.hostPassword || ""}
+            <NakamaPhoneContent t={t} status={status} hostSetUp={hasNakamaHost(serverStatus?.settings?.nakama)} roomsAvailable={!!roomsAvailable} hostPassword={serverStatus?.settings?.nakama?.hostPassword || ""}
                 actions={actions} close={() => setOpen(false)} />
         </Sheet>
         <Dialog open={confirmRoom} onOpenChange={setConfirmRoom} title={t("Create a Cloud Room", "Cloud-Raum erstellen")}
@@ -205,9 +205,10 @@ function CopyMark() {
 }
 
 /** The sheet's content (nakama-phone.tsx): host or host connection, the cloud room, connected devices, the watch party, settings. */
-function NakamaPhoneContent({ t, status, roomsAvailable, hostPassword, actions: a, close }: {
+function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword, actions: a, close }: {
     t: Translate
     status: Nakama_NakamaStatus | null | undefined
+    hostSetUp: boolean
     roomsAvailable: boolean
     hostPassword: string
     actions: NakamaActions
@@ -232,8 +233,10 @@ function NakamaPhoneContent({ t, status, roomsAvailable, hostPassword, actions: 
     if (status === undefined) return <LoadingRows label={t("Loading…", "Lädt …")} count={3} />
 
     if (!status?.isHost && !status?.isConnectedToHost) return <>
-        <PhoneEmpty title={t("Nakama is not active", "Nakama ist nicht aktiv")}
-            text={t("Set up Nakama in the settings to connect to a host on your PC or home server.", "Richte Nakama in den Einstellungen ein, um dich mit einem Host auf deinem PC oder Home-Server zu verbinden.")} />
+        {hostSetUp ? <PhoneEmpty title={t("Not connected", "Nicht verbunden")}
+            text={t("Check the address, the passcode and that the host is running. Tap to try again.",
+                "Prüfe Adresse, Passwort und ob der Host läuft. Tippe für einen neuen Versuch.")} /> : <PhoneEmpty title={t("Nakama is not active", "Nakama ist nicht aktiv")}
+            text={t("Set up Nakama in the settings to connect to a host on your PC or home server.", "Richte Nakama in den Einstellungen ein, um dich mit einem Host auf deinem PC oder Home-Server zu verbinden.")} />}
         <RowGroup>{reconnect}</RowGroup>
         {settings}
     </>

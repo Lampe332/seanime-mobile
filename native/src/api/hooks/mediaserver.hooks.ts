@@ -116,6 +116,11 @@ export function readingFinished(before: boolean, now: boolean): boolean {
     return before && !now
 }
 
+/** Whether the failure of a reading asked for at `askedAt` still counts: a later reading that worked settles it */
+export function failureStands(status: Pick<MediaServerStatus, "lastReadAt">, askedAt: number): boolean {
+    return status.lastReadAt === null || status.lastReadAt < askedAt
+}
+
 export function useMediaServerStatus() {
     return useServerQuery<MediaServerStatus>({
         endpoint: E.GetMediaServerStatus.endpoint,

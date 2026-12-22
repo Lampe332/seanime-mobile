@@ -1,7 +1,7 @@
 import type { HibikeManga_ChapterDetails, Manga_MediaDownloadData, Nullish } from "@/api/generated/types"
 import { useDownloadMangaChapters, useGetMangaDownloadData, useResetErroredChapterDownloadQueue, useStartMangaDownloadQueue } from "@/api/hooks/manga_download.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
-import { tr } from "@/lib/app-language"
+import { plural, tr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { mangaDownloadChapterItems } from "@/main/manga/_lib/manga-downloads"
@@ -52,9 +52,13 @@ export function useHandleDownloadMangaChapter(mediaId: Nullish<string | number>)
         downloadChapters: (chapters: HibikeManga_ChapterDetails[]) => {
             if (!selectedProvider || !chapters.length) return
             mutate({ mediaId: Number(mediaId), provider: selectedProvider, chapterIds: chapters.map(ch => ch.id), startNow: true }, {
-                onSuccess: () => toast.success(tr("Downloading chapters", "Kapitel werden heruntergeladen"), {
-                    action: { label: "Downloads", onClick: () => router.push("/android-downloads?kind=manga") },
-                }),
+                onSuccess: answer => {
+                    const options = { action: { label: "Downloads", onClick: () => router.push("/android-downloads?kind=manga") } }
+                    const missing = typeof answer === "object" ? answer.missing : 0
+                    if (missing > 0) toast.warning(plural(tr, missing, ["1 chapter skipped: the source no longer has it", "{0} chapters skipped: the source no longer has them"],
+                        ["1 Kapitel übersprungen: Die Quelle hat es nicht mehr", "{0} Kapitel übersprungen: Die Quelle hat sie nicht mehr"]), options)
+                    else toast.success(tr("Downloading chapters", "Kapitel werden heruntergeladen"), options)
+                },
             })
         },
         isSendingDownloadRequest: isPending,

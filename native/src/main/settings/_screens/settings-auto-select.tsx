@@ -25,7 +25,9 @@ import {
     profileToForm,
     removeToken,
     toggleToken,
+    type TypedTokens,
     withStored,
+    withTyped,
 } from "@/main/settings/_lib/auto-select-profile"
 import type { Option } from "@/main/settings/_lib/settings-phone"
 import Plus from "lucide-react-native/icons/plus"
@@ -126,9 +128,11 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
     const save = useSaveAutoSelectProfile()
     const { data: extensions } = useAnimeListTorrentProviderExtensions()
     const [draft, setDraft] = React.useState<AutoSelectForm>(stored)
+    const [typed, setTyped] = React.useState<TypedTokens>({ releaseGroups: "", excludeTerms: "" })
+    const wanted = withTyped(draft, typed)
     const errors = formErrors(draft)
     const invalid = !!errors.minSize || !!errors.maxSize
-    const dirty = !formEquals(draft, stored)
+    const dirty = !formEquals(wanted, stored)
     const set = <K extends keyof AutoSelectForm>(key: K, value: AutoSelectForm[K]) => setDraft(current => ({ ...current, [key]: value }))
     const toggle = (key: ListKey, max?: number) => (value: string) => setDraft(current => ({ ...current, [key]: toggleToken(current[key], value, max) }))
     const asIs = (value: string) => ({ value, label: value })
@@ -143,7 +147,7 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
 
     const onSave = () => {
         if (invalid || save.isPending) return
-        save.mutate({ profile: formToProfile(draft, dbId) }, {
+        save.mutate({ profile: formToProfile(wanted, dbId) }, {
             onSuccess: () => {
                 toast.success(t("Auto-select profile saved.", "Auto-Auswahl-Profil gespeichert."))
                 onClose()
@@ -200,8 +204,10 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
 
             <SheetGroup title={t("Release groups and exclusions", "Release-Gruppen und Ausschlüsse")}>
                 <TokenList t={t} label={t("Preferred release groups", "Bevorzugte Release-Gruppen")} placeholder="SubsPlease" items={draft.releaseGroups}
+                    text={typed.releaseGroups} onText={value => setTyped(current => ({ ...current, releaseGroups: value }))}
                     onChange={value => set("releaseGroups", value)} note={t("The first group counts most.", "Die erste Gruppe zählt am meisten.")} />
                 <TokenList t={t} label={t("Excluded words", "Ausgeschlossene Begriffe")} placeholder="CamRip" items={draft.excludeTerms}
+                    text={typed.excludeTerms} onText={value => setTyped(current => ({ ...current, excludeTerms: value }))}
                     onChange={value => set("excludeTerms", value)} note={t("Torrents with one of these words in the name are never picked.", "Torrents mit einem dieser Wörter im Namen werden nie gewählt.")} />
             </SheetGroup>
 
@@ -280,27 +286,29 @@ function ChipPicker({ label, note, chips, selected, onToggle, empty }: {
 const INPUT = "min-h-[52px] rounded-surface bg-sm-surface-raised px-4 font-sans text-base text-sm-text"
 
 /** Free entries: a field with its add button beside it, the entries as chips under it (tap one to remove it). */
-function TokenList({ t, label, placeholder, items, onChange, note }: {
+function TokenList({ t, label, placeholder, items, text, onText, onChange, note }: {
     t: Translate
     label: string
     placeholder: string
     items: string[]
+    /** the word being typed; the sheet holds it, "Save" takes it along (withTyped) */
+    text: string
+    onText: (text: string) => void
     onChange: (items: string[]) => void
     note?: string
 }) {
     const colors = useThemeColors()
-    const [text, setText] = React.useState("")
     const field = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(field)
     const add = () => {
         onChange(addToken(items, text))
-        setText("")
+        onText("")
     }
     return (
         <View className="min-w-0 gap-2">
             <Text className="text-sm font-semibold">{label}</Text>
             <View className="flex-row gap-2">
-                <TextInput {...accentInput} ref={field} value={text} onChangeText={setText} placeholder={placeholder} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={label}
+                <TextInput {...accentInput} ref={field} value={text} onChangeText={onText} placeholder={placeholder} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={label}
                     autoCapitalize="none" autoCorrect={false} returnKeyType="done" onSubmitEditing={() => text.trim() && add()} className={cn(INPUT, "min-w-0 flex-1")} />
                 <Button intent="secondary" size="lg" disabled={!text.trim()} onPress={add} leftIcon={<Plus size={18} color={colors.smText} />}>
                     {t("Add", "Hinzufügen")}

@@ -400,8 +400,8 @@ function mediaIdOf(value: unknown): number {
     return id
 }
 
-/** POST /api/v1/manga/download-chapters { mediaId, provider, chapterIds, startNow } */
-export async function downloadMangaChapters(environment: MangaDownloadEnvironment, body: unknown): Promise<true> {
+/** POST /api/v1/manga/download-chapters { mediaId, provider, chapterIds, startNow }; with chapters the source no longer has: how many */
+export async function downloadMangaChapters(environment: MangaDownloadEnvironment, body: unknown): Promise<true | { missing: number }> {
     const request = isRecord(body) ? body : {}
     const mediaId = mediaIdOf(request.mediaId)
     const provider = text(request.provider)
@@ -436,7 +436,7 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
         endPause(s)
     }
     await pump(s)
-    return true
+    return missing.length > 0 ? { missing: missing.length } : true
 }
 
 /** POST /api/v1/manga/download-data { mediaId, cached }: saved and queued chapters of one manga, by provider; `errored` (own field) the failed ones among the queued */

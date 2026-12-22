@@ -227,9 +227,11 @@ async function metadataNeeded(environment: Environment, shows: ServerShow[]): Pr
 /** Reads every series of the server with its seasons and episodes and keeps them in place of the ones kept before */
 export async function refreshServerShows(environment: Environment, session: JellyfinSession): Promise<ServerShow[]> {
     const signedIn = signIns
-    const shows = await mediaServerOf(await serverSettingsOf(environment), session, environment).listShows()
-    await metadataNeeded(environment, shows)
     const database = await environment.database()
+    const rows = await database.select().from(mediaserverSeries).where(eq(mediaserverSeries.serverId, session.serverId))
+    const kept = new Map(rows.map(row => [row.seriesId, row.content as ServerShow]))
+    const shows = await mediaServerOf(await serverSettingsOf(environment), session, environment).listShows(kept)
+    await metadataNeeded(environment, shows)
     const fetchedAt = environment.now()
     await inOrder(database, async () => {
         // the user signed out or in elsewhere meanwhile: these series are the old user's

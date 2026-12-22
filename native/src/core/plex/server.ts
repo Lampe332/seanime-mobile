@@ -153,7 +153,7 @@ export function plexServer(session: ServerSession, environment: MediaServerEnvir
     return {
         kind: "plex",
         serverId: session.serverId,
-        listShows: () => listPlexShows(session, environment),
+        listShows: kept => listPlexShows(session, environment, kept),
         playable: episode => playable(session, environment, episode),
         report: one => report(one, session, environment),
     }

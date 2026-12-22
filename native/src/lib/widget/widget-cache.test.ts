@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { countdown, createWidgetCache, FetchedEntry, KeyValue, stampText } from "./widget-cache"
+import { countdown, createWidgetCache, FetchedEntry, KeyValue, listOfUser, stampText } from "./widget-cache"
 
 function memory(): KeyValue {
     const values = new Map<string, string | number | boolean>()
@@ -19,7 +19,7 @@ describe("widget cache", () => {
     it("keeps the countdown right from the stored airing time, without a fetch", () => {
         let now = 1_800_000_000_000
         const cache = createWidgetCache(memory(), () => now)
-        cache.save([entry(1, 7200), entry(2, 600)])
+        cache.save([entry(1, 7200), entry(2, 600)], "mika")
         expect(cache.entries().map(it => it.mediaId)).toEqual([2, 1])
         now += 300_000
         expect(cache.entries()[0].airingAt - now / 1000).toBe(300)
@@ -28,7 +28,7 @@ describe("widget cache", () => {
     it("drops aired episodes and is outdated once the first one aired", () => {
         let now = 1_800_000_000_000
         const cache = createWidgetCache(memory(), () => now)
-        cache.save([entry(1, 7200), entry(2, 600)])
+        cache.save([entry(1, 7200), entry(2, 600)], "mika")
         expect(cache.hasValidCache()).toBe(true)
         now += 601_000
         expect(cache.entries().map(it => it.mediaId)).toEqual([1])
@@ -38,7 +38,7 @@ describe("widget cache", () => {
     it("is fresh for three hours at most", () => {
         let now = 1_800_000_000_000
         const cache = createWidgetCache(memory(), () => now)
-        cache.save([entry(1, 86_400)])
+        cache.save([entry(1, 86_400)], "mika")
         now += 3 * 3600_000 - 1
         expect(cache.hasValidCache()).toBe(true)
         now += 2
@@ -62,10 +62,41 @@ describe("widget cache", () => {
 
     it("an empty fetch is a valid empty list", () => {
         const cache = createWidgetCache(memory(), () => 1_800_000_000_000)
-        cache.save([])
+        cache.save([], "mika")
         expect(cache.hasValidCache()).toBe(true)
         expect(cache.entries()).toEqual([])
         expect(cache.savedAt()).toBe(1_800_000_000_000)
+    })
+})
+
+describe("widget user", () => {
+    it("drops the list when another user is signed in, and keeps the same user's", () => {
+        const cache = createWidgetCache(memory(), () => 1_800_000_000_000)
+        cache.save([entry(1, 7200)], "mika")
+        cache.takeUser("mika")
+        expect(cache.hasValidCache()).toBe(true)
+        cache.takeUser("juno")
+        expect(cache.entries()).toEqual([])
+        expect(cache.hasValidCache()).toBe(false)
+    })
+
+    it("loads again for the new user when the user changes during a fetch, also a failed one", async () => {
+        for (const fails of [false, true]) {
+            let signedIn = "mika"
+            const asked: string[] = []
+            const result = await listOfUser(async () => signedIn, async user => {
+                asked.push(user)
+                signedIn = "juno"
+                if (fails && user === "mika") throw new Error("offline")
+                return `list of ${user}`
+            })
+            expect(asked).toEqual(["mika", "juno"])
+            expect(result).toEqual({ user: "juno", list: "list of juno" })
+        }
+    })
+
+    it("passes on the failure of the user still signed in", async () => {
+        await expect(listOfUser(async () => "mika", async () => Promise.reject(new Error("offline")))).rejects.toThrow("offline")
     })
 })
 
