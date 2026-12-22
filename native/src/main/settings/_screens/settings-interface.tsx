@@ -52,8 +52,8 @@ export function LayoutGroups({ t }: { t: Translate }) {
         <SettingsGroup title={t("Parts", "Teile")}>
             <PartRow t={t} part="navigation-bar" label={t("Navigation bar", "Navigationsleiste")} />
             <PartRow t={t} part="headers" label={t("Page headers", "Kopfzeilen")} />
-            <PartRow t={t} part="home-header" label={t("Home header", "Home-Kopf")} />
-            <PartRow t={t} part="home-rows" label={t("Home rows", "Home-Reihen")} />
+            <PartRow t={t} part="home-header" label={t("Home header", "Kopf der Startseite")} />
+            <PartRow t={t} part="home-rows" label={t("Home rows", "Reihen der Startseite")} />
             <PartRow t={t} part="cards" label={t("Cards and cover badges", "Karten und Cover-Schilder")} />
             <PartRow t={t} part="anime-header" label={t("Anime page header", "Kopf der Anime-Seite")} />
             <PartRow t={t} part="episode-list" label={t("Episode list", "Folgenliste")} />
@@ -61,16 +61,14 @@ export function LayoutGroups({ t }: { t: Translate }) {
             <PartRow t={t} part="discover" label={t("Discover page", "Entdecken-Seite")} />
             <PartRow t={t} part="downloads" label={t("Downloads page", "Downloads-Seite")} />
             <PartRow t={t} part="more" label={t("More menu", "Mehr-Menü")} />
-            <PartRow t={t} part="player-controls" label={t("Player controls", "Player-Bedienung")}
-                note={t("No New look yet.", "Noch kein neues Aussehen.")} />
             <PartRow t={t} part="accent" label={t("Accent use", "Akzent-Einsatz")} />
             <PartRow t={t} part="cover-color" label={t("Color from the cover", "Farbe aus dem Cover")}
-                note={t("Needs the Home header or the anime page header on New.", "Braucht den Home-Kopf oder den Kopf der Anime-Seite auf Neu.")} />
+                note={t("Needs the Home header or the anime page header on New.", "Braucht den Kopf der Startseite oder den Kopf der Anime-Seite auf Neu.")} />
         </SettingsGroup>
     </>
 }
 
-/** One part, Classic or New; a part that needs another one is greyed out until that one is New, one without a New look always */
+/** One part, Classic or New; a part that needs another one is greyed out until that one is New */
 function PartRow({ t, part, label, note }: { t: Translate, part: UiPart, label: string, note?: string }) {
     const parts = useAtomValue(uiPartsAtom)
     const preset = useAtomValue(layoutPresetAtom)

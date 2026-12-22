@@ -24,7 +24,7 @@ import { SettingsSearch } from "@/main/settings/_components/settings-search"
 import { TmdbAttributionGroup } from "@/main/settings/_components/tmdb-attribution"
 import { TraktAttributionGroup } from "@/main/settings/_components/trakt-attribution"
 import { traktClientId } from "@/core/trackers/config"
-import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, shortLink } from "@/main/settings/_lib/legal"
+import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, legalRegion, shortLink } from "@/main/settings/_lib/legal"
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
 import { sectionFromTab, SETTINGS_OVERVIEW_TAB, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import type { SettingsSearchDoc } from "@/main/settings/_lib/settings-search"
@@ -442,7 +442,7 @@ const ThousandStars = React.lazy(() => import("@/main/settings/_components/thous
 function LegalGroup({ t }: { t: Translate }) {
     return <SettingsGroup title={t("Legal", "Rechtliches")}
         note={t("Unofficial app, built on Seanime by 5rahim. No analytics or tracking. Only an anonymous daily usage count, which you can turn off under App > Privacy.", "Inoffizielle App, gebaut auf Seanime von 5rahim. Keine Analyse, kein Tracking. Nur eine anonyme tägliche Nutzungszählung, die du unter App > Datenschutz abschalten kannst.")}>
-        <InfoRow label={LEGAL.name} note={LEGAL.region} />
+        <InfoRow label={LEGAL.name} note={legalRegion(t)} />
         <LinkRow label={t("Contact", "Kontakt")} value={LEGAL.email} onPress={() => openTab(contactHref())}
             note={t("Write an email about the app.", "Eine E-Mail zur App schreiben.")} />
         <LinkRow label={t("Website", "Website")} value={shortLink(LEGAL.website)} onPress={() => openTab(LEGAL.website)}

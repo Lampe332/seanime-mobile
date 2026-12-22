@@ -51,7 +51,7 @@ export function FeedbackGroup({ t, hasVibrator, haptics, onHaptics, sounds, onSo
     /** turning it on plays the sound once, so its volume is known */
     onSounds: (enabled: boolean) => void
 }) {
-    return <SettingsGroup title={t("Feedback", "Feedback")}>
+    return <SettingsGroup title={t("Vibration & sounds", "Vibration & Töne")}>
         {hasVibrator && <LocalSwitch label={t("Vibration", "Vibration")} checked={haptics} onCheckedChange={onHaptics} defaultChecked
             note={t("A short tick for switches, long presses and finished actions.", "Ein kurzes Ticken bei Schaltern, langem Drücken und erledigten Aktionen.")} />}
         <LocalSwitch label={t("Sounds", "Töne")} checked={sounds} onCheckedChange={onSounds} defaultChecked

@@ -236,8 +236,8 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                         <Text className="text-base font-bold">{overview.safeUpdates.length === 1 ? t("1 update available", "1 Update verfügbar")
                                             : t(`${overview.safeUpdates.length} updates available`, `${overview.safeUpdates.length} Updates verfügbar`)}</Text>
                                         <Muted>{overview.safeUpdates.map(update => findSelection(all, update.extensionID)?.extension.name || update.extensionID).join(", ")}</Muted>
-                                        {overview.updates > overview.safeUpdates.length && <Muted>{t("Plugins with unsafe flags are updated one by one from their sheet.",
-                                            "Plugins mit unsicheren Flags aktualisierst du einzeln über ihr Blatt.")}</Muted>}
+                                        {overview.updates > overview.safeUpdates.length && <Muted>{t("Plugins with far-reaching permissions are updated one by one: tap the plugin, then Update.",
+                                            "Plugins mit weitreichenden Rechten aktualisierst du einzeln: Plugin antippen, dann Aktualisieren.")}</Muted>}
                                     </View>
                                     <Button loading={updatingAll} leftIcon={<Download size={18} color={colors.onBrand} />} onPress={() => void updateAll()}>{t("Update all", "Alle aktualisieren")}</Button>
                                 </View>

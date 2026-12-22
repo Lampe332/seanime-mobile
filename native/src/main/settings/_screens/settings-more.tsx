@@ -4,6 +4,7 @@ import { TMDB_TOKEN_INVALID, useSaveTmdbToken, useTmdbStatus } from "@/api/hooks
 import { Notice } from "@/components/shared/phone-kit"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate } from "@/lib/app-language"
+import { openTab } from "@/lib/helpers/browser"
 import { useNakamaStatus } from "@/main/_features/nakama/nakama-manager"
 import { useStoredMangaProviders } from "@/main/manga/_lib/handle-manga-selected-provider"
 import {
@@ -48,6 +49,8 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
     const options = [
         { value: "-", label: t("Automatic", "Automatisch") },
         ...(extensions ?? []).map(extension => ({ value: extension.id, label: extension.name })).sort((a, b) => a.label.localeCompare(b.label)),
+        // the chosen source is gone or switched off: the row says so instead of showing its id
+        ...(extensions && defaultProvider && !defaultExtension ? [{ value: defaultProvider, label: t("Unavailable extension", "Nicht verfügbare Erweiterung") }] : []),
     ]
 
     return <>
@@ -170,13 +173,14 @@ export function TmdbGroup({ t }: { t: Translate }) {
         {/* value stays "": the kept token never comes back into the app */}
         <TextSettingRow label={t("TMDB token", "TMDB-Token")} value="" secure
             empty={enabled ? "••••••" : t("Not set", "Nicht gesetzt")}
-            sheetTitle={t("TMDB token", "TMDB-Token")}
+            sheetTitle={t("TMDB token", "TMDB-Token")} placeholder={t("Paste your token", "Token einfügen")}
             note={t("Optional. With your own TMDB read access token the app shows more pictures and episode titles in the app language.",
                 "Optional. Mit deinem eigenen TMDB-Lesetoken zeigt die App mehr Bilder und Folgentitel in der App-Sprache.") + " " + where}
             onApply={value => {
                 const token = value.trim()
                 if (token) keep(token)
             }} />
+        <LinkRow label={t("Get a token", "Token holen")} note="themoviedb.org" onPress={() => void openTab("https://www.themoviedb.org/settings/api")} />
         {enabled && <LinkRow label={t("Remove token", "Token entfernen")} tone="danger" chevron={false}
             disabled={save.isPending} onPress={() => keep(null)} />}
     </SettingsGroup>

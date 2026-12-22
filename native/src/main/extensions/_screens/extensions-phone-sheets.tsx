@@ -46,12 +46,13 @@ import Settings2 from "lucide-react-native/icons/settings-2"
 import ShieldCheck from "lucide-react-native/icons/shield-check"
 import Store from "lucide-react-native/icons/store"
 import Trash2 from "lucide-react-native/icons/trash"
+import { useDiscardGuard } from "@/main/settings/_components/settings-kit"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react-native"
 import {
     extensionLanguageLabel, extensionMeta, extensionTypeLabel, invalidReasonLabel, isExtensionIconUrl, parsePermissionDescription, sortExtensions,
 } from "../_lib/extensions-phone"
-import { isInsecureAddress, lineDiff, normalizeDiffCode, repositoryInstallOutcome, userConfigValues } from "../_lib/extensions-screen"
+import { isInsecureAddress, lineDiff, normalizeDiffCode, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "../_lib/extensions-screen"
 import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
 
 /*
@@ -272,8 +273,8 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
                             ? <View key={index} className="gap-px"><Text className="text-sm font-semibold">{line.label}</Text>{!!line.value && <BlockText>{line.value}</BlockText>}</View>
                             : <Text key={index} className={cn("text-sm leading-[21px]", line.kind === "warning" ? "font-semibold text-sm-warning" : "text-sm-text-muted")}>{line.text}</Text>)}
                     </View>
-                    {unsafe && <Text className="text-[13px] leading-[19.5px] text-sm-warning">{t("This plugin relies on unsafe flags. Seanime Mobile can't guarantee that it is safe to use.",
-                        "Dieses Plugin braucht unsichere Flags. Seanime Mobile kann nicht garantieren, dass es sicher ist.")}</Text>}
+                    {unsafe && <Text className="text-[13px] leading-[19.5px] text-sm-warning">{t("This plugin has far-reaching permissions. Seanime Mobile can't guarantee that it is safe to use.",
+                        "Dieses Plugin hat weitreichende Rechte. Seanime Mobile kann nicht garantieren, dass es sicher ist.")}</Text>}
                 </Block>
             )}
 
@@ -296,7 +297,7 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
                     <Button wrapperClassName="grow-[2]" loading={updating} leftIcon={<Download size={18} color={colors.onBrand} />} onPress={installUpdate}>{t("Update", "Aktualisieren")}</Button>
                 </>}>
                     {!!extension.version && <BlockText>{t(`Installed: ${extension.version}`, `Installiert: ${extension.version}`)}</BlockText>}
-                    {unsafe && <Text className="text-[13px] leading-[19.5px] text-sm-warning">{t("Uses unsafe flags: check the changes before you update.", "Nutzt unsichere Flags: prüf die Änderungen vor dem Update.")}</Text>}
+                    {unsafe && <Text className="text-[13px] leading-[19.5px] text-sm-warning">{t("Has far-reaching permissions: check the changes before you update.", "Hat weitreichende Rechte: prüf die Änderungen vor dem Update.")}</Text>}
                 </Block>
             )}
 
@@ -593,10 +594,14 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
         setValues({ ...data.savedUserConfig?.values })
     }
     const setValue = (name: string, value: string) => setValues(prev => ({ ...prev, [name]: value }))
+    const guard = useDiscardGuard(!!data && userConfigChanged(data.userConfig?.fields, data.savedUserConfig?.values, values), () => {
+        setValues({ ...data?.savedUserConfig?.values })
+        onOpenChange(false)
+    })
     const defaultNote = (value?: string) => value ? `${t("Default", "Standard")}: ${value}` : undefined
 
-    return (
-        <Sheet dense open={open} onOpenChange={onOpenChange} title={t("Preferences", "Einstellungen")}
+    return (<>
+        <Sheet dense open={open} onOpenChange={next => next ? onOpenChange(true) : guard.requestClose()} title={t("Preferences", "Einstellungen")}
             description={`${extension.name} · ${t("You can edit the preferences for this extension here.", "Hier änderst du die Einstellungen dieser Erweiterung.")}`}
             footer={data ? <Button size="lg" wrapperClassName="flex-1" loading={isPending} onPress={() => save({
                 id: extension.id, version: data.userConfig?.version || 0, values: userConfigValues(data.userConfig?.fields, values),
@@ -639,7 +644,8 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
                         })}
                     </>}
         </Sheet>
-    )
+        {guard.question}
+    </>)
 }
 
 /** Lines shown at once in the code sheet; long payloads load in steps so the sheet opens without a stall */
@@ -669,6 +675,10 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
         setCode(payload)
     }
     const original = payload ?? extension.payload ?? ""
+    const guard = useDiscardGuard(!readOnly && !diff && code !== original, () => {
+        setCode(original)
+        onOpenChange(false)
+    })
     const changes = React.useMemo(() => diff ? lineDiff(code, diff) : null, [code, diff])
     const lines = React.useMemo(() => changes ? null : normalizeDiffCode(code).split("\n"), [changes, code])
 
@@ -679,8 +689,8 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
 
     const body = changes ?? lines!.map(text => ({ kind: "same" as const, text }))
     const total = body.length
-    return (
-        <Sheet dense open={open} onOpenChange={onOpenChange} title={diff ? t("Changes", "Änderungen") : t("Code", "Code")}
+    return (<>
+        <Sheet dense open={open} onOpenChange={next => next ? onOpenChange(true) : guard.requestClose()} title={diff ? t("Changes", "Änderungen") : t("Code", "Code")}
             description={!readOnly && !diff ? `${extension.name} · ${t("You can edit the code of the extension here.", "Hier kannst du den Code der Erweiterung bearbeiten.")}` : extension.name}
             footer={!readOnly && !diff
                 ? <Button size="lg" wrapperClassName="flex-1" loading={isPending} disabled={code === original || !code.length} onPress={save}>{t("Save", "Speichern")}</Button>
@@ -707,5 +717,6 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
                         )}
                     </View>}
         </Sheet>
-    )
+        {guard.question}
+    </>)
 }

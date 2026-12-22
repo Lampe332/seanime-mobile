@@ -373,10 +373,13 @@ export async function disconnectGoogle(password: string): Promise<void> {
     await refreshInfo()
 }
 
-/** A new recovery code; the password signs in afresh first (the server wants a sign-in within 10 minutes) */
-export async function newRecoveryCode(password: string): Promise<string> {
+/**
+ * A new recovery code; the password signs in afresh first (the server wants a sign-in within 10 minutes). An account
+ * without a password (Google) gives none: its last sign-in has to be recent enough.
+ */
+export async function newRecoveryCode(password: string | undefined): Promise<string> {
     const email = store.get(accountAtom).email
-    if (email) await loginEmail(deps, { email, password, deviceName: deviceName() })
+    if (email && password !== undefined) await loginEmail(deps, { email, password, deviceName: deviceName() })
     const code = await createRecoveryCode(deps)
     await refreshInfo()
     return code

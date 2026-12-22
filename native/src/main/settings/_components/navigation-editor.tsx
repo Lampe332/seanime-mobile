@@ -11,6 +11,7 @@ import { useAtomValue } from "jotai"
 import ArrowDown from "lucide-react-native/icons/arrow-down"
 import ArrowUp from "lucide-react-native/icons/arrow-up"
 import Check from "lucide-react-native/icons/check"
+import Plus from "lucide-react-native/icons/plus"
 import React from "react"
 import { Pressable, View } from "react-native"
 
@@ -63,7 +64,7 @@ export function NavigationEditor({ open, onOpenChange }: { open: boolean, onOpen
                             : t(`${label}, move back to the menu`, `${label}, zurück ins Menü geben`)}
                         onPress={() => apply(moveToMenu(items, item.id))}
                         trailing={item.isMenu
-                            ? <Text className="text-[13px] font-semibold text-sm-text-subtle">{t("Fixed", "Fest")}</Text>
+                            ? <Text className="pr-3 text-[13px] font-semibold text-sm-text-subtle">{t("Fixed", "Fest")}</Text>
                             : <View className="flex-row items-center">
                                 <Check size={18} color={colors.smAccent} />
                                 <ArrowButton label={t(`Move ${label} up`, `${label} nach oben`)} disabled={i === 0}
@@ -82,7 +83,8 @@ export function NavigationEditor({ open, onOpenChange }: { open: boolean, onOpen
                         const label = navLabel(target.label, language)
                         return <EditRow key={target.id} icon={target.icon} label={label}
                             accessibilityLabel={t(`${label}, move into the bar`, `${label}, in die Leiste holen`)}
-                            onPress={() => apply(moveToBar(items, target))} />
+                            onPress={() => apply(moveToBar(items, target))}
+                            trailing={<View className="h-12 w-12 items-center justify-center"><Plus size={20} color={colors.smAccent} /></View>} />
                     })}
                 </View>
                 : <Muted>{t("No more items in the menu.", "Keine weiteren Einträge im Menü.")}</Muted>}

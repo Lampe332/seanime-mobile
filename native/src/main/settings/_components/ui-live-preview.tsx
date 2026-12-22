@@ -73,7 +73,7 @@ export function UiLivePreview({ t, column = false, focus }: { t: Translate, colu
     const cardWidth = column ? PREVIEW_COLUMN_WIDTH : Math.round((window.width - 32) * 0.4)
     const box = previewBox(cardWidth, window)
     const labels: Record<PreviewPage, string> = {
-        home: t("Home", "Home"),
+        home: t("Home", "Startseite"),
         anime: t("Anime page", "Anime-Seite"),
         lists: t("Lists", "Listen"),
     }

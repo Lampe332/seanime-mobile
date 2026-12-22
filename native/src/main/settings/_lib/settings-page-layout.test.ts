@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, miniCardRightPad, pickerListMaxHeight, settingsColumnMaxWidth } from "./settings-page-layout"
+import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, miniCardRightPad, pickerListMaxHeight, renamedChip, settingsColumnMaxWidth } from "./settings-page-layout"
 
 describe("the settings column", () => {
     it("keeps the phone at 640 and lets a tablet fill up to 960", () => {
@@ -145,5 +145,18 @@ describe("the room beside the mini player card", () => {
     it("adds nothing without the card or when the column ends before it", () => {
         expect(miniCardRightPad({ frameX: 440, frameWidth: 820, windowWidth: 1280, card: null })).toBe(0)
         expect(miniCardRightPad({ frameX: 0, frameWidth: 600, windowWidth: 1280, card })).toBe(0)
+    })
+})
+
+describe("the lit chip after a change of language", () => {
+    const [app, data] = [{}, {}]
+    const german = [{ id: "App", ref: app }, { id: "Daten", ref: data }]
+    it("stays on the same group", () => {
+        expect(renamedChip([{ id: "App", ref: app }, { id: "Data", ref: data }], german, "Data")).toBe(german[1])
+    })
+    it("changes nothing while the name is still there, or when the group is gone", () => {
+        expect(renamedChip(german, german, "Daten")).toBeNull()
+        expect(renamedChip([{ id: "Other", ref: {} }], german, "Other")).toBeNull()
+        expect(renamedChip([], german, null)).toBeNull()
     })
 })

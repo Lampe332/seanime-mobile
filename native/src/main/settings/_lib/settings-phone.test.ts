@@ -6,6 +6,7 @@ import { vc_autoNextAtom } from "@/main/_features/video-core/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
 import {
+    checkColorOn,
     debridProviderPatch,
     debridSwitchPatch,
     formatBytes,
@@ -128,5 +129,14 @@ describe("a notice above a group's rows", () => {
         const group = downloads.slice(downloads.indexOf("function DownloadsGroup"), downloads.indexOf("const DEBRID_PROVIDERS"))
         expect(group).toMatch(/notice=\{noFolder && <Notice /)
         expect(group).not.toMatch(/[^=]\{noFolder && <Notice /)
+    })
+})
+
+describe("the check on a colour swatch", () => {
+    it("is light on dark colours and dark on light ones", () => {
+        expect(checkColorOn("#101010")).toBe("#ffffff")
+        expect(checkColorOn("#1b2a6b")).toBe("#ffffff")
+        expect(checkColorOn("#ffe08a")).toBe("#000000")
+        expect(checkColorOn("transparent")).toBeUndefined()
     })
 })

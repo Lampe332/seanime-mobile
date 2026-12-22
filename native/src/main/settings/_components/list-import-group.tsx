@@ -16,7 +16,7 @@ import type { ApplyResult } from "@/core/list-import/apply"
 import { entriesToApply } from "@/core/list-import/apply"
 import { type ImportPlan, LIST_NOT_READ, type PlanEntry } from "@/core/list-import/plan"
 import { ListImportError, readMalExport } from "@/core/list-import/read"
-import type { Translate } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/app-language"
 import { pickFiles } from "@/lib/file-transfer"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -41,7 +41,7 @@ import { Pressable, View } from "react-native"
 type Stage = ImportStage
 type GroupKey = "matched" | "uncertain" | "notFound" | "unchanged"
 
-/** Rendering thousands of rows would stall the sheet; the counts above stay complete */
+/** Rendering thousands of rows at once would stall the sheet: a group shows so many, and as many again per "Show more" */
 const SHOWN_PER_GROUP = 200
 
 const COLLECTION_QUERY: Record<ListKind, { key: string, endpoint: string, method: "GET" | "POST" }> = {
@@ -89,8 +89,11 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
     /** the import itself failed after so many titles (importResultText) */
     const [failedAfter, setFailedAfter] = React.useState<number>()
     const abort = React.useRef<AbortController | null>(null)
+    /** Counts the readings: one that answers after the sheet was closed or reset belongs to nothing any more */
+    const reading = React.useRef(0)
 
     function reset() {
+        reading.current += 1
         setStage("choose")
         setFileName("")
         setItems([])
@@ -110,17 +113,22 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
 
     /** Plans the file's titles; an account list never read here is loaded once, then planned again */
     async function planFile(list: ListKind, fileItems: typeof items, loadFirst: boolean) {
+        const run = ++reading.current
         setStage("reading")
         try {
             if (loadFirst) {
                 const query = COLLECTION_QUERY[list]
                 await queryClient.fetchQuery({ queryKey: [query.key], queryFn: () => buildSeaQuery({ endpoint: query.endpoint, method: query.method }), staleTime: 0 })
+                if (run !== reading.current) return
             }
-            setPlan(await coreBuildImportPlan(list, fileItems))
+            const next = await coreBuildImportPlan(list, fileItems)
+            if (run !== reading.current) return
+            setPlan(next)
             setAccepted([])
             setStage("preview")
         }
         catch (error) {
+            if (run !== reading.current) return
             if (error instanceof ListImportError && error.message === LIST_NOT_READ) {
                 if (!loadFirst) return void planFile(list, fileItems, true)
                 return void setStage("list-not-read")
@@ -132,17 +140,21 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
     }
 
     async function choose() {
-        const [picked] = await pickFiles({ type: ["text/xml", "application/xml", "application/gzip", "application/x-gzip", "application/octet-stream", "text/plain"] })
-        if (!picked) return
-        setStage("reading")
+        const run = ++reading.current
         try {
-            const read = readMalExport(await new File(picked.uri).bytes(), kind, gunzipSync)
+            const [picked] = await pickFiles({ type: ["text/xml", "application/xml", "application/gzip", "application/x-gzip", "application/octet-stream", "text/plain"] })
+            if (!picked || run !== reading.current) return
+            setStage("reading")
+            const bytes = await new File(picked.uri).bytes()
+            if (run !== reading.current) return
+            const read = readMalExport(bytes, kind, gunzipSync)
             setFileName(picked.name)
             setItems(read.items)
             setSkipped(read.skipped)
             await planFile(kind, read.items, false)
         }
         catch (error) {
+            if (run !== reading.current) return
             setStage("choose")
             toast.error(errorText(t, error))
         }
@@ -231,7 +243,7 @@ function Preview({ t, plan, skipped, fileName, accepted, setAccepted, onOther }:
 }) {
     const [expanded, setExpanded] = React.useState<GroupKey[]>([])
     const toggle = (key: GroupKey) => setExpanded(expanded.includes(key) ? expanded.filter(k => k !== key) : [...expanded, key])
-    const entryRows = (entries: PlanEntry[], isNew: (entry: PlanEntry) => boolean) => entries.slice(0, SHOWN_PER_GROUP).map(entry =>
+    const entryRows = (entries: PlanEntry[], limit: number, isNew: (entry: PlanEntry) => boolean) => entries.slice(0, limit).map(entry =>
         <EntryRow key={entry.malId} title={entry.anilistTitle || entry.title} line={changeText(t, plan.kind, entry.changes, isNew(entry))} />)
 
     return <View className="gap-3">
@@ -241,11 +253,11 @@ function Preview({ t, plan, skipped, fileName, accepted, setAccepted, onOther }:
             {skipped > 0 && <Muted className="text-[13px] leading-[19px]">{skippedText(t, skipped)}</Muted>}
         </View>
         <Group label={t("New or updated", "Neu oder geändert")} count={plan.matched.length} open={expanded.includes("matched")} onToggle={() => toggle("matched")}>
-            {entryRows(plan.matched, entry => entry.before === null)}
+            {limit => entryRows(plan.matched, limit, entry => entry.before === null)}
         </Group>
         <Group label={t("Unsure", "Unsicher")} count={plan.uncertain.length} open={expanded.includes("uncertain")} onToggle={() => toggle("uncertain")}
             note={t("The title in the file differs from the one found. Switch on the ones that are right.", "Der Titel in der Datei weicht vom gefundenen ab. Schalte die richtigen ein.")}>
-            {plan.uncertain.slice(0, SHOWN_PER_GROUP).map(entry => {
+            {limit => plan.uncertain.slice(0, limit).map(entry => {
                 const on = accepted.includes(entry.malId)
                 return <View key={entry.malId} className="flex-row items-center gap-3 py-2">
                     <View className="min-w-0 flex-1 gap-0.5">
@@ -259,21 +271,21 @@ function Preview({ t, plan, skipped, fileName, accepted, setAccepted, onOther }:
             })}
         </Group>
         <Group label={t("Not found", "Nicht gefunden")} count={plan.notFound.length} open={expanded.includes("notFound")} onToggle={() => toggle("notFound")}>
-            {plan.notFound.slice(0, SHOWN_PER_GROUP).map(entry => <EntryRow key={entry.malId} title={entry.title || "?"} line={`MAL ${entry.malId}`} />)}
+            {limit => plan.notFound.slice(0, limit).map(entry => <EntryRow key={entry.malId} title={entry.title || "?"} line={`MAL ${entry.malId}`} />)}
         </Group>
         <Group label={t("Unchanged", "Unverändert")} count={plan.unchanged.length} open={expanded.includes("unchanged")} onToggle={() => toggle("unchanged")}>
-            {entryRows(plan.unchanged, () => false)}
+            {limit => entryRows(plan.unchanged, limit, () => false)}
         </Group>
         <Button intent="text" onPress={onOther}>{t("Choose another file", "Andere Datei wählen")}</Button>
     </View>
 }
 
 function Group({ label, count, open, onToggle, note, children }: {
-    label: string, count: number, open: boolean, onToggle: () => void, note?: string, children: React.ReactNode
+    label: string, count: number, open: boolean, onToggle: () => void, note?: string, children: (limit: number) => React.ReactNode
 }) {
     const colors = useThemeColors()
     const Icon = open ? ChevronDown : ChevronRight
-    const hidden = count - SHOWN_PER_GROUP
+    const [limit, setLimit] = React.useState(SHOWN_PER_GROUP)
     return <View className="overflow-hidden rounded-surface bg-sm-surface-raised">
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open, disabled: count === 0 }} disabled={count === 0} onPress={onToggle}
             className="min-h-[52px] flex-row items-center gap-3 px-4 active:bg-sm-surface-control">
@@ -283,10 +295,16 @@ function Group({ label, count, open, onToggle, note, children }: {
         </Pressable>
         {open && count > 0 && <View className="border-t border-sm-line px-4 pb-2">
             {!!note && <Muted className="pt-2 text-[13px] leading-[19px]">{note}</Muted>}
-            {children}
-            {hidden > 0 && <Muted className="py-2 text-[13px]">{`+ ${hidden}`}</Muted>}
+            {children(limit)}
+            <ShowMore hidden={count - limit} onPress={() => setLimit(limit + SHOWN_PER_GROUP)} />
         </View>}
     </View>
+}
+
+function ShowMore({ hidden, onPress }: { hidden: number, onPress: () => void }) {
+    const t = useTr()
+    if (hidden <= 0) return null
+    return <Button intent="text" onPress={onPress}>{t(`Show more (${hidden})`, `Mehr anzeigen (${hidden})`)}</Button>
 }
 
 function EntryRow({ title, line }: { title: string, line: string }) {
@@ -298,14 +316,16 @@ function EntryRow({ title, line }: { title: string, line: string }) {
 
 function Summary({ t, plan, result, failedAfter }: { t: Translate, plan: ImportPlan, result: ApplyResult, failedAfter?: number }) {
     const missing = notFoundList(plan.notFound)
+    const [limit, setLimit] = React.useState(SHOWN_PER_GROUP)
     return <View className="gap-3">
         <Text className="text-[15px] font-semibold">
             {importResultText(t, result, failedAfter)}
         </Text>
         {result.failed.length > 0 && <View className="gap-1">
             <Text className="text-[15px] text-sm-danger">{t(`${result.failed.length} could not be written:`, `${result.failed.length} konnten nicht geschrieben werden:`)}</Text>
-            {result.failed.slice(0, SHOWN_PER_GROUP).map(({ entry, message }) =>
+            {result.failed.slice(0, limit).map(({ entry, message }) =>
                 <Muted key={entry.malId} className="text-[13px] leading-[18px]">{`${entry.anilistTitle || entry.title}: ${coreErrorText(message)}`}</Muted>)}
+            <ShowMore hidden={result.failed.length - limit} onPress={() => setLimit(limit + SHOWN_PER_GROUP)} />
         </View>}
         <Muted className="text-[13px] leading-[19px]">{planCounts(t, plan)}</Muted>
         {plan.notFound.length > 0 && <Button intent="secondary" onPress={() => void copyToClipboard(missing).then(() => toast.success(t("Copied", "Kopiert")))}>

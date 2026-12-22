@@ -2,6 +2,7 @@
 
 import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
+import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
 import { Sheet } from "@/components/ui/sheet/sheet"
@@ -33,6 +34,7 @@ import { useHasProfilePicture, useProfileAvatar } from "@/lib/account/profile-pi
 import { pickProfilePicture, removeProfilePicture } from "@/lib/account/profile-picture-photo"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { Image } from "expo-image"
+import { useIsFocused } from "expo-router"
 import { useAtomValue, useSetAtom } from "jotai"
 import UserRound from "lucide-react-native/icons/user-round"
 import React from "react"
@@ -143,11 +145,21 @@ function LoadFailed({ t }: { t: Translate }) {
 
 /* ---- Signed out ---- */
 
+/**
+ * This page is in front, one render behind the focus: Back here then registers after the settings page's own Back (it
+ * registers anew with the focus too) and answers before it.
+ */
+function useBackHere() {
+    return React.useDeferredValue(useIsFocused())
+}
+
 function SignedOut({ t }: { t: Translate }) {
     const [step, setStep] = React.useState<"welcome" | "create" | "signin" | "code">("welcome")
     // the address typed on the password form goes along to the code form
     const [codeEmail, setCodeEmail] = React.useState("")
     const notice = useAtomValue(keyNoticeAtom)
+    // The code form answers Back itself: it has a step of its own
+    useCloseOnBack(useBackHere() && (step === "create" || step === "signin"), () => setStep("welcome"))
     if (step === "create") return <CredentialsForm t={t} mode="create" onBack={() => setStep("welcome")} />
     if (step === "signin") return <CredentialsForm t={t} mode="signin" onBack={() => setStep("welcome")} onCode={email => {
         setCodeEmail(email)
@@ -306,6 +318,14 @@ function CodeSignIn({ t, initialEmail, onBack }: { t: Translate, initialEmail: s
         if (whole) void check(whole)
     }
 
+    function otherAddress() {
+        setSentTo(null)
+        setFailure(null)
+        setDigits(EMPTY_CODE)
+    }
+
+    useCloseOnBack(useBackHere(), () => sentTo === null ? onBack() : otherAddress())
+
     if (sentTo === null) return <View className="gap-6">
         <SettingsGroup title={t("Sign in with a code", "Mit Code anmelden")}
             note={t("We email you a 6-digit code. You don't need your password for it.", "Wir schicken dir einen 6-stelligen Code per E-Mail. Dein Passwort brauchst du dafür nicht.")}>
@@ -338,11 +358,7 @@ function CodeSignIn({ t, initialEmail, onBack }: { t: Translate, initialEmail: s
                 onPress={() => void send()} />
             <LinkRow label={t("Use another email", "Andere E-Mail nutzen")} disabled={!!busy}
                 note={t("Go back and type a different address.", "Zurück, um eine andere Adresse einzugeben.")}
-                onPress={() => {
-                    setSentTo(null)
-                    setFailure(null)
-                    setDigits(EMPTY_CODE)
-                }} />
+                onPress={otherAddress} />
         </SettingsGroup>
     </View>
 }
@@ -566,6 +582,8 @@ function ApproveOnPhone({ t }: { t: Translate }) {
 function Overview({ t }: { t: Translate }) {
     const account = useAtomValue(accountAtom)
     const info = useAtomValue(accountInfoAtom)
+    // a Google account, or an e-mail one that signs in with codes only, has none to ask for
+    const hasPassword = info ? info.hasPassword : account.kind === "email"
     const lastSync = useAtomValue(lastSyncAtom)
     const syncing = useAtomValue(syncingAtom)
     const setImportDismissed = useSetAtom(importDismissedAtom)
@@ -730,8 +748,11 @@ function Overview({ t }: { t: Translate }) {
         </SettingsGroup>
 
         <InputSheet t={t} open={sheet === "recovery"} onOpenChange={open => !open && setSheet(null)} title={t("Save a recovery code", "Code speichern")}
-            text={t("Enter your password. The code is shown once; keep it somewhere safe, like a password manager.", "Gib dein Passwort ein. Der Code wird einmal gezeigt; heb ihn sicher auf, z. B. im Passwortmanager.")}
-            placeholder={t("Your password", "Dein Passwort")} action={t("Show code", "Code zeigen")} onSubmit={async password => setCode(await newRecoveryCode(password))} />
+            field={hasPassword ? "password" : "none"}
+            text={hasPassword
+                ? t("Enter your password. The code is shown once; keep it somewhere safe, like a password manager.", "Gib dein Passwort ein. Der Code wird einmal gezeigt; heb ihn sicher auf, z. B. im Passwortmanager.")
+                : t("The code is shown once; keep it somewhere safe, like a password manager.", "Der Code wird einmal gezeigt; heb ihn sicher auf, z. B. im Passwortmanager.")}
+            placeholder={t("Your password", "Dein Passwort")} action={t("Show code", "Code zeigen")} onSubmit={async password => setCode(await newRecoveryCode(hasPassword ? password : undefined))} />
         <RecoveryCodeSheet t={t} code={code} onDone={() => setCode(null)} />
         <ChangePasswordSheet t={t} open={sheet === "password"} onOpenChange={open => !open && setSheet(null)} email={account.email ?? ""} />
         <ConfirmSheet open={sheet === "signout"} onOpenChange={open => !open && setSheet(null)} title={t("Sign out?", "Abmelden?")}

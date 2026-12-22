@@ -16,7 +16,7 @@ export function statusText(t: Translate, kind: ListKind, status: string | null):
     switch (status) {
         case "CURRENT": return manga ? t("Reading", "Lese ich") : t("Watching", "Schaue ich")
         case "PLANNING": return t("Planning", "Geplant")
-        case "COMPLETED": return t("Completed", "Abgeschlossen")
+        case "COMPLETED": return t("Completed", "Fertig")
         case "DROPPED": return t("Dropped", "Abgebrochen")
         case "PAUSED": return t("Paused", "Pausiert")
         case "REPEATING": return manga ? t("Rereading", "Lese erneut") : t("Rewatching", "Schaue erneut")

@@ -2,7 +2,7 @@ import type { Extension_Extension, ExtensionRepo_AllExtensions } from "@/api/gen
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigValues } from "./extensions-screen"
+import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "./extensions-screen"
 
 const ext = (id: string, type: string, extra: Partial<Extension_Extension> = {}) => ({
     id, name: id.toUpperCase(), type, version: "1.0.0", manifestURI: `https://x/${id}.json`, language: "javascript", lang: "en",
@@ -180,5 +180,16 @@ describe("repositoryInstallOutcome (Install all)", () => {
     it("is an error when none could be installed", () => {
         expect(repositoryInstallOutcome(en, { extensions: [], failed: failed(2) })).toEqual({ kind: "error", text: "None of the 2 extensions could be installed" })
         expect(repositoryInstallOutcome(de, { extensions: [], failed: failed(1) })).toEqual({ kind: "error", text: "Die Erweiterung konnte nicht installiert werden" })
+    })
+})
+
+describe("userConfigChanged", () => {
+    const fields = [{ name: "a", default: "1" }, { name: "b" }]
+    it("asks only when saving would change something", () => {
+        expect(userConfigChanged(fields, undefined, {})).toBe(false)
+        expect(userConfigChanged(fields, undefined, { a: "1", b: "" })).toBe(false)
+        expect(userConfigChanged(fields, { a: "2" }, { a: "2" })).toBe(false)
+        expect(userConfigChanged(fields, { a: "2" }, { a: "3" })).toBe(true)
+        expect(userConfigChanged(fields, { a: "2" }, { a: "" })).toBe(true)
     })
 })

@@ -11,7 +11,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
-import { ConfirmSheet, LinkRow, LocalSwitch, type SelectOption, SelectRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { ConfirmSheet, LinkRow, LocalSwitch, type SelectOption, SelectRow, SettingsGroup, useDiscardGuard } from "@/main/settings/_components/settings-kit"
 import { SheetFocusCarry, usePageFocus, useSheetFocus } from "@/main/settings/_components/settings-page"
 import {
     addToken,
@@ -133,6 +133,7 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
     const errors = formErrors(draft)
     const invalid = !!errors.minSize || !!errors.maxSize
     const dirty = !formEquals(wanted, stored)
+    const guard = useDiscardGuard(dirty, onClose)
     const set = <K extends keyof AutoSelectForm>(key: K, value: AutoSelectForm[K]) => setDraft(current => ({ ...current, [key]: value }))
     const toggle = (key: ListKey, max?: number) => (value: string) => setDraft(current => ({ ...current, [key]: toggleToken(current[key], value, max) }))
     const asIs = (value: string) => ({ value, label: value })
@@ -158,11 +159,11 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
     const preferenceRow = (key: PreferenceKey, label: string, note: string) =>
         <SelectRow label={label} note={note} value={draft[key]} options={preferenceOptions(t)} defaultValue="neutral" onChange={value => set(key, value as Anime_AutoSelectPreference)} />
 
-    return <Sheet title={t("Auto-select profile", "Auto-Auswahl-Profil")} open onOpenChange={open => !open && onClose()}
+    return <><Sheet title={t("Auto-select profile", "Auto-Auswahl-Profil")} open onOpenChange={open => !open && guard.requestClose()}
         description={t("Tap the chips in the order you want: the number on a chip is its priority, 1 counts most.",
             "Tippe die Chips in der gewünschten Reihenfolge an: die Zahl auf einem Chip ist seine Priorität, 1 zählt am meisten.")}
         footer={<>
-            <Button intent="secondary" wrapperClassName="flex-1" onPress={onClose}>{t("Cancel", "Abbrechen")}</Button>
+            <Button intent="secondary" wrapperClassName="flex-1" onPress={guard.requestClose}>{t("Cancel", "Abbrechen")}</Button>
             <Button wrapperClassName="flex-1" disabled={invalid || save.isPending || !dirty} onPress={onSave}>
                 {save.isPending ? t("Saving…", "Wird gespeichert …") : t("Save", "Speichern")}
             </Button>
@@ -230,11 +231,14 @@ function AutoSelectSheet({ t, focus, onClose, dbId, stored }: {
                 <Field label={t("Maximum size", "Maximalgröße")} placeholder="2GB" value={draft.maxSize} onChange={value => set("maxSize", value)}
                     error={errors.maxSize ? sizeError(t, errors.maxSize) : undefined} note={t("Empty means no limit.", "Leer heißt keine Grenze.")} />
                 <View className="flex-row">
-                    <TextAction label={t("Clear all fields", "Alle Felder leeren")} onPress={() => setDraft({ ...EMPTY_FORM })} disabled={formEquals(draft, EMPTY_FORM)} />
+                    <TextAction label={t("Clear all fields", "Alle Felder leeren")} onPress={() => {
+                        setDraft({ ...EMPTY_FORM })
+                        setTyped({ releaseGroups: "", excludeTerms: "" })
+                    }} disabled={formEquals(draft, EMPTY_FORM) && !typed.releaseGroups && !typed.excludeTerms} />
                 </View>
             </SheetGroup>
         </SheetFocusCarry>
-    </Sheet>
+    </Sheet>{guard.question}</>
 }
 
 function sizeError(t: Translate, error: "format" | "range") {

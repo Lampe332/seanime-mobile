@@ -151,7 +151,7 @@ function SendRows({ t, status }: { t: Translate, status: TrackerServiceStatus })
     ].filter(Boolean).join(". ")
     return <>
         <LocalSwitch label={t("Send watched episodes automatically", "Gesehene Folgen automatisch senden")}
-            note={t("Sent when an episode reaches 80 %. Off in incognito mode.", "Wird bei 80 % einer Folge gesendet. Im Inkognito-Modus aus.")}
+            note={t("Sent when an episode reaches 80 %. Off in incognito mode.", "Wird bei 80\u00a0% einer Folge gesendet. Im Inkognito-Modus aus.")}
             checked={sendAuto} defaultChecked={false} disabled={saving} onCheckedChange={value => save({ sendAuto: value })} />
         <LocalSwitch label={t("Also send episodes I mark myself", "Auch selbst markierte Folgen senden")}
             checked={sendManual} defaultChecked={false} disabled={saving} onCheckedChange={value => save({ sendManual: value })} />

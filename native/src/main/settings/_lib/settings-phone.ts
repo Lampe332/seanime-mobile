@@ -1,3 +1,5 @@
+import { contrastRatio, parseHexColor } from "@/lib/theme/palette"
+
 /*
  * Logic of the settings screen (settings-phone*.tsx of the web app) that has no React in it: which area a link opens, when
  * the update notice may open by itself, and the value lists of the selects.
@@ -84,4 +86,11 @@ export function formatBytes(bytes: number) {
     const units = ["B", "KB", "MB", "GB"]
     const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
     return `${parseFloat((bytes / Math.pow(1024, i)).toFixed(1))} ${units[i]}`
+}
+
+/** The check on a colour swatch: white on dark colours, black on light ones; undefined when the colour is no hex colour */
+export function checkColorOn(color: string): string | undefined {
+    const rgb = parseHexColor(color)
+    if (!rgb) return undefined
+    return contrastRatio(rgb, [255, 255, 255]) > contrastRatio(rgb, [0, 0, 0]) ? "#ffffff" : "#000000"
 }

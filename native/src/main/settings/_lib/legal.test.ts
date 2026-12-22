@@ -3,7 +3,8 @@ import { contactHref, DISCORD_INVITE, imprintLine, KOFI_URL, LEGAL, shortLink } 
 
 describe("Legal", () => {
     it("shows the imprint as on the website", () => {
-        expect(imprintLine()).toBe("Nick Schäfer · Kanton Basel-Landschaft, Switzerland · info@seanimemobile.com")
+        expect(imprintLine(en => en)).toBe("Nick Schäfer · Kanton Basel-Landschaft, Switzerland · info@seanimemobile.com")
+        expect(imprintLine((_en, de) => de)).toBe("Nick Schäfer · Kanton Basel-Landschaft, Schweiz · info@seanimemobile.com")
     })
 
     it("links only to the website's own pages over https", () => {

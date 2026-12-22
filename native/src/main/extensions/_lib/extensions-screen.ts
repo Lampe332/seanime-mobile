@@ -167,6 +167,12 @@ export function userConfigValues(fields: { name: string, default?: string }[] | 
     return values
 }
 
+/** The form holds something "Save" would change: a value typed and taken back, or the default itself, counts as unchanged */
+export function userConfigChanged(fields: { name: string, default?: string }[] | undefined, saved: Record<string, string> | undefined, typed: Record<string, string>) {
+    const before = userConfigValues(fields, saved ?? {})
+    return Object.entries(userConfigValues(fields, typed)).some(([name, value]) => before[name] !== value)
+}
+
 /**
  * "Install all" of a repository: what the toast says, from the core's answer (installed ones in `extensions`, the others
  * in `failed`). `kind` "success" only when every extension went in; the sheet stays open otherwise.

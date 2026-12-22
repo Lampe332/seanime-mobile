@@ -12,7 +12,7 @@ import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { type TourScrollHost, TourScrollContext } from "@/main/_features/tour/tour-targets"
 import { isFocusedRow, revealsInSheet, type SettingsPageFocus, sheetFocusNonce } from "@/main/settings/_lib/settings-focus"
-import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, type JumpScrollEvent, miniCardRightPad, SETTINGS_WIDE_COLUMN_WIDTH, settingsColumnMaxWidth } from "@/main/settings/_lib/settings-page-layout"
+import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, type JumpScrollEvent, miniCardRightPad, renamedChip, SETTINGS_WIDE_COLUMN_WIDTH, settingsColumnMaxWidth } from "@/main/settings/_lib/settings-page-layout"
 import type { LucideIcon } from "lucide-react-native"
 import ArrowLeft from "lucide-react-native/icons/arrow-left"
 import React from "react"
@@ -190,9 +190,15 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     const [activeId, setActiveId] = React.useState<string | null>(null)
     // A tapped chip stays lit while its jump runs (the last groups cannot all reach the top); the next drag ends that
     const pinned = React.useRef(false)
+    const activeIdRef = React.useRef<string | null>(null)
+    React.useEffect(() => {
+        activeIdRef.current = activeId
+    }, [activeId])
     const refreshActive = React.useCallback(() => {
         if (pinned.current) return
         const list = chipsRef.current
+        // renamed by a change of language and not measured yet: the lit chip stays until its place is known
+        if (list.some(chip => chip.id === activeIdRef.current && topsRef.current[chip.id] === undefined)) return
         const index = activeJumpIndex({
             tops: list.map(chip => topsRef.current[chip.id] ?? Number.MAX_SAFE_INTEGER),
             scrollY: offset.current,
@@ -232,7 +238,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
         opacity: canFold.value && fold.value > 0 ? interpolate(scrollY.value, [fold.value * 0.5, fold.value], [0, 1], Extrapolation.CLAMP) : 0,
     }))
     const readFold = (height: number) => {
-        if (height > 0 && Math.abs(fold.value - height) > 0.5) fold.value = height
+        if (height > 0 && Math.abs(fold.value - height) > 0.5) fold.set(height)
         fitRoom()
     }
 
@@ -248,7 +254,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
         if (offset.current < 1 || viewportOpen.current === 0) viewportOpen.current = viewport.current
         const tops = Object.values(topsRef.current)
         const rows = content.current - endRoomShown.current
-        canFold.value = !pane && rows - viewportOpen.current > fold.value * 2 + 48
+        canFold.set(!pane && rows - viewportOpen.current > fold.value * 2 + 48)
         if (pane || tops.length < JUMP_MIN_TARGETS || viewportOpen.current === 0 || rows === 0) return
         const lastTop = Math.max(...tops)
         const room = Math.max(0, Math.ceil(lastTop + viewportOpen.current + fold.value + 8 - rows))
@@ -264,8 +270,15 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     }
 
     React.useEffect(() => {
+        // The ids are the groups' names in the app's language: after a change the lit chip is the one on the same group
+        const renamed = renamedChip(chipsRef.current, chips, activeIdRef.current)
         chipsRef.current = chips
         topsRef.current = tops
+        if (renamed) {
+            activeIdRef.current = renamed.id
+            setActiveId(renamed.id)
+        }
+        else if (!chips.some(chip => chip.id === activeIdRef.current)) pinned.current = false
         refreshActive()
     }, [chips, tops, refreshActive])
 
@@ -437,14 +450,16 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     const chipLayouts = React.useRef<Record<string, { x: number, width: number }>>({})
     const chipRowWidth = React.useRef(0)
     const chipContentWidth = React.useRef(0)
-    React.useEffect(() => {
-        const chip = activeId ? chipLayouts.current[activeId] : undefined
+    const followChip = React.useCallback(() => {
+        const id = activeIdRef.current
+        const chip = id ? chipLayouts.current[id] : undefined
         if (!chip || chipRowWidth.current === 0) return
         chipRowRef.current?.scrollTo({
             x: chipRowOffset({ chipX: chip.x, chipWidth: chip.width, rowWidth: chipRowWidth.current, contentWidth: chipContentWidth.current }),
             animated: !reducedMotion,
         })
-    }, [activeId, reducedMotion])
+    }, [reducedMotion])
+    React.useEffect(followChip, [activeId, followChip])
 
     // The phone page is centred like every phone tab; the pane is centred in its room once that is wider than its column
     const column = pane ? undefined : { width: "100%" as const, maxWidth: settingsColumnMaxWidth(isTablet), alignSelf: "center" as const }
@@ -512,8 +527,14 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
             {showChips && (
                 <View style={column}>
                     <ScrollView ref={chipRowRef} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentOffset={AT_START}
-                        onLayout={event => { chipRowWidth.current = event.nativeEvent.layout.width }}
-                        onContentSizeChange={width => { chipContentWidth.current = width }}
+                        onLayout={event => {
+                            chipRowWidth.current = event.nativeEvent.layout.width
+                            followChip()
+                        }}
+                        onContentSizeChange={width => {
+                            chipContentWidth.current = width
+                            followChip()
+                        }}
                         contentContainerClassName={`gap-2 pb-3 ${side}`}>
                         {chips.map(target => {
                             const selected = target.id === activeId
@@ -521,7 +542,11 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                             const look = glass ? (selected ? glass.capsule : glass.small) : selected ? { backgroundColor: colors.smAccentSoft } : undefined
                             return <Pressable key={target.id} accessibilityRole="button" accessibilityLabel={target.label} accessibilityState={{ selected }}
                                 hitSlop={{ top: 6, bottom: 6 }} onPress={() => jumpTo(target)}
-                                onLayout={event => { chipLayouts.current[target.id] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width } }}
+                                onLayout={event => {
+                                    chipLayouts.current[target.id] = { x: event.nativeEvent.layout.x, width: event.nativeEvent.layout.width }
+                                    // longer or shorter names (language, text size) move the lit chip
+                                    if (target.id === activeIdRef.current) followChip()
+                                }}
                                 style={look}
                                 className={cn("h-9 justify-center rounded-full px-3.5", selected || glass ? "active:opacity-80" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
                                 <Text style={glass ? { color: selected ? glass.capsuleLabel : glass.labelMuted } : undefined}

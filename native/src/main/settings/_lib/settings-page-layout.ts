@@ -145,3 +145,14 @@ export function chipRowOffset({ chipX, chipWidth, rowWidth, contentWidth }: {
     const max = Math.max(0, contentWidth - rowWidth)
     return Math.min(max, Math.max(0, chipX + chipWidth / 2 - rowWidth / 2))
 }
+
+/**
+ * The chips are named after their groups in the app's language. When the lit one's name is gone, the chip that marks the
+ * same group (`ref`, the group's own mark on the page) stands for it now; null while the name is still there or the
+ * group itself left the page.
+ */
+export function renamedChip<Chip extends { id: string, ref: unknown }>(before: Chip[], now: Chip[], litId: string | null): Chip | null {
+    const lit = before.find(chip => chip.id === litId)
+    if (!lit || now.some(chip => chip.id === litId)) return null
+    return now.find(chip => chip.ref === lit.ref) ?? null
+}

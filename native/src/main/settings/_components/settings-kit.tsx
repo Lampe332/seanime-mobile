@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, useTr } from "@/lib/app-language"
+import { accountAtom } from "@/lib/account/account-app"
 import { haptic } from "@/lib/feedback"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -20,7 +21,7 @@ import { type RowReveal, useGroupReady, useJumpTarget, useRowFocus } from "@/mai
 import { WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { pickerListMaxHeight } from "@/main/settings/_lib/settings-page-layout"
-import { withStoredOption, type Option } from "@/main/settings/_lib/settings-phone"
+import { checkColorOn, withStoredOption, type Option } from "@/main/settings/_lib/settings-phone"
 import { useQueryClient } from "@tanstack/react-query"
 import { Image } from "expo-image"
 import { atom, useAtomValue, useSetAtom, useStore } from "jotai"
@@ -275,13 +276,21 @@ const ROW = "w-full flex-row items-center gap-3 bg-sm-surface-raised px-4 py-3 a
 const rowHeight = (note: unknown) => note ? "min-h-[60px]" : "min-h-14"
 const VALUE = "text-right text-sm text-sm-text-muted"
 const VALUE_STYLE = { flexShrink: 0, maxWidth: "55%" } as const
+/** A value that may wrap leaves the name and its note the wider side (VE1) */
+const WRAPPED_VALUE_STYLE = { flexShrink: 0, maxWidth: "42%" } as const
 
 /** Where a setting lives: only on this device, or carried to the user's other devices by the account's sync */
 export type SettingScope = "device" | "synced"
 
 function scopeText(t: Translate, scope: SettingScope | undefined) {
     if (!scope) return undefined
-    return scope === "device" ? t("This device only", "Nur dieses Gerät") : t("Synced", "Wird synchronisiert")
+    return scope === "device" ? t("This device only", "Nur dieses Gerät") : t("Same on all your devices", "Auf allen Geräten gleich")
+}
+
+/** Without an account nothing travels, so "same on all your devices" is left out (VH10) */
+function useShownScope(scope: SettingScope | undefined) {
+    const signedIn = useAtomValue(accountAtom).signedIn
+    return scope === "synced" && !signedIn ? undefined : scope
 }
 
 function changedText(t: Translate, changed: boolean | undefined) {
@@ -326,7 +335,7 @@ function RowText({ label, note, scope, changed, tone, className }: {
 }
 
 /** The switch row all three kinds share */
-function SwitchSettingRow({ label, note, checked, onCheckedChange, disabled, sub, scope, changed }: {
+function SwitchSettingRow({ label, note, checked, onCheckedChange, disabled, sub, scope: storedIn, changed }: {
     label: string
     note?: string
     checked: boolean
@@ -337,6 +346,7 @@ function SwitchSettingRow({ label, note, checked, onCheckedChange, disabled, sub
     changed?: boolean
 }) {
     const t = useTr()
+    const scope = useShownScope(storedIn)
     return (
         <Pressable accessibilityRole="switch" accessibilityState={{ checked, disabled: !!disabled }}
             accessibilityLabel={spoken(label, note, scopeText(t, scope), changedText(t, changed))} disabled={disabled}
@@ -441,7 +451,7 @@ export function SwatchRow({ label, note, value, options, onChange, scope, defaul
                         className="size-12 items-center justify-center rounded-full border-2"
                         style={{ borderColor: selected ? colors.smText : "transparent" }}>
                         <View className="size-9 items-center justify-center rounded-full" style={{ backgroundColor: option.color }}>
-                            {selected && <Check size={18} strokeWidth={3} color={colors.paper} />}
+                            {selected && <Check size={18} strokeWidth={3} color={checkColorOn(option.color) ?? colors.paper} />}
                         </View>
                     </Pressable>
                 })}
@@ -454,7 +464,7 @@ export function SwatchRow({ label, note, value, options, onChange, scope, defaul
                     style={{ borderColor: custom.selected ? colors.smText : "transparent" }}>
                     <HueRing size={36} inner={custom.color ?? colors.smSurfaceRaised} />
                     {custom.selected && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-                        <Check size={18} strokeWidth={3} color={colors.paper} />
+                        <Check size={18} strokeWidth={3} color={checkColorOn(custom.color ?? colors.smSurfaceRaised) ?? colors.paper} />
                     </View>}
                 </Pressable>}
             </View>
@@ -539,7 +549,7 @@ function fitsSegments(options: Option[], value: string) {
  * current value and opens a sheet with all of them, the current one checked. With `defaultValue` a dot marks a changed
  * value and the sheet offers the way back.
  */
-export function SelectRow({ label, note, value, options, onChange, disabled, sub, scope, defaultValue }: {
+export function SelectRow({ label, note, value, options, onChange, disabled, sub, scope: storedIn, defaultValue }: {
     label: string
     note?: string
     value: string
@@ -552,6 +562,7 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
 }) {
     const colors = useThemeColors()
     const t = useTr()
+    const scope = useShownScope(storedIn)
     const { height: windowHeight } = useWindowDimensions()
     // the tablet's side sheet (sheet.tsx) bounds its body itself
     const { isTablet, window } = useTabletLayout()
@@ -588,7 +599,7 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
             <RowHighlight label={label} />
             <RowText label={label} note={note} scope={scope} changed={changed} />
             {/* a long value wraps instead of being cut ("Liquid (Android 13 and n…", Kritik 32) */}
-            <Text numberOfLines={3} style={VALUE_STYLE} className={VALUE}>{current?.label ?? value}</Text>
+            <Text numberOfLines={3} style={WRAPPED_VALUE_STYLE} className={VALUE}>{current?.label ?? value}</Text>
             <ChevronRight size={18} color={colors.smTextSubtle} />
         </Pressable>
         <Sheet title={label} description={note} open={open} onOpenChange={setOpen}
@@ -629,7 +640,7 @@ export function SelectRow({ label, note, value, options, onChange, disabled, sub
  * keeps its full width and the label wraps instead; a long one (a path) stops at 55 % with an ellipsis (settings audit
  * 98fa4e2: values were cut to "No…" and "De…").
  */
-export function LinkRow({ ref, label, value, note, onPress, disabled, tone, chevron = true, sub, icon: Icon, scope, path }: {
+export function LinkRow({ ref, label, value, note, onPress, disabled, tone, chevron = true, sub, icon: Icon, scope: storedIn, path }: {
     /** the row itself, so a sheet it opened can hand the focus back (C-F9) */
     ref?: React.Ref<React.ComponentRef<typeof View>>
     label: string
@@ -648,6 +659,7 @@ export function LinkRow({ ref, label, value, note, onPress, disabled, tone, chev
 }) {
     const colors = useThemeColors()
     const t = useTr()
+    const scope = useShownScope(storedIn)
     return (
         <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={spoken(label, value, note, scopeText(t, scope))} accessibilityState={{ disabled: !!disabled }}
             disabled={disabled} onPress={onPress}
@@ -669,7 +681,7 @@ export function InfoRow({ label, value, note }: { label: string, value?: string,
             <RowHighlight label={label} />
             <RowText label={label} note={note} />
             {/* wraps like SelectRow ("Best level on this device", Kritik 32) */}
-            {!!value && <Text numberOfLines={3} style={VALUE_STYLE} className={VALUE}>{value}</Text>}
+            {!!value && <Text numberOfLines={3} style={WRAPPED_VALUE_STYLE} className={VALUE}>{value}</Text>}
         </View>
     )
 }
@@ -707,9 +719,30 @@ export function ConfirmSheet({ open, onOpenChange, title, text, action, cancel, 
     </Frame>
 }
 
+/**
+ * Asks before a sheet with unsaved changes closes (Back, X, a tap beside it, Cancel), the same question everywhere.
+ * `requestClose` goes where the sheet closes, `question` beside the sheet; `close` runs at once while nothing changed.
+ */
+export function useDiscardGuard(dirty: boolean, close: () => void) {
+    const t = useTr()
+    const { isTablet } = useTabletLayout()
+    const [asking, setAsking] = React.useState(false)
+    return {
+        requestClose: () => {
+            if (!dirty) return close()
+            Keyboard.dismiss()
+            setAsking(true)
+        },
+        question: <ConfirmSheet compact={isTablet} open={asking} onOpenChange={setAsking} danger
+            title={t("Discard changes?", "Änderungen verwerfen?")}
+            text={t("Your changes are not saved yet.", "Deine Änderungen sind noch nicht gespeichert.")}
+            action={t("Discard", "Verwerfen")} cancel={t("Keep editing", "Weiter bearbeiten")} onConfirm={close} />,
+    }
+}
+
 const FIELD = "min-h-[52px] rounded-surface bg-sm-surface-raised px-4 py-3 font-sans text-base text-sm-text"
 
-/** Edits a text value in a sheet; Apply saves, Cancel and Back keep the stored value. */
+/** Edits a text value in a sheet; Apply saves, Cancel and Back keep the stored value. A long text asks before it is dropped. */
 function TextSheet({ open, onOpenChange, title, label, note, value, placeholder, secure, multiline, keyboardType, validate, onApply, extra }: {
     open: boolean
     onOpenChange: (open: boolean) => void
@@ -738,14 +771,15 @@ function TextSheet({ open, onOpenChange, title, label, note, value, placeholder,
         Keyboard.dismiss()
         onOpenChange(false)
     }
+    const guard = useDiscardGuard(!!multiline && draft !== value, close)
     const apply = () => {
         if (error) return
         close()
         if (draft !== value) onApply(draft)
     }
-    return <Sheet title={title} open={open} onOpenChange={onOpenChange}
+    const sheet = <Sheet title={title} open={open} onOpenChange={multiline ? next => next ? onOpenChange(true) : guard.requestClose() : onOpenChange}
         footer={<>
-            <Button intent="secondary" wrapperClassName="flex-1" onPress={close}>{t("Cancel", "Abbrechen")}</Button>
+            <Button intent="secondary" wrapperClassName="flex-1" onPress={guard.requestClose}>{t("Cancel", "Abbrechen")}</Button>
             <Button wrapperClassName="flex-1" disabled={!!error} onPress={apply}>{t("Apply", "Übernehmen")}</Button>
         </>}>
         <View className="gap-2">
@@ -762,6 +796,7 @@ function TextSheet({ open, onOpenChange, title, label, note, value, placeholder,
             {extra?.(setDraft)}
         </View>
     </Sheet>
+    return multiline ? <>{sheet}{guard.question}</> : sheet
 }
 
 /** Opens a TextSheet from a row showing the value. */

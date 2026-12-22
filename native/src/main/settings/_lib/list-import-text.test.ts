@@ -9,7 +9,7 @@ describe("list import texts", () => {
     it("names statuses by list kind", () => {
         expect(statusText(en, "ANIME", "CURRENT")).toBe("Watching")
         expect(statusText(en, "MANGA", "CURRENT")).toBe("Reading")
-        expect(statusText(de, "ANIME", "COMPLETED")).toBe("Abgeschlossen")
+        expect(statusText(de, "ANIME", "COMPLETED")).toBe("Fertig")
         expect(statusText(en, "ANIME", null)).toBe("Not on the list")
     })
 

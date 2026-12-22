@@ -88,7 +88,7 @@ export function SettingsAppSection({ t }: { t: Translate }) {
         <SettingsGroup title={t("Progress", "Fortschritt")}
             note={t("What the app remembers about the episodes you watch.", "Was sich die App über die Folgen merkt, die du schaust.")}>
             <SettingSwitch path="library.autoUpdateProgress" label={t("Update progress automatically", "Fortschritt automatisch speichern")} defaultChecked
-                note={t("Marks an episode as watched once you have seen 80% of it.", "Setzt eine Folge auf gesehen, sobald du 80 % davon geschaut hast.")} />
+                note={t("Marks an episode as watched once you have seen 80% of it.", "Setzt eine Folge auf gesehen, sobald du 80\u00a0% davon geschaut hast.")} />
             <SettingSwitch path="library.enableWatchContinuity" label={t("Watch history", "Wiedergabeverlauf")} defaultChecked
                 note={t("Remembers where you stopped and resumes there.", "Merkt sich, wo du aufgehört hast, und setzt dort fort.")} />
             <LocalSwitch label={t("Incognito mode", "Inkognito-Modus")} checked={incognito} onCheckedChange={checked => setSwitches({ incognitoMode: checked })}
@@ -185,7 +185,8 @@ function DefaultSourceSelect({ t }: { t: Translate }) {
         : value.startsWith("ext:") ? [...options, { value, label: t("Unavailable plugin", "Nicht verfügbares Plugin") }]
             : value === "torrentstream" ? [...options, { value, label: t("Torrent streaming (turned off)", "Torrent-Streaming (ausgeschaltet)") }]
                 : value === "debridstream" ? [...options, { value, label: t("Debrid streaming (turned off)", "Debrid-Streaming (ausgeschaltet)") }]
-                    : options
+                    : value === "onlinestream" ? [...options, { value, label: t("Online streaming (turned off)", "Online-Streaming (ausgeschaltet)") }]
+                        : options
     return <SelectRow label={t("Default episode source", "Standard-Quelle für Folgen")} note={t("The tab an anime page opens on.", "Der Tab, mit dem sich eine Anime-Seite öffnet.")}
         value={value} options={shown} defaultValue="-" onChange={next => void save("library.defaultPlaybackSource", next === "-" ? "" : next)} />
 }
@@ -314,7 +315,7 @@ function NavigationGroup({ t }: { t: Translate }) {
         <ConfirmSheet open={confirm} onOpenChange={setConfirm} title={t("Reset to defaults?", "Auf Standard zurücksetzen?")}
             text={t("This will restore the default navigation and reset your menu customizations.",
                 "Die Standard-Navigation wird wiederhergestellt und deine Anpassungen am Menü werden zurückgesetzt.")}
-            action={t("Yes", "Ja")} danger onConfirm={resetNavigation} />
+            action={t("Reset", "Zurücksetzen")} danger onConfirm={resetNavigation} />
     </SettingsGroup>
 }
 
