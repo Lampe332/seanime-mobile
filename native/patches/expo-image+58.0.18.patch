@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt b/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt
-index e0689c9..419380c 100644
+index e0689c9..2551d23 100644
 --- a/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt
 +++ b/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt
 @@ -19,6 +19,7 @@ import com.bumptech.glide.Glide
@@ -10,7 +10,17 @@ index e0689c9..419380c 100644
  import com.bumptech.glide.request.RequestOptions
  import com.github.penfeizhou.animation.gif.GifDrawable
  import expo.modules.image.enums.ContentFit
-@@ -485,6 +486,11 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+@@ -323,6 +324,9 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+ 
+           if (transitionDuration <= 0) {
+             clearRecycledTarget(previousView.recycleView())
++            // The view may still fade out from the load before (two sizes right after another when the
++            // device turns, the second one cached): the running fade would leave the new picture invisible.
++            newView.animate().cancel()
+             newView.alpha = 1f
+             newView.bringToFront()
+           } else {
+@@ -485,6 +489,11 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
        .customize(blurRadius) {
          transform(SoftwareBlurTransformation(min(it, 25), 4))
        }
