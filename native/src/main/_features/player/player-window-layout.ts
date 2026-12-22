@@ -1,5 +1,6 @@
 import type { Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { controlSizes } from "./control-sizes"
 import { languageList, type PlayerTrack } from "./player-logic"
 import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"
 import { languageChoice } from "./track-names"
@@ -18,6 +19,8 @@ export const WINDOW_ROW = 48
 export const WINDOW_GAP = 12
 export const WINDOW_PAD = 8
 const WINDOW_MAX_WIDTH = 900
+/** Four rows under the head; a lower tablet lets the window cover the play button instead */
+const TABLET_WINDOW_MIN = 240
 const SHEET_LANGUAGES = 642
 const SHEET_SETTINGS = 772
 /** On the card the page brings the picture up to this y while a sheet is open */
@@ -48,7 +51,10 @@ export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages }
     // the same steps as the screen's width, less what a cut-out takes
     const room = width + 2 * edge
     const top = isTablet ? insets.top + 66 : Math.max(8, insets.top)
-    const height = Math.max(120, Math.min(WINDOW_HEIGHT, screen.height - top - 8 - keyboard))
+    // a tablet keeps the centre row in view beside its window: the window ends over the play button
+    const overPlay = Math.floor(screen.height / 2 - controlSizes(screen.width).play / 2) - 12 - top
+    const most = isTablet && overPlay >= TABLET_WINDOW_MIN ? Math.min(WINDOW_HEIGHT, overPlay) : WINDOW_HEIGHT
+    const height = Math.max(120, Math.min(most, screen.height - top - 8 - keyboard))
     return {
         kind: room < 720 ? "narrow" : "wide",
         top, width, height,

@@ -14,9 +14,10 @@ import { backdropImageOf } from "@/lib/helpers/media-images"
 import { getImageUrl } from "@/lib/server/assets"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import {
     assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes, centreGap,
-    controlSizes, headerPills, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X,
+    controlSizes, headerPills, NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X,
     textRoom, topPad,
 } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
@@ -58,7 +59,7 @@ import React from "react"
 import { type BarsStore, barsTimeStore, createBarsStore, createPlayerTimeStore, type PlayerTimeStore, useBarsShown, usePlayerTime } from "./player-time"
 import { beginTrackLoad, createTrackLoadGuard, trackEpisodeKey, trackLoadCurrent } from "./track-load"
 import { AccessibilityInfo, ActivityIndicator, BackHandler, type GestureResponderEvent, Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from "react-native"
-import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
@@ -82,6 +83,7 @@ import {
     doubleTapSeekSeconds,
     heldRate,
     seekBase,
+    seekSettling,
     seekStep,
     endAction,
     endedEarly,
@@ -144,7 +146,7 @@ import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from
 import {
     boxFrame, boxInView, boxOwner, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
-    loadingPicture, SKIP_ALONE_MS, skipAloneLeft,
+    loadingPicture, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { isMediaServerEpisode, mediaServerStreamError } from "@/main/entry/_lib/media-server-play"
@@ -238,7 +240,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const insets = useSafeAreaInsets()
     const window = useWindowDimensions()
     const isTablet = useIsTabletScreen()
-    const reduceMotion = useReducedMotion()
+    const reduceMotion = useMotionMode() === "reduced"
     const mpv = React.useRef<ExpoMpvViewRef>(null)
 
     const [small, setSmall] = useAtom(player_miniAtom)
@@ -316,6 +318,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         // a stream that takes the place of a closing one keeps this player: it must not stay black
         setClosing(false)
     }
+    // between two server streams there is no info for a moment: the last episode's picture stands meanwhile, not black
+    const [lastInfo, setLastInfo] = React.useState(info)
+    if (info && info.id !== lastInfo?.id) setLastInfo(info)
     // the tracks belong to one episode: the next one can keep the playback id ("file") and only change the address
     const episodeKey = trackEpisodeKey(info?.id, info?.streamUrl)
     const [trackEpisode, setTrackEpisode] = React.useState(episodeKey)
@@ -1110,6 +1115,18 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const vc = box ? boxControlSizes(frameWidth, box.geometry.content.height) : controlSizes(window.width)
     const barIcon = box ? Math.max(22, vc.icon) : vc.icon
     const hasVideo = !!source && loaded
+    // the spinner comes only when the wait lasts; until then the play button (or the loading picture) stands still
+    const stalled = buffering || !hasVideo
+    const [slow, setSlow] = React.useState(false)
+    React.useEffect(() => {
+        if (!stalled) return
+        const timer = setTimeout(() => setSlow(true), SPINNER_DELAY_MS)
+        return () => {
+            clearTimeout(timer)
+            setSlow(false)
+        }
+    }, [stalled])
+    const spinning = stalled && slow
     const title = playerEpisodeTitle(info?.episode?.displayTitle, progressNumber, t)
     const animeTitle = info?.media?.title?.userPreferred ?? ""
 
@@ -1225,11 +1242,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const skipWidth = (text: string) => textRoom(text, smallCard ? 13 : 14, window.fontScale) + (smallCard ? 26 : 34)
     const rowGap = centreGap(vc, episodeButtons, frameWidth)
 
-    // PL1: with the bars shown the subtitle line goes over the bottom row, down again when they fade; a picture that ends
-    // over the bar keeps its line. Picture in picture and the mini player show no bars
-    const barsSubMargin = (box || fullscreen) && !pip
-        ? barsSubtitleMargin({ picture, resting: subMargin, bars: barHeight, play: box ? vc.play : undefined, fontSize: subFontSize }) : null
-
     // Skip opening/ending: by itself for eight seconds when the part begins, then with the bars
     const skipRowOn = countdown === null && !errorText && !mini && !pip
     const skipPart = !autoSkip && skipRowOn ? skipSegment : null
@@ -1248,24 +1260,36 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             autoShown ? edge.right + vc.padX + autoWidth(skipLabels.autoShort ? autoTextShort : autoText) : 0),
     })
 
+    // on a small card that width breaks a line into three, which would reach the play button: smaller while the bars are shown
+    const subNarrow = smallCard && playingSubKind === "text" && subFontSize !== null && narrowSubtitle(subMarginX)
+    const subScale = subNarrow && subFontSize !== null ? narrowSubtitleScale({ picture, bars: barHeight, play: vc.play, fontSize: subFontSize }) : 1
+    // PL1: with the bars shown the subtitle line goes over the bottom row, down again when they fade; a picture that ends
+    // over the bar keeps its line. Picture in picture and the mini player show no bars
+    const barsSubMargin = (box || fullscreen) && !pip
+        ? barsSubtitleMargin({
+            picture, resting: subMargin, bars: barHeight, play: box ? vc.play : undefined,
+            fontSize: subFontSize === null ? null : subFontSize * subScale, lines: subNarrow ? NARROW_SUB_LINES : undefined,
+        }) : null
+
     // Only the place, set when the bars change (never per frame); after applySubtitleStyle, which sets the resting one. An
     // ASS track moves by sub-pos, which leaves its signs where they are
     React.useEffect(() => {
         if (!loaded || barsSubMargin === null) return
-        const place = (margin: number, side: number) => {
+        const place = (margin: number, side: number, scale: number) => {
             const [name, value] = playingSubKind === "ass" ? ["sub-pos", assSubtitlePos(margin, posShare)] as const : ["sub-margin-y", Math.round(margin)] as const
             mpv.current?.setPropertyString(name, String(value)).catch(() => {})
             if (playingSubKind !== "ass") mpv.current?.setPropertyString("sub-margin-x", String(side)).catch(() => {})
+            if (playingSubKind === "text") mpv.current?.setPropertyString("sub-scale", String(scale)).catch(() => {})
         }
         const raised = () => bars.get() && !menuCovers
-        const follow = () => raised() ? place(barsSubMargin, subMarginX) : place(subMargin, SUB_MARGIN_X)
+        const follow = () => raised() ? place(barsSubMargin, subMarginX, subScale) : place(subMargin, SUB_MARGIN_X, 1)
         if (raised()) follow()
         const stop = bars.subscribe(follow)
         return () => {
             stop()
-            if (raised()) place(subMargin, SUB_MARGIN_X)
+            if (raised()) place(subMargin, SUB_MARGIN_X, 1)
         }
-    }, [bars, barsSubMargin, subMarginX, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
+    }, [bars, barsSubMargin, subMarginX, subScale, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
 
     // the picture above the open sheet: in fullscreen mpv moves it in its frame, the card's page scrolls to it
     const pictureAlign = sheetOpen && fullscreen ? sheetPictureAlign(window.height, picture.height, Math.max(SHEET_PICTURE_TOP, insets.top)) : 0
@@ -1420,11 +1444,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     if (!started) setStarted(true)
                     // the seek landed: from here mpv's own time counts again
                     if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
-                    // picture in picture shows only the picture: no re-render of hidden bars per tick (r22 PiP)
-                    if (!pipRef.current) {
-                        timeStore.set({ position: p, buffered: bufferedPosition })
-                        if (d > 0 && d !== duration) setDuration(d)
-                    }
+                    // in picture in picture too: no bars are mounted there to redraw, but "Auto skip" reads this time
+                    timeStore.set(seekSettling(pendingSeek.current, p, Date.now()) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
+                    if (d > 0 && d !== duration) setDuration(d)
                     onlineEvents?.current?.time(p)
                     if (offline && Math.abs(p - savedAtRef.current) >= OFFLINE_SAVE_EVERY_S) saveOffline(p, false)
                     // progress only ticks while mpv plays; a missed state event is caught up here
@@ -1467,7 +1489,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     title={miniPlayerTitle(title, loadingState, errorShown, t)}
                     subtitle={animeTitle}
                     playing={playing}
-                    loading={(buffering || !source) && !errorText}
+                    loading={spinning && !errorText}
+                    picture={loadingPicture({ started, failed: !!errorText, pip }) ? <EpisodePicture info={info ?? lastInfo} /> : null}
                     error={errorShown}
                     onExpand={() => {
                         // the box's anime page, unless it is the page on screen already (its box is not shown there, e.g.
@@ -1485,9 +1508,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 />
             ) : pip ? null : (
                 <>
-                    {loadingPicture({ started, failed: !!errorText, small: mini || pip }) && (
+                    {loadingPicture({ started, failed: !!errorText, pip }) && (
                         <Animated.View pointerEvents="none" exiting={reduceMotion ? undefined : PICTURE_OUT} style={StyleSheet.absoluteFill}>
-                            <EpisodePicture info={info} />
+                            <EpisodePicture info={info ?? lastInfo} />
                         </Animated.View>
                     )}
 
@@ -1525,7 +1548,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     )}
 
                     {!!ripple && (
-                        <View pointerEvents="none" className="absolute top-0 bottom-0 justify-center" style={ripple.side === "left" ? { left: "12%" } : { right: "12%" }}>
+                        <View pointerEvents="none" className="absolute top-0 bottom-0 justify-center" style={ripple.side === "left" ? { left: box ? "4%" : "12%" } : { right: box ? "4%" : "12%" }}>
                             <Animated.View key={ripple.key} entering={pop} exiting={unpop} className="rounded-full bg-black/55 px-4 py-2.5">
                                 <Text className="text-[15px] font-semibold text-white">{ripple.text} s</Text>
                             </Animated.View>
@@ -1604,7 +1627,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                         className="items-center justify-center rounded-full border border-white/20 bg-black/40 active:bg-black/55"
                                         style={({ pressed }) => ({ width: vc.play, height: vc.play, transform: [{ scale: pressed ? 0.92 : 1 }] })}
                                     >
-                                        {!buffering && <PlayPauseIcon playing={playing} size={vc.playIcon} />}
+                                        {hasVideo && !spinning && <PlayPauseIcon playing={playing} size={vc.playIcon} />}
                                     </Pressable>
                                     <CenterSeek seconds={seekStep(seekForward, SEEK_FORWARD_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
                                 </> : <View style={{ width: vc.seek * 2 + vc.play + rowGap * 2, height: vc.play }} />}
@@ -1615,7 +1638,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                 )}
                             </BarsLayer>
                             </BarDiscContext></BarSizeContext>
-                            {(buffering || !hasVideo) && (
+                            {spinning && (
                                 <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={hasVideo} below={vc.play / 2 + 8} />
                             )}
                         </View>
@@ -1716,7 +1739,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     )}
                 </>
             )}
-            {closing && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]} />}
+            {/* mpv drops its picture before the view goes: the episode's picture covers that. Fullscreen turns black with the screen */}
+            {closing && (
+                <View pointerEvents="none" style={[mini ? videoStyle : StyleSheet.absoluteFill, { backgroundColor: "#000", overflow: "hidden" }]}>
+                    {!fullscreen && <EpisodePicture info={info ?? lastInfo} />}
+                </View>
+            )}
             {!!box && !pip && <BoxCorners />}
         </Animated.View>
         </View>
@@ -2160,8 +2188,8 @@ const FILL_FROM_LEFT = { transformOrigin: "left center" } as const
  * them opened the player), a progress line runs along the bottom edge. Phone: one row docked above the navigation bar;
  * tablet: the row under the picture. Only the buttons and the picture take touches; the page beside the card stays usable.
  */
-function MiniPlayer({ frame, title, subtitle, playing, loading, error, progress, onExpand, onPlay, onClose }: {
-    frame: MiniFrame, title: string, subtitle: string, playing: boolean, loading: boolean, error: string | null, progress: number,
+function MiniPlayer({ frame, title, subtitle, playing, loading, picture, error, progress, onExpand, onPlay, onClose }: {
+    frame: MiniFrame, title: string, subtitle: string, playing: boolean, loading: boolean, picture: React.ReactNode, error: string | null, progress: number,
     onExpand: () => void, onPlay: () => void, onClose: () => void
 }) {
     const colors = useThemeColors()
@@ -2174,6 +2202,11 @@ function MiniPlayer({ frame, title, subtitle, playing, loading, error, progress,
         : { left: 12, top: pad + frame.video.height, right: 4, height: MINI_CARD.rowHeight }
     return (
         <>
+            {!!picture && (
+                <View pointerEvents="none" className="absolute overflow-hidden" style={{ left: pad, top: pad, width: frame.video.width, height: frame.video.height }}>
+                    {picture}
+                </View>
+            )}
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t("Open player", "Player öffnen")}

@@ -336,12 +336,12 @@ describe("skip button by itself", () => {
 
 describe("loading picture", () => {
     it("stands until the video's first picture, also while the file is open already", () => {
-        expect(loadingPicture({ started: false, failed: false, small: false })).toBe(true)
-        expect(loadingPicture({ started: true, failed: false, small: false })).toBe(false)
+        expect(loadingPicture({ started: false, failed: false, pip: false })).toBe(true)
+        expect(loadingPicture({ started: true, failed: false, pip: false })).toBe(false)
     })
 
-    it("gives way to an error and never shows in the mini player or picture in picture", () => {
-        expect(loadingPicture({ started: false, failed: true, small: false })).toBe(false)
-        expect(loadingPicture({ started: false, failed: false, small: true })).toBe(false)
+    it("gives way to an error and never shows in picture in picture", () => {
+        expect(loadingPicture({ started: false, failed: true, pip: false })).toBe(false)
+        expect(loadingPicture({ started: false, failed: false, pip: true })).toBe(false)
     })
 })

@@ -7,6 +7,7 @@ import { ANDROID_PLAYER_PRESETS } from "@/lib/external-player-link/android-playe
 import { formatNumber } from "@/lib/i18n/format"
 import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { getSkipPatternError } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
 import type { StreamChoice } from "@/main/onlinestream/_lib/onlinestream-source"
@@ -224,6 +225,7 @@ export function PlayerMenu(props: {
         return () => sub.remove()
     }, [open, back])
 
+    const still = useMotionMode() === "reduced"
     const area = menuWindow({ screen: window, insets, isTablet, keyboard, languages: page === "languages" })
     // the lists of the quality and speed pills hang under their pill
     const popover = landscape && !canGoBack && (page === "quality" || page === "speed")
@@ -244,8 +246,8 @@ export function PlayerMenu(props: {
             )}
             {open && (
                 <Animated.View
-                    entering={landscape ? popIn : portraitIn}
-                    exiting={landscape ? popOut : portraitOut}
+                    entering={still ? undefined : landscape ? popIn : portraitIn}
+                    exiting={still ? undefined : landscape ? popOut : portraitOut}
                     style={[
                         landscape
                             ? { position: "absolute", top, left, width, borderRadius: 20, transformOrigin: `${originX}px 0px` }
@@ -258,7 +260,7 @@ export function PlayerMenu(props: {
                     {/* each page brings its own scroll area under its head (MenuScroll): a page opens at its top with its
                         title and Back in view, never at the scroll position of the page before (S22 4.3.1 sleep timer) */}
                     <MenuRoom value={height - padTop - padBottom}>
-                        <Animated.View key={page} entering={page === "main" ? pageFromLeft : pageFromRight}>
+                        <Animated.View key={page} entering={still ? undefined : page === "main" ? pageFromLeft : pageFromRight}>
                             {page === "languages"
                                 ? <LanguagesWindow {...props} close={close} area={area} />
                                 : <MenuPages {...props} back={canGoBack ? back : undefined} close={close} wide={area.kind === "wide" && !placed} />}

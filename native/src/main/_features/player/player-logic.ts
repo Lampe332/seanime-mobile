@@ -80,6 +80,11 @@ export function seekBase(currentTime: number, pending: PendingSeek, now: number)
     return pending && now - pending.at >= 0 && now - pending.at < SEEK_SETTLE_MS ? pending.time : currentTime
 }
 
+/** Whether mpv still reports the time from before a seek: drawn, the bar would jump back (and an opening just skipped would come again). */
+export function seekSettling(pending: PendingSeek, position: number, now: number): boolean {
+    return !!pending && now - pending.at >= 0 && now - pending.at < SEEK_SETTLE_MS && Math.abs(position - pending.time) >= 1
+}
+
 /** A stored seek step, or the fallback when it is not one of SEEK_STEP_OPTIONS (old or broken value). */
 export function seekStep(value: unknown, fallback: number): number {
     return SEEK_STEP_OPTIONS.includes(value as typeof SEEK_STEP_OPTIONS[number]) ? value as number : fallback

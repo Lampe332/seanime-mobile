@@ -220,9 +220,14 @@ export function withCaptionLook(settings: VideoCoreSettings, patch: Partial<Capt
     return { ...settings, captionCustomization: { ...settings.captionCustomization, ...patch } }
 }
 
-/** Settings with a changed ASS style override (player menu and Settings > Playback) */
+/**
+ * Settings with a changed ASS style override (player menu and Settings > Playback). A change that also turns the override
+ * on starts from the defaults: old values that were off must not come back with it. Only turning it on keeps them.
+ */
 export function withSubtitleLook(settings: VideoCoreSettings, patch: Partial<SubtitleLook>): VideoCoreSettings {
-    return { ...settings, subtitleCustomization: { ...subtitleLook(settings), ...patch } }
+    const now = subtitleLook(settings)
+    const fresh = !now.enabled && patch.enabled === true && Object.keys(patch).length > 1
+    return { ...settings, subtitleCustomization: { ...(fresh ? SUBTITLE_LOOK_DEFAULTS : now), ...patch } }
 }
 
 /** The name of a value in one of the option lists (in the app's language), "" for a value the list does not have */

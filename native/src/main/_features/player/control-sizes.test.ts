@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, centreGap, centreRowWidth, controlSizes, headerPills, pictureArea,
-    PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
+    NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
 } from "./control-sizes"
 
 describe("controlSizes", () => {
@@ -116,6 +116,22 @@ describe("the subtitles' height", () => {
             const lines = block(height, picture, barsSubtitleMargin({ picture, resting: SUB_MARGIN_Y, bars, play, fontSize: font }), font)
             expect(lines.top).toBeGreaterThanOrEqual(height / 2 + play / 2)
             expect(lines.bottom).toBeLessThanOrEqual(height - bars)
+        }
+    })
+
+    it("fits three smaller lines there while the buttons beside them squeeze the subtitle", () => {
+        for (const [width, height, font] of [[396, 223, 50.4], [345, 194, 43.2]]) {
+            const picture = pictureArea({ width, height, aspect: width / height, fit: "contain" })
+            const { play } = boxControlSizes(width, height)
+            const bars = barsHeight(width, false, 0)
+            const scale = narrowSubtitleScale({ picture, bars, play, fontSize: font })
+            expect(scale).toBeGreaterThanOrEqual(0.8)
+            expect(scale).toBeLessThanOrEqual(1)
+            const size = font * scale
+            const margin = barsSubtitleMargin({ picture, resting: SUB_MARGIN_Y, bars, play, fontSize: size, lines: NARROW_SUB_LINES })
+            const top = height - (margin + NARROW_SUB_LINES * 1.05 * size) / 720 * height
+            expect(top).toBeGreaterThanOrEqual(height / 2 + play / 2)
+            expect(margin / 720 * height).toBeGreaterThanOrEqual(bars - 4)
         }
     })
 
@@ -253,5 +269,7 @@ describe("the subtitle's side margin beside that row", () => {
         const picture = pictureArea({ width: 379, height: 213, aspect: 16 / 9, fit: "contain" })
         const margin = sideSubtitleMargin({ picture, frameWidth: 379, aspect: 16 / 9, cover: false, side: 150 })
         expect(margin / 960 * 379).toBeLessThanOrEqual(379 / 4 + 1)
+        expect(narrowSubtitle(margin)).toBe(true)
+        expect(narrowSubtitle(SUB_MARGIN_X)).toBe(false)
     })
 })

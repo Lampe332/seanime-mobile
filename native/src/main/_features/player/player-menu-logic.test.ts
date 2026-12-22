@@ -19,6 +19,7 @@ import {
     stepSpeed,
     SUBTITLE_FONT_SIZES,
     subtitleKind,
+    subtitleLook,
     subtitleLookProperties,
     timeBarPieces,
     TRANSLATE_LANGUAGES,
@@ -355,5 +356,13 @@ describe("subtitle look in Settings and in the player menu", () => {
 
         store.set(vc_settings, withSubtitleLook(store.get(vc_settings), { enabled: true, outline: 2 }))
         expect(store.get(vc_settings).subtitleCustomization).toMatchObject({ enabled: true, outline: 2, fontSize: 62 })
+    })
+
+    it("does not bring back old values with the first change, only with the switch itself", () => {
+        const off = { ...vc_initialSettings, subtitleCustomization: { enabled: false, fontSize: 90, primaryColor: "#FF0000" } }
+        expect(subtitleLook(withSubtitleLook(off, { bold: true, enabled: true }))).toMatchObject({ enabled: true, bold: true, fontSize: 62, primaryColor: "#FFFFFF" })
+        expect(subtitleLook(withSubtitleLook(off, { enabled: true }))).toMatchObject({ enabled: true, fontSize: 90, primaryColor: "#FF0000" })
+        const on = withSubtitleLook(off, { enabled: true })
+        expect(subtitleLook(withSubtitleLook(on, { bold: true, enabled: true }))).toMatchObject({ bold: true, fontSize: 90 })
     })
 })

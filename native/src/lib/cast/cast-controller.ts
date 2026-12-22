@@ -432,6 +432,8 @@ class CastController {
         if (this.google !== current) return
         this.google = { ...current, title, artworkUrl }
         this.lastPositionMs = positionMs
+        // loaded: from here the status counts again, and a next episode no longer cancels this one
+        if (this.connecting === mine) this.connecting = null
         this.emit({ state: "started", device: current.name, kind: "googlecast" })
         await this.status()
     }
@@ -452,7 +454,9 @@ class CastController {
         }
         const [mediaStatus, volume] = await Promise.all([session.client.getMediaStatus().catch(() => null), session.getVolume().catch(() => 0)])
         const status = googleStatus(mediaStatus, volume)
-        if (!status || this.google !== current) return
+        // a poll while the next episode loads: "status" would end "connecting" in the app, and a second tap on next would
+        // then cancel the load and with it the TV's session
+        if (!status || this.google !== current || this.connecting) return
         this.lastPositionMs = status.positionMs
         this.emit({ state: "status", device: current.name, kind: "googlecast", ...status })
     }

@@ -34,8 +34,11 @@ describe("menuWindow", () => {
     })
     it("stands under the top bar at the right on a tablet", () => {
         const area = at(1280, 800, { isTablet: true })
-        expect(area).toMatchObject({ kind: "wide", top: 66, width: 900, height: 292 })
+        expect(area).toMatchObject({ kind: "wide", top: 66, width: 900, height: 278 })
         expect(area.left + area.width).toBe(1280 - 24)
+        // over the 88dp play button in the middle
+        expect(area.top + area.height).toBeLessThanOrEqual(400 - 44 - 12)
+        expect(at(960, 600, { isTablet: true }).height).toBe(292)
     })
     it("is a sheet in portrait that never covers the picture above it", () => {
         for (const [width, height] of [[412, 915], [412, 800], [360, 740], [800, 1280]]) {

@@ -10,6 +10,8 @@ const google = vi.hoisted(() => ({
     slow: false,
     loads: 0,
     ended: 0,
+    // a load the TV has not answered yet
+    loading: null as null | Promise<void>,
 }))
 const server = vi.hoisted(() => ({ calls: [] as string[], start: Promise.resolve() as Promise<void> }))
 
@@ -44,7 +46,10 @@ vi.mock("react-native-google-cast", () => {
                 startSession: async () => {
                     google.session = {
                         client: {
-                            loadMedia: async () => void google.loads++,
+                            loadMedia: async () => {
+                                google.loads++
+                                await google.loading
+                            },
                             onMediaStatusUpdated: () => sub,
                             getMediaStatus: async () => ({ playerState: "playing", streamPosition: 754, mediaInfo: { streamDuration: 1440 } }),
                             getStreamPosition: async () => 754,
@@ -131,6 +136,28 @@ describe("giving up while connecting", () => {
         google.slow = false
         await castController.start("cast:tv1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
         expect(events.at(-1)).toMatchObject({ state: "started", kind: "googlecast" })
+        await castController.stop(false)
+    }, 10_000)
+
+    it("stays connecting while the next episode loads, whatever a poll answers", async () => {
+        const events: CastEvent[] = []
+        await startGoogleCast(events)
+        let loaded = () => {}
+        google.loading = new Promise(resolve => {
+            loaded = resolve
+        })
+        const ended = google.ended
+        const before = events.length
+        const loading = castController.load("http://127.0.0.1:8080/y", "Episode 2", 0, "")
+        for (let i = 0; i < 100 && google.loads < 2; i++) await new Promise(resolve => setTimeout(resolve, 5))
+        expect(google.loads).toBe(2)
+        await castController.status()
+        expect(events.slice(before).map(event => event.state)).toEqual(["connecting"])
+        loaded()
+        await loading
+        google.loading = null
+        expect(events.slice(before).map(event => event.state)).toEqual(["connecting", "started", "status"])
+        expect(google.ended).toBe(ended)
         await castController.stop(false)
     }, 10_000)
 

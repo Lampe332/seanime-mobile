@@ -291,10 +291,13 @@ export function skipAloneLeft(seen: { start: number, spent: number } | null, sta
     return Math.max(0, SKIP_ALONE_MS - (seen?.start === start ? seen.spent : 0))
 }
 
+/** Waiting for the stream gets its spinner after this long: a short seek shows none */
+export const SPINNER_DELAY_MS = 300
+
 /**
  * The episode's picture over the black video while it loads. `started` = the video reported a time since its file opened:
- * with that the picture goes even if the video itself stays black.
+ * with that the picture goes even if the video itself stays black. Picture in picture shows only the video.
  */
-export function loadingPicture({ started, failed, small }: { started: boolean, failed: boolean, small: boolean }): boolean {
-    return !started && !failed && !small
+export function loadingPicture({ started, failed, pip }: { started: boolean, failed: boolean, pip: boolean }): boolean {
+    return !started && !failed && !pip
 }

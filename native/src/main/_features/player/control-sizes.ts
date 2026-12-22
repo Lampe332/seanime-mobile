@@ -101,7 +101,7 @@ export function barsHeight(width: number, fillsScreen: boolean, insetBottom: num
 /** the normal caption size (5 % of the picture) in mpv's 720-line units */
 const NORMAL_SUB_FONT = 36
 /** two subtitle lines in font sizes (measured on the S22) */
-const TWO_SUB_LINES = 2.1
+const SUB_LINE = 1.05
 
 /** mpv's subtitle margin over the bottom of the video, in its 720-line units */
 export const SUB_MARGIN_Y = 34
@@ -130,15 +130,15 @@ export function restingSubtitleMargin(subtitleHeight: number) {
 /**
  * The margin while the bars are shown: 8dp over the bottom bar (`bars` dp from the frame's bottom edge). A picture that
  * ends over the bar (a phone held upright) keeps the resting margin, so nothing jumps there. `play` (the card only, its
- * play button's height): two lines in `fontSize` (720-line units, null = the track's own style) stay under that button.
+ * play button's height): `lines` in `fontSize` (720-line units, null = the track's own style) stay under that button.
  */
-export function barsSubtitleMargin({ picture, resting, bars, play, fontSize }: {
-    picture: PictureArea, resting: number, bars: number, play?: number, fontSize: number | null
+export function barsSubtitleMargin({ picture, resting, bars, play, fontSize, lines = 2 }: {
+    picture: PictureArea, resting: number, bars: number, play?: number, fontSize: number | null, lines?: number
 }) {
     if (picture.height <= 0) return resting
     const raised = Math.ceil((bars + 8 - picture.strip) / picture.height * 720)
     if (play === undefined) return Math.max(resting, raised)
-    const under = Math.floor((picture.height / 2 - play / 2 - 1) / picture.height * 720 - TWO_SUB_LINES * (fontSize ?? NORMAL_SUB_FONT))
+    const under = Math.floor((picture.height / 2 - play / 2 - 1) / picture.height * 720 - lines * SUB_LINE * (fontSize ?? NORMAL_SUB_FONT))
     return Math.max(resting, Math.min(raised, under))
 }
 
@@ -231,6 +231,24 @@ export function sideSubtitleMargin({ picture, frameWidth, aspect, cover, side }:
     const width = cover ? frameWidth : Math.min(frameWidth, picture.height * aspect)
     const inside = Math.min(side + 8 - (frameWidth - width) / 2, width / 4)
     return Math.max(SUB_MARGIN_X, Math.ceil(inside / width * 960))
+}
+
+/** Beside the two buttons on a small card a line has so little width that it breaks into three */
+export const NARROW_SUB_LINES = 3
+
+/**
+ * How much smaller those three lines are drawn so that they fit between the play button and the bar. Never under
+ * 0.8, which a phone could not show readably: there the last line reaches up to 4dp into the bar's free middle.
+ */
+export function narrowSubtitleScale({ picture, bars, play, fontSize }: { picture: PictureArea, bars: number, play: number, fontSize: number }) {
+    if (picture.height <= 0) return 1
+    const room = (picture.height / 2 + picture.strip - play / 2 - 1 - bars) / picture.height * 720
+    return Math.min(1, Math.max(0.8, Math.floor(room / (NARROW_SUB_LINES * SUB_LINE * fontSize) * 100) / 100))
+}
+
+/** Whether the side margin `marginX` leaves a line under 60 % of the picture's width */
+export function narrowSubtitle(marginX: number) {
+    return 1 - 2 * marginX / 960 < 0.6
 }
 
 /** A bar button drawn under 48dp still takes 48dp of touch: its hit slop makes up the rest. */

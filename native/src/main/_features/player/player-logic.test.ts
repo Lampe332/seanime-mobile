@@ -10,6 +10,7 @@ import {
     canEnterPip,
     canHold,
     classifyTap,
+    seekSettling,
     countdownTick,
     doubleTapSeekSeconds,
     heldRate,
@@ -194,6 +195,14 @@ describe("double tap", () => {
         expect(seekBase(100, { time: 110, at: 5000 }, 5200)).toBe(110)
         expect(seekBase(100, { time: 110, at: 5000 }, 5000 + SEEK_SETTLE_MS)).toBe(100)
         expect(seekBase(100, { time: 110, at: 5000 }, 4000)).toBe(100)
+    })
+
+    it("does not draw the old time while a seek settles", () => {
+        expect(seekSettling(null, 100, 5000)).toBe(false)
+        expect(seekSettling({ time: 190, at: 5000 }, 100.4, 5200)).toBe(true)
+        expect(seekSettling({ time: 190, at: 5000 }, 190.3, 5200)).toBe(false)
+        expect(seekSettling({ time: 190, at: 5000 }, 100.4, 5000 + SEEK_SETTLE_MS)).toBe(false)
+        expect(seekSettling({ time: 190, at: 5000 }, 100.4, 4000)).toBe(false)
     })
 })
 
