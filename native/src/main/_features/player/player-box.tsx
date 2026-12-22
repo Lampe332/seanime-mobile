@@ -11,7 +11,7 @@ import Animated, {
     useSharedValue,
     withDecay,
 } from "react-native-reanimated"
-import { scheduleOnRN } from "react-native-worklets"
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets"
 import {
     type BoxGeometry, boxPageWidth, boxSlotMeasures, boxVisible, measuredScroll, sameRect, scrollIsStale, scrollTarget, VIEWPORT_REMEASURE_MS, viewportFits,
 } from "./player-chrome"
@@ -30,8 +30,17 @@ import { player_fullscreenAtom } from "./player.atoms"
 /** The anime page's scroll offset, written on the UI thread by its scroll handler (one anime page in the app). */
 export const boxScroll = makeMutable(0)
 
-/** Scrolling the page from a drag on the box: begin, move by the dragged distance (dp, down = positive), end with the speed (dp/s, down = positive). */
-export type BoxScroller = { begin: () => void, move: (dragged: number) => void, end: (velocity: number) => void }
+/** Counts the scrolls that began on the page or its box: one after a turn ends what the turn still wants to move. */
+export const boxTouches = makeMutable(0)
+
+/** Frames a jump is held for: the turned page can still be short or laid out as before when it is asked for */
+const JUMP_FRAMES = 30
+
+/**
+ * Scrolling the page from a drag on the box: begin, move by the dragged distance (dp, down = positive), end with the speed
+ * (dp/s, down = positive). `jump` puts the page at an offset at once.
+ */
+export type BoxScroller = { begin: () => void, move: (dragged: number) => void, end: (velocity: number) => void, jump: (y: number) => void }
 
 export type BoxSlot = {
     owner: string
@@ -117,6 +126,7 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
     const maxScroll = useSharedValue(0)
     const driving = useSharedValue(false)
     const driveY = useSharedValue(0)
+    const jumpTo = useSharedValue(-1)
     const lastSignal = useSharedValue(0)
     const onScroll = useAnimatedScrollHandler({
         onScroll: e => {
@@ -130,6 +140,8 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
             }
         },
         onBeginDrag: () => {
+            boxTouches.value += 1
+            jumpTo.value = -1
             // a finger on the page stops a fling from the box
             if (driving.value) {
                 cancelAnimation(driveY)
@@ -145,27 +157,49 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
             if (onScrollY) scheduleOnRN(onScrollY, e.contentOffset.y)
         },
     })
-    // a drag or fling on the box moves the page from the UI thread
+    // a fling on the box moves the page from the UI thread
     useAnimatedReaction(() => (driving.value ? driveY.value : -1), y => {
         if (y >= 0) scrollTo(scrollRef, 0, y, false)
     })
     const start = React.useRef(0)
     const scroller = React.useMemo<BoxScroller>(() => ({
         begin: () => {
+            boxTouches.set(boxTouches.get() + 1)
+            jumpTo.set(-1)
             cancelAnimation(driveY)
             start.current = boxScroll.get()
             driveY.set(start.current)
             driving.set(true)
         },
         move: dragged => {
-            driveY.set(scrollTarget(start.current, dragged, maxScroll.get()))
+            const y = scrollTarget(start.current, dragged, maxScroll.get())
+            // scrolled right here: when JS was busy, begin, move and end reach the UI thread between two frames, and a
+            // scroll left to the reaction above was dropped with them
+            scheduleOnUI(() => {
+                driveY.value = y
+                scrollTo(scrollRef, 0, y, false)
+            })
         },
         end: velocity => {
             driveY.set(withDecay({ velocity: -velocity, clamp: [0, Math.max(0, maxScroll.get())] }, () => {
                 driving.value = false
             }))
         },
-    }), [driveY, driving, maxScroll])
+        jump: y => scheduleOnUI(() => {
+            cancelAnimation(driveY)
+            driving.value = false
+            jumpTo.value = y
+            let frames = 0
+            const step = () => {
+                if (jumpTo.value !== y) return
+                if (Math.abs(boxScroll.value - y) > 1) scrollTo(scrollRef, 0, y, false)
+                frames += 1
+                if (frames < JUMP_FRAMES) requestAnimationFrame(step)
+                else jumpTo.value = -1
+            }
+            step()
+        }),
+    }), [driveY, driving, jumpTo, maxScroll, scrollRef])
 
     // ── Where the scroll area is in the window, how far it scrolls ──
     const updateMax = React.useCallback(() => {

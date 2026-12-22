@@ -83,9 +83,11 @@ export function coverWaitMs(leaving: boolean, landscape: boolean) {
 
 /** Whether a phone's fullscreen video sits in a 16:9 frame that fits either way of the window by layout alone: the turned
  * window's first frame, drawn before React hears of the turn, then has the video right, and mpv's last picture is not
- * stretched to another shape. A video wider than that, or one filling the screen, gets the whole window once it stands. */
+ * stretched to another shape. A video wider than that, or one filling the screen, gets the whole window once it stands.
+ * A tablet changes at once, its card is 16:9 too: a video of that shape keeps it in either window. */
 export function pictureKeepsShape(s: { full: boolean, isTablet: boolean, settled: boolean, landscape: boolean, fit: "contain" | "cover" | "fill", aspect: number }) {
-    return s.full && !s.isTablet && (!s.settled || (s.landscape && s.fit === "contain" && s.aspect <= 1.8))
+    if (s.isTablet) return s.full && s.fit === "contain" && s.aspect >= 1.75 && s.aspect <= 1.8
+    return s.full && (!s.settled || (s.landscape && s.fit === "contain" && s.aspect <= 1.8))
 }
 
 /** Where the mini player was before it became the mini player: a tap on it goes back there. */
@@ -211,6 +213,13 @@ export function boxVisible(g: BoxGeometry, scrollY: number) {
 export function boxInView(g: BoxGeometry, scrollY: number) {
     const { clip, box } = boxFrame(g, scrollY)
     return box.top >= -1 && box.top + box.height <= clip.height + 1
+}
+
+/** Where the page scrolls to show the whole box, its top at the scroll area's or under `top` (the status bar); null while all of it can be seen. */
+export function boxShownScroll(g: BoxGeometry, scrollY: number, top: number) {
+    if (boxInView(g, scrollY)) return null
+    const { clip, box } = boxFrame(g, scrollY)
+    return Math.max(0, scrollY + box.top - (Math.max(clip.top, top) - clip.top))
 }
 
 /**

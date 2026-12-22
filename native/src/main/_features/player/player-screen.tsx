@@ -1500,6 +1500,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         ? { position: "absolute" as const, left: boxStatic.box.left, top: 0, width: boxStatic.box.width, height: boxStatic.box.height }
         : fill
     const keepsShape = !pip && pictureKeepsShape({ full: fullscreen, isTablet, settled, landscape, fit: videoFit, aspect })
+    // the frame has no strip of its own for mpv to move the picture in (pictureAlign), so on a tablet the frame moves
+    const shaped = isTablet && pictureAlign ? [SHAPED, { top: pictureAlign * (window.height - picture.height) / 2 }] : SHAPED
     const geometry = box?.geometry ?? null
     const pictureMotion = useAnimatedStyle(() => {
         if (!geometry) return { transform: [{ translateY: 0 }] }
@@ -1517,7 +1519,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     return (<>
         <View collapsable={false} pointerEvents="none" style={pictureOuterStyle}>
         {mini && <GlassFill surface="miniPlayer" flat shape={{ borderRadius: 14 }} />}
-        <Animated.View collapsable={false} style={[keepsShape ? SHAPED : bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
+        <Animated.View collapsable={false} style={[keepsShape ? shaped : bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
             {playing && <KeepScreenOn />}
 
             <AnimatedMpvView

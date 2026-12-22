@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
-    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
+    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxShownScroll, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
     loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
@@ -357,7 +357,40 @@ describe("a phone changes places under a cover", () => {
     it("never touches a tablet", () => {
         expect(turnsIntoFull("box", true, true, false)).toBe(false)
         expect(leavesUnderCover("full", true, true)).toBe(false)
-        expect(pictureKeepsShape({ full: true, isTablet: true, settled: false, landscape: true, fit: "contain", aspect: 16 / 9 })).toBe(false)
+    })
+
+    it("keeps a 16:9 video's shape on a tablet both ways, any other video gets the whole window", () => {
+        const tablet = { full: true, isTablet: true, settled: false, landscape: true, fit: "contain", aspect: 16 / 9 } as const
+        expect(pictureKeepsShape(tablet)).toBe(true)
+        expect(pictureKeepsShape({ ...tablet, landscape: false })).toBe(true)
+        expect(pictureKeepsShape({ ...tablet, full: false })).toBe(false)
+        expect(pictureKeepsShape({ ...tablet, aspect: 4 / 3 })).toBe(false)
+        expect(pictureKeepsShape({ ...tablet, aspect: 2.39 })).toBe(false)
+        expect(pictureKeepsShape({ ...tablet, fit: "cover" })).toBe(false)
+    })
+})
+
+describe("the card after a tablet's turn", () => {
+    // measured on the emulator (1280x800 dp)
+    const upright: BoxGeometry = { viewport: { x: 88, y: 0, width: 712, height: 1280 }, content: { x: 24, y: 951, width: 664, height: 374 }, topInset: 24 }
+    const wide: BoxGeometry = { viewport: { x: 540, y: 0, width: 740, height: 800 }, content: { x: 0, y: 316, width: 720, height: 405 }, topInset: 24 }
+
+    it("comes up when the page above it grew and the window cuts it off", () => {
+        const y = boxShownScroll(upright, 0, 24)
+        expect(y).toBe(927)
+        expect(boxInView(upright, y ?? 0)).toBe(true)
+        expect(boxShownScroll(upright, 927, 24)).toBeNull()
+    })
+
+    it("comes back when the page above it got shorter", () => {
+        const y = boxShownScroll(wide, 927, 24)
+        expect(y).toBe(292)
+        expect(boxInView(wide, y ?? 0)).toBe(true)
+        expect(boxShownScroll(wide, 0, 24)).toBeNull()
+    })
+
+    it("never scrolls above the page's top", () => {
+        expect(boxShownScroll({ ...wide, content: { ...wide.content, y: 10 } }, 300, 24)).toBe(0)
     })
 })
 
