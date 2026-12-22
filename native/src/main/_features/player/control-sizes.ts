@@ -89,6 +89,11 @@ export const BOX_BAR_FADE = 8
 /** The time bar's row under the bar buttons (player-screen bottomBarHeight's 44) */
 export const TIME_BAR_ROW = 44
 
+/** the normal caption size (5 % of the picture) in mpv's 720-line units */
+const NORMAL_SUB_FONT = 36
+/** two subtitle lines in font sizes (measured on the S22) */
+const TWO_SUB_LINES = 2.1
+
 /** mpv's subtitle margin over the bottom of the video, in its 720-line units, outside the box (fullscreen, mini) */
 export const SUB_MARGIN_Y = 34
 
@@ -119,9 +124,17 @@ export function barsSubtitleMarginY(height: number, bars: number) {
  * The box with its bars shown (PL4: the line covered "3:24 / 23:52" in the phone's compact box and touched it in the
  * tablet's): over the bar's row with the time and the time bar (`bars` dp), as in fullscreen; never under the resting
  * margin of boxSubtitleMarginY. Back to that once the bars fade.
+ * A font over the normal size (`fontSize` in 720-line units, null = the track's own style) goes up only so far that two
+ * lines stay under the centre buttons, which stand in the middle between the bars.
  */
-export function boxBarsSubtitleMarginY(width: number, height: number, bars: number) {
-    return Math.max(boxSubtitleMarginY(width, height), barsSubtitleMarginY(height, bars))
+export function boxBarsSubtitleMarginY(width: number, height: number, bars: number, fontSize: number | null = null) {
+    const resting = boxSubtitleMarginY(width, height)
+    const raised = Math.max(resting, barsSubtitleMarginY(height, bars))
+    if (fontSize === null || fontSize <= NORMAL_SUB_FONT || height <= 0) return raised
+    const sizes = boxControlSizes(width, height)
+    const centreBottom = (topPad(width, true, 0) + sizes.button + height - bars) / 2 + sizes.play / 2
+    const room = (height - centreBottom) / height * 720 - TWO_SUB_LINES * fontSize
+    return Math.max(resting, Math.min(raised, Math.floor(room)))
 }
 
 /** The smallest bar button: 36dp plus the 4dp hit slop on each side is still a 44dp target. */

@@ -15,9 +15,6 @@ import Animated, { Easing, FadeOut, Keyframe } from "react-native-reanimated"
  * (vc_storedVolumeAtom / vc_storedMutedAtom), the volume boost multiplies it.
  */
 
-/** the panel closes after this long without a touch (VOLUME_PANEL_IDLE_MS) */
-export const VOLUME_PANEL_IDLE_MS = 3500
-
 /** The slider is linear in loudness: position² = volume (linearToVolume); the first 4 % snap to silence. */
 export function volumeFromSlider(position: number) {
     const p = Math.max(0, Math.min(1, position))
@@ -61,12 +58,14 @@ const panelIn = new Keyframe({
  * The pill under the speaker: mute button + slider (.vc-volume-panel, 13rem, at most 62 % of the player's width). It is
  * drawn by the player root at the bar's right end, since Android only hands touches to views inside their parent.
  */
-export function VolumePanel({ top, right, width, volume, muted, onVolume, onMuted, onClose }: {
+export function VolumePanel({ top, right, width, volume, muted, idleMs, onVolume, onMuted, onClose }: {
     top: number
     right: number
     width: number
     volume: number
     muted: boolean
+    /** closes after this long without a touch, null = stays (player-logic volumeIdleMs) */
+    idleMs: number | null
     onVolume: (volume: number) => void
     onMuted: (muted: boolean) => void
     onClose: () => void
@@ -81,8 +80,8 @@ export function VolumePanel({ top, right, width, volume, muted, onVolume, onMute
     })
     const keepOpen = React.useCallback(() => {
         if (idle.current) clearTimeout(idle.current)
-        idle.current = setTimeout(() => close.current(), VOLUME_PANEL_IDLE_MS)
-    }, [])
+        idle.current = idleMs === null ? null : setTimeout(() => close.current(), idleMs)
+    }, [idleMs])
     React.useEffect(() => {
         keepOpen()
         return () => {

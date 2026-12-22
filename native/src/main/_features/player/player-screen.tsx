@@ -121,6 +121,7 @@ import {
     sourceMpvOptions,
     sourceMpvOptionValues,
     sleepTimerExpired,
+    volumeIdleMs,
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
 import { player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
@@ -710,6 +711,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const playingSubStyles = assStyleCount(mkvSubs?.find(track => track.number === mpvIdToMkvNumber(mkvSubs, subId))?.codecPrivate)
     // the box lifts the subtitles over its bottom bar (E-F3); applied again on every switch box ↔ fullscreen
     const subMarginY = box ? boxSubtitleMarginY(box.geometry.content.width, box.geometry.content.height) : SUB_MARGIN_Y
+    // the size mpv draws the lines with, null while the track keeps its own style
+    const subFontSize = React.useMemo(() => {
+        const size = subtitleLookProperties(settings, playingSubKind, playingSubStyles).find(([name]) => name === "sub-font-size")
+        return size ? Number(size[1]) : null
+    }, [settings, playingSubKind, playingSubStyles])
     const applySubtitleStyle = React.useCallback(() => {
         const look = subtitleLookProperties(settings, playingSubKind, playingSubStyles, subMarginY)
         for (const [name, value] of [...look, ...pictureFitProperties(videoFit), ["sub-delay", String(subtitleDelay)],
@@ -1142,7 +1148,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // PL1: in fullscreen with the bars shown the subtitle line goes over the time bar, down again when they fade; PL4: in
     // the box too, over the row with the time. Only sub-margin-y, set when the bars change (never per frame); after
     // applySubtitleStyle, which sets the resting margin
-    const barsSubMarginY = box ? boxBarsSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, bottomBarHeight - barFadeBottom)
+    const barsSubMarginY = box ? boxBarsSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, bottomBarHeight - barFadeBottom, subFontSize)
         : fullscreen ? barsSubtitleMarginY(window.height, bottomBarHeight - barFadeBottom) : null
     React.useEffect(() => {
         if (!loaded || barsSubMarginY === null) return
@@ -1455,7 +1461,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
                     {volumeOpen && showVolume && (
                         <VolumePanel top={topPad(window.width, fillsScreen, insets.top) + vc.button + 6} right={insets.right + vc.padX} width={window.width}
-                            volume={volume} muted={muted} onVolume={setVolume} onMuted={setMuted}
+                            volume={volume} muted={muted} idleMs={volumeIdleMs(playing, screenReader)} onVolume={setVolume} onMuted={setMuted}
                             onClose={() => {
                                 setVolumeOpen(false)
                                 scheduleHide()

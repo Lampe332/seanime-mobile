@@ -129,3 +129,40 @@ describe("the box's subtitle with its bars shown (PL4)", () => {
         expect(boxBarsSubtitleMarginY(1100, 620, tablet)).toBeGreaterThanOrEqual(barsSubtitleMarginY(620, tablet))
     })
 })
+
+describe("large subtitles in the box with its bars shown", () => {
+    // player-screen: the centre row stands in the middle between the top row and the bottom bar
+    const centreBottom = (width: number, height: number, bars: number) => {
+        const sizes = boxControlSizes(width, height)
+        return (topPad(width, true, 0) + sizes.button + height - bars) / 2 + sizes.play / 2
+    }
+    const barsOf = (width: number, height: number) => boxControlSizes(width, height).button + TIME_BAR_ROW + bottomPad(width, false, 0)
+
+    it("two lines at 'Extra large' stay under the play and seek buttons (S22's 412 x 232 box)", async () => {
+        const { boxBarsSubtitleMarginY } = await import("./control-sizes")
+        for (const [width, height] of [[412, 232], [380, 214]]) {
+            const bars = barsOf(width, height)
+            for (const size of [6.1, 7]) {
+                const font = size * 7.2
+                const margin = boxBarsSubtitleMarginY(width, height, bars, font)
+                const top = height - (margin + 2.1 * font) / 720 * height
+                expect(top).toBeGreaterThanOrEqual(centreBottom(width, height, bars) - 0.5)
+                expect(margin).toBeGreaterThanOrEqual(boxSubtitleMarginY(width, height))
+                expect(margin).toBeLessThan(boxBarsSubtitleMarginY(width, height, bars))
+            }
+        }
+    })
+
+    it("changes nothing at the normal size, for a track with its own style and in the tablet's box", async () => {
+        const { boxBarsSubtitleMarginY } = await import("./control-sizes")
+        const phone = boxBarsSubtitleMarginY(412, 232, barsOf(412, 232))
+        expect(boxBarsSubtitleMarginY(412, 232, barsOf(412, 232), 5 * 7.2)).toBe(phone)
+        expect(boxBarsSubtitleMarginY(412, 232, barsOf(412, 232), null)).toBe(phone)
+        expect(boxBarsSubtitleMarginY(1100, 620, barsOf(1100, 620), 7 * 7.2)).toBe(boxBarsSubtitleMarginY(1100, 620, barsOf(1100, 620)))
+    })
+
+    it("never goes under the resting margin, however large the font", async () => {
+        const { boxBarsSubtitleMarginY } = await import("./control-sizes")
+        expect(boxBarsSubtitleMarginY(412, 232, barsOf(412, 232), 14 * 7.2)).toBe(boxSubtitleMarginY(412, 232))
+    })
+})

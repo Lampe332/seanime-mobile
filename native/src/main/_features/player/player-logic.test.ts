@@ -660,3 +660,12 @@ describe("holding the extension host while a stream plays", () => {
         expect(isHostProvider("aniyomi-")).toBe(false)
     })
 })
+
+describe("volumeIdleMs", () => {
+    it("keeps the volume pill as long as the bars: open while paused or with a screen reader", async () => {
+        const { HIDE_DELAY_MS, volumeIdleMs } = await import("./player-logic")
+        expect(volumeIdleMs(true, false)).toBe(HIDE_DELAY_MS)
+        expect(volumeIdleMs(false, false)).toBeNull()
+        expect(volumeIdleMs(true, true)).toBeNull()
+    })
+})
