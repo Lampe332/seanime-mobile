@@ -4,14 +4,13 @@ import { compileCatalog, translateText } from "@/lib/i18n/catalog"
 /**
  * German for the errors of the core (CoreError, AnilistFailure) that people see most, so a failed request toasts in the
  * app language. scripts/i18n-extract.mjs takes the property names as catalog keys; {0}, {1} stand for the parts the core
- * fills in. Errors not listed here stay English.
+ * fills in.
  */
 const CORE_ERRORS_DE: Record<string, string> = {
     "not logged in to AniList": "Du bist nicht bei AniList angemeldet",
     "AniList could not be reached": "AniList ist nicht erreichbar. Prüfe deine Verbindung oder versuch es später noch einmal.",
     "AniList's answer could not be read": "Die Antwort von AniList ließ sich nicht lesen",
     "AniList's rate limit is reached": "AniList nimmt gerade keine weiteren Anfragen an. Versuch es in einer Minute noch einmal.",
-    "cache-only mode is on, AniList is not asked": "Die App nutzt gerade nur gespeicherte Daten und fragt AniList nicht ab",
     "Not Found.": "Nicht gefunden.",
     "extension not found": "Erweiterung nicht gefunden",
     "manga not found": "Manga nicht gefunden",
@@ -21,7 +20,6 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "DLNA is not available here": "DLNA ist hier nicht verfügbar",
     "the secured storage is not available here": "Der sichere Speicher ist hier nicht verfügbar",
     "debrid: the stream was cancelled": "Der Debrid-Stream wurde abgebrochen",
-    "the torrent has neither a magnet link nor an info hash, and its provider gave none": "Dieser Torrent hat weder Magnet-Link noch Info-Hash. Wähle einen anderen Torrent.",
     "no file of the torrent fits episode {0}": "In diesem Torrent ist keine Datei für Folge {0}. Wähle einen anderen Torrent.",
     "auto select found no torrent for episode {0} ({1} looked at)": "Kein passender Torrent für Folge {0} gefunden ({1} geprüft). Wähle einen von Hand.",
     "{0}: no matching entry found, choose one by hand": "{0}: Kein passender Eintrag gefunden. Wähle ihn von Hand aus.",
@@ -29,11 +27,9 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "torrent provider not found: {0}": "Torrent-Quelle nicht gefunden: {0}",
     "online stream provider not found: {0}": "Stream-Quelle nicht gefunden: {0}",
     "manga provider not found: {0}": "Manga-Quelle nicht gefunden: {0}",
-    "the torrent stopped: {0}": "Der Torrent wurde gestoppt: {0}",
     "the backup was made by a newer app version ({0}); update the app first": "Die Sicherung stammt aus einer neueren App-Version ({0}). Aktualisiere zuerst die App.",
     "this file is not a backup of the app (not JSON)": "Diese Datei ist keine Sicherung der App",
     "this file is not a backup of the app": "Diese Datei ist keine Sicherung der App",
-    "the backup has no valid format version": "Die Sicherung lässt sich nicht lesen, ihre Versionsangabe fehlt oder ist ungültig",
     "the backup's tables are broken": "Die Daten in der Sicherung sind beschädigt",
     "the backup's part \"{0}\" is broken": "Der Teil „{0}“ der Sicherung ist beschädigt",
     "Nakama is turned off": "Nakama ist ausgeschaltet",
@@ -55,17 +51,9 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "This .gz file could not be unpacked.": "Diese .gz-Datei konnte nicht entpackt werden.",
     "This file is gzipped; unpack it first.": "Diese Datei ist gepackt. Entpacke sie zuerst.",
     "Your list is not loaded on this device yet. Open it once, then import again.": "Deine Liste ist auf diesem Gerät noch nicht geladen. Öffne sie einmal und importiere dann noch einmal.",
-    "{0}: {1} took too long": "{0}: Die Quelle hat zu lange gebraucht",
-    "{0}: {1} ran out of memory": "{0}: Die Quelle hat zu viel Arbeitsspeicher gebraucht",
-    "{0}: {1} went too deep": "{0}: Die Quelle kam nicht weiter",
-    "{0}: the extension was closed during {1}": "{0}: Die Erweiterung wurde mittendrin beendet",
-    "{0}: {1} failed: {2}": "{0}: Die Quelle meldet einen Fehler: {2}",
-    "{0}: {1} failed ({2}): {3}": "{0}: Die Quelle meldet einen Fehler: {3}",
     "{0}: episode {1} not found": "{0}: Folge {1} nicht gefunden",
     "{0}: no video sources found for episode {1}": "{0}: Keine Videoquelle für Folge {1} gefunden",
     "{0}: no answer within {1} s": "{0}: Keine Antwort innerhalb von {1} Sekunden",
-    "the torrent's file list did not come within {0} s: no connected peer has it ({1}). Another torrent with more seeders may start.": "Kein verbundener Teilnehmer hat die Dateiliste des Torrents ({0} Sekunden gewartet). Ein Torrent mit mehr Seedern startet eher.",
-    "the torrent's file list did not come within {0} s: no peer was reached ({1}). Another torrent with more seeders may start.": "Nach {0} Sekunden war noch niemand erreichbar, der den Torrent teilt. Ein Torrent mit mehr Seedern startet eher.",
     "the torrent is no longer wanted": "Der Torrent wird nicht mehr gebraucht",
     "torrents are not available here": "Torrents sind hier nicht verfügbar",
     "debrid: Provider not set": "Kein Debrid-Dienst eingerichtet",
@@ -73,15 +61,9 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "debrid: unknown provider \"{0}\"": "Unbekannter Debrid-Dienst „{0}“",
     "debrid: {0} could not load the torrent": "{0} konnte den Torrent nicht laden",
     "debrid: {0} was not ready in time": "{0} war nicht rechtzeitig fertig",
-    "debrid: {0} could not be reached ({1})": "{0} ist nicht erreichbar",
-    "debrid: {0} answered with something that is not JSON": "Die Antwort von {0} ließ sich nicht lesen",
     "debrid: {0} refused the API key": "{0} hat den API-Schlüssel abgelehnt. Prüfe ihn in den Einstellungen.",
     "debrid: {0} refused the API key ({1})": "{0} hat den API-Schlüssel abgelehnt ({1}). Prüfe ihn in den Einstellungen.",
     "debrid: {0}: {1}": "{0} meldet: {1}",
-    "debrid: {0} gave no torrent id": "{0} hat den Torrent nicht angenommen",
-    "debrid: {0} gave no magnet id": "{0} hat den Torrent nicht angenommen",
-    "debrid: {0} gave no transfer id": "{0} hat den Torrent nicht angenommen",
-    "debrid: {0} gave no request id": "{0} hat den Torrent nicht angenommen",
     "debrid: {0} gave no download address": "{0} liefert keinen Download-Link",
     "debrid: {0} gave no download address (the link is delayed)": "{0} liefert den Download-Link erst später. Versuch es gleich noch einmal.",
     "debrid: {0} has no link for this file": "{0} hat keinen Link für diese Datei",
@@ -95,8 +77,58 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "this title is not known on this device yet; open it once with a network": "Die App kennt diesen Titel noch nicht. Öffne ihn einmal mit Internet.",
     "This title is not on MyAnimeList": "Diesen Titel gibt es nicht auf MyAnimeList",
     "This title is no longer on MyAnimeList": "Diesen Titel gibt es nicht mehr auf MyAnimeList",
-    "failed to parse extension manifest, {0}": "Hinter diesem Link ist keine lesbare Erweiterung",
     "the download of the extension took too long": "Der Download der Erweiterung hat zu lange gedauert",
+    // AniList, lists and library
+    "anime not found": "Anime nicht gefunden",
+    "playlist not found": "Playlist nicht gefunden",
+    "chapter not found: {0}": "Kapitel nicht gefunden: {0}",
+    "there are no local lists to upload": "Auf diesem Gerät gibt es keine Listen zum Hochladen",
+    "the backup's extensions are broken": "Die Erweiterungen in der Sicherung sind beschädigt",
+    "a scan is already running": "Die Bibliothek wird gerade schon durchsucht",
+    "the file is not in the library": "Die Datei ist nicht in der Bibliothek",
+    "an anime cannot be its own parent": "Ein Anime kann nicht sich selbst untergeordnet sein",
+    "{0}: no pages found for this chapter": "{0}: Keine Seiten für dieses Kapitel gefunden",
+    "torrents cannot be paused here": "Torrents lassen sich hier nicht pausieren",
+    // extensions
+    "plugins do not run in this app": "Plugins laufen in dieser App nicht",
+    "the repository address must start with http:// or https://": "Die Adresse muss mit http:// oder https:// beginnen",
+    "the marketplace address must start with http:// or https://": "Die Adresse des Marktplatzes muss mit http:// oder https:// beginnen",
+    "the repository address is missing": "Gib zuerst eine Adresse ein",
+    "an extension with this ID is already installed": "Diese Erweiterung ist schon installiert",
+    "{0} is not installed": "{0} ist nicht installiert",
+    "{0} is installed from another repo": "{0} ist schon aus einem anderen Repo installiert",
+    "{0} is adult content, which is hidden": "{0} enthält Inhalte für Erwachsene, die ausgeblendet sind",
+    "repo address must use https": "Die Adresse des Repos muss mit https:// beginnen",
+    // media servers
+    "Wrong username or password": "Benutzername oder Passwort ist falsch",
+    "Too many sign-in attempts. Wait a minute and try again.": "Zu viele Anmeldeversuche. Warte eine Minute und versuch es noch einmal.",
+    "The server did not answer. Check the address and that the server is running.": "Der Server antwortet nicht. Prüfe die Adresse und ob der Server läuft.",
+    "The media server's address is missing": "Die Adresse des Medienservers fehlt",
+    "The Plex server cannot be reached right now. Check that it is running and in the same network.": "Der Plex-Server ist gerade nicht erreichbar. Prüfe, ob er läuft und im selben Netzwerk ist.",
+    "Plex did not accept the sign-in. Sign in with Plex again.": "Plex hat die Anmeldung nicht angenommen. Melde dich noch einmal bei Plex an.",
+    "The Plex sign-in timed out. Try again.": "Die Anmeldung bei Plex hat zu lange gedauert. Versuch es noch einmal.",
+    "No Plex server found in this account.": "In diesem Konto gibt es keinen Plex-Server.",
+    "Choose a server": "Wähle einen Server",
+    // MyAnimeList, trackers, Nakama
+    "Connect MyAnimeList first": "Verbinde zuerst MyAnimeList",
+    "The sign-in on MyAnimeList was cancelled": "Die Anmeldung bei MyAnimeList wurde abgebrochen",
+    "MyAnimeList is not available in this build": "MyAnimeList ist in dieser Version der App nicht verfügbar",
+    "AniList cannot be reached. The change is kept on this device and sent later.": "AniList ist nicht erreichbar. Die Änderung bleibt auf diesem Gerät und wird später gesendet.",
+    "MyAnimeList cannot be reached. The change is kept on this device and sent later.": "MyAnimeList ist nicht erreichbar. Die Änderung bleibt auf diesem Gerät und wird später gesendet.",
+    "AniList could not be asked for the titles. Try the import again later.": "AniList konnte die Titel nicht nachschlagen. Versuch den Import später noch einmal.",
+    "Connect this service first": "Verbinde diesen Dienst zuerst",
+    "This service is not available in this build": "Dieser Dienst ist in dieser Version der App nicht verfügbar",
+    "The host refused the connection": "Der Host hat die Verbindung abgelehnt",
+    "Nakama is not available on this device": "Nakama ist auf diesem Gerät nicht verfügbar",
+    "Not connected to a Nakama host": "Du bist mit keinem Nakama-Host verbunden",
+    "The file is not in the host's library": "Die Datei ist nicht in der Bibliothek des Hosts",
+    // stream add-ons
+    "You can add up to 10 addons": "Du kannst bis zu 10 Addons hinzufügen",
+    "The addon did not answer in time": "Das Addon hat nicht rechtzeitig geantwortet",
+    "This is not a valid addon link": "Das ist kein gültiger Addon-Link",
+    "This addon has to be set up on its own page first": "Dieses Addon musst du zuerst auf seiner eigenen Seite einrichten",
+    "This addon does not know this anime": "Dieses Addon kennt diesen Anime nicht",
+    "The addon found no streams for this episode": "Das Addon hat keine Streams für diese Folge gefunden",
     // what a starting stream says while it waits (the player shows it with coreErrorText)
     "Looking for a torrent…": "Torrent wird gesucht …",
     "Adding the torrent…": "Torrent wird hinzugefügt …",
@@ -106,9 +138,179 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "Loading the start of the episode…": "Der Anfang der Folge wird geladen …",
 }
 
-const german = compileCatalog(CORE_ERRORS_DE, "de")
+/**
+ * Core errors whose English is technical itself: the core's text, then what the app says in English and German. The
+ * core's text stays in the log (requestErrorSummary). The extractor takes the English of the app as the catalog key.
+ */
+const CORE_ERRORS_PLAIN: [string, string, string][] = [
+    ["{0}: {1} failed: {2}", "{0}: The source reported an error. Try again later or choose another source.", "{0}: Die Quelle meldet einen Fehler. Versuch es später noch einmal oder wähle eine andere Quelle."],
+    ["{0}: {1} failed ({2}): {3}", "{0}: The source reported an error. Try again later or choose another source.", "{0}: Die Quelle meldet einen Fehler. Versuch es später noch einmal oder wähle eine andere Quelle."],
+    ["{0}: {1} ran out of memory", "{0}: The source reported an error. Try again later or choose another source.", "{0}: Die Quelle meldet einen Fehler. Versuch es später noch einmal oder wähle eine andere Quelle."],
+    ["{0}: {1} went too deep", "{0}: The source reported an error. Try again later or choose another source.", "{0}: Die Quelle meldet einen Fehler. Versuch es später noch einmal oder wähle eine andere Quelle."],
+    ["{0}: {1} took too long", "{0}: The source took too long. Try again or choose another source.", "{0}: Die Quelle hat zu lange gebraucht. Versuch es noch einmal oder wähle eine andere Quelle."],
+    ["{0}: the extension was closed during {1}", "{0}: The source stopped unexpectedly. Try again.", "{0}: Die Quelle wurde unerwartet beendet. Versuch es noch einmal."],
+    ["{0}: the extension host stopped during {1}, try again", "{0}: The source stopped unexpectedly. Try again.", "{0}: Die Quelle wurde unerwartet beendet. Versuch es noch einmal."],
+    ["{0}: the source is not loaded, open the extensions to load it again", "{0}: The source is not loaded. Open Extensions once, then try again.", "{0}: Die Quelle ist nicht geladen. Öffne einmal die Erweiterungen und versuch es dann noch einmal."],
+    ["{0}: the source cannot do {1}", "{0}: This source does not support that. Choose another source.", "{0}: Diese Quelle kann das nicht. Wähle eine andere Quelle."],
+    ["{0}: the episode is not one of the source's", "{0}: This source no longer has the episode. Choose another source.", "{0}: Diese Quelle hat die Folge nicht mehr. Wähle eine andere Quelle."],
+    ["{0}: the site asks for a human check (Cloudflare) that the app cannot pass by itself. Try again later or choose another provider.", "{0}: this source is behind a Cloudflare check that could not be passed. Try again later.", "{0}: Die Cloudflare-Prüfung dieser Quelle hat nicht geklappt. Versuch es später noch einmal."],
+    ["no installed source has this id", "This source is no longer installed. Choose another source.", "Diese Quelle ist nicht mehr installiert. Wähle eine andere Quelle."],
+    ["AniList answered {0}", "AniList is having problems right now. Try again later.", "AniList hat gerade Probleme. Versuch es später noch einmal."],
+    ["AniList has not answered yet", "AniList is having problems right now. Try again later.", "AniList hat gerade Probleme. Versuch es später noch einmal."],
+    ["cache-only mode is on, AniList is not asked", "The app only uses saved data right now and does not ask AniList.", "Die App nutzt gerade nur gespeicherte Daten und fragt AniList nicht ab."],
+    ["AniList did not accept the sign-in", "AniList did not accept your sign-in. Sign in again.", "AniList hat deine Anmeldung nicht angenommen. Melde dich noch einmal an."],
+    ["the change was made with another AniList account", "This change belongs to another AniList account. Sign in with that account to send it.", "Diese Änderung gehört zu einem anderen AniList-Konto. Melde dich mit diesem Konto an, um sie zu senden."],
+    ["MyAnimeList is the list service; nothing is changed on AniList", "Your list is on MyAnimeList right now, so nothing was changed on AniList.", "Deine Liste läuft gerade über MyAnimeList. Auf AniList wurde nichts geändert."],
+    ["list entry not found", "This title is not on your list.", "Dieser Titel steht nicht auf deiner Liste."],
+    ["the settings have not been set up yet", "The app is not set up yet. Finish the setup first.", "Die App ist noch nicht eingerichtet. Schließ zuerst die Einrichtung ab."],
+    ["the backup has no valid format version", "This backup cannot be read. Choose another file.", "Diese Sicherung lässt sich nicht lesen. Wähle eine andere Datei."],
+    ["{0} is not available without the server", "This is not available in the app.", "Das ist in der App nicht verfügbar."],
+    ["not available without the server", "This is not available in the app.", "Das ist in der App nicht verfügbar."],
+    ["{0} needs the server, the app runs without it", "This is not available in the app.", "Das ist in der App nicht verfügbar."],
+    ["needs the server, the app runs without it", "This is not available in the app.", "Das ist in der App nicht verfügbar."],
+    ["the device's folders are not available here", "The app cannot open folders on this device.", "Die App kann auf diesem Gerät keine Ordner öffnen."],
+    ["cannot read the library folder {0}: {1}", "The library folder {0} cannot be read. Choose it again in the settings.", "Der Bibliotheksordner {0} lässt sich nicht lesen. Wähle ihn in den Einstellungen neu aus."],
+    ["the library does not know the file (not scanned yet)", "This file is not in the library yet. Scan the library first.", "Diese Datei ist noch nicht in der Bibliothek. Durchsuche zuerst die Bibliothek."],
+    ["it is not inside a library folder", "This file is not in a library folder.", "Diese Datei liegt in keinem Bibliotheksordner."],
+    ["the device did not remove it", "The file could not be deleted.", "Die Datei konnte nicht gelöscht werden."],
+    ["the file belongs to no anime yet", "This file has no anime yet. Match it first.", "Diese Datei gehört noch zu keinem Anime. Ordne sie zuerst zu."],
+    ["a source refresh is already running", "The sources are already being refreshed.", "Die Quellen werden gerade schon aktualisiert."],
+    ["manga downloads are not available here", "Manga cannot be downloaded on this device.", "Auf diesem Gerät lassen sich keine Manga herunterladen."],
+    ["the torrent has neither a magnet link nor an info hash, and its provider gave none", "This torrent has no usable link. Choose another torrent.", "Dieser Torrent hat keinen brauchbaren Link. Wähle einen anderen Torrent."],
+    ["the torrent's file list did not come within {0} s: no connected peer has it ({1}). Another torrent with more seeders may start.", "Nobody is sharing this torrent right now. Choose one with more seeders.", "Diesen Torrent teilt gerade niemand. Wähle einen mit mehr Seedern."],
+    ["the torrent's file list did not come within {0} s: no peer was reached ({1}). Another torrent with more seeders may start.", "Nobody is sharing this torrent right now. Choose one with more seeders.", "Diesen Torrent teilt gerade niemand. Wähle einen mit mehr Seedern."],
+    ["the torrent stopped: {0}", "The torrent stopped. Try again or choose another torrent.", "Der Torrent wurde gestoppt. Versuch es noch einmal oder wähle einen anderen Torrent."],
+    ["no torrent provider is installed", "No torrent source is installed. Add one under Extensions.", "Es ist keine Torrent-Quelle installiert. Füge eine unter Erweiterungen hinzu."],
+    ["the torrent is no longer in the session", "This torrent is no longer in the list.", "Dieser Torrent ist nicht mehr in der Liste."],
+    ["the torrent client has no such torrent", "This torrent is no longer in the list.", "Dieser Torrent ist nicht mehr in der Liste."],
+    ["opening a folder is not available on the phone", "Folders cannot be opened from the app.", "Ordner lassen sich nicht aus der App öffnen."],
+    ["the torrent could not be removed: {0}", "The torrent could not be removed. Try again.", "Der Torrent konnte nicht entfernt werden. Versuch es noch einmal."],
+    ["the destination must be a folder on the phone (a path starting with /)", "Choose a folder on this device.", "Wähle einen Ordner auf diesem Gerät."],
+    ["no torrent stream is running", "No torrent is playing right now.", "Gerade läuft kein Torrent."],
+    ["the files cannot be moved on this device", "The files could not be moved. Check the folder and the free space.", "Die Dateien konnten nicht verschoben werden. Prüfe den Ordner und den freien Speicher."],
+    ["the files could not be moved: {0}", "The files could not be moved. Check the folder and the free space.", "Die Dateien konnten nicht verschoben werden. Prüfe den Ordner und den freien Speicher."],
+    ["a torrent stream of the core is played by the app's own player only", "This stream only plays in the app's own player.", "Dieser Stream läuft nur im Player der App."],
+    ["a debrid stream of the core is played by the app's own player only", "This stream only plays in the app's own player.", "Dieser Stream läuft nur im Player der App."],
+    ["debrid: {0} could not be reached ({1})", "{0} could not be reached. Try again.", "{0} ist nicht erreichbar. Versuch es noch einmal."],
+    ["debrid: {0} answered with something that is not JSON", "{0} is having problems right now. Try again later.", "{0} hat gerade Probleme. Versuch es später noch einmal."],
+    ["debrid: {0}: HTTP {1}", "{0} is having problems right now. Try again later.", "{0} hat gerade Probleme. Versuch es später noch einmal."],
+    ["debrid: {0} gave no torrent id", "{0} did not accept the torrent. Choose another torrent.", "{0} hat den Torrent nicht angenommen. Wähle einen anderen Torrent."],
+    ["debrid: {0} gave no magnet id", "{0} did not accept the torrent. Choose another torrent.", "{0} hat den Torrent nicht angenommen. Wähle einen anderen Torrent."],
+    ["debrid: {0} gave no transfer id", "{0} did not accept the torrent. Choose another torrent.", "{0} hat den Torrent nicht angenommen. Wähle einen anderen Torrent."],
+    ["debrid: {0} gave no request id", "{0} did not accept the torrent. Choose another torrent.", "{0} hat den Torrent nicht angenommen. Wähle einen anderen Torrent."],
+    ["extensions are not available here", "Extensions do not run on this device.", "Erweiterungen laufen auf diesem Gerät nicht."],
+    ["the extension host is not available", "Extensions do not run on this device.", "Erweiterungen laufen auf diesem Gerät nicht."],
+    ["failed to fetch extension manifest, {0}", "The extension could not be loaded. Check your connection and try again.", "Die Erweiterung konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."],
+    ["failed to download payload, {0}", "The extension could not be loaded. Check your connection and try again.", "Die Erweiterung konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."],
+    ["downloaded payload is empty", "The extension could not be loaded. Check your connection and try again.", "Die Erweiterung konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."],
+    ["failed to parse extension manifest, {0}", "There is no valid extension behind this link.", "Hinter diesem Link ist keine gültige Erweiterung."],
+    ["failed sanity check, {0}", "This extension is broken and does not run in the app.", "Diese Erweiterung ist fehlerhaft und läuft nicht in der App."],
+    ["failed to load extension code, {0}", "This extension is broken and does not run in the app.", "Diese Erweiterung ist fehlerhaft und läuft nicht in der App."],
+    ["cannot install development mode extensions for security reasons", "This extension is a test version. For your safety it cannot be installed.", "Diese Erweiterung ist eine Testversion. Sie lässt sich zu deiner Sicherheit nicht installieren."],
+    ["failed to fetch repository, {0}", "The repo could not be loaded from this address. Check the link.", "Das Repo konnte von dieser Adresse nicht geladen werden. Prüfe den Link."],
+    ["repo could not be fetched: {0}", "The repo could not be loaded from this address. Check the link.", "Das Repo konnte von dieser Adresse nicht geladen werden. Prüfe den Link."],
+    ["repo answered with invalid JSON", "The repo could not be loaded from this address. Check the link.", "Das Repo konnte von dieser Adresse nicht geladen werden. Prüfe den Link."],
+    ["repo list is too large", "The repo could not be loaded from this address. Check the link.", "Das Repo konnte von dieser Adresse nicht geladen werden. Prüfe den Link."],
+    ["failed to fetch repository, it lists no extensions", "This repository has no extensions.", "In diesem Repository gibt es keine Erweiterungen."],
+    ["repo address is empty or contains spaces", "This is not a valid address. Check the link.", "Das ist keine gültige Adresse. Prüfe den Link."],
+    ["repo address is not a valid http(s) address", "This is not a valid address. Check the link.", "Das ist keine gültige Adresse. Prüfe den Link."],
+    ["no such repo", "This repo is no longer in your list.", "Dieses Repo ist nicht mehr in deiner Liste."],
+    ["the repo's signing key changed; it is blocked", "This repo is now signed with another key and is blocked. Check it under Extensions.", "Dieses Repo hat jetzt einen anderen Schlüssel und ist gesperrt. Prüfe es unter Erweiterungen."],
+    ["APK extensions are turned off", "APK extensions are turned off. Turn them on in the settings.", "APK-Erweiterungen sind ausgeschaltet. Schalte sie in den Einstellungen ein."],
+    ["incompatible with this app version: {0}", "This extension does not work with this version of the app.", "Diese Erweiterung läuft nicht mit dieser Version der App."],
+    ["update failed, the old version stays: {0}", "The update did not work. The old version stays installed.", "Das Update hat nicht geklappt. Die alte Version bleibt installiert."],
+    ["the extension has no manifest on the web", "This extension cannot be updated because it has no web address.", "Diese Erweiterung lässt sich nicht aktualisieren, weil sie keine Webadresse hat."],
+    ["the manifest is of another extension ({0})", "This link belongs to another extension.", "Dieser Link gehört zu einer anderen Erweiterung."],
+    ["the extension needs to be configured", "Set up this extension first.", "Richte diese Erweiterung zuerst ein."],
+    ["the sandbox limits are out of range (16–2048 MB, 5–3600 s)", "Choose 16 to 2048 MB of memory and 5 to 3600 seconds.", "Wähle 16 bis 2048 MB Speicher und 5 bis 3600 Sekunden."],
+    ["failed to get marketplace extensions, {0}", "The marketplace could not be loaded. Check the address and your connection.", "Der Marktplatz konnte nicht geladen werden. Prüfe die Adresse und deine Verbindung."],
+    ["failed to get marketplace extensions, the list is not an array", "The marketplace could not be loaded. Check the address and your connection.", "Der Marktplatz konnte nicht geladen werden. Prüfe die Adresse und deine Verbindung."],
+    ["Something went wrong while asking the server", "The media server did not answer. Check that the server is running and reachable.", "Der Medienserver antwortet nicht. Prüfe, ob er läuft und erreichbar ist."],
+    ["The server answered with an error ({0})", "The media server did not answer. Check that the server is running and reachable.", "Der Medienserver antwortet nicht. Prüfe, ob er läuft und erreichbar ist."],
+    ["Jellyfin answered {0}", "The media server did not answer. Check that the server is running and reachable.", "Der Medienserver antwortet nicht. Prüfe, ob er läuft und erreichbar ist."],
+    ["Jellyfin could not be asked", "The media server did not answer. Check that the server is running and reachable.", "Der Medienserver antwortet nicht. Prüfe, ob er läuft und erreichbar ist."],
+    ["Jellyfin did not answer in time", "The media server did not answer. Check that the server is running and reachable.", "Der Medienserver antwortet nicht. Prüfe, ob er läuft und erreichbar ist."],
+    ["Plex answered with an error ({0})", "Plex answered with an error. Try again.", "Plex meldet einen Fehler. Versuch es noch einmal."],
+    ["Plex answered {0}", "Plex answered with an error. Try again.", "Plex meldet einen Fehler. Versuch es noch einmal."],
+    ["Plex answered without JSON", "Plex answered with an error. Try again.", "Plex meldet einen Fehler. Versuch es noch einmal."],
+    ["Plex could not be asked", "Plex answered with an error. Try again.", "Plex meldet einen Fehler. Versuch es noch einmal."],
+    ["Plex did not answer in time", "Plex answered with an error. Try again.", "Plex meldet einen Fehler. Versuch es noch einmal."],
+    ["no media server is signed in", "You are not signed in to a media server. Sign in under Settings.", "Du bist bei keinem Medienserver angemeldet. Melde dich in den Einstellungen an."],
+    ["No media server is signed in", "You are not signed in to a media server. Sign in under Settings.", "Du bist bei keinem Medienserver angemeldet. Melde dich in den Einstellungen an."],
+    ["Not signed in to a media server", "You are not signed in to a media server. Sign in under Settings.", "Du bist bei keinem Medienserver angemeldet. Melde dich in den Einstellungen an."],
+    ["The series or season is not among the media server's series", "This series is no longer on the media server.", "Diese Serie ist nicht mehr auf dem Medienserver."],
+    ["There is no match made by hand for this series or season", "You have not matched this series by hand.", "Du hast diese Serie nicht von Hand zugeordnet."],
+    ["MyAnimeList could not be reached, please try again", "MyAnimeList could not be reached. Try again.", "MyAnimeList ist nicht erreichbar. Versuch es noch einmal."],
+    ["MyAnimeList did not accept the sign-in, please start it again", "The sign-in to MyAnimeList failed. Connect again.", "Die Anmeldung bei MyAnimeList hat nicht geklappt. Verbinde dich noch einmal."],
+    ["The sign-in to MyAnimeList failed", "The sign-in to MyAnimeList failed. Connect again.", "Die Anmeldung bei MyAnimeList hat nicht geklappt. Verbinde dich noch einmal."],
+    ["MyAnimeList refused the sign-in", "The sign-in to MyAnimeList failed. Connect again.", "Die Anmeldung bei MyAnimeList hat nicht geklappt. Verbinde dich noch einmal."],
+    ["the sign-in took longer than 10 minutes, please start it again", "The sign-in took longer than 10 minutes. Connect again.", "Die Anmeldung hat länger als 10 Minuten gedauert. Verbinde dich noch einmal."],
+    ["MyAnimeList: not signed in", "You are not signed in to MyAnimeList.", "Du bist nicht bei MyAnimeList angemeldet."],
+    ["not logged in to MyAnimeList", "You are not signed in to MyAnimeList.", "Du bist nicht bei MyAnimeList angemeldet."],
+    ["{0} changes are not sent yet", "Some changes are not sent yet. Go online once, then try again.", "Einige Änderungen sind noch nicht gesendet. Geh einmal online und versuch es dann noch einmal."],
+    ["AniList did not say the title's MyAnimeList number ({0})", "This title could not be found on MyAnimeList. Try again later.", "Dieser Titel ließ sich auf MyAnimeList nicht finden. Versuch es später noch einmal."],
+    ["TMDB could not be reached", "TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal."],
+    ["TMDB's rate limit is reached", "TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal."],
+    ["TMDB answered {0}", "TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal."],
+    ["TMDB's answer could not be read", "TMDB could not be reached. Try again later.", "TMDB ist nicht erreichbar. Versuch es später noch einmal."],
+    ["The TMDB token is not valid", "TMDB did not accept the key. Check it in the settings.", "TMDB hat den Schlüssel nicht angenommen. Prüfe ihn in den Einstellungen."],
+    ["MDBList could not be reached", "MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal."],
+    ["MDBList's limit is reached", "MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal."],
+    ["MDBList answered {0}", "MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal."],
+    ["The MDBList key is not valid", "MDBList did not accept the key. Check it in the settings.", "MDBList hat den Schlüssel nicht angenommen. Prüfe ihn in den Einstellungen."],
+    ["TVmaze could not be reached", "TVmaze could not be reached. Try again later.", "TVmaze ist nicht erreichbar. Versuch es später noch einmal."],
+    ["TVmaze's rate limit is reached", "TVmaze could not be reached. Try again later.", "TVmaze ist nicht erreichbar. Versuch es später noch einmal."],
+    ["The service could not be reached", "The service could not be reached. Try again later.", "Der Dienst ist nicht erreichbar. Versuch es später noch einmal."],
+    ["The sign-in has not started", "The sign-in is no longer active. Start it again.", "Die Anmeldung ist nicht mehr aktiv. Starte sie neu."],
+    ["No sign-in is waiting. Start again", "The sign-in is no longer active. Start it again.", "Die Anmeldung ist nicht mehr aktiv. Starte sie neu."],
+    ["The Nakama host answered {0}", "The Nakama host reported an error. Try again later.", "Der Nakama-Host meldet einen Fehler. Versuch es später noch einmal."],
+    ["the TV stopped answering", "The TV no longer answers. Check that it is on and in the same network.", "Der Fernseher antwortet nicht mehr. Prüfe, ob er an und im selben Netzwerk ist."],
+    ["this TV is not in the last search", "This TV was not found. Search for devices again.", "Dieser Fernseher wurde nicht gefunden. Suche noch einmal nach Geräten."],
+    ["this TV has no volume control", "The volume of this TV cannot be changed from the app.", "Die Lautstärke dieses Fernsehers lässt sich nicht aus der App ändern."],
+    ["{0} failed: UPnP error {1} {2} (HTTP {3})", "The TV did not accept that. Try again.", "Der Fernseher hat das nicht angenommen. Versuch es noch einmal."],
+    ["a stream that needs request headers cannot be cast by the core", "This stream cannot be sent to a TV. Choose another source.", "Dieser Stream lässt sich nicht an einen Fernseher senden. Wähle eine andere Quelle."],
+    ["this stream of the device cannot be cast by the core (only its files and torrent streams)", "This stream cannot be sent to a TV. Choose another source.", "Dieser Stream lässt sich nicht an einen Fernseher senden. Wähle eine andere Quelle."],
+    ["the outlet into the network is not available here", "This stream cannot be sent to a TV. Choose another source.", "Dieser Stream lässt sich nicht an einen Fernseher senden. Wähle eine andere Quelle."],
+    ["the stream is protected ({0})", "This stream is copy-protected and cannot be downloaded. Choose another source.", "Dieser Stream ist kopiergeschützt und lässt sich nicht herunterladen. Wähle eine andere Quelle."],
+    ["the stream is protected (key of a DRM system)", "This stream is copy-protected and cannot be downloaded. Choose another source.", "Dieser Stream ist kopiergeschützt und lässt sich nicht herunterladen. Wähle eine andere Quelle."],
+    ["the source did not send a playlist", "The source did not deliver a video. Choose another source.", "Die Quelle hat kein Video geliefert. Wähle eine andere Quelle."],
+    ["the stream is still running, it has no end yet", "This stream is live. It can be downloaded once it has ended.", "Dieser Stream läuft noch live. Du kannst ihn herunterladen, wenn er zu Ende ist."],
+]
 
-/** A core error's text in the app language, English when the table does not have it. */
+const german = compileCatalog({ ...CORE_ERRORS_DE, ...Object.fromEntries(CORE_ERRORS_PLAIN.map(([core, , de]) => [core, de])) }, "de")
+// the same keys as `german`, so both languages pick the same template
+const english = compileCatalog({
+    ...Object.fromEntries(Object.keys(CORE_ERRORS_DE).map(key => [key, key])),
+    ...Object.fromEntries(CORE_ERRORS_PLAIN.map(([core, en]) => [core, en])),
+}, "en")
+
+/** Code, a stack or an answer nobody can read: exception names, JSON, HTML, addresses, status codes, names like mediaId. */
+const TECHNICAL = /\b\w*(?:TypeError|ReferenceError|SyntaxError|RangeError|Exception)\b|\b(?:undefined|null|NaN|SQLITE\w*|ECONN\w+|ENOENT|ENOSPC|EACCES|ETIMEDOUT)\b|is not a function|\[object |^\s*[{[<]|\bHTTP \d{3}\b|status code \d|https?:\/\/|\b[a-z]+[A-Z]\w*/
+
+function knownText(message: string): string | undefined {
+    const de = translateText(german, message)
+    if (de === message) return undefined
+    const text = tr(translateText(english, message), de)
+    if (text !== message) return text
+    // the core writes its errors in lower case; a source's name in front ("aniworld: …") stays as it is
+    const plain = text.replace(/^debrid: /, "")
+    return /^[a-z']+ /.test(plain) ? plain[0].toUpperCase() + plain.slice(1) : plain
+}
+
+/** What to say when nothing better is known. */
+export function generalFailureText(): string {
+    return tr("That did not work. Try again.", "Das hat nicht geklappt. Versuch es noch einmal.")
+}
+
+/**
+ * A core error's text in the app language. A text the tables do not have stays as it is (it may be one of the app's own
+ * sentences), unless it is technical: then the general text shows.
+ */
 export function coreErrorText(message: string): string {
-    return tr(message, translateText(german, message))
+    return knownText(message) ?? (TECHNICAL.test(message) ? generalFailureText() : message)
+}
+
+/** The text of a failed request: a known error, a finished sentence (AniList's reasons for a refused change), or the general text. */
+export function failureText(message: string): string {
+    return knownText(message) ?? (/^[A-ZÄÖÜ][\s\S]*[.!?]$/.test(message) && !TECHNICAL.test(message) ? message : generalFailureText())
 }

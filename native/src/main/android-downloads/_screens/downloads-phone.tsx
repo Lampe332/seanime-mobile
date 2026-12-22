@@ -130,9 +130,9 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const overview = kind === "manga" ? !mangaId : !selectedKey
     const noManga = useNoMangaDownloads(kind === "manga")
     // nothing saved yet: one plain line instead of "0 Anime · 0 episodes · 0 MB" (S22 15.11.); the Manga tab the same
-    const facts = kind === "manga" && noManga ? t("Nothing downloaded yet", "Noch nichts heruntergeladen")
+    const facts = kind === "manga" && noManga ? t("No manga downloaded yet", "Noch keine Manga heruntergeladen")
         : kind === "anime" && snapshot
-        ? items.length === 0 ? t("Nothing downloaded yet", "Noch nichts heruntergeladen")
+        ? items.length === 0 ? t("No anime downloaded yet", "Noch keine Anime heruntergeladen")
             : `${t(`${groups.length} anime`, `${groups.length} Anime`)} · ${plural(t, items.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(totalBytes(items))}`
         : kind === "torrents" ? t("Saved to your library folder", "In deinem Bibliotheksordner gespeichert") : t("Saved on this device", "Auf diesem Gerät gespeichert")
 
@@ -356,7 +356,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                             <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
                                 {[ready ? plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : null, size(totalBytes(group.items))].filter(Boolean).join(" · ")}
                             </Text>
-                            {pending > 0 && <Text className="text-xs text-sm-accent">{pending} {t("pending", "ausstehend")}</Text>}
+                            {pending > 0 && <Text className="text-xs text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
                         </Pressable>
                         return cover
                     })}

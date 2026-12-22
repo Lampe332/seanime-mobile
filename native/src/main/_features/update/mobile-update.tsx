@@ -208,7 +208,7 @@ export function MobileUpdateModal() {
     React.useEffect(() => {
         if (state.status !== "installed" || confirmed.current === state.version) return
         confirmed.current = state.version
-        toast.success(t("Update installed: version ", "Update installiert: Version ") + state.version, { duration: 10000 })
+        toast.success(t(`Updated to version ${state.version}`, `Auf Version ${state.version} aktualisiert`), { duration: 10000 })
         acknowledgeInstalledUpdate()
     }, [state.status, state.version, t])
 

@@ -1,3 +1,4 @@
+import { failureText } from "@/api/client/core-error-text"
 import { useServerMutation } from "@/api/client/requests"
 import { Login_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
@@ -42,7 +43,7 @@ export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = 
         },
         onError: async error => {
             if (quietFailure) return
-            toast.error(error.message)
+            toast.error(failureText(error.message))
         },
     })
 }

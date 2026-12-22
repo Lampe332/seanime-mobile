@@ -310,7 +310,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
 
         {online && !!selectedExtension && (chapterContainerLoading ? <View className="items-center py-8"><ActivityIndicator color={colors.smTextMuted} /></View>
             : chapterContainerNoMatch ? <PhoneEmpty title={t("No match in this source", "Kein Treffer in dieser Quelle")}
-                text={t("This source has no match for this title. Try \"Match by hand\" or choose another source.", "Diese Quelle hat keinen Treffer für diesen Titel. Probiere „Von Hand zuordnen“ oder wähle eine andere Quelle.")}>
+                text={t("This source has no match for this title. Try \"Match by hand\" or choose another source above.", "Diese Quelle hat keinen Treffer für diesen Titel. Probiere „Von Hand zuordnen“ oder wähle oben eine andere Quelle.")}>
                 <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Match by hand", "Von Hand zuordnen")}</Button>
             </PhoneEmpty>
             : chapterContainerError ? <PhoneEmpty title={t("Chapters could not be loaded", "Kapitel konnten nicht geladen werden")}

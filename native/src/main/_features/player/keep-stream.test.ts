@@ -30,6 +30,6 @@ describe("Keep in library", () => {
         expect(keepFailureText("no torrent stream is running", en)).toBe("The stream has already ended.")
         expect(keepFailureText("the destination must be a folder on the phone", en)).toBe("Set a library folder in Settings first.")
         expect(keepFailureText("the files could not be moved: Input/output error", en))
-            .toBe("This episode could not be kept. The stream goes on. (the files could not be moved: Input/output error)")
+            .toBe("This episode could not be kept. The stream goes on.")
     })
 })

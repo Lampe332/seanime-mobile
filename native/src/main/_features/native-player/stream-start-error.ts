@@ -1,3 +1,4 @@
+import { failureText } from "@/api/client/core-error-text"
 import { nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
 import { tr, Translate } from "@/lib/app-language"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -42,10 +43,10 @@ export function streamStartError(reason: string, t: Translate) {
 export function toastStreamStartError(error: { response?: { data?: { error?: unknown } }, message?: string }, t: Translate,
     store: ReturnType<typeof createStore>) {
     if (!store.get(nativePlayer_stateAtom).active) return
-    toast.error(streamStartError(String(error.response?.data?.error ?? error.message ?? ""), t), { id: STREAM_START_TOAST })
+    toast.error(failureText(streamStartError(String(error.response?.data?.error ?? error.message ?? ""), t)), { id: STREAM_START_TOAST })
 }
 
 /** A failed debrid stream as the server's state event reports it; on phones in the same words and the same toast as above. */
 export function toastDebridStreamFailure(message: string) {
-    toast.error(streamStartError(message, tr), { id: STREAM_START_TOAST })
+    toast.error(failureText(streamStartError(message, tr)), { id: STREAM_START_TOAST })
 }

@@ -33,5 +33,5 @@ export function keepFailureText(reason: string, t: Translate): string {
     if (/destination must be a folder/i.test(reason)) {
         return t("Set a library folder in Settings first.", "Lege zuerst in den Einstellungen einen Bibliotheksordner fest.")
     }
-    return `${t("This episode could not be kept.", "Diese Folge konnte nicht behalten werden.")} ${goesOn}${reason ? ` (${reason})` : ""}`
+    return `${t("This episode could not be kept.", "Diese Folge konnte nicht behalten werden.")} ${goesOn}`
 }

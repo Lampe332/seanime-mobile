@@ -9,7 +9,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Dialog, Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, SectionTitle, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
+import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { getImageUrl } from "@/lib/server/assets"
 import { backdropImageOf, posterImageOf } from "@/lib/helpers/media-images"
@@ -460,9 +460,10 @@ export function EpisodeInfoDialog({ episode, onClose }: { episode: Anime_Episode
     const t = useTr()
     const summary = (episode.episodeMetadata?.summary || episode.episodeMetadata?.overview)?.replaceAll("`", "'")?.replace(/source:.*/gi, "")
     const own = ownEpisodeTitle(episode.displayTitle, episode.episodeTitle, episode.episodeNumber)
+    const length = episode.episodeMetadata?.length
     return <Dialog title={episodeTitleText(t, episode.displayTitle, episode.baseAnime?.format)} open onOpenChange={open => !open && onClose()}>
         {!!own && <Text className="text-lg font-semibold">{own.replaceAll("`", "'")}</Text>}
-        <Muted>{episode.episodeMetadata?.airDate || t("Unknown airing date", "Sendedatum unbekannt")} - {t(`${episode.episodeMetadata?.length || "N/A"} minutes`, `${episode.episodeMetadata?.length || "N/A"} Minuten`)}</Muted>
+        <Muted>{[episode.episodeMetadata?.airDate || t("Unknown airing date", "Sendedatum unbekannt"), length ? plural(t, length, ["1 minute", "{0} minutes"], ["1 Minute", "{0} Minuten"]) : null].filter(Boolean).join(" · ")}</Muted>
         <Text className="text-sm-text-muted">{summary || t("No summary", "Keine Zusammenfassung")}</Text>
         <View className="h-px bg-sm-line" />
         <Muted numberOfLines={2}>{episode.localFile?.name || episode.localFile?.parsedInfo?.original}</Muted>

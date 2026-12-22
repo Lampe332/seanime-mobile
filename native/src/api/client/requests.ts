@@ -1,4 +1,4 @@
-import { coreErrorText } from "@/api/client/core-error-text"
+import { failureText, generalFailureText } from "@/api/client/core-error-text"
 import { coreRequestFor, serverOffError } from "@/api/client/core-switch"
 import { tr } from "@/lib/app-language"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -137,7 +137,7 @@ export function useServerMutation<R = void, V = void>(
                 toast.warning(tr("This feature is disabled", "Diese Funktion ist ausgeschaltet"))
                 return
             }
-            toast.error(errorMsg)
+            if (errorMsg) toast.error(errorMsg)
         },
         mutationFn: async (variables) => {
             return withTimeLimit(buildSeaQuery<R, V>({
@@ -236,11 +236,12 @@ export function useServerQuery<R, V = any>(
 //----------------------------------------------------------------------------------------------------------------------
 
 function _handleSeaError(data: any): string {
-    if (typeof data === "string") return tr(`Error: ${data}`, `Fehler: ${data}`)
+    if (typeof data === "string") return failureText(data)
 
     const err = data?.error as string
 
-    if (!err) return tr("Unknown error", "Unbekannter Fehler")
+    if (!err) return generalFailureText()
+    if (err.includes("feature disabled")) return err // the callers know this one
 
     if (err.includes("Too many requests"))
         return tr("AniList is getting too many requests. Wait a moment and try again.", "AniList bekommt gerade zu viele Anfragen. Warte kurz und versuch es noch einmal.")
@@ -249,16 +250,14 @@ function _handleSeaError(data: any): string {
         const graphqlErr = JSON.parse(err) as any
         console.log("AniList error", graphqlErr)
         if (graphqlErr.graphqlErrors && graphqlErr.graphqlErrors.length > 0 && !!graphqlErr.graphqlErrors[0]?.message) {
-            const message = String(graphqlErr.graphqlErrors[0]?.message)
-            return tr(`AniList error: ${message}`, `AniList-Fehler: ${message}`)
+            return failureText(String(graphqlErr.graphqlErrors[0]?.message))
         }
-        return tr("AniList error", "AniList-Fehler")
+        return tr("AniList is having problems right now. Try again later.", "AniList hat gerade Probleme. Versuch es später noch einmal.")
     }
     catch (e) {
         if (err.includes("no cached data") || err.includes("cache lookup failed")) {
             return ""
         }
-        const text = coreErrorText(err)
-        return tr(`Error: ${text}`, `Fehler: ${text}`)
+        return failureText(err)
     }
 }

@@ -1,3 +1,4 @@
+import { failureText } from "@/api/client/core-error-text"
 import type { Anime_Episode } from "@/api/generated/types"
 import { useDirectstreamPlayLocalFile } from "@/api/hooks/directstream.hooks"
 import { useMediaServerPlay } from "@/api/hooks/mediaserver.hooks"
@@ -45,7 +46,7 @@ export function useHandlePlayMedia() {
     const { mutate: playVideo } = usePlaybackPlayVideo()
     // Phones say in plain words that the host doesn't answer, not which request to it failed
     const { mutate: playNakamaVideo } = useNakamaPlayVideo(
-        error => toast.error(streamStartError(String(error.response?.data?.error ?? error.message ?? ""), tr)))
+        error => toast.error(failureText(streamStartError(String(error.response?.data?.error ?? error.message ?? ""), tr))))
 
     const { mutate: playServerVideo } = useMediaServerPlay(
         error => toast.error(mediaServerPlayError(String(error.response?.data?.error ?? error.message ?? ""), tr)))

@@ -190,7 +190,7 @@ function ExtensionPrompt() {
     const name = prompt.extension?.name || t("An extension", "Eine Erweiterung")
     const extensionName = prompt.extension?.name || t("Extension", "Erweiterung")
     // the plugin's own texts (message, action, labels) stay as the plugin wrote them
-    const title = prompt.message || t(`Allow the extension "${extensionName}" to ${prompt.action}?`, `Der Erweiterung „${extensionName}“ erlauben: ${prompt.action}?`)
+    const title = prompt.message || t(`Allow this for the extension "${extensionName}"?`, `Der Erweiterung „${extensionName}“ das erlauben?`)
     return (
         <Dialog open title={title} onOpenChange={open => !open && respond(false)}
             footer={<View className="flex-1 gap-3">
@@ -205,6 +205,7 @@ function ExtensionPrompt() {
                 <Muted>{prompt.resource
                     ? t(`${name} wants to do the following on "${prompt.resource}".`, `${name} möchte Folgendes mit „${prompt.resource}“ machen.`)
                     : t(`${name} wants to do the following.`, `${name} möchte Folgendes machen.`)}</Muted>
+                {!prompt.message && !!prompt.action && <Text selectable className="text-sm">{prompt.action}</Text>}
                 {!!prompt.details?.length && <ScrollView style={{ maxHeight: 128 }} className="rounded-xl bg-sm-surface-raised p-3">
                     {/* as the menus' lists: this view takes the touch, so the dialog never holds the drag back (sheet.tsx) */}
                     <View onStartShouldSetResponder={() => true}>

@@ -1,3 +1,4 @@
+import { failureText } from "@/api/client/core-error-text"
 import { toast } from "@/components/ui/toast/toast-store"
 import {
     acknowledgeInstalledUpdate,
@@ -41,14 +42,14 @@ export function useAutoUpdateCheck(): boolean {
 /** The manual "Check for updates" (works also when the automatic check is off). */
 export function useCheckForUpdates() {
     return useMutation<AppUpdate | undefined, Error, void>({
-        mutationFn: checkAppUpdate, onError: error => toast.error(error.message),
+        mutationFn: checkAppUpdate, onError: error => toast.error(failureText(error.message)),
     })
 }
 
 /** Download → check → installer; the state follows from useAppDownloadState. */
 export function useDownloadAppUpdate() {
     return useMutation<AppDownloadState, Error, void>({
-        mutationFn: downloadAppUpdate, onError: error => toast.error(error.message),
+        mutationFn: downloadAppUpdate, onError: error => toast.error(failureText(error.message)),
     })
 }
 

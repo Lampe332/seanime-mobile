@@ -113,7 +113,7 @@ function PluginTrayWindow({ icon }: { icon: TrayIcon }) {
     )
 }
 
-/** A plugin's tree that fails to render shows the error with a retry, instead of taking the app down (web ErrorBoundary) */
+/** A plugin's tree that fails to render says so and offers a retry, instead of taking the app down (web ErrorBoundary) */
 export class PluginBoundary extends React.Component<{ t: (en: string, de: string) => string, onRetry?: () => void, children: React.ReactNode }, { error: Error | null }> {
     state = { error: null as Error | null }
     static getDerivedStateFromError(error: Error) {
@@ -125,7 +125,6 @@ export class PluginBoundary extends React.Component<{ t: (en: string, de: string
         const { t, onRetry } = this.props
         return <View accessibilityRole="alert" className="gap-3 rounded-surface bg-sm-surface-raised p-4">
             <Text>{t("This plugin could not be displayed.", "Dieses Plugin konnte nicht angezeigt werden.")}</Text>
-            <Muted>{error.message}</Muted>
             {!!onRetry && <Pressable accessibilityRole="button" onPress={() => {
                 this.setState({ error: null })
                 onRetry()
@@ -185,7 +184,7 @@ export function PluginTrayButton({ variant }: { variant: "home" | "bar" }) {
         {pinned.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0" contentContainerClassName="gap-1.5 p-[3px]"
                 accessibilityLabel={t("Pinned plugins", "Angeheftete Plugins")}>
-                {pinned.map(icon => <Pressable key={icon.extensionId} accessibilityRole="button" accessibilityLabel={`${t("Open", "Öffnen:")} ${icon.extensionName}`}
+                {pinned.map(icon => <Pressable key={icon.extensionId} accessibilityRole="button" accessibilityLabel={t(`Open ${icon.extensionName}`, `${icon.extensionName} öffnen`)}
                     onPress={() => openTray(icon)}
                     className="h-12 w-12 items-center justify-center rounded-surface-sm border border-sm-line-strong bg-sm-surface-control active:border-sm-accent-line active:bg-sm-accent-soft">
                     <PluginIcon icon={icon} size={28} />
@@ -233,7 +232,7 @@ function PluginChooser({ open, onOpenChange, icons }: { open: boolean, onOpenCha
                 {filtered.map(icon => {
                     const isPinned = pins.includes(icon.extensionId)
                     return <View key={icon.extensionId} className="flex-row items-center gap-1 bg-sm-surface-raised pr-1">
-                        <Pressable accessibilityRole="button" accessibilityLabel={`${t("Open", "Öffnen:")} ${icon.extensionName}`} onPress={() => openTray(icon)}
+                        <Pressable accessibilityRole="button" accessibilityLabel={t(`Open ${icon.extensionName}`, `${icon.extensionName} öffnen`)} onPress={() => openTray(icon)}
                             className="min-h-16 min-w-0 flex-1 flex-row items-center gap-3.5 py-2.5 pl-3 pr-2 active:bg-sm-surface-control">
                             <PluginIcon icon={icon} />
                             <View className="min-w-0 flex-1">
@@ -244,7 +243,7 @@ function PluginChooser({ open, onOpenChange, icons }: { open: boolean, onOpenCha
                             <ChevronRight size={18} color={colors.smTextSubtle} />
                         </Pressable>
                         <Pressable accessibilityRole="button" accessibilityState={{ selected: isPinned, disabled: isLoading || isError || mutation.isPending }}
-                            accessibilityLabel={`${isPinned ? t("Unpin", "Lösen:") : t("Pin", "Anheften:")} ${icon.extensionName}`}
+                            accessibilityLabel={isPinned ? t(`Unpin ${icon.extensionName}`, `${icon.extensionName} lösen`) : t(`Pin ${icon.extensionName}`, `${icon.extensionName} anheften`)}
                             disabled={isLoading || isError || mutation.isPending} onPress={() => toggle(icon.extensionId)}
                             className={cn("h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control", (isLoading || isError || mutation.isPending) && "opacity-40")}>
                             {isPinned ? <PinOff size={20} color={colors.smAccent} /> : <Pin size={20} color={colors.smTextMuted} />}

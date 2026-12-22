@@ -45,7 +45,7 @@ import { Pressable, Share, TextInput, type TextInputInstance, View } from "react
 
 /*
  * Settings › Account. Signed out: Create account, Sign in (Google sign-in is not part of 4.2.0). A new device without the
- * account's key: "Approve on your phone" with the number, the recovery code or Start fresh. Signed in: when it last
+ * account's key: "Approve on another device" with the number, the recovery code or Start fresh. Signed in: when it last
  * synced, Sync now, the devices, the recovery code, password, sign out and the two deletes. The account is optional:
  * without one nothing in the app changes.
  */
@@ -549,7 +549,7 @@ function ApproveOnPhone({ t }: { t: Translate }) {
         <NoScreenshots id="account-approve-here" />
         {notice === "key-changed" && <Notice text={t("Your account's key changed. Since this device last synced, the account switched to a key that none of your devices confirmed. This happens after Start fresh on another device, or when someone tries to break in. Nothing was imported or uploaded. If you didn't start fresh, don't approve this device and change your password.",
             "Der Schlüssel deines Kontos hat sich geändert. Seit dieses Gerät zuletzt synchronisiert hat, nutzt das Konto einen Schlüssel, den keines deiner Geräte bestätigt hat. Das passiert nach „Neu anfangen“ auf einem anderen Gerät oder wenn jemand in dein Konto eindringen will. Es wurde nichts importiert oder hochgeladen. Wenn du nicht neu angefangen hast, gib dieses Gerät nicht frei und ändere dein Passwort.")} />}
-        <SettingsGroup title={t("Approve on your phone", "Auf deinem Handy freigeben")}
+        <SettingsGroup title={t("Approve on another device", "Auf einem anderen Gerät freigeben")}
             note={t("Open Seanime Mobile on a device that is already signed in. It asks if this device may sign in.",
                 "Öffne Seanime Mobile auf einem Gerät, das schon angemeldet ist. Es fragt, ob dieses Gerät sich anmelden darf.")}>
             <View className="items-center gap-2 bg-sm-surface-raised px-4 py-6">

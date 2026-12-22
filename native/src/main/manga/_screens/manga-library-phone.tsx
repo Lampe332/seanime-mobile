@@ -119,7 +119,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
     const activeFilters = (params.genre?.length ?? 0) + (params.unreadOnly ? 1 : 0)
     const facts = loading ? t("Loading your list…", "Deine Liste wird geladen …")
         : error ? t("Not loaded", "Nicht geladen")
-            : `${total} Manga${showUnread && withNew > 0 ? ` · ${withNew} ${t("with new chapters", "mit neuen Kapiteln")}` : ""}`
+            : [t(`${total} Manga`, `${total} Manga`), showUnread && withNew > 0 ? t(`${withNew} with new chapters`, `${withNew} mit neuen Kapiteln`) : null].filter(Boolean).join(" · ")
 
     // `open` lets the card's cover fly into the page (cover-flight.tsx)
     const continueReading = React.useCallback((mediaId: number, open: (href: string) => void) => {
