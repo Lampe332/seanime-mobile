@@ -37,8 +37,15 @@ export type AddStremioAddon_Variables = { url: string }
 export type UpdateStremioAddon_Variables = { id: string, enabled?: boolean, index?: number }
 export type RemoveStremioAddon_Variables = { id: string }
 
+/** Before the addon's own error text (core/stremio/provider.ts ADDON_SAYS) */
+const ADDON_SAYS = "The addon says: "
+
 /** A core error of the addons in the app language; the plan's texts for the ones the user meets most */
 export function stremioErrorText(message: string, t: Translate): string {
+    if (message.startsWith(ADDON_SAYS)) {
+        const said = message.slice(ADDON_SAYS.length)
+        return t(`The addon says: ${said}`, `Das Addon meldet: ${said}`)
+    }
     switch (message) {
         case "This is not a valid addon link": return t("This is not a valid addon link.", "Das ist kein gültiger Addon-Link.")
         case "This addon gives no streams (only catalogs or metadata)":

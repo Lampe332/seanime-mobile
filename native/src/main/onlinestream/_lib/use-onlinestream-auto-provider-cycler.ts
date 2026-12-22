@@ -13,8 +13,8 @@ import {
     PLAYBACK_TIMEOUT_MS,
     playbackTimedOut,
     providerTimeoutMs,
-    reloadCannotHelp,
     shouldRecoverStartup,
+    sourceReloadSkipped,
     trialServerStep,
     withProviderTimeout,
 } from "./onlinestream-provider-trial"
@@ -217,7 +217,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
             return
         }
         // an addon that timed out, found nothing or does not know the anime says the same again after a reload
-        if (reason === "episode source error" && reloadCannotHelp(provider, episodeSourceErrorText)) {
+        if (sourceReloadSkipped(provider, reason, episodeSourceErrorText)) {
             goToNextCandidate(reason)
             return
         }

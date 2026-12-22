@@ -7,7 +7,7 @@ import { isTvmazeId } from "../tvmaze/tvmaze"
 import { ADDON_NOT_FOUND, STREMIO_PROVIDER_PREFIX, type StoredAddon, storedAddon } from "./addons"
 import { ADDON_TIMEOUT, ADDON_UNREACHABLE, STREAMS_TIMEOUT_MS, fetchStreams, isRecord } from "./client"
 import { idCandidates, pickIds } from "./ids"
-import { sourcesOfStreams } from "./streams"
+import { addonErrorOf, sourcesOfStreams } from "./streams"
 
 /*
  * A stream addon used as an online streaming provider (`stremio-addon:<n>`). It needs no search and no mapping: the
@@ -16,13 +16,15 @@ import { sourcesOfStreams } from "./streams"
 
 export const ADDON_UNKNOWN_ANIME = "This addon does not know this anime"
 export const ADDON_NO_STREAMS = "The addon found no streams for this episode"
+/** Before an error the addon itself sent instead of streams (addonErrorOf) */
+export const ADDON_SAYS = "The addon says: "
 export const ADDON_NO_MAPPING = "Not needed for addons: they find the anime by its ID"
 export const ADDON_NOT_SUPPORTED = "Stream addons do not support this title"
 
 /** An episode is asked for under at most this many ids, one after the other */
 const IDS_MAX = 4
 /** The time for all of them; with the metadata before it, it stays under the 60 s of keptFor (WORK_LIMIT_MS) */
-const ALL_IDS_TIMEOUT_MS = 40_000
+export const ALL_IDS_TIMEOUT_MS = 40_000
 
 type Json = Record<string, unknown>
 
@@ -70,8 +72,11 @@ async function firstStreams(environment: StreamEnvironment, addon: StoredAddon, 
         const left = end - now()
         if (left <= 0) throw refused ?? new CoreError(ADDON_TIMEOUT, 504)
         try {
-            const found = sourcesOfStreams(await fetchStreams(fetch, addon.url, type, id, Math.min(STREAMS_TIMEOUT_MS, left)), addon.name)
+            const streams = await fetchStreams(fetch, addon.url, type, id, Math.min(STREAMS_TIMEOUT_MS, left))
+            const found = sourcesOfStreams(streams, addon.name)
             if (found.videoSources.length > 0 || found.torrents.length > 0) return found
+            const said = addonErrorOf(streams)
+            if (said) refused ??= new CoreError(`${ADDON_SAYS}${said}`, 502)
         }
         catch (error) {
             if (!(error instanceof CoreError) || error.message === ADDON_TIMEOUT || error.message === ADDON_UNREACHABLE) throw error

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ADDON_NOT_JSON, ADDON_TIMEOUT, ADDON_UNREACHABLE } from "@/core/stremio/client"
-import { ADDON_NO_STREAMS, ADDON_UNKNOWN_ANIME } from "@/core/stremio/provider"
+import { ADDON_NO_STREAMS, ADDON_UNKNOWN_ANIME, ALL_IDS_TIMEOUT_MS } from "@/core/stremio/provider"
 import {
     getRefreshKey,
     reloadCannotHelp,
@@ -9,7 +9,9 @@ import {
     PLAYBACK_TIMEOUT_MS,
     playbackTimedOut,
     PROVIDER_TIMEOUT_MS,
+    providerTimeoutMs,
     shouldRecoverStartup,
+    sourceReloadSkipped,
     withProviderTimeout,
     cyclerFailureText,
     noProvidersText,
@@ -119,5 +121,15 @@ describe("reloading after a stream addon's error", () => {
         }
         expect(reloadCannotHelp("stremio-addon:1", ADDON_UNREACHABLE)).toBe(false)
         expect(reloadCannotHelp("stremio-addon:1", null)).toBe(false)
+        expect(reloadCannotHelp("stremio-addon:1", "The addon says: Comet: Invalid API key")).toBe(true)
+    })
+
+    it("gives an addon the core's time for all its ids, once; other providers keep 15 s and their reload", () => {
+        expect(providerTimeoutMs("stremio-addon:1")).toBe(ALL_IDS_TIMEOUT_MS + 5_000)
+        expect(providerTimeoutMs("animepahe")).toBe(15_000)
+        expect(sourceReloadSkipped("stremio-addon:1", "episode source timeout", null)).toBe(true)
+        expect(sourceReloadSkipped("animepahe", "episode source timeout", null)).toBe(false)
+        expect(sourceReloadSkipped("stremio-addon:1", "episode source error", ADDON_NO_STREAMS)).toBe(true)
+        expect(sourceReloadSkipped("stremio-addon:1", "playback timeout", null)).toBe(false)
     })
 })

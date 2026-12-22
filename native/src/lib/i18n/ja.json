@@ -193,6 +193,7 @@
   "The addon gave an answer the app cannot read.": "アドオンからアプリが読み取れない応答が返されました。",
   "This addon does not know this anime.": "このアドオンはこのアニメを知りません。",
   "The addon found no streams for this episode.": "アドオンはこのエピソードのストリームを見つけられませんでした。",
+  "The addon says: {0}": "アドオンからのメッセージ: {0}",
   "You can add up to 10 addons.": "アドオンは10個まで追加できます。",
   "Not needed for addons: they find the anime by its ID.": "アドオンでは不要です：IDでアニメを見つけます。",
   "UI settings saved": "UI設定を保存しました",

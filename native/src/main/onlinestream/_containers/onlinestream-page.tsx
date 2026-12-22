@@ -895,7 +895,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         {bottomSection}
 
         {stremio && <OnlinestreamStreamPicker open={picker !== null} onOpenChange={next => !next && setPicker(null)} episodeTitle={heading}
-            choices={choices} current={active ? videoSource?.quality : undefined} loading={episodeLoading || (!episodeSource && !episodeSourceError)} onPick={pickStream} />}
+            choices={choices} current={active ? videoSource?.quality : undefined} loading={episodeLoading || (!episodeSource && !episodeSourceError)}
+            failure={episodeSourceError ? sourceFailure : null} onRetry={retrySource} onPick={pickStream} />}
         {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} providerName={extension?.name || provider} open={matchOpen} onOpenChange={setMatchOpen} />}
         {fresh && <Sheet compact open={optionsOpen} onOpenChange={setOptionsOpen} title={t("Source options", "Quellen-Optionen")}>
             <View className="gap-1">

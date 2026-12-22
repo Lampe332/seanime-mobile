@@ -209,6 +209,17 @@ describe("a stream addon that has nothing under one id", () => {
         expect((await episodeSource(environment, OTHER) as { videoSources: unknown[] }).videoSources.length).toBe(2)
     })
 
+    it("says the addon's own error when no id has a stream", async () => {
+        await addOther(["kitsu", "tt"])
+        forId["kitsu:45:2"] = () => ({ status: 200, streams: [{ name: "[❌] Comet", description: "Invalid API key", externalUrl: "https://example.test" }] })
+        const failure = await failureOf(episodeSource(environment, OTHER))
+        expect([failure.status, failure.message]).toEqual([502, "The addon says: Comet: Invalid API key"])
+        expect(asked.length).toBe(2)
+        // another id has streams: they are given as before
+        forId["tt0000042:3:2"] = found
+        expect((await episodeSource(environment, OTHER) as { videoSources: unknown[] }).videoSources.length).toBe(2)
+    })
+
     it("asks at most four times, then says that there are no streams", async () => {
         await addOther(undefined)
         const failure = await failureOf(episodeSource(environment, OTHER))

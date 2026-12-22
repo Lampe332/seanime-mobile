@@ -193,6 +193,7 @@
   "The addon gave an answer the app cannot read.": "O addon enviou uma resposta que o app não consegue ler.",
   "This addon does not know this anime.": "Este addon não conhece este anime.",
   "The addon found no streams for this episode.": "O addon não encontrou streams para este episódio.",
+  "The addon says: {0}": "O addon diz: {0}",
   "You can add up to 10 addons.": "Você pode adicionar até 10 addons.",
   "Not needed for addons: they find the anime by its ID.": "Não é necessário para addons: eles encontram o anime pelo ID.",
   "UI settings saved": "Configurações da interface salvas",

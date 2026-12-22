@@ -5,7 +5,7 @@ import { isRecord } from "./client"
 /*
  * An addon's streams in the form of an online-streaming answer. An http(s) `url` is a video source, a `infoHash` (or a
  * magnet link in `url`) is a torrent, kept apart for debrid or the torrent stream. `ytId`, `externalUrl`, `nzbUrl` and
- * archives are left out. The addon's order stays (it sorts by the user's settings); at most STREAMS_MAX are read.
+ * archives are left out (an addon's own error, sent as an `externalUrl` entry, is read by addonErrorOf). The addon's order stays (it sorts by the user's settings); at most STREAMS_MAX are read.
  * A video source keeps the addon's whole name and description (all lines): the page lists them for the user to choose.
  */
 
@@ -131,4 +131,51 @@ export function sourcesOfStreams(streams: unknown[], addonName: string): { video
         })
     }
     return { videoSources, torrents }
+}
+
+const ERROR_LINES_MAX = 3
+const ERROR_LINE_MAX_CHARS = 160
+const ERROR_READ_MAX_CHARS = 1000
+const ERROR_MARK = /^\s*(?:\[❌\]|❌)\s*/
+
+/** What must not reach the screen in an addon's error text: links, hosts, addresses, and what looks like a key or token */
+const PRIVATE_PARTS = [
+    /\b(?:[a-z][a-z0-9+.-]*:\/\/|magnet:)\S*/gi,
+    /\S+@\S+/g,
+    /\bbearer\s+\S+/gi,
+    // key=value always; "key": "value" and key: value1 only when the value is quoted or has a digit ("Invalid API key: check …" stays)
+    /["']?[\w-]*(?:key|token|password|passwd|secret|credentials?|authorization)["']?\s*(?:=\s*\S+|:\s*(?:"[^"]*"|'[^']*'|[^\s\d]*\d\S*))/gi,
+    /\b\d{1,3}(?:\.\d{1,3}){3}\b(?::\d+)?(?:\/\S*)?/g,
+    /\b(?:[a-z0-9-]+\.)+[a-z]{2,}\b(?::\d+)?(?:\/\S*)?/gi,
+    // long runs: 12 characters with a digit, or 24 of any kind
+    /(?=[\w.+/=~%-]*\d)[\w.+/=~%-]{12,}/g,
+    /[\w.+/=~%-]{24,}/g,
+]
+
+/** An addon text as one plain line without control characters and PRIVATE_PARTS */
+function plainLine(value: string): string {
+    const visible = value.slice(0, ERROR_READ_MAX_CHARS)
+        .replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, "")
+        // eslint-disable-next-line no-control-regex
+        .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ")
+    return PRIVATE_PARTS.reduce((line, part) => line.replace(part, " "), visible).replace(/\s+/g, " ").trim()
+}
+
+/**
+ * The addon's own error, or null. AIOStreams sends one as an entry with only an `externalUrl`, marked by
+ * `streamData.type` "error" or a name that starts with ❌ / [❌]; its statistics have another type, and other
+ * `externalUrl` entries (notes, advertising) have neither. At most ERROR_LINES_MAX lines "name: description".
+ */
+export function addonErrorOf(streams: unknown[]): string | null {
+    const lines = new Set<string>()
+    for (const stream of streams.slice(0, STREAMS_MAX)) {
+        if (!isRecord(stream) || !text(stream.externalUrl)) continue
+        const type = isRecord(stream.streamData) ? text(stream.streamData.type) : ""
+        const name = firstLine(text(stream.name))
+        if (type !== "error" && (type !== "" || !ERROR_MARK.test(name))) continue
+        const line = [name.replace(ERROR_MARK, ""), text(stream.description) || text(stream.title)].map(plainLine).filter(Boolean).join(": ")
+        if (line) lines.add(line.length > ERROR_LINE_MAX_CHARS ? `${line.slice(0, ERROR_LINE_MAX_CHARS - 1).trimEnd()}…` : line)
+        if (lines.size === ERROR_LINES_MAX) break
+    }
+    return lines.size > 0 ? [...lines].join("\n") : null
 }

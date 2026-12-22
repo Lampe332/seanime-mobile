@@ -193,6 +193,7 @@
   "The addon gave an answer the app cannot read.": "该插件返回了应用无法读取的回复。",
   "This addon does not know this anime.": "此插件不认识这部动画。",
   "The addon found no streams for this episode.": "插件未找到这一集的流。",
+  "The addon says: {0}": "插件提示：{0}",
   "You can add up to 10 addons.": "最多可添加 10 个插件。",
   "Not needed for addons: they find the anime by its ID.": "插件无需此操作：它们通过 ID 查找动画。",
   "UI settings saved": "界面设置已保存",

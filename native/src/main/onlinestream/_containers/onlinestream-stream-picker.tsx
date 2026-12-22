@@ -1,5 +1,6 @@
 import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { RowGroup } from "@/components/shared/phone-kit"
+import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
@@ -17,7 +18,7 @@ const MORE_ROWS = 48
  * The streams a stream addon found for an episode, in the addon's order, with its full name and description (every
  * line). Nothing plays until one is picked; closing the sheet leaves the episode as it was.
  */
-export function OnlinestreamStreamPicker({ open, onOpenChange, episodeTitle, choices, current, loading, onPick }: {
+export function OnlinestreamStreamPicker({ open, onOpenChange, episodeTitle, choices, current, loading, failure, onRetry, onPick }: {
     open: boolean
     onOpenChange: (open: boolean) => void
     episodeTitle: string
@@ -25,6 +26,10 @@ export function OnlinestreamStreamPicker({ open, onOpenChange, episodeTitle, cho
     /** the quality of the stream that plays now, if any */
     current: string | undefined
     loading: boolean
+    /** why the streams could not be loaded, null when the addon answered */
+    failure: string | null
+    /** asks the addon again ("Retry source" of the page) */
+    onRetry: () => void
     onPick: (quality: string) => void
 }) {
     const t = useTr()
@@ -42,7 +47,7 @@ export function OnlinestreamStreamPicker({ open, onOpenChange, episodeTitle, cho
         return () => clearTimeout(timer)
     }, [open, shown, choices.length])
 
-    const description = loading ? episodeTitle
+    const description = loading || failure ? episodeTitle
         : `${episodeTitle} · ${choices.length === 1 ? t("1 stream", "1 Stream") : t(`${choices.length} streams`, `${choices.length} Streams`)}`
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={t("Choose a stream", "Stream wählen")} description={description} dense>
@@ -53,7 +58,9 @@ export function OnlinestreamStreamPicker({ open, onOpenChange, episodeTitle, cho
                 </View>
             ) : choices.length === 0 ? (
                 <PhoneEmpty title={t("No playable streams", "Keine abspielbaren Streams")}
-                    text={t("The addon found no stream the app can play for this episode.", "Das Addon hat für diese Folge keinen Stream gefunden, den die App abspielen kann.")} />
+                    text={failure ?? t("The addon found no stream the app can play for this episode.", "Das Addon hat für diese Folge keinen Stream gefunden, den die App abspielen kann.")}>
+                    <Button intent="secondary" onPress={onRetry}>{t("Retry source", "Quelle erneut laden")}</Button>
+                </PhoneEmpty>
             ) : (
                 <RowGroup>
                     {choices.slice(0, shown).map((choice, index) => (
