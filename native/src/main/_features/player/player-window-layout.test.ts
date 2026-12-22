@@ -1,9 +1,11 @@
+import { type AppLanguage, translate } from "@/lib/app-language"
 import { vc_initialSettings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { describe, expect, it } from "vitest"
+import { textRoom } from "./control-sizes"
 import type { PlayerTrack } from "./player-logic"
 import { captionLook, PHONE_LANGUAGES, subtitleLook, subtitleLookProperties, withCaptionLook, withSubtitleLook } from "./player-menu-logic"
 import {
-    HEIGHT_MAX, HEIGHT_MIN, languageRows, LOOK_COLORS, lookRows, menuEntries, menuWindow, resetLook, SHEET_PICTURE_TOP, sheetPictureAlign, sizePercent, stepDelay,
+    HEIGHT_MAX, HEIGHT_MIN, languageRows, LOOK_COLORS, lookRows, menuEntries, menuWindow, pairsFit, resetLook, SHEET_PICTURE_TOP, sheetPictureAlign, sizePercent, stepDelay,
     stepHeight, stepPercent, withSizePercent,
 } from "./player-window-layout"
 
@@ -99,6 +101,47 @@ describe("languageRows", () => {
         const { wishes, others } = languageRows(two, "sub", "", "signs", "de")
         expect(wishes[0].track?.id).toBe(2)
         expect(others.map(other => other.id)).toEqual([1])
+    })
+    it("says of no language that it is missing while a track does not tell its own (H1-B1)", () => {
+        const { wishes, others, missing } = languageRows([track(1, "audio", "")], "audio", codesOf("Japanese"), "", "de")
+        expect([wishes, others.map(other => other.id), missing]).toEqual([[], [1], []])
+        expect(languageRows([track(1, "audio", "und")], "audio", "", "", "de")).toMatchObject({ wishes: [], missing: [] })
+        // a known one beside it stays on top; the other type's tracks do not count
+        const mixed = languageRows([track(1, "audio", ""), track(2, "audio", "ger"), track(1, "sub", "eng")], "audio", "", "", "de")
+        expect([names(mixed.wishes), mixed.others.map(other => other.id), mixed.missing]).toEqual([["German"], [1], []])
+        expect(names(languageRows([track(1, "audio", ""), track(1, "sub", "eng")], "sub", "", "", "de").wishes)).toEqual(["German", "English"])
+    })
+})
+
+describe("pairsFit", () => {
+    const APP_LANGUAGES: AppLanguage[] = ["en", "de", "es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko"]
+    const rowsIn = (language: AppLanguage) => [
+        { label: translate(language, "Picture in picture", "Bild im Bild") },
+        { label: translate(language, "Cast to a TV", "Auf Fernseher übertragen") },
+        { label: translate(language, "Open in another player", "In anderem Player öffnen"), chevron: true },
+        { label: translate(language, "Save this episode", "Diese Folge speichern") },
+    ]
+
+    it("gives each row the full width on a phone where a label would wrap (H1-O1)", () => {
+        expect(pairsFit(rowsIn("de"), 412)).toBe(false)
+        expect(pairsFit(rowsIn("de"), 360)).toBe(false)
+        expect(pairsFit(rowsIn("en"), 412)).toBe(false)
+    })
+    it("keeps the pairs where every label fits: short words, an upright tablet", () => {
+        expect(pairsFit([{ label: "Bild im Bild" }, { label: "Speichern", chevron: true }], 412)).toBe(true)
+        for (const language of APP_LANGUAGES) expect(pairsFit(rowsIn(language), 800, 1.3)).toBe(true)
+    })
+    it("never wraps a label, in any app language, with large text too", () => {
+        for (const language of APP_LANGUAGES) for (const width of [360, 412, 480, 600, 800]) for (const scale of [1, 1.3]) {
+            const rows = rowsIn(language)
+            const longest = Math.max(...rows.map(row => textRoom(row.label, 15, scale) + (row.chevron ? 24 : 0)))
+            // 8 beside the window, 12 beside the row, icon 20 with its gap of 8
+            const paired = pairsFit(rows, width, scale)
+            // the full width is the most there is: only large text on the smallest phone comes to its very end
+            if (!paired && width === 360 && scale > 1) continue
+            const room = (width - 16) / (paired ? 2 : 1) - 24 - 28
+            expect(longest, `${language} ${width} ${scale}`).toBeLessThanOrEqual(room)
+        }
     })
 })
 

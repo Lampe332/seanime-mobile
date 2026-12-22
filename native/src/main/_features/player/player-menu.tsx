@@ -68,6 +68,7 @@ import {
     type SubtitleKind,
     subtitleLook,
     TRANSLATE_LANGUAGES,
+    translateLanguageLabel,
     TRANSLATE_PROVIDERS,
     translateModelValue,
     translateProviderChanges,
@@ -86,6 +87,7 @@ import {
     menuEntries,
     type MenuWindow,
     menuWindow,
+    pairsFit,
     resetLook,
     sizePercent,
     stepDelay,
@@ -272,7 +274,7 @@ export function PlayerMenu(props: {
                         <Animated.View key={page} entering={still ? undefined : page === "main" ? pageFromLeft : pageFromRight}>
                             {page === "languages"
                                 ? <LanguagesWindow {...props} close={close} area={area} />
-                                : <MenuPages {...props} back={canGoBack ? back : undefined} close={close} wide={area.kind === "wide" && !placed} />}
+                                : <MenuPages {...props} back={canGoBack ? back : undefined} close={close} wide={area.kind === "wide" && !placed} width={width} />}
                         </Animated.View>
                     </MenuRoom>
                 </Animated.View>
@@ -286,14 +288,17 @@ type MenuProps = React.ComponentProps<typeof PlayerMenu>
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
 function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality, onSave, saving, onKeep, keepState,
-    onTranslateSettings, volume, onPictureInPicture, onCast, inPicture, open, back, close, wide }: MenuProps & {
+    onTranslateSettings, volume, onPictureInPicture, onCast, inPicture, open, back, close, wide, width }: MenuProps & {
     /** absent on the page the menu was opened on */
     back?: () => void
     close: () => void
     /** columns side by side */
     wide: boolean
+    /** the window's */
+    width: number
 }) {
     const t = useTr()
+    const { fontScale } = useRealWindow()
     const [autoNext, setAutoNext] = useAtom(vc_autoNextAtom)
     const [autoPlay, setAutoPlay] = useAtom(vc_autoPlayVideoAtom)
     const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
@@ -377,6 +382,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
             { title: t("Picture and volume", "Bild und Lautstärke"), rows: entries.picture.map(row) },
             { title: t("More", "Mehr"), rows: entries.more.map(row) },
         ]
+        const paired = pairsFit(groups[2].rows.flatMap(more => more ? [more.props as { label: string, chevron?: boolean }] : []), width, fontScale)
         if (wide) return (
             <MenuScroll head={
                 <View className="flex-row items-center" style={{ height: WINDOW_HEAD, columnGap: WINDOW_GAP }}>
@@ -406,7 +412,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                         <View key={group.title}>
                             <Text accessibilityRole="header" className="mx-3 mb-1 text-[13px] font-medium leading-[17px] text-sm-text-subtle">{group.title}</Text>
                             <View className="overflow-hidden rounded-surface bg-sm-surface-raised">
-                                {index === 2 ? <Pairs>{group.rows}</Pairs> : group.rows}
+                                {index === 2 && paired ? <Pairs>{group.rows}</Pairs> : group.rows}
                             </View>
                         </View>
                     ))}
@@ -558,7 +564,8 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                                 />
                             )}
                             <PageLabel>{t("Target language", "Zielsprache")}</PageLabel>
-                            <Chips label={t("Target language", "Zielsprache")} options={TRANSLATE_LANGUAGES} value={translate.target}
+                            <Chips label={t("Target language", "Zielsprache")} value={translate.target}
+                                options={TRANSLATE_LANGUAGES.map(({ value }) => ({ value, label: translateLanguageLabel(value, t) }))}
                                 onChange={target => patchMediaPlayer([["vcTranslateTargetLanguage", target]])} />
                         </View>
                     )}

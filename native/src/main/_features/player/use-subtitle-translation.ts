@@ -13,7 +13,6 @@ import React from "react"
 import type { PlayerTrack } from "./player-logic"
 import {
     applyTranslations,
-    isInLanguage,
     parseSubtitleFile,
     translatedTrackTitle,
     TranslatedTracks,
@@ -22,8 +21,9 @@ import {
     translationFileName,
     translationOrder,
     type TranslationSource,
-    translationSource,
     type TranslationSourceContext,
+    type TranslationState,
+    translationStep,
 } from "./subtitle-translation"
 
 const TOAST_ID = "subtitle-translation"
@@ -32,7 +32,7 @@ const CACHE_FILES = 100
 const NONE: ReadonlySet<number> = new Set()
 
 /** Why the player looks at the playing track again: a menu change and a picked track may retry a failure, the rest not */
-type Reason = "auto" | "settings" | "pick"
+type Reason = TranslationState["why"]
 
 type Job = { key: string, cancelled: boolean }
 
@@ -164,8 +164,10 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
         let added: number | null = null
         const title = translatedTrackTitle(track)
         const stopped = () => current.cancelled || job.current !== current
+        const session = latest.current.sessionKey
         const removeAdded = async () => {
-            if (added === null) return
+            // another episode came: this number is one of its own tracks now
+            if (added === null || latest.current.sessionKey !== session) return
             const id = added
             added = null
             memory.current.forget(id)
@@ -239,62 +241,25 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
         const why = reason.current
         reason.current = "auto"
         if (!sessionKey || !tracksReady) return
-        if (!enabled) {
+        if (!enabled) cancel()
+        const step = translationStep({ enabled, why, provider, target, subId, tracks, sources, memory: memory.current, running: job.current?.key })
+        if (step.do === "show") select(step.id)
+        else if (step.do === "unreadable") {
+            toast.error(t("Subtitles could not be translated", "Untertitel konnten nicht übersetzt werden"),
+                { id: TOAST_ID, description: translationErrorText(null, t), duration: 6000 })
+        }
+        else if (step.do === "translate") {
             cancel()
-            const origin = memory.current.originOf(subId)
-            if (origin !== undefined) select(origin)
-            return
+            const current: Job = { key: step.key, cancelled: false }
+            job.current = current
+            void run(current, step.track, step.source)
         }
-        let track = tracks.find(tr => tr.type === "sub" && tr.id === subId)
-        if (!track) return
-        if (memory.current.isTranslation(track.id)) {
-            // a translation is playing: only a new language (or provider) translates its original again
-            if (why !== "settings") return
-            const origin = memory.current.originOf(track.id)
-            track = tracks.find(tr => tr.type === "sub" && tr.id === origin)
-            if (!track) return
-        }
-        if (isInLanguage(track, target)) {
-            if (track.id !== subId) select(track.id)
-            return
-        }
-        const source = translationSource(track, tracks, { ...sources, translatedIds: memory.current.ids() })
-        if (!source) {
-            if (why !== "auto") {
-                toast.error(t("Subtitles could not be translated", "Untertitel konnten nicht übersetzt werden"),
-                    { id: TOAST_ID, description: translationErrorText(null, t), duration: 6000 })
-            }
-            return
-        }
-        const key = TranslatedTracks.key(source, provider, target)
-        const shown = memory.current.shown(key)
-        if (shown !== undefined) {
-            // switched on again (or a new language came back to one done before): show it; a track picked by hand stays
-            if (why === "settings" && shown !== subId) select(shown)
-            return
-        }
-        if (job.current?.key === key) return
-        if (memory.current.failed(key) && why === "auto") return
-
-        // 2.0.x for subtitle files: another file already in the target language is shown instead of translating
-        if (source.kind === "url") {
-            const other = tracks.find(tr => tr.type === "sub" && tr.id !== track.id && !memory.current.isTranslation(tr.id) && isInLanguage(tr, target))
-            if (other) {
-                memory.current.remember(key, other.id)
-                select(other.id)
-                return
-            }
-        }
-
-        cancel()
-        const current: Job = { key, cancelled: false }
-        job.current = current
-        void run(current, track, source)
     })
 
+    // translatedIds: turned off while a translation was just being added, it is only known as one afterwards
     React.useEffect(() => {
         decide()
-    }, [enabled, target, provider, opts.subId, opts.tracksReady, opts.sessionKey])
+    }, [enabled, target, provider, translatedIds, opts.subId, opts.tracksReady, opts.sessionKey])
 
     return {
         translatedIds,
@@ -305,6 +270,7 @@ export function useSubtitleTranslation(opts: SubtitleTranslationOptions) {
         /** before a track picked in the menu is shown */
         onPick: React.useCallback(() => {
             reason.current = "pick"
+            memory.current.pickedByHand()
         }, []),
     }
 }

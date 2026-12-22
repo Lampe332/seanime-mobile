@@ -290,9 +290,20 @@ describe("translate subtitles settings", () => {
         })
     })
 
-    it("labels the target language, the server default as its code", () => {
-        expect(translateLanguageLabel("en-US")).toBe("English (US)")
-        expect(translateLanguageLabel("en")).toBe("en")
+    it("names the target languages in the app's language and keeps the stored values (H1b-B4)", () => {
+        const de = (_english: string, german: string) => german
+        const names = ["de", "ru", "ja", "en-US", "en-GB", "pt-BR", "pt-PT", "zh-hans", "zh-hant", "nb"].map(value => translateLanguageLabel(value, de))
+        expect(names).toEqual(["Deutsch", "Russisch", "Japanisch", "Englisch (USA)", "Englisch (Vereinigtes Königreich)", "Portugiesisch (Brasilien)",
+            "Portugiesisch (Portugal)", "Chinesisch (Vereinfacht)", "Chinesisch (Traditionell)", "Norwegisch"])
+        expect(translateLanguageLabel("de", en)).toBe("German")
+        // the server's default is not in the list
+        expect(translateLanguageLabel("en", de)).toBe("Englisch")
+        expect(translateLanguageLabel("xx", de)).toBe("xx")
+        for (const t of [en, de]) expect(new Set(TRANSLATE_LANGUAGES.map(l => translateLanguageLabel(l.value, t))).size).toBe(TRANSLATE_LANGUAGES.length)
+        // only these have no name of ours but the English one
+        expect(TRANSLATE_LANGUAGES.filter(l => l.value !== "hi" && translateLanguageLabel(l.value, de) === l.label).map(l => l.label)).toEqual([
+            "Tamil", "Telugu", "Marathi", "Kannada", "Malayalam", "Punjabi", "Urdu",
+            "Afrikaans"])
         expect(TRANSLATE_LANGUAGES).toHaveLength(51)
         expect(TRANSLATE_PROVIDERS.map(p => p.value)).toEqual(["google", "deepl", "openai", "openai-compatible"])
     })

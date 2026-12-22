@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollCheck, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxShownScroll, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, firstPictureShown, FIRST_PICTURE_PAUSED_MS, miniBarSpan, turnKeptFromPages
+    loadingPicture, retryWay, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, firstPictureShown, FIRST_PICTURE_PAUSED_MS, miniBarSpan, turnKeptFromPages,
+    startOfLoad,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -228,6 +229,15 @@ describe("player frame (r21)", () => {
         askPlayOnLoad()
         expect(takePlayOnLoad()).toBe(true)
         expect(takePlayOnLoad()).toBe(false)
+    })
+
+    it("a late load of the last episode does not take the next one's start (H1b-B5)", () => {
+        const load = { episode: "21:5", autoPlay: false, fullscreen: false, playOnLoad: true, startPaused: false }
+        askPlayOnLoad()
+        // the address of the next episode is not there yet: this is the file before it
+        expect(startOfLoad({ ...load, source: undefined })).toBeNull()
+        expect(startOfLoad({ ...load, source: "http://h/5.m3u8" })).toBe("play")
+        expect(startOfLoad({ ...load, source: "http://h/5.m3u8" })).toBe("pause")
     })
 
     it("a switch that started nothing leaves no play behind (N4)", () => {

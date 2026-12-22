@@ -149,7 +149,7 @@ import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxInView, boxOwner, boxPageWidth, COVER_FRAMES, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
+    boxFrame, boxInView, boxOwner, boxPageWidth, COVER_FRAMES, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, type PlaceEvent, placeStep, playEpisodeKey, rotationStep, startOfLoad,
     HUD_PLACE, playerView, progressFraction,
     FIRST_PICTURE_MS, firstPictureShown, loadingPicture, miniBarSpan, retryWay, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
@@ -1578,16 +1578,19 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     events.pip(nativeEvent.isActive)
                 }}
                 onLoad={({ nativeEvent }) => {
+                    // "Auto play" only decides for the card on a page (PL1 A2: an episode there started without a tap);
+                    // fullscreen and an episode switch the user asked for play on load
+                    const start = startOfLoad({
+                        source, episode: playEpisodeKey(mediaId, progressNumber), autoPlay, fullscreen: view === "full",
+                        playOnLoad: playOnLoad.current, startPaused: !!online?.startPaused,
+                    })
+                    if (!start) return
                     // until the first tick the time is the place the file opens at, else 0 could be saved over it
                     const opensAt = openedId.current === info?.id ? timeRef.current.currentTime : startPosition
                     openedId.current = info?.id
                     setLoaded(true)
                     if (nativeEvent.width > 0 && nativeEvent.height > 0) setAspect(nativeEvent.width / nativeEvent.height)
                     setBuffering(false)
-                    // "Auto play" only decides for the card on a page (PL1 A2: an episode there started without a tap);
-                    // fullscreen and an episode switch the user asked for play on load
-                    const asked = takePlayOnLoad(playEpisodeKey(mediaId, progressNumber))
-                    const start = loadStart(autoPlay || asked || view === "full", playOnLoad.current, !!online?.startPaused)
                     playOnLoad.current = false
                     if (start === "pause") void mpv.current?.pause().then(syncPlaying).catch(() => {})
                     else if (start === "play") void mpv.current?.play().then(syncPlaying).catch(() => {})

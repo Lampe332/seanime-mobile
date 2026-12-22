@@ -17,6 +17,8 @@ import {
     translationOrder,
     translationSource,
     translationSourceKey,
+    type TranslationState,
+    translationStep,
 } from "./subtitle-translation"
 
 const en = (text: string) => text
@@ -215,6 +217,56 @@ describe("source of a track", () => {
         expect(translationSourceKey({ kind: "content", content: "abc" })).toBe(`content:${hashText("abc")}`)
         expect(hashText("abc")).toMatch(/^[0-9a-f]{8}$/)
         expect(hashText("abc")).not.toBe(hashText("abd"))
+    })
+})
+
+describe("translationStep", () => {
+    const sub = (id: number, lang: string, title: string) => ({ id, type: "sub", lang, title, external: true, isDefault: false }) as PlayerTrack
+    const files = [{ label: "English", url: "http://h/en.vtt" }, { label: "Deutsch", url: "http://h/de.vtt" }]
+    const session = (more: Partial<TranslationState> = {}): TranslationState => ({
+        enabled: true, why: "settings", provider: "google", target: "de", subId: 1, tracks: [sub(1, "en", "English"), sub(2, "de", "Deutsch")],
+        sources: { mkvSubs: undefined, embeddedContents: [], externalFiles: files } as TranslationState["sources"], memory: new TranslatedTracks(), ...more,
+    })
+
+    it("off goes back to the original of a translation", () => {
+        const memory = new TranslatedTracks()
+        memory.remember("k", 5, 1)
+        expect(translationStep(session({ enabled: false, subId: 5, memory }))).toEqual({ do: "show", id: 1 })
+    })
+
+    it("off goes back from the episode's own track that was shown instead of a translation (H1b-B3)", () => {
+        const on = session()
+        expect(translationStep(on)).toEqual({ do: "show", id: 2 })
+        expect(translationStep({ ...on, why: "auto", subId: 2 })).toEqual({ do: "keep" })
+        expect(translationStep({ ...on, enabled: false, subId: 2 })).toEqual({ do: "show", id: 1 })
+        // on again, off again
+        expect(translationStep({ ...on, subId: 1 })).toEqual({ do: "show", id: 2 })
+        expect(translationStep({ ...on, enabled: false, subId: 2 })).toEqual({ do: "show", id: 1 })
+    })
+
+    it("a new language translates the original, not the track shown for it", () => {
+        const on = session()
+        translationStep(on)
+        expect(translationStep({ ...on, target: "fr", subId: 2 })).toMatchObject({ do: "translate", track: { id: 1 } })
+    })
+
+    it("a track picked by hand stays when it is turned off", () => {
+        const on = session()
+        translationStep(on)
+        on.memory.pickedByHand()
+        expect(translationStep({ ...on, enabled: false, subId: 2 })).toEqual({ do: "keep" })
+        expect(translationStep(session({ enabled: false, subId: 2 }))).toEqual({ do: "keep" })
+    })
+
+    it("translates a track once, and a failed one again only when asked", () => {
+        const only = session({ tracks: [sub(1, "en", "English")] })
+        const step = translationStep(only)
+        expect(step).toMatchObject({ do: "translate", source: { kind: "url", url: "http://h/en.vtt" } })
+        const key = step.do === "translate" ? step.key : ""
+        expect(translationStep({ ...only, running: key })).toEqual({ do: "keep" })
+        only.memory.fail(key)
+        expect(translationStep({ ...only, why: "auto" })).toEqual({ do: "keep" })
+        expect(translationStep(only)).toMatchObject({ do: "translate" })
     })
 })
 

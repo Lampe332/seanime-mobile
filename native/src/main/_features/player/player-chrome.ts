@@ -361,6 +361,24 @@ export function loadStart(autoPlay: boolean, playOnLoad: boolean, startPaused = 
     return playOnLoad ? "play" : "keep"
 }
 
+/**
+ * A file loaded: what it does first. null = not this episode's: while the next address is still looked up (`source`
+ * undefined) mpv goes on opening the last one; its late load took the play asked for, and the episode then stood paused
+ * at 0:00 without a picture.
+ */
+export function startOfLoad({ source, episode, autoPlay, fullscreen, playOnLoad, startPaused }: {
+    source: string | undefined
+    episode: string
+    autoPlay: boolean
+    fullscreen: boolean
+    playOnLoad: boolean
+    startPaused: boolean
+}): ReturnType<typeof loadStart> | null {
+    if (!source) return null
+    const asked = takePlayOnLoad(episode)
+    return loadStart(autoPlay || asked || fullscreen, playOnLoad, startPaused)
+}
+
 /** Where the long press's 2x text shows: top centre, inside the picture */
 export const HUD_PLACE = { top: "12%", alignSelf: "center" } as const
 

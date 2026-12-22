@@ -4,7 +4,7 @@ import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.a
 import { assSubtitlePos, SUB_MARGIN_Y } from "./control-sizes"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
-import { trackLanguage, trackLanguageName } from "./track-names"
+import { trackDisplayName, trackLanguage, trackLanguageName } from "./track-names"
 
 /*
  * Values and mappings of the 2.0.32 player settings (video-core-settings-menu.tsx) for the native player: the option
@@ -414,8 +414,12 @@ export const TRANSLATE_LANGUAGES = [
     { value: "vi", label: "Vietnamese" },
 ]
 
-/** The server default "en" is not in the list; the stored code is shown then. */
-export function translateLanguageLabel(value: string) {
+/** A target language in the app's language, named like the tracks; the stored code when nobody knows it. */
+export function translateLanguageLabel(value: string, t: Translate) {
+    const track = { id: 0, lang: value, title: "" }
+    const language = trackLanguage(track)
+    // the same in both: a language without a name of ours, the list's English one is tidier than the code table's
+    if (language && language.en !== language.de) return trackDisplayName(track, t)
     return TRANSLATE_LANGUAGES.find(l => l.value === value)?.label ?? value
 }
 

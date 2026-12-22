@@ -193,6 +193,8 @@ export class TranslatedTracks {
     private shownBy = new Map<string, number>()
     private origins = new Map<number, number>()
     private failedKeys = new Set<string>()
+    /** the episode's own track shown instead of a translation, and the one it stands in for */
+    private standIn: { id: number, origin: number } | null = null
 
     static key(source: TranslationSource, provider: string, target: string) {
         return `${translationSourceKey(source)}|${provider}|${target}`
@@ -209,6 +211,20 @@ export class TranslatedTracks {
 
     originOf(id: number) {
         return this.origins.get(id)
+    }
+
+    /** The track the viewer had before the translation (or the episode's own track in the language) came in its place */
+    originalOf(id: number) {
+        return this.origins.get(id) ?? (this.standIn?.id === id ? this.standIn.origin : undefined)
+    }
+
+    showInstead(id: number, origin: number) {
+        this.standIn = { id, origin }
+    }
+
+    /** a track the viewer picked is nobody's stand-in */
+    pickedByHand() {
+        this.standIn = null
     }
 
     ids(): ReadonlySet<number> {
@@ -235,6 +251,65 @@ export class TranslatedTracks {
     failed(key: string) {
         return this.failedKeys.has(key)
     }
+}
+
+export type TranslationState = {
+    enabled: boolean
+    /** the viewer changed a translation setting, picked a track, or neither */
+    why: "auto" | "settings" | "pick"
+    provider: string
+    target: string
+    subId: number
+    tracks: readonly PlayerTrack[]
+    sources: Omit<TranslationSourceContext, "translatedIds">
+    memory: TranslatedTracks
+    /** the key being translated right now */
+    running?: string
+}
+
+export type TranslationStep =
+    | { do: "keep" }
+    | { do: "show", id: number }
+    | { do: "unreadable" }
+    | { do: "translate", key: string, track: PlayerTrack, source: TranslationSource }
+
+/** What the player does for the playing subtitle track: leave it, show another track, or translate it. */
+export function translationStep({ enabled, why, provider, target, subId, tracks, sources, memory, running }: TranslationState): TranslationStep {
+    const show = (id: number | undefined): TranslationStep => id === undefined || id === subId ? { do: "keep" } : { do: "show", id }
+    if (!enabled) return show(memory.originalOf(subId))
+    const byId = (id: number | undefined) => tracks.find(tr => tr.type === "sub" && tr.id === id)
+    let track = byId(subId)
+    if (!track) return { do: "keep" }
+    const original = memory.originalOf(track.id)
+    if (original !== undefined) {
+        // a translation is playing: only a new language (or provider) translates its original again
+        if (why !== "settings") return { do: "keep" }
+        track = byId(original)
+        if (!track) return { do: "keep" }
+    }
+    if (isInLanguage(track, target)) return show(track.id)
+    const source = translationSource(track, tracks, { ...sources, translatedIds: memory.ids() })
+    if (!source) return why === "auto" ? { do: "keep" } : { do: "unreadable" }
+    const key = TranslatedTracks.key(source, provider, target)
+    const shown = memory.shown(key)
+    // switched on again (or a new language came back to one done before): show it; a track picked by hand stays
+    if (shown !== undefined) {
+        if (why !== "settings") return { do: "keep" }
+        if (!memory.isTranslation(shown)) memory.showInstead(shown, track.id)
+        return show(shown)
+    }
+    if (running === key || (memory.failed(key) && why === "auto")) return { do: "keep" }
+
+    // 2.0.x for subtitle files: another file already in the target language is shown instead of translating
+    if (source.kind === "url") {
+        const other = tracks.find(tr => tr.type === "sub" && tr.id !== track.id && !memory.isTranslation(tr.id) && isInLanguage(tr, target))
+        if (other) {
+            memory.remember(key, other.id)
+            memory.showInstead(other.id, track.id)
+            return show(other.id)
+        }
+    }
+    return { do: "translate", key, track, source }
 }
 
 /** Name of a translated file in the app's cache: the source text, provider and language decide it. */

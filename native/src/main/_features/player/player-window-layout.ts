@@ -1,9 +1,9 @@
 import type { Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
-import { controlSizes } from "./control-sizes"
+import { controlSizes, textRoom } from "./control-sizes"
 import { languageList, type PlayerTrack } from "./player-logic"
 import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"
-import { languageChoice } from "./track-names"
+import { languageChoice, trackLanguage } from "./track-names"
 
 /*
  * The two windows of the player ("Subtitles & audio" and "Settings"): where they stand, what is in them, and how their
@@ -63,6 +63,16 @@ export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages }
     }
 }
 
+/** A half row of "More" without its label: padding, icon and gap; the chevron with its gap */
+const PAIR_REST = 24 + 20 + 8
+const PAIR_CHEVRON = 16 + 8
+
+/** Whether the rows of "More" stand two by two in an upright window: only while every label keeps to one line */
+export function pairsFit(rows: { label: string, chevron?: boolean }[], width: number, fontScale = 1) {
+    const half = (width - 2 * WINDOW_PAD) / 2
+    return rows.every(row => textRoom(row.label, 15, fontScale) <= half - PAIR_REST - (row.chevron ? PAIR_CHEVRON : 0))
+}
+
 /* ── Languages ────────────────────────────────────────────────────────── */
 
 /** track null = the episode does not have the language; `next` = it is the stored wish for the coming episodes */
@@ -88,9 +98,12 @@ export function languageRows(tracks: PlayerTrack[], type: "audio" | "sub", store
     const top = [...(type === "audio" ? [choiceOf("ja")] : []), choiceOf(appLanguage), wished, choiceOf("en")].flatMap(language => language ? [language] : [])
     const wishes = top.filter((language, index) => top.findIndex(other => other.en === language.en) === index).map(row)
     const taken = new Set(wishes.map(wish => wish.track?.id))
+    const others = tracks.filter(track => track.type === type && !taken.has(track.id))
+    // a track that does not tell its language may be the one that seems to be missing: only what is there then
+    if (others.some(track => !trackLanguage(track))) return { wishes: wishes.filter(wish => wish.track), others, missing: [] }
     return {
         wishes,
-        others: tracks.filter(track => track.type === type && !taken.has(track.id)),
+        others,
         missing: PHONE_LANGUAGES.filter(language => !wishes.some(wish => wish.en === language.en)).map(row).filter(wish => !wish.track),
     }
 }
