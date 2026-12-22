@@ -28,10 +28,10 @@ function isSeason(value?: string | null): value is Season {
 
 function startPoint(media: PeriodMedia): Point | null {
     const year = media.startDate?.year
+    // AniList's own season first: a fall anime may start in late September, a winter one in December
+    if (isSeason(media.season) && (media.seasonYear || year)) return { year: (media.seasonYear || year)!, season: media.season }
     const season = seasonOfMonth(media.startDate?.month)
     if (year && season) return { year, season }
-    // without a month AniList's own season (with its year) stands in
-    if (isSeason(media.season) && (media.seasonYear || year)) return { year: (media.seasonYear || year)!, season: media.season }
     // a title not yet started often has only AniList's year
     const known = year || media.seasonYear
     return known ? { year: known, season: null } : null
@@ -40,6 +40,14 @@ function startPoint(media: PeriodMedia): Point | null {
 function endPoint(media: PeriodMedia): Point | null {
     const year = media.endDate?.year
     return year ? { year, season: seasonOfMonth(media.endDate?.month) } : null
+}
+
+const SEASON_ORDER: Season[] = ["WINTER", "SPRING", "SUMMER", "FALL"]
+
+/** A fall anime that starts and ends in late September ends "before" its season: then the start says it all */
+function endsBefore(start: Point, end: Point) {
+    if (end.year !== start.year) return end.year < start.year
+    return !!start.season && !!end.season && SEASON_ORDER.indexOf(end.season) < SEASON_ORDER.indexOf(start.season)
 }
 
 function pointLabel(t: Translate, point: Point) {
@@ -62,6 +70,7 @@ export function airingPeriod(t: Translate, media: PeriodMedia): string {
         const running = media.status === "RELEASING" || media.status === "HIATUS"
         return running ? t(`Since ${pointLabel(t, start)}`, `Seit ${pointLabel(t, start)}`) : pointLabel(t, start)
     }
+    if (endsBefore(start, end)) return pointLabel(t, start)
     if (end.year === start.year) {
         if (!start.season || !end.season || start.season === end.season) return pointLabel(t, start)
         return t(`${seasonName(t, start.season)} – ${seasonName(t, end.season)} ${start.year}`,
@@ -80,7 +89,7 @@ export function airingYears(t: Translate, media: PeriodMedia): string {
     if (!start || media.status === "NOT_YET_RELEASED") return airingPeriod(t, media)
     const end = endPoint(media)
     if (!end) return media.status === "RELEASING" || media.status === "HIATUS" ? t(`Since ${start.year}`, `Seit ${start.year}`) : `${start.year}`
-    return end.year === start.year ? `${start.year}` : `${start.year}–${end.year}`
+    return end.year <= start.year ? `${start.year}` : `${start.year}–${end.year}`
 }
 
 export type Ranking = {

@@ -38,6 +38,15 @@ type JumpTarget = { id: string, label: string, ref: React.RefObject<ViewRef | nu
 type JumpRegistry = { add: (target: JumpTarget) => () => void }
 
 const SettingsJumpContext = React.createContext<JumpRegistry | null>(null)
+const JumpToGroupContext = React.createContext<((group: string) => void) | null>(null)
+
+/** For a form that takes the place of other groups on an open page: the page scrolls to it and lights its chip
+ * (again when the form moves on to another `step`) */
+export function useJumpHere(group: string, step?: unknown) {
+    const jump = React.useContext(JumpToGroupContext)
+    const jumpHere = React.useEffectEvent(() => jump?.(group))
+    React.useEffect(() => jumpHere(), [step])
+}
 
 /**
  * A titled group names itself as a jump target of its page; the ref goes on its outer view. Every page has the registry:
@@ -379,27 +388,27 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
         })
     }, [focusGroup, focusSheet, scrollToNode, whenLaidOut])
     const focusContext = React.useMemo(() => focus ? { focus, reveal } : null, [focus, reveal])
+    const jumpToGroup = React.useCallback((group: string) => whenLaidOut(() => {
+        const list = chipsRef.current
+        const node = list.find(target => target.id === group)?.ref.current
+        if (!node) return
+        // like a tapped chip: a group near the end ("Left out") cannot reach the top, so the scroll alone lit the one before
+        const chip = focusChipId(list.map(target => target.id), group)
+        pinned.current = chip !== null
+        if (chip !== null) setActiveId(chip)
+        scrollToNode(node, () => 4)
+    }), [scrollToNode, whenLaidOut])
     React.useEffect(() => {
         const group = focus?.group
         if (!group) return undefined
         const timer = setTimeout(() => {
-            if (revealed.current) return
-            whenLaidOut(() => {
-                const list = chipsRef.current
-                const node = list.find(target => target.id === group)?.ref.current
-                if (!node) return
-                // like a tapped chip: a group near the end ("Left out") cannot reach the top, so the scroll alone lit the one before
-                const chip = focusChipId(list.map(target => target.id), group)
-                pinned.current = chip !== null
-                if (chip !== null) setActiveId(chip)
-                scrollToNode(node, () => 4)
-            })
+            if (!revealed.current) jumpToGroup(group)
         }, focus.labels ? 300 : 0)
         return () => {
             clearTimeout(timer)
             revealed.current = false
         }
-    }, [focus, scrollToNode, whenLaidOut])
+    }, [focus, jumpToGroup])
     React.useEffect(() => () => clearTimeout(focusTimer.current), [])
 
     /*
@@ -599,11 +608,13 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     return (
         <TourScrollContext value={tourScroll}>
             <SettingsJumpContext.Provider value={jump ? registry : null}>
-                <SettingsFocusContext.Provider value={focusContext}>
-                    <GroupGate all={!!focus}>
-                        {pane ? <View className="flex-1 items-center">{page}</View> : page}
-                    </GroupGate>
-                </SettingsFocusContext.Provider>
+                <JumpToGroupContext.Provider value={jump ? jumpToGroup : null}>
+                    <SettingsFocusContext.Provider value={focusContext}>
+                        <GroupGate all={!!focus}>
+                            {pane ? <View className="flex-1 items-center">{page}</View> : page}
+                        </GroupGate>
+                    </SettingsFocusContext.Provider>
+                </JumpToGroupContext.Provider>
             </SettingsJumpContext.Provider>
         </TourScrollContext>
     )

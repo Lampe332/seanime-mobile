@@ -19,7 +19,7 @@ export default function MangaLibraryRoute() {
         rawLists={rawMangaCollectionLists}
         loading={mangaCollectionLoading}
         error={mangaCollectionError}
-        onRetry={() => void refetchMangaCollection()}
+        onRetry={() => void refetchMangaCollection()} onRefresh={() => refetchMangaCollection()}
         latestChapterNumbers={latestChapterNumbers}
         storedProviders={storedProviders}
         storedFilters={storedFilters}

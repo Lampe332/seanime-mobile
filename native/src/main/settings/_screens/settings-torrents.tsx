@@ -153,7 +153,7 @@ export function SettingsTorrentsSection({ t, onOpen, onOpenExtensions }: {
 function ProvidersGroup({ t, onOpenExtensions }: { t: Translate, onOpenExtensions: (() => void) | null }) {
     const save = useSaveSetting()
     const stored = useSettingValue("library.torrentProvider", "")
-    const { data: extensions, isLoading } = useAnimeListTorrentProviderExtensions()
+    const { data: extensions, isLoading, isError, refetch } = useAnimeListTorrentProviderExtensions()
     const providers = (extensions ?? []).filter(extension => extension?.settings?.type === "main")
         .map(extension => ({ value: extension.id, label: extension.name })).sort((a, b) => a.label.localeCompare(b.label))
     const searched = (extensions ?? []).find(extension => extension.id === stored) ?? extensions?.[0]
@@ -162,7 +162,11 @@ function ProvidersGroup({ t, onOpenExtensions }: { t: Translate, onOpenExtension
 
     return <SettingsGroup title={t("Torrent providers", "Torrent-Anbieter")}
         note={t("Torrent providers are extensions that search torrent sites for you.", "Torrent-Anbieter sind Erweiterungen, die Torrent-Seiten für dich durchsuchen.")}>
-        {!isLoading && !providers.length
+        {isError && !extensions
+            ? <Notice text={t("Your extensions could not be loaded.", "Deine Erweiterungen konnten nicht geladen werden.")}>
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+            </Notice>
+            : !isLoading && !providers.length
             ? <Notice text={t("No torrent provider is installed. Torrent providers are installed under Extensions.",
                 "Kein Torrent-Anbieter installiert. Torrent-Anbieter installierst du unter Erweiterungen.")}>
                 {!!onOpenExtensions && <TextAction label={t("Open Extensions", "Erweiterungen öffnen")} onPress={onOpenExtensions} />}

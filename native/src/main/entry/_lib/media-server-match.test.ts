@@ -30,13 +30,19 @@ describe("offsetFromFirstEpisode", () => {
 })
 
 describe("parseFirstEpisode", () => {
-    it("takes whole numbers of at least 1", () => {
+    it("takes whole numbers", () => {
         expect(parseFirstEpisode("1")).toBe(1)
         expect(parseFirstEpisode(" 13 ")).toBe(13)
     })
 
-    it("refuses empty, zero, negative and broken numbers", () => {
-        for (const text of ["", " ", "0", "-3", "1.5", "abc", "12a"]) expect(parseFirstEpisode(text)).toBeNull()
+    it("takes 0 and below: the server counts anew from 1 while AniList counts on", () => {
+        expect(parseFirstEpisode("0")).toBe(0)
+        expect(parseFirstEpisode("-0")).toBe(0)
+        expect(parseFirstEpisode("-11")).toBe(-11)
+    })
+
+    it("refuses empty and broken numbers", () => {
+        for (const text of ["", " ", "-", "--3", "3-", "1.5", "abc", "12a"]) expect(parseFirstEpisode(text)).toBeNull()
     })
 })
 

@@ -263,7 +263,7 @@ function DeviceConnectSheet({ t, service, open, onOpenChange }: { t: Translate, 
         footer={phase.step === "failed" && phase.failure !== "unavailable"
             ? <>
                 <Button intent="secondary" wrapperClassName="flex-1" onPress={() => close(false)}>{t("Cancel", "Abbrechen")}</Button>
-                <Button wrapperClassName="flex-1" onPress={requestCode}>{t("Try again", "Nochmal versuchen")}</Button>
+                <Button wrapperClassName="flex-1" onPress={requestCode}>{t("Try again", "Erneut versuchen")}</Button>
             </>
             : <Button intent="secondary" wrapperClassName="flex-1" onPress={() => close(false)}>{t("Cancel", "Abbrechen")}</Button>}>
         <View className="gap-5">

@@ -122,6 +122,14 @@ describe("searchSettings", () => {
         expect(find({ ...all, "SettingsUISection:!tablet": false })).toEqual(["Banner style"])
     })
 
+    it("offers the import of settings only while the account has data to bring over", () => {
+        const docs = buildSearchDocs(SETTINGS_SEARCH_INDEX, [{ id: "account", title: ["Account", "Konto"], summary: ["Sync", "Sync"] }], english => english)
+        const all = Object.fromEntries(SEARCH_CONDITIONS.map(condition => [condition, true])) as Record<SearchCondition, boolean>
+        const found = (conditions: SearchConditions) => JSON.stringify(searchSettings(docs, "Import your settings", undefined, conditions)).includes("Import your settings")
+        expect(found(all)).toBe(true)
+        expect(found({ ...all, "Overview:lastSync?.state === \"import-available\"": false })).toBe(false)
+    })
+
     it("finds MyAnimeList and Trakt only in a build that has them", () => {
         const docs = buildSearchDocs(SETTINGS_SEARCH_INDEX, [
             { id: "trackers", title: ["Tracking services", "Tracking-Dienste"], summary: ["Lists", "Listen"] },

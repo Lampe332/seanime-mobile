@@ -263,7 +263,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
                 <GroupQueueText queued={group.queued} t={t} size="text-sm" />
             </View>
             {!!description && <View className="border-b border-sm-line">
-                <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3">
+                <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                     {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                     <Text className="text-[15px] font-semibold">{t("About this manga", "Über den Manga")}</Text>
                 </Pressable>

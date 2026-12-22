@@ -269,7 +269,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
         </Pressable>}
 
         <View className="border-b border-sm-line" style={gaps ? { marginTop: gaps.about } : undefined}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3">
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                 {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                 <Text className="text-[15px] font-semibold">{t("About this manga", "Über diesen Manga")}</Text>
             </Pressable>
@@ -278,11 +278,10 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
 
         <View className="flex-row flex-wrap items-center gap-2" style={gaps ? { marginTop: gaps.actions } : undefined}>
             {tablet && more}
-            {/* once in the top bar; the tablet keeps its word (TabletLabel) */}
             <Pressable accessibilityRole="button" accessibilityLabel={t("Manga downloads", "Manga-Downloads")} onPress={() => router.push("/android-downloads?kind=manga")}
-                className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
-                <FolderDown size={tablet ? 18 : 22} color={tablet ? colors.smText : colors.smTextMuted} />
-                {tablet && <Text className="text-sm font-semibold">{t("Downloads", "Downloads")}</Text>}
+                className="h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised pl-3.5 pr-[18px] active:bg-sm-accent-soft">
+                <FolderDown size={18} color={colors.smText} />
+                <Text className="text-sm font-semibold">{t("Downloads", "Downloads")}</Text>
             </Pressable>
             <PluginPageButtons kind="manga" media={media} />
             <PluginTrayButton variant="bar" />

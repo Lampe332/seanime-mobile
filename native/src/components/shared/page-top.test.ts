@@ -13,10 +13,10 @@ describe("pageTop", () => {
         expect(pageTop(36)).toBe(36 + PAGE_TOP_GAP)
     })
 
-    it("keeps only the gap without inset (tablet without cutout) and never goes above the edge", () => {
-        expect(pageTop(0)).toBe(PAGE_TOP_GAP)
-        expect(pageTop(-5)).toBe(PAGE_TOP_GAP)
-        expect(pageTop(Number.NaN)).toBe(PAGE_TOP_GAP)
+    it("keeps the roomier gap without inset (phone on its side, tablet without cutout) and never goes above the edge", () => {
+        expect(pageTop(0)).toBe(PAGE_TOP_GAP_RAIL)
+        expect(pageTop(-5)).toBe(PAGE_TOP_GAP_RAIL)
+        expect(pageTop(Number.NaN)).toBe(PAGE_TOP_GAP_RAIL)
     })
 
     it("is never less than the inset, so a head never starts under the camera", () => {

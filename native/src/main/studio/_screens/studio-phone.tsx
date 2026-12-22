@@ -6,7 +6,7 @@ import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"
 import { GridBones, PhoneEmpty, useGridColumns } from "@/components/shared/phone-cards"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
-import { PhoneHeadTray, usePageBottomPad, usePageTop, usePhonePageTint } from "@/components/shared/phone-screen"
+import { PhoneHeadTray, usePageBottomPad, usePageTop, usePhonePageTint, usePullRefresh } from "@/components/shared/phone-screen"
 import { cn } from "@/components/ui/core/styling"
 import { Heading, Muted } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
@@ -31,7 +31,8 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
     const { rail } = useTabletLayout()
     const pageBottom = usePageBottomPad((rail ? 32 : barHeight + 32) + insets.bottom)
     const valid = Number.isFinite(id) && id > 0
-    const { data, isPending, isError, refetch, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useGetAnilistStudioDetails(id)
+    const { data, isPending, isError, refetch, refresh, isRefetching, hasNextPage, loadMore, retryMore, loadingMore, isFetchNextPageError } = useGetAnilistStudioDetails(id)
+    const refreshControl = usePullRefresh(refresh, top)
     const windowWidth = useWindowDimensions().width
     const colors = useThemeColors()
 
@@ -110,6 +111,7 @@ export function StudioPhone({ id, name }: { id: number, name?: string }) {
                     showsVerticalScrollIndicator={false}
                     style={{ marginHorizontal: -grid.gap / 2 }}
                     contentContainerStyle={{ paddingTop: top, paddingBottom: pageBottom }}
+                refreshControl={refreshControl}
                 />}
             </View>
             {pageHead.overlay}

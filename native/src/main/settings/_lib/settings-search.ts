@@ -29,6 +29,7 @@ export const SEARCH_CONDITIONS = [
     "MalSection:status.available",
     "SettingsTrackersSection:trakt.available",
     "TraktAttributionGroup:shown",
+    "Overview:lastSync?.state === \"import-available\"",
 ] as const
 export type SearchCondition = typeof SEARCH_CONDITIONS[number]
 export type SearchConditions = Readonly<Record<SearchCondition, boolean>>

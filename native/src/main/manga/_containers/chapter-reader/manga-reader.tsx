@@ -278,8 +278,9 @@ function Reader({ source }: { source: MangaReaderSource }) {
     }), [hiddenBar, showEnd, insets.bottom, reduceMotion])
 
     const reversed = readingDirection === MangaReadingDirection.RTL && effectiveMode !== MangaReadingMode.LONG_STRIP
-    // 2.0.32 draws the page from the top edge, over the camera cutout (the WebView filled the screen); only the bar is kept free
-    const readerHeight = window.height - (hiddenBar ? 0 : BAR_HEIGHT + insets.bottom)
+    // 2.0.32 draws the page from the top edge, over the camera cutout (the WebView filled the screen); only the bar is kept free in the long strip;
+    // single pages keep their size and the bar lies over them, so showing it never rescales the page
+    const readerHeight = window.height - (hiddenBar || paged ? 0 : BAR_HEIGHT + insets.bottom)
     const showSave = started && shouldUpdateProgress && isLastPage && pagesReady
 
     // dragging the slider only shows the page; the reader goes there once it is let go, not to every page on the way

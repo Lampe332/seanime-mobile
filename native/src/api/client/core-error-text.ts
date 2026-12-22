@@ -60,6 +60,7 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "{0}: {1} went too deep": "{0}: Die Quelle kam nicht weiter",
     "{0}: the extension was closed during {1}": "{0}: Die Quelle wurde mittendrin beendet",
     "{0}: {1} failed: {2}": "{0}: Die Quelle meldet einen Fehler: {2}",
+    "{0}: {1} failed ({2}): {3}": "{0}: Die Quelle meldet einen Fehler: {3}",
     "{0}: episode {1} not found": "{0}: Folge {1} nicht gefunden",
     "{0}: no video sources found for episode {1}": "{0}: Keine Videoquelle für Folge {1} gefunden",
     "{0}: no answer within {1} s": "{0}: Keine Antwort innerhalb von {1} Sekunden",

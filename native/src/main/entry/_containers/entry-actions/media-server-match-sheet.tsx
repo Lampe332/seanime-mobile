@@ -220,10 +220,10 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
                     "Ändere sie, wenn der Server ab einer früheren Staffel weiterzählt, zum Beispiel 13 für eine zweite Staffel, die bei Folge 13 beginnt.")}>
                 <View className="gap-1.5">
                     <Text className="text-[13px] font-medium text-sm-text-muted">{t("Episode 1 on AniList is the server's episode", "Folge 1 bei AniList ist auf dem Server Folge")}</Text>
-                    <TextInput {...accentInput} value={firstEpisode} onChangeText={v => setFirstEpisode(v.replace(/[^0-9]/g, ""))} placeholder="1" keyboardType="number-pad" onFocus={() => setSearchFocused(false)}
+                    <TextInput {...accentInput} value={firstEpisode} onChangeText={v => setFirstEpisode(v.replace(/[^0-9-]/g, "").replace(/(?!^)-/g, ""))} placeholder="1" keyboardType="numeric" onFocus={() => setSearchFocused(false)}
                         placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Episode 1 on AniList is the server's episode", "Folge 1 bei AniList ist auf dem Server Folge")}
                         className="min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text" />
-                    {episode === null && <Text accessibilityRole="alert" className="text-sm text-sm-danger">{t("Enter an episode number of 1 or more.", "Gib eine Folgennummer ab 1 ein.")}</Text>}
+                    {episode === null && <Text accessibilityRole="alert" className="text-sm text-sm-danger">{t("Enter a whole number.", "Gib eine ganze Zahl ein.")}</Text>}
                 </View>
                 {!!error && <Text accessibilityRole="alert" className="text-sm leading-[19px] text-sm-danger">{failureText(t, error)}</Text>}
             </SheetGroup>

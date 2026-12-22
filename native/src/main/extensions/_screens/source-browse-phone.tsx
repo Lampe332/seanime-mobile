@@ -151,7 +151,7 @@ export function SourceBrowsePhone(props: Props) {
 
     const failure = state.status === "error" && (
         <Notice text={t(`The source did not answer: ${state.error ?? ""}`, `Die Quelle hat nicht geantwortet: ${state.error ?? ""}`)}>
-            <TextAction label={t("Try again", "Nochmal versuchen")} onPress={retry} />
+            <TextAction label={t("Try again", "Erneut versuchen")} onPress={retry} />
         </Notice>
     )
     const more = !searching && state.status === "ready" && state.hasNext && (
@@ -262,7 +262,7 @@ function tabLabel(t: Translate, tab: BrowseTab): string {
 /** Cover card in the style of PhoneCoverCard; a hit without image (Seanime anime search) shows its title on the cover */
 function HitCard({ hit, width, onPress }: { hit: BrowseHit; width: number; onPress: () => void }) {
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={hit.title} onPress={onPress} className="gap-1" style={{ width }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={hit.title} onPress={onPress} className="gap-1 active:opacity-70" style={{ width }}>
             <View className="mb-1 aspect-[2/3] w-full items-center justify-center rounded-surface-sm bg-sm-surface-control px-2">
                 {hit.image
                     ? <Image source={{ uri: hit.image, headers: hit.imageHeaders }} recyclingKey={hit.id} cachePolicy="memory-disk" contentFit="cover" accessibilityIgnoresInvertColors

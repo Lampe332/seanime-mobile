@@ -56,6 +56,18 @@ describe("airingPeriod", () => {
         expect(airingPeriod(en, { status: "FINISHED", season: "SUMMER", seasonYear: 2019, startDate: { year: 2019 }, endDate: { year: 2019, month: 12 } }))
             .toBe("Summer – Fall 2019")
     })
+    it("AniList's season wins over the month: a start in late September or in December", () => {
+        expect(airingPeriod(en, { status: "FINISHED", season: "FALL", seasonYear: 2023, startDate: { year: 2023, month: 9 }, endDate: { year: 2024, month: 3 } }))
+            .toBe("Fall 2023 – Winter 2024")
+        expect(airingPeriod(en, { status: "RELEASING", season: "WINTER", seasonYear: 2025, startDate: { year: 2024, month: 12 } })).toBe("Since Winter 2025")
+    })
+    it("an end before AniList's season leaves the start alone", () => {
+        const special = { status: "FINISHED", season: "FALL", seasonYear: 2023, startDate: { year: 2023, month: 9 }, endDate: { year: 2023, month: 9 } }
+        expect(airingPeriod(en, special)).toBe("Fall 2023")
+        const december = { status: "FINISHED", season: "WINTER", seasonYear: 2024, startDate: { year: 2023, month: 12 }, endDate: { year: 2023, month: 12 } }
+        expect(airingPeriod(en, december)).toBe("Winter 2024")
+        expect(airingYears(en, december)).toBe("2024")
+    })
     it("only years known", () => {
         expect(airingPeriod(en, { status: "FINISHED", startDate: { year: 2017 }, endDate: { year: 2020 } })).toBe("2017–2020")
         expect(airingPeriod(en, { status: "FINISHED", startDate: { year: 2017 }, endDate: { year: 2017 } })).toBe("2017")

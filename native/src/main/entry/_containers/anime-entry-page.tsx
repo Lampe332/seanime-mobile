@@ -85,7 +85,7 @@ import { Image } from "expo-image"
 import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useImageFade } from "@/components/ui/core/image-fade"
-import { useAtom, useAtomValue } from "jotai"
+import { useAtom, useAtomValue, useStore } from "jotai"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import BadgeCheck from "lucide-react-native/icons/badge-check"
 import Bell from "lucide-react-native/icons/bell"
@@ -102,7 +102,9 @@ import Star from "lucide-react-native/icons/star"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from "react-native"
 import Animated, { Extrapolation, interpolate, useAnimatedStyle, useReducedMotion, useScrollOffset, useSharedValue } from "react-native-reanimated"
-import { BoxHostProvider, PlayerMediaBox, useBoxHost } from "@/main/_features/player/player-box"
+import { BoxHostProvider, boxScroll, player_boxLiveAtom, player_boxSlotAtom, PlayerMediaBox, useBoxHost } from "@/main/_features/player/player-box"
+import { boxFrame, boxInView, boxVisible } from "@/main/_features/player/player-chrome"
+import { player_fullscreenAtom } from "@/main/_features/player/player.atoms"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { useGetMyShows, useUpdateMyShows } from "@/api/hooks/other_sources.hooks"
 
@@ -170,6 +172,8 @@ function pageTint(top: number, palette: Palette) {
 
 /** How often the scrolling page tells the long online list where it is (windowed-rows.tsx) */
 const SCROLL_SIGNAL_MS = 50
+/** The turn itself and the box's second measuring after it (player-chrome VIEWPORT_REMEASURE_MS) */
+const TURN_SETTLE_MS = 550
 /** Frames after the page came in (or the tab switched) until the characters, and until the relations follow */
 const CHARACTERS_STAGE = 4
 const MORE_STAGES = 6
@@ -326,6 +330,27 @@ export function AnimeEntryPage() {
         return () => clearTimeout(timer)
     }, [boxVisit, scrollShown, toEpisodes])
     // leaving the full screen the player itself brings its box into view once the turn is over (player-screen showMovedBox)
+    // turned without full screen, what stands above the box gets another height: a box that was on screen comes back into view
+    const store = useStore()
+    const turnedWidth = React.useRef(window.width)
+    const topInset = insets.top
+    React.useEffect(() => {
+        if (turnedWidth.current === window.width) return
+        turnedWidth.current = window.width
+        const playing = () => store.get(player_boxLiveAtom) && !store.get(player_fullscreenAtom) ? store.get(player_boxSlotAtom) : null
+        const before = playing()
+        if (!focused || !before || !boxVisible(before.geometry, boxScroll.get())) return
+        const timer = setTimeout(() => {
+            const slot = playing()
+            if (!slot || boxInView(slot.geometry, boxScroll.get())) return
+            const { clip, box } = boxFrame(slot.geometry, boxScroll.get())
+            slot.scroller.begin()
+            slot.scroller.move(Math.max(clip.top, topInset) - clip.top - box.top)
+            // the move is applied with the next frame, an end in the same one would drop it
+            requestAnimationFrame(() => slot.scroller.end(0))
+        }, TURN_SETTLE_MS)
+        return () => clearTimeout(timer)
+    }, [window.width, focused, store, topInset])
     // "Continue with episode N" waits only while its view is on screen (play-request.ts)
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
     const staleRequest = !!playRequest && (!focused || String(playRequest.mediaId) !== mediaId || playRequest.view !== view)
@@ -613,7 +638,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
 
         <View className="border-b border-sm-line" style={gaps ? { marginTop: gaps.about } : undefined}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => setAboutOpen(v => !v)}
-                className="min-h-12 flex-row items-center gap-1.5 py-3">
+                className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                 {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                 <Text className="text-[15px] font-semibold">{t("About this anime", "Über diesen Anime")}</Text>
             </Pressable>

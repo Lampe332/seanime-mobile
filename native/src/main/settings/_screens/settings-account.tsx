@@ -15,6 +15,7 @@ import {
     resendConfirmation, sendSignInCode, setNewPassword, signIn, signInWithCode, signedInWithCode, signOutHere, skipNewPassword, startFreshHere, syncingAtom, syncNow, turnOffCodeOnly,
     turnOffWebEdit, turnOnCodeOnly, turnOnWebEdit, unlockWithRecoveryCode,
 } from "@/lib/account/account-app"
+import { useJumpHere } from "@/main/settings/_components/settings-page"
 import {
     CODE_LENGTH, type CodeEdit, MIN_PASSWORD_LENGTH, accountDate, accountErrorText, accountPhase, backspaceInCode, codeOf, eventText, formatRecoveryCode, formatSas,
     passwordStrength, repeatMismatch, resendWait, startApprovalAttempt, strengthLabel, syncFailureText, syncedAgo, typeInCode,
@@ -134,7 +135,7 @@ function LoadFailed({ t }: { t: Translate }) {
     const [busy, setBusy] = React.useState(false)
     return <SettingsGroup title={t("Couldn't load your account", "Konto konnte nicht geladen werden")}
         note={t("This device's secure storage didn't answer. Your data on this device is fine.", "Der sichere Speicher dieses Geräts hat nicht geantwortet. Deine Daten auf diesem Gerät sind in Ordnung.")}>
-        <LinkRow label={busy ? t("Loading…", "Wird geladen …") : t("Try again", "Nochmal versuchen")} tone="accent" disabled={busy} chevron={false}
+        <LinkRow label={busy ? t("Loading…", "Wird geladen …") : t("Try again", "Erneut versuchen")} tone="accent" disabled={busy} chevron={false}
             note={t("Reads this device's secure storage once more.", "Liest den sicheren Speicher dieses Geräts noch einmal.")}
             onPress={() => {
                 setBusy(true)
@@ -189,6 +190,7 @@ function CredentialsForm({ t, mode, onBack, onCode }: { t: Translate, mode: "cre
     // S5: the sign-in waits for the link in a mail; the same device signs in again after the user opened it
     const [mailLink, setMailLink] = React.useState(false)
     const create = mode === "create"
+    useJumpHere(create ? t("Create account", "Konto erstellen") : t("Sign in", "Anmelden"))
     // Settings stays mounted under the next page: the field lets go of the keyboard then (page-focus.ts)
     const emailRef = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(emailRef)
@@ -325,6 +327,7 @@ function CodeSignIn({ t, initialEmail, onBack }: { t: Translate, initialEmail: s
     }
 
     useCloseOnBack(useBackHere(), () => sentTo === null ? onBack() : otherAddress())
+    useJumpHere(sentTo === null ? t("Sign in with a code", "Mit Code anmelden") : t("Enter the code", "Code eingeben"), sentTo === null)
 
     if (sentTo === null) return <View className="gap-6">
         <SettingsGroup title={t("Sign in with a code", "Mit Code anmelden")}

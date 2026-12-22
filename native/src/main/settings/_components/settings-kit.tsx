@@ -423,7 +423,7 @@ export type SwatchOption = { value: string, color: string, label: string }
  * is ringed and checked; with `defaultValue` a dot marks a changed value. `custom` adds a last circle with a rainbow ring
  * that opens a picker; it shows the own colour once one is in use.
  */
-export function SwatchRow({ label, note, value, options, onChange, scope, defaultValue, custom }: {
+export function SwatchRow({ label, note, value, options, onChange, scope: storedIn, defaultValue, custom }: {
     label: string
     note?: string
     value: string
@@ -434,6 +434,7 @@ export function SwatchRow({ label, note, value, options, onChange, scope, defaul
     custom?: { label: string, selected: boolean, color?: string, onPress: () => void }
 }) {
     const colors = useThemeColors()
+    const scope = useShownScope(storedIn)
     return (
         <View accessibilityRole="radiogroup" accessibilityLabel={label} className={cn(ROW, "flex-col items-stretch gap-3")}>
             <RowHighlight label={label} />
@@ -448,7 +449,7 @@ export function SwatchRow({ label, note, value, options, onChange, scope, defaul
                             haptic("tick")
                             onChange(option.value)
                         }}
-                        className="size-12 items-center justify-center rounded-full border-2"
+                        className="size-12 items-center justify-center rounded-full border-2 active:opacity-70"
                         style={{ borderColor: selected ? colors.smText : "transparent" }}>
                         <View className="size-9 items-center justify-center rounded-full" style={{ backgroundColor: option.color }}>
                             {selected && <Check size={18} strokeWidth={3} color={checkColorOn(option.color) ?? colors.paper} />}
@@ -460,7 +461,7 @@ export function SwatchRow({ label, note, value, options, onChange, scope, defaul
                         haptic("tick")
                         custom.onPress()
                     }}
-                    className="size-12 items-center justify-center rounded-full border-2"
+                    className="size-12 items-center justify-center rounded-full border-2 active:opacity-70"
                     style={{ borderColor: custom.selected ? colors.smText : "transparent" }}>
                     <HueRing size={36} inner={custom.color ?? colors.smSurfaceRaised} />
                     {custom.selected && <View pointerEvents="none" className="absolute inset-0 items-center justify-center">

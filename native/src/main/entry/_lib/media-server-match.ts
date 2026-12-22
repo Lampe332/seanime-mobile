@@ -55,12 +55,12 @@ export function firstEpisodeFromOffset(offset: number): number {
     return 1 + offset
 }
 
-/** The field's text as an episode number (a whole number of at least 1), or null */
+/** The field's text as an episode number (a whole number; 0 and below when the server counts anew from 1 while AniList counts on), or null */
 export function parseFirstEpisode(text: string): number | null {
     const trimmed = text.trim()
-    if (!/^\d+$/.test(trimmed)) return null
+    if (!/^-?\d+$/.test(trimmed)) return null
     const value = Number(trimmed)
-    return Number.isSafeInteger(value) && value >= 1 ? value : null
+    return Number.isSafeInteger(value) ? value + 0 : null
 }
 
 /**

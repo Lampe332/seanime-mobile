@@ -1,4 +1,5 @@
 import { type MdblistList, type MdblistListItem, useMdblistListItems } from "@/api/hooks/trackers.hooks"
+import { TextAction } from "@/components/shared/phone-kit"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { plural, type Translate } from "@/lib/app-language"
@@ -28,13 +29,13 @@ export function MdblistListSheet({ t, list, open, onOpenChange }: {
     open: boolean
     onOpenChange: (open: boolean) => void
 }) {
-    const { data, isLoading, isError } = useMdblistListItems(list.id)
+    const { data, isLoading, isError, refetch } = useMdblistListItems(list.id)
     const items = data?.items
     const count = items ? items.length : list.items
     return <Sheet open={open} onOpenChange={onOpenChange} title={list.name}
         description={`${plural(t, count, ["1 title", "{0} titles"], ["1 Titel", "{0} Titel"])}. ${t("Tap a title to search for it.", "Tippe auf einen Titel, um ihn zu suchen.")}`}>
         {isLoading ? <SheetState t={t} loading />
-            : isError || !data || items === null || items === undefined ? <SheetState t={t} text={t("MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal.")} />
+            : isError || !data || items === null || items === undefined ? <SheetState t={t} text={t("MDBList could not be reached. Try again later.", "MDBList ist nicht erreichbar. Versuch es später noch einmal.")} onRetry={() => void refetch()} />
                 : items.length === 0 ? <SheetState t={t} text={t("This list has no titles yet.", "Diese Liste hat noch keine Titel.")} />
                     : <TitleList t={t} items={items} onPick={item => {
                         haptic("tick")
@@ -44,12 +45,13 @@ export function MdblistListSheet({ t, list, open, onOpenChange }: {
     </Sheet>
 }
 
-function SheetState({ t, loading, text }: { t: Translate, loading?: boolean, text?: string }) {
+function SheetState({ t, loading, text, onRetry }: { t: Translate, loading?: boolean, text?: string, onRetry?: () => void }) {
     const colors = useThemeColors()
-    return <View accessible accessibilityLiveRegion="polite"
+    return <View accessible={!onRetry} accessibilityLiveRegion="polite"
         className="min-h-[56px] w-full flex-row items-center gap-3 rounded-surface bg-sm-surface-raised px-4 py-3">
         {loading && <ActivityIndicator size="small" color={colors.smTextSubtle} />}
         <Muted className="min-w-0 flex-1 text-[15px]">{loading ? t("Loading…", "Lädt …") : text}</Muted>
+        {onRetry && <TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} />}
     </View>
 }
 

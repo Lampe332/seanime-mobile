@@ -13,7 +13,7 @@ import {
     useUninstallExternalExtension,
     useUpdateExtensionCode,
 } from "@/api/hooks/extensions.hooks"
-import { Notice, RowGroup } from "@/components/shared/phone-kit"
+import { Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { SelectField } from "@/components/ui/select/select"
@@ -586,7 +586,7 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
     userConfigError?: Extension_InvalidExtension
 }) {
     const colors = useThemeColors()
-    const { data, isLoading, isError } = useGetExtensionUserConfig(extension.id)
+    const { data, isLoading, isError, refetch } = useGetExtensionUserConfig(extension.id)
     const { mutate: save, isPending } = useSaveExtensionUserConfig()
     // Per extension: the form starts from what this extension saved, never from another one's typed values
     const [values, setValues] = React.useState<Record<string, string>>({})
@@ -609,7 +609,9 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
                 id: extension.id, version: data.userConfig?.version || 0, values: userConfigValues(data.userConfig?.fields, values),
             })}>{t("Save", "Speichern")}</Button> : undefined}>
             {isLoading ? <ActivityIndicator color={colors.smAccent} />
-                : isError || !data ? <Notice text={t("The preferences could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")} />
+                : isError || !data ? <Notice text={t("The preferences could not be loaded.", "Die Einstellungen konnten nicht geladen werden.")}>
+                <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+            </Notice>
                     : <>
                         {!!userConfigError && (
                             <View className="rounded-surface bg-sm-surface-raised px-4 py-3">
@@ -619,8 +621,8 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
                         )}
                         {data.userConfig?.fields?.map(field => {
                             if (field.type === "switch") return (
-                                <View key={field.name} className="gap-1">
-                                    <SwitchRow label={field.label} description={defaultNote(field.default)}
+                                <View key={field.name} className="overflow-hidden rounded-surface">
+                                    <SwitchRow label={field.label} description={defaultNote(field.default && (field.default === "true" ? t("On", "An") : t("Off", "Aus")))}
                                         checked={values[field.name] ? values[field.name] === "true" : field.default === "true"}
                                         onCheckedChange={checked => setValue(field.name, checked ? "true" : "false")} />
                                 </View>
@@ -666,7 +668,8 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
     diff?: string
 }) {
     const colors = useThemeColors()
-    const { data: payload, isLoading } = useGetExtensionPayload(extension.id)
+    const { data: payload, isLoading, isError, refetch } = useGetExtensionPayload(extension.id)
+    const failed = isError && payload === undefined && !extension.payload
     const { mutate: updateCode, isPending } = useUpdateExtensionCode()
     const [code, setCode] = React.useState(extension.payload ?? "")
     const [shownLines, setShownLines] = React.useState(CODE_PAGE_LINES)
@@ -694,10 +697,13 @@ export function ExtensionCodeSheet({ t, open, onOpenChange, extension, readOnly,
     return (<>
         <Sheet dense open={open} onOpenChange={next => next ? onOpenChange(true) : guard.requestClose()} title={diff ? t("Changes", "Änderungen") : t("Code", "Code")}
             description={!readOnly && !diff ? `${extension.name} · ${t("You can edit the code of the extension here.", "Hier kannst du den Code der Erweiterung bearbeiten.")}` : extension.name}
-            footer={!readOnly && !diff
+            footer={!readOnly && !diff && !failed
                 ? <Button size="lg" wrapperClassName="flex-1" loading={isPending} disabled={code === original || !code.length} onPress={save}>{t("Save", "Speichern")}</Button>
                 : undefined}>
             {isLoading ? <ActivityIndicator color={colors.smAccent} />
+                : failed ? <Notice text={t("The code could not be loaded.", "Der Code konnte nicht geladen werden.")}>
+                    <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
+                </Notice>
                 : !readOnly && !diff
                     ? <TextInput {...accentInput} multiline value={code} onChangeText={setCode} accessibilityLabel={t("Code", "Code")} autoCapitalize="none" autoCorrect={false}
                         spellCheck={false} textAlignVertical="top" scrollEnabled={false}

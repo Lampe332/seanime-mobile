@@ -1,7 +1,9 @@
 import { connectAppBuild, connectAppFront } from "@/api/client/core-switch"
+import { isOnline, refetchFailedOnReconnect } from "@/api/client/query-network"
 import { QUERY_RETRY_DELAY_MS, shouldRetryQuery } from "@/api/client/query-retry"
 import { buildSeaQuery } from "@/api/client/requests"
 import { useGetStatus } from "@/api/hooks/status.hooks"
+import NetInfo from "@react-native-community/netinfo"
 import * as Application from "expo-application"
 import { Toaster } from "@/components/ui/toast/toaster"
 import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
@@ -17,7 +19,7 @@ import { pingUsageIfDue } from "@/lib/account/usage-ping-app"
 import { logger } from "@/lib/helpers/debug"
 import { WSEvents } from "@/lib/server/ws-events"
 import { PortalHost } from "@rn-primitives/portal"
-import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { focusManager, onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { getDefaultStore } from "jotai"
 import React from "react"
 import { AppState, Platform, View } from "react-native"
@@ -33,15 +35,22 @@ export const queryClient = new QueryClient({
     defaultOptions: {
         queries: {
             refetchOnWindowFocus: false,
+            // offline the core answers from the device: no request waits for the network (api/client/query-network.ts)
+            networkMode: "always",
+            refetchOnReconnect: refetchFailedOnReconnect,
             // reads once more after a short pause (api/client/query-retry.ts); mutations stay at 0
             retry: shouldRetryQuery,
             retryDelay: QUERY_RETRY_DELAY_MS,
         },
         mutations: {
+            networkMode: "always",
             retry: 0,
         },
     },
 })
+
+// React Native has no "online" event of its own: what failed on screen loads again once the network is back
+onlineManager.setEventListener(setOnline => NetInfo.addEventListener(state => setOnline(isOnline(state))))
 
 export const store = getDefaultStore()
 

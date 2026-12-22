@@ -1,4 +1,4 @@
-import { usePageBottomPad, usePageTop, usePhonePageTint } from "@/components/shared/phone-screen"
+import { usePageBottomPad, usePageTop, usePhonePageTint, usePullRefresh } from "@/components/shared/phone-screen"
 import { cn } from "@/components/ui/core/styling"
 import type { Manga_CollectionEntry, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/generated/types"
 import { useUpdateTheme } from "@/api/hooks/theme.hooks"
@@ -66,12 +66,13 @@ type Props = {
     loading: boolean
     error: boolean
     onRetry: () => void
+    onRefresh: () => Promise<unknown>
     latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]> | undefined
     storedProviders: Record<string, string>
     storedFilters: Record<string, MangaEntryFilters>
 }
 
-export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, latestChapterNumbers, storedProviders, storedFilters }: Props) {
+export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, onRefresh, latestChapterNumbers, storedProviders, storedFilters }: Props) {
     const colors = useThemeColors()
     const t = useTr()
     const signedOut = useIsSimulatedUser()
@@ -82,6 +83,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, la
     const serverStatus = useServerStatus()
     const insets = useSafeAreaInsets()
     const top = usePageTop()
+    const refreshControl = usePullRefresh(onRefresh, top)
     const pageTint = usePhonePageTint()
     const barHeight = useNavBarHeight()
     const { rail } = useTabletLayout()
@@ -233,6 +235,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, la
                     showsVerticalScrollIndicator={false}
                     style={{ marginHorizontal: -grid.gap / 2 }}
                     contentContainerStyle={{ paddingTop: top, paddingBottom: pageBottom }}
+                    refreshControl={refreshControl}
                 />
             </View>
             <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} t={t} rawLists={rawLists} status={status} resultCount={entries.length} onReset={resetFilters} />

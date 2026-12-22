@@ -37,6 +37,7 @@ describe("coreErrorText", () => {
         state.language = "de"
         expect(coreErrorText("aniworld: findEpisodeServer took too long")).toBe("aniworld: Die Quelle hat zu lange gebraucht")
         expect(coreErrorText("aniworld: findEpisodes failed: HTTP 503: x")).toBe("aniworld: Die Quelle meldet einen Fehler: HTTP 503: x")
+        expect(coreErrorText("aniworld: getVideoList failed (http): HTTP 503")).toBe("aniworld: Die Quelle meldet einen Fehler: HTTP 503")
         expect(coreErrorText("aniworld: episode 7 not found")).toBe("aniworld: Folge 7 nicht gefunden")
         expect(coreErrorText("aniworld: no video sources found for episode 7")).toBe("aniworld: Keine Videoquelle für Folge 7 gefunden")
         expect(coreErrorText("the torrent's file list did not come within 60 s: no peer was reached (0 peers, 0 seeds). Another torrent with more seeders may start."))

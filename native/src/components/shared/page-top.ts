@@ -10,5 +10,6 @@ export const PAGE_TOP_GAP = 4
 export const PAGE_TOP_GAP_RAIL = 12
 
 export function pageTop(insetTop: number, rail = false): number {
-    return (Number.isFinite(insetTop) && insetTop > 0 ? insetTop : 0) + (rail ? PAGE_TOP_GAP_RAIL : PAGE_TOP_GAP)
+    const inset = Number.isFinite(insetTop) && insetTop > 0 ? insetTop : 0
+    return inset + (rail || inset === 0 ? PAGE_TOP_GAP_RAIL : PAGE_TOP_GAP)
 }

@@ -2,6 +2,7 @@ import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
 import { traktClientId } from "@/core/trackers/config"
+import { accountAtom, lastSyncAtom } from "@/lib/account/account-app"
 import { malFallback } from "@/main/settings/_lib/settings-mal"
 import { shownTrackers } from "@/main/settings/_lib/settings-trackers"
 import { cn } from "@/components/ui/core/styling"
@@ -60,6 +61,8 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const malChoice = mal.available || mal.listService === "mal"
     const traktAvailable = shownTrackers(useTrackerOverview().data)[0].available
     const traktNotice = !!traktClientId()
+    const lastSync = useAtomValue(lastSyncAtom)
+    const importAvailable = useAtomValue(accountAtom).signedIn && lastSync?.state === "import-available"
     return React.useMemo(() => ({
         "SettingsUISection:!tablet": !tablet,
         "BannerGroup:!!shown": banner,
@@ -76,7 +79,8 @@ function useSearchConditions(tablet: boolean): SearchConditions {
         "MalSection:status.available": malAvailable,
         "SettingsTrackersSection:trakt.available": traktAvailable,
         "TraktAttributionGroup:shown": traktNotice,
-    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice])
+        "Overview:lastSync?.state === \"import-available\"": importAvailable,
+    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice, importAvailable])
 }
 
 export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, tablet = false, children }: {

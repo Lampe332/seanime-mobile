@@ -191,7 +191,14 @@ function useDetailPages<T>(entry: { key: string, endpoint: string }, id: number,
         if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage()
     }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
     const retryMore = React.useCallback(() => void fetchNextPage(), [fetchNextPage])
-    return { ...query, data, loadMore, retryMore, loadingMore: isFetchingNextPage }
+    const queryClient = useQueryClient()
+    // pulled down: only the first page is read again, the next ones follow as the list nears its end
+    const refresh = () => {
+        queryClient.setQueryData<InfiniteData<T | undefined, number>>([entry.key, String(id), "pages"], old => old
+            && { pages: old.pages.slice(0, 1), pageParams: old.pageParams.slice(0, 1) })
+        return query.refetch()
+    }
+    return { ...query, data, loadMore, retryMore, refresh, loadingMore: isFetchingNextPage }
 }
 
 export function useGetAnilistStudioDetails(id: number) {

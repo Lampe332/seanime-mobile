@@ -23,7 +23,7 @@ export function StreamControlsPhone({ autoSelect, onAutoSelect, batchName, onFor
     const t = useTr()
     return <View className="mt-4 gap-3">
         <RowGroup>
-            <SwitchRow label={t("Pick the best torrent", "Besten Torrent wählen")} checked={autoSelect} onCheckedChange={onAutoSelect}
+            <SwitchRow label={t("Pick the best torrent", "Besten Torrent wählen")} checked={autoSelect} disabled={mappingError} onCheckedChange={onAutoSelect}
                 description={autoSelect ? t("An episode starts as soon as you tap it.", "Eine Folge startet, sobald du sie antippst.")
                     : t("Tapping an episode shows the torrents to choose from.", "Beim Antippen einer Folge wählst du den Torrent selbst.")} />
         </RowGroup>

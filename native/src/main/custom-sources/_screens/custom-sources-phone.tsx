@@ -30,7 +30,7 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
     const t = useTr()
     const router = useRouter()
     const serverStatus = useServerStatus()
-    const { data: sources, isLoading: sourcesLoading } = useListCustomSourceExtensions()
+    const { data: sources, isLoading: sourcesLoading, isError: sourcesFailed, refetch: refetchSources } = useListCustomSourceExtensions()
     const [params, setParams] = useAtom(__customSources_paramsAtom)
     const [stored, setStored] = useAtom(__customSources_providerAtom)
     const [search, setSearch] = React.useState(params.search)
@@ -67,9 +67,13 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
         pages > 1 ? t(`page ${params.page} of ${pages}`, `Seite ${params.page} von ${pages}`) : ""].filter(Boolean).join(" · ") : undefined
 
     return (
-        <PhoneScreen title={t("Custom sources", "Eigene Quellen")} subtitle={facts}>
+        <PhoneScreen title={t("Custom sources", "Eigene Quellen")} subtitle={facts} onRefresh={() => source ? refetch() : refetchSources()}>
             {sourcesLoading ? <LoadingRows label={t("Loading sources", "Quellen werden geladen")} count={3} />
-                : !sources?.length ? (
+                : sourcesFailed && !sources ? (
+                    <Notice text={t("The sources could not be loaded.", "Die Quellen konnten nicht geladen werden.")}>
+                        <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchSources()} />
+                    </Notice>
+                ) : !sources?.length ? (
                     <PhoneEmpty title={t("No custom sources", "Keine eigenen Quellen")}
                         text={t("Custom sources are extensions that bring anime or manga from outside AniList. Add one under Extensions.",
                             "Eigene Quellen sind Erweiterungen, die Anime oder Manga von außerhalb AniList bringen. Füge eine unter Erweiterungen hinzu.")}>
@@ -91,7 +95,7 @@ export function CustomSourcesPhone({ providerParam }: { providerParam?: string }
                         {isLoading ? (contentWidth ? <GridBones label={t("Loading titles", "Titel werden geladen")} contentWidth={contentWidth} /> : null)
                             : isError ? (
                                 <Notice text={(source?.name ? t(`${source.name} did not answer.`, `${source.name} hat nicht geantwortet.`) : t("The source did not answer.", "Die Quelle hat nicht geantwortet."))}>
-                                    <TextAction label={t("Try again", "Nochmal versuchen")} onPress={() => void refetch()} />
+                                    <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
                                 </Notice>
                             ) : !media.length ? (
                                 <PhoneEmpty title={params.search ? t("Nothing found", "Nichts gefunden") : t("Nothing here yet", "Hier ist noch nichts")}

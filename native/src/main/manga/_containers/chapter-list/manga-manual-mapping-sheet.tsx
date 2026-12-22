@@ -22,17 +22,17 @@ import { ActivityIndicator, Keyboard, Pressable, View } from "react-native"
  * with the English title up to a colon, the source's hits with their cover; a hit is checked first (chapter count,
  * newest chapter, languages) and only used after the question.
  */
-export function MangaManualMappingSheet({ entry, open, onOpenChange }: { entry: Manga_Entry, open: boolean, onOpenChange: (open: boolean) => void }) {
+export function MangaManualMappingSheet({ entry, noMatch, open, onOpenChange }: { entry: Manga_Entry, noMatch: boolean, open: boolean, onOpenChange: (open: boolean) => void }) {
     const t = useTr()
     return <Sheet compact title={t("Manual match", "Manuell zuordnen")} description={t("Pick the matching title from the selected source.", "Wähle den passenden Titel der gewählten Quelle.")}
         open={open} onOpenChange={onOpenChange}>
-        {open && <MappingContent entry={entry} onDone={() => onOpenChange(false)} />}
+        {open && <MappingContent entry={entry} noMatch={noMatch} onDone={() => onOpenChange(false)} />}
     </Sheet>
 }
 
 const matchedTitlesAtom = atomWithStorage<MatchedTitles>("sea-manga-matched-titles", {})
 
-function MappingContent({ entry, onDone }: { entry: Manga_Entry, onDone: () => void }) {
+function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatch: boolean, onDone: () => void }) {
     const colors = useThemeColors()
     const t = useTr()
     const { selectedProvider } = useSelectedMangaProvider(entry.mediaId)
@@ -94,7 +94,7 @@ function MappingContent({ entry, onDone }: { entry: Manga_Entry, onDone: () => v
                         <Text numberOfLines={1} className="text-[15px] font-semibold">{matchedTitle}</Text>
                     </> : <Text numberOfLines={1} className="text-[15px] font-semibold">{t("Matched by hand", "Manuell zugeordnet")}</Text>) : <>
                         <Muted>{t("Currently", "Aktuell")}</Muted>
-                        <Text numberOfLines={1} className="text-[15px] font-semibold">{t("Automatic match", "Automatische Zuordnung")}</Text>
+                        <Text numberOfLines={1} className="text-[15px] font-semibold">{noMatch ? t("No match yet", "Noch keine Zuordnung") : t("Automatic match", "Automatische Zuordnung")}</Text>
                     </>}
                 </View>
                 {!!existingMapping?.mangaId && <Button intent="text" disabled={isUnmatching || !selectedProvider}

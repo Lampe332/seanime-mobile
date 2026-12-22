@@ -171,9 +171,8 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
                 ...(showManga ? [{ value: "manga", label: t("Manga", "Manga") }] : []),
                 ...(showTorrents ? [{ value: "torrents", label: t("Torrents", "Torrents") }] : []),
             ]} />}
-        {/* r16 (Nick 10.11., not in 2.0.33): next to the rail the rows stop at the reading width, so a switch stays near its label */}
-        {/* Kritik 30: New uses the tablet's whole width; only the settings rows and the empty note keep the reading width */}
-        {rail && !look.fresh ? <View className="gap-6" style={readingColumn(rail)}>{body}</View> : body}
+        {/* Kritik 30: the lists use the tablet's whole width; only the settings rows and the empty note keep the reading width, so a switch stays near its label */}
+        {body}
 
         <Dialog title={t("Delete anime from device?", "Anime vom Gerät löschen?")} open={deletingAnime.length > 0} onOpenChange={open => { if (!open) setDeletingAnime([]) }}
             description={t("All saved episodes and pending downloads of the selected anime will be removed.", "Alle gespeicherten Folgen und ausstehenden Downloads der gewählten Anime werden entfernt.")}
@@ -362,7 +361,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                         return cover
                     })}
                 </View>
-                : <View style={readingColumn(rail && look.fresh)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
+                : <View style={readingColumn(rail)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
                     text={items.length ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
                         : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen findest du anschließend hier.")}>
                     {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
@@ -370,7 +369,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                 </DownloadsEmpty></View>}
         </PhoneSection>
 
-        {!selecting && <View style={readingColumn(rail && look.fresh)}>
+        {!selecting && <View style={readingColumn(rail)}>
             <DownloadSettings wifiOnly={wifiOnly} episodeBytes={totalBytes(items)} size={size} titleClass={look.titleClass} />
         </View>}
     </>
@@ -493,7 +492,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
                 {isStarted(next) ? t(`Resume episode ${next.episode} at ${clock(next.position)}`, `Folge ${next.episode} bei ${clock(next.position)} fortsetzen`)
                     : t(`Watch episode ${next.episode}`, `Folge ${next.episode} ansehen`)}
             </Button>}
-            {!!description && <Pressable accessibilityRole="button" accessibilityState={{ expanded: about }} onPress={() => setAbout(open => !open)} className="gap-2 py-1">
+            {!!description && <Pressable accessibilityRole="button" accessibilityState={{ expanded: about }} onPress={() => setAbout(open => !open)} className="gap-2 py-1 active:opacity-70">
                 <Text className="text-[15px] font-semibold">{t("About this anime", "Über den Anime")}</Text>
                 <Muted numberOfLines={about ? undefined : 3} className="leading-[21px]">{description}</Muted>
             </Pressable>}

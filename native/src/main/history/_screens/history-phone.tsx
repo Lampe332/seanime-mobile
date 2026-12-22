@@ -114,8 +114,8 @@ export function HistoryPhone() {
                 action={t("Remove", "Entfernen")} danger onConfirm={() => { if (removing) remove(removing) }} />
             <ConfirmSheet open={clearing} onOpenChange={setClearing}
                 title={t("Clear history?", "Verlauf löschen?")}
-                text={t("Every watched episode and read chapter leaves your history on this device, and so does Continue watching. Your AniList stays as it is.",
-                    "Alle geschauten Folgen und gelesenen Kapitel verschwinden aus dem Verlauf auf diesem Gerät, auch aus „Weiterschauen“. Deine AniList bleibt, wie sie ist.")}
+                text={t("Every watched episode and read chapter leaves your history on this device. Titles on your list stay in Continue watching. Your AniList stays as it is.",
+                    "Alle geschauten Folgen und gelesenen Kapitel verschwinden aus dem Verlauf auf diesem Gerät. Titel aus deiner Liste bleiben unter „Weiterschauen“. Deine AniList bleibt, wie sie ist.")}
                 action={t("Clear", "Löschen")} danger onConfirm={() => {
                     clearAnime()
                     setLocations({})

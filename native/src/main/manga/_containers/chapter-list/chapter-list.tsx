@@ -425,7 +425,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                     onPress={() => setSourceSheet("match")} />
             </RowGroup>
         </Sheet>
-        <MangaManualMappingSheet entry={entry} open={sourceSheet === "match"} onOpenChange={value => { if (!value) setSourceSheet(null) }} />
+        <MangaManualMappingSheet entry={entry} noMatch={!!chapterContainerNoMatch} open={sourceSheet === "match"} onOpenChange={value => { if (!value) setSourceSheet(null) }} />
 
         <Dialog title={t("Download unread chapters", "Ungelesene Kapitel herunterladen")} open={confirmUnread} onOpenChange={setConfirmUnread}
             description={downloadableUnreadChapters.length === 1

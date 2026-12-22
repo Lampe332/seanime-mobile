@@ -138,6 +138,7 @@ export function DiscoverPhone() {
         router.push(scheduleAllAnimeHref(Date.now()))
     }, [scheduleLink, router])
     const tab = pickDiscoverTab(linkTab ?? pageType, mangaEnabled)
+    const [rows] = React.useState<Record<DiscoverTab, RowRefreshes>>(() => ({ anime: new Set(), manga: new Set() }))
     const selectTab = (value: string) => {
         setLinkTab(undefined)
         setPageType(value as DiscoverTab)
@@ -179,6 +180,7 @@ export function DiscoverPhone() {
         // Search left the default bar (4.2.0): its magnifier sits in the head, on the Manga tab for manga. No calendar
         // button: the Anime tab's schedule line leads there
         <PhoneScreen title={t("Discover", "Entdecken")} subtitle={facts}
+            onRefresh={() => Promise.all([...rows[tab]].map(refresh => refresh()))}
             search={tab === "manga" ? "/search?type=manga" : "/search"}>
             <DiscoverLookContext.Provider value={look}>
             <View className={cn(rail && "w-full max-w-[416px]")}>
@@ -188,8 +190,8 @@ export function DiscoverPhone() {
             {/* A new tab rises in instead of swapping in one frame (useSwap); a visited tab stays built, only hidden. One
                 wrapper without padding: the hidden panes (absolute, left/right 0) get the visible one's width */}
             <View>
-                {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} instant={firstTab === "anime"} isTablet={isTablet}><AnimeTab /></DiscoverTabPane>}
-                {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} instant={firstTab === "manga"} isTablet={isTablet}><MangaTab /></DiscoverTabPane>}
+                {visited.has("anime") && <DiscoverTabPane active={tab === "anime"} instant={firstTab === "anime"} isTablet={isTablet}><RowRefreshContext value={rows.anime}><AnimeTab /></RowRefreshContext></DiscoverTabPane>}
+                {visited.has("manga") && <DiscoverTabPane active={tab === "manga"} instant={firstTab === "manga"} isTablet={isTablet}><RowRefreshContext value={rows.manga}><MangaTab /></RowRefreshContext></DiscoverTabPane>}
             </View>
             </DiscoverLookContext.Provider>
         </PhoneScreen>
@@ -201,6 +203,10 @@ export function DiscoverPhone() {
  * drawn as one GPU layer only while it moves (the hidden panes never get one); hidden while another tab shows, its native
  * views kept (display none would take them down and build them again on the next switch). Reduced motion: it is simply there.
  */
+/** Pulling down reads the rows of the tab on screen again; each mounted row hands in its own request here */
+type RowRefreshes = Set<() => Promise<unknown>>
+const RowRefreshContext = React.createContext<RowRefreshes | null>(null)
+
 function DiscoverTabPane({ active, instant = false, isTablet, children }: { active: boolean, instant?: boolean, isTablet: boolean, children: React.ReactNode }) {
     const reduceMotion = useReducedMotion()
     const still = reduceMotion || (instant && active)
@@ -502,6 +508,14 @@ type RowQuery<D> = { data: D | undefined, isError: boolean, isFetching: boolean,
  */
 function useRowItems<D, T>(query: RowQuery<D>, select: (data: D | null) => T[] | null): RowItems<T> {
     const last = useLastData(query.data)
+    const refreshes = React.useContext(RowRefreshContext)
+    const { refetch } = query
+    React.useEffect(() => {
+        if (!refreshes) return undefined
+        const refresh = async () => refetch()
+        refreshes.add(refresh)
+        return () => void refreshes.delete(refresh)
+    }, [refreshes, refetch])
     // `select` is a module-level function per row; the items only change with the data. null: a broken answer.
     const selected = React.useMemo(() => last === undefined ? undefined : select(last ?? null), [last, select])
     const items = selected ?? undefined

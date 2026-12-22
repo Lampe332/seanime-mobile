@@ -24,7 +24,7 @@ import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { searchBesideTabs, TABLET_SEARCH_MAX_WIDTH, TABLET_SEGMENT_WIDTH } from "@/lib/tablet-ui"
+import { searchBesideTabs, TABLET_SEGMENT_WIDTH } from "@/lib/tablet-ui"
 import { animeLibraryCollectionAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
@@ -475,7 +475,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                 disabled={!ready || facts.total === 0} onPress={() => setSheetOpen(true)} />
             {statsButton}
             {/* V8: "Random" opens a title at once, so it waits in the ⋮ menu with its full name instead of a bare icon */}
-            {!body && pickable.length >= 2 && <Popover>
+            {!body && pickable.length >= 2 ? <Popover>
                 <PopoverTrigger asChild>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("More actions", "Weitere Aktionen")}
                         className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
@@ -492,7 +492,9 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                         </Pressable>
                     </PopoverClose>
                 </PopoverContent>
-            </Popover>}
+            </Popover>
+                // its place stays free, so the buttons beside it never move with the list
+                : (!ready || facts.total > 0) && <View className="h-12 w-12" />}
         </>
     )
     // part "headers": Classic is the page's own head, New the title here and the buttons floating over the grid
@@ -513,7 +515,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     {(!!typeSwitch || showSearch) && <View className={cn(beside && "flex-row items-center gap-3")}>
                         {typeSwitch}
                         {showSearch && (
-                            <View className={cn(!beside && !!typeSwitch && "mt-3")} style={beside ? { flex: 1, maxWidth: TABLET_SEARCH_MAX_WIDTH } : undefined}
+                            <View className={cn(!beside && !!typeSwitch && "mt-3")} style={beside ? { flex: 1 } : undefined}
                                 onLayout={event => { searchY.current = beside ? 0 : event.nativeEvent.layout.y }}>
                                 {/* Focusing the search scrolls it to the top, so the hits show above the keyboard. */}
                                 <SearchField value={search} onChangeText={setSearch}

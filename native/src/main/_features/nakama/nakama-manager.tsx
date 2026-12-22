@@ -234,8 +234,8 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
 
     if (!status?.isHost && !status?.isConnectedToHost) return <>
         {hostSetUp ? <PhoneEmpty title={t("Not connected", "Nicht verbunden")}
-            text={t("Check the address, the passcode and that the host is running. Tap to try again.",
-                "Prüfe Adresse, Passwort und ob der Host läuft. Tippe für einen neuen Versuch.")} /> : <PhoneEmpty title={t("Nakama is not active", "Nakama ist nicht aktiv")}
+            text={t("Check the address, the passcode and that the host is running. Then tap Reconnect.",
+                "Prüfe Adresse, Passwort und ob der Host läuft. Tippe dann auf „Neu verbinden“.")} /> : <PhoneEmpty title={t("Nakama is not active", "Nakama ist nicht aktiv")}
             text={t("Set up Nakama in the settings to connect to a host on your PC or home server.", "Richte Nakama in den Einstellungen ein, um dich mit einem Host auf deinem PC oder Home-Server zu verbinden.")} />}
         <RowGroup>{reconnect}</RowGroup>
         {settings}
