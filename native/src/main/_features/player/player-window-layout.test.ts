@@ -195,11 +195,11 @@ describe("menuEntries", () => {
         }
     })
     it("leaves out what the picture shows, and fits five rows a column in the wide window", () => {
-        const { fields, playback, picture, more } = menuEntries({ ...all, inPicture: { quality: true, speed: true } })
+        const { fields, playback, picture, more } = menuEntries({ ...all, keep: false, inPicture: { quality: true } })
         expect(fields).toEqual([])
-        expect(playback).toEqual(["skip", "autoNext", "sleep", "autoPlay", "advanced"])
+        expect(playback).toEqual(["speed", "skip", "autoNext", "sleep", "autoPlay"])
         expect(picture).toEqual(["volume", "boost", "fit", "colours"])
-        expect(more).toHaveLength(5)
+        expect(more).toEqual(["pip", "cast", "external", "save", "advanced"])
     })
     it("lists only what is available", () => {
         const few = menuEntries({ wide: false, qualities: 1, volume: false, pip: false, cast: false, save: false, keep: false })

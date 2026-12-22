@@ -160,13 +160,13 @@ export type MenuEntry = "speed" | "quality" | "skip" | "autoNext" | "sleep" | "a
     | "volume" | "boost" | "fit" | "colours" | "pip" | "cast" | "external" | "save" | "keep"
 
 /**
- * What the settings menu lists. Speed and quality only where the picture has no pill for them: as two fields on top of a
- * sheet, as rows in the columns of the wide window.
+ * What the settings menu lists. The quality only where the picture has no pill for it. Speed and quality are
+ * two fields on top of a sheet and rows in the columns of the wide window, where "Advanced" stands under "More": five rows fit.
  */
 export function menuEntries({ wide, qualities, inPicture, volume, pip, cast, save, keep }: {
     wide: boolean
     qualities: number
-    inPicture?: { quality: boolean, speed: boolean }
+    inPicture?: { quality: boolean }
     volume: boolean
     pip: boolean
     cast: boolean
@@ -174,12 +174,11 @@ export function menuEntries({ wide, qualities, inPicture, volume, pip, cast, sav
     keep: boolean
 }): { fields: MenuEntry[], playback: MenuEntry[], picture: MenuEntry[], more: MenuEntry[] } {
     const only = (shown: boolean, entry: MenuEntry): MenuEntry[] => shown ? [entry] : []
-    const speed = only(!inPicture?.speed, "speed")
     const quality = only(qualities > 1 && !inPicture?.quality, "quality")
     return {
-        fields: wide ? [] : [...speed, ...quality],
-        playback: [...(wide ? speed : []), "skip", "autoNext", "sleep", "autoPlay", "advanced"],
+        fields: wide ? [] : ["speed", ...quality],
+        playback: wide ? ["speed", "skip", "autoNext", "sleep", "autoPlay"] : ["skip", "autoNext", "sleep", "autoPlay", "advanced"],
         picture: [...(wide ? quality : []), ...only(volume, "volume"), "boost", "fit", "colours"],
-        more: [...only(pip, "pip"), ...only(cast, "cast"), "external", ...only(save, "save"), ...only(keep, "keep")],
+        more: [...only(pip, "pip"), ...only(cast, "cast"), "external", ...only(save, "save"), ...only(keep, "keep"), ...only(wide, "advanced")],
     }
 }

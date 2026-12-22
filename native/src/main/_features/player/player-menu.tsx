@@ -38,6 +38,7 @@ import ExternalLink from "lucide-react-native/icons/external-link"
 import Minus from "lucide-react-native/icons/minus"
 import PictureInPicture2 from "lucide-react-native/icons/picture-in-picture-2"
 import Plus from "lucide-react-native/icons/plus"
+import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import XIcon from "lucide-react-native/icons/x"
 import React from "react"
 import { BackHandler, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, View } from "react-native"
@@ -187,7 +188,7 @@ export function PlayerMenu(props: {
     onPictureInPicture?: () => void
     onCast?: () => void
     /** what already stands as a pill in the picture and is left out here */
-    inPicture?: { quality: boolean, speed: boolean }
+    inPicture?: { quality: boolean }
 }) {
     const colors = useThemeColors()
     const { open, onOpenChange, onPageChange, anchor, page } = props
@@ -235,8 +236,8 @@ export function PlayerMenu(props: {
 
     const still = useMotionMode() === "reduced"
     const area = menuWindow({ screen: window, insets, isTablet, keyboard, languages: page === "languages" })
-    // the lists of the quality and speed pills hang under their pill
-    const popover = landscape && !canGoBack && (page === "quality" || page === "speed")
+    // the list of the quality pill hangs under its pill
+    const popover = landscape && !canGoBack && page === "quality"
     const placed = popover ? landscapeMenuPlacement(window, anchor, isTablet, insets) : null
     const padBottom = landscape ? (placed ? 8 : 4) : keyboard ? 12 : Math.max(12, insets.bottom)
     const padTop = area.kind === "sheet" || placed ? 8 : 4
@@ -352,7 +353,9 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                 case "autoNext": return <SwitchRow key={entry} label={t("Auto next", "Nächste Folge automatisch")} checked={autoNext} onChange={setAutoNext} />
                 case "sleep": return <LinkRow key={entry} label={t("Sleep timer", "Sleep-Timer")} value={sleepLabel} onPress={() => onPageChange("sleep")} />
                 case "autoPlay": return <SwitchRow key={entry} label={t("Play as soon as it opens", "Beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
-                case "advanced": return <LinkRow key={entry} label={t("Advanced", "Erweitert")} onPress={() => onPageChange("advanced")} />
+                case "advanced": return wide
+                    ? <ActionRow key={entry} icon={SlidersHorizontal} label={t("Advanced", "Erweitert")} chevron onPress={() => onPageChange("advanced")} />
+                    : <LinkRow key={entry} label={t("Advanced", "Erweitert")} onPress={() => onPageChange("advanced")} />
                 case "volume": return volume ? <VolumeRow key={entry} value={volume.value} onChange={volume.set} /> : null
                 case "boost": return <LinkRow key={entry} label={t("Volume boost", "Lautstärke-Boost")} value={boostLabel} onPress={() => onPageChange("boost")} />
                 case "fit": return <LinkRow key={entry} label={t("Picture", "Bildformat")} value={fitLabel(fit, t)} onPress={() => onPageChange("fit")} />

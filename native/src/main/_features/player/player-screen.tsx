@@ -48,7 +48,6 @@ import { useGlobalSearchParams, usePathname, useRouter } from "expo-router"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import Captions from "lucide-react-native/icons/captions"
 import Film from "lucide-react-native/icons/film"
-import Gauge from "lucide-react-native/icons/gauge"
 import Maximize from "lucide-react-native/icons/maximize"
 import Minimize from "lucide-react-native/icons/minimize"
 import Settings from "lucide-react-native/icons/settings"
@@ -1346,27 +1345,25 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const manyQualities = (online?.qualities?.length ?? 0) > 1
     const qualityNow = runningQuality(online?.quality, online?.qualityTexts)
     const qualityText = !smallCard && manyQualities ? qualityNow ?? t("Quality", "Qualität") : null
-    const speedText = `${Number(speed.toFixed(2))}x`
     const languagesText = t("Subtitles & audio", "Untertitel & Ton")
     const settingsText = t("Settings", "Einstellungen")
     const barRoom = frameWidth - edge.left - edge.right - vc.padX * 2
     // beside the X: the online page has its own episode arrows over the card, every other card keeps them here
     const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
     const headRoom = barRoom - (vc.button + PILL_GAP) * (episodeButtons ? 3 : 1)
-    const rowTexts = { languages: languagesText, quality: qualityText, speed: smallCard ? null : speedText }
+    const rowTexts = { languages: languagesText, quality: qualityText }
     const headWords = headerPills({
         room: headRoom, title: !smallCard, fontScale: window.fontScale,
-        texts: pillRow ? { languages: null, quality: null, speed: null, settings: settingsText } : { ...rowTexts, settings: settingsText },
+        texts: pillRow ? { languages: null, quality: null, settings: settingsText } : { ...rowTexts, settings: settingsText },
     })
     const rowWords = pillRow ? headerPills({ room: barRoom, title: false, texts: { ...rowTexts, settings: null }, fontScale: window.fontScale }) : headWords
-    const inPicture = { quality: qualityText !== null, speed: !smallCard }
+    const inPicture = { quality: qualityText !== null }
 
     const pillButtons = <>
         <PillButton icon={Captions} label={languagesText} text={rowWords.languages ? languagesText : null} disabled={!hasVideo} onPress={button => openMenu("languages", button)} />
         {qualityText !== null && (
             <PillButton icon={Film} label={`${t("Quality", "Qualität")} ${qualityNow ?? ""}`.trim()} text={rowWords.quality ? qualityText : null} disabled={!source} onPress={button => openMenu("quality", button)} />
         )}
-        {!smallCard && <PillButton icon={Gauge} label={`${t("Speed", "Tempo")} ${speedText}`} text={speedText} onPress={button => openMenu("speed", button)} />}
     </>
 
     const skipText = (label: string) => t(`Skip ${label}`, `${label} überspringen`)

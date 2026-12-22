@@ -186,24 +186,24 @@ describe("headerPills", () => {
         ru: ["Субтитры и звук", "Качество", "Настройки"],
         ja: ["字幕と音声", "画質", "設定"],
     }
-    const used = (texts: { languages: string | null, quality: string | null, speed: string | null, settings: string | null }, step: Record<string, boolean>, scale = 1) =>
+    const used = (texts: { languages: string | null, quality: string | null, settings: string | null }, step: Record<string, boolean>, scale = 1) =>
         Object.entries(texts).reduce((sum, [name, text]) => text === null ? sum
-            : sum + PILL_GAP + 40 + (name === "speed" || step[name] ? 6 + textRoom(text, 13, scale) : 0), 0)
+            : sum + PILL_GAP + 40 + (step[name] ? 6 + textRoom(text, 13, scale) : 0), 0)
 
     it("stays inside the row in every size and language, the title keeps its place", () => {
         for (const [languages, quality, settings] of Object.values(words)) {
             for (const scale of [1, 1.3]) {
                 for (const width of [560, 640, 780, 915, 1280]) {
                     const sizes = controlSizes(width)
-                    const texts = { languages, quality, speed: "1.25x", settings }
+                    const texts = { languages, quality, settings }
                     const room = width - sizes.padX * 2 - sizes.button - PILL_GAP
                     expect(used(texts, headerPills({ room, title: true, texts, fontScale: scale }), scale)).toBeLessThanOrEqual(room - 110)
                 }
                 for (const width of [320, 360, 412]) {
-                    const texts = { languages, quality, speed: "1.25x", settings: null }
+                    const texts = { languages, quality, settings: null }
                     const room = width - controlSizes(width).padX * 2 - 4 + PILL_GAP
                     expect(used(texts, headerPills({ room, title: false, texts, fontScale: scale }), scale)).toBeLessThanOrEqual(room)
-                    const card = { languages, quality: null, speed: null, settings }
+                    const card = { languages, quality: null, settings }
                     const cardRoom = width - 32 - controlSizes(width).padX * 2 - 44 - PILL_GAP
                     expect(used(card, headerPills({ room: cardRoom, title: false, texts: card, fontScale: scale }), scale)).toBeLessThanOrEqual(cardRoom)
                 }
@@ -212,9 +212,9 @@ describe("headerPills", () => {
     })
 
     it("shows every word on a wide screen, the settings lose theirs first", () => {
-        const texts = { languages: words.de[0], quality: "1080p", speed: "1x", settings: words.de[2] }
+        const texts = { languages: words.de[0], quality: "1080p", settings: words.de[2] }
         expect(headerPills({ room: 835, title: true, texts })).toEqual({ settings: true, languages: true, quality: true })
-        expect(headerPills({ room: 560, title: true, texts })).toEqual({ settings: false, languages: true, quality: true })
+        expect(headerPills({ room: 500, title: true, texts })).toEqual({ settings: false, languages: true, quality: true })
         expect(headerPills({ room: 200, title: false, texts })).toMatchObject({ settings: false, languages: false })
     })
 })
