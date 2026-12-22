@@ -11,9 +11,6 @@ export type ControlSizes = {
     play: number
     playIcon: number
     seek: number
-    /** previous and next episode, at the ends of the centre row */
-    episode: number
-    episodeIcon: number
     centerGap: number
     padX: number
     padTop: number
@@ -31,7 +28,7 @@ export const TABLET_CONTROLS_MIN_WIDTH = 1000
 
 export function controlSizes(width: number): ControlSizes {
     if (width >= TABLET_CONTROLS_MIN_WIDTH) {
-        return { button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, episode: 56, episodeIcon: 26, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16 }
+        return { button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16 }
     }
     const wide = width >= 560
     return {
@@ -40,8 +37,6 @@ export function controlSizes(width: number): ControlSizes {
         play: wide ? 76 : 60,
         playIcon: wide ? 34 : 27,
         seek: wide ? 60 : 48,
-        episode: wide ? 48 : 40,
-        episodeIcon: wide ? 22 : 18,
         centerGap: wide ? 40 : 20,
         padX: wide ? 14 : 6,
         padTop: wide ? 10 : 4,
@@ -84,7 +79,7 @@ export const BOX_COMPACT_HEIGHT = 300
 export function boxControlSizes(width: number, height: number): ControlSizes {
     const sizes = controlSizes(width)
     if (height >= BOX_COMPACT_HEIGHT) return sizes
-    return { ...sizes, play: 48, playIcon: 22, seek: 40, episode: 40, episodeIcon: 18, centerGap: 16 }
+    return { ...sizes, play: 48, playIcon: 22, seek: 40, centerGap: 16 }
 }
 
 /** The card's top row keeps 8dp of scrim under it instead of 24 (the card is ~214dp high). */
@@ -155,20 +150,6 @@ export function assSubtitlePos(margin: number, share = 1) {
 export const SKIP_HEIGHT = 48
 export const BOX_SKIP_HEIGHT = 32
 
-const MIN_CENTRE_GAP = 12
-
-/** The centre row: back, play, forward; with the episode buttons one more at each end */
-export function centreRowWidth(sizes: ControlSizes, episodes: boolean, gap: number) {
-    return sizes.play + sizes.seek * 2 + gap * 2 + (episodes ? (sizes.episode + gap) * 2 : 0)
-}
-
-/** The gap in the centre row: the size's own, less where the row would not fit `width`. */
-export function centreGap(sizes: ControlSizes, episodes: boolean, width: number) {
-    const room = width - sizes.padX * 2
-    const fits = Math.floor((room - centreRowWidth(sizes, episodes, 0)) / (episodes ? 4 : 2))
-    return Math.max(MIN_CENTRE_GAP, Math.min(sizes.centerGap, fits))
-}
-
 /** Letters as wide as the font size: Chinese, Japanese, Korean and full-width signs */
 const WIDE_LETTER = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/
 
@@ -193,7 +174,7 @@ export const TITLE_ROOM = 110
 export type HeaderPillTexts = { languages: string | null, quality: string | null, speed: string | null, settings: string | null }
 
 /**
- * Which labelled buttons show their word in `room` dp (without the X and the gap after it); the others are only their
+ * Which labelled buttons show their word in `room` dp (without the X, the episode buttons and the gaps after them); the others are only their
  * icon. The settings lose theirs first, then the languages, then the quality; the speed always keeps its value.
  */
 export function headerPills({ room, title, texts, fontScale = 1 }: { room: number, title: boolean, texts: HeaderPillTexts, fontScale?: number }) {

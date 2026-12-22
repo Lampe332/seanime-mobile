@@ -1,7 +1,7 @@
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { useAtomValue } from "jotai"
 import React from "react"
-import { type EdgeInsets, SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context"
+import { type EdgeInsets, type Rect, SafeAreaFrameContext, SafeAreaInsetsContext, useSafeAreaFrame, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useRealWindow } from "./page-window"
 import { player_boxLiveAtom } from "./player-box"
 import { player_fullscreenAtom, player_leavingAtom } from "./player.atoms"
@@ -13,6 +13,10 @@ const RealInsetsContext = React.createContext<EdgeInsets | null>(null)
 
 function sameInsets(a: EdgeInsets, b: EdgeInsets) {
     return a.top === b.top && a.bottom === b.bottom && a.left === b.left && a.right === b.right
+}
+
+function sameFrame(a: Rect, b: Rect) {
+    return a.width === b.width && a.height === b.height && a.x === b.x && a.y === b.y
 }
 
 /**
@@ -39,8 +43,10 @@ export function PageInsets({ children }: { children: React.ReactNode }) {
         return () => clearTimeout(timer)
     }, [covered, settling])
     const [page, setPage] = React.useState({ insets, frame })
-    if (!covered && !settling && (page.frame !== frame || !sameInsets(page.insets, insets))) {
-        setPage({ insets: sameInsets(page.insets, insets) ? page.insets : insets, frame })
+    // a page that stood sideways before the fullscreen (over the mini player) takes the upright ones at once
+    const turned = frame.width > frame.height !== page.frame.width > page.frame.height
+    if (!covered && (!settling || turned) && !(sameFrame(page.frame, frame) && sameInsets(page.insets, insets))) {
+        setPage({ insets: sameInsets(page.insets, insets) ? page.insets : insets, frame: sameFrame(page.frame, frame) ? page.frame : frame })
     }
     return (
         <RealInsetsContext.Provider value={insets}>

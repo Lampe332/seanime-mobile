@@ -16,7 +16,7 @@ import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import {
-    assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes, centreGap,
+    assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes,
     controlSizes, headerPills, NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipShortened, SUB_MARGIN_X,
     textRoom, topPad,
 } from "./control-sizes"
@@ -1350,7 +1350,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const languagesText = t("Subtitles & audio", "Untertitel & Ton")
     const settingsText = t("Settings", "Einstellungen")
     const barRoom = frameWidth - edge.left - edge.right - vc.padX * 2
-    const headRoom = barRoom - vc.button - PILL_GAP
+    // beside the X: the online page has its own episode arrows over the card, every other card keeps them here
+    const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
+    const headRoom = barRoom - (vc.button + PILL_GAP) * (episodeButtons ? 3 : 1)
     const rowTexts = { languages: languagesText, quality: qualityText, speed: smallCard ? null : speedText }
     const headWords = headerPills({
         room: headRoom, title: !smallCard, fontScale: window.fontScale,
@@ -1367,12 +1369,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         {!smallCard && <PillButton icon={Gauge} label={`${t("Speed", "Tempo")} ${speedText}`} text={speedText} onPress={button => openMenu("speed", button)} />}
     </>
 
-    // the centre row: the online page has its own episode arrows over the card, every other card keeps them here
-    const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
     const skipText = (label: string) => t(`Skip ${label}`, `${label} überspringen`)
     const skipShort = t("Skip", "Überspringen")
     const skipWidth = (text: string) => textRoom(text, smallCard ? 13 : 14, window.fontScale) + (smallCard ? 26 : 34)
-    const rowGap = centreGap(vc, episodeButtons, frameWidth)
 
     // Skip opening/ending: by itself for eight seconds when the part begins, then with the bars
     const skipRowOn = countdown === null && !errorText && !mini && !pip
@@ -1462,6 +1461,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const bringBox = React.useEffectEvent(() => {
         if (boxSlot && !boxInView(boxSlot.geometry, boxScroll.get())) scrollBoxTo(insets.top)
     })
+    // a page that kept its place with the box in view has nothing to wait for: it shows with the player's first upright picture
+    const uncoverStanding = React.useEffectEvent(() => {
+        if (boxSlot && boxInView(boxSlot.geometry, boxScroll.get())) uncover()
+    })
+    const pageStands = leaving && !landscape && slotReady
+    React.useLayoutEffect(() => {
+        if (pageStands) uncoverStanding()
+    }, [pageStands])
     React.useEffect(() => {
         if (!leaving) return
         let cancel = () => {}
@@ -1750,12 +1757,21 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         paddingTop: topPad(frameWidth, fillsScreen, edge.top), paddingLeft: edge.left + vc.padX, paddingRight: edge.right + vc.padX, paddingBottom: barFadeTop,
                         backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.62), rgba(0,0,0,0.26) 62%, transparent)",
                     }}>
-                        {/* Top left the X, which closes the player in every size (small again: the size button or Back), the title,
+                        {/* Top left the X, which closes the player in every size (small again: the size button or Back), the episode
+                            before and after (Nick, 22.12.), the title,
                             then the labelled buttons; an upright phone has them in a second row. Picture in picture, the TV and the
                             volume are in the menu. What needs the video has its place from the start, dimmed until then. */}
                         <BarSizeContext value={vc.button}><BarDiscContext value>
                         <View className="flex-row items-center" style={{ minHeight: vc.button, gap: PILL_GAP }}>
                             <BarButton label={t("Close player", "Player schließen")} onPress={() => void close()}><X size={barIcon} color="#fff" /></BarButton>
+                            {episodeButtons && <>
+                                <BarButton label={t("Previous episode", "Vorherige Folge")} disabled={!playlist.hasPreviousEpisode} onPress={() => switchEpisode("previous")}>
+                                    <SkipBack size={barIcon - 2} color="#fff" />
+                                </BarButton>
+                                <BarButton label={t("Next episode", "Nächste Folge")} disabled={!playlist.hasNextEpisode} onPress={() => switchEpisode("next")}>
+                                    <SkipForward size={barIcon - 2} color="#fff" />
+                                </BarButton>
+                            </>}
                             <View className="min-w-0 flex-1" pointerEvents="none">
                                 {!smallCard && <>
                                     {!!animeTitle && <Text numberOfLines={1} className="text-white/70" style={{ fontSize: vc.titleText * 0.9 }}>{animeTitle}</Text>}
@@ -1777,20 +1793,14 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         </Animated.View>
                     )}
 
-                    {/* Centre: previous episode, −5, play/pause, +10, next episode, exactly in the middle of the frame in every size
+                    {/* Centre: −5, play/pause, +10, exactly in the middle of the frame in every size
                         (no insets, no bars counted) */}
                     {!errorText && (
                         <View pointerEvents="box-none" style={{
                             position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center",
                         }}>
                             {/* only the row is the fading layer: over the whole picture it cost a screen of texture */}
-                            <BarSizeContext value={vc.episode}><BarDiscContext value>
-                            <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ flexDirection: "row", alignItems: "center", gap: rowGap }}>
-                                {episodeButtons && (
-                                    <BarButton label={t("Previous episode", "Vorherige Folge")} disabled={!playlist.hasPreviousEpisode} onPress={() => switchEpisode("previous")}>
-                                        <SkipBack size={vc.episodeIcon} color="#fff" />
-                                    </BarButton>
-                                )}
+                            <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ flexDirection: "row", alignItems: "center", gap: vc.centerGap }}>
                                 {/* until the file is open the spinner stands here; the row keeps its width */}
                                 {hasVideo ? <>
                                     <CenterSeek seconds={-seekStep(seekBack, SEEK_BACK_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
@@ -1804,14 +1814,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                         {hasVideo && !spinning && <PlayPauseIcon playing={playing} size={vc.playIcon} />}
                                     </Pressable>
                                     <CenterSeek seconds={seekStep(seekForward, SEEK_FORWARD_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
-                                </> : <View style={{ width: vc.seek * 2 + vc.play + rowGap * 2, height: vc.play }} />}
-                                {episodeButtons && (
-                                    <BarButton label={t("Next episode", "Nächste Folge")} disabled={!playlist.hasNextEpisode} onPress={() => switchEpisode("next")}>
-                                        <SkipForward size={vc.episodeIcon} color="#fff" />
-                                    </BarButton>
-                                )}
+                                </> : <View style={{ width: vc.seek * 2 + vc.play + vc.centerGap * 2, height: vc.play }} />}
                             </BarsLayer>
-                            </BarDiscContext></BarSizeContext>
                             {spinning && (
                                 <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={hasVideo && started} below={vc.play / 2 + 8} />
                             )}

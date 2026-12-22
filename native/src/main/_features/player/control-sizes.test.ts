@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    assSubtitlePos, barButtonHitSlop, BOX_SKIP_HEIGHT, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, centreGap, centreRowWidth, controlSizes, headerPills, pictureArea,
+    assSubtitlePos, barButtonHitSlop, BOX_SKIP_HEIGHT, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, controlSizes, headerPills, pictureArea,
     NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipShortened, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
 } from "./control-sizes"
 
@@ -16,7 +16,7 @@ describe("controlSizes", () => {
 
     it("uses media-core-controls.css's 1000px tier on a tablet", () => {
         expect(controlSizes(1280)).toEqual({
-            button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, episode: 56, episodeIcon: 26, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16,
+            button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16,
         })
     })
 })
@@ -171,26 +171,11 @@ function fullscreen(width: number, height: number) {
     return { sizes, bars: barsHeight(width, true, 0), top, picture }
 }
 
-describe("centre row with the episode buttons", () => {
-    it("fits every screen with room to touch between the buttons", () => {
-        for (const [width] of SCREENS) {
-            const sizes = controlSizes(width)
-            const gap = centreGap(sizes, true, width)
-            expect(gap).toBeGreaterThanOrEqual(12)
-            expect(gap).toBeLessThanOrEqual(sizes.centerGap)
-            expect(centreRowWidth(sizes, true, gap)).toBeLessThanOrEqual(width - sizes.padX * 2)
-        }
-    })
-
-    it("fits the card on a narrow phone", () => {
-        for (const width of [288, 328, 380]) {
-            const sizes = boxControlSizes(width, width * 9 / 16)
-            expect(centreRowWidth(sizes, true, centreGap(sizes, true, width))).toBeLessThanOrEqual(width - sizes.padX * 2)
-        }
-    })
-
-    it("keeps the usual gap without episode buttons", () => {
-        expect(centreGap(controlSizes(412), false, 412)).toBe(controlSizes(412).centerGap)
+describe("centre row", () => {
+    it("fits every screen and the card on a narrow phone", () => {
+        const row = (sizes: ReturnType<typeof controlSizes>) => sizes.play + (sizes.seek + sizes.centerGap) * 2
+        for (const [width] of SCREENS) expect(row(controlSizes(width))).toBeLessThanOrEqual(width - controlSizes(width).padX * 2)
+        for (const width of [288, 328, 380]) expect(row(boxControlSizes(width, width * 9 / 16))).toBeLessThanOrEqual(width - 12)
     })
 })
 
@@ -249,7 +234,7 @@ describe("skip over the time bar", () => {
     it("stands clear of the centre row in every size", () => {
         for (const [width, height] of SCREENS) {
             const { sizes, bars } = fullscreen(width, height)
-            expect(height - bars - 4 - SKIP_HEIGHT, `${width}x${height}`).toBeGreaterThanOrEqual(height / 2 + sizes.episode / 2)
+            expect(height - bars - 4 - SKIP_HEIGHT, `${width}x${height}`).toBeGreaterThanOrEqual(height / 2 + sizes.seek / 2)
         }
     })
 })
