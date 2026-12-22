@@ -1,11 +1,13 @@
 // geschrieben nach: der Warteschlange für AniList (core/anilist/changes.ts, cache-only.ts) und dem Auftrag „App ohne AniList“ vom 15.11.2026 (Hinweis nur, wenn nötig; Antippen erklärt und sendet); Aussehen nach der Kopfzeile von Home und Listen
 import { useThemeColors } from "@/lib/theme/appearance"
 import { coreAnilistSyncState, coreSendWaitingChanges } from "@/api/client/core-switch"
+import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr, useTr } from "@/lib/app-language"
+import { useRouter } from "@/lib/navigation"
 import { watchAnilistState } from "@/core"
 import { AutoProgressQuestion } from "@/main/_features/anilist-sync/auto-progress-question"
 import { refreshListsAtFront } from "@/main/_features/anilist-sync/lists-at-front"
@@ -114,8 +116,25 @@ export function AnilistSyncBar({ className }: { className?: string }) {
     const setSignInOpen = useSetAtom(signInAgainOpenAtom)
     const [open, setOpen] = React.useState(false)
     const sendNow = useSendNow()
+    const router = useRouter()
+    const mal = useMalStatus().data
     const n = state.waiting
     const waitingText = (n === 1 ? t("1 change waiting", "1 Änderung wartet") : t(`${n} changes waiting`, `${n} Änderungen warten`))
+
+    // MyAnimeList as the list service: without its sign-in the lists stand still, and only the settings said so
+    if (mal?.listService === "mal" && mal.signedOut) {
+        const expired = t("MyAnimeList sign-in expired", "MyAnimeList-Anmeldung abgelaufen")
+        return (
+            <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(150)} className={className}>
+                <Pressable accessibilityRole="button" accessibilityLabel={expired} accessibilityHint={t("Sign in again", "Neu anmelden")}
+                    onPress={() => router.push("/settings?tab=trackers")} hitSlop={8}
+                    className="flex-row items-center gap-2 self-start rounded-full border border-sm-line bg-sm-surface-raised px-3 py-1.5 active:scale-[0.97] active:opacity-80">
+                    <KeyRound size={14} color={colors.smWarning} />
+                    <Text className="text-[13px] leading-[18px] text-sm-text-muted" numberOfLines={1}>{expired}</Text>
+                </Pressable>
+            </Animated.View>
+        )
+    }
 
     let text: string | null = null
     if (state.synced) text = t("Synced with AniList", "Mit AniList abgeglichen")

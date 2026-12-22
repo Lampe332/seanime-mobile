@@ -2,6 +2,8 @@ import { hostBrowse, isHostUnsupported } from "@/aniyomi"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useAnilistListManga, useMangaManualMapping, useMangaManualSearch } from "@/api/hooks/manga.hooks"
 import { useOnlinestreamManualMapping, useOnlinestreamManualSearch } from "@/api/hooks/onlinestream.hooks"
+import { serverErrorOf } from "@/api/hooks/stremio.hooks"
+import { coreErrorText } from "@/api/client/core-error-text"
 import { GridBones, PhoneEmpty, breakableTitle, useGridColumns } from "@/components/shared/phone-cards"
 import { FORMAT_LABELS, LoadingRows, Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -10,6 +12,7 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
+import { useThemeColors } from "@/lib/theme/appearance"
 import {
     type BrowseHit,
     type BrowseKind,
@@ -33,7 +36,7 @@ import { __onlinestream_providerByMediaAtom } from "@/main/onlinestream/_lib/onl
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
 import React from "react"
-import { Pressable, ScrollView, View, useWindowDimensions } from "react-native"
+import { ActivityIndicator, Pressable, ScrollView, View, useWindowDimensions } from "react-native"
 
 type Props = { provider: string; kind: BrowseKind; apk: boolean; name: string; options: BrowseOption[] }
 
@@ -82,7 +85,7 @@ export function SourceBrowsePhone(props: Props) {
                 setTab("popular")
                 return
             }
-            setState(prev => failPage(prev, error instanceof Error ? error.message : String(error)))
+            setState(prev => failPage(prev, coreErrorText(serverErrorOf(error) ?? (error instanceof Error ? error.message : String(error)))))
         }
         // the mutation objects change identity every render; mutateAsync is stable enough here
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -224,9 +227,12 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
     const list = kind === "anime" ? anime : manga
     const media = ((list.data?.Page?.media ?? []) as (Candidate | null | undefined)[]).filter((m): m is Candidate => !!m?.id)
     const busy = mapAnime.isPending || mapManga.isPending
+    const [chosen, setChosen] = React.useState<number | null>(null)
+    const colors = useThemeColors()
 
     const choose = async (candidate: Candidate) => {
         setFailed(null)
+        setChosen(candidate.id)
         try {
             if (kind === "anime") {
                 await mapAnime.mutateAsync({ provider, mediaId: candidate.id, animeId: hit.id })
@@ -238,7 +244,7 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
             onClose()
             router.push(entryHref(kind, candidate.id))
         } catch (error) {
-            setFailed(error instanceof Error ? error.message : String(error))
+            setFailed(coreErrorText(serverErrorOf(error) ?? (error instanceof Error ? error.message : String(error))))
         }
     }
 
@@ -278,6 +284,7 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
                                 <Text numberOfLines={2} className="font-medium text-[15px] leading-[20px]">{title}</Text>
                                 {!!meta && <Text className="text-xs text-sm-text-subtle">{meta}</Text>}
                             </View>
+                            {busy && chosen === candidate.id && <ActivityIndicator color={colors.smAccent} />}
                         </Pressable>
                     )
                 })}

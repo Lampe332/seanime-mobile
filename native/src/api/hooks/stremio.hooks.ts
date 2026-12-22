@@ -48,6 +48,11 @@ export function stremioErrorText(message: string, t: Translate): string {
     }
     switch (message) {
         case "This is not a valid addon link": return t("This is not a valid addon link.", "Das ist kein gültiger Addon-Link.")
+        case "Outside your home network an addon link needs https":
+            return t("Outside your home network an addon link needs https.", "Außerhalb deines Heimnetzes braucht ein Addon-Link https.")
+        case "This addon has to be set up on its own page first":
+            return t("This addon has to be set up on its own page first. Then paste the link you get there.",
+                "Dieses Addon muss zuerst auf seiner eigenen Seite eingerichtet werden. Füge danach den Link von dort ein.")
         case "This addon gives no streams (only catalogs or metadata)":
             return t("This addon gives no streams (only catalogs or metadata).", "Dieses Addon liefert keine Streams (nur Kataloge oder Metadaten).")
         case "The addon did not answer in time":

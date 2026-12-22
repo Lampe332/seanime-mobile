@@ -198,6 +198,8 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
     const [addressLeft, setAddressLeft] = React.useState(false)
     // Settings stays mounted under the next page: the field lets go of the keyboard then (page-focus.ts)
     const addressRef = React.useRef<TextInputInstance>(null)
+    const usernameRef = React.useRef<TextInputInstance>(null)
+    const passwordRef = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(addressRef)
     const checked = checkServerAddress(address)
     const addressWrong = addressLeft && !!address.trim() && !checked.ok
@@ -248,20 +250,21 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
                 <TextInput {...accentInput} ref={addressRef} value={address} onChangeText={edit(setAddress)} onBlur={() => setAddressLeft(true)} editable={!isPending}
                     placeholder={t("e.g. http://192.168.1.20:8096", "z. B. http://192.168.1.20:8096")} placeholderTextColor={colors.smTextSubtle}
                     accessibilityLabel={t("Server address", "Serveradresse")} autoCapitalize="none" autoCorrect={false} autoComplete="url" textContentType="URL"
-                    keyboardType="url" returnKeyType="next" className={cn(FIELD, addressWrong && "border-2 border-sm-danger")} />
+                    keyboardType="url" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => usernameRef.current?.focus()} className={cn(FIELD, addressWrong && "border-2 border-sm-danger")} />
                 {addressWrong && <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">
                     {t("This is not a server address. Write it like http://192.168.1.20:8096 or https://jellyfin.example.com.",
                         "Das ist keine Serveradresse. Schreib sie wie http://192.168.1.20:8096 oder https://jellyfin.example.com.")}
                 </Text>}
-                <TextInput {...accentInput} value={username} onChangeText={edit(setUsername)} editable={!isPending}
+                <TextInput {...accentInput} ref={usernameRef} value={username} onChangeText={edit(setUsername)} editable={!isPending}
                     placeholder={t("Username", "Nutzername")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Username", "Nutzername")}
                     accessibilityHint={silo ? t("For a profile write name#profile.", "Für ein Profil schreib name#profil.") : undefined}
-                    autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="next" className={FIELD} />
+                    autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="next"
+                    submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} className={FIELD} />
                 {silo && <Text importantForAccessibility="no" className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
                     {t("For a profile write name#profile.", "Für ein Profil schreib name#profil.")}
                 </Text>}
                 <View className="justify-center">
-                    <TextInput {...accentInput} value={password} onChangeText={edit(setPassword)} editable={!isPending}
+                    <TextInput {...accentInput} ref={passwordRef} value={password} onChangeText={edit(setPassword)} editable={!isPending}
                         placeholder={t("Password", "Passwort")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Password", "Passwort")}
                         autoCapitalize="none" autoCorrect={false} spellCheck={false} secureTextEntry={!shown} autoComplete="current-password" textContentType="password"
                         returnKeyType="go" onSubmitEditing={submit} className={cn(FIELD, "pr-14", statusOf(error) === 422 && "border-2 border-sm-danger")} />
@@ -401,6 +404,8 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
             {waiting && <InfoRow label={t("Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Diese Seite macht dann von selbst weiter.")} />}
             {!!servers?.length && <RadioRows label={t("Choose your server", "Wähle deinen Server")}
                 options={servers.map(server => ({ value: server.id, label: server.name }))} value={picked} onChange={pick} disabled={choosing} />}
+            {servers?.length === 0 && <InfoRow label={t("Your Plex account has no server.", "Dein Plex-Konto hat keinen Server.")}
+                note={t("Set up a Plex Media Server first, then sign in again.", "Richte zuerst einen Plex Media Server ein und melde dich dann neu an.")} />}
             {!!failure && <View className="bg-sm-surface px-0 py-1">
                 <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{failureText(t, failure, "plex")}</Text>
             </View>}
