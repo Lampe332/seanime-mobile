@@ -1,15 +1,18 @@
 import type { Anime_Entry, Anime_Episode, Anime_EpisodeCollection } from "@/api/generated/types"
 import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
-import { cn } from "@/components/ui/core/styling"
-import { Text } from "@/components/ui/text/text"
+import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
-import { EpisodeInfoDialog, EpisodeRow, IconAction, PluginEpisodeMenu, ShowAllEpisodes, UpNextRow } from "@/main/entry/_containers/episode-list/episode-section"
+import { useLatestFunction } from "@/lib/helpers/debug"
+import { EpisodeInfoDialog, EpisodePages, EpisodeRow, IconAction, PluginEpisodeMenu, ShowAllEpisodes, UpNextRow } from "@/main/entry/_containers/episode-list/episode-section"
 import { episodeWindowBy } from "@/main/onlinestream/_lib/episode-window"
 import { usePlayNextVideoOnMount } from "@/main/entry/_lib/handle-play-on-mount"
+import { episodeTitleText } from "@/main/entry/_lib/episode-row"
+import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { FIRST_ROWS, ROW_STEP, useStagedCount } from "@/main/entry/_lib/staged-count"
+import { useAtom } from "jotai"
 import Info from "lucide-react-native/icons/info"
 import React from "react"
-import { Pressable, View } from "react-native"
+import { View } from "react-native"
 
 const PAGE = 24
 const PAGINATE_FROM = 29
@@ -40,6 +43,20 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
         mediaId: entry.mediaId,
         onPlay: () => onPlayNextEpisodeOnMount(episodesToWatch[0]),
     }, !!episodesToWatch[0] && !!onEpisodeClick)
+
+    // "Continue with episode N" in the head (play-request.ts): the same as a tap on that episode
+    const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
+    const requested = playRequest?.view === pluginType && playRequest.mediaId === entry.mediaId ? playRequest.episode : null
+    const startRequested = useLatestFunction((number: number) => {
+        setPlayRequest(null)
+        const episode = episodes?.find(e => (e.progressNumber || e.episodeNumber) === number)
+        if (episode) onEpisodeClick?.(episode)
+        else toast.warning(t(`Episode ${number} isn't available here`, `Folge ${number} gibt es hier nicht`))
+    })
+    const loaded = !!episodeCollection
+    React.useEffect(() => {
+        if (requested !== null && loaded) startRequested(requested)
+    }, [requested, loaded, startRequested])
 
     const count = episodes?.length ?? 0
     // R18 (V1): ten episodes from the next unwatched one, the rest (and the pages) behind "Show all" in place (per anime)
@@ -78,15 +95,11 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
                 onPress={onEpisodeClick ? () => onEpisodeClick(episode) : undefined}
                 action={<>
                     <IconAction icon={Info} label={t("Episode info", "Infos zur Folge")} onPress={() => setInfo(episode)} />
-                    <PluginEpisodeMenu type={pluginType} episode={episode} title={episode.displayTitle || episode.baseAnime?.title?.userPreferred || ""} />
+                    <PluginEpisodeMenu type={pluginType} episode={episode} title={episodeTitleText(t, episode.displayTitle || episode.baseAnime?.title?.userPreferred || "")} />
                 </>} />)}
             {!allShown && <ShowAllEpisodes count={count} onPress={() => setAllShownFor(entry.mediaId)} />}
-            {pages > 1 && <View className="mt-6 flex-row flex-wrap justify-center gap-1">
-                {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
-                    onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
-                    <Text className={n === page ? "font-semibold" : "text-sm-text-muted"}>{n}</Text>
-                </Pressable>)}
-            </View>}
+            {pages > 1 && <View className="mt-6"><EpisodePages numbers={(episodes ?? []).map(e => e.progressNumber || e.episodeNumber)} pages={pages} page={page}
+                size={PAGE} onPick={setPage} /></View>}
         </View>
 
         {bottomSection}

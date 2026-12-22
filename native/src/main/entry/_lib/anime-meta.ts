@@ -114,8 +114,11 @@ export function rankingBadges(rankings?: Ranking[] | null): RankingBadge[] {
 
 /** "#7 Popular Winter 2024", "#45 Popular All Time", "#3 Highest Rated 2024" */
 export function rankingLabel(t: Translate, badge: RankingBadge): string {
-    const when = badge.allTime ? t("All Time", "aller Zeiten")
-        : badge.season && badge.year ? seasonWithYear(t, badge.season, badge.year) : String(badge.year ?? "")
-    const kind = badge.type === "POPULAR" ? t("Popular", "Beliebt") : t("Highest Rated", "Bestbewertet")
-    return `#${badge.rank} ${kind} ${when}`.trim()
+    const season = badge.season && badge.year ? seasonWithYear(t, badge.season, badge.year) : ""
+    const popular = badge.type === "POPULAR"
+    const year = String(badge.year ?? "")
+    return t(
+        `#${badge.rank} ${popular ? "most popular" : "highest rated"} of ${badge.allTime ? "all time" : season || year}`,
+        `Platz ${badge.rank} der ${popular ? "beliebtesten" : "bestbewerteten"} ${badge.allTime ? "aller Zeiten" : season ? `im ${season}` : year}`,
+    ).trim()
 }

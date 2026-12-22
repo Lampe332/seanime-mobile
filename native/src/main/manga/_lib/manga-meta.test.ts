@@ -27,7 +27,7 @@ describe("publishingPeriod", () => {
 describe("manga ranking badges", () => {
     it("label a year's place without a season", () => {
         const [badge] = rankingBadges([{ type: "RATED", rank: 4, allTime: false, year: 2021, season: null }])
-        expect(rankingLabel(de, badge)).toBe("#4 Bestbewertet 2021")
+        expect(rankingLabel(de, badge)).toBe("Platz 4 der bestbewerteten 2021")
     })
 })
 

@@ -32,6 +32,8 @@ const RELATION_LABELS: Record<string, [string, string]> = {
     CONTAINS: ["Contains", "Enthält"],
 }
 
+const isNextPart = (relation: string | null | undefined) => relation === "PREQUEL" || relation === "SEQUEL"
+
 /** The relation as a label; a type this list does not know keeps its English form. */
 export function relationLabel(t: Translate, type: string | null | undefined) {
     const known = RELATION_LABELS[type ?? ""]
@@ -56,6 +58,8 @@ export function RelationsRecommendationsSection({ entry, details, loading }: {
             : undefined
         const anime = (edges ?? []).filter(Boolean)
             .filter(n => n.node?.format !== "MANGA" && n.node?.format !== "ONE_SHOT" && n.node?.format !== "NOVEL" && n.node?.format !== "MUSIC" && n.relationType !== "CHARACTER")
+            // the parts before and after first: a long series has more relations than the four shown (sort keeps AniList's order otherwise)
+            .sort((a, b) => Number(isNextPart(b.relationType)) - Number(isNextPart(a.relationType)))
             .slice(0, 4)
         return [
             ...(sourceManga ? [{ key: `manga-${sourceManga.id}`, media: sourceManga as AL_BaseManga, type: "manga", label: t("Manga", "Manga") } satisfies Card] : []),

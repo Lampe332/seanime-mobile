@@ -20,6 +20,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
+import { providerTimeoutMs } from "@/main/onlinestream/_lib/onlinestream-provider-trial"
 import { EPISODE_LIST_LIMIT_MS } from "@/main/onlinestream/_lib/onlinestream-episode-wait"
 
 function episodeListRequest(id: Nullish<string | number>, provider: Nullish<string>, dubbed: boolean) {
@@ -82,6 +83,11 @@ export function useGetOnlineStreamEpisodeSource(id: Nullish<string | number>,
         },
         enabled: enabled && !!provider,
         muteError: true,
+        // CA2: a source that never answers ends in an error with "Retry"; a stream addon gets its longer time
+        timeLimit: {
+            ms: Math.max(EPISODE_LIST_LIMIT_MS, providerTimeoutMs(provider)),
+            message: tr("The source did not answer in time.", "Die Quelle hat nicht rechtzeitig geantwortet."),
+        },
         gcTime: 0,
     })
 }

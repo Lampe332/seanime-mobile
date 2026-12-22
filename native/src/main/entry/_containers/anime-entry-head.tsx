@@ -6,7 +6,8 @@ import { RoundButton } from "@/components/shared/floating-head"
 import { ChipRow } from "@/components/shared/phone-cards"
 import type { TabItem } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { getAppLanguage, useTr } from "@/lib/app-language"
+import { dateFnsLocale } from "@/lib/i18n/format"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
@@ -16,13 +17,16 @@ import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_feature
 import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { genreLabel, listStatusLabel } from "@/main/discover/_lib/discover-phone"
-import { continuesWatching, hexToRgb, scoreRankParts } from "@/main/entry/_lib/anime-head"
+import { hexToRgb, primaryAction, scoreRankParts } from "@/main/entry/_lib/anime-head"
+import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { airingYears, rankingBadges, rankingLabel } from "@/main/entry/_lib/anime-meta"
 import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
 import type { AnimeEntryView } from "@/main/entry/_lib/anime-entry-view"
 import { useHandleEpisodeSection } from "@/main/entry/_lib/handle-episode-section"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
+import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
 import { Image } from "expo-image"
+import { useSetAtom } from "jotai"
 import { isTallHero } from "@/lib/helpers/media-images"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -96,7 +100,29 @@ export function AnimeEntryColumnVeil({ height, top }: { height: number, top: num
         experimental_backgroundImage: veil }} />
 }
 
-export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes, actions, after, aboutMore }: {
+/** VT1: the same veil on the anime page, beside the banner instead of in the scrolled column, so it neither ends in hard edges nor scrolls off alone */
+export function AnimeEntryBannerVeil({ height, left, edge, follow }: {
+    height: number
+    /** where the left column ends */
+    left: number
+    /** the gap between the columns, over which the veil comes in, so it shows no edge */
+    edge: number
+    follow: SharedValue<number>
+}) {
+    const ground = glowGround(0, usePalette()).join(",")
+    const veil = `linear-gradient(180deg, rgba(${ground},${ENTRY_COLUMN_VEIL}) 0%, rgba(${ground},${ENTRY_COLUMN_VEIL}) 55%, rgba(${ground},1) 100%)`
+    // it rides up with the banner, which lies behind both columns (AnimeEntryBanner)
+    const followStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.min(Math.max(follow.value, 0), height) }] }))
+    return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left, right: 0, height, flexDirection: "row" }, followStyle]}>
+        <View style={{ width: edge, experimental_backgroundImage: `linear-gradient(90deg, rgba(${ground},0) 0%, rgba(${ground},${ENTRY_COLUMN_VEIL}) 100%)` }} />
+        <View style={{ flex: 1, experimental_backgroundImage: veil }} />
+    </Animated.View>
+}
+
+/** where "Continue" plays from the library view, in this order */
+const STREAM_VIEWS = ["onlinestream", "torrentstream", "debridstream"] as const
+
+export function NewEntryHeader({ entry, details, wide, tablet, view, sources, onPickView, onEpisodes, actions, after, aboutMore }: {
     entry: Anime_Entry
     details?: AL_AnimeDetailsById_Media
     wide: boolean
@@ -129,11 +155,11 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
     const [editOpen, setEditOpen] = React.useState(false)
     const [actionsShown, setActionsShown] = React.useState(false)
 
-    // the primary button plays the next library episode (the episode list's own play); elsewhere it glides to the episodes,
-    // where the next one waits with its play button
+    // the primary button plays the next episode: the library's file (the episode list's own play) or, through its source's
+    // view, the stream (play-request.ts); without one it glides to the episodes (anime-head.ts primaryAction)
     const { episodesToWatch } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
-    const next = view === "library" && IN_APP_PLAYER_READY && !entry._isNakamaEntry ? episodesToWatch[0] : undefined
+    const setPlayRequest = useSetAtom(playRequestAtom)
 
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
     const format = media.format && FORMAT_LABELS[media.format] ? t(...FORMAT_LABELS[media.format]) : media.format
@@ -141,7 +167,13 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
     const meta = [format, airingYears(t, media), status].filter(Boolean).join(" · ")
     const total = media.episodes
     const progress = listData?.progress ?? 0
-    const upNext = progress > 0 && (!total || progress < total) ? progress + 1 : null
+    const libraryNext = view === "library" && IN_APP_PLAYER_READY && !entry._isNakamaEntry
+        ? episodesToWatch.find(e => e.progressNumber > progress) ?? episodesToWatch[0] : undefined
+    const streamView = view !== "library" ? view : STREAM_VIEWS.find(v => sources.some(s => s.value === v))
+    const airing = media.nextAiringEpisode
+    const primary = primaryAction({ fileProgress: libraryNext?.progressNumber ?? null, progress, total, airingEpisode: airing?.episode ?? null,
+        canStream: IN_APP_PLAYER_READY && !!streamView })
+    const next = primary.kind === "library" ? libraryNext : undefined
     // r10c: Classic's facts (EntryFacts: studios, ranking badges, genres; the same links) plus the mean score, in one row
     // that scrolls sideways with a soft edge instead of a block of wrapped chips
     const badges = rankingBadges(details?.rankings)
@@ -170,8 +202,22 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
     }
     const synopsis = plainDescription(media.description) || t("No description available.", "Keine Beschreibung verfügbar.")
     const primaryLabel = next
-        ? (continuesWatching(progress, next.progressNumber) ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
-        : upNext ? t(`Continue with episode ${upNext}`, `Weiter mit Folge ${upNext}`) : t("Episodes & playback", "Folgen & Wiedergabe")
+        ? (primary.kind === "library" && primary.continues ? t(`Continue with episode ${next.episodeNumber}`, `Weiter mit Folge ${next.episodeNumber}`) : t(`Play episode ${next.episodeNumber}`, `Folge ${next.episodeNumber} abspielen`))
+        : primary.kind === "stream" ? t(`Continue with episode ${primary.number}`, `Weiter mit Folge ${primary.number}`)
+        : primary.kind === "wait" ? (airing?.airingAt && airing.episode === primary.number
+            ? ((when: string) => t(`Episode ${primary.number} airs ${when}`, `Folge ${primary.number} erscheint ${when}`))(
+                formatDistanceToNow(new Date(airing.airingAt * 1000), { addSuffix: true, ...dateFnsLocale(getAppLanguage()) }))
+            : t(`Episode ${primary.number} isn't out yet`, `Folge ${primary.number} ist noch nicht erschienen`))
+        : t("Episodes & playback", "Folgen & Wiedergabe")
+    const plays = !!next || primary.kind === "stream"
+    const onPrimary = () => {
+        if (next) playMediaFile({ path: next.localFile?.path ?? "", mediaId: entry.mediaId, episode: next })
+        else if (primary.kind === "stream" && streamView) {
+            if (streamView !== view) onPickView(streamView)
+            setPlayRequest({ mediaId: entry.mediaId, episode: primary.number, view: streamView })
+            onEpisodes?.()
+        } else onEpisodes?.()
+    }
 
     return <View>
         <View className="gap-4">
@@ -194,10 +240,10 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, onEpisodes,
 
         {/* r10a: one clear primary action; r10c: the list entry's edit sits with the progress below. R18 (V12): the wide
             tablet shows the episodes beside the head, so without an episode to play there is nothing to jump to */}
-        {(!!next || !!onEpisodes) && <View className="flex-row items-center">
-            <Pressable accessibilityRole="button" onPress={next ? () => playMediaFile({ path: next.localFile?.path ?? "", mediaId: entry.mediaId, episode: next }) : onEpisodes}
+        {(plays || !!onEpisodes) && <View className="flex-row items-center">
+            <Pressable accessibilityRole="button" onPress={onPrimary}
                 className="min-h-[50px] flex-1 flex-row items-center justify-center gap-2 rounded-full bg-brand-500 px-5 active:bg-brand-600">
-                {next ? <Play size={18} color="#fff" fill="#fff" /> : <ChevronDown size={18} color="#fff" strokeWidth={2.5} />}
+                {plays ? <Play size={18} color="#fff" fill="#fff" /> : <ChevronDown size={18} color="#fff" strokeWidth={2.5} />}
                 <Text numberOfLines={1} className="text-[16px] font-semibold text-white">{primaryLabel}</Text>
             </Pressable>
         </View>}

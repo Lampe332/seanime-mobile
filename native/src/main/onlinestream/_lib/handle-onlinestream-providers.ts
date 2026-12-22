@@ -25,5 +25,6 @@ export function useHandleOnlinestreamProviderExtensions() {
     return {
         providerExtensions: providerExtensions ?? [],
         providerExtensionOptions: options,
+        ready: !!providerExtensions,
     }
 }

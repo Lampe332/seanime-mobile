@@ -1,10 +1,11 @@
+import { useLatestFunction } from "@/lib/helpers/debug"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-head"
 import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
 import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
-import { AnimeEntryBanner, AnimeEntryColumnVeil, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
+import { AnimeEntryBanner, AnimeEntryBannerVeil, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
 import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
 import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
 import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatus, useToggleAnimeEntrySilenceStatus } from "@/api/hooks/anime_entries.hooks"
@@ -85,6 +86,8 @@ import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } 
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { useAtom, useAtomValue } from "jotai"
+import { player_miniAtom } from "@/main/_features/player/player.atoms"
+import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import BadgeCheck from "lucide-react-native/icons/badge-check"
 import Bell from "lucide-react-native/icons/bell"
 import BellOff from "lucide-react-native/icons/bell-off"
@@ -301,17 +304,49 @@ export function AnimeEntryPage() {
         if (mediaId === backTo) setBackTo(null)
         else if (shownId && mediaId) setTrail(list => [...list, shownId])
     }
-    React.useEffect(() => {
+    // r10c New: the episodes' top lands right under the floating row (measured on screen), so the source starts 12dp below it
+    const toEpisodes = useLatestFunction((animated: boolean) => headSlots.fresh && !foreign && !wide
+        ? episodesRef.current?.measureInWindow((_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + y - headTop - HEAD_ACTION_SIZE), animated }))
+        : scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated }))
+    // this anime's stream plays on: opened from the mini player, the page starts at the box with the picture, not at the top
+    const playsHere = !!mediaId && String(onlineMediaId ?? "") === mediaId && !hidden.includes("onlinestream")
+    const [boxVisit, setBoxVisit] = React.useState(0)
+    const startScroll = useLatestFunction(() => {
+        columnRef.current?.scrollTo({ y: 0, animated: false })
+        if (playsHere && (!params.tab || params.tab === "onlinestream")) {
+            setBoxVisit(visit => visit + 1)
+            return
+        }
+        setBoxVisit(0)
         pageScroll.set(0)
         scrollRef.current?.scrollTo({ y: 0, animated: false })
-        columnRef.current?.scrollTo({ y: 0, animated: false })
-    }, [mediaId, scrollRef, pageScroll])
-    // V3: the same anime opened anew (not by Back) starts at the top too; the effect above only sees a new id
-    useOnFreshOpen(() => {
-        pageScroll.set(0)
-        scrollRef.current?.scrollTo({ y: 0, animated: false })
-        columnRef.current?.scrollTo({ y: 0, animated: false })
     })
+    React.useEffect(() => {
+        if (!boxVisit || !scrollShown) return
+        // once the head above has its height
+        const timer = setTimeout(() => toEpisodes(false), 250)
+        return () => clearTimeout(timer)
+    }, [boxVisit, scrollShown, toEpisodes])
+    // leaving the full screen: the picture goes into the box, so the page shows it
+    const small = useAtomValue(player_miniAtom)
+    const showBox = useLatestFunction(() => {
+        if (!focused || !playsHere) return
+        episodesRef.current?.measureInWindow((_x, y) => {
+            if (y < 0 || y > window.height / 2) toEpisodes(!reduceMotion)
+        })
+    })
+    React.useEffect(() => {
+        if (small) showBox()
+    }, [small, showBox])
+    // "Continue with episode N" waits only while its view is on screen (play-request.ts)
+    const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
+    const staleRequest = !!playRequest && (!focused || String(playRequest.mediaId) !== mediaId || playRequest.view !== view)
+    React.useEffect(() => {
+        if (staleRequest) setPlayRequest(null)
+    }, [staleRequest, setPlayRequest])
+    React.useEffect(() => startScroll(), [mediaId, startScroll])
+    // V3: the same anime opened anew (not by Back) starts at the top too; the effect above only sees a new id
+    useOnFreshOpen(startScroll)
     // the cover flight's way back (registered later) lets these steps go first
     useCoverFlightPageBackSteps(trail.length > 0)
     const trailBack = () => {
@@ -392,14 +427,10 @@ export function AnimeEntryPage() {
     const fresh = headSlots.fresh && !foreign
     // R19 (Nick): the banner can be turned off in Settings › UI; the head then stands on the calm page ground
     const banner = entryBannerShown(fresh, bannerOn)
-    // r10c New: the episodes' top lands right under the floating row (measured on screen), so the source starts 12dp below it
-    const toEpisodes = () => fresh && !wide
-        ? episodesRef.current?.measureInWindow((_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + y - headTop - HEAD_ACTION_SIZE), animated: !reduceMotion }))
-        : scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated: !reduceMotion })
     const Head = fresh ? NewEntryHeader : EntryHeader
     const inlineSwitch = !wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>
     const header = <Head entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
-        onEpisodes={wide ? undefined : toEpisodes}
+        onEpisodes={wide ? undefined : () => toEpisodes(!reduceMotion)}
         view={pageView} sources={tabs} onPickView={pickView}
         topRow={fresh || rail ? undefined : <ClassicTopRow onBack={() => trail.length > 0 ? trailBack() : router.back()}
             more={foreign ? undefined : <MoreButton tablet={false} onPress={() => setMoreOpen(true)} />} />}
@@ -447,6 +478,8 @@ export function AnimeEntryPage() {
         {/* glass (package 5): the screen's one light from the cover, behind both columns */}
         <ScreenGlow color={entry?.media?.coverImage?.color} />
         {banner && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow={pageScroll} />}
+        {banner && wide && <AnimeEntryBannerVeil height={Math.round(window.height * 0.55)} left={24 + entryColumnWidth(window.width)}
+            edge={window.width >= 1400 ? 48 : 40} follow={pageScroll} />}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
                 than the screen scrolls on its own. Characters and relations follow the episodes in the right column. */}
@@ -459,7 +492,6 @@ export function AnimeEntryPage() {
                 contentContainerStyle={wide ? scrollPadding
                     : { ...scrollPadding, width: "100%", alignSelf: "center", paddingHorizontal: rail ? 24 : 0, ...(!rail ? { backgroundImage: pageTint(0, palette) } : null) }}>
                 <View ref={setContent} collapsable={false} onLayout={e => onContentLayout(e.nativeEvent.layout.x, e.nativeEvent.layout.y)}>
-                    {banner && wide && <AnimeEntryColumnVeil height={Math.round(window.height * 0.55)} top={scrollPadding.paddingTop} />}
                     {banner && !wide && <AnimeEntryBanner media={entry.media} height={scrollPadding.paddingTop + (rail ? 300 : 240)}
                         style={{ top: -scrollPadding.paddingTop, left: rail ? -24 : 0, right: rail ? -24 : 0 }} />}
                     {!wide && <View className={rail ? "pb-2" : fresh ? "px-4 pt-4" : "px-4 pb-2 pt-4"}>{header}</View>}
@@ -612,7 +644,8 @@ function AboutAnime({ entry, title, details, more }: { entry: Anime_Entry, title
     // `.mobile-anime-details > p`: margin .25rem 0 .9rem – between two paragraphs the margins collapse to .9rem
     const p = "mb-[14.4px] text-sm leading-[22.4px] text-sm-text-muted"
     return <View>
-        {!more && <Text className={cn(p, "mt-1")}>{title}</Text>}
+        {/* VT7: the page's title stands above already; the other ones say what they are */}
+        {((!!english && english !== title) || (!!romaji && romaji !== title)) && <Text className="mb-1 mt-1 text-[13px] font-semibold text-sm-text-subtle">{t("Other titles", "Andere Titel")}</Text>}
         {!!english && english !== title && <Text className={p}>{english}</Text>}
         {!!romaji && romaji !== title && romaji !== english && <Text className={p}>{romaji}</Text>}
         {/* New shows the synopsis itself (anime-entry-head.tsx): here only the other titles, credits and links */}

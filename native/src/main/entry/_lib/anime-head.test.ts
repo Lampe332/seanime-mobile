@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
-import { animeHeadSlots, continuesWatching, hexToRgb, scoreRankParts } from "./anime-head"
+import { animeHeadSlots, continuesWatching, hexToRgb, scoreRankParts, primaryAction } from "./anime-head"
 
 describe("animeHeadSlots (part anime-header)", () => {
     it("keeps the Classic head unchanged", () => {
@@ -41,5 +41,29 @@ describe("continuesWatching", () => {
     it("plays the first episode, and the last one of a finished anime again", () => {
         expect(continuesWatching(0, 1)).toBe(false)
         expect(continuesWatching(12, 12)).toBe(false)
+    })
+})
+
+describe("primaryAction (CA6, CA17, VT2): the big button says and does one thing", () => {
+    const base = { fileProgress: null, progress: 0, total: 12, airingEpisode: null, canStream: true }
+    it("plays the next unseen file of the library", () => {
+        expect(primaryAction({ ...base, progress: 3, fileProgress: 4 })).toEqual({ kind: "library", continues: true })
+        expect(primaryAction({ ...base, fileProgress: 1 })).toEqual({ kind: "library", continues: false })
+    })
+    it("CA17: never offers a seen file while newer episodes are out", () => {
+        expect(primaryAction({ ...base, progress: 8, fileProgress: 8 })).toEqual({ kind: "stream", number: 9 })
+        expect(primaryAction({ ...base, progress: 8, fileProgress: 5, canStream: false })).toEqual({ kind: "episodes" })
+    })
+    it("lets a finished anime play again from the library", () => {
+        expect(primaryAction({ ...base, progress: 12, fileProgress: 1 })).toEqual({ kind: "library", continues: false })
+    })
+    it("VT2: an episode that is not out yet is announced, not offered", () => {
+        expect(primaryAction({ ...base, progress: 8, airingEpisode: 9 })).toEqual({ kind: "wait", number: 9 })
+        expect(primaryAction({ ...base, progress: 7, airingEpisode: 9 })).toEqual({ kind: "stream", number: 8 })
+    })
+    it("leads to the episodes when nothing was watched or nothing can stream", () => {
+        expect(primaryAction(base)).toEqual({ kind: "episodes" })
+        expect(primaryAction({ ...base, progress: 12 })).toEqual({ kind: "episodes" })
+        expect(primaryAction({ ...base, progress: 3, canStream: false })).toEqual({ kind: "episodes" })
     })
 })

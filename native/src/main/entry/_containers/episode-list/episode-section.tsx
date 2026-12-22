@@ -1,5 +1,4 @@
 import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, Anime_Episode, Anime_LocalFileType } from "@/api/generated/types"
-import { withoutServerError } from "@/lib/server/without-server"
 import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { useUpdateLocalFileData } from "@/api/hooks/localfiles.hooks"
@@ -20,7 +19,7 @@ import { accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
-import { episodeListSlots, episodeRowLine, pageWithin } from "@/main/entry/_lib/episode-row"
+import { episodeListSlots, episodeRowLine, episodeTitleText, firstOpenPage, pageRange, pageWithin } from "@/main/entry/_lib/episode-row"
 import { parseISO } from "date-fns/parseISO"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHasTorrentProvider, useServerStatus } from "@/main/_hooks/use-server-status"
@@ -43,7 +42,6 @@ import ChevronDown from "lucide-react-native/icons/chevron-down"
 import Download from "lucide-react-native/icons/download"
 import EyeOff from "lucide-react-native/icons/eye-off"
 import Ellipsis from "lucide-react-native/icons/ellipsis"
-import FileVideo from "lucide-react-native/icons/file-play"
 import Info from "lucide-react-native/icons/info"
 import LibraryBig from "lucide-react-native/icons/library-big"
 import LockOpen from "lucide-react-native/icons/lock-open"
@@ -82,7 +80,7 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
     const { media, hasInvalidEpisodes, episodesToWatch, mainEpisodes, specialEpisodes, ncEpisodes } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
     const { data: watchHistory } = useGetContinuityWatchHistory()
-    const [chosenPage, setPage] = React.useState(1)
+    const [chosenPage, setPage] = React.useState<number | null>(null)
     // R18 (V1): ten episodes from the next unwatched one, the rest (and the pages) behind "Show all" in place (per anime)
     const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
     // the tap's frame builds only the rows on screen; the rest (below the fold) follows once the page has come in, a few
@@ -122,7 +120,9 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
     const allShown = allShownFor === entry.mediaId || windowed.length === mainEpisodes.length
     const paginate = allShown && mainEpisodes.length >= PAGINATE_FROM
     const pages = paginate ? Math.ceil(mainEpisodes.length / PAGE) : 1
-    const page = pageWithin(chosenPage, pages)
+    // CA8: a long list opens on the page of the next unwatched episode
+    const numbers = mainEpisodes.map(e => e.progressNumber)
+    const page = pageWithin(chosenPage ?? firstOpenPage(numbers, entry.listData?.progress ?? 0, PAGE), pages)
     const pageEpisodes = !allShown ? windowed : paginate ? mainEpisodes.slice((page - 1) * PAGE, page * PAGE) : mainEpisodes
     const shown = pageEpisodes.slice(0, rows)
 
@@ -142,14 +142,9 @@ export function EpisodeSection({ entry, bottomSection }: { entry: Anime_Entry, b
                     onPlay={play} percentageComplete={getEpisodePercentageComplete(watchHistory, entry.mediaId, episode.episodeNumber)} />)}
                 {!allShown && <ShowAllEpisodes count={mainEpisodes.length} onPress={() => {
                     setAllShownFor(entry.mediaId)
-                    setPage(1)
+                    setPage(null)
                 }} />}
-                {pages > 1 && <View className="mt-6 flex-row flex-wrap justify-center gap-1">
-                    {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
-                        onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
-                        <Text className={n === page ? "font-semibold" : "text-sm-text-muted"}>{n}</Text>
-                    </Pressable>)}
-                </View>}
+                {pages > 1 && <View className="mt-6"><EpisodePages numbers={numbers} pages={pages} page={page} size={PAGE} onPick={setPage} /></View>}
             </View>
 
             {!entry._isNakamaEntry && <UndownloadedEpisodeList downloadInfo={entry.downloadInfo} media={media} watchedProgress={entry.listData?.progress} rows={rows} />}
@@ -183,6 +178,18 @@ export function ShowAllEpisodes({ count, onPress }: { count: number, onPress: ()
 }
 
 /** Stresstest 5: a spoiler title said plainly instead of grey bars that read as loading (the number stays above it) */
+/** The pages of a long episode list, each named by its episodes ("25–48") */
+export function EpisodePages({ numbers, pages, page, size, onPick }: { numbers: number[], pages: number, page: number, size: number, onPick: (page: number) => void }) {
+    const t = useTr()
+    return <View className="flex-row flex-wrap justify-center gap-1">
+        {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
+            accessibilityLabel={`${t("Episodes", "Folgen")} ${pageRange(numbers, n, size)}`} onPress={() => onPick(n)}
+            className={cn("h-12 min-w-12 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
+            <Text style={{ fontVariant: ["tabular-nums"] }} className={n === page ? "font-semibold" : "text-sm-text-muted"}>{pageRange(numbers, n, size)}</Text>
+        </Pressable>)}
+    </View>
+}
+
 function HiddenTitle() {
     const colors = useThemeColors()
     const t = useTr()
@@ -209,12 +216,12 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
             const percent = getEpisodePercentageComplete(watchHistory, entry.mediaId, episode.episodeNumber)
             const minutes = getEpisodeMinutesRemaining(watchHistory, entry.mediaId, episode.episodeNumber)
             return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !onPlay }} disabled={!onPlay} onPress={() => onPlay?.(episode)}
-                accessibilityLabel={`${t("Play", "Abspielen")}: ${episode.displayTitle}${episode.episodeTitle ? ` · ${episode.episodeTitle}` : ""}`}
+                accessibilityLabel={`${t("Play", "Abspielen")}: ${episodeTitleText(t, episode.displayTitle)}${episode.episodeTitle ? ` · ${episode.episodeTitle}` : ""}`}
                 style={{ width: cardWidth }} className="aspect-video justify-end overflow-hidden rounded-surface bg-sm-surface-control">
                 {!!image && <Image cachePolicy="memory-disk" source={getImageUrl(image)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
                 <View className="px-3 pb-3 pt-8" style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.85) 60%)" }}>
                     {!!episode.episodeTitle && <Text numberOfLines={1} className={cn("text-[13px]", light ? "text-white/75" : "text-sm-text-muted")}>{episode.episodeTitle}</Text>}
-                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{episode.displayTitle}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
+                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{episodeTitleText(t, episode.displayTitle)}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
                 </View>
                 {!!percent && <View className="absolute bottom-0 left-0 h-1 w-full bg-white/10"><View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" /></View>}
             </Pressable>
@@ -254,12 +261,13 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
     const serverStatus = useServerStatus()
     const glass = useGlassParts()
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: media.id, episodeNumber, watchedProgress })
-    const line = episodeRowLine({ title, episodeTitle, length, episodeNumber, watchedProgress, isWatched })
+    const words = episodeRowLine({ title, episodeTitle, length, episodeNumber, watchedProgress, isWatched })
+    const line = { ...words, label: episodeTitleText(t, words.label) }
     // Stresstest 5 (Nick): a hidden episode picture shows the anime's cover sharp, not its own picture blurred
     const shown = (spoiler.blurImage ? null : image) || posterImageOf(media.coverImage)
     const playable = !!onPress
     const progress = serverStatus?.settings?.library?.enableWatchContinuity && !!percentageComplete && !isWatched ? Math.min(100, percentageComplete) : 0
-    const minutes = line.minutes ? ` · ${line.minutes} min` : ""
+    const minutes = line.minutes ? ` · ${line.minutes} ${t("min", "Min.")}` : ""
     // iOS 27 (Glas_vs_iOS27 2.5): rows are content, not glass; on glass they take the small blocks' tint with a hairline only
     return <View style={glass?.track} className={cn("mb-2 flex-row items-center overflow-hidden rounded-[16px]",
         !glass && cn("border bg-sm-surface-raised", light ? "border-sm-line" : "border-white/10"),
@@ -328,7 +336,7 @@ function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInv
             <View className="min-w-0 flex-1">
                 {isInvalid && <Text className="text-[13px] text-sm-danger">{t("Unidentified", "Nicht erkannt")}</Text>}
                 <Text numberOfLines={2} className={cn(episodeTitle ? "text-xs leading-[17px] text-sm-text-subtle" : "text-[15px] font-semibold")}>
-                    {title.replaceAll("`", "'")}{!!episodeTitle && !!length && `   ${length}m`}
+                    {episodeTitleText(t, title).replaceAll("`", "'")}{!!episodeTitle && !!length && `   ${length} ${t("min", "Min.")}`}
                 </Text>
                 {!!episodeTitle && episodeTitle !== title && (spoiler.blurTitle
                     // only the episode number stays readable (4.5.1, Nick); Stresstest 5: said plainly, not as grey bars
@@ -351,7 +359,7 @@ export function IconAction({ icon: Icon, label, color: colorProp, disabled, onPr
     const color = colorProp ?? colors.smTextSubtle
     return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !!disabled }} disabled={disabled}
         onPress={event => onPress?.({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
-        className={cn("h-11 w-11 items-center justify-center rounded-full active:bg-sm-surface-control", disabled && "opacity-60")}>
+        className={cn("h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control", disabled && "opacity-60")}>
         <Icon size={20} color={color} />
     </Pressable>
 }
@@ -380,7 +388,7 @@ export function PluginEpisodeMenu({ type, episode, title }: { type: keyof typeof
     </>
 }
 
-/** A library episode: lock toggle and its menu (Mark as watched, File info, Update metadata, Copy stream URL, Unmatch) */
+/** A library episode: lock toggle and its menu (Mark as watched, File info, Update metadata, Unmatch) */
 /** memo: a stage of more rows (staged-count.ts) leaves the rows already built alone */
 const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched, watchedProgress, onPlay, percentageComplete, mobileEntry }: {
     episode: Anime_Episode
@@ -401,12 +409,6 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
     const pluginItems = usePluginActions("episodeGridItems", libraryEpisodeItems)
     const runPlugin = useRunPluginAction()
 
-    // the library's and the Nakama host's stream addresses were the server's; the app has none to copy (toast)
-    const copyStreamUrl = () => {
-        if (!episode.localFile) return
-        toast.error(withoutServerError("The stream address").message)
-    }
-
     // Nakama's and the media server's files are not this device's: no metadata, unmatching, locking or plugin items
     const ownFile = !episode._isNakamaEpisode && !isMediaServerEpisode(episode)
 
@@ -422,7 +424,6 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
         }] : []),
         ...(episode.localFile ? [{ id: "info", label: t("File info", "Dateiinfo"), icon: Info, onPress: () => setSheet("info") }] : []),
         ...(ownFile ? [{ id: "metadata", label: t("Update metadata", "Metadaten ändern"), icon: PencilLine, onPress: () => setSheet("metadata") }] : []),
-        ...(episode.localFile ? [{ id: "stream-url", label: t("Copy stream URL", "Stream-URL kopieren"), icon: FileVideo, onPress: () => void copyStreamUrl() }] : []),
         ...(ownFile && episode.localFile ? [{ id: "unmatch", label: t("Unmatch", "Zuordnung lösen"), icon: Unlink,
             onPress: () => updateLocalFile(episode.localFile!, { mediaId: 0, locked: false, ignored: false }) }] : []),
         // the plugins' items for library episodes (PluginEpisodeGridItemMenuItems type "library")
@@ -443,7 +444,7 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
                 <IconAction icon={Ellipsis} label={t("Episode options", "Optionen der Folge")} onPress={setMenuAt} />
             </>} />
         {/* only while open: closed it renders nothing, but its window, inset and bar hooks ran in every row */}
-        {!!menuAt && <CardMenu anchor={menuAt} title={episode.displayTitle} items={items} onClose={closeMenu} />}
+        {!!menuAt && <CardMenu anchor={menuAt} title={episodeTitleText(t, episode.displayTitle)} items={items} onClose={closeMenu} />}
         {sheet === "info" && <EpisodeInfoDialog episode={episode} onClose={() => setSheet(null)} />}
         {sheet === "metadata" && <MetadataSheet episode={episode} onClose={() => setSheet(null)} />}
     </>
@@ -453,7 +454,7 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
 export function EpisodeInfoDialog({ episode, onClose }: { episode: Anime_Episode, onClose: () => void }) {
     const t = useTr()
     const summary = (episode.episodeMetadata?.summary || episode.episodeMetadata?.overview)?.replaceAll("`", "'")?.replace(/source:.*/gi, "")
-    return <Dialog title={episode.displayTitle} open onOpenChange={open => !open && onClose()}>
+    return <Dialog title={episodeTitleText(t, episode.displayTitle)} open onOpenChange={open => !open && onClose()}>
         {!!episode.episodeTitle && <Text className="text-lg font-semibold">{episode.episodeTitle.replaceAll("`", "'")}</Text>}
         <Muted>{episode.episodeMetadata?.airDate || t("Unknown airing date", "Sendedatum unbekannt")} - {t(`${episode.episodeMetadata?.length || "N/A"} minutes`, `${episode.episodeMetadata?.length || "N/A"} Minuten`)}</Muted>
         <Text className="text-sm-text-muted">{summary || t("No summary", "Keine Zusammenfassung")}</Text>
@@ -481,7 +482,7 @@ function MetadataSheet({ episode, onClose }: { episode: Anime_Episode, onClose: 
         toast.success(t("Metadata saved", "Metadaten gespeichert"))
     })
     const field = "min-h-12 rounded-surface-sm bg-sm-surface-raised px-4 font-sans text-base text-sm-text"
-    return <Sheet title={episode.displayTitle} description={episode.localFile?.name} open onOpenChange={open => !open && onClose()}
+    return <Sheet title={episodeTitleText(t, episode.displayTitle)} description={episode.localFile?.name} open onOpenChange={open => !open && onClose()}
         footer={<Button wrapperClassName="flex-1" loading={isPending} disabled={!valid} onPress={save}>{t("Save", "Speichern")}</Button>}>
         <SheetGroup title={t("Episode number", "Nummer der Folge")} note={t("Relative episode number. If movie, episode number = 1", "Relative Nummer der Folge. Bei einem Film ist sie 1.")}>
             <TextInput {...accentInput} value={number} onChangeText={v => setNumber(v.replace(/[^0-9]/g, ""))} keyboardType="number-pad" accessibilityLabel={t("Episode number", "Nummer der Folge")} className={field} />
@@ -535,13 +536,14 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
         .sort((a, b) => a.episodeNumber - b.episodeNumber)
     // R21a (n): a long list (Black Clover 170, not in the library) shows 10 from the next unwatched one, then "Show all" in place
     const [allShownFor, setAllShownFor] = React.useState<number | null>(null)
-    const [chosenPage, setPage] = React.useState(1)
+    const [chosenPage, setPage] = React.useState<number | null>(null)
     if (!episodes?.length) return null
     const windowed = episodeWindowBy(episodes, e => e.episodeNumber, watchedProgress ?? 0)
     const allShown = allShownFor === media.id || windowed.length === episodes.length
     const paginate = allShown && episodes.length >= PAGINATE_FROM
     const pages = paginate ? Math.ceil(episodes.length / PAGE) : 1
-    const page = pageWithin(chosenPage, pages)
+    const numbers = episodes.map(e => e.episodeNumber)
+    const page = pageWithin(chosenPage ?? firstOpenPage(numbers, watchedProgress ?? 0, PAGE), pages)
     const pageEpisodes = !allShown ? windowed : paginate ? episodes.slice((page - 1) * PAGE, page * PAGE) : episodes
     const text = !hasTorrentProvider ? t("The following episodes are not in your library:", "Diese Folgen sind nicht in deiner Bibliothek:")
         : downloadInfo?.rewatch ? t("You have not downloaded the following:", "Das hast du noch nicht heruntergeladen:")
@@ -563,7 +565,7 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
                             React.startTransition(() => openTorrentSearch("download"))
                         }} />}
                         <IconAction icon={Info} label={t("Episode info", "Infos zur Folge")} onPress={() => setInfo(episode)} />
-                        <PluginEpisodeMenu type="undownloaded" episode={episode} title={episode.displayTitle} />
+                        <PluginEpisodeMenu type="undownloaded" episode={episode} title={episodeTitleText(t, episode.displayTitle)} />
                     </>}>
                     <View className="mt-1 flex-row items-center gap-1">
                         <CalendarDays size={14} color={colors.smTextMuted} />
@@ -576,14 +578,9 @@ function UndownloadedEpisodeList({ downloadInfo, media, watchedProgress, underHe
         </View>
         {!allShown && <ShowAllEpisodes count={episodes.length} onPress={() => {
             setAllShownFor(media.id)
-            setPage(1)
+            setPage(null)
         }} />}
-        {pages > 1 && <View className="flex-row flex-wrap justify-center gap-1">
-            {Array.from({ length: pages }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityState={{ selected: n === page }}
-                onPress={() => setPage(n)} className={cn("h-11 min-w-11 items-center justify-center rounded-full px-3", n === page ? "bg-sm-surface-control" : "active:bg-sm-surface-raised")}>
-                <Text className={n === page ? "font-semibold" : "text-sm-text-muted"}>{n}</Text>
-            </Pressable>)}
-        </View>}
+        {pages > 1 && <EpisodePages numbers={numbers} pages={pages} page={page} size={PAGE} onPick={setPage} />}
         {!!info && <EpisodeInfoDialog episode={info} onClose={() => setInfo(null)} />}
     </View>
 }

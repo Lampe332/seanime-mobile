@@ -14,6 +14,9 @@ import { successFeedback } from "@/lib/feedback"
 import { useRouter } from "@/lib/navigation"
 import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-notifications"
 import { activePreset, batchRequest, downloadPresets, sheetQuality, storedEpisodes } from "@/main/android-downloads/_lib/offline-library"
+import { ShowAllEpisodes } from "@/main/entry/_containers/episode-list/episode-section"
+import { useStagedCount } from "@/main/entry/_lib/staged-count"
+import { episodeWindow } from "@/main/onlinestream/_lib/episode-window"
 import { Image } from "expo-image"
 import Download from "lucide-react-native/icons/download"
 import React from "react"
@@ -27,7 +30,7 @@ import { Pressable, View } from "react-native"
  * Mounted by the online stream screen (E2 2.15) with the provider, server, quality and audio it plays with.
  */
 
-export function EpisodeDownloadButton({ media, episodes, provider, server, quality, sureQuality, dubbed, currentEpisode, compact }: {
+export function EpisodeDownloadButton({ media, episodes, provider, server, quality, sureQuality, dubbed, progress, currentEpisode, compact }: {
     media: AL_BaseAnime
     episodes?: Onlinestream_Episode[]
     provider?: string | null
@@ -36,6 +39,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     /** What the current episode will be loaded in, when its source tells; `quality` is only the wish */
     sureQuality?: string | null
     dubbed: boolean
+    /** the watched episodes: the next one is the one chosen at first */
+    progress: number
     currentEpisode: number | null
     /** r10a (New anime page): a small round glass button with only the icon, the same sheet */
     compact?: boolean
@@ -50,6 +55,11 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     const { data: snapshot } = useGetMobileOfflineSnapshot()
     const { mutate: queue, isPending: busy } = useMobileOfflineBatch()
     const all = React.useMemo(() => [...(episodes ?? [])].sort((a, b) => a.number - b.number), [episodes])
+    const [showAll, setShowAll] = React.useState(false)
+    const windowed = React.useMemo(() => episodeWindow(all, progress), [all, progress])
+    // a long season's rows come in steps, not all in the tap's frame
+    const rows = useStagedCount(all.length, { first: windowed.length + 6, step: 10, active: open && showAll, key: `${media.id}|${showAll}` })
+    const listed = showAll ? all.slice(0, rows) : windowed
     const available = all.filter(episode => !existing.has(episode.number)).map(episode => episode.number)
     const presets = downloadPresets(available, currentEpisode)
 
@@ -57,7 +67,10 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
         // what is saved or queued when the sheet opens; the server deduplicates submissions anyway
         const stored = storedEpisodes(snapshot?.items, media.id, dubbed)
         setExisting(stored)
-        setSelected(new Set(all.filter(episode => !stored.has(episode.number)).map(episode => episode.number)))
+        // CA21: one tap must not queue a whole season; "Select all" is one tap away
+        const next = all.find(episode => episode.number > progress && !stored.has(episode.number))
+        setSelected(new Set(next ? [next.number] : []))
+        setShowAll(false)
         setOpen(true)
     }
 
@@ -85,7 +98,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
     })
     const from = currentEpisode || 1
     const chips = [
-        { id: "season", label: t("Season", "Staffel"), numbers: presets.season },
+        { id: "season", label: t("Select all", "Alle auswählen"), numbers: presets.season },
         { id: "from", label: t(`From ep. ${from}`, `Ab Folge ${from}`), numbers: presets.from },
         ...(currentEpisode !== null ? [{ id: "this", label: t("This episode", "Diese Folge"), numbers: presets.this }] : []),
     ]
@@ -96,7 +109,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
         {/* `.mobile-source-line [data-download-season]`: a raised 48dp block with --sm-radius-sm, 1rem to the sides, .875rem semibold;
             the UI Button's icon is 1em (14dp) */}
         {/* Kritik 24: with glass the button takes the Sub/Dub track's height and its glass, so the row reads as one */}
-        {compact ? <RoundButton size={44} disabled={!provider || !all.length} onPress={show} label={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
+        {compact ? <RoundButton size={48} disabled={!provider || !all.length} onPress={show} label={t("Download season / episodes", "Staffel / Folgen herunterladen")}>
             <Download size={19} color={colors.smText} />
         </RoundButton> : <Button intent="secondary" disabled={!provider || !all.length} onPress={show} leftIcon={<Download size={14} color={colors.smText} />}
             wrapperClassName={glass ? "self-stretch" : "self-center"} style={glass?.track}
@@ -132,7 +145,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
                     <Button intent="text" disabled={busy || !selected.size} onPress={() => setSelected(new Set())}>{t("Clear selection", "Auswahl leeren")}</Button>
                 </View>
                 <RowGroup>
-                    {all.map(episode => existing.has(episode.number)
+                    {listed.map(episode => existing.has(episode.number)
                         ? <View key={episode.number} className="min-h-[52px] flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 opacity-70">
                             <Text className="w-[22px] text-center text-sm text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{episode.number}</Text>
                             <Text numberOfLines={1} className="min-w-0 flex-1 text-[15px] text-sm-text-muted">{episode.title || episode.metadata?.episodeTitle || t(`Episode ${episode.number}`, `Folge ${episode.number}`)}</Text>
@@ -141,6 +154,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, server, quali
                         : <PickRow key={episode.number} checked={selected.has(episode.number)} onPress={() => toggle(episode.number)}
                             label={`${episode.number} · ${episode.title || episode.metadata?.episodeTitle || t(`Episode ${episode.number}`, `Folge ${episode.number}`)}`} />)}
                 </RowGroup>
+                {!showAll && windowed.length < all.length && <ShowAllEpisodes count={all.length} onPress={() => setShowAll(true)} />}
                 <Muted accessibilityLiveRegion="polite" className="text-[13px]">
                     {selected.size} {t("selected", "ausgewählt")} · {t("Saved episodes are skipped, the queue keeps running in the background.", "Gespeicherte Folgen werden übersprungen, die Warteschlange läuft im Hintergrund weiter.")}
                 </Muted>

@@ -78,8 +78,8 @@ describe("rankingBadges", () => {
             { type: "POPULAR", rank: 2, allTime: false, season: "WINTER", year: 2024 },
         ])
         expect(badges).toEqual([{ type: "POPULAR", rank: 45, allTime: true, season: null, year: null }])
-        expect(rankingLabel(en, badges[0])).toBe("#45 Popular All Time")
-        expect(rankingLabel(de, badges[0])).toBe("#45 Beliebt aller Zeiten")
+        expect(rankingLabel(en, badges[0])).toBe("#45 most popular of all time")
+        expect(rankingLabel(de, badges[0])).toBe("Platz 45 der beliebtesten aller Zeiten")
     })
     it("falls back to the best season or year place within #10", () => {
         const badges = rankingBadges([
@@ -88,8 +88,8 @@ describe("rankingBadges", () => {
             { type: "POPULAR", rank: 9, allTime: false, year: 2024 },
             { type: "RATED", rank: 3, allTime: false, year: 2024 },
         ])
-        expect(badges.map(b => rankingLabel(en, b))).toEqual(["#7 Popular Winter 2024", "#3 Highest Rated 2024"])
-        expect(badges.map(b => rankingLabel(de, b))).toEqual(["#7 Beliebt Winter 2024", "#3 Bestbewertet 2024"])
+        expect(badges.map(b => rankingLabel(en, b))).toEqual(["#7 most popular of Winter 2024", "#3 highest rated of 2024"])
+        expect(badges.map(b => rankingLabel(de, b))).toEqual(["Platz 7 der beliebtesten im Winter 2024", "Platz 3 der bestbewerteten 2024"])
     })
     it("ranks just over the limits give no badge", () => {
         expect(rankingBadges([
@@ -99,7 +99,7 @@ describe("rankingBadges", () => {
         expect(rankingBadges([
             { type: "RATED", rank: 100, allTime: true },
             { type: "POPULAR", rank: 10, allTime: false, season: "FALL", year: 2023 },
-        ]).map(b => rankingLabel(en, b))).toEqual(["#10 Popular Fall 2023", "#100 Highest Rated All Time"])
+        ]).map(b => rankingLabel(en, b))).toEqual(["#10 most popular of Fall 2023", "#100 highest rated of all time"])
     })
     it("one badge per kind at most", () => {
         expect(rankingBadges([

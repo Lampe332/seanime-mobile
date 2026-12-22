@@ -389,7 +389,7 @@ describe("choosing the provider's entry", () => {
 
     it("sub or dub, the year, nothing fitting, a tie", () => {
         expect(chooseEntry(stone, [found("Dr. Stone", "sub", "s"), found("Dr. Stone", "dub", "d")], true)?.id).toBe("d")
-        expect(chooseEntry(stone, [found("Dr. Stone", "sub", "s")], true)?.id).toBe("s")
+        expect(chooseEntry(stone, [found("Dr. Stone", "sub", "s")], true)).toBeNull()
         expect(chooseEntry(stone, [found("Dr. Stone (2023)", "both", "late"), found("Dr. Stone (2019)", "both", "right")], false)?.id).toBe("right")
         expect(chooseEntry(stone, [found("Swan"), found("Dragon")], false)).toBeNull()
         expect(chooseEntry(stone, [found("Dr. Stone", "both", "a"), found("dr stone", "both", "b")], false)?.id).toBe("a")

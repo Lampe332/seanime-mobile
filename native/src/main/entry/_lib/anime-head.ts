@@ -47,3 +47,32 @@ export function hexToRgb(hex?: string | null): string | null {
 export function continuesWatching(progress: number, nextProgressNumber: number): boolean {
     return progress > 0 && nextProgressNumber > progress
 }
+
+export type PrimaryAction =
+    | { kind: "library", continues: boolean }
+    | { kind: "stream", number: number }
+    | { kind: "wait", number: number }
+    | { kind: "episodes" }
+
+/**
+ * What the head's big button does. A library file only counts when it is newer than the progress (or the anime is watched
+ * to its end and plays again); an episode that is not out yet is announced; else the next one plays from a stream source.
+ * - `fileProgress`: the progress number of the library's next file, null without one
+ * - `airingEpisode`: the next episode to air, null when none is announced
+ */
+export function primaryAction({ fileProgress, progress, total, airingEpisode, canStream }: {
+    fileProgress: number | null
+    progress: number
+    total?: number | null
+    airingEpisode?: number | null
+    canStream: boolean
+}): PrimaryAction {
+    const finished = !!total && progress >= total
+    if (fileProgress !== null && (finished || fileProgress > progress)) {
+        return { kind: "library", continues: !finished && continuesWatching(progress, fileProgress) }
+    }
+    if (progress <= 0 || finished) return { kind: "episodes" }
+    const number = progress + 1
+    if (airingEpisode && number >= airingEpisode) return { kind: "wait", number }
+    return canStream ? { kind: "stream", number } : { kind: "episodes" }
+}

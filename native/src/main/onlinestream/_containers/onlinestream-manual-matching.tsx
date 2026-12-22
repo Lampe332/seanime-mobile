@@ -12,7 +12,7 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { isStremioProvider } from "@/api/hooks/stremio.hooks"
-import { matchedTitle } from "@/main/onlinestream/_lib/onlinestream-source"
+import { isNoEntryFound, matchedTitle } from "@/main/onlinestream/_lib/onlinestream-source"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useThemeColors } from "@/lib/theme/appearance"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -46,8 +46,8 @@ function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: strin
     const colors = useThemeColors()
     const t = useTr()
     const { data: existingMapping, isLoading: mappingLoading } = useGetOnlinestreamMapping({ provider, mediaId: entry.mediaId })
-    const { mutate: search, data: results, isPending: searching, isSuccess, isError, reset } = useOnlinestreamManualSearch(entry.mediaId, provider)
-    // Providers answer "no results" with an error, so both end in the same hint
+    const { mutate: search, data: results, isPending: searching, isSuccess, isError, error, reset } = useOnlinestreamManualSearch(entry.mediaId, provider)
+    // "No entry found" comes as an error too and gets the same hint as an empty list
     const searched = isSuccess || isError
     const { mutate: match, isPending: matching } = useOnlinestreamManualMapping()
     const { mutate: unmatch, isPending: unmatching } = useRemoveOnlinestreamMapping()
@@ -86,7 +86,10 @@ function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: strin
         </RowGroup>
 
         {searching ? <ActivityIndicator color={colors.smAccent} />
-            : isError ? <Muted className="text-center">{t("The search failed.", "Die Suche ist fehlgeschlagen.")}</Muted>
+            : isError && !isNoEntryFound(error) ? <View className="items-center gap-3">
+                <Muted accessibilityLiveRegion="polite" className="text-center">{t("The search failed.", "Die Suche ist fehlgeschlagen.")}</Muted>
+                <Button size="md" intent="secondary" onPress={runSearch}>{t("Try again", "Erneut versuchen")}</Button>
+            </View>
                 : searched && !results?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
                 : !!results?.length && <RowGroup>
                     {results.map(item => <View key={item.id} className="min-h-14 flex-row items-center bg-sm-surface-raised">

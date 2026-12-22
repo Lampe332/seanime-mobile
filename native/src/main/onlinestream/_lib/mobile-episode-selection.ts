@@ -27,3 +27,19 @@ export function getMobileInitialEpisode(mediaId: number, numbers: number[], prog
     if (nearest !== null) return nearest
     return [urlEpisode, selectedEpisodes.get(mediaId), progress + 1, numbers[0]].find(n => n !== undefined && numbers.includes(n))
 }
+
+/**
+ * The episode for a list that just came in. A running episode stays, also when the list lacks it: another source's list
+ * must not start a different episode by itself. Only while nothing plays the nearest one takes its place.
+ */
+export function episodeForList({ mediaId, numbers, progress, urlEpisode, current, playing }: {
+    mediaId: number
+    numbers: number[]
+    progress: number
+    urlEpisode?: number | null
+    current: number | null
+    playing: boolean
+}): number | null {
+    if (current !== null && (playing || numbers.includes(current))) return current
+    return getMobileInitialEpisode(mediaId, numbers, progress, urlEpisode ?? undefined, current) ?? null
+}

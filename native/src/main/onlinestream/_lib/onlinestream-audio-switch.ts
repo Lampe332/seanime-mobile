@@ -22,3 +22,20 @@ export function audioSwitchMessage(decision: Exclude<AudioSwitchDecision, "switc
     return toDub ? t(`Episode ${episode} isn't available dubbed`, `Folge ${episode} gibt es nicht als Dub`)
         : t(`Episode ${episode} isn't available subbed`, `Folge ${episode} gibt es nicht als Sub`)
 }
+
+/**
+ * The audio a source really delivers for the chosen one: without dub support it is always sub, so the list, the stream and
+ * a download never carry the wrong label. A source not loaded yet keeps the wish.
+ */
+export function sourceAudio(source: { supportsDub?: boolean } | undefined, wish: boolean): { dubbed: boolean, canSwitch: boolean } {
+    if (!source) return { dubbed: wish, canSwitch: true }
+    return { dubbed: !!source.supportsDub && wish, canSwitch: !!source.supportsDub }
+}
+
+/** The toast when another source was picked while an episode plays and that source cannot go on with it */
+export function providerSwitchMessage(decision: Exclude<AudioSwitchDecision, "switch">, episode: number | null,
+    t: (english: string, german: string) => string): string {
+    return decision === "list-failed"
+        ? t("That source could not be loaded. The current one plays on.", "Diese Quelle konnte nicht geladen werden. Die bisherige läuft weiter.")
+        : t(`Episode ${episode} isn't available there. The current source plays on.`, `Folge ${episode} gibt es dort nicht. Die bisherige Quelle läuft weiter.`)
+}

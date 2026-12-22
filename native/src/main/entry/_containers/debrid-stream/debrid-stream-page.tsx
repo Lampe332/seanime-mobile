@@ -13,14 +13,16 @@ import { useHandleStartDebridStream } from "@/main/entry/_containers/debrid-stre
 import { __torrentSearch_selectionAtom, __torrentSearch_selectionEpisodeAtom } from "@/main/entry/_containers/torrent-search/torrent-search.atoms"
 import { StreamPageSkeleton } from "@/main/entry/_containers/torrent-stream/_components/stream-page-skeleton"
 import { ForgetBatchDialog, StreamControlsPhone } from "@/main/entry/_containers/torrent-stream/_components/stream-controls-phone"
+import { rememberAutoSelect, startAutoSelect } from "@/main/entry/_containers/torrent-stream/_lib/auto-select-choice"
 import { TorrentStreamEpisodeSection } from "@/main/entry/_containers/torrent-stream/_components/torrent-stream-episode-section"
 import {
+    __debridStream_autoSelectChoiceAtom,
     __debridStream_autoSelectFileAtom,
     __debridStream_currentSessionAutoSelectAtom,
     useTorrentSearchSelectedStreamEpisode,
 } from "@/main/entry/_containers/torrent-stream/torrent-stream.atoms"
 import { type ForcePlaybackMethod, useForcePlaybackMethod } from "@/main/entry/_lib/handle-play-media"
-import { useAtomValue, useSetAtom } from "jotai"
+import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { View } from "react-native"
 
@@ -32,24 +34,18 @@ import { View } from "react-native"
 export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
     const t = useTr()
     const serverStatus = useServerStatus()
-    const [autoSelect, setAutoSelect] = React.useState(serverStatus?.debridSettings?.streamAutoSelect ?? false)
+    const [autoSelect, setAutoSelect] = useAtom(__debridStream_currentSessionAutoSelectAtom)
     const autoSelectFile = useAtomValue(__debridStream_autoSelectFileAtom)
-    const setCurrentSessionAutoSelect = useSetAtom(__debridStream_currentSessionAutoSelectAtom)
-
-    React.useEffect(() => {
-        setCurrentSessionAutoSelect(autoSelect)
-    }, [autoSelect, setCurrentSessionAutoSelect])
 
     const { data: episodeCollection, isLoading, isError, refetch } = useGetAnimeEpisodeCollection(entry.mediaId)
 
-    // The setting decides again when it changes or the episodes turn out to have no AniDB data (then pick yourself).
-    // The web keyed this on the torrent streaming setting by mistake; here it is the debrid one.
-    const wanted = episodeCollection?.hasMappingError ? false : (serverStatus?.debridSettings?.streamAutoSelect ?? false)
-    const [wantedFor, setWantedFor] = React.useState(wanted)
-    if (wantedFor !== wanted) {
-        setWantedFor(wanted)
-        setAutoSelect(wanted)
-    }
+    // The setting is the start; a flip of the switch is remembered past this page (auto-select-choice.ts), as for torrents.
+    // Without AniDB data for the episodes the torrent is picked by hand.
+    const [savedAutoSelect, setSavedAutoSelect] = useAtom(__debridStream_autoSelectChoiceAtom)
+    const settingAutoSelect = serverStatus?.debridSettings?.streamAutoSelect
+    React.useLayoutEffect(() => {
+        setAutoSelect(startAutoSelect({ mappingError: !!episodeCollection?.hasMappingError, setting: settingAutoSelect, saved: savedAutoSelect }))
+    }, [settingAutoSelect, savedAutoSelect, episodeCollection, setAutoSelect])
 
     const setTorrentSearchSelection = useSetAtom(__torrentSearch_selectionAtom)
     const setTorrentSearchEpisode = useSetAtom(__torrentSearch_selectionEpisodeAtom)
@@ -172,7 +168,10 @@ export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const canTap = IN_APP_PLAYER_READY || (!autoSelect && !usePreviousBatch)
 
     return <View className="gap-6">
-        <StreamControlsPhone autoSelect={autoSelect} onAutoSelect={setAutoSelect}
+        <StreamControlsPhone autoSelect={autoSelect} onAutoSelect={value => {
+            setAutoSelect(value)
+            setSavedAutoSelect(rememberAutoSelect(value, settingAutoSelect))
+        }}
             batchName={usePreviousBatch ? batchHistory?.torrent?.name : undefined} onForgetBatch={() => setForgetOpen(true)}
             forgetting={isDeletingBatchHistory} mappingError={!!episodeCollection?.hasMappingError} />
         <TorrentStreamEpisodeSection entry={entry} episodeCollection={episodeCollection} bottomSection={bottomSection} pluginType="debridstream"

@@ -4,8 +4,8 @@
  * Which of a provider's search results is the anime (§4m). The provider only gives a title, an address and sub/dub;
  * the anime gives its titles (romaji, English, synonyms), its year and how many episodes it has. Rules, in order:
  *
- * 1. Results of the wrong language kind are dropped (dub wanted: "sub" goes; sub wanted: "dub" goes), unless nothing
- *    else is left.
+ * 1. Results of the wrong language kind are dropped (dub wanted: "sub" goes; sub wanted: "dub" goes). Sub wanted and
+ *    only dub there: dub; a dub wish never falls back to sub.
  * 2. Each result gets the best likeness of its title to any of the anime's titles (synonyms count a little less).
  *    Likeness: the same after cleaning (case, accents, punctuation, "season 2" = "2nd season" = "2") is 1, otherwise
  *    the share of letter pairs both have (Dice).
@@ -111,7 +111,7 @@ export function scoreOf(media: StreamMedia, found: Found): number {
 export function chooseEntry(media: StreamMedia, results: Found[], dub: boolean): Found | null {
     const wrongKind: SubOrDub = dub ? "sub" : "dub"
     const fitting = results.filter(result => result.subOrDub !== wrongKind)
-    const candidates = fitting.length > 0 ? fitting : results
+    const candidates = dub || fitting.length > 0 ? fitting : results
     let chosen: Found | null = null
     let chosenScore = LEAST_LIKENESS
     for (const result of candidates) {

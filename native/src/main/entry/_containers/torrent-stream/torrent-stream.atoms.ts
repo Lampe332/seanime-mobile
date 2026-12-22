@@ -23,6 +23,7 @@ export const __torrentStream_autoSelectChoiceAtom = atomWithStorage<AutoSelectCh
 // debrid-stream-page.tsx
 export const __debridStream_autoSelectFileAtom = atomWithStorage("sea-debridstream-manually-select-file", false)
 export const __debridStream_currentSessionAutoSelectAtom = atom(false)
+export const __debridStream_autoSelectChoiceAtom = atomWithStorage<AutoSelectChoice | null>("sea-debridstream-auto-select-choice", null)
 
 // handle-torrent-selection.ts: the episode a stream sheet was opened for
 const __torrentSearch_streamingSelectedEpisodeAtom = atom<Anime_Episode | null>(null)
