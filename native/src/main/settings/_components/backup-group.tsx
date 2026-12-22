@@ -7,7 +7,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { type BackupFile, type BackupSummary, type RestoreMode, backupFileName } from "@/core"
 import { coreErrorText } from "@/api/client/core-error-text"
 import { SafetyBackupError, hasSafetyBackup, lastSafetyBackup, pickBackup, restoreBackupFile, saveBackupToDevice, shareBackup } from "@/lib/app-backup"
-import { getAppLanguage, plural, type Translate } from "@/lib/app-language"
+import { type AppLanguage, plural, type Translate, useAppLanguage } from "@/lib/app-language"
 import { LinkRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { reloadAppAsync } from "expo"
 import { markAppReload } from "@/lib/reload-mark"
@@ -37,13 +37,14 @@ function summaryLines(t: Translate, summary: BackupSummary): string[] {
     return parts.filter(([count]) => count > 0).map(([count, en, de]) => plural(t, count, en, de))
 }
 
-function madeOn(t: Translate, summary: BackupSummary): string {
+function madeOn(t: Translate, language: AppLanguage, summary: BackupSummary): string {
     const date = summary.createdAt ? new Date(summary.createdAt) : null
-    const when = date && !Number.isNaN(date.getTime()) ? formatDate(date, getAppLanguage(), "dateTime") : "?"
+    const when = date && !Number.isNaN(date.getTime()) ? formatDate(date, language, "dateTime") : "?"
     return t(`Made ${when} with version ${summary.appVersion || "?"}.`, `Erstellt ${when} mit Version ${summary.appVersion || "?"}.`)
 }
 
 export function BackupGroup({ t }: { t: Translate }) {
+    const language = useAppLanguage()
     const [busy, setBusy] = React.useState<"backup" | "restore" | null>(null)
     const [picked, setPicked] = React.useState<{ file: BackupFile, summary: BackupSummary, undo: boolean } | null>(null)
     const [canUndo, setCanUndo] = React.useState(() => {
@@ -144,7 +145,7 @@ export function BackupGroup({ t }: { t: Translate }) {
                         ? lines.map(line => <Text key={line} className="text-[15px] leading-[22px] text-sm-text-muted">{`• ${line}`}</Text>)
                         : <Text className="text-[15px] text-sm-text-muted">{t("Nothing", "Nichts")}</Text>}
                 </View>
-                {picked && <Muted className="text-[13px] leading-[19px]">{madeOn(t, picked.summary)}</Muted>}
+                {picked && <Muted className="text-[13px] leading-[19px]">{madeOn(t, language, picked.summary)}</Muted>}
                 <Text className="text-[15px] leading-[23px] text-sm-text-muted">
                     {picked?.undo
                         ? t("The state from before the last restore takes the place of the current data. Your sign-ins and passwords stay as they are. The app starts again afterwards.",

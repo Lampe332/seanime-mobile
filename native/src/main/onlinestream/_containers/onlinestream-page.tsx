@@ -32,6 +32,7 @@ import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
 import { player_miniAtom, player_offlineItemAtom } from "@/main/_features/player/player.atoms"
 import { PlayerBoxSlot } from "@/main/_features/player/player-box"
+import { stepPlays } from "@/main/_features/player/player-logic"
 import { useServerHMACAuth } from "@/main/_hooks/use-server-status"
 import { EpisodeRow, IconAction } from "@/main/entry/_containers/episode-list/episode-section"
 import { WindowedRows } from "@/main/entry/_containers/episode-list/windowed-rows"
@@ -438,6 +439,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         play()
     }
 
+    // the episode the arrows turned to while nothing played: its card stays a card while the source loads
+    const [steppedTo, setSteppedTo] = React.useState<number | null>(null)
     const handlePlayEpisode = useLatestFunction((which: "next" | "previous", fromPage = true) => {
         // a running playlist decides what comes next (web goToNextEpisode/goToPreviousEpisode)
         if (currentPlaylist) {
@@ -450,6 +453,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         rememberMobileEpisode(mediaId, target)
         setUrl(null)
         setSelectedEpisodeNumber(target)
+        // the page's arrows only turn the page until something plays: its card has the play button
+        if (!stepPlays(fromPage, active)) return setSteppedTo(target)
         start(undefined, fromPage ? "box" : "keep")
     })
 
@@ -746,6 +751,17 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             // the trial needs the player: a provider counts as working once its stream plays
             start()
         }} />
+    const sourceButtons = <>
+        <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
+            currentEpisode={currentEpisodeNumber} />
+        <RoundButton size={48} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
+            <SlidersHorizontal size={19} color={colors.smText} />
+        </RoundButton>
+        <RoundButton size={48} onPress={() => setViewMode(mode => mode === "list" ? "grid" : "list")}
+            label={viewMode === "list" ? t("Switch to grid view", "Zur Rasteransicht wechseln") : t("Switch to list view", "Zur Listenansicht wechseln")}>
+            {viewMode === "list" ? <Grid3x3 size={19} color={colors.smText} /> : <List size={19} color={colors.smText} />}
+        </RoundButton>
+    </>
     // r10a New: source and server as two compact pills with their caption inside, then Sub/Dub and round glass buttons
     // (Download, the options with Manual match and the cache, list/grid); every action of Classic's rows stays
     const freshOptions = <View accessibilityLabel={t("Sources & playback options", "Quellen & Wiedergabeoptionen")} className="gap-2.5 pb-3 pt-2">
@@ -760,15 +776,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         <View className="flex-row items-center gap-2">
             {!stremio && !!provider && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
             <View className="flex-1" />
-            <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
-                currentEpisode={currentEpisodeNumber} />
-            <RoundButton size={48} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
-                <SlidersHorizontal size={19} color={colors.smText} />
-            </RoundButton>
-            <RoundButton size={48} onPress={() => setViewMode(mode => mode === "list" ? "grid" : "list")}
-                label={viewMode === "list" ? t("Switch to grid view", "Zur Rasteransicht wechseln") : t("Switch to list view", "Zur Listenansicht wechseln")}>
-                {viewMode === "list" ? <Grid3x3 size={19} color={colors.smText} /> : <List size={19} color={colors.smText} />}
-            </RoundButton>
+            {sourceButtons}
         </View>
         {!!tryAll && <View className="-mx-2 flex-row">{tryAll}</View>}
     </View>
@@ -793,34 +801,14 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                         onValueChange={changeServer} />
                 </View>}
             </View>
-            <View className="flex-row flex-wrap gap-2">
+            {/* the one row of New (freshOptions): Sub/Dub, then Download, the options and list/grid as buttons of one size */}
+            <View className="flex-row items-center gap-2">
                 {/* the app's one switch (Tabs): round gliding bubble; "Sub" and "Dub" in every language (4.5.1, Nick) */}
-                {!stremio && !!provider && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="min-w-[176px] flex-1" />}
-                <EpisodeDownloadButton media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
-                    currentEpisode={currentEpisodeNumber} />
-            </View>
-            <View className="-mx-2 flex-row flex-wrap items-center">
-                {cycler.showButton && <QuietAction icon={RefreshCw} tone="warning" disabled={false}
-                    label={cycler.isTrying ? t("Cancel trying", "Abbrechen") : t("Try all available sources", "Alle verfügbaren Quellen probieren")}
-                    onPress={() => {
-                        if (cycler.isTrying) {
-                            cycler.cancel()
-                            return
-                        }
-                        cycler.tryAllProviders()
-                        // the trial needs the player: a provider counts as working once its stream plays
-                        start()
-                    }} />}
-                {!!provider && !isStremioProvider(provider) && <QuietAction label={t("Manual match", "Manuell zuordnen")} onPress={() => setMatchOpen(true)} />}
-                <QuietAction icon={Settings} label={t("Cache", "Cache")} onPress={() => setCacheOpen(true)} />
+                {!stremio && !!provider && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
                 <View className="flex-1" />
-                <Pressable accessibilityRole="togglebutton" accessibilityState={{ checked: viewMode === "grid" }}
-                    accessibilityLabel={viewMode === "list" ? t("Switch to grid view", "Zur Rasteransicht wechseln") : t("Switch to list view", "Zur Listenansicht wechseln")}
-                    onPress={() => setViewMode(mode => mode === "list" ? "grid" : "list")}
-                    className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-raised">
-                    <Grid3x3 size={20} color={viewMode === "grid" ? colors.smAccent : colors.smTextMuted} />
-                </Pressable>
+                {sourceButtons}
             </View>
+            {!!tryAll && <View className="-mx-2 flex-row">{tryAll}</View>}
         </View>
 
     if (waitingForList) return <View>
@@ -834,7 +822,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     </View>
 
     // New: the box is the 16:9 player place once the episode loads or plays; before that a compact card (r10a)
-    const boxOpen = playing || episodeLoading
+    const boxOpen = playing || (episodeLoading && steppedTo !== currentEpisodeNumber)
     const slotLoading = episodeLoading || (playing && !url && !shownError)
     const heading = currentEpisodeNumber !== null ? t(`Episode ${currentEpisodeNumber}`, `Folge ${currentEpisodeNumber}`) : t("Episodes", "Folgen")
     const card = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : currentEpisode?.image || currentEpisode?.metadata?.episodeMetadata?.image) || backdropImageOf(media, entry.fanartImage)
@@ -945,8 +933,9 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         {stremio && <OnlinestreamStreamPicker open={picker !== null} onOpenChange={next => !next && setPicker(null)} episodeTitle={heading}
             choices={choices} current={active ? videoSource?.quality : undefined} loading={episodeLoading || (!episodeSource && !episodeSourceError)}
             failure={episodeSourceError ? sourceFailure : null} onRetry={retrySource} onPick={pickStream} />}
-        {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} providerName={extension?.name || provider} open={matchOpen} onOpenChange={setMatchOpen} />}
-        {fresh && <Sheet compact open={optionsOpen} onOpenChange={setOptionsOpen} title={t("Source options", "Quellen-Optionen")}>
+        {!!provider && !isStremioProvider(provider) && <OnlinestreamManualMappingSheet entry={entry} provider={provider} providerName={extension?.name || provider}
+            noMatch={(episodeListFailed && !episodeListError) || (episodeListFetched && !episodes?.length)} open={matchOpen} onOpenChange={setMatchOpen} />}
+        <Sheet compact open={optionsOpen} onOpenChange={setOptionsOpen} title={t("Source options", "Quellen-Optionen")}>
             <View className="gap-1">
                 {canMatch && <Pressable accessibilityRole="button" onPress={() => { setOptionsOpen(false); setMatchOpen(true) }}
                     className="min-h-12 flex-row items-center gap-3 rounded-surface-sm px-3 active:bg-sm-surface-control">
@@ -959,7 +948,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     <Text className="flex-1 text-[16px] text-sm-text">{t("Stream cache", "Stream-Cache")}</Text>
                 </Pressable>
             </View>
-        </Sheet>}
+        </Sheet>
         <Dialog open={cacheOpen} onOpenChange={setCacheOpen} title={t("Stream cache", "Stream-Cache")}
             description={t("Clears the saved sources of this anime. Use it when an episode does not load or stops.",
                 "Leert die gespeicherten Quellen dieses Anime. Hilft, wenn eine Folge nicht lädt oder hängt.")}>

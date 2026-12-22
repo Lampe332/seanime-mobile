@@ -1,3 +1,4 @@
+import { Text } from "@/components/ui/text/text"
 import { colors } from "@/lib/theme/tokens"
 import { useTr } from "@/lib/app-language"
 import { Image } from "expo-image"
@@ -103,8 +104,9 @@ export const ChapterPage = React.memo(function ChapterPage({ url, headers, index
                 setFailed(false)
                 setMissing(false)
                 setAttempt(a => a + 1)
-            }} className="h-12 w-12 items-center justify-center rounded-full border border-sm-line-strong bg-sm-surface-control active:bg-sm-surface-raised">
-                <RotateCw size={20} color={colors.smText} />
+            }} className="min-h-12 flex-row items-center justify-center gap-2 rounded-full border border-sm-line-strong bg-sm-surface-control px-4 py-2 active:bg-sm-surface-raised">
+                <RotateCw size={18} color={colors.smText} />
+                <Text className="shrink text-sm font-semibold">{t("Load the page again", "Seite erneut laden")}</Text>
             </Pressable>
         </View>}
     </View>

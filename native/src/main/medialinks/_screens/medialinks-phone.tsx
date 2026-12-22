@@ -15,6 +15,7 @@ import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { __mpt_currentExternalPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
+import { episodeTitleText } from "@/main/entry/_lib/episode-row"
 import { useMediastreamCurrentFile } from "@/main/mediastream/_lib/mediastream.atoms"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
@@ -48,7 +49,7 @@ function EpisodeRow({ t, episode, watched, playing, onPlay }: { t: Translate, ep
                 )}
             </View>
             <View className="min-w-0 flex-1 gap-0.5">
-                <Text numberOfLines={2} className="font-semibold">{episode.displayTitle}</Text>
+                <Text numberOfLines={2} className="font-semibold">{episodeTitleText(t, episode.displayTitle)}</Text>
                 {!!episode.episodeTitle && <Text numberOfLines={1} className="text-[13px] leading-[18px]">{episode.episodeTitle}</Text>}
                 <Text className={cn("text-[13px]", playing ? "font-semibold text-sm-accent" : "text-sm-text-muted")}>
                     {playing ? t("Opened in your player", "Im Player geöffnet") : episodeFacts(episode, t)}

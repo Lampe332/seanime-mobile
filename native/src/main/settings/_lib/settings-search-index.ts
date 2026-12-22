@@ -6,6 +6,7 @@ import type { SettingsSearchEntry } from "@/main/settings/_lib/settings-search"
  */
 
 export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
+    { section: "account", group: ["Profile", "Profil"] },
     { section: "account", group: ["Lists", "Listen"] },
     { section: "account", group: ["Lists", "Listen"], label: ["Import list (MAL XML)", "Liste importieren (MAL-XML)"], note: ["From MyAnimeList, Shikimori, Kitsu, Anime-Planet or SIMKL.", "Von MyAnimeList, Shikimori, Kitsu, Anime-Planet oder SIMKL."] },
     { section: "account", group: ["Create account", "Konto erstellen"], note: ["You need this password on every new device. Lose it and all your devices, and the synced data is gone. A recovery code helps; you can save one next.", "Dieses Passwort brauchst du auf jedem neuen Gerät. Sind Passwort und alle Geräte weg, sind die synchronisierten Daten weg. Ein Wiederherstellungscode hilft, du kannst gleich danach einen speichern."] },
@@ -233,6 +234,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "mediaserver", group: ["Sign in", "Anmelden"], note: ["The address of your Silo server and your Silo user. Silo's Jellyfin compatible API must be on. The password only goes to the server and is not kept.", "Die Adresse deines Silo-Servers und dein Silo-Nutzer. Die Jellyfin-kompatible API von Silo muss an sein. Das Passwort geht nur an den Server und wird nicht gespeichert."] },
     { section: "mediaserver", group: ["Sign in", "Anmelden"], label: ["Server type", "Serverart"] },
     { section: "mediaserver", group: ["Sign in", "Anmelden"], label: ["Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Diese Seite macht dann von selbst weiter."] },
+    { section: "mediaserver", group: ["Sign in", "Anmelden"], label: ["Open the Plex page again", "Plex-Seite noch mal öffnen"] },
     { section: "mediaserver", group: ["Sign in", "Anmelden"], label: ["Choose your server", "Wähle deinen Server"] },
     { section: "mediaserver", group: ["Series", "Serien"] },
     { section: "mediaserver", group: ["Series", "Serien"], label: ["Series on the server", "Serien auf dem Server"] },

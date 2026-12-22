@@ -166,7 +166,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
             <ListsHeader title="Manga" facts={facts}>
                 <ListsAction icon={Search} label={t("Search", "Suche")} accessibilityLabel={t("Search manga on AniList", "Manga auf AniList suchen")}
                     onPress={() => router.push(`/search?type=manga&at=${Date.now()}`)} />
-                <ListsAction icon={RefreshCcw} label={t("Sources", "Quellen")} dot={refreshRunning} onPress={() => setRefreshOpen(true)}
+                <ListsAction icon={RefreshCcw} label={t("Refresh", "Aktualisieren")} dot={refreshRunning} onPress={() => setRefreshOpen(true)}
                     accessibilityLabel={refreshRunning ? t("Source refresh running", "Quellen werden aktualisiert") : t("Refresh manga sources", "Manga-Quellen aktualisieren")} />
                 <ListsAction icon={SlidersHorizontal} label={t("Filter", "Filter")} dot={activeFilters > 0} onPress={() => setFiltersOpen(true)}
                     accessibilityLabel={activeFilters ? `${t("Filter and sort", "Filtern und sortieren")}, ${activeFilters} ${t("active", "aktiv")}` : t("Filter and sort", "Filtern und sortieren")} />

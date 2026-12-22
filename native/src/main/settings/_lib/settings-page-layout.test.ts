@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, miniCardRightPad, pickerListMaxHeight, renamedChip, settingsColumnMaxWidth } from "./settings-page-layout"
+import { activeJumpIndex, chipRowOffset, focusChipId, jumpLayoutFromWindow, jumpScrollMetrics, miniCardRightPad, pickerListMaxHeight, renamedChip, repeatsPageTitle, settingsColumnMaxWidth } from "./settings-page-layout"
 
 describe("the settings column", () => {
     it("keeps the phone at 640 and lets a tablet fill up to 960", () => {
@@ -158,5 +158,14 @@ describe("the lit chip after a change of language", () => {
         expect(renamedChip(german, german, "Daten")).toBeNull()
         expect(renamedChip([{ id: "Other", ref: {} }], german, "Other")).toBeNull()
         expect(renamedChip([], german, null)).toBeNull()
+    })
+})
+
+describe("a group named as its page (VT2-6)", () => {
+    it("leaves its heading out, other groups keep theirs", () => {
+        expect(repeatsPageTitle("Manga", "Manga")).toBe(true)
+        expect(repeatsPageTitle("Medienserver", "medienserver ")).toBe(true)
+        expect(repeatsPageTitle("Manga sources", "Manga")).toBe(false)
+        expect(repeatsPageTitle(undefined, undefined)).toBe(false)
     })
 })

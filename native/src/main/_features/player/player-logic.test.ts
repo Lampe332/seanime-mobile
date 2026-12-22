@@ -53,7 +53,7 @@ import {
     sleepTimerChoice,
     sleepTimerFrom,
     sleepTimerRemainingMs,
-    playerEpisodeTitle,
+    playerEpisodeTitle, stepPlays,
     holdHostWhilePlaying,
     holdsHostNow,
     sourceMpvOptionValues,
@@ -637,6 +637,14 @@ describe("stream headers for mpv", () => {
         expect(mpvHeaderOptions({})).toEqual([["http-header-fields", ""]])
         expect(mpvHeaderOptions({ " ": "x", Referer: "a\r\nX-Injected: 1", Origin: "https://ok.example" }))
             .toEqual([["http-header-fields", "Origin: https://ok.example"]])
+    })
+})
+
+describe("the previous and next episode", () => {
+    it("play on in the player, on the page only while it plays", () => {
+        expect(stepPlays(false, false)).toBe(true)
+        expect(stepPlays(true, true)).toBe(true)
+        expect(stepPlays(true, false)).toBe(false)
     })
 })
 

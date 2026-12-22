@@ -177,8 +177,9 @@ export function ChapterReaderSettings() {
             ]} />
             <ReaderStepper t={t} label={t("Brightness", "Helligkeit")} value={readerBrightness} display={`${readerBrightness} %`} onChange={setReaderBrightness} min={30} max={100} step={10} />
             <ReaderSwitch label={t("Keep the screen on", "Bildschirm anlassen")} checked={keepScreenOn} onChange={setKeepScreenOn} />
-            <ReaderSwitch label={t("Gap between pages", "Abstand zwischen Seiten")} checked={pageGap} onChange={setPageGap} />
-            {pageGap && <ReaderSwitch label={t("Shadow in the gap", "Schatten im Abstand")} checked={pageGapShadow} onChange={setPageGapShadow} />}
+            {/* a single page has no neighbour, and only a spread has the shadow */}
+            {effectiveMode !== MangaReadingMode.PAGED && <ReaderSwitch label={t("Gap between pages", "Abstand zwischen Seiten")} checked={pageGap} onChange={setPageGap} />}
+            {pageGap && effectiveMode === MangaReadingMode.DOUBLE_PAGE && <ReaderSwitch label={t("Shadow in the gap", "Schatten im Abstand")} checked={pageGapShadow} onChange={setPageGapShadow} />}
             <Pressable accessibilityRole="button" onPress={() => {
                 setHideBar(prev => !prev)
                 setOpen(false)

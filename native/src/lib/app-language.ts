@@ -120,9 +120,17 @@ export function plural(t: Translate, n: number, en: [string, string], de: [strin
 /** Picks the text for the current language outside of React. */
 export const tr: Translate = (en, de) => translate(getAppLanguage(), en, de)
 
+/**
+ * The language inside a component. Not getAppLanguage() there: the React Compiler keeps the result of a call without
+ * inputs for as long as the component stays mounted, so it missed a change of the language.
+ */
+export function useAppLanguage(): AppLanguage {
+    return asAppLanguage(useAtomValue(appLanguageAtom)) ?? "en"
+}
+
 /** Re-renders when the language changes in the settings. */
 export function useTr(): Translate {
-    const language = asAppLanguage(useAtomValue(appLanguageAtom)) ?? "en"
+    const language = useAppLanguage()
     return (en, de) => translate(language, en, de)
 }
 

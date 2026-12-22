@@ -7,6 +7,7 @@ import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
 import { DEBRID_SERVICE } from "@/lib/server/settings"
 import { useSetTorrentstreamAutoplayInfo } from "@/main/_features/autoplay/autoplay.atoms"
+import { getBatchSelectionParams } from "@/main/_features/autoplay/batches"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useSelectedDebridService, useServerStatus } from "@/main/_hooks/use-server-status"
 import { useHandleStartDebridStream } from "@/main/entry/_containers/debrid-stream/_lib/handle-debrid-stream"
@@ -113,25 +114,16 @@ export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 }))
                 started = true
             } else if (batchHistory.batchEpisodeFiles && selectedDebridService !== DEBRID_SERVICE.TORBOX) {
-                // Only the next episode's file is guessed: the same file for the same episode, else as many files on
-                const files = batchHistory.batchEpisodeFiles
-                let fileIndex: number | undefined = undefined
-                if (files.currentAniDBEpisode === episode.aniDBEpisode) {
-                    fileIndex = files.current
-                } else {
-                    const offset = episode.episodeNumber - files.currentEpisodeNumber
-                    const file = files.files?.find(f => f.index === (files.current || 0) + offset)
-                    if (file) fileIndex = file.index
-                }
+                // The file is found by its episode number, as for torrents; a batch without that episode opens the torrent sheet
+                const { fileIndex, batchEpisodeFiles } = getBatchSelectionParams(batchHistory.batchEpisodeFiles, episode.episodeNumber, episode.aniDBEpisode!)
                 if (fileIndex !== undefined) {
-                    const chosen = fileIndex
                     forcePlaybackMethodFn(forcePlaybackMethod, () => handleStreamSelection({
                         mediaId: entry.mediaId,
                         episodeNumber: episode.episodeNumber,
                         aniDBEpisode: episode.aniDBEpisode!,
                         torrent: batchHistory.torrent!,
-                        chosenFileId: String(chosen),
-                        batchEpisodeFiles: { ...files, files: files.files!, current: chosen, currentAniDBEpisode: episode.aniDBEpisode!, currentEpisodeNumber: episode.episodeNumber },
+                        chosenFileId: String(fileIndex),
+                        batchEpisodeFiles,
                     }))
                     started = true
                 }

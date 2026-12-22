@@ -282,6 +282,8 @@ function Reader({ source }: { source: MangaReaderSource }) {
     // single pages keep their size and the bar lies over them, so showing it never rescales the page
     const readerHeight = window.height - (hiddenBar || paged ? 0 : BAR_HEIGHT + insets.bottom)
     const showSave = started && shouldUpdateProgress && isLastPage && pagesReady
+    // the long strip has no "past the end": with nothing left to save, the way on stands where the save button would be
+    const showStripEnd = !paged && started && isLastPage && pagesReady && !shouldUpdateProgress && !isUpdatingProgress
 
     // dragging the slider only shows the page; the reader goes there once it is let go, not to every page on the way
     const shownPage = draggedPage ?? currentPageIndex
@@ -323,6 +325,14 @@ function Reader({ source }: { source: MangaReaderSource }) {
             <Button size="lg" className="rounded-t-none" loading={isUpdatingProgress} onPress={() => handleUpdateProgress(true)}>
                 {`${nextChapter ? t("Save and continue", "Speichern und weiter") : t("Update progress", "Fortschritt speichern")} (${chapterNumber} / ${total || "-"})`}
             </Button>
+        </View>}
+
+        {showStripEnd && <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }} className="items-center">
+            {nextChapter
+                ? <Button size="lg" className="rounded-t-none" onPress={() => goToChapter("next")}>{t("Next chapter", "Nächstes Kapitel")}</Button>
+                : <View className="min-h-12 justify-center rounded-b-surface bg-[rgba(20,20,22,0.9)] px-4 py-2">
+                    <Text accessibilityLiveRegion="polite" className="text-[15px] font-semibold" style={{ color: ON_BAR }}>{t("That was the last chapter", "Das war das letzte Kapitel")}</Text>
+                </View>}
         </View>}
 
         {/* the controls hidden: a quiet button brings them back */}

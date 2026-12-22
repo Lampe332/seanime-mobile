@@ -230,7 +230,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
                 className="items-center justify-center overflow-hidden rounded-surface-sm border border-white/5 bg-sm-surface-control">
                 {cover ? <Image source={getImageUrl(cover)} cachePolicy="memory-disk" recyclingKey={getImageUrl(cover)} priority="high" contentFit={tablet ? "cover" : "contain"} style={{ position: "absolute", inset: 0, opacity: coverHidden ? 0 : 1 }}
                     onLoad={onCoverLoad} transition={coverHidden ? null : fade} accessibilityLabel={t("Manga cover", "Manga-Cover")} accessibilityIgnoresInvertColors />
-                    : <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>}
+                    : <View accessible accessibilityLabel={t("No cover", "Kein Cover")}><BookOpen size={28} color={colors.smTextSubtle} /></View>}
             </View>
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>

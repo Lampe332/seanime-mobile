@@ -1,6 +1,6 @@
 import { atom, useAtomValue, useSetAtom } from "jotai"
 import React from "react"
-import { Dimensions, View, type ViewStyle } from "react-native"
+import { Dimensions, useWindowDimensions, View, type ViewStyle } from "react-native"
 import Animated, {
     cancelAnimation,
     makeMutable,
@@ -12,7 +12,9 @@ import Animated, {
     withDecay,
 } from "react-native-reanimated"
 import { scheduleOnRN } from "react-native-worklets"
-import { type BoxGeometry, boxSlotMeasures, measuredScroll, sameRect, scrollIsStale, scrollTarget, VIEWPORT_REMEASURE_MS } from "./player-chrome"
+import {
+    type BoxGeometry, boxPageWidth, boxSlotMeasures, boxVisible, measuredScroll, sameRect, scrollIsStale, scrollTarget, VIEWPORT_REMEASURE_MS, viewportFits,
+} from "./player-chrome"
 import { player_fullscreenAtom } from "./player.atoms"
 
 /*
@@ -31,7 +33,15 @@ export const boxScroll = makeMutable(0)
 /** Scrolling the page from a drag on the box: begin, move by the dragged distance (dp, down = positive), end with the speed (dp/s, down = positive). */
 export type BoxScroller = { begin: () => void, move: (dragged: number) => void, end: (velocity: number) => void }
 
-export type BoxSlot = { owner: string, geometry: BoxGeometry, scroller: BoxScroller }
+export type BoxSlot = {
+    owner: string
+    geometry: BoxGeometry
+    scroller: BoxScroller
+    /** the page width (boxPageWidth) the geometry was measured at: after a turn it does not count until measured again */
+    pageWidth: number
+    /** whether the box was on screen before the last turn */
+    seenBeforeTurn: boolean
+}
 
 /** The box the page shows right now (only while the page is the one on screen), null when none. */
 export const player_boxSlotAtom = atom<BoxSlot | null>(null)
@@ -57,7 +67,9 @@ type BoxHost = {
     content: () => ViewRef | null
     /** the wrapper's place in the scroll content (the content container's padding) */
     contentOffset: () => { x: number, y: number }
+    /** null while it is not measured for the page's present width (a turn) */
     viewport: () => Rect | null
+    pageWidth: () => number
     subscribe: (listener: () => void) => () => void
     scroller: BoxScroller
     /** measures the scroll area and the real scroll offset again */
@@ -84,6 +96,11 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
     const contentRef = React.useRef<ViewRef | null>(null)
     const contentOffset = React.useRef({ x: 0, y: 0 })
     const viewport = React.useRef<Rect | null>(null)
+    const window = useWindowDimensions()
+    const pageWidth = boxPageWidth(window.width, window.height)
+    // the width of the page as committed, and the one the scroll area was measured at
+    const laidOutWidth = React.useRef(pageWidth)
+    const viewportWidth = React.useRef(0)
     const contentHeight = React.useRef(0)
     const listeners = React.useRef(new Set<() => void>())
     const notify = React.useCallback(() => {
@@ -166,12 +183,20 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
                 if (real !== null && scrollIsStale(boxScroll.get(), real)) boxScroll.set(real)
             })
             const next = { x: pageX, y: pageY, width, height }
-            if (sameRect(viewport.current, next)) return
+            if (!viewportFits(next, laidOutWidth.current)) return
+            if (viewportWidth.current === laidOutWidth.current && sameRect(viewport.current, next)) return
             viewport.current = next
+            viewportWidth.current = laidOutWidth.current
             updateMax()
             notify()
         })
     }, [scrollRef, notify, updateMax])
+    // a turn: the page is laid out anew with this commit, its box is measured before that is drawn
+    React.useLayoutEffect(() => {
+        if (laidOutWidth.current === pageWidth) return
+        laidOutWidth.current = pageWidth
+        measureViewport()
+    }, [pageWidth, measureViewport])
     // the page rises in when it comes (page-transition.tsx): measured again once it settled
     React.useEffect(() => {
         if (!focused) return
@@ -184,17 +209,21 @@ export function useBoxHost({ focused, topInset, onScrollSignal, onScrollY, signa
         let timers: ReturnType<typeof setTimeout>[] = []
         const sub = Dimensions.addEventListener("change", () => {
             timers.forEach(clearTimeout)
-            timers = VIEWPORT_REMEASURE_MS.map(ms => setTimeout(measureViewport, ms))
+            timers = VIEWPORT_REMEASURE_MS.map(ms => setTimeout(() => {
+                measureViewport()
+                notify()
+            }, ms))
         })
         return () => { sub.remove(); timers.forEach(clearTimeout) }
-    }, [focused, measureViewport])
+    }, [focused, measureViewport, notify])
 
     const host = React.useMemo<BoxHost>(() => ({
         focused,
         topInset,
         content: () => contentRef.current,
         contentOffset: () => contentOffset.current,
-        viewport: () => viewport.current,
+        viewport: () => viewportWidth.current === laidOutWidth.current ? viewport.current : null,
+        pageWidth: () => laidOutWidth.current,
         subscribe,
         scroller,
         sync: measureViewport,
@@ -246,8 +275,13 @@ export function PlayerBoxSlot({ owner, active, style, className, children }: {
             if (!height) return
             const offset = host.contentOffset()
             const geometry: BoxGeometry = { viewport, content: { x: offset.x + x, y: offset.y + y, width, height }, topInset: host.topInset }
-            setSlot(old => old && old.owner === owner && old.scroller === host.scroller && sameGeometry(old.geometry, geometry)
-                ? old : { owner, geometry, scroller: host.scroller })
+            const pageWidth = host.pageWidth()
+            setSlot(old => {
+                const same = old && old.owner === owner && old.scroller === host.scroller ? old : null
+                if (same && same.pageWidth === pageWidth && sameGeometry(same.geometry, geometry)) return same
+                const seenBeforeTurn = !!same && (same.pageWidth === pageWidth ? same.seenBeforeTurn : boxVisible(same.geometry, boxScroll.get()))
+                return { owner, geometry, scroller: host.scroller, pageWidth, seenBeforeTurn }
+            })
         }, () => {})
     }, [host, owner, setSlot])
 

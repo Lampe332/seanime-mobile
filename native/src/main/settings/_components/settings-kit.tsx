@@ -17,10 +17,10 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { THEME_DEFAULT_VALUES } from "@/lib/theme/theme-hooks"
 import { serverStatusAtom } from "@/main/_atoms/server-status.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { type RowReveal, useGroupReady, useJumpTarget, useRowFocus } from "@/main/settings/_components/settings-page"
+import { type RowReveal, SettingsPageTitleContext, useGroupReady, useJumpTarget, useRowFocus } from "@/main/settings/_components/settings-page"
 import { WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { pickerListMaxHeight } from "@/main/settings/_lib/settings-page-layout"
+import { pickerListMaxHeight, repeatsPageTitle } from "@/main/settings/_lib/settings-page-layout"
 import { checkColorOn, withStoredOption, type Option } from "@/main/settings/_lib/settings-phone"
 import { useQueryClient } from "@tanstack/react-query"
 import { Image } from "expo-image"
@@ -251,6 +251,7 @@ export function SettingsGroup({ title, note, notice, children }: {
 }) {
     // On a page with jump chips the title is one of them (settings-page.tsx)
     const ref = useJumpTarget(title)
+    const repeated = repeatsPageTitle(title, React.useContext(SettingsPageTitleContext))
     // rows of groups further down mount after the page's first frames (settings-page.tsx GroupGate)
     const ready = useGroupReady()
     return (
@@ -259,7 +260,7 @@ export function SettingsGroup({ title, note, notice, children }: {
                 {/* Marks the top of the group for the jump (out of the flow: no gap of its own) */}
                 <View ref={ref} collapsable={false} pointerEvents="none" className="absolute left-0 top-0 h-px w-px" />
                 {/* 2.0.32 measured at the S22 (App area): ~6dp more above the heading and ~8dp more under it than the bare gap */}
-                {!!title && <Text accessibilityRole="header" className="mb-2 mt-1.5 px-1 text-[13px] font-semibold tracking-[0.26px] text-sm-text-muted">{title}</Text>}
+                {!!title && !repeated && <Text accessibilityRole="header" className="mb-2 mt-1.5 px-1 text-[13px] font-semibold tracking-[0.26px] text-sm-text-muted">{title}</Text>}
                 {!!note && <Text className="-mt-1 px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">{note}</Text>}
                 {ready && notice}
                 {ready && <View className="gap-0.5 overflow-hidden rounded-surface">{children}</View>}

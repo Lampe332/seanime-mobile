@@ -20,7 +20,7 @@ import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { askPlayOnLoad, dropPlayOnLoad, playEpisodeKey } from "./player-chrome"
-import { batchFileFor, episodesAround } from "./player-logic"
+import { episodesAround } from "./player-logic"
 import type { StreamStart } from "./player-restart"
 import { player_miniAtom } from "./player.atoms"
 
@@ -101,17 +101,11 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
                 if (batch.batchEpisodeFiles) setAutoPlayTorrent(autoPlayTorrent.torrent, animeEntry, batch.batchEpisodeFiles)
                 updateAutoplayInfo(episode)
             } else {
-                const file = batchFileFor(autoPlayTorrent.batchFiles, episode.episodeNumber)
                 debrid.handleStreamSelection({
                     ...base,
                     torrent: autoPlayTorrent.torrent,
-                    chosenFileId: file ? String(file.index) : "",
-                    batchEpisodeFiles: (autoPlayTorrent.batchFiles && file) ? {
-                        ...autoPlayTorrent.batchFiles,
-                        current: file.index,
-                        currentEpisodeNumber: episode.episodeNumber,
-                        currentAniDBEpisode: episode.aniDBEpisode,
-                    } : undefined,
+                    chosenFileId: batch.fileIndex !== undefined ? String(batch.fileIndex) : "",
+                    batchEpisodeFiles: batch.fileIndex !== undefined ? batch.batchEpisodeFiles : undefined,
                 })
             }
             return

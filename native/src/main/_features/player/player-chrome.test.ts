@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
-    boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
+    boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewTurn,
+    loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -343,5 +343,19 @@ describe("loading picture", () => {
     it("gives way to an error and never shows in picture in picture", () => {
         expect(loadingPicture({ started: false, failed: true, pip: false })).toBe(false)
         expect(loadingPicture({ started: false, failed: false, pip: true })).toBe(false)
+    })
+})
+
+describe("the box after a turn (VT2-3)", () => {
+    it("counts for the width the page is laid out for: a phone on its side keeps the upright page", () => {
+        expect(boxPageWidth(360, 800)).toBe(360)
+        expect(boxPageWidth(800, 360)).toBe(360)
+        expect(boxPageWidth(1280, 800)).toBe(1280)
+        expect(boxPageWidth(800, 1280)).toBe(800)
+    })
+    it("drops the wide scroll area that is still measured right after the turn", () => {
+        expect(viewportFits({ x: 88, width: 1192 }, 800)).toBe(false)
+        expect(viewportFits({ x: 88, width: 712 }, 800)).toBe(true)
+        expect(viewportFits({ x: 0, width: 360.5 }, 360)).toBe(true)
     })
 })

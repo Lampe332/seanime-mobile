@@ -1,4 +1,5 @@
 import type { Translate } from "@/lib/app-language"
+import { episodeTitleText } from "@/main/entry/_lib/episode-row"
 import { trackLanguage, trackLanguageName } from "./track-names"
 
 /*
@@ -644,20 +645,16 @@ export function pictureFitProperties(fit: "contain" | "cover" | "fill"): [string
     return fit === "cover" ? [...base, ["sub-use-margins", "yes"], ["sub-ass-force-margins", "yes"]] : [...base, ["sub-ass-force-margins", "no"]]
 }
 
+/** "Previous"/"Next episode": in the player it plays on, on the page only while something plays there already */
+export function stepPlays(fromPage: boolean, active: boolean): boolean {
+    return !fromPage || active
+}
+
 /**
  * The player's title: the episode's own title, but the core's plain "Episode N" (library, torrent, debrid) in the app's
  * language; without a title "Episode N" of the progress number.
  */
 export function playerEpisodeTitle(displayTitle: string | undefined, progressNumber: number | undefined, t: Translate): string {
-    const plain = displayTitle?.match(/^Episode (\d+)$/)
-    const number = plain ? Number(plain[1]) : !displayTitle ? progressNumber : undefined
-    if (number) return t(`Episode ${number}`, `Folge ${number}`)
-    return displayTitle ?? ""
-}
-
-/** The file of a remembered debrid batch for another episode: as many files on or back as the episode is from the remembered one. */
-export function batchFileFor<F extends { index: number }>(batch: { current: number, currentEpisodeNumber: number, files?: F[] } | undefined, episodeNumber: number) {
-    if (!batch) return undefined
-    const index = batch.current + episodeNumber - batch.currentEpisodeNumber
-    return batch.files?.find(file => file.index === index)
+    if (displayTitle) return episodeTitleText(t, displayTitle)
+    return progressNumber ? t(`Episode ${progressNumber}`, `Folge ${progressNumber}`) : ""
 }

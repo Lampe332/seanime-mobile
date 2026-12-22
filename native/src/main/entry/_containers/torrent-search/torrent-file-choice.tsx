@@ -2,7 +2,8 @@ import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/p
 import { cn } from "@/components/ui/core/styling"
 import { SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import type { Translate } from "@/lib/app-language"
+import { type Translate, useTr } from "@/lib/app-language"
+import { episodeTitleText } from "@/main/entry/_lib/episode-row"
 import { chosenBytes, type FileRow, spaceStateOf, toggledFile } from "@/main/entry/_containers/torrent-search/_lib/file-choice"
 import { sizeText } from "@/main/entry/_containers/torrent-search/_lib/torrent-facts"
 import { PickBox } from "@/main/entry/_containers/torrent-search/torrent-card"
@@ -64,12 +65,13 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
 }
 
 function FileChoiceRow({ row, checked, onPress }: { row: FileRow, checked: boolean, onPress: () => void }) {
+    const title = episodeTitleText(useTr(), row.title)
     const size = sizeText(row.size)
-    return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={[row.title, row.title !== row.name ? row.name : "", size].filter(Boolean).join(", ")}
+    return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={[title, row.title !== row.name ? row.name : "", size].filter(Boolean).join(", ")}
         onPress={onPress} className="min-h-14 flex-row items-center gap-3 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control">
         <PickBox checked={checked} />
         <View className="min-w-0 flex-1 gap-0.5">
-            <Text numberOfLines={1} className="text-[15px] font-semibold leading-[20px]" style={DIGITS}>{row.title}</Text>
+            <Text numberOfLines={1} className="text-[15px] font-semibold leading-[20px]" style={DIGITS}>{title}</Text>
             {row.title !== row.name && <Text numberOfLines={1} ellipsizeMode="middle" className="text-[13px] leading-[18px] text-sm-text-subtle">{row.name}</Text>}
         </View>
         {!!size && <Text className="text-[13px] leading-[18px] text-sm-text-muted" style={DIGITS}>{size}</Text>}

@@ -7,7 +7,7 @@ import { malFallback } from "@/main/settings/_lib/settings-mal"
 import { shownTrackers } from "@/main/settings/_lib/settings-trackers"
 import { cn } from "@/components/ui/core/styling"
 import { Muted, Text } from "@/components/ui/text/text"
-import { type AppLanguage, getAppLanguage, translate, type Translate } from "@/lib/app-language"
+import { type AppLanguage, translate, type Translate, useAppLanguage } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { BANNER_PRESET_ASSETS } from "@/lib/theme/banner-presets"
 import { resolveBanner } from "@/lib/theme/home-banner"
@@ -96,7 +96,7 @@ export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, t
     /** the list of areas, shown while the field is empty */
     children: React.ReactNode
 }) {
-    const language = getAppLanguage()
+    const language = useAppLanguage()
     // The typed word lives here, so a keystroke re-renders the field and the hits, not the settings screen around them;
     // the screen hears of it when the field empties or fills and before a hit opens (it keeps the word for Back).
     const [text, setText] = React.useState(query)
@@ -125,7 +125,7 @@ export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, t
     const showHits = searching && text.trim() !== ""
     return (
         <View className="gap-4">
-            <SearchField value={text} onChangeText={onText} placeholder={t("Search settings", "Einstellungen durchsuchen")} />
+            <SearchField value={text} onChangeText={onText} placeholder={tablet || compact ? t("Search", "Suchen") : t("Search settings", "Einstellungen durchsuchen")} />
             {/* the areas stay mounted under the hits (hidden), so emptying the field shows them without building them again */}
             <View style={showHits ? HIDDEN : undefined}>{children}</View>
             {showHits && <SearchHits t={t} hits={hits} sections={sections} onOpen={openHit} compact={compact} />}

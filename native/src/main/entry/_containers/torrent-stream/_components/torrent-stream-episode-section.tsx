@@ -7,8 +7,10 @@ import { EpisodeInfoDialog, EpisodePages, EpisodeRow, IconAction, PluginEpisodeM
 import { episodeWindowBy } from "@/main/onlinestream/_lib/episode-window"
 import { usePlayNextVideoOnMount } from "@/main/entry/_lib/handle-play-on-mount"
 import { episodeTitleText } from "@/main/entry/_lib/episode-row"
+import { episodesToWatch, episodeToStart } from "@/main/entry/_lib/episodes-to-watch"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { FIRST_ROWS, ROW_STEP, useStagedCount } from "@/main/entry/_lib/staged-count"
+import { useLocalSearchParams } from "expo-router"
 import { useAtom } from "jotai"
 import Info from "lucide-react-native/icons/info"
 import React from "react"
@@ -36,13 +38,15 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
     const progress = entry.listData?.progress
     const episodes = episodeCollection?.episodes
 
-    const all = episodes ? [...episodes] : []
-    const episodesToWatch = ((!!progress && !!entry.media?.episodes && progress === entry.media.episodes) ? all.reverse() : all.slice(progress || 0)).slice(0, 30)
+    const toWatch = episodesToWatch(episodes ?? [], progress, entry.media?.episodes).slice(0, 30)
+    // the episode the tile showed comes along in the link
+    const { episode: linkedEpisode } = useLocalSearchParams<{ episode?: string }>()
+    const first = episodeToStart(episodes ?? [], toWatch, linkedEpisode ? Number(linkedEpisode) : undefined)
 
     usePlayNextVideoOnMount({
         mediaId: entry.mediaId,
-        onPlay: () => onPlayNextEpisodeOnMount(episodesToWatch[0]),
-    }, !!episodesToWatch[0] && !!onEpisodeClick)
+        onPlay: () => first && onPlayNextEpisodeOnMount(first),
+    }, !!first && !!onEpisodeClick)
 
     // "Continue with episode N" in the head (play-request.ts): the same as a tap on that episode
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)
@@ -84,7 +88,7 @@ export function TorrentStreamEpisodeSection({ entry, episodeCollection, onEpisod
     const media = entry.media
 
     return <View className="gap-6">
-        {episodesToWatch.length > 0 && <UpNextRow episodes={episodesToWatch} entry={entry} watchHistory={watchHistory} onPlay={onEpisodeClick} />}
+        {toWatch.length > 0 && <UpNextRow episodes={toWatch} entry={entry} watchHistory={watchHistory} onPlay={onEpisodeClick} />}
 
         <View>
             {shown.map(episode => <EpisodeRow key={episode.episodeNumber + (episode.displayTitle || "")} mobileEntry media={media}

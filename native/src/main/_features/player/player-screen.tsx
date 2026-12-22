@@ -148,7 +148,7 @@ import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxInView, boxOwner, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
+    boxFrame, boxInView, boxOwner, boxPageWidth, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
     loadingPicture, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
@@ -1383,6 +1383,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the controls. Full: both fill the window above everything. Box: the outer frame is the page's scroll area (clip), the
     // body the box, moved with the page's scroll on the UI thread. Mini: the card.
     const boxStatic = box ? boxFrame(box.geometry, 0) : null
+    // turned: until the box is measured on the page as it is now, the player waits beside the window (moved, not hidden:
+    // a SurfaceView ignores opacity)
+    const boxClip = box && boxStatic
+        ? box.pageWidth === boxPageWidth(window.width, window.height) ? boxStatic.clip : { ...boxStatic.clip, left: -2 * Math.max(window.width, window.height) }
+        : null
     // Two frames on the same spot: the picture and the controls. The picture's frame never takes a zIndex: Fabric orders
     // siblings by zIndex, so a zIndex that comes and goes moves the native view (remove + insert), which takes the mpv
     // SurfaceView off the window – mpv drops its surface and the UI thread waits (240 ms in one frame per switch).
@@ -1396,13 +1401,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const fill = { position: "absolute" as const, left: 0, top: 0, right: 0, bottom: 0 }
     const pictureOuterStyle = mini
         ? { ...miniOuter, backgroundColor: miniGlass ? "transparent" : colors.smSurfaceRaised }
-        : boxStatic
-            ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
+        : boxClip
+            ? { position: "absolute" as const, ...boxClip, overflow: "hidden" as const }
             : { ...fill, backgroundColor: "#000", elevation: 50, shadowColor: "transparent" }
     const controlsOuterStyle = mini
         ? miniOuter
-        : boxStatic
-            ? { position: "absolute" as const, ...boxStatic.clip, overflow: "hidden" as const }
+        : boxClip
+            ? { position: "absolute" as const, ...boxClip, overflow: "hidden" as const }
             : { ...fill, zIndex: 50, elevation: 51, shadowColor: "transparent" }
     const bodyStyle = boxStatic
         ? { position: "absolute" as const, left: boxStatic.box.left, top: 0, width: boxStatic.box.width, height: boxStatic.box.height }

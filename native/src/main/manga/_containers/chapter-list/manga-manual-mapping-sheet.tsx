@@ -55,6 +55,13 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
         Keyboard.dismiss()
         if (selectedProvider && query.trim()) search({ provider: selectedProvider, query: query.trim() })
     }
+    // nobody opens this sheet without wanting the hits: the filled-in title is searched at once, unless a match stands
+    const autoSearched = React.useRef(false)
+    React.useEffect(() => {
+        if (autoSearched.current || mappingLoading || !selectedProvider || existingMapping?.mangaId || !query.trim()) return
+        autoSearched.current = true
+        search({ provider: selectedProvider, query: query.trim() })
+    }, [mappingLoading, selectedProvider, existingMapping?.mangaId, query, search])
     const pick = (item: HibikeManga_SearchResult) => {
         if (!selectedProvider || previewLoading) return
         setSelected(item)
@@ -108,7 +115,7 @@ function MappingContent({ entry, noMatch, onDone }: { entry: Manga_Entry, noMatc
         </View>
 
         {searchLoading ? <View className="py-6"><ActivityIndicator color={colors.smTextMuted} /></View>
-            : isError ? <Muted className="text-center">{t("The search failed.", "Die Suche ist fehlgeschlagen.")}</Muted>
+            : isError ? <Muted className="text-center">{t("The source found nothing or did not answer. Search again or try a shorter title.", "Die Quelle hat nichts gefunden oder nicht geantwortet. Such noch mal oder probiere einen kürzeren Titel.")}</Muted>
                 : searched && !searchResults?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Versuche einen kürzeren oder englischen Titel.")}</Muted>
                 : !!searchResults?.length && <View accessibilityLabel={t("Search results", "Suchergebnisse")} className="gap-0.5 overflow-hidden rounded-surface">
                     {searchResults.map(item => {

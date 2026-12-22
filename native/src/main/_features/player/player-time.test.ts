@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { activeSkipSegment, batchFileFor, sleepTimerExpired } from "./player-logic"
+import { activeSkipSegment, sleepTimerExpired } from "./player-logic"
 import { barsTimeStore, createBarsStore, createPlayerTimeStore } from "./player-time"
 
 describe("createPlayerTimeStore", () => {
@@ -98,18 +98,5 @@ describe("sleepTimerExpired", () => {
         expect(sleepTimerExpired(3000, 2000)).toBe(false)
         expect(sleepTimerExpired("episode", 2000)).toBe(false)
         expect(sleepTimerExpired(null, 2000)).toBe(false)
-    })
-})
-
-describe("batchFileFor", () => {
-    const batch = { current: 5, currentEpisodeNumber: 3, files: [3, 4, 5, 6, 7].map(index => ({ index })) }
-    it("goes back for the previous episode, on for the next, and two on for the one after", () => {
-        expect(batchFileFor(batch, 2)?.index).toBe(4)
-        expect(batchFileFor(batch, 4)?.index).toBe(6)
-        expect(batchFileFor(batch, 5)?.index).toBe(7)
-    })
-    it("has none past the batch or without one", () => {
-        expect(batchFileFor(batch, 9)).toBeUndefined()
-        expect(batchFileFor(undefined, 2)).toBeUndefined()
     })
 })

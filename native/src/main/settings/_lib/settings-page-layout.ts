@@ -156,3 +156,8 @@ export function renamedChip<Chip extends { id: string, ref: unknown }>(before: C
     if (!lit || now.some(chip => chip.id === litId)) return null
     return now.find(chip => chip.ref === lit.ref) ?? null
 }
+
+/** A group named as its page ("Manga" on the page Manga): the page's title right above it says it already */
+export function repeatsPageTitle(group: string | undefined, page: string | undefined): boolean {
+    return !!group && !!page && group.trim().toLowerCase() === page.trim().toLowerCase()
+}

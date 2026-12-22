@@ -1,5 +1,6 @@
 import { buildSearchDocs, normalizeSearch, SEARCH_CONDITIONS, type SearchCondition, type SearchConditions, searchSettings, type SettingsSearchEntry, type SettingsSearchSection } from "@/main/settings/_lib/settings-search"
 import { SETTINGS_SEARCH_INDEX } from "@/main/settings/_lib/settings-search-index"
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 
 const SECTIONS: SettingsSearchSection[] = [
@@ -167,5 +168,22 @@ describe("searchSettings", () => {
         const hit = searchSettings(docs, row.label![1].toUpperCase())[0]
         expect(hit.title).toBe(row.label![1])
         expect(searchSettings(docs, row.label![0]).some(doc => doc.labels?.includes(row.label![1]))).toBe(true)
+    })
+})
+
+describe("the search after the language changed in the running app", () => {
+    const sections = [...new Set(SETTINGS_SEARCH_INDEX.map(entry => entry.section))].map(id => ({ id, title: [id, id], summary: ["", ""] })) as SettingsSearchSection[]
+    it("finds \"unter\" in the German texts only", () => {
+        const german = buildSearchDocs(SETTINGS_SEARCH_INDEX, sections, (_en, text) => text)
+        const english = buildSearchDocs(SETTINGS_SEARCH_INDEX, sections, text => text)
+        expect(titles("unter", german, 50).some(title => title.startsWith("Untertitel"))).toBe(true)
+        expect(titles("unter", english, 50).some(title => title.startsWith("Untertitel"))).toBe(false)
+    })
+    it("reads the language with the hook: the React Compiler reads getAppLanguage() only once per mount", () => {
+        for (const file of ["settings-search.tsx", "backup-group.tsx"]) {
+            const source = readFileSync(new URL(`../_components/${file}`, import.meta.url), "utf8")
+            expect(source).toContain("const language = useAppLanguage()")
+            expect(source).not.toContain("getAppLanguage(")
+        }
     })
 })

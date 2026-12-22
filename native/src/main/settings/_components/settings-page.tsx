@@ -38,6 +38,8 @@ type JumpTarget = { id: string, label: string, ref: React.RefObject<ViewRef | nu
 type JumpRegistry = { add: (target: JumpTarget) => () => void }
 
 const SettingsJumpContext = React.createContext<JumpRegistry | null>(null)
+/** The title of the page around a group (SettingsGroup leaves out a heading that repeats it) */
+export const SettingsPageTitleContext = React.createContext<string | undefined>(undefined)
 const JumpToGroupContext = React.createContext<((group: string) => void) | null>(null)
 
 /** For a form that takes the place of other groups on an open page: the page scrolls to it and lights its chip
@@ -606,6 +608,7 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
     )
 
     return (
+        <SettingsPageTitleContext value={title}>
         <TourScrollContext value={tourScroll}>
             <SettingsJumpContext.Provider value={jump ? registry : null}>
                 <JumpToGroupContext.Provider value={jump ? jumpToGroup : null}>
@@ -617,5 +620,6 @@ export function SettingsPage({ icon: Icon, title, summary, onBack, jump = true, 
                 </JumpToGroupContext.Provider>
             </SettingsJumpContext.Provider>
         </TourScrollContext>
+        </SettingsPageTitleContext>
     )
 }

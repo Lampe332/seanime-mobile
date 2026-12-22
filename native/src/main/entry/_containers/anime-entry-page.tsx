@@ -173,7 +173,7 @@ function pageTint(top: number, palette: Palette) {
 /** How often the scrolling page tells the long online list where it is (windowed-rows.tsx) */
 const SCROLL_SIGNAL_MS = 50
 /** The turn itself and the box's second measuring after it (player-chrome VIEWPORT_REMEASURE_MS) */
-const TURN_SETTLE_MS = 550
+const TURN_SETTLE_MS = [80, 550]
 /** Frames after the page came in (or the tab switched) until the characters, and until the relations follow */
 const CHARACTERS_STAGE = 4
 const MORE_STAGES = 6
@@ -338,9 +338,12 @@ export function AnimeEntryPage() {
         if (turnedWidth.current === window.width) return
         turnedWidth.current = window.width
         const playing = () => store.get(player_boxLiveAtom) && !store.get(player_fullscreenAtom) ? store.get(player_boxSlotAtom) : null
-        const before = playing()
-        if (!focused || !before || !boxVisible(before.geometry, boxScroll.get())) return
-        const timer = setTimeout(() => {
+        const now = playing()
+        // the box is measured with the turn itself (player-box.tsx): mostly it already has its new place here
+        const seen = !!now && (now.pageWidth === window.width ? now.seenBeforeTurn : boxVisible(now.geometry, boxScroll.get()))
+        if (!focused || !seen) return
+        // once the content has its new height, and again when everything above stands
+        const timers = TURN_SETTLE_MS.map(ms => setTimeout(() => {
             const slot = playing()
             if (!slot || boxInView(slot.geometry, boxScroll.get())) return
             const { clip, box } = boxFrame(slot.geometry, boxScroll.get())
@@ -348,8 +351,8 @@ export function AnimeEntryPage() {
             slot.scroller.move(Math.max(clip.top, topInset) - clip.top - box.top)
             // the move is applied with the next frame, an end in the same one would drop it
             requestAnimationFrame(() => slot.scroller.end(0))
-        }, TURN_SETTLE_MS)
-        return () => clearTimeout(timer)
+        }, ms))
+        return () => timers.forEach(clearTimeout)
     }, [window.width, focused, store, topInset])
     // "Continue with episode N" waits only while its view is on screen (play-request.ts)
     const [playRequest, setPlayRequest] = useAtom(playRequestAtom)

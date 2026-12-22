@@ -156,6 +156,17 @@ export function pagesHiddenUnderPlayer(hidden: boolean, fullscreen: boolean, wid
     return fullscreen || (hidden && width > height && Math.min(width, height) < 600)
 }
 
+/** The width the page is laid out for: under a phone's fullscreen it stays upright (pagesHiddenUnderPlayer), so its box
+ * place counts on through the turn back. */
+export function boxPageWidth(width: number, height: number) {
+    return pagesHiddenUnderPlayer(true, false, width, height) ? height : width
+}
+
+/** Whether a measured scroll area belongs to the page as laid out now: right after a turn it can still be the old, wider one. */
+export function viewportFits(viewport: { x: number, width: number }, pageWidth: number) {
+    return viewport.x + viewport.width <= pageWidth + 1
+}
+
 /** Whether any of the box is visible at this scroll offset (fully scrolled away: the bars need not be drawn). */
 export function boxVisible(g: BoxGeometry, scrollY: number) {
     const { clip, box } = boxFrame(g, scrollY)

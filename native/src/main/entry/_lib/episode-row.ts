@@ -63,6 +63,8 @@ export function pageWithin(page: number, pages: number): number {
 /** "Episode 8" of the episode data in the app's language ("Folge 8"), a film's one episode "Film"; every other title stays (VT3) */
 export function episodeTitleText(t: (en: string, de: string) => string, title: string, format?: string | null): string {
     if (format === "MOVIE" && title === "Episode 1") return t("Movie", "Film")
+    const plain = /^Episode (\d+)$/.exec(title)?.[1]
+    if (plain) return t(`Episode ${plain}`, `Folge ${plain}`)
     return title.replace(/^Episode (?=\d)/, `${t("Episode", "Folge")} `)
 }
 

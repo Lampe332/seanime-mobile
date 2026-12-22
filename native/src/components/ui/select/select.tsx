@@ -71,15 +71,16 @@ export function Select({ value, onValueChange, options, placeholder, disabled, c
                 accessibilityLabel={accessibilityLabel}
                 onLayout={e => setTriggerWidth(e.nativeEvent.layout.width)}
                 className={cn("min-h-[52px] flex-row items-center justify-between gap-2 rounded-surface bg-sm-surface-raised pl-4 pr-4",
-                    "active:bg-sm-surface-control", disabled && "opacity-60", triggerClassName)}
+                    "active:bg-sm-surface-control", triggerClassName)}
             >
-                {!!prefix && <Text numberOfLines={1} className="font-sans text-[13px] text-sm-text-muted">{prefix}</Text>}
+                {!!prefix && <Text numberOfLines={1} className={cn("font-sans text-[13px] text-sm-text-muted", disabled && "opacity-60")}>{prefix}</Text>}
                 <SelectPrimitive.Value
                     placeholder={placeholder}
                     numberOfLines={1}
-                    className={cn("flex-1 font-sans text-[15px]", selected ? "text-sm-text" : "text-sm-text-subtle", valueClassName)}
+                    className={cn("flex-1 font-sans text-[15px]", selected ? "text-sm-text" : "text-sm-text-subtle", disabled && "opacity-60", valueClassName)}
                 />
-                <Chevron />
+                {/* only the content fades: a see-through field let the page behind it show and looked darker than its neighbour */}
+                <View className={cn(disabled && "opacity-60")}><Chevron /></View>
             </SelectPrimitive.Trigger>
             <SelectPrimitive.Portal>
                 <SelectPrimitive.Overlay key={portalKey} style={StyleSheet.absoluteFill}>

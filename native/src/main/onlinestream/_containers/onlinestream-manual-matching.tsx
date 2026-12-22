@@ -25,11 +25,13 @@ import { ActivityIndicator, Pressable, View } from "react-native"
  * Remove, one search row with the anime's title filled in, "Search dubs", large result rows; a tap asks before the title
  * is used, the ↗ opens the provider's page.
  */
-export function OnlinestreamManualMappingSheet({ entry, provider, providerName, open, onOpenChange }: {
+export function OnlinestreamManualMappingSheet({ entry, provider, providerName, noMatch, open, onOpenChange }: {
     entry: Anime_Entry
     provider: string
     /** the provider's shown name; the id of an APK source is only a number */
     providerName: string
+    /** the source gave no episodes for this anime: nothing is matched yet */
+    noMatch: boolean
     open: boolean
     onOpenChange: (open: boolean) => void
 }) {
@@ -38,11 +40,11 @@ export function OnlinestreamManualMappingSheet({ entry, provider, providerName, 
         description={t(`Pick the matching title on ${providerName}.`, `Wähle den passenden Titel bei ${providerName}.`)}>
         {open && (isStremioProvider(provider)
             ? <Muted className="px-4 pb-4">{t("Not needed for addons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")}</Muted>
-            : <MatchContent entry={entry} provider={provider} />)}
+            : <MatchContent entry={entry} provider={provider} noMatch={noMatch} />)}
     </Sheet>
 }
 
-function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: string }) {
+function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provider: string, noMatch: boolean }) {
     const colors = useThemeColors()
     const t = useTr()
     const { data: existingMapping, isLoading: mappingLoading } = useGetOnlinestreamMapping({ provider, mediaId: entry.mediaId })
@@ -65,7 +67,7 @@ function MatchContent({ entry, provider }: { entry: Anime_Entry, provider: strin
             {mappingLoading ? <ActivityIndicator color={colors.smAccent} /> : <>
                 <View className="min-w-0 flex-1">
                     <Muted className="text-[13px]">{existingMapping?.animeId ? t("Matched to", "Zugeordnet zu") : t("Currently", "Aktuell")}</Muted>
-                    <Text numberOfLines={1} className="text-[15px] font-semibold">{matchedTitle(existingMapping?.animeId) || t("Automatic match", "Automatische Zuordnung")}</Text>
+                    <Text numberOfLines={1} className="text-[15px] font-semibold">{matchedTitle(existingMapping?.animeId) || (noMatch ? t("No match yet", "Noch keine Zuordnung") : t("Automatic match", "Automatische Zuordnung"))}</Text>
                 </View>
                 {!!existingMapping?.animeId && <Button intent="text" disabled={unmatching} onPress={() => unmatch({ provider, mediaId: entry.mediaId })}>
                     {t("Remove", "Entfernen")}
