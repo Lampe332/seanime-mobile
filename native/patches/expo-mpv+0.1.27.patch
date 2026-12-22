@@ -304,21 +304,23 @@ index e79213b..c48f999 100644
  import android.content.pm.ServiceInfo
  import android.graphics.Bitmap
  import android.graphics.BitmapFactory
-@@ -111,6 +113,13 @@ class ExpoMpvPlaybackService : Service() {
+@@ -111,6 +113,15 @@ class ExpoMpvPlaybackService : Service() {
          }
      }
  
 +    // Headphones pulled or Bluetooth gone: Android asks the player to pause before the sound reaches the speaker.
 +    private val noisyReceiver = object : BroadcastReceiver() {
 +        override fun onReceive(context: Context, intent: Intent) {
-+            if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) owner?.pause()
++            // The screen went off: an episode does not play on unseen, nor start again after a call.
++            if (intent.action == Intent.ACTION_SCREEN_OFF) resumeAfterFocus = false
++            owner?.pause()
 +        }
 +    }
 +
      override fun onCreate() {
          super.onCreate()
          instance = this
-@@ -121,10 +130,14 @@ class ExpoMpvPlaybackService : Service() {
+@@ -121,10 +132,14 @@ class ExpoMpvPlaybackService : Service() {
                  override fun onPlay() { owner?.play() }
                  override fun onPause() { owner?.pause() }
                  override fun onSeekTo(pos: Long) { owner?.seekTo(pos / 1000.0) }
@@ -330,11 +332,11 @@ index e79213b..c48f999 100644
              }, Handler(Looper.getMainLooper()))
              isActive = true
          }
-+        registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
++        registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY).apply { addAction(Intent.ACTION_SCREEN_OFF) })
          if (Build.VERSION.SDK_INT >= 26) {
              (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
                  NotificationChannel(CHANNEL, "Media playback", NotificationManager.IMPORTANCE_LOW)
-@@ -134,6 +147,9 @@ class ExpoMpvPlaybackService : Service() {
+@@ -134,6 +149,9 @@ class ExpoMpvPlaybackService : Service() {
  
      override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
          if (owner == null) {
@@ -344,7 +346,7 @@ index e79213b..c48f999 100644
              stopSelf()
              return START_NOT_STICKY
          }
-@@ -145,6 +161,22 @@ class ExpoMpvPlaybackService : Service() {
+@@ -145,6 +163,22 @@ class ExpoMpvPlaybackService : Service() {
          return START_NOT_STICKY
      }
  
@@ -367,7 +369,7 @@ index e79213b..c48f999 100644
      private fun action(name: String): PendingIntent = PendingIntent.getService(
          this, if (name == "play") 1 else 2,
          Intent(this, ExpoMpvPlaybackService::class.java).setAction(name),
-@@ -168,7 +200,10 @@ class ExpoMpvPlaybackService : Service() {
+@@ -168,7 +202,10 @@ class ExpoMpvPlaybackService : Service() {
              .build())
          session.setPlaybackState(PlaybackState.Builder()
              .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
@@ -379,7 +381,7 @@ index e79213b..c48f999 100644
              .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                  position, if (playing) player.sessionSpeed else 0f)
              .build())
-@@ -185,7 +220,7 @@ class ExpoMpvPlaybackService : Service() {
+@@ -185,7 +222,7 @@ class ExpoMpvPlaybackService : Service() {
              .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0))
              .addAction(Notification.Action.Builder(
                  if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
@@ -388,7 +390,7 @@ index e79213b..c48f999 100644
              ).build())
          packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
              val pending = PendingIntent.getActivity(this, 0, launch,
-@@ -287,6 +322,7 @@ class ExpoMpvPlaybackService : Service() {
+@@ -287,6 +324,7 @@ class ExpoMpvPlaybackService : Service() {
              owner = null
          }
          abandonFocus()
