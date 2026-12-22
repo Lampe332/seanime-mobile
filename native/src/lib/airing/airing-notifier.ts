@@ -6,8 +6,9 @@ import * as Notifications from "expo-notifications"
 import { AndroidImportance } from "expo-notifications"
 import * as TaskManager from "expo-task-manager"
 import { Platform } from "react-native"
-import { aired, AiringNext, Announced, ANNOUNCE_DELAY_SECONDS, nextCheck, shownByAndroid, toSchedule } from "./airing-policy"
+import { aired, AiringNext, Announced, ANNOUNCE_DELAY_SECONDS, nextCheck, postponed, shownByAndroid, toSchedule, withoutPostponed } from "./airing-policy"
 import { AIRING_QUERY, AiringFetch, anilist, forgetUser, listMedia, NoAniListUserError, resolveUser, userId } from "./anilist-public"
+import { readBoot } from "./boot-time"
 import { checkChaptersInBackground, isChapterNotifyEnabled } from "@/lib/updates/chapter-check"
 
 /*
@@ -22,6 +23,8 @@ const ENABLED_KEY = "seanime-mobile-airing-notifications"
 const NEXT_KEY = "seanime-mobile-airing-next"
 const ANNOUNCED_KEY = "seanime-mobile-airing-announced"
 const SCHEDULED_KEY = "seanime-mobile-airing-scheduled"
+/** the phone's run in which the announcements were planned */
+const BOOT_KEY = "seanime-mobile-airing-boot"
 const NEXT_CHECK_KEY = "seanime-mobile-airing-next-check"
 
 const CHANNEL = "new_episodes"
@@ -117,14 +120,25 @@ async function runCheck(force: boolean, attempts: number) {
     const allowed = await canPost()
     if (allowed) await ensureChannel()
 
-    const announced = readJSON<Announced>(ANNOUNCED_KEY, {})
+    let announced = readJSON<Announced>(ANNOUNCED_KEY, {})
     const scheduled = readJSON<Announced>(SCHEDULED_KEY, {})
+    const boot = readBoot()
+    const plannedIn = storage.getString(BOOT_KEY)
+    const waiting = new Set((await Notifications.getAllScheduledNotificationsAsync().catch(() => [])).map(it => it.identifier))
+    // its time passed while the phone was off (Android drops it at the start), or Android still holds it back
+    const missed = (item: AiringNext) => waiting.has(identifier(item.mediaId))
+        || (boot !== null && !!plannedIn && plannedIn !== boot.id && item.airingAt + ANNOUNCE_DELAY_SECONDS <= boot.startedAt)
     for (const item of aired(readJSON<AiringNext[]>(NEXT_KEY, []), announced, now)) {
         // a planned announcement Android showed at its time is done; one never planned, or planned but not due yet (it is
         // cancelled below), is posted now
-        if (!shownByAndroid(item, scheduled, now) && allowed) await postNow(item, false)
+        const shown = shownByAndroid(item, scheduled, now) && !missed(item)
+        if (!shown && postponed(item, fresh, now)) continue
+        if (!shown && allowed) await postNow(item, false)
         announced[item.mediaId] = item.episode
+        // kept at once: a check that ends early must not post it again
+        writeJSON(ANNOUNCED_KEY, announced)
     }
+    announced = withoutPostponed(announced, fresh, now)
 
     await Promise.all(Object.keys(scheduled).map(id => Notifications.cancelScheduledNotificationAsync(identifier(Number(id))).catch(() => undefined)))
     const planned: Announced = {}
@@ -145,6 +159,8 @@ async function runCheck(force: boolean, attempts: number) {
     writeJSON(NEXT_KEY, fresh)
     writeJSON(ANNOUNCED_KEY, announced)
     writeJSON(SCHEDULED_KEY, planned)
+    if (boot) storage.set(BOOT_KEY, boot.id)
+    else storage.remove(BOOT_KEY)
     storage.set(NEXT_CHECK_KEY, nextCheck(fresh, now))
 }
 

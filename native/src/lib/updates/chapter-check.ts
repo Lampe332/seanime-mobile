@@ -28,6 +28,8 @@ import {
 
 const ENABLED_KEY = "seanime-mobile-chapter-notifications"
 const KNOWN_KEY = "seanime-mobile-chapter-known"
+/** the source each known number comes from: sources count differently */
+const SOURCE_KEY = "seanime-mobile-chapter-source"
 const CHECKED_KEY = "seanime-mobile-chapter-checked"
 const FEED_KEY = "seanime-mobile-updates-chapters"
 const NEXT_RUN_KEY = "seanime-mobile-chapter-next-run"
@@ -151,7 +153,7 @@ async function runCheck(max: number, minAgeMs: number, notify: boolean): Promise
     if (due.length === 0) return 0
     const allowed = notify && await canPost()
     if (allowed) await ensureChannel()
-    const added: UpdateItem[] = []
+    let found = 0
     for (const [index, manga] of due.entries()) {
         if (index > 0) await wait(GAP_MS)
         let chapters: { chapter?: unknown }[]
@@ -169,17 +171,29 @@ async function runCheck(max: number, minAgeMs: number, notify: boolean): Promise
         const highest = highestChapter(chapters)
         if (highest <= 0) continue
         const known = readStoredJSON<Record<number, number>>(KNOWN_KEY, {})
-        const numbers = newChapterNumbers(known[manga.mediaId], chapters)
-        writeJSON(KNOWN_KEY, { ...known, [manga.mediaId]: Math.max(known[manga.mediaId] ?? 0, highest) })
-        if (numbers.length === 0) continue
-        added.push(...chapterItems(manga, numbers, Date.now()))
-        if (allowed) await announce(manga, numbers).catch(() => undefined)
+        const sources = readStoredJSON<Record<number, string>>(SOURCE_KEY, {})
+        // after a change of the source its list is the new baseline
+        const before = (sources[manga.mediaId] ?? manga.provider) === manga.provider ? known[manga.mediaId] : undefined
+        const numbers = newChapterNumbers(before, chapters)
+        if (numbers.length > 0) {
+            found += numbers.length
+            writeJSON(FEED_KEY, mergeFeed(readChapterFeed(), chapterItems(manga, numbers, Date.now()), Date.now()))
+            for (const listener of listeners) listener()
+            if (allowed) {
+                try {
+                    await announce(manga, numbers)
+                }
+                catch {
+                    // still unknown, so the next check announces them; the feed keeps each chapter once
+                    continue
+                }
+            }
+        }
+        // last: Android can end the job at any moment, and a number known too early would never be announced
+        writeJSON(KNOWN_KEY, { ...readStoredJSON<Record<number, number>>(KNOWN_KEY, {}), [manga.mediaId]: Math.max(before ?? 0, highest) })
+        writeJSON(SOURCE_KEY, { ...sources, [manga.mediaId]: manga.provider })
     }
-    if (added.length > 0) {
-        writeJSON(FEED_KEY, mergeFeed(readChapterFeed(), added, Date.now()))
-        for (const listener of listeners) listener()
-    }
-    return added.length
+    return found
 }
 
 /** The background job's part (and the app start's): at most every BACKGROUND_EVERY_MS, while the notifications are on */

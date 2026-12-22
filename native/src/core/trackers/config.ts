@@ -15,6 +15,10 @@ export const SEND_GAP_MS = 1100
 export const FIRST_BACKOFF_MS = 5000
 export const MAX_BACKOFF_MS = 60_000
 export const MAX_TRIES = 5
+/** the longest pause while a service is not reached at all; such a try is never counted */
+export const MAX_UNREACHED_MS = 15 * 60 * 1000
+/** given-up entries rest this long before a running app takes them up again */
+export const GIVEN_UP_REST_MS = 60 * 60 * 1000
 export const DUPLICATE_WINDOW_MS = 12 * 60 * 60 * 1000
 export const SLOW_DOWN_MS = 5000
 

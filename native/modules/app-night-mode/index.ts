@@ -10,6 +10,8 @@ import { NativeModule, requireOptionalNativeModule } from "expo"
 
 declare class SeanimeAppNightModeModule extends NativeModule {
     setNightMode(mode: "dark" | "light" | "system"): void
+    /** the phone's run since it was switched on: its number and its start in epoch ms; null when Android does not say */
+    boot(): { count: number, startedAt: number } | null
 }
 
 export default requireOptionalNativeModule<SeanimeAppNightModeModule>("SeanimeAppNightMode")

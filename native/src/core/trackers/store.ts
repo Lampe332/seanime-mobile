@@ -2,6 +2,7 @@
 
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, lte } from "drizzle-orm"
 import { trackerAccounts, trackerQueue } from "../database/schema"
+import { inOrder } from "../database/database"
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { backoffMs, DUPLICATE_WINDOW_MS, MAX_TRIES, TRACKER_SECRETS, trackerAvailable } from "./config"
@@ -112,14 +113,17 @@ export async function enqueueTracker(service: TrackerServiceId, entry: TrackerQu
     await database.delete(trackerQueue).where(and(isNotNull(trackerQueue.sentAt), lt(trackerQueue.madeAt, since)))
     const account = await accountOf(service, environment)
     if (!account) return false
-    const [same] = await database.select({ id: trackerQueue.id }).from(trackerQueue)
-        .where(and(eq(trackerQueue.service, service), eq(trackerQueue.kind, entry.kind), eq(trackerQueue.item, entry.item), gte(trackerQueue.madeAt, since)))
-        .limit(1)
-    if (same) return false
-    await database.insert(trackerQueue).values({
-        service, kind: entry.kind, item: entry.item, payload: entry.payload, watchedAt: entry.watchedAt, tries: 0, nextTryAt: 0, madeAt: now, account: account.username,
+    // in one turn: two reports of the same episode at once would both find nothing and queue it twice
+    return inOrder(database, async () => {
+        const [same] = await database.select({ id: trackerQueue.id }).from(trackerQueue)
+            .where(and(eq(trackerQueue.service, service), eq(trackerQueue.kind, entry.kind), eq(trackerQueue.item, entry.item), gte(trackerQueue.madeAt, since)))
+            .limit(1)
+        if (same) return false
+        await database.insert(trackerQueue).values({
+            service, kind: entry.kind, item: entry.item, payload: entry.payload, watchedAt: entry.watchedAt, tries: 0, nextTryAt: 0, madeAt: now, account: account.username,
+        })
+        return true
     })
-    return true
 }
 
 function unsentOf(service: TrackerServiceId) {
@@ -146,9 +150,10 @@ export async function markSent(ids: number[], environment: CoreEnvironment) {
     await database.update(trackerQueue).set({ sentAt: environment.now() }).where(inArray(trackerQueue.id, ids))
 }
 
-export async function postpone(ids: number[], milliseconds: number, environment: CoreEnvironment) {
+/** the whole queue of the service waits, not only the entries it was asked with */
+export async function postpone(service: TrackerServiceId, milliseconds: number, environment: CoreEnvironment) {
     const database = await environment.database()
-    await database.update(trackerQueue).set({ nextTryAt: environment.now() + milliseconds }).where(inArray(trackerQueue.id, ids))
+    await database.update(trackerQueue).set({ nextTryAt: environment.now() + milliseconds }).where(unsentOf(service))
 }
 
 /** counts a failed try; answers how many entries were given up with it */
@@ -169,8 +174,10 @@ export async function dropEntries(ids: number[], environment: CoreEnvironment) {
     await database.delete(trackerQueue).where(inArray(trackerQueue.id, ids))
 }
 
-export async function retryGivenUp(service: TrackerServiceId, environment: CoreEnvironment) {
+/** `restMs`: only those whose last try is at least this long ago */
+export async function retryGivenUp(service: TrackerServiceId, environment: CoreEnvironment, restMs?: number) {
     const database = await environment.database()
     await database.update(trackerQueue).set({ tries: 0, nextTryAt: 0 })
-        .where(and(eq(trackerQueue.service, service), isNull(trackerQueue.sentAt), gte(trackerQueue.tries, MAX_TRIES)))
+        .where(and(eq(trackerQueue.service, service), isNull(trackerQueue.sentAt), gte(trackerQueue.tries, MAX_TRIES),
+            restMs === undefined ? undefined : lte(trackerQueue.nextTryAt, environment.now() - restMs)))
 }
