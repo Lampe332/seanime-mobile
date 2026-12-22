@@ -2,6 +2,7 @@ import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { AnimeEntryBulkAction_Variables, AnimeEntryManualMatch_Variables, FetchAnimeEntrySuggestions_Variables, ToggleAnimeEntrySilenceStatus_Variables, UpdateAnimeEntryProgress_Variables, UpdateAnimeEntryRepeat_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_MissingEpisodes, Anime_UpcomingEpisodes, Nullish } from "@/api/generated/types"
+import { ANIME_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -108,13 +109,7 @@ export function useUpdateAnimeEntryProgress(id: Nullish<string | number>, episod
         method: API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryProgress.methods[0],
         mutationKey: [API_ENDPOINTS.ANIME_ENTRIES.UpdateAnimeEntryProgress.key, id, episodeNumber],
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-            if (id) {
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] })
-            }
+            await reloadTitleThenLists(queryClient, id ? [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] : null, ANIME_LIST_KEYS)
             if (showToast) {
                 toast.success(tr("Progress updated successfully", "Fortschritt aktualisiert"))
             }

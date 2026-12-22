@@ -1,5 +1,7 @@
 import { usePageBottomPad, usePageTop, usePullRefresh, usePhonePageTint } from "@/components/shared/phone-screen"
 import { useServerMutation } from "@/api/client/requests"
+import { reloadAll } from "@/api/hooks/list-reload"
+import { readListsAnew } from "@/core/anilist/anilist"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { AL_AnimeCollection, AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { useGetRawAnimeCollection, useGetRawAnimeCollectionTags } from "@/api/hooks/anilist.hooks"
@@ -202,23 +204,24 @@ function useRefreshLists(t: Translate, service: "mal" | "anilist" | null) {
         endpoint: API_ENDPOINTS.ANILIST.GetAnimeCollection.endpoint,
         method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
+        onMutate: readListsAnew,
         onSuccess: async () => {
             if (service) toast.success(service === "mal" ? t("MyAnimeList is up to date", "MyAnimeList ist aktuell") : t("AniList is up to date", "AniList ist aktuell"))
-            for (const key of [
-                API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key,
-                API_ENDPOINTS.ANILIST.GetAnimeCollection.key,
-                API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key,
-                API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key,
-                API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key,
-                API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key,
-                API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key,
-                API_ENDPOINTS.MANGA.GetMangaCollection.key,
-                API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key,
-                API_ENDPOINTS.MANGA.GetMangaEntry.key,
-                API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key,
-                API_ENDPOINTS.ANILIST.GetAniListStats.key,
-                API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key,
-            ]) await queryClient.invalidateQueries({ queryKey: [key] })
+            await reloadAll(queryClient, [
+                [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key],
+                [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
+                [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key],
+                [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key],
+                [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key],
+                [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key],
+                [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key],
+                [API_ENDPOINTS.MANGA.GetMangaCollection.key],
+                [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key],
+                [API_ENDPOINTS.MANGA.GetMangaEntry.key],
+                [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key],
+                [API_ENDPOINTS.ANILIST.GetAniListStats.key],
+                [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key],
+            ])
         },
         // Replaces the shared English error toast; a failed sign-in already leads to the login (buildSeaQuery).
         onError: error => {

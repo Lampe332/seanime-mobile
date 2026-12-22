@@ -54,8 +54,20 @@ export async function storedAnswerWithTime(database: CoreDatabase, question: str
     return rows.length > 0 ? { answer: rows[0].answer, changedAt: Number(rows[0].changedAt) } : null
 }
 
-/** Keeps a complete list collection of one kind: its titles, its entries and the heads of its lists. */
-export async function keepCollection(database: CoreDatabase, kind: ListKind, collection: ListCollection, now: number): Promise<void> {
+/** How often the app itself changed the lists of a kind, or the account they belong to: what was read before is old then */
+const ownChanges = new WeakMap<CoreDatabase, Record<ListKind, number>>()
+
+export const listChanges = (database: CoreDatabase, kind: ListKind): number => ownChanges.get(database)?.[kind] ?? 0
+
+export function listsChanged(database: CoreDatabase, kind: ListKind): void {
+    ownChanges.set(database, { ANIME: listChanges(database, "ANIME"), MANGA: listChanges(database, "MANGA"), [kind]: listChanges(database, kind) + 1 })
+}
+
+/**
+ * Keeps a complete list collection of one kind: its titles, its entries and the heads of its lists. `current` is asked
+ * when it is its turn: false leaves the lists kept already as they are.
+ */
+export async function keepCollection(database: CoreDatabase, kind: ListKind, collection: ListCollection, now: number, current: () => boolean = () => true): Promise<void> {
     const lists = collection.MediaListCollection.lists
     const titles = new Map<number, Json>()
     for (const list of lists) {
@@ -67,6 +79,7 @@ export async function keepCollection(database: CoreDatabase, kind: ListKind, col
     // an entry without its title, with its places: l the list, p the place in it, m AniList's number of the title
     const entries = lists.flatMap((list, l) => (list.entries ?? []).map((entry, p) => ({ l, p, entry })))
     await inOrder(database, () => database.transaction(async transaction => {
+        if (!current()) return
         // table and column names as in schema.ts (anilistMedia, anilistListEntries)
         for (const part of chunks([...titles.values()])) {
             await transaction.run(sql`insert into anilist_media (anilist_id, kind, content, changed_at)
@@ -101,20 +114,36 @@ export async function keepStudios(database: CoreDatabase, studios: Map<number, u
     }))
 }
 
-/** The list collection as it was last kept, or null when it was never read */
+/** The collections as last put together, with SQLite's count of all rows written until then */
+const readCollections = new WeakMap<CoreDatabase, Map<ListKind, { written: number, collection: ListCollection }>>()
+
+/**
+ * The list collection as it was last kept, or null when it was never read. Callers share it and must not change it: it
+ * is put together again only after something was written to the database, by whomever (total_changes counts every row
+ * the connection inserts, updates or deletes, so no place that writes titles or entries has to say so).
+ */
 export async function storedCollection(database: CoreDatabase, kind: ListKind): Promise<ListCollection | null> {
-    const heads = await storedAnswer(database, collectionQuestion(kind))
-    if (!Array.isArray(heads)) return null
-    const rows = await inOrder(database, () => database
-        .select({ list: anilistListEntries.list, content: anilistListEntries.content, media: anilistMedia.content })
-        .from(anilistListEntries)
-        .innerJoin(anilistMedia, eq(anilistListEntries.media, anilistMedia.id))
-        .where(eq(anilistListEntries.kind, kind))
-        .orderBy(asc(anilistListEntries.list), asc(anilistListEntries.position)))
-    const lists = (heads as ListHead[]).map(head => ({ ...head, entries: [] as Json[] }))
-    for (const row of rows) lists[row.list]?.entries.push({ ...row.content, media: row.media ?? {} })
-    // AniList sends no list without entries; one emptied by a change of the core (putEntry, removeEntry) is none either
-    return { MediaListCollection: { lists: lists.filter(list => list.entries.length > 0) } }
+    return inOrder(database, async () => {
+        const [kept] = await database.select({ heads: anilistAnswers.answer, written: sql<number>`total_changes()` })
+            .from(anilistAnswers).where(eq(anilistAnswers.question, collectionQuestion(kind)))
+        if (!Array.isArray(kept?.heads)) return null
+        const read = readCollections.get(database) ?? new Map<ListKind, { written: number, collection: ListCollection }>()
+        readCollections.set(database, read)
+        const before = read.get(kind)
+        if (before && before.written === kept.written) return before.collection
+        const rows = await database
+            .select({ list: anilistListEntries.list, content: anilistListEntries.content, media: anilistMedia.content })
+            .from(anilistListEntries)
+            .innerJoin(anilistMedia, eq(anilistListEntries.media, anilistMedia.id))
+            .where(eq(anilistListEntries.kind, kind))
+            .orderBy(asc(anilistListEntries.list), asc(anilistListEntries.position))
+        const lists = (kept.heads as ListHead[]).map(head => ({ ...head, entries: [] as Json[] }))
+        for (const row of rows) lists[row.list]?.entries.push({ ...row.content, media: row.media ?? {} })
+        // AniList sends no list without entries; one emptied by a change of the core (putEntry, removeEntry) is none either
+        const collection: ListCollection = { MediaListCollection: { lists: lists.filter(list => list.entries.length > 0) } }
+        read.set(kind, { written: kept.written, collection })
+        return collection
+    })
 }
 
 /** The recorded answers leave out empty values: no null anywhere, no empty list. Empty objects stay ("startedAt": {}). */

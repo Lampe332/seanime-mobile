@@ -1,6 +1,7 @@
 // geschrieben nach: aufgezeichnete Antworten vom 13.11.2026 (ANILIST.*, MANGA.GetRawAnilistMangaCollection*, MANGA.AnilistListManga: Form, weggelassene leere Felder, Fehlertext „no cached data available“), App-Code src/api/generated (Adressen, Variablen der Anfragen) und der öffentlichen AniList-Doku; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
+import type { CoreDatabase } from "../database/database"
 import { account } from "../database/schema"
 import { CoreError } from "../errors"
 import { listServiceOf, malCollection, malCollectionTags } from "../mal/lists"
@@ -30,6 +31,7 @@ import {
     keepAnswer,
     keepCollection,
     keepDetails,
+    listChanges,
     storedAnswer,
     storedCollection,
     storedDetails,
@@ -120,24 +122,41 @@ async function userName(environment: CoreEnvironment): Promise<string> {
     return viewer.name
 }
 
-async function rawCollection(kind: ListKind, environment: CoreEnvironment): Promise<ListCollection> {
-    // MyAnimeList as the list service (mal/lists.ts): its lists in AniList form; nothing waiting is sent to AniList
-    if ((await listServiceOf(environment)) === "mal") {
-        const read = await malCollection(environment, kind)
-        if (read) return read
-        const kept = (await cacheLayerOff(environment)) ? null : await storedCollection(await environment.database(), kind)
-        if (kept) return kept
-        throw new CoreError(NOTHING_KEPT, 500)
+/** How long lists just read count as read: Home, the lists and a page ask for them one after the other */
+const LISTS_FRESH_MS = 5_000
+
+/** The last read of a kind's lists: running, or since when they are kept. `state` is the one it started in. */
+const listReads = new WeakMap<CoreDatabase, Map<ListKind, { state: string, running?: Promise<ListCollection>, keptAt?: number }>>()
+let readsAsked = 0
+
+/** The user asked for the lists anew (pull to refresh): what is read or being read does not count for the next question */
+export function readListsAnew(): void {
+    readsAsked++
+}
+
+/**
+ * The lists read from AniList, once for all who ask at the same time or shortly after. A change of the user's own, or
+ * another account, ends that: a read begun before it is shared no more and never kept over the change.
+ */
+async function anilistCollection(kind: ListKind, environment: CoreEnvironment, database: CoreDatabase): Promise<ListCollection> {
+    const stateNow = () => `${listChanges(database, kind)}/${readsAsked}`
+    const reads = listReads.get(database) ?? new Map<ListKind, { state: string, running?: Promise<ListCollection>, keptAt?: number }>()
+    listReads.set(database, reads)
+    const state = stateNow()
+    const last = reads.get(kind)
+    if (last?.state === state) {
+        if (last.running) return last.running
+        const age = environment.now() - (last.keptAt ?? -Infinity)
+        if (age >= 0 && age < LISTS_FRESH_MS && !(await cacheLayerOff(environment))) {
+            const kept = await storedCollection(database, kind)
+            if (kept && stateNow() === state) return kept
+        }
+        // asked for by another one while the settings were read
+        const now = reads.get(kind)
+        if (now?.running && now.state === stateNow()) return now.running
     }
-    // the local account (no AniList account): its lists are the core's own, AniList has none to read
-    // (their finished anime get the studios the yearly review counts, asked of AniList without a token: studios.ts)
-    if (await withoutAnilistAccount(environment)) {
-        const local = await localCollection(await environment.database(), kind, environment.now())
-        return kind === "ANIME" ? withStudios(environment, local) : local
-    }
-    // what waits to be sent goes first, so that the lists read are the lists with it (changes.ts)
-    await sendWaitingChanges(environment).catch(() => undefined)
-    const read = await readThrough(
+    const read: { state: string, running?: Promise<ListCollection>, keptAt?: number } = { state: stateNow() }
+    read.running = readThrough(
         environment,
         async () => {
             const data = await askAnilist(clientFor(environment), collectionQuery(kind), { userName: await userName(environment) })
@@ -158,11 +177,40 @@ async function rawCollection(kind: ListKind, environment: CoreEnvironment): Prom
         },
         async answer => {
             await environment.pause("keeping the lists")
-            await keepCollection(await environment.database(), kind, answer, environment.now())
+            await keepCollection(database, kind, answer, environment.now(), () => stateNow() === read.state)
+            read.keptAt = environment.now()
         },
-        async () => storedCollection(await environment.database(), kind),
-    )
-    return listsWithWaitingChanges(environment, kind, read)
+        async () => storedCollection(database, kind),
+    ).finally(() => {
+        read.running = undefined
+    })
+    reads.set(kind, read)
+    return read.running
+}
+
+async function rawCollection(kind: ListKind, environment: CoreEnvironment): Promise<ListCollection> {
+    // MyAnimeList as the list service (mal/lists.ts): its lists in AniList form; nothing waiting is sent to AniList
+    if ((await listServiceOf(environment)) === "mal") {
+        const read = await malCollection(environment, kind)
+        if (read) return read
+        const kept = (await cacheLayerOff(environment)) ? null : await storedCollection(await environment.database(), kind)
+        if (kept) return kept
+        throw new CoreError(NOTHING_KEPT, 500)
+    }
+    // the local account (no AniList account): its lists are the core's own, AniList has none to read
+    // (their finished anime get the studios the yearly review counts, asked of AniList without a token: studios.ts)
+    if (await withoutAnilistAccount(environment)) {
+        const local = await localCollection(await environment.database(), kind, environment.now())
+        return kind === "ANIME" ? withStudios(environment, local) : local
+    }
+    // what waits to be sent goes first, so that the lists read are the lists with it (changes.ts)
+    await sendWaitingChanges(environment).catch(() => undefined)
+    const database = await environment.database()
+    const changes = listChanges(database, kind)
+    const read = await anilistCollection(kind, environment, database)
+    const lists = await listsWithWaitingChanges(environment, kind, read)
+    // changed while AniList was asked: the lists kept have the change, the answer may not
+    return listChanges(database, kind) === changes ? lists : (await storedCollection(database, kind)) ?? lists
 }
 
 /** GET /api/v1/anilist/collection: the anime collection without the user's own (custom) lists */

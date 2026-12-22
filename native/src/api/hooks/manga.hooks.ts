@@ -2,6 +2,7 @@ import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { AnilistListManga_Variables, GetMangaEntryChapters_Variables, GetMangaEntryPages_Variables, GetMangaMapping_Variables, MangaManualMapping_Variables, MangaManualSearch_Variables, PreviewMangaMapping_Variables, RemoveMangaMapping_Variables, StartMangaSourceRefresh_Variables, UpdateMangaProgress_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { AL_ListManga, AL_MangaCollection, AL_MangaDetailsById_Media, HibikeManga_SearchResult, Manga_ChapterContainer, Manga_Collection, Manga_Entry, Manga_MangaLatestChapterNumberItem, Manga_MangaPreferences, Manga_MangaSourceRefreshJob, Manga_MappingPreview, Manga_MappingResponse, Manga_PageContainer, Nullish } from "@/api/generated/types"
+import { MANGA_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -156,10 +157,7 @@ export function useUpdateMangaProgress(id: Nullish<string | number>) {
         method: API_ENDPOINTS.MANGA.UpdateMangaProgress.methods[0],
         mutationKey: [API_ENDPOINTS.MANGA.UpdateMangaProgress.key],
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key] })
+            await reloadTitleThenLists(queryClient, [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS)
         },
     })
 }

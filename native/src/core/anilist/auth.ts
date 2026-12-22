@@ -1,7 +1,7 @@
 // geschrieben nach: App-Code anilist-login-mobile.tsx und settings-app.tsx (Anmelden mit dem Token aus AniLists Anmeldeseite, Abmelden), auth.hooks.ts (die Antwort ist der Status), Aufzeichnung api vom 13.11.2026 (STATUS.GetStatus: Felder von user.viewer), öffentliche AniList-Doku (Viewer) und docs/EIGENER-KERN.md §4c/§4p; kein Server-Quelltext
 
 import { eq, notInArray } from "drizzle-orm"
-import { inOrder } from "../database/database"
+import { type CoreDatabase, inOrder } from "../database/database"
 import { account, anilistAnswers, anilistListEntries } from "../database/schema"
 import { CoreError } from "../errors"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
@@ -9,6 +9,7 @@ import type { CoreEnvironment, CoreRequest } from "../registry"
 import { startStatus } from "../start/start"
 import { LOCAL_LISTS_QUESTION, keepLocalListsAside, sendWaitingChanges } from "./changes"
 import { askAnilist, clientFor } from "./client"
+import { listsChanged } from "./store"
 
 /*
  * Signing in and out of AniList (area `anilist`, phase 5a-3, docs/EIGENER-KERN.md §4p). The token goes to the device's
@@ -29,10 +30,17 @@ function tokenOf(body: unknown): string {
     return token.trim()
 }
 
+function bothListsChanged(database: CoreDatabase): void {
+    listsChanged(database, "ANIME")
+    listsChanged(database, "MANGA")
+}
+
 /** The kept lists and answers gone, but for the questions named in `keep` */
 export async function forgetLists(environment: CoreEnvironment, keep: string[] = []) {
     const database = await environment.database()
     await inOrder(database, async () => {
+        // lists of the account before that are still being read are not kept any more
+        bothListsChanged(database)
         await database.delete(anilistListEntries)
         await database.delete(anilistAnswers).where(keep.length > 0 ? notInArray(anilistAnswers.question, keep) : undefined)
     })
@@ -61,6 +69,8 @@ export async function login(request: CoreRequest, environment: CoreEnvironment):
     await inOrder(database, () => database.insert(account).values({ id: 1, username: viewer.name as string, viewer: shown, createdAt: now, changedAt: now })
         .onConflictDoUpdate({ target: account.id, set: { username: viewer.name as string, viewer: shown, changedAt: now } }))
     await environment.keepSecret(ACCOUNT_TOKEN_SECRET, token)
+    // nor those asked for with the token before
+    bothListsChanged(database)
     // signed in again after AniList turned the old token away: the changes that waited for it go out now (changes.ts)
     const send = () => sendWaitingChanges(environment).catch(() => undefined)
     void (environment.unasked ? environment.unasked("sending the changes that waited", send) : send())
@@ -74,5 +84,6 @@ export async function logout(_request: CoreRequest, environment: CoreEnvironment
     await inOrder(database, () => database.delete(account))
     await forgetLists(environment)
     await environment.keepSecret(ACCOUNT_TOKEN_SECRET, null)
+    bothListsChanged(database)
     return startStatus(environment)
 }

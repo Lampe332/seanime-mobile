@@ -21,6 +21,8 @@ type Json = Record<string, unknown>
 type Answer = { status?: number, headers?: Record<string, string>, body?: unknown, fails?: boolean }
 
 let clock = 0
+/** After this the lists just read are asked for again (LISTS_FRESH_MS) */
+const LATER = 5_000
 let database: Promise<CoreDatabase> | null = null
 let token: string | null = null
 /** What the double was asked: operation name, variables, whether a token came with it */
@@ -203,6 +205,7 @@ describe("answers in the recorded form", () => {
         const custom = clone(recorded.animeCollection) as { MediaListCollection: { lists: Json[] } }
         custom.MediaListCollection.lists.push({ ...custom.MediaListCollection.lists[0], name: "Favourites", isCustomList: true, status: undefined })
         answers.ListCollection = ok(custom)
+        clock += LATER
         const raw = await ask("GET", "/api/v1/anilist/collection/raw") as typeof custom
         const main = await ask("GET", "/api/v1/anilist/collection") as typeof custom
         expect(raw.MediaListCollection.lists.map(list => list.name)).toContain("Favourites")
@@ -283,6 +286,7 @@ describe("answers in the recorded form", () => {
 
         await (await environment.database()).insert(account).values({ id: 1, username: "kept-user", viewer: null, createdAt: clock, changedAt: clock })
         asked = []
+        clock += LATER
         await ask("GET", "/api/v1/manga/anilist/collection/raw")
         expect(asked).toEqual([{ operation: "ListCollection", variables: { userName: "kept-user" }, authorized: true }])
     })
@@ -302,6 +306,7 @@ describe("when AniList cannot be reached", () => {
         await ask("GET", "/api/v1/anilist/stats")
 
         answers = { ViewerName: down, ListCollection: down, AnimeDetails: down, StudioDetails: down, ListAnime: down, ViewerStats: down }
+        clock += LATER
         expect(await ask("GET", "/api/v1/anilist/collection/raw")).toEqual(recorded.animeCollection)
         expect(await ask("GET", "/api/v1/anilist/collection")).toEqual(recorded.animeCollection)
         expect(await ask("GET", "/api/v1/anilist/media-details/105333")).toEqual(recorded.details)
@@ -316,8 +321,10 @@ describe("when AniList cannot be reached", () => {
         const smaller = clone(recorded.animeCollection) as { MediaListCollection: { lists: { entries: unknown[] }[] } }
         smaller.MediaListCollection.lists[0].entries.pop()
         answers.ListCollection = ok(smaller)
+        clock += LATER
         await ask("GET", "/api/v1/anilist/collection/raw")
         answers.ListCollection = down
+        clock += LATER
         expect(await ask("GET", "/api/v1/anilist/collection/raw")).toEqual(smaller)
     })
 

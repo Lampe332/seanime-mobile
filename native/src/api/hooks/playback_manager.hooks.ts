@@ -1,6 +1,7 @@
 import { useServerMutation } from "@/api/client/requests"
 import { PlaybackPlayVideo_Variables, PlaybackStartManualTracking_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { ANIME_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -14,11 +15,7 @@ export function usePlaybackSyncCurrentProgress() {
         method: API_ENDPOINTS.PLAYBACK_MANAGER.PlaybackSyncCurrentProgress.methods[0],
         mutationKey: [API_ENDPOINTS.PLAYBACK_MANAGER.PlaybackSyncCurrentProgress.key],
         onSuccess: async mediaId => {
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(mediaId)] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
+            await reloadTitleThenLists(queryClient, [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(mediaId)], ANIME_LIST_KEYS)
         },
     })
 }

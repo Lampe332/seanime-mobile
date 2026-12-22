@@ -12,7 +12,7 @@ import { scrobbleMarked } from "../trackers/scrobble"
 import { anilistStateChanged, sharedCacheOnly } from "./cache-only"
 import { AnilistFailure, askAnilist, changeAnilist, clientFor, sharedSignIn, signInAccepted } from "./client"
 import { DELETE_ENTRY, ENTRY_MANGA, ENTRY_MEDIA, VIEWER_ENTRY, VIEWER_ID, saveEntryMutation } from "./queries"
-import { type ListCollection, type ListKind, keepAnswer, keepCollection, putEntry, removeEntry, storedAnswer, storedCollection, storedEntry, withoutEmpty } from "./store"
+import { type ListCollection, type ListKind, keepAnswer, keepCollection, listsChanged, putEntry, removeEntry, storedAnswer, storedCollection, storedEntry, withoutEmpty } from "./store"
 import { setOwnProgress } from "../tvmaze/own-shows"
 import { isTvmazeId } from "../tvmaze/tvmaze"
 import { MalFailure, malStateOf } from "../mal/client"
@@ -50,7 +50,9 @@ import { GONE_FROM_MAL, firstNotOnMal, forgetMalNumber, forgetMalSending, malNum
  *   retried by the timer, and the app offers to sign in again (anilist-sync.tsx); the new sign-in sends the queue.
  * - A change belongs to the account it was made with. Signed in as someone else, it is dropped, never sent.
  * - A change made while its row is being sent is not lost: the row is taken out only when it still holds what was sent,
- *   otherwise it stays and goes out in the next run.
+ *   otherwise it stays, stays shown and goes out in the next run.
+ * - Changes of one title are written one after the other (`forTitle`): each one sees the row and the entry the one
+ *   before left, so two made at the same moment (the edit sheet's entry and its rewatches) both stay.
  * - Without an AniList account (the local account: no name, no token) a change is the app's own: it is written into the
  *   core's lists and nothing is queued, since there is nobody to send it to.
  * - While MyAnimeList is the list service (mal/service.ts) the same queue sends to MAL (mal/send.ts) under the same
@@ -203,23 +205,60 @@ export async function waitingChangesOfAnilistAccount(environment: Pick<CoreEnvir
     return (await waitingRows(database)).filter(row => serviceOfRow(row) === "anilist" && row.account === user).length
 }
 
+/** The last work on each title's row and entry */
+const titleLines = new WeakMap<CoreDatabase, Map<string, Promise<unknown>>>()
+
+/** Reads and writes of one title's row and entry that belong together, one after the other. Never inside each other. */
+function forTitle<T>(database: CoreDatabase, kind: ListKind, mediaId: number, work: () => Promise<T>): Promise<T> {
+    const lines = titleLines.get(database) ?? new Map<string, Promise<unknown>>()
+    titleLines.set(database, lines)
+    const title = `${kind}:${mediaId}`
+    const result = (lines.get(title) ?? Promise.resolve()).then(work)
+    const last: Promise<unknown> = result.catch(() => undefined).then(() => {
+        if (lines.get(title) === last) lines.delete(title)
+    })
+    lines.set(title, last)
+    return result
+}
+
 function dropRow(database: CoreDatabase, id: number): Promise<unknown> {
     return inOrder(database, () => database.delete(anilistChanges).where(eq(anilistChanges.id, id)))
 }
 
 /** Takes a row out after it was sent or refused, unless a newer change was merged into it meanwhile. True: taken out. */
-async function dropIfUnchanged(database: CoreDatabase, row: Row, base?: Change["base"]): Promise<boolean> {
-    const now = (await inOrder(database, () => database.select().from(anilistChanges).where(eq(anilistChanges.id, row.id))))[0]
-    if (now && (now.action !== row.action || JSON.stringify(now.change) !== JSON.stringify(row.change))) {
-        // what is left starts from what was just sent: a smaller progress set meanwhile is no older one
-        if (base !== undefined) {
-            await inOrder(database, () => database.update(anilistChanges)
-                .set({ change: sql`json_set(${anilistChanges.change}, '$.base', json(${JSON.stringify(base)}))` }).where(eq(anilistChanges.id, row.id)))
+function dropIfUnchanged(environment: Environment, database: CoreDatabase, row: Row, base?: Change["base"]): Promise<boolean> {
+    return forTitle(database, row.kind as ListKind, row.mediaId, async () => {
+        const now = (await inOrder(database, () => database.select().from(anilistChanges).where(eq(anilistChanges.id, row.id))))[0]
+        if (now && (now.action !== row.action || JSON.stringify(now.change) !== JSON.stringify(row.change))) {
+            // what is left starts from what was just sent: a smaller progress set meanwhile is no older one
+            if (base !== undefined) {
+                await inOrder(database, () => database.update(anilistChanges)
+                    .set({ change: sql`json_set(${anilistChanges.change}, '$.base', json(${JSON.stringify(base)}))` }).where(eq(anilistChanges.id, row.id)))
+            }
+            // the service's answer to what was sent stands in the lists now
+            await showRow(environment, database, now)
+            return false
         }
-        return false
-    }
-    await dropRow(database, row.id)
-    return true
+        await dropRow(database, row.id)
+        return true
+    })
+}
+
+/** Shows a waiting change on top of the entry the lists have */
+async function showRow(environment: Environment, database: CoreDatabase, row: Row): Promise<void> {
+    const kind = row.kind as ListKind
+    if (row.action === "delete") return removeEntry(database, kind, row.mediaId)
+    const current = await storedEntry(database, kind, row.mediaId)
+    await showEntry(environment, database, kind, row.mediaId, entryAfter(current, row.mediaId, row.change as Change, row.changedAt), current !== null)
+}
+
+/** The same for the change that waits for this title now, if one still does */
+function showWaiting(environment: Environment, database: CoreDatabase, kind: ListKind, mediaId: number): Promise<void> {
+    return forTitle(database, kind, mediaId, async () => {
+        const [row] = await inOrder(database, () => database.select().from(anilistChanges)
+            .where(and(eq(anilistChanges.kind, kind), eq(anilistChanges.mediaId, mediaId))))
+        if (row) await showRow(environment, database, row)
+    })
 }
 
 /**
@@ -267,9 +306,14 @@ export async function withoutAnilistAccount(environment: Pick<CoreEnvironment, "
 export async function localCollection(database: CoreDatabase, kind: ListKind, now: number): Promise<ListCollection> {
     const kept = await storedCollection(database, kind)
     if (kept) return kept
-    const empty: ListCollection = { MediaListCollection: { lists: [] } }
-    await keepCollection(database, kind, empty, now)
-    return empty
+    // looked at again in line (title 0 is the lists themselves): a first change made at the same time stays in them
+    return forTitle(database, kind, 0, async () => {
+        const meanwhile = await storedCollection(database, kind)
+        if (meanwhile) return meanwhile
+        const empty: ListCollection = { MediaListCollection: { lists: [] } }
+        await keepCollection(database, kind, empty, now)
+        return empty
+    })
 }
 
 /**
@@ -334,12 +378,19 @@ export async function anilistSyncState(environment: Pick<CoreEnvironment, "datab
 
 /**
  * Writes a change into the queue, merged into the row of its title when one waits, and shows it in the core's lists.
- * Returns the row's number and whether the row is this change alone.
+ * Returns the row's number and whether the row is this change alone; null when there is nothing to change (the app's own
+ * progress, and the entry got as far meanwhile).
  */
-async function enqueue(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, user: string, auto = false): Promise<{ id: number, alone: boolean }> {
+async function enqueue(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, user: string, auto = false): Promise<{ id: number, alone: boolean } | null> {
     const database = await environment.database()
+    return forTitle(database, kind, mediaId, () => enqueueInLine(environment, database, kind, mediaId, action, fields, statusByProgress, user, auto))
+}
+
+async function enqueueInLine(environment: Environment, database: CoreDatabase, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, user: string, auto: boolean): Promise<{ id: number, alone: boolean } | null> {
     const now = environment.now()
     const current = await storedEntry(database, kind, mediaId)
+    if (auto && current && fields.progress !== undefined && fields.progress <= (Number(current.progress) || 0)) return null
+    listsChanged(database, kind)
     const found = (await waitingRows(database)).find(row => row.kind === kind && row.mediaId === mediaId)
     // a row another account left behind is not continued
     const waiting = found?.account === user ? found : undefined
@@ -587,7 +638,9 @@ async function sendAll(environment: Environment, direct: number | null): Promise
         }
         try {
             const base = await sendRow(environment, database, row, row.id !== direct || row.attempts > 0, service)
-            await dropIfUnchanged(database, row, base)
+            // before the row is gone: lists read before the service had the change are not taken any more (anilist.ts)
+            listsChanged(database, kind)
+            await dropIfUnchanged(environment, database, row, base)
             outcomes.set(row.id, "sent")
             // recorded: the number of rewatches alone is followed by no event
             if (row.action === "delete" || Object.keys((row.change as Change).fields).join() !== "repeat") told.add(kind)
@@ -604,13 +657,15 @@ async function sendAll(environment: Environment, direct: number | null): Promise
                 break
             }
             if (failed === "refused" || failed === "gone") {
-                await dropIfUnchanged(database, row)
+                listsChanged(database, kind)
+                await dropIfUnchanged(environment, database, row)
                 // MAL no longer knows the title: its number is forgotten and it leaves the lists
                 if (failed === "gone") {
                     await forgetMalNumber(environment, row.mediaId, kind)
                     await removeEntry(database, kind, row.mediaId)
                 }
                 else await entryFromService(environment, database, service, kind, row.mediaId).catch(() => undefined)
+                await showWaiting(environment, database, kind, row.mediaId)
                 const reason = failed === "gone" ? GONE_FROM_MAL : message
                 outcomes.set(row.id, { refused: reason })
                 told.add(kind)
@@ -653,13 +708,7 @@ export async function listsWithWaitingChanges(environment: Environment, kind: Li
     const database = await environment.database()
     const rows = (await waitingRows(database)).filter(row => row.kind === kind)
     if (rows.length === 0) return read
-    for (const row of rows) {
-        if (row.action === "delete") await removeEntry(database, kind, row.mediaId)
-        else {
-            const current = await storedEntry(database, kind, row.mediaId)
-            await showEntry(environment, database, kind, row.mediaId, entryAfter(current, row.mediaId, row.change as Change, row.changedAt), current !== null)
-        }
-    }
+    for (const row of rows) await showWaiting(environment, database, kind, row.mediaId)
     return (await storedCollection(database, kind)) ?? read
 }
 
@@ -723,14 +772,14 @@ async function changeLocally(environment: Environment, kind: ListKind, mediaId: 
     const database = await environment.database()
     const now = environment.now()
     await localCollection(database, kind, now)
-    if (action === "delete") await removeEntry(database, kind, mediaId)
-    else {
+    await forTitle(database, kind, mediaId, async () => {
+        if (action === "delete") return removeEntry(database, kind, mediaId)
         const current = await storedEntry(database, kind, mediaId)
         // an import brings only the file's dates: hundreds of titles "completed today" would be wrong
         const dated = imported ? fields : localEntryDates(current, fields, now)
         const shown = await showEntry(environment, database, kind, mediaId, entryAfter(current, mediaId, { fields: dated, statusByProgress }, now, !imported), current !== null, true)
         if (!shown) throw new CoreError("this title is not known on this device yet; open it once with a network", 500)
-    }
+    })
     await tellEveryone(environment, new Set([kind]))
     return true
 }
@@ -773,14 +822,17 @@ async function changeEntry(environment: Environment, kind: ListKind, mediaId: nu
         // MAL fills in no dates by itself: the core does, as for the local account
         if (action === "save" && !imported) fields = localEntryDates(await storedEntry(await environment.database(), kind, mediaId), fields, environment.now())
     }
-    const { id, alone } = await enqueue(environment, kind, mediaId, action, fields, statusByProgress, target.account, auto)
+    const queued = await enqueue(environment, kind, mediaId, action, fields, statusByProgress, target.account, auto)
+    if (!queued) return "done"
+    const { id, alone } = queued
     const outcomes = await sendWaitingChanges(environment, alone ? id : null)
     const outcome = outcomes.get(id)
     if (typeof outcome === "object") throw new CoreError(outcome.refused, target.service === "mal" && outcome.refused === NOT_ON_MAL ? 422 : 500)
     // waiting for a new sign-in: the app's sync service says so, with a way to sign in (anilist-sync.tsx)
     const forSignIn = target.service === "mal" ? [...outcomes.values()].includes("signin") : sharedSignIn.rejected
     if (outcome === "kept" && !forSignIn && !imported) emitCoreEvent("info-toast", target.service === "mal" ? MAL_KEPT_FOR_LATER : KEPT_FOR_LATER)
-    return outcome === "sent" ? "done" : "waiting"
+    // no outcome: the run of another change of this title took it along
+    return outcome === "sent" || outcome === undefined ? "done" : "waiting"
 }
 
 /**

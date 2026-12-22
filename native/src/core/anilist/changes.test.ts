@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
-import { account, anilistChanges } from "../database/schema"
+import { account, anilistChanges, anilistMedia } from "../database/schema"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import {
@@ -25,10 +25,11 @@ import type { ImportPlan } from "../list-import/plan"
 import { watchAnilistState } from "./cache-only"
 import { AnilistFailure, type HttpFetch, askAnilist, changeAnilist, rejectsSignIn } from "./client"
 import { VIEWER_ID, saveEntryMutation } from "./queries"
-import { keepAnswer } from "./store"
+import { readListsAnew } from "./anilist"
+import { keepAnswer, keepCollection, keepStudios, putEntry, removeEntry, storedCollection, storedEntry } from "./store"
 import { forgetStudioQuestions } from "./studios"
 import { getWrappedView } from "@/main/lists/_lib/wrapped"
-import { listEntryPayload } from "@/main/_features/media/_lib/list-entry-form"
+import { listEntryPayload, submitListEntry } from "@/main/_features/media/_lib/list-entry-form"
 
 /*
  * AniList is played by a small double that keeps list entries the way AniList does as far as the recording shows it:
@@ -56,6 +57,8 @@ let nextNumber = 7001
 let reach: "up" | "down" | number = "up"
 /** AniList's reasons for refusing the next change */
 let refuse: string[] | null = null
+/** AniList has worked out its answer with the lists, but it arrives only when this is done */
+let onTheWay: Promise<void> | null = null
 let viewer = TEST_ACCOUNT
 let asked: { operation: string, variables: Json, document: string }[] = []
 let onlyAccount: number | null = null
@@ -119,7 +122,9 @@ const anilist: HttpFetch = async (_url, init) => {
             if (KINDS[mediaId] !== kind) continue
             lists.set(entry.status, [...(lists.get(entry.status) ?? []), { ...entry, media: titleOf(mediaId) }])
         }
-        return ok({ MediaListCollection: { lists: [...lists].map(([status, items]) => ({ status, name: NAMES[status], isCustomList: false, entries: items })) } })
+        const read = ok({ MediaListCollection: { lists: [...lists].map(([status, items]) => ({ status, name: NAMES[status], isCustomList: false, entries: items })) } })
+        await onTheWay
+        return read
     }
     if (operation === "SaveEntry") {
         const mediaId = variables.mediaId as number
@@ -212,6 +217,7 @@ beforeEach(async () => {
     entries = new Map()
     reach = "up"
     refuse = null
+    onTheWay = null
     viewer = TEST_ACCOUNT
     onlyAccount = null
     tokenRefused = false
@@ -1115,5 +1121,241 @@ describe("AniList answers 403 (4.6.1)", () => {
         expect(await rows()).toEqual([])
         await settled()
         expect(events.map(event => event.type)).toContain("error-toast")
+    })
+})
+
+describe("two changes of one title at the same time (4.6.1)", () => {
+    const repeat = (mediaId: number, times: number) => ask("POST", "/api/v1/library/anime-entry/update-repeat", { mediaId, repeat: times })
+    const sheet = (progress: number) => ({ mediaId: ANIME, type: "anime", status: "CURRENT", score: 80, progress })
+    const kept = async () => storedEntry(await environment.database(), "ANIME", ANIME)
+
+    it("the edit sheet's entry and its rewatches both reach AniList and the lists", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        const calls: Promise<unknown>[] = []
+        let closed = 0
+        const form = { status: "CURRENT" as const, score: 8, progress: 5, startedAt: null, completedAt: null }
+        submitListEntry(form, 2, 0, ANIME, "anime", {
+            saveEntry: (body, options) => calls.push(edit(body).then(options.onSuccess)),
+            saveRepeat: (body, options) => calls.push(ask("POST", "/api/v1/library/anime-entry/update-repeat", body).then(options.onSuccess)),
+            close: () => closed++,
+        })
+        await Promise.all(calls)
+        expect(closed).toBe(1)
+        expect(entries.get(ANIME)).toMatchObject({ progress: 5, repeat: 2 })
+        expect(await kept()).toMatchObject({ progress: 5, repeat: 2 })
+        expect(await rows()).toHaveLength(0)
+    })
+
+    it("both wait without AniList, outlive a new start of the app and are sent", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        reach = "down"
+        await Promise.all([repeat(ANIME, 3), edit(sheet(6)), repeat(ANIME, 4)])
+        expect(await rows()).toHaveLength(1)
+        expect(await kept()).toMatchObject({ progress: 6, repeat: 4 })
+        database = null
+        forgetChanges()
+        clock += 60_000
+        reach = "up"
+        await sendWaitingChanges(environment)
+        expect(entries.get(ANIME)).toMatchObject({ progress: 6, repeat: 4, score: 80 })
+        expect(await rows()).toHaveLength(0)
+    })
+
+    it("both stay with the local account, also as the first changes ever, of two titles", async () => {
+        token = null
+        await (await environment.database()).delete(account)
+        const opened = await environment.database()
+        await keepAnswer(opened, `library-media:${ANIME}`, titleOf(ANIME), clock)
+        await keepAnswer(opened, "library-media:20", titleOf(20), clock)
+        await Promise.all([edit(sheet(6)), repeat(ANIME, 2), edit({ ...sheet(3), mediaId: 20 })])
+        expect(await kept()).toMatchObject({ progress: 6, repeat: 2 })
+        expect(await storedEntry(opened, "ANIME", 20)).toMatchObject({ progress: 3 })
+    })
+
+    it("the app's own progress never takes back one marked by hand at the same moment", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        const own = ask("POST", "/api/v1/library/anime-entry/update-progress", { mediaId: ANIME, episodeNumber: 3, totalEpisodes: 24, auto: true })
+        await Promise.all([watched(ANIME, 5), own])
+        expect(entries.get(ANIME)!.progress).toBe(5)
+        expect(await kept()).toMatchObject({ progress: 5 })
+    })
+
+    it("a change made at any moment while the one before is taken out of the queue is kept", async () => {
+        const lost: number[] = []
+        for (let moment = 0; moment < 200; moment++) {
+            clock += 60_000
+            entries = new Map()
+            put(ANIME, { progress: 2 })
+            await lists()
+            let second: Promise<unknown> | null = null
+            const slow: CoreEnvironment = {
+                ...environment,
+                fetch: async (url, init) => {
+                    if (!second && init.body?.includes("SaveEntry")) {
+                        second = repeat(ANIME, 7)
+                        for (let turn = 0; turn < moment; turn++) await Promise.resolve()
+                    }
+                    return anilist(url, init)
+                },
+            }
+            const match = matchCoreRoute("POST", "/api/v1/library/anime-entry/update-progress")!
+            await match.route.answer({ path: match.path, query: null, body: { mediaId: ANIME, episodeNumber: 3, totalEpisodes: 24 } }, slow)
+            await Promise.resolve(second).catch(() => undefined)
+            await sendWaitingChanges(environment)
+            const there = entries.get(ANIME)!
+            const here = await kept()
+            if (there.repeat !== 7 || there.progress !== 3 || here?.repeat !== 7 || here?.progress !== 3) lost.push(moment)
+        }
+        expect(lost).toEqual([])
+    })
+
+    it("the lists keep showing a change made while the one before was sent and that has to wait", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        let open = () => undefined as void
+        const gate = new Promise<void>(resolve => { open = resolve })
+        const slow: CoreEnvironment = {
+            ...environment,
+            fetch: async (url, init) => {
+                if (init.body?.includes("SaveEntry")) await gate
+                const answer = await anilist(url, init)
+                if (init.body?.includes("SaveEntry")) reach = "down"
+                return answer
+            },
+        }
+        const match = matchCoreRoute("POST", "/api/v1/library/anime-entry/update-progress")!
+        const first = match.route.answer({ path: match.path, query: null, body: { mediaId: ANIME, episodeNumber: 3, totalEpisodes: 24 } }, slow)
+        await settled()
+        const second = repeat(ANIME, 7)
+        await settled()
+        open()
+        await Promise.all([first, second])
+        expect(await rows()).toHaveLength(1)
+        expect(await kept()).toMatchObject({ progress: 3, repeat: 7 })
+    })
+})
+
+describe("reading the lists (4.6.1)", () => {
+    const all = () => Promise.all([lists(), ask("GET", "/api/v1/anilist/collection") as Promise<Lists>, lists()])
+    const progressIn = (read: Lists | null, mediaId = ANIME) => read?.MediaListCollection.lists.flatMap(list => list.entries ?? []).find(entry => entry.media.id === mediaId)?.progress
+    const stored = async () => await storedCollection(await environment.database(), "ANIME") as Lists | null
+    const change = (progress: number) => edit({ mediaId: ANIME, type: "anime", status: "CURRENT", score: 0, progress })
+
+    /** A read whose answer AniList has already worked out, and what lets it arrive */
+    async function readOnTheWay() {
+        let arrive = () => undefined as void
+        onTheWay = new Promise(resolve => { arrive = resolve })
+        const read = lists()
+        await settled()
+        onTheWay = null
+        return { read, arrive }
+    }
+
+    it("asks AniList once for all who want them at the same time or shortly after, and again later", async () => {
+        put(ANIME, { progress: 2 })
+        const read = await all()
+        expect(read.map(answer => progressIn(answer))).toEqual([2, 2, 2])
+        await all()
+        expect(sent("ListCollection")).toHaveLength(1)
+        await lists("MANGA")
+        expect(sent("ListCollection")).toHaveLength(2)
+        put(ANIME, { progress: 4 })
+        clock += 5_000
+        expect(progressIn(await lists())).toBe(4)
+        expect(sent("ListCollection")).toHaveLength(3)
+    })
+
+    it("asks again at once after a change of the user's own", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        await change(5)
+        put(20, { progress: 1 })
+        const read = await lists()
+        expect(progressIn(read)).toBe(5)
+        expect(progressIn(read, 20)).toBe(1)
+    })
+
+    it("asks again at once when the user refreshes, also while a read is on its way", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        put(ANIME, { progress: 3 })
+        readListsAnew()
+        expect(progressIn(await ask("POST", "/api/v1/anilist/collection") as Lists)).toBe(3)
+        clock += 5_000
+        const { read, arrive } = await readOnTheWay()
+        put(ANIME, { progress: 4 })
+        readListsAnew()
+        expect(progressIn(await ask("POST", "/api/v1/anilist/collection") as Lists)).toBe(4)
+        arrive()
+        await read
+        expect(progressIn(await stored())).toBe(4)
+    })
+
+    it("an answer from before a change never goes over it", async () => {
+        put(ANIME, { progress: 2 })
+        put(20, { progress: 1 })
+        await lists()
+        clock += 5_000
+        const { read, arrive } = await readOnTheWay()
+        await change(5)
+        await remove({ mediaId: 20, type: "anime" })
+        expect(await rows()).toHaveLength(0)
+        arrive()
+        const late = await read
+        for (const answer of [late, await stored()]) {
+            expect(progressIn(answer)).toBe(5)
+            expect(progressIn(answer, 20)).toBeUndefined()
+        }
+    })
+
+    it("nor over one that still waits", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        clock += 5_000
+        const { read, arrive } = await readOnTheWay()
+        reach = "down"
+        await change(5)
+        expect(await rows()).toHaveLength(1)
+        arrive()
+        expect(progressIn(await read)).toBe(5)
+        expect(progressIn(await stored())).toBe(5)
+    })
+
+    it("the lists of an account signed out of meanwhile are not kept", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        clock += 5_000
+        const { read, arrive } = await readOnTheWay()
+        await ask("POST", "/api/v1/auth/logout")
+        arrive()
+        await read.catch(() => undefined)
+        expect(await stored()).toBeNull()
+    })
+
+    it("the kept lists are put together once and again after every write, by whomever", async () => {
+        put(ANIME, { progress: 2 })
+        put(20, { progress: 1 })
+        await lists()
+        const opened = await environment.database()
+        const first = await stored()
+        expect(await stored()).toBe(first)
+
+        const entry = (await storedEntry(opened, "ANIME", ANIME))!
+        await putEntry(opened, "ANIME", ANIME, { ...entry, progress: 9 }, clock)
+        expect(progressIn(await stored())).toBe(9)
+        await removeEntry(opened, "ANIME", 20)
+        expect(progressIn(await stored(), 20)).toBeUndefined()
+        // the next episode's date of one title, as library.ts writes it
+        await opened.update(anilistMedia).set({ content: { ...titleOf(ANIME), episodes: 25 } })
+        const media = () => stored().then(read => read!.MediaListCollection.lists[0].entries![0].media)
+        expect((await media()).episodes).toBe(25)
+        await keepStudios(opened, new Map([[ANIME, { nodes: STUDIOS }]]), clock)
+        expect((await media()).studios).toEqual({ nodes: STUDIOS })
+        await keepCollection(opened, "ANIME", { MediaListCollection: { lists: [] } }, clock)
+        expect(await stored()).toEqual({ MediaListCollection: { lists: [] } })
+        expect(await stored()).toBe(await stored())
     })
 })

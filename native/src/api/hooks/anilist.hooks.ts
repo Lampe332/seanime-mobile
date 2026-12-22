@@ -17,7 +17,9 @@ import {
     Nullish,
 } from "@/api/generated/types"
 import { joinDetailPages, nextDetailPage } from "@/api/hooks/detail-pages"
+import { ANIME_LIST_KEYS, MANGA_LIST_KEYS, reloadAll, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { addsToPlanning, type ListAnswer, type PageAnswer } from "@/core/anilist/added-entry"
+import { readListsAnew } from "@/core/anilist/anilist"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
@@ -73,21 +75,19 @@ export function useRefreshAnimeCollection() {
         endpoint: API_ENDPOINTS.ANILIST.GetAnimeCollection.endpoint,
         method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
+        onMutate: readListsAnew,
         onSuccess: async () => {
             if (service) toast.success(fromMal ? tr("MyAnimeList is up to date", "MyAnimeList ist aktuell") : tr("AniList is up-to-date", "AniList ist aktuell"))
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
-            // missed sequels are worked out from the lists (Home and Discover share the key)
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key] })
-            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key] })
+            await reloadAll(queryClient, [
+                ...ANIME_LIST_KEYS,
+                // missed sequels are worked out from the lists (Home and Discover share the key)
+                [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key],
+                [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key],
+                ...MANGA_LIST_KEYS,
+                [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key],
+                [API_ENDPOINTS.MANGA.GetMangaEntry.key],
+                [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key],
+            ])
         },
     })
 }
@@ -110,17 +110,9 @@ export function useEditAnilistListEntry(id: Nullish<string | number>, type: "ani
         onSuccess: async (_, __, added) => {
             toast.success(added ? tr("Added to Planning", "Zu Geplant hinzugefügt") : tr("Entry updated", "Eintrag aktualisiert"))
             if (type === "anime") {
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key] })
+                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)], [...ANIME_LIST_KEYS, [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key]])
             } else if (type === "manga") {
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key] })
+                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS)
             }
         },
     })
@@ -146,17 +138,9 @@ export function useDeleteAnilistListEntry(id: Nullish<string | number>, type: "a
         onSuccess: async () => {
             toast.success(tr("Entry deleted", "Eintrag gelöscht"))
             if (type === "anime") {
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollectionTags.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key] })
+                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)], [...ANIME_LIST_KEYS, [API_ENDPOINTS.ANILIST.AnilistListMissedSequels.key]])
             } else if (type === "manga") {
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollectionTags.key] })
-                await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaCollection.key] })
+                await reloadTitleThenLists(queryClient, [API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)], MANGA_LIST_KEYS)
             }
             onSuccess()
         },
