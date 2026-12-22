@@ -3,7 +3,6 @@ import { FORMAT_LABELS } from "@/components/shared/phone-kit"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Switch } from "@/components/ui/switch/switch"
 import { Muted, Text } from "@/components/ui/text/text"
-import { cn } from "@/components/ui/core/styling"
 import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
@@ -121,11 +120,12 @@ function SeriesPart({ t, type, entry, counts, onOpen, onCounts }: {
                     </Text>
                 </View>
             </Pressable>
-            <View className={cn("items-center gap-1", !score && "opacity-40")}>
-                <Switch checked={!!score && counts} disabled={!score} onCheckedChange={value => onCounts(media.id, value)}
+            {/* a part without an own score has nothing that could count */}
+            {score > 0 && <View className="items-center gap-1">
+                <Switch checked={counts} onCheckedChange={value => onCounts(media.id, value)}
                     accessibilityLabel={t(`${title} counts toward the average`, `${title} zählt zum Durchschnitt`)} />
                 <Text className="text-[11px] text-sm-text-subtle">{t("Counts", "Zählt mit")}</Text>
-            </View>
+            </View>}
         </View>
     )
 }

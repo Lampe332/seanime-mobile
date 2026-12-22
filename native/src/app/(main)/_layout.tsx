@@ -121,9 +121,12 @@ function MainFrame() {
     // skips them); they come back in the same render that leaves fullscreen
     const [pagesCovered, setPagesCovered] = React.useState(false)
     React.useEffect(() => {
-        if (!playerFullscreen) { setPagesCovered(false); return }
+        if (!playerFullscreen) return
         const timer = setTimeout(() => setPagesCovered(true), 500)
-        return () => clearTimeout(timer)
+        return () => {
+            clearTimeout(timer)
+            setPagesCovered(false)
+        }
     }, [playerFullscreen])
     const pagesUnseen = playerFullscreen && pagesCovered
     // PL5 1: with the player in its box on the page, the page (and a plain bar) draw from a hardware layer, so a frame

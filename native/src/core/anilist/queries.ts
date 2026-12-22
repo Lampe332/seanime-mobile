@@ -87,7 +87,7 @@ export const LIST_ANIME = `query ListAnime($page: Int, $search: String, $perPage
         ${pageInfo}
         media(type: ANIME, search: $search, sort: $sort, status_in: $status, genre_in: $genres, tag_in: $tags,
             averageScore_greater: $averageScore_greater, season: $season, seasonYear: $seasonYear, format: $format,
-            isAdult: $isAdult, countryOfOrigin: $countryOfOrigin) { ${animeFields} }
+            isAdult: $isAdult, countryOfOrigin: $countryOfOrigin) { ${animeFields} ${nextEpisode} }
     }
 }`
 
