@@ -53,12 +53,16 @@ export function useSourceCheck(source: SourceCheckSource, announce?: (view: Chec
     })
     const mutation = useCheckExternalExtension()
 
+    // true from the start until the test titles are there: closed in between, nothing else would free the other checks
+    const waiting = React.useRef(false)
     React.useEffect(() => {
         alive.current = true
         return () => {
             alive.current = false
+            if (waiting.current) setCheckingUri(null)
+            waiting.current = false
         }
-    }, [])
+    }, [setCheckingUri])
 
     // the test titles: asked for only once the check was started
     const asked = run > 0 && kind !== null
@@ -82,6 +86,7 @@ export function useSourceCheck(source: SourceCheckSource, announce?: (view: Chec
     React.useEffect(() => {
         if (!settled || !kind || handled.current === run) return
         handled.current = run
+        waiting.current = false
         const titles = checkQueriesOf([...(loading[0].data?.Page?.media ?? []), ...(loading[1].data?.Page?.media ?? [])] as ListedMedia[], kind)
         if (titles.length === 0) {
             void isOffline().then(offline => finish(offline ? { offline: true } : { noTestTitle: true }))
@@ -99,10 +104,13 @@ export function useSourceCheck(source: SourceCheckSource, announce?: (view: Chec
         void isOffline().then(offline => {
             if (offline) return finish({ offline: true })
             if (!alive.current) return setCheckingUri(null)
+            waiting.current = true
+            // titles that failed to load the last time are asked for again
+            for (const query of loading) if (query.isError) void query.refetch()
             setInput({ phase: "checking" })
             setRun(count => count + 1)
         })
-    }, [kind, checkingUri, setCheckingUri, source.manifestURI, finish])
+    }, [kind, checkingUri, setCheckingUri, source.manifestURI, finish, loading])
 
     const busy = checkingUri === source.manifestURI
     return { ...checkStateOf(input), checkable: kind !== null, busy, blocked: checkingUri !== null && !busy, start }

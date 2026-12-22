@@ -75,9 +75,10 @@ export class ExtensionLoader {
     async use<T>(manifest: ExtensionManifest, preferences: Record<string, string>, work: (sandbox: ExtensionSandbox) => Promise<T>, limits?: Partial<SandboxLimits>): Promise<T> {
         const wanted = JSON.stringify(preferences)
         let entry = this.open.get(manifest.id)
-        if (entry && (entry.payload !== manifest.payload || entry.preferences !== wanted)) {
+        // looked at again after each close: another request may have opened a new one meanwhile
+        while (entry && (entry.payload !== manifest.payload || entry.preferences !== wanted)) {
             await this.close(manifest.id)
-            entry = undefined
+            entry = this.open.get(manifest.id)
         }
         if (!entry) {
             entry = { payload: manifest.payload, preferences: wanted, sandbox: this.start(manifest, preferences, limits), idle: undefined, busy: 0 }

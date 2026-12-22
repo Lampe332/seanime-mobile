@@ -8,7 +8,7 @@ import { CoreError } from "../errors"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { coreAnswerFor } from "../index"
 import { type CoreEnvironment } from "../registry"
-import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, runningTorrentStream, torrentFileAddressOf, streamStateOf } from "./torrent"
+import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, runningTorrentStream, torrentHearsPlayer, torrentFileAddressOf, streamStateOf } from "./torrent"
 
 type Json = Record<string, unknown>
 
@@ -323,6 +323,51 @@ describe("a stream", () => {
         await settled()
         expect(player().at(-1)).toMatchObject({ type: "abort-open" })
         expect(runningTorrentStream()).toBeNull()
+    })
+})
+
+describe("a start that is over before its file list came", () => {
+    const loadingClosed = () => torrentHearsPlayer({ type: "video-terminated", payload: { id: "", playbackType: "" } }, environment)
+    /** The first torrent (HASH) never gets its list; `then` runs while it waits */
+    const waiting = (then: () => void) => {
+        let asked = 0
+        current = {
+            ...device,
+            status: async infoHash => status(infoHash, { hasMetadata: infoHash !== HASH }),
+            wait: async milliseconds => {
+                clock += milliseconds
+                if (++asked === 2) then()
+                await settled()
+            },
+        }
+    }
+
+    it("closing the loading player takes the torrent away and says nothing to the player", async () => {
+        let closing: Promise<string> | null = null
+        waiting(() => void (closing = loadingClosed()))
+        await start()
+        expect(await closing).toBe("torrent stream cancelled while it was loading")
+        await settled()
+        expect(calls.filter(call => /^(remove|stop|serve)/.test(call))).toEqual(["remove ab true", "stop"])
+        expect(player().map(one => one.type)).not.toContain("abort-open")
+        expect(runningTorrentStream()).toBeNull()
+    })
+
+    it("another stream plays, and the first one's end does not reach its player", async () => {
+        let second: Promise<unknown> | null = null
+        waiting(() => void (second = start({ torrent: { name: "[Group] Show (01-12) [1080p]", infoHash: OTHER } })))
+        await start()
+        await second
+        await settled()
+        expect(calls.filter(call => /^(remove|stop|serve)/.test(call))).toEqual(["remove ab true", "serve 2"])
+        expect(player().filter(one => one.type !== "open-and-await").map(one => one.type)).toEqual(["watch"])
+        expect(runningTorrentStream()?.infoHash).toBe(OTHER)
+    })
+
+    it("a torrent looked at whose list does not come is taken away", async () => {
+        metadataAfter = Number.MAX_SAFE_INTEGER
+        await expect(ask("torrent-file-previews", { torrent: { infoHash: HASH }, episodeNumber: 3 })).rejects.toThrow(/file list did not come/)
+        expect(calls.at(-1)).toBe("remove ab true")
     })
 })
 

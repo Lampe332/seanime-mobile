@@ -447,6 +447,30 @@ describe("the torrent client's notices and checks (4.2.0)", () => {
         expect(calls).toEqual(["add ab /storage/emulated/0/Anime/Show", "priority 0=0", "priority 3=0", "queue ab"])
     })
 
+    it("the app ends before the file list came: the chosen files are still chosen after the restart", async () => {
+        metadata = false
+        current = withNotices(deviceRun())
+        await download()
+        const restart = async () => {
+            forgetTorrentClient()
+            forgetTorrentStream()
+            current = withNotices(deviceRun())
+            calls.length = 0
+            resumeClientAtStart(environment)
+            for (let i = 0; i < 4; i++) await settled()
+        }
+        const chosen = () => calls.filter(call => /^(priority|queue)/.test(call))
+        await restart()
+        expect(chosen()).toEqual([])
+        metadata = true
+        await tick()
+        for (let i = 0; i < 4; i++) await settled()
+        expect(chosen()).toEqual(["priority 0=0", "priority 3=0", "queue ab"])
+        // done once: the next start only queues it
+        await restart()
+        expect(chosen()).toEqual(["queue ab"])
+    })
+
     it("refuses what does not fit into the free storage with the numbers, before it loads", async () => {
         // the whole torrent: before it starts
         free = 1_000_000_000

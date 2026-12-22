@@ -441,6 +441,10 @@ let running: Running | null = null
 let previewed: string | null = null
 /** 4.2.0: another torrent than the stream's, added ahead for the next episode; a stream of it takes it over */
 let preloaded: string | null = null
+/** The start under way; a newer one, a stop or the player closed while it loads puts another value here: it ends then */
+let starting: { shown: boolean } | null = null
+/** One start after the other works on the session: a start that is over takes its torrent away before the next adds its own */
+let sessionTurn: Promise<void> = Promise.resolve()
 
 /** For tests: nothing runs, nothing was looked at, nothing is preloaded */
 export function forgetTorrentStream() {
@@ -448,6 +452,8 @@ export function forgetTorrentStream() {
     running = null
     previewed = null
     preloaded = null
+    starting = null
+    sessionTurn = Promise.resolve()
 }
 
 /** The torrent preloaded for the next episode (tests, the log) */
@@ -609,13 +615,27 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
     }
     let added = ""
     let unlisten: (() => void) | null = null
+    let endTurn = () => {}
+    const mine = { shown }
+    // one that only prepares never ends the one the user waits for
+    if (shown || !starting?.shown) starting = mine
+    const wanted = () => starting === mine
+    const stillWanted = () => {
+        if (!wanted()) throw new CoreError("the torrent is no longer wanted")
+    }
     try {
         if (!isRecord(body.torrent)) tell("Looking for a torrent…")
         const { torrent, magnet } = await torrentOf(body, environment, finder)
+        stillWanted()
+        const turn = sessionTurn
+        sessionTurn = new Promise(resolve => { endTurn = resolve })
+        await turn
+        stillWanted()
         await applySavedSettings(device, environment)
         tell("Adding the torrent…")
         const infoHash = await addTorrent(device, torrent, magnet)
         added = infoHash
+        stillWanted()
         await endRunning(device, environment, infoHash)
         if (previewed && previewed !== infoHash) await release(device, environment, previewed)
         previewed = null
@@ -633,12 +653,13 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
         })
 
         tell("Waiting for the torrent's file list…")
-        const files = await filesOf(device, infoHash, environment)
+        const files = await filesOf(device, infoHash, environment, wanted)
         const seasons = (parse(typeof torrent.name === "string" ? torrent.name : "") as { season_number?: string[] }).season_number ?? []
-        const wanted: FileWanted = { fileIndex: body.fileIndex, episodeNumber, season: seasons.length === 1 ? positive(seasons[0]) : 0 }
+        const wantedFile: FileWanted = { fileIndex: body.fileIndex, episodeNumber, season: seasons.length === 1 ? positive(seasons[0]) : 0 }
         // a collection the user chose no file of: the anime's episode count and earlier seasons (absolute numbering)
         const collection = typeof body.fileIndex !== "number" && files.filter(isVideo).length > 1
-        const choice = fileChoiceOf(files, collection ? { ...wanted, ...await numberingOf(environment, mediaId) } : wanted)
+        const choice = fileChoiceOf(files, collection ? { ...wantedFile, ...await numberingOf(environment, mediaId) } : wantedFile)
+        stillWanted()
         if (!choice) throw new CoreError(`no file of the torrent fits episode ${episodeNumber}`, 404)
         const chosen = choice.file
         size = chosen.size
@@ -670,10 +691,13 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
             })
         }
 
+        const extras = shown ? await playerExtrasOf(environment, mediaId, episodeNumber) : {}
+        // from here to "watch" without a wait: a start that is over never reaches the player
+        stillWanted()
         const playerId = `core-torrent-${environment.now()}`
         running = {
             infoHash, index: chosen.index, mediaId, episodeNumber, unlisten, playerId,
-            files, season: wanted.season ?? 0, autoSelected: !isRecord(body.torrent), finder,
+            files, season: wantedFile.season ?? 0, autoSelected: !isRecord(body.torrent), finder,
             next: null, last: null, preload: "", preloadAskedAt: Number.NEGATIVE_INFINITY,
         }
 
@@ -687,7 +711,7 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
                     mimeType: mimeOf(chosen.path),
                     streamUrl: address,
                     contentLength: chosen.size,
-                    ...(await playerExtrasOf(environment, mediaId, episodeNumber)),
+                    ...extras,
                     isNakamaWatchParty: false,
                 },
             })
@@ -699,8 +723,14 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
         if (unlisten && running?.unlisten !== unlisten) unlisten()
         if (running?.infoHash === added) await endRunning(device, environment)
         else if (added) await release(device, environment, added)
+        // closed, or another stream took its place: nobody waits for this one, and its failure is not the other's
+        if (!wanted()) return true
         if (shown) emitCoreEvent("native-player", { type: "abort-open", payload: error instanceof Error ? error.message : String(error) })
         throw error
+    }
+    finally {
+        if (wanted()) starting = null
+        endTurn()
     }
 }
 
@@ -737,13 +767,18 @@ export async function playerExtrasOf(environment: CoreEnvironment, mediaId: numb
 /** POST /api/v1/torrentstream/stop: the stream's torrent is removed with what it loaded, the session ends → true */
 export async function stopTorrentStream(_request: CoreRequest, environment: CoreEnvironment): Promise<true> {
     const device = await deviceOf(environment)
+    starting = null
+    await sessionTurn
+    // a stream started meanwhile ends what was there before it by itself
+    const another = () => starting !== null
+    if (another()) return true
     await endRunning(device, environment)
     if (previewed) await release(device, environment, previewed)
     previewed = null
     if (preloaded) await release(device, environment, preloaded)
     preloaded = null
     // the torrent client's downloads (phase 6f) run in the same session: it ends only without them
-    if (!(await hasClientTorrents(environment))) await device.stop()
+    if (!(await hasClientTorrents(environment)) && !another()) await device.stop()
     return true
 }
 
@@ -762,6 +797,12 @@ export function closesTorrentStream(message: { type: string, payload?: unknown }
  * the next episode (`preloadHearsPlayer`).
  */
 export async function torrentHearsPlayer(message: { type: string, payload?: unknown }, environment: CoreEnvironment): Promise<string> {
+    if (message.type === "video-terminated" && starting?.shown) {
+        // the player names no stream while it waits for one; a name is the goodbye of the stream before, which the start ends
+        if (isRecord(message.payload) && message.payload.id) return ""
+        await stopTorrentStream({ path: {}, query: undefined, body: undefined } as CoreRequest, environment)
+        return "torrent stream cancelled while it was loading"
+    }
     if (!closesTorrentStream(message)) return preloadHearsPlayer(message, environment)
     if (!running && !previewed && !preloaded) return ""
     const keptOne = running ? await isClientTorrent(environment, running.infoHash).catch(() => false) : false
@@ -973,6 +1014,14 @@ export async function torrentFilePreviews(request: CoreRequest, environment: Cor
                 size: file.size,
             }
         })
+    }
+    catch (error) {
+        // without its list it would load everything once the list comes, unseen
+        if (previewed === infoHash) {
+            previewed = null
+            await drop(device, infoHash)
+        }
+        throw error
     }
     finally {
         if (passing) {

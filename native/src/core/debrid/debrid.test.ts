@@ -328,6 +328,19 @@ describe.each(Object.keys(SERVICES))("service %s", provider => {
         expect(states().at(-1)).toBe("failed")
     })
 
+    it("a second stream ends the one that waits, and only the second plays", async () => {
+        readyAfter = 3
+        let second: Promise<unknown> | null = null
+        debridTiming.wait = async () => {
+            second ??= start()
+            await new Promise(resolve => setTimeout(resolve, 5))
+        }
+        expect(await start()).toBe(true)
+        expect(await second).toBe(true)
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(player().filter(one => one.type !== "open-and-await").map(one => one.type)).toEqual(["watch"])
+    })
+
     it("cancel stops the waiting stream and removes the torrent when asked (or says the service cannot)", async () => {
         readyAfter = 1000
         let refused: unknown = null

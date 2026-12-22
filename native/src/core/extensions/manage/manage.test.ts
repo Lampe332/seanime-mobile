@@ -657,6 +657,44 @@ describe("the changing interfaces, in the form of the recordings (phase 3e-2)", 
         await expect(ask("POST", "/api/v1/extensions/external/disabled", { id: "nothing", disabled: true })).rejects.toThrow("not found")
     })
 
+    it("keeps both of two extensions switched off at the same moment", async () => {
+        await Promise.all(["tracker", "reader"].map(id => ask("POST", "/api/v1/extensions/external/disabled", { id, disabled: true })))
+        const all = await ask("POST", "/api/v1/extensions/all", { withUpdates: false }) as { disabledExtensions: unknown }
+        expect(ids(all.disabledExtensions)).toEqual(["off", "reader", "tracker"])
+    })
+
+    it("forgets that an uninstalled extension was switched off", async () => {
+        await ask("POST", "/api/v1/extensions/external/uninstall", { id: "off" })
+        // put back as an install would
+        files.set("off.json", standardFiles().get("off.json")!)
+        const all = await ask("POST", "/api/v1/extensions/all", { withUpdates: false }) as { extensions: unknown, disabledExtensions: unknown }
+        expect(ids(all.disabledExtensions ?? [])).toEqual([])
+        expect(ids(all.extensions)).toContain("off")
+    })
+
+    it("closes every sandbox when two calls come at once with new settings", async () => {
+        let opened = 0
+        let closed = 0
+        const counted: ExtensionPlace = {
+            ...place,
+            engine: async () => ({
+                ...nodeSandboxEngine,
+                open: async (...args: Parameters<typeof nodeSandboxEngine.open>) => {
+                    const box = await nodeSandboxEngine.open(...args)
+                    opened++
+                    return { ...box, close: async () => { closed++; await box.close() } }
+                },
+            }),
+        }
+        const loader = new ExtensionLoader(counted, async () => ({ memoryMb: 128, idleSeconds: 60 }))
+        const extension = (await readInstalled(place)).extensions.find(item => item.id === "tracker")!
+        await loader.use(extension, { mirror: "a" }, async () => undefined)
+        await Promise.all([1, 2].map(() => loader.use(extension, { mirror: "b" }, async () => undefined)))
+        await loader.close("tracker")
+        expect(opened).toBe(2)
+        expect(closed).toBe(2)
+    })
+
     it("uninstalls, and the server is not needed", async () => {
         const removed = await ask("POST", "/api/v1/extensions/external/uninstall", { id: "tracker" })
         expect(misfits(removed, shapes["UninstallExternalExtension.probe"].data)).toEqual([])

@@ -131,7 +131,8 @@ export async function debridTorrents(_request: CoreRequest, environment: CoreEnv
     return provider.items()
 }
 
-type Run = { cancelled: boolean, provider: DebridProvider, id: string }
+/** `replaced`: another stream was started while this one waited */
+type Run = { cancelled: boolean, replaced?: boolean, provider: DebridProvider, id: string }
 let current: Run | null = null
 
 /** For tests: nothing runs */
@@ -222,11 +223,18 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
         if (shown) emitCoreEvent("native-player", { type: "open-and-await", payload: words })
     }
     const run: Run = { cancelled: false, provider, id: "" }
-    current = run
+    // the stream before may wait for hours: it must not open over this one
+    if (shown && current) current.cancelled = current.replaced = true
+    // one that only prepares does not take the place of the one the user waits for (and cancels)
+    if (shown || !current) current = run
+    const stillWanted = () => {
+        if (run.cancelled) throw new CoreError("debrid: the stream was cancelled", 400)
+    }
     try {
         state("started", "")
         if (!isRecord(body.torrent)) tell("Looking for a torrent…")
         const { torrent, magnet } = await torrentOf(body, settings, finder)
+        stillWanted()
         name = typeof torrent.name === "string" ? torrent.name : ""
         tell("Adding the torrent to the debrid service…")
         state("downloading", "Adding the torrent")
@@ -246,7 +254,8 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
             if (!item.isReady) state("downloading", `${item.completionPercentage}%`)
         })
         const address = await provider.link(run.id, file)
-        if (run.cancelled) throw new CoreError("debrid: the stream was cancelled", 400)
+        const extras = shown ? await playerExtrasOf(environment, mediaId, episodeNumber) : {}
+        stillWanted()
         state("ready", "")
         if (shown) {
             emitCoreEvent("native-player", {
@@ -258,7 +267,7 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
                     mimeType: mimeOf(file.path),
                     streamUrl: address,
                     contentLength: file.size,
-                    ...(await playerExtrasOf(environment, mediaId, episodeNumber)),
+                    ...extras,
                     isNakamaWatchParty: false,
                 },
             })
@@ -266,6 +275,8 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
         return true
     }
     catch (error) {
+        // its end is nothing the new stream's player should hear
+        if (run.replaced) return true
         const words = error instanceof Error ? error.message : String(error)
         state("failed", words)
         if (shown) emitCoreEvent("native-player", { type: "abort-open", payload: words })

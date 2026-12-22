@@ -1064,14 +1064,14 @@ async function prefetch(s: Service, candidates: PrefetchCandidate[]): Promise<st
     if (block !== "" || !episodes) return `nothing ahead (${block || "no episode list"})`
     const database = await core.database()
     let added = 0
-    for (const candidate of candidates) {
+    const queueNext = async (candidate: PrefetchCandidate) => {
         const entry = await storedEntry(database, "ANIME", candidate.mediaId)
         // only what is on the "Watching" list
-        if (entry?.status !== "CURRENT") continue
+        if (entry?.status !== "CURRENT") return
         const at = watchingEpisode(typeof entry.progress === "number" ? entry.progress : 0, candidate.episode)
         const saved = new Set([...s.rows.values()].filter(row => row.item.mediaId === candidate.mediaId).map(row => row.item.episode))
         // the episodes are built only when one could be wanted (that may ask the network for their details)
-        if (episodesToPrefetch(at, count, Number.MAX_SAFE_INTEGER, saved).length === 0) continue
+        if (episodesToPrefetch(at, count, Number.MAX_SAFE_INTEGER, saved).length === 0) return
         const built = await episodes(candidate.mediaId)
         const names = isRecord(built.media.title) ? built.media.title : {}
         const title = text(names.userPreferred) || text(names.romaji) || text(names.english)
@@ -1098,8 +1098,12 @@ async function prefetch(s: Service, candidates: PrefetchCandidate[]): Promise<st
             if (result.added) added += 1
         }
     }
+    // an anime whose episodes can't be asked now does not hold up the others, nor what is queued already
+    let broken: unknown = null
+    for (const candidate of candidates) await queueNext(candidate).catch(error => { broken ??= error ?? new Error("unknown") })
     if (added > 0) tell(s)
     pump(s)
+    if (broken !== null && added === 0) throw broken
     return `${added} episode(s) queued ahead`
 }
 

@@ -3,7 +3,7 @@
 import { CoreError } from "../../errors"
 import { emitCoreEvent } from "../../events"
 import { type ExtensionManifest, fetchExtensionManifest } from "../fetch-manifest"
-import { fileOf, forgetRead, readInstalled, writeDisabled } from "./installed"
+import { disabledIds, fileOf, forgetRead, readInstalled, writeDisabled } from "./installed"
 import { PROVIDER } from "./loader"
 import { type ManageEnvironment, fetchWithin, loaderOf, preferencesOf, reloadExtension, rememberSettings, savedUserConfig } from "./manage"
 
@@ -181,6 +181,8 @@ export async function uninstallExtension(environment: ManageEnvironment, id: str
     if (!file) throw new CoreError("extension not found")
     await reloadExtension(environment, { id })
     await environment.place.folder.remove(file)
+    // installed again later, it starts switched on
+    if ((await disabledIds(environment.place)).has(id)) await writeDisabled(environment.place, id, false, environment.now())
     forgetRead(environment.place)
     changed()
     return true

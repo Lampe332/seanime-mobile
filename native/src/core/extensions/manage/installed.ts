@@ -106,12 +106,23 @@ export function fileOf(id: string): string {
 
 type SettingsCache = Record<string, { value?: { disabledExtensionIds?: Record<string, unknown> }, updated_at?: string }>
 
+/** The last write of `extension-settings` per place: each one reads what the one before it wrote */
+const disabledWrites = new WeakMap<ExtensionPlace, Promise<void>>()
+
+/** Switches an extension off or on, after a switch that is still being written (two at once would lose one) */
+export function writeDisabled(place: ExtensionPlace, id: string, disabled: boolean, now: number): Promise<void> {
+    const write = () => writeDisabledNow(place, id, disabled, now)
+    const done = (disabledWrites.get(place) ?? Promise.resolve()).then(write, write)
+    disabledWrites.set(place, done)
+    return done
+}
+
 /**
  * Switches an extension off or on as the server does: in its file cache `extension-settings`,
  * `{ "1": { value: { disabledExtensionIds: { "<id>": true } }, updated_at } }`; switched on means the id is left out
  * (recording SetExternalExtensionDisabled: `{}` after off and on again). Other entries of the file stay as they are.
  */
-export async function writeDisabled(place: ExtensionPlace, id: string, disabled: boolean, now: number): Promise<void> {
+async function writeDisabledNow(place: ExtensionPlace, id: string, disabled: boolean, now: number): Promise<void> {
     let cache: SettingsCache = {}
     const text = await place.serverCache("extension-settings")
     if (text) {

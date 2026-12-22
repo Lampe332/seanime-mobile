@@ -124,7 +124,7 @@ export function SourceBrowsePhone(props: Props) {
                                         setProvider(option.provider)
                                         setTab(tabForProvider(tab, option.provider, withoutLatest))
                                     }}
-                                    className={active ? "h-10 justify-center rounded-full bg-sm-accent px-4" : "h-10 justify-center rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-sunken"}>
+                                    className={active ? "h-12 justify-center rounded-full bg-sm-accent px-4" : "h-12 justify-center rounded-full bg-sm-surface-control px-4 active:bg-sm-surface-sunken"}>
                                     <Text className={active ? "font-medium text-sm-on-accent" : "font-medium"}>{option.name}</Text>
                                 </Pressable>
                             )
@@ -254,7 +254,12 @@ function MappingSheet({ t, kind, provider, hit, onClose }: { t: Translate; kind:
                     onSubmit={() => setSearch(query.trim())} />
                 {list.isLoading && <LoadingRows label={t("Searching AniList", "AniList wird durchsucht")} count={3} />}
                 {failed && <Notice text={t(`Linking failed: ${failed}`, `Verknüpfen fehlgeschlagen: ${failed}`)} />}
-                {!list.isLoading && media.length === 0 && (
+                {list.isError && media.length === 0 && (
+                    <Notice text={t("AniList could not be reached. Try again.", "AniList ist nicht erreichbar. Versuch es noch einmal.")}>
+                        <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void list.refetch()} />
+                    </Notice>
+                )}
+                {!list.isLoading && !list.isError && media.length === 0 && (
                     <PhoneEmpty title={t("No AniList entry found", "Kein AniList-Eintrag gefunden")} text={t("Change the title and search again.", "Titel ändern und erneut suchen.")} />
                 )}
                 {media.map(candidate => {

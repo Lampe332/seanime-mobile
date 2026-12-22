@@ -295,6 +295,8 @@ const MarketRow = React.memo(function MarketRow({ t, extension, installed, onOpe
     const { mutate: install, isPending } = useInstallExternalExtension()
     // The list only learns about the install from the server's reload event; until then the row keeps the result.
     const [justInstalled, setJustInstalled] = React.useState(false)
+    // from then on the list says it, so that an extension uninstalled later can be installed here again
+    if (installed && justInstalled) setJustInstalled(false)
     const name = extension.name || extension.id
     // the tour's install steps point at the first install button of their type
     const installTarget = TOUR_TARGETS.install(extension.type)

@@ -278,6 +278,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
         setMaxSize(0)
         setResultText("")
         setSmartSearchResolution("")
+        setSmartSearchBest(false)
     }
 
     // When a language finds nothing: multi-sub releases often hold it without naming it, and whole seasons are found by title
@@ -311,7 +312,9 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     function choose(torrent: HibikeTorrent_AnimeTorrent) {
         if (rowTapSettling(shiftAt.current, Date.now())) return
         if (kind === "download") {
-            setPicked(prev => prev.some(item => item.infoHash === torrent.infoHash) ? prev.filter(item => item.infoHash !== torrent.infoHash) : [...prev, torrent])
+            // by the key: several providers give no info hash, and one pick would stand for all of them
+            const key = torrentKey(torrent)
+            setPicked(prev => prev.some(item => torrentKey(item) === key) ? prev.filter(item => torrentKey(item) !== key) : [...prev, torrent])
             return
         }
         if (!canStream) return
@@ -501,7 +504,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                                     {torrents.map(torrent => <TorrentCard key={torrentKey(torrent)} torrent={torrent} parsed={readOf(torrent)} t={t} language={language}
                                         mode={kind === "download" ? "pick" : "stream"} provider={providerName(torrent.provider)} best={best === torrentKey(torrent)}
                                         otherShow={reading.otherShow.has(torrentKey(torrent))}
-                                        cached={!!torrent.infoHash && !!cached[torrent.infoHash]} checked={kind === "download" && picked.some(item => item.infoHash === torrent.infoHash)}
+                                        cached={!!torrent.infoHash && !!cached[torrent.infoHash]} checked={kind === "download" && picked.some(item => torrentKey(item) === torrentKey(torrent))}
                                         disabled={kind !== "download" && !canStream} onChoose={onChoose} />)}
                                 </Animated.View></Animated.View>}
             </SheetGroup>
@@ -542,9 +545,16 @@ function readFreeSpace(): number | null {
 
 /** `.ps-field` with digits only: the episode searched for */
 function EpisodeField({ label, value, onChange }: { label: string, value: string, onChange: (value: string) => void }) {
+    // emptied, the search takes episode 1, but the field stays empty: else "5" typed next became "15"
+    const [typed, setTyped] = React.useState(value)
+    const change = (text: string) => {
+        const digits = text.replace(/\D/g, "")
+        setTyped(digits)
+        onChange(digits)
+    }
     return <View className="gap-1.5">
         <Text className="text-sm font-semibold">{label}</Text>
-        <TextInput {...accentInput} value={value} onChangeText={v => onChange(v.replace(/\D/g, ""))} keyboardType="number-pad" accessibilityLabel={label}
+        <TextInput {...accentInput} value={(Number(typed) || 1) === Number(value) ? typed : value} onChangeText={change} keyboardType="number-pad" accessibilityLabel={label}
             className="min-h-[52px] rounded-surface bg-sm-surface-raised px-4 font-sans text-base text-sm-text" style={{ fontVariant: ["tabular-nums"] }} />
     </View>
 }

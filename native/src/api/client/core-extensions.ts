@@ -3,7 +3,7 @@ import { openOldData } from "@/api/client/core-move"
 import { extensionTools } from "@/api/client/core-sandbox"
 import { type ExtensionPlace, type createBlockingWatch, openExtensionSandboxes, placeWithWaits } from "@/core"
 import { logger } from "@/lib/helpers/debug"
-import { documentDirectory, getInfoAsync, makeDirectoryAsync, readAsStringAsync, readDirectoryAsync, deleteAsync, writeAsStringAsync } from "expo-file-system/legacy"
+import { documentDirectory, getInfoAsync, makeDirectoryAsync, readAsStringAsync, readDirectoryAsync, deleteAsync, moveAsync, writeAsStringAsync } from "expo-file-system/legacy"
 
 /*
  * The device side of the extensions' management (core/extensions/manage/): the server keeps its extensions in the
@@ -45,7 +45,16 @@ async function textOf(uri: string): Promise<string | null> {
 
 async function writeIn(folder: string, name: string, text: string): Promise<void> {
     await makeDirectoryAsync(under(folder), { intermediates: true })
-    await writeAsStringAsync(under(folder, name), text)
+    // written beside the file and put in its place whole: an app killed meanwhile or a full storage leaves the old one
+    const part = under(folder, `${name}.part`)
+    try {
+        await writeAsStringAsync(part, text)
+        await moveAsync({ from: part, to: under(folder, name) })
+    }
+    catch (error) {
+        await deleteAsync(part, { idempotent: true }).catch(() => undefined)
+        throw error
+    }
 }
 
 /** One place for the app's whole run, so that the open sandboxes and what the extensions told are kept between requests */

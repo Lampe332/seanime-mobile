@@ -149,6 +149,23 @@ describe("Download next episodes automatically", () => {
         expect(built).toEqual([MEDIA])
     })
 
+    it("an anime whose episodes can't be asked does not hold up the others", async () => {
+        const broken = MEDIA + 1
+        await start({ prefetchEpisodes: 1 })
+        await onList(MEDIA, "CURRENT", 0)
+        await onList(broken, "CURRENT", 0)
+        await played(MEDIA, 1)
+        now += 1000
+        await played(broken, 1)
+        const own = environment()
+        const failing: OfflineEnvironment = { ...own, episodes: async mediaId => {
+            if (mediaId === broken) throw new TypeError("Network request failed")
+            return own.episodes!(mediaId)
+        } }
+        expect(await offlinePrefetch(failing, { providers: {}, fallback: "prov", dubbed: {} })).toBe("1 episode(s) queued ahead")
+        expect(await ids()).toEqual([`${MEDIA}-2-sub`])
+    })
+
     it("takes the provider picked last anywhere when the anime has none of its own; none at all: passed over", async () => {
         await start({ prefetchEpisodes: 1 })
         await onList(MEDIA, "CURRENT", 0)

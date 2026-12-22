@@ -57,7 +57,8 @@ const isRecord = (value: unknown): value is Json => typeof value === "object" &&
 const PREFIX = "client:"
 const isInfoHash = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{40}$/.test(value)
 
-type ClientRow = { hash: string, name: string, destination: string, mediaId: number, addedAt: string }
+/** `choice`: the files still to be chosen, kept so that a restart before the file list came does not load every file */
+type ClientRow = { hash: string, name: string, destination: string, mediaId: number, addedAt: string, choice?: FileChoice }
 
 async function clientRows(environment: CoreEnvironment): Promise<ClientRow[]> {
     const database = await environment.database()
@@ -144,6 +145,14 @@ function tell(device: TorrentDevice, environment: CoreEnvironment, torrents: Not
     shown.offer(ongoingNoticeOf(torrents, t))
 }
 
+/** The kept row without the choice that is done; a torrent removed meanwhile stays removed */
+async function choiceDone(environment: CoreEnvironment, infoHash: string) {
+    const row = (await clientRows(environment)).find(one => one.hash === infoHash)
+    if (!row?.choice) return
+    const { choice: _choice, ...rest } = row
+    await keep(environment, `${PREFIX}${infoHash}`, rest)
+}
+
 /** Files chosen for a torrent whose file list came only after the download's request */
 async function chooseLater(device: TorrentDevice, environment: CoreEnvironment, status: TorrentDeviceStatus) {
     const choice = choosing.get(status.infoHash)
@@ -152,6 +161,7 @@ async function chooseLater(device: TorrentDevice, environment: CoreEnvironment, 
     await chooseFiles(device, status.infoHash, choice, environment).catch(error => {
         device.note?.(`torrent client: files could not be chosen later (${error instanceof Error ? error.message : String(error)})`)
     })
+    await choiceDone(environment, status.infoHash)
     // the files are chosen (or could not be): now the torrent takes its turn in the queue
     await enqueue(device, status.infoHash)
 }
@@ -194,6 +204,11 @@ export function resumeClientAtStart(environment: CoreEnvironment): void {
         for (const row of rows) {
             if (!(await device.status(row.hash).then(() => true, () => false))) continue
             back++
+            // its files are chosen first (chooseLater, which queues it)
+            if (row.choice) {
+                choosing.set(row.hash, row.choice)
+                continue
+            }
             // the module no longer knows that a torrent paused before the restart belongs to the queue
             await enqueue(device, row.hash)
         }
@@ -287,6 +302,7 @@ export async function torrentClientAction(request: CoreRequest, environment: Cor
             const text = error instanceof Error ? error.message : String(error)
             if (!/no such torrent/.test(text)) throw new CoreError(`the torrent could not be removed: ${text}`)
         }
+        choosing.delete(hash)
         await keep(environment, `${PREFIX}${hash}`, null)
     }
     await watchClient(device, environment)
@@ -391,18 +407,21 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
             const named = typeof torrent.infoHash === "string" ? torrent.infoHash.toLowerCase() : ""
             if (!choice && free !== null && !had.has(named) && planned + listed > free) throw new CoreError(spaceText(planned + listed, free, t), 507)
             const infoHash = await addTorrent(device, torrent, magnet, folder)
+            choosing.delete(infoHash)
             await keep(environment, `${PREFIX}${infoHash}`, {
                 hash: infoHash,
                 name: typeof torrent.name === "string" ? torrent.name : "",
                 destination: folder,
                 mediaId,
                 addedAt: new Date(environment.now()).toISOString(),
+                ...(choice ? { choice } : {}),
             })
             let bytes: number | null = null
             try {
                 if (choice) {
                     try {
                         bytes = await chooseFiles(device, infoHash, choice, environment)
+                        await choiceDone(environment, infoHash)
                     }
                     catch (error) {
                         // no file list within the patience (a magnet without peers yet): it is in the list and goes on
