@@ -80,9 +80,11 @@ export function UiLivePreview({ t, column = false, focus }: { t: Translate, colu
     // opened on the "Anime page" group: the preview shows that page; once per opening, so a page picked by hand stays
     const focusPage = pageForGroup(focus?.group, labels)
     const focusNonce = focus?.nonce
-    React.useEffect(() => {
+    const [shownFocus, setShownFocus] = React.useState<typeof focusNonce>()
+    if (focusNonce !== shownFocus) {
+        setShownFocus(focusNonce)
         if (focusPage) setPage(focusPage)
-    }, [focusPage, focusNonce])
+    }
     const note = animeId == null
         ? t("The anime page shows once a title is in Continue watching.", "Die Anime-Seite erscheint, sobald ein Titel in Weiterschauen ist.")
         : t("Your own pages and list. Every change shows here at once.", "Deine eigenen Seiten und deine Liste. Jede Änderung zeigt sich hier sofort.")

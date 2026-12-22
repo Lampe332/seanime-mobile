@@ -544,7 +544,6 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
         const x = Math.max(0, Math.min(contentWidth - rowWidth, place.x + place.width / 2 - rowWidth / 2))
         if (Math.abs(x - offset.current) > 1) scroll.current?.scrollTo({ x, animated: true })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `roll` reads just these
     React.useEffect(roll, [first, rowWidth, contentWidth])
     // #19: the fade's clear end is the ground itself at alpha 0 (a "#rrggbb00" suffix breaks on rgb()/short hex grounds)
     const ground = colors.background
