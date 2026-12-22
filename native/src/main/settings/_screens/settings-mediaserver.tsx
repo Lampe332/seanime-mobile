@@ -506,8 +506,8 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
         </SettingsGroup>}
         {/* shown even when empty: the settings search leads here, and the note says what the group is for */}
         <SettingsGroup title={t("Left out", "Ausgelassen")}
-            note={t("Series you marked as \"Belongs to nothing\". They stay out of your library.",
-                "Serien, die du mit „Gehört zu nichts“ markiert hast. Sie erscheinen nicht in deiner Bibliothek.")}>
+            note={t("Series you took out by hand. They do not show up in your library.",
+                "Serien, die du von Hand herausgenommen hast. Sie erscheinen nicht in deiner Bibliothek.")}>
             {status.leftOut.length === 0
                 ? <InfoRow label={t("No series left out", "Keine Serie ausgelassen")} />
                 : <SeriesRows t={t} items={status.leftOut} render={item => <LinkRow key={item.itemId} label={item.year ? `${item.name} (${item.year})` : item.name}
