@@ -5,8 +5,8 @@ import { animeWithEpisodes } from "../library/library"
 import { type StreamEnvironment, SOURCES_KEEP_MS, dropKeptAnswer, keptFor, listedEpisode } from "../streams/onlinestream"
 import { isTvmazeId } from "../tvmaze/tvmaze"
 import { ADDON_NOT_FOUND, STREMIO_PROVIDER_PREFIX, type StoredAddon, storedAddon } from "./addons"
-import { fetchStreams, isRecord } from "./client"
-import { idCandidates, pickId } from "./ids"
+import { ADDON_TIMEOUT, ADDON_UNREACHABLE, STREAMS_TIMEOUT_MS, fetchStreams, isRecord } from "./client"
+import { idCandidates, pickIds } from "./ids"
 import { sourcesOfStreams } from "./streams"
 
 /*
@@ -18,6 +18,11 @@ export const ADDON_UNKNOWN_ANIME = "This addon does not know this anime"
 export const ADDON_NO_STREAMS = "The addon found no streams for this episode"
 export const ADDON_NO_MAPPING = "Not needed for addons: they find the anime by its ID"
 export const ADDON_NOT_SUPPORTED = "Stream addons do not support this title"
+
+/** An episode is asked for under at most this many ids, one after the other */
+const IDS_MAX = 4
+/** The time for all of them; with the metadata before it, it stays under the 60 s of keptFor (WORK_LIMIT_MS) */
+const ALL_IDS_TIMEOUT_MS = 40_000
 
 type Json = Record<string, unknown>
 
@@ -54,6 +59,29 @@ export async function stremioEpisodeList(environment: StreamEnvironment, body: u
 }
 
 /**
+ * The addon's answer for the first of `ids` it has streams for. An empty answer or a refused id leads to the next one; an
+ * addon that is late or cannot be reached ends it. "No streams" is said only when every asked id was answered empty.
+ */
+async function firstStreams(environment: StreamEnvironment, addon: StoredAddon, ids: { type: string, id: string }[]) {
+    const { fetch, now } = environment.core
+    const end = now() + ALL_IDS_TIMEOUT_MS
+    let refused: CoreError | null = null
+    for (const { type, id } of ids.slice(0, IDS_MAX)) {
+        const left = end - now()
+        if (left <= 0) throw refused ?? new CoreError(ADDON_TIMEOUT, 504)
+        try {
+            const found = sourcesOfStreams(await fetchStreams(fetch, addon.url, type, id, Math.min(STREAMS_TIMEOUT_MS, left)), addon.name)
+            if (found.videoSources.length > 0 || found.torrents.length > 0) return found
+        }
+        catch (error) {
+            if (!(error instanceof CoreError) || error.message === ADDON_TIMEOUT || error.message === ADDON_UNREACHABLE) throw error
+            refused ??= error
+        }
+    }
+    throw refused ?? new CoreError(ADDON_NO_STREAMS, 404)
+}
+
+/**
  * POST /api/v1/onlinestream/episode-source for an addon: the answer of episodeSource plus `torrents`. Kept for
  * SOURCES_KEEP_MS under `stremio-addon:<n>|<mediaId>|source|<ep>`; `refresh` asks anew, a failure is not kept.
  */
@@ -68,10 +96,9 @@ export async function stremioEpisodeSource(environment: StreamEnvironment, body:
     if (request.refresh === true) dropKeptAnswer(key)
     return keptFor(environment, key, mediaId, SOURCES_KEEP_MS, async () => {
         const { media, metadata } = await animeWithEpisodes(environment.core, mediaId)
-        const picked = pickId(addon.resource, idCandidates(media, metadata, number))
-        if (!picked) throw new CoreError(ADDON_UNKNOWN_ANIME, 404)
-        const { videoSources, torrents } = sourcesOfStreams(await fetchStreams(environment.core.fetch, addon.url, picked.type, picked.id), addon.name)
-        if (videoSources.length === 0 && torrents.length === 0) throw new CoreError(ADDON_NO_STREAMS, 404)
+        const ids = pickIds(addon.resource, idCandidates(media, metadata, number))
+        if (ids.length === 0) throw new CoreError(ADDON_UNKNOWN_ANIME, 404)
+        const { videoSources, torrents } = await firstStreams(environment, addon, ids)
         return { number, videoSources, servers: videoSources.length > 0 ? [{ server: addon.name, status: "available" }] : [], torrents }
     })
 }

@@ -3,8 +3,10 @@
 import type { StreamResource } from "./manifest"
 
 /*
- * Which id an addon is asked with. `idCandidates` lists the ids of one episode in a fixed order (AniList first, it is
- * always there; then the numbers ani.zip kept); `pickId` takes the first the addon's `stream` resource accepts.
+ * Which ids an addon is asked with. `idCandidates` lists the ids of one episode in a fixed order; `pickIds` keeps those
+ * the addon's `stream` resource accepts. An accepted id is no promise: a collecting addon (AIOStreams) accepts what any
+ * one of its sources accepts and asks only those, and MediaFusion names `mal:` but reads only `tt…:season:episode`.
+ * So the ids most addons know come first: Kitsu, AniList (always there), IMDb, then the rest.
  * Season and episode of the IMDb, TMDB and TheTVDB ids come from ani.zip only: when one is missing the id is left out.
  */
 
@@ -52,13 +54,13 @@ export function idCandidates(media: Json, metadata: Json | null, episode: number
         if (movie) candidates.push({ type, id: `${prefix}${id}` })
         else if (season !== "" && seasonEpisode !== "") candidates.push({ type, id: `${prefix}${id}:${season}:${seasonEpisode}` })
     }
-    withEpisode("anilist:", numberText(media.id))
     withEpisode("kitsu:", numberText(mappings.kitsuId))
-    withEpisode("mal:", numberText(media.idMal) || numberText(mappings.malId))
-    withEpisode("anidb:", numberText(mappings.anidbId))
+    withEpisode("anilist:", numberText(media.id))
     withSeason("", imdbOf(mappings.imdbId))
+    withEpisode("mal:", numberText(media.idMal) || numberText(mappings.malId))
     withSeason("tmdb:", numberText(mappings.themoviedbId))
     withSeason("tvdb:", numberText(mappings.thetvdbId))
+    withEpisode("anidb:", numberText(mappings.anidbId))
     return candidates
 }
 
@@ -68,13 +70,13 @@ function typeFor(resource: StreamResource, candidate: IdCandidate): string | nul
     return resource.types.includes("anime") ? "anime" : null
 }
 
-/** The first candidate the addon's `stream` resource takes, with the type to ask for; null when it takes none */
-export function pickId(resource: StreamResource, candidates: IdCandidate[]): { type: string, id: string } | null {
-    for (const candidate of candidates) {
+/** The candidates the addon's `stream` resource takes, in their order, each with the type to ask for */
+export function pickIds(resource: StreamResource, candidates: IdCandidate[]): { type: string, id: string }[] {
+    const prefixes = resource.idPrefixes
+    return candidates.flatMap(candidate => {
         const type = typeFor(resource, candidate)
-        if (type === null) continue
-        const prefixes = resource.idPrefixes
-        if (prefixes === null || prefixes.length === 0 || prefixes.some(prefix => candidate.id.startsWith(prefix))) return { type, id: candidate.id }
-    }
-    return null
+        if (type === null) return []
+        const taken = prefixes === null || prefixes.length === 0 || prefixes.some(prefix => candidate.id.startsWith(prefix))
+        return taken ? [{ type, id: candidate.id }] : []
+    })
 }
