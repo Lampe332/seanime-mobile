@@ -3,6 +3,7 @@ import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
+import { cn } from "@/components/ui/core/styling"
 import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
@@ -113,7 +114,7 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
 
     if (!current) {
         return (
-            <View accessibilityLabel={t("Loading", "Wird geladen")} accessibilityState={{ busy: true }} style={{ height }} className="justify-end bg-sm-surface px-5 pb-9">
+            <View accessibilityLabel={t("Loading", "Wird geladen")} accessibilityState={{ busy: true }} style={{ height }} className={cn("justify-end px-5 pb-9", top && "bg-sm-surface")}>
                 <View className="h-7 w-3/5 rounded-ui bg-sm-surface-raised" />
                 <View className="mt-3 h-3.5 w-2/5 rounded-full bg-sm-surface-raised" />
                 <View className="mt-4 h-12 w-52 rounded-full bg-sm-surface-raised" />

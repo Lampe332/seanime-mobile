@@ -1,4 +1,3 @@
-import { seasonsAround } from "@/core/library/home"
 import { describe, expect, it } from "vitest"
 import {
     airedAgoLabel,
@@ -45,16 +44,7 @@ describe("phone discover seasons", () => {
         expect(discoverSeasons(new Date(2026, 9, 21))).toEqual({ current: { season: "FALL", year: 2026 }, previous: { season: "SUMMER", year: 2026 } })
         expect(discoverSeasons(new Date(2026, 0, 2))).toEqual({ current: { season: "WINTER", year: 2026 }, previous: { season: "FALL", year: 2025 } })
         expect(discoverSeasons(new Date(2026, 3, 1)).current.season).toBe("SPRING")
-        expect(discoverSeasons(new Date(2026, 7, 31)).current.season).toBe("SUMMER")
-    })
-
-    it("counts December to next year's Winter, and names the same season as Home in every month", () => {
-        expect(discoverSeasons(new Date(2026, 11, 22))).toEqual({ current: { season: "WINTER", year: 2027 }, previous: { season: "FALL", year: 2026 } })
-        for (let month = 0; month < 12; month++) {
-            const { current, previous } = discoverSeasons(new Date(2026, month, 15, 12))
-            const names = [previous, current].map(({ season, year }) => `${season} ${year}`)
-            expect([...seasonsAround(Date.UTC(2026, month, 15, 12))].slice(0, 2)).toEqual(names)
-        }
+        expect(discoverSeasons(new Date(2026, 8, 30)).current.season).toBe("SUMMER")
     })
 })
 
