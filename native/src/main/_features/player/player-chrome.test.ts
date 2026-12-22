@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     boxPageWidth, boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn,
+    loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewportFits, viewTurn, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -318,6 +318,46 @@ describe("rotationStep (PL2 A3)", () => {
     it("a tablet and the mini player do not move", () => {
         expect(rotationStep("box", true, true, false)).toBeNull()
         expect(rotationStep("mini", false, true, false)).toBeNull()
+    })
+})
+
+describe("a phone changes places under a cover", () => {
+    it("the first sideways render with the box is fullscreen already", () => {
+        expect(turnsIntoFull("box", false, true, false)).toBe(true)
+        // a window that was sideways before keeps its box
+        expect(turnsIntoFull("box", false, true, true)).toBe(false)
+        expect(turnsIntoFull("box", false, false, false)).toBe(false)
+        expect(turnsIntoFull("mini", false, true, false)).toBe(false)
+    })
+
+    it("a sideways phone leaves fullscreen under the cover, an upright window at once", () => {
+        expect(leavesUnderCover("full", false, true)).toBe(true)
+        expect(leavesUnderCover("full", false, false)).toBe(false)
+        expect(leavesUnderCover("box", false, true)).toBe(false)
+    })
+
+    it("waits longer while the window still has to turn", () => {
+        expect(coverWaitMs(false, true)).toBe(coverWaitMs(true, false))
+        expect(coverWaitMs(false, false)).toBe(coverWaitMs(true, true))
+        expect(coverWaitMs(false, false)).toBeGreaterThan(coverWaitMs(false, true))
+    })
+
+    it("keeps the video 16:9 while the window turns, a window that stays upright is filled", () => {
+        const phone = { full: true, isTablet: false, fit: "contain", aspect: 16 / 9 } as const
+        expect(pictureKeepsShape({ ...phone, settled: false, landscape: false })).toBe(true)
+        expect(pictureKeepsShape({ ...phone, settled: true, landscape: true })).toBe(true)
+        expect(pictureKeepsShape({ ...phone, settled: true, landscape: false })).toBe(false)
+        expect(pictureKeepsShape({ ...phone, full: false, settled: false, landscape: false })).toBe(false)
+        // a cinema picture and a zoomed one use the whole window once it stands
+        expect(pictureKeepsShape({ ...phone, settled: true, landscape: true, aspect: 2.39 })).toBe(false)
+        expect(pictureKeepsShape({ ...phone, settled: true, landscape: true, fit: "cover" })).toBe(false)
+        expect(pictureKeepsShape({ ...phone, settled: false, landscape: true, fit: "cover" })).toBe(true)
+    })
+
+    it("never touches a tablet", () => {
+        expect(turnsIntoFull("box", true, true, false)).toBe(false)
+        expect(leavesUnderCover("full", true, true)).toBe(false)
+        expect(pictureKeepsShape({ full: true, isTablet: true, settled: false, landscape: true, fit: "contain", aspect: 16 / 9 })).toBe(false)
     })
 })
 

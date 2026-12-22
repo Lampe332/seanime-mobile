@@ -54,6 +54,40 @@ export function rotationStep(view: PlayerView, isTablet: boolean, landscape: boo
     return null
 }
 
+/** Whether this very turn takes the player from its box to fullscreen: known in the first render of the turned window, so
+ * the page never shows sideways with the box on it. */
+export function turnsIntoFull(view: PlayerView, isTablet: boolean, landscape: boolean, wasLandscape: boolean) {
+    return landscape && !wasLandscape && !!rotationStep(view, isTablet, landscape, false)
+}
+
+/**
+ * A phone changes between its places under a black cover, the video in its middle, so only whole states show. Going
+ * fullscreen the cover comes first, then the turn, then the bars; going back the turn comes first and the cover stays
+ * until the page beneath stands. A tablet does not turn and changes at once, as does a window that is upright already.
+ */
+export function leavesUnderCover(view: PlayerView, isTablet: boolean, landscape: boolean) {
+    return !isTablet && view === "full" && landscape
+}
+
+/** Frames the cover gets on screen before the window turns: Android turns a picture of what is drawn then */
+export const COVER_FRAMES = 3
+/** The window has its shape: this long without another change of its size, insets or the measured box */
+const COVER_SETTLE_MS = 150
+/** A window that does not turn (split screen) */
+const COVER_MAX_MS = 1200
+
+/** How long the cover waits for the window as it is now: fullscreen wants it sideways, the way back upright. */
+export function coverWaitMs(leaving: boolean, landscape: boolean) {
+    return leaving !== landscape ? COVER_SETTLE_MS : COVER_MAX_MS
+}
+
+/** Whether a phone's fullscreen video sits in a 16:9 frame that fits either way of the window by layout alone: the turned
+ * window's first frame, drawn before React hears of the turn, then has the video right, and mpv's last picture is not
+ * stretched to another shape. A video wider than that, or one filling the screen, gets the whole window once it stands. */
+export function pictureKeepsShape(s: { full: boolean, isTablet: boolean, settled: boolean, landscape: boolean, fit: "contain" | "cover" | "fill", aspect: number }) {
+    return s.full && !s.isTablet && (!s.settled || (s.landscape && s.fit === "contain" && s.aspect <= 1.8))
+}
+
 /** Where the mini player was before it became the mini player: a tap on it goes back there. */
 export type MiniOrigin = "box" | "full"
 

@@ -307,8 +307,11 @@ export function AnimeEntryPage() {
         else if (shownId && mediaId) setTrail(list => [...list, shownId])
     }
     // r10c New: the episodes' top lands right under the floating row (measured on screen), so the source starts 12dp below it
+    const contentTop = top + (rail ? 16 : 0) + (headSlots.fresh && !foreign ? headSlots.topRoom : 0)
     const toEpisodes = useLatestFunction((animated: boolean) => headSlots.fresh && !foreign && !wide
-        ? episodesRef.current?.measureInWindow((_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + y - headTop - HEAD_ACTION_SIZE), animated }))
+        // both measured in one go: the page may still rise in (page-transition.tsx) or scroll
+        ? boxHost.content()?.measureInWindow((_cx, contentY) => episodesRef.current?.measureInWindow((_x, y) =>
+            scrollRef.current?.scrollTo({ y: Math.max(0, contentTop + y - contentY - headTop - HEAD_ACTION_SIZE), animated })))
         : scrollRef.current?.scrollTo({ y: Math.max(0, boxHost.contentOffset().y + episodesY.current - 16), animated }))
     // this anime's stream plays on: opened from the mini player, the page starts at the box with the picture, not at the top
     const playsHere = !!mediaId && String(onlineMediaId ?? "") === mediaId && !hidden.includes("onlinestream")
@@ -323,9 +326,10 @@ export function AnimeEntryPage() {
         pageScroll.set(0)
         scrollRef.current?.scrollTo({ y: 0, animated: false })
     })
-    React.useEffect(() => {
+    React.useLayoutEffect(() => {
         if (!boxVisit || !scrollShown) return
-        // once the head above has its height
+        // before the page is drawn, and again once the head above has its height
+        toEpisodes(false)
         const timer = setTimeout(() => toEpisodes(false), 250)
         return () => clearTimeout(timer)
     }, [boxVisit, scrollShown, toEpisodes])
@@ -481,7 +485,7 @@ export function AnimeEntryPage() {
     // the same top as every page (page-top.ts; Nick 10.11.: no dark 80dp strip as in 2.0.32) + `[data-mobile-anime]`'s 1rem
     // (on the phone the head's `pt-4`)
     const scrollPadding = {
-        paddingTop: top + (rail ? 16 : 0) + (fresh ? headSlots.topRoom : 0),
+        paddingTop: contentTop,
         paddingBottom: pageBottom,
     }
 

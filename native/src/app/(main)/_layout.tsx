@@ -7,7 +7,7 @@ import { PageCrossfadeContext, renderPage } from "@/components/ui/core/page-tran
 import { useRouter } from "@/lib/navigation"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow } from "@/lib/theme/palette"
-import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { useIsTabletScreen, useTabletLayout } from "@/lib/use-tablet-ui"
 import { isLoginModalOpenAtom } from "@/main/_atoms/server-status.atoms"
 import { LibraryStatus } from "@/main/_features/anime-library/_containers/library-status"
 import { LibraryExplorerPhone } from "@/main/_features/library-explorer/library-explorer-phone"
@@ -21,8 +21,8 @@ import { ExternalPlayerWatchedPrompt } from "@/main/_features/external-player/ex
 import { MobileTutorialListener } from "@/main/_features/tour/mobile-tutorial"
 import { __plugin_sidebarItemsAtom, PluginManager } from "@/main/_features/plugin/plugin-manager"
 import { NativePlayer } from "@/main/_features/player/native-player"
-import { pagesHiddenUnderPlayer } from "@/main/_features/player/player-chrome"
-import { player_fullscreenAtom } from "@/main/_features/player/player.atoms"
+import { pagesHiddenUnderPlayer, turnsIntoFull } from "@/main/_features/player/player-chrome"
+import { player_fullscreenAtom, player_leavingAtom } from "@/main/_features/player/player.atoms"
 import { player_boxLiveAtom } from "@/main/_features/player/player-box"
 import { MangaReader } from "@/main/manga/_containers/chapter-reader/manga-reader"
 import { MangaPreferencesSync, MangaSourceRefreshSync } from "@/main/manga/_lib/manga-preferences-sync"
@@ -106,9 +106,23 @@ function MainFrame() {
     // the fullscreen player covers the pages: they keep their last size (held, clipped) until the phone is upright again,
     // so nothing of theirs lays out, mounts or loads anew for the turn; a hold that outlives fullscreen (the window stays
     // landscape) lets go after a moment
-    const playerFullscreen = useAtomValue(player_fullscreenAtom)
+    const playerHolds = useAtomValue(player_fullscreenAtom)
+    // on its way out the player's cover stays while the pages come back beneath it
+    const playerLeaving = useAtomValue(player_leavingAtom)
+    // a phone turned with the box shown is fullscreen from its first sideways render on (player-chrome turnsIntoFull)
+    const boxShown = useAtomValue(player_boxLiveAtom)
+    const isTablet = useIsTabletScreen()
+    const sideways = windowWidth > windowHeight
+    const [wasSideways, setWasSideways] = React.useState(sideways)
+    React.useEffect(() => {
+        // a frame later: by then the player itself says it is fullscreen
+        const frame = requestAnimationFrame(() => setWasSideways(sideways))
+        return () => cancelAnimationFrame(frame)
+    }, [sideways])
+    const playerFullscreen = playerHolds || (boxShown && turnsIntoFull("box", isTablet, sideways, wasSideways))
+    const playerCovers = playerFullscreen || playerLeaving
     const [pagesHidden, setPagesHidden] = React.useState(false)
-    const hidePages = pagesHiddenUnderPlayer(pagesHidden, playerFullscreen, windowWidth, windowHeight)
+    const hidePages = pagesHiddenUnderPlayer(pagesHidden, playerFullscreen && !playerLeaving, windowWidth, windowHeight)
     if (hidePages !== pagesHidden) setPagesHidden(hidePages)
     const [pagesSize, setPagesSize] = React.useState<{ width: number, height: number } | null>(null)
     const onPagesLayout = React.useCallback((e: LayoutChangeEvent) => {
@@ -116,13 +130,13 @@ function MainFrame() {
         setPagesSize(old => old && old.width === width && old.height === height ? old : { width, height })
     }, [])
     React.useEffect(() => {
-        if (playerFullscreen || !pagesHidden) return
+        if (playerCovers || !pagesHidden) return
         const timer = setTimeout(() => setPagesHidden(false), 1500)
         return () => clearTimeout(timer)
-    }, [playerFullscreen, pagesHidden])
+    }, [playerCovers, pagesHidden])
     // PL5 1: Android draws every view under the fullscreen player each frame, so the bars' fade redrew the whole page
     // (its icon paths) under the video. Once the player has settled full, the pages and rail are not drawn (opacity 0
-    // skips them); they come back in the same render that leaves fullscreen
+    // skips them); they come back with the first step out of fullscreen
     const [pagesCovered, setPagesCovered] = React.useState(false)
     React.useEffect(() => {
         if (!playerFullscreen) return
@@ -132,10 +146,10 @@ function MainFrame() {
             setPagesCovered(false)
         }
     }, [playerFullscreen])
-    const pagesUnseen = playerFullscreen && pagesCovered
+    const pagesUnseen = playerFullscreen && pagesCovered && !playerLeaving
     // PL5 1: with the player in its box on the page, the page (and a plain bar) draw from a hardware layer, so a frame
     // of the bars' fade composites them as one picture instead of redrawing them
-    const boxLive = useAtomValue(player_boxLiveAtom) && !playerFullscreen
+    const boxLive = boxShown && !playerFullscreen
     const setCustomizeHome = useSetAtom(__home_settingsModalOpen)
     if (!customizeInHomeHead({ rail, windowWidth })) {
         menuActions.unshift({ id: "customize-home", label: "Customize Home", icon: "grip", onPress: () => {
@@ -283,7 +297,7 @@ function MainFrame() {
                 (4.5.0); under fullscreen the bar is not drawn at all. The holder always exists, so only its opacity changes
                 (no view moves, nothing lays out) */}
             {!rail && <View collapsable={false} pointerEvents="box-none" renderToHardwareTextureAndroid={boxLive && !glassBar && !liquidBar}
-                style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerFullscreen ? 0 : 1 }}>
+                style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0, opacity: playerCovers ? 0 : 1 }}>
                 <NavBar {...navProps} blurTarget={glassBar ? glassBlurTarget : undefined} liquid={liquidBar} pill={pill} compact={compact} />
             </View>}
             {/* a tapped cover flying into its page and back, over the page and the bar */}

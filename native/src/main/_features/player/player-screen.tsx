@@ -137,7 +137,7 @@ import {
     sleepTimerExpired,
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
-import { player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
+import { player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_leavingAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
 import { anime4kModeOf } from "./player-anime4k"
 import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
@@ -148,7 +148,7 @@ import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxInView, boxOwner, boxPageWidth, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
+    boxFrame, boxInView, boxOwner, boxPageWidth, COVER_FRAMES, coverWaitMs, leavesUnderCover, pictureKeepsShape, turnsIntoFull, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
     loadingPicture, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
@@ -186,6 +186,21 @@ const BAR_IN_MS = 180
 const BAR_OUT_MS = 140
 /** The turn out of fullscreen, the page's own scroll and the measuring of the card */
 const BOX_SETTLE_MS = 700
+/** 16:9 as large as the row around it allows: its full height, shrunk with its shape to the width (player-chrome pictureKeepsShape) */
+const SHAPED = { height: "100%", aspectRatio: 16 / 9, flexShrink: 1 } as const
+const SHAPED_ROW = { flexDirection: "row", alignItems: "center", justifyContent: "center" } as const
+const TURN_COVER = { position: "absolute", top: 0, bottom: 0, left: "-200%", width: "400%", backgroundColor: "#000" } as const
+
+/** Runs once this many frames are drawn; the returned function calls it off */
+function afterFrames(count: number, run: () => void) {
+    let left = count
+    let frame = requestAnimationFrame(function step() {
+        left -= 1
+        if (left > 0) frame = requestAnimationFrame(step)
+        else run()
+    })
+    return () => cancelAnimationFrame(frame)
+}
 const BAR_EASE = Easing.bezier(0.23, 1, 0.32, 1)
 const POP_IN = FadeIn.duration(150).easing(BAR_EASE)
 const POP_OUT = FadeOut.duration(120)
@@ -254,10 +269,15 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     const [small, setSmall] = useAtom(player_miniAtom)
     const setFullscreen = useSetAtom(player_fullscreenAtom)
-    React.useEffect(() => {
-        setFullscreen(!small)
-        return () => setFullscreen(false)
-    }, [small, setFullscreen])
+    const [leaving, setLeaving] = useAtom(player_leavingAtom)
+    const landscape = window.width > window.height
+    // on the way out the pages and the system bars come back as soon as the window is upright, still under the cover
+    const holdsScreen = !small && !(leaving && !landscape)
+    React.useLayoutEffect(() => setFullscreen(holdsScreen), [holdsScreen, setFullscreen])
+    React.useEffect(() => () => {
+        setFullscreen(false)
+        setLeaving(false)
+    }, [setFullscreen, setLeaving])
     const casting = useAtomValue(player_castingAtom)
     const [trackMemory, setTrackMemory] = useAtom(player_trackMemoryAtom)
     const seekBack = useAtomValue(player_seekBackAtom)
@@ -378,7 +398,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     React.useEffect(() => () => setNow(null), [setNow])
     const slot = useAtomValue(player_boxSlotAtom)
     const boxSlot = slot && owner && slot.owner === owner ? slot : null
-    const view = playerView(small, !!boxSlot)
+    const placed = playerView(small, !!boxSlot)
+    const [seenLandscape, setSeenLandscape] = React.useState(landscape)
+    const view = turnsIntoFull(placed, isTablet, landscape, seenLandscape) ? "full" : placed
     // picture in picture shows the whole window: the player fills it, whatever its place in the app
     const layoutView = pip ? "full" : view
     const mini = layoutView === "mini"
@@ -391,7 +413,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the page on screen, read only by the mini player's tap: kept in a ref by RouteProbe, so a navigation does not
     // re-render the whole player
     const routeRef = React.useRef<RouteSnapshot>({ pathname: "", id: undefined })
-    const landscape = window.width > window.height
+    // a phone's fullscreen shows its controls once the window stands as it should (player-chrome coverWaitMs)
+    const side = landscape ? "landscape" : "upright"
+    const [settledSide, setSettledSide] = React.useState<typeof side | null>(null)
+    if (!fullscreen && settledSide) setSettledSide(null)
+    const settled = settledSide === side && !leaving
+    const settling = fullscreen && !isTablet && !settled
+    React.useEffect(() => {
+        if (!fullscreen || isTablet || leaving) return
+        const timer = setTimeout(() => setSettledSide(side), coverWaitMs(false, side === "landscape"))
+        return () => clearTimeout(timer)
+    }, [fullscreen, isTablet, leaving, side, window.width, window.height, insets.top, insets.bottom, insets.left, insets.right])
     // the fullscreen came from turning the phone with the box shown (player-chrome rotationStep)
     const rotatedRef = React.useRef(false)
     const [menuOpen, setMenuOpen] = React.useState(false)
@@ -894,13 +926,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const movePlace = (event: PlaceEvent) => {
         const step = placeStep(view, place.origin, event)
         if (!step.handled) return false
-        // the turn starts with the press, not after the player's render (the frame and the turn land together); a
-        // fullscreen the hand turned in goes upright and holds there until the phone is upright too
-        if (rotatedRef.current) {
-            rotatedRef.current = false
-            if (step.small) setVideoFullscreenOrientation(false, isTablet)
-        } else turnForView(playerView(step.small, !!boxSlot), isTablet)
+        if (leaving) return true
         setMenuOpen(false)
+        rotatedRef.current = false
+        if (step.small && leavesUnderCover(view, isTablet, landscape)) {
+            // the turn follows once the bars are gone (the effect below); a fullscreen the hand turned in goes upright too
+            // and holds there until the phone is upright
+            turnBack.current = true
+            setLeaving(true)
+            return true
+        }
+        if (!step.small) setFullscreen(true)
         showBoxNext.current = !!step.openBoxPage || (step.small && !!boxSlot)
         setSmall(step.small)
         if (step.openBoxPage && mediaId) router.push(`/entry?id=${mediaId}`)
@@ -912,21 +948,33 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     React.useEffect(() => {
         // a fullscreen the phone was turned into is not locked: turned upright again it goes back to the box
         if (rotatedRef.current && view === "full") return
-        turnForView(view, isTablet)
+        if (view !== "full") return turnForView(view, isTablet)
+        return afterFrames(COVER_FRAMES, () => turnForView(view, isTablet))
     }, [view, isTablet])
+    // whether the way out turns the window itself (the button, Back) or the hand did
+    const turnBack = React.useRef(false)
+    React.useEffect(() => {
+        if (!leaving || !turnBack.current) return
+        turnBack.current = false
+        return afterFrames(COVER_FRAMES, () => setVideoFullscreenOrientation(false, false))
+    }, [leaving])
     // PL2 A3: turning the phone to landscape while the box plays goes fullscreen, upright again back (player-chrome rotationStep)
     const shownLandscape = React.useRef(landscape)
-    const hasBoxSlot = !!boxSlot
-    React.useEffect(() => {
+    React.useEffect(() => afterFrames(1, () => setSeenLandscape(landscape)), [landscape])
+    const onTurned = React.useEffectEvent(() => {
         if (shownLandscape.current === landscape) return
         shownLandscape.current = landscape
-        const step = rotationStep(view, isTablet, landscape, rotatedRef.current)
+        // turned back again before the box was there
+        if (leaving && landscape && rotatedRef.current) return setLeaving(false)
+        const step = leaving ? null : rotationStep(placed, isTablet, landscape, rotatedRef.current)
         if (!step) return
-        rotatedRef.current = step.rotated
         setMenuOpen(false)
-        showBoxNext.current = step.small && hasBoxSlot
-        setSmall(step.small)
-    }, [landscape, view, isTablet, setSmall, hasBoxSlot])
+        if (step.small) return setLeaving(true)
+        rotatedRef.current = true
+        setSmall(false)
+        setFullscreen(true)
+    })
+    React.useLayoutEffect(() => onTurned(), [landscape])
     const reportFullscreen = React.useEffectEvent((on: boolean) => events.fullscreen(on))
     React.useEffect(() => {
         reportFullscreen(fullscreen)
@@ -1243,7 +1291,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // it every frame re-rasterised each icon path (about 19 DrawAtlasPathOp a frame, slow issue draw commands)
     // a landscape phone's menu needs the picture free: bars and centre fade out under it, the tablet keeps them
     const upright = window.height > window.width
-    const menuCovers = sheetOpen || (menuOpen && !box && !isTablet && !upright)
+    const menuCovers = settling || sheetOpen || (menuOpen && !box && !isTablet && !upright)
     const fadeStyle = useAnimatedStyle(() => {
         const on = menuCovers ? 0 : barsOn.get()
         return { opacity: withTiming(on, { duration: reduceMotion ? 0 : on ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }) }
@@ -1372,6 +1420,31 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         showBoxNext.current = false
         if (!sheetOpen && !boxInView(boxSlot.geometry, boxScroll.get())) scrollBoxTo(insets.top)
     })
+    // the way out ends: the box is brought into view under the cover, then page, bar and box show in one step
+    const uncover = React.useEffectEvent(() => {
+        rotatedRef.current = false
+        showBoxNext.current = false
+        setLeaving(false)
+        setSmall(true)
+        setFullscreen(false)
+    })
+    // measured on the page as it is now; its small moves afterwards (insets) do not hold the cover longer
+    const slotReady = !!boxSlot && boxSlot.pageWidth === boxPageWidth(window.width, window.height)
+    const bringBox = React.useEffectEvent(() => {
+        if (boxSlot && !boxInView(boxSlot.geometry, boxScroll.get())) scrollBoxTo(insets.top)
+    })
+    React.useEffect(() => {
+        if (!leaving) return
+        let cancel = () => {}
+        const timer = setTimeout(() => {
+            bringBox()
+            cancel = afterFrames(COVER_FRAMES, () => uncover())
+        }, coverWaitMs(true, landscape))
+        return () => {
+            clearTimeout(timer)
+            cancel()
+        }
+    }, [leaving, landscape, slotReady])
     const inBox = !!box
     React.useEffect(() => {
         if (!inBox) return
@@ -1406,7 +1479,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         ? { ...miniOuter, backgroundColor: miniGlass ? "transparent" : colors.smSurfaceRaised }
         : boxClip
             ? { position: "absolute" as const, ...boxClip, overflow: "hidden" as const }
-            : { ...fill, backgroundColor: "#000", elevation: 50, shadowColor: "transparent" }
+            : { ...fill, ...SHAPED_ROW, backgroundColor: "#000", elevation: 50, shadowColor: "transparent" }
     const controlsOuterStyle = mini
         ? miniOuter
         : boxClip
@@ -1415,6 +1488,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const bodyStyle = boxStatic
         ? { position: "absolute" as const, left: boxStatic.box.left, top: 0, width: boxStatic.box.width, height: boxStatic.box.height }
         : fill
+    const keepsShape = !pip && pictureKeepsShape({ full: fullscreen, isTablet, settled, landscape, fit: videoFit, aspect })
     const geometry = box?.geometry ?? null
     const pictureMotion = useAnimatedStyle(() => {
         if (!geometry) return { transform: [{ translateY: 0 }] }
@@ -1432,7 +1506,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     return (<>
         <View collapsable={false} pointerEvents="none" style={pictureOuterStyle}>
         {mini && <GlassFill surface="miniPlayer" flat shape={{ borderRadius: 14 }} />}
-        <Animated.View collapsable={false} style={[bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
+        <Animated.View collapsable={false} style={[keepsShape ? SHAPED : bodyStyle, boxStatic ? { backgroundColor: "#000" } : null, pictureMotion]}>
             {playing && <KeepScreenOn />}
 
             <AnimatedMpvView
@@ -1570,10 +1644,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             ) : pip ? null : (
                 <>
                     {loadingPicture({ started, failed: !!errorText, pip }) && (
-                        <Animated.View pointerEvents="none" exiting={reduceMotion ? undefined : PICTURE_OUT} style={StyleSheet.absoluteFill}>
-                            <EpisodePicture info={pictureInfo} />
+                        <Animated.View pointerEvents="none" exiting={reduceMotion ? undefined : PICTURE_OUT} style={[StyleSheet.absoluteFill, SHAPED_ROW]}>
+                            <View style={keepsShape ? [SHAPED, { overflow: "hidden" }] : StyleSheet.absoluteFill}>
+                                <EpisodePicture info={pictureInfo} />
+                            </View>
                         </Animated.View>
                     )}
+                    <View collapsable={false} pointerEvents={settling ? "none" : "box-none"} style={[StyleSheet.absoluteFill, { opacity: settling ? 0 : 1 }]}>
 
                     {/* The video surface: taps, double taps, swipes; in the box a vertical drag scrolls the page. The long
                         press is the native gesture around it (hold) */}
@@ -1804,6 +1881,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             label={skipText(skipPart.label)} text={skipLabels.skipShort ? skipShort : skipText(skipPart.label)}
                             onTouchStart={() => { if (bars.get()) scheduleHide() }} onSkip={() => seekTo(skipPart.end)} />
                     )}
+                    </View>
                 </>
             )}
             {/* mpv drops its picture before the view goes: the episode's picture covers that. Fullscreen turns black with the screen */}
@@ -1815,6 +1893,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             {!!box && !pip && <BoxCorners />}
         </Animated.View>
         </View>
+        {/* A phone turned with the box shown: nothing wide while upright, over the whole turned window by layout alone, before
+            React hears of the turn and shows the fullscreen */}
+        {!!box && !pip && !isTablet && !landscape && (
+            <View collapsable={false} pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: window.width, right: 0, zIndex: 70, elevation: 70, shadowColor: "transparent" }}>
+                <View collapsable={false} style={TURN_COVER} />
+            </View>
+        )}
 
         {/* Menus over the whole window, also from the box (r22); above the bar and rail while open */}
         <View ref={rootRef} collapsable={false} pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 60, elevation: menuOpen ? 60 : 0 }]}>

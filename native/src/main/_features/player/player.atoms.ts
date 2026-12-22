@@ -19,6 +19,10 @@ export const player_sleepPickAtom = atom<SleepPick | null>(null)
 /** The player fills the screen (not box or mini): the root layout hides the status bar then, whatever the setting says. */
 export const player_fullscreenAtom = atom(false)
 
+/** A phone's fullscreen on its way out: its black cover stays until the window is upright and the page stands beneath it
+ * (player-chrome coverWaitMs), then the box or the mini player and the page show in one step. */
+export const player_leavingAtom = atom(false)
+
 /** Seconds of the back / forward buttons and double taps (settings → Playback), only on this device. */
 export const player_seekBackAtom = atomWithStorage<number>("sea-player-seek-back-seconds", SEEK_BACK_SECONDS)
 export const player_seekForwardAtom = atomWithStorage<number>("sea-player-seek-forward-seconds", SEEK_FORWARD_SECONDS)
