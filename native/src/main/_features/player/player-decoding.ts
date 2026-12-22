@@ -19,3 +19,18 @@ export function mpvHwdec(mode: VideoDecoding): string {
     if (mode === "software") return "no"
     return "auto"
 }
+
+/**
+ * How the built-in player draws the decoded picture (ExpoMpvView "videoOutput", patches/expo-mpv VideoOutput.kt).
+ * "standard" is mpv's vo=gpu. The others are for phones whose picture stays black with every kind of decoding (reported
+ * on a Redmi Note 8 Pro, Mali-G76): "simple" draws straight to the screen, without the framebuffer passes in between, so
+ * Anime4K has no effect; "next" is mpv's newer renderer (vo=gpu-next).
+ */
+export type VideoOutput = "standard" | "simple" | "next"
+
+export const VIDEO_OUTPUTS: readonly VideoOutput[] = ["standard", "simple", "next"]
+export const VIDEO_OUTPUT_DEFAULT: VideoOutput = "standard"
+
+export function videoOutputOf(value: unknown): VideoOutput {
+    return VIDEO_OUTPUTS.includes(value as VideoOutput) ? value as VideoOutput : VIDEO_OUTPUT_DEFAULT
+}

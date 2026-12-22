@@ -4,8 +4,8 @@ import { ANDROID_PLAYER_PRESETS, androidPlayerLink, androidPlayerPresetOf } from
 import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } from "@/main/_features/player/player-logic"
 import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/main/_features/player/player-anime4k"
-import { player_anime4kAtom, player_decodingAtom, player_seekBackAtom, player_seekForwardAtom } from "@/main/_features/player/player.atoms"
-import { VIDEO_DECODING_DEFAULT, videoDecodingOf } from "@/main/_features/player/player-decoding"
+import { player_anime4kAtom, player_decodingAtom, player_seekBackAtom, player_seekForwardAtom, player_videoOutputAtom } from "@/main/_features/player/player.atoms"
+import { VIDEO_DECODING_DEFAULT, VIDEO_OUTPUT_DEFAULT, videoDecodingOf, videoOutputOf } from "@/main/_features/player/player-decoding"
 import { vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
 import { vc_autoNextAtom, vc_settings } from "@/main/_features/video-core/video-core.atoms"
 import { deviceScreen } from "@/main/_features/player/device-screen"
@@ -113,6 +113,7 @@ function Anime4kGroup({ t }: { t: Translate }) {
     const mode = anime4kModeOf(stored)
     const [storedDecoding, setDecoding] = useAtom(player_decodingAtom)
     const decoding = videoDecodingOf(storedDecoding)
+    const [storedOutput, setOutput] = useAtom(player_videoOutputAtom)
     const notes: Record<Anime4kMode, string> = {
         off: t("Plays the video as it is.", "Spielt das Video unverändert."),
         fast: t("Light shaders. Sharper lines, a little more battery.", "Leichte Shader. Schärfere Linien, etwas mehr Akku."),
@@ -136,6 +137,14 @@ function Anime4kGroup({ t }: { t: Translate }) {
                 { value: "software", label: t("Software", "Software"), note: t("No hardware decoder. Most compatible, uses clearly more battery.", "Ohne Hardware-Decoder. Am verträglichsten, braucht deutlich mehr Akku.") },
             ]}
             onChange={value => setDecoding(videoDecodingOf(value))} />
+        <SelectRow label={t("Video output", "Videoausgabe")} value={videoOutputOf(storedOutput)} defaultValue={VIDEO_OUTPUT_DEFAULT}
+            note={t("If the picture stays black with every kind of decoding, try Simple, then New renderer.", "Bleibt das Bild mit jeder Dekodierung schwarz, wähle Einfach, dann Neuer Renderer.")}
+            options={[
+                { value: "standard", label: t("Standard", "Standard"), note: t("Right for almost every phone.", "Passt für fast jedes Handy.") },
+                { value: "simple", label: t("Simple", "Einfach"), note: t("Draws the video straight to the screen. Anime4K upscaling has no effect.", "Zeichnet das Video direkt auf den Bildschirm. Anime4K-Hochskalierung wirkt dann nicht.") },
+                { value: "next", label: t("New renderer", "Neuer Renderer"), note: t("Draws the video with mpv's newer renderer. Can use more battery.", "Zeichnet das Video mit dem neueren Renderer von mpv. Kann mehr Akku brauchen.") },
+            ]}
+            onChange={value => setOutput(videoOutputOf(value))} />
     </SettingsGroup>
 }
 

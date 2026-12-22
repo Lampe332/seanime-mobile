@@ -48,10 +48,19 @@ index 30f9748..8abfafb 100644
          }
      }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
-index 3dc1ab9..c5254f0 100644
+index 3dc1ab9..3eed04c 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
-@@ -27,7 +27,8 @@ class ExpoMpvModule : Module() {
+@@ -12,6 +12,8 @@ class ExpoMpvModule : Module() {
+             ExpoMpvFontDecoder.fontFamilies(input)
+         }
+ 
++        Function("videoOutputLog") { VideoOutputLog.lines() }
++
+         AsyncFunction("decodeWoff2") { input: String, output: String ->
+             ExpoMpvFontDecoder.decodeWoff2(input, output)
+         }
+@@ -27,7 +29,8 @@ class ExpoMpvModule : Module() {
                  "onBuffer",
                  "onSeek",
                  "onVolumeChange",
@@ -61,6 +70,19 @@ index 3dc1ab9..c5254f0 100644
              )
  
              // Props (same as iOS)
+@@ -89,6 +92,12 @@ class ExpoMpvModule : Module() {
+                 }
+             }
+ 
++            Prop("videoOutput") { view: ExpoMpvView, videoOutput: String? ->
++                if (videoOutput != null) {
++                    view.setVideoOutput(videoOutput)
++                }
++            }
++
+             // Async functions (same as iOS)
+             AsyncFunction("play") { view: ExpoMpvView ->
+                 view.play()
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
 index 5a8262d..83077af 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPictureInPicture.kt
@@ -237,7 +259,7 @@ index e79213b..28a9403 100644
                  position, if (playing) player.sessionSpeed else 0f)
              .build())
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt
-index c69d5fc..e832da3 100644
+index c69d5fc..1c164ba 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt
 @@ -20,6 +20,7 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
@@ -276,8 +298,19 @@ index c69d5fc..e832da3 100644
          }
          updatePictureInPicture()
      }
+@@ -266,6 +279,10 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
+         player.setHwdec(mode)
+     }
+ 
++    fun setVideoOutput(mode: String) {
++        player.setVideoOutput(mode)
++    }
++
+     fun setSubtitleTrack(trackId: Int) {
+         player.setSubtitleTrack(trackId)
+     }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
-index fdc5613..97bb4d0 100644
+index fdc5613..0109ea4 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
 @@ -22,8 +22,12 @@ internal class MpvPlayer(
@@ -293,8 +326,50 @@ index fdc5613..97bb4d0 100644
      private val mainHandler = Handler(Looper.getMainLooper())
      private val playerThread = HandlerThread("ExpoMpvPlayer").apply { start() }
      private val playerHandler = Handler(playerThread.looper)
-@@ -518,8 +522,9 @@ internal class MpvPlayer(
+@@ -35,7 +39,8 @@ internal class MpvPlayer(
+     private var attachedSurface: Surface? = null
+     private var videoVisible = true
+     private var videoOutputSuspended = false
+-    private var videoOutput = "gpu"
++    private var videoOutput = VideoOutput.STANDARD.vo
++    private var videoDumbMode = VideoOutput.STANDARD.dumbMode
+     private data class PendingSource(val url: String, val startPosition: Double)
+     private var pendingSource: PendingSource? = null
+     private val androidDevice = AndroidDeviceEnvironment.current()
+@@ -239,6 +244,28 @@ internal class MpvPlayer(
+         }
+     }
+ 
++    fun setVideoOutput(mode: String) {
++        runOnPlayerThread {
++            val next = VideoOutput.of(mode)
++            if (next.vo == videoOutput && next.dumbMode == videoDumbMode) return@runOnPlayerThread
++            videoOutput = next.vo
++            videoDumbMode = next.dumbMode
++            if (nativePtr == 0L) return@runOnPlayerThread
++            if (isInitialized) {
++                // A running output is closed and opened again, the way a lost surface does it
++                logVideoOutputLocked()
++                suspendVideoOutputLocked()
++                setPropertyStringLocked("gpu-dumb-mode", videoDumbMode)
++                restoreVideoOutputLocked()
++            } else {
++                MPVLib.nativeSetOptionString(nativePtr, "gpu-dumb-mode", videoDumbMode)
++                MPVLib.nativeSetOptionString(nativePtr, "vo", videoOutput)
++            }
++        }
++    }
++
++    private fun logVideoOutputLocked() = VideoOutputLog.setOutput(videoOutput, videoDumbMode, pendingHwdec)
++
+     fun setSubtitleTrack(trackId: Int) {
+         runOnPlayerThread {
+             setPropertyLongLocked("sid", trackId.toLong())
+@@ -516,10 +543,12 @@ internal class MpvPlayer(
+ 
+     fun onLogMessage(prefix: String, level: String, text: String) {
          Log.d("ExpoMpv", "[$prefix] [$level] $text")
++        VideoOutputLog.add(prefix, level, text)
          if (text.contains("OSD bitmaps do not fit")) {
              runOnPlayerThread {
 -                val codec = getPropertyStringLocked("current-tracks/sub/codec")?.lowercase()
@@ -305,7 +380,15 @@ index fdc5613..97bb4d0 100644
                      setPropertyStringLocked("force-rgba-osd-rendering", "yes")
                  }
              }
-@@ -730,6 +735,7 @@ internal class MpvPlayer(
+@@ -620,6 +649,7 @@ internal class MpvPlayer(
+         if (nativePtr == 0L || isDestroyed) return false
+         if (isInitialized) return true
+ 
++        logVideoOutputLocked()
+         val ret = MPVLib.nativeInitialize(nativePtr)
+         if (ret < 0) {
+             emitError("mpv_initialize failed: $ret")
+@@ -730,6 +760,7 @@ internal class MpvPlayer(
          lastProgressEmitPosition = Double.NaN
          lastProgressEmitDuration = Double.NaN
          lastProgressEmitBufferedDuration = Double.NaN
@@ -313,7 +396,7 @@ index fdc5613..97bb4d0 100644
      }
  
      private fun emitProgressEvent(force: Boolean = false) {
-@@ -755,10 +761,25 @@ internal class MpvPlayer(
+@@ -755,10 +786,25 @@ internal class MpvPlayer(
          lastProgressEmitDuration = duration
          lastProgressEmitBufferedDuration = bufferedDuration
  
@@ -340,6 +423,125 @@ index fdc5613..97bb4d0 100644
      private fun emitError(message: String) {
          dispatchOnMain {
              listener.onError(message)
+diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt
+new file mode 100644
+index 0000000..8bd8e75
+--- /dev/null
++++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt
+@@ -0,0 +1,50 @@
++package expo.modules.mpv
++
++/** How mpv draws the picture: its "vo" list and "gpu-dumb-mode" */
++internal data class VideoOutput(val vo: String, val dumbMode: String) {
++    companion object {
++        val STANDARD = VideoOutput("gpu", "auto")
++
++        // "simple": the planes go straight to the screen, without the framebuffer passes (and without user shaders).
++        // "next": libplacebo's renderer; vo=gpu takes over if it cannot start.
++        fun of(mode: String): VideoOutput = when (mode) {
++            "simple" -> VideoOutput("gpu", "yes")
++            "next" -> VideoOutput("gpu-next,gpu", "auto")
++            else -> STANDARD
++        }
++    }
++}
++
++/** The last output's settings, GL driver and errors for the app's diagnostic report; mpv_jni.cpp picks the lines */
++internal object VideoOutputLog {
++    private const val MAX_PROBLEMS = 8
++    private var output = ""
++    private val driver = LinkedHashMap<String, String>()
++    private val problems = LinkedHashSet<String>()
++
++    @Synchronized
++    fun setOutput(vo: String, dumbMode: String, hwdec: String) {
++        output = "vo=$vo gpu-dumb-mode=$dumbMode hwdec=$hwdec"
++        // the driver stays the same; mpv names it only when the player starts
++        driver.remove("Using FBO")
++        problems.clear()
++    }
++
++    @Synchronized
++    fun add(prefix: String, level: String, text: String) {
++        val line = text.trim()
++        if (level == "v") {
++            driver[line.substringBefore('=').substringBefore(" format")] = line
++            return
++        }
++        // an output that fails can report the same error with every frame
++        if (!isOutputPrefix(prefix) || !problems.add("[$prefix] $level: $line")) return
++        if (problems.size > MAX_PROBLEMS) problems.remove(problems.first())
++    }
++
++    @Synchronized
++    fun lines(): List<String> = listOf(output).filter { it.isNotEmpty() } + driver.values + problems
++
++    private fun isOutputPrefix(prefix: String) =
++        prefix == "vo" || prefix.startsWith("vo/") || prefix.startsWith("libplacebo") || prefix.startsWith("gpu")
++}
+diff --git a/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp b/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp
+index 64a8f5e..b54045a 100644
+--- a/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp
++++ b/node_modules/expo-mpv/android/src/main/jni/mpv_jni.cpp
+@@ -209,6 +209,21 @@ static jobject propertyValueToJavaObject(JNIEnv *env, mpv_event_property *prop)
+     return value;
+ }
+ 
++// Errors go on as before. Of the rest only what tells how the picture is drawn: warnings of the video output, and
++// the GL driver and framebuffer format, which mpv logs at verbose level.
++static bool isWantedLogLine(const mpv_event_log_message *msg) {
++    if (msg->log_level <= MPV_LOG_LEVEL_ERROR) return true;
++    const char *prefix = msg->prefix ? msg->prefix : "";
++    if (msg->log_level == MPV_LOG_LEVEL_WARN) {
++        return strcmp(prefix, "vo") == 0 || strncmp(prefix, "vo/", 3) == 0 ||
++               strncmp(prefix, "libplacebo", 10) == 0;
++    }
++    const char *text = msg->text ? msg->text : "";
++    return msg->log_level == MPV_LOG_LEVEL_V &&
++           (strncmp(text, "GL_VERSION=", 11) == 0 || strncmp(text, "GL_RENDERER=", 12) == 0 ||
++            strncmp(text, "Using FBO format", 16) == 0);
++}
++
+ // ---- Event Thread ----
+ 
+ static void *eventThreadFunc(void *arg) {
+@@ -221,6 +236,7 @@ static void *eventThreadFunc(void *arg) {
+         return nullptr;
+     }
+     LOGI("Event thread running");
++    bool verboseLog = true;
+ 
+     while (ctx->running.load()) {
+         mpv_event *event = mpv_wait_event(ctx->mpv, -1.0);
+@@ -274,6 +290,7 @@ static void *eventThreadFunc(void *arg) {
+         }
+         case MPV_EVENT_LOG_MESSAGE: {
+             mpv_event_log_message *msg = (mpv_event_log_message *)event->data;
++            if (msg && !isWantedLogLine(msg)) break;
+             if (msg) {
+                 LOGD("[%s] [%s] %s", msg->prefix ? msg->prefix : "",
+                      msg->level ? msg->level : "", msg->text ? msg->text : "");
+@@ -298,6 +315,11 @@ static void *eventThreadFunc(void *arg) {
+             ctx->running = false;
+             break;
+         default:
++            // The first picture is out, so the output has named its driver: no verbose lines from here on
++            if (verboseLog && event->event_id == MPV_EVENT_PLAYBACK_RESTART) {
++                verboseLog = false;
++                mpv_request_log_messages(ctx->mpv, "warn");
++            }
+             if (snapshot.callback && snapshot.onEventMethod) {
+                 env->CallVoidMethod(snapshot.callback, snapshot.onEventMethod, (jint)event->event_id);
+                 clearJniException(env, "onEvent");
+@@ -324,7 +346,7 @@ static jlong nativeCreate(JNIEnv *env, jobject /*thiz*/) {
+         return 0;
+     }
+     env->GetJavaVM(&ctx->jvm);
+-    mpv_request_log_messages(ctx->mpv, "error");
++    mpv_request_log_messages(ctx->mpv, "v");
+     return (jlong)ctx;
+ }
+ 
 diff --git a/node_modules/expo-mpv/android/src/main/res/drawable/expo_mpv_pip_forward.xml b/node_modules/expo-mpv/android/src/main/res/drawable/expo_mpv_pip_forward.xml
 new file mode 100644
 index 0000000..6b21e40
@@ -415,7 +617,7 @@ index 23ff375..d4b0abb 100644
 +    <string name="expo_mpv_pip_forward">Forward 10 seconds</string>
  </resources>
 diff --git a/node_modules/expo-mpv/build/ExpoMpv.types.d.ts b/node_modules/expo-mpv/build/ExpoMpv.types.d.ts
-index 8826be4..718ecac 100644
+index 8826be4..465a9ec 100644
 --- a/node_modules/expo-mpv/build/ExpoMpv.types.d.ts
 +++ b/node_modules/expo-mpv/build/ExpoMpv.types.d.ts
 @@ -202,7 +202,16 @@ export type ExpoMpvViewProps = {
@@ -434,4 +636,16 @@ index 8826be4..718ecac 100644
 +    }) => void;
      /**
       * Whether playback is paused.
+      */
+@@ -230,6 +239,11 @@ export type ExpoMpvViewProps = {
+      * 'mediacodec-copy' for HW decode with CPU copy.
+      */
+     hwdec?: string;
++    /**
++     * Android: how the picture is drawn. 'standard' (default) is vo=gpu, 'simple' vo=gpu without framebuffer
++     * passes (user shaders have no effect), 'next' vo=gpu-next.
++     */
++    videoOutput?: string;
+     /**
+      * Called when playback state changes (play/pause).
       */

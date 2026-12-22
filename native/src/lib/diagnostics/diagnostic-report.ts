@@ -19,6 +19,8 @@ export type DiagnosticFacts = {
     language: string
     /** What is not normal now: AniList, the network, recent errors */
     problems: string[]
+    /** The built-in player's last video output since the app started: mpv's settings, GL driver, errors */
+    videoOutput?: string[]
     logLines: string[]
     /** When the report was made */
     made: number
@@ -77,6 +79,7 @@ export function diagnosticReport(facts: DiagnosticFacts, privateWords: (string |
         "Problems now:",
         ...(facts.problems.length ? facts.problems.map(problem => `- ${problem}`) : ["- none seen"]),
         "",
+        ...(facts.videoOutput?.length ? ["Video output:", ...facts.videoOutput.map(line => `- ${line}`), ""] : []),
         `Last ${facts.logLines.length} log lines:`,
         ...facts.logLines,
     ]

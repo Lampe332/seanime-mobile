@@ -71,6 +71,17 @@ describe("the diagnostic report", () => {
         for (const secret of SECRETS) expect(report, secret).not.toContain(secret)
     })
 
+    it("names the video output only when the player has reported one, filtered", () => {
+        const facts = { app: "a", variant: "test", android: "14", device: "d", language: "en", problems: [], logLines: [], made: 0 }
+        const report = diagnosticReport({ ...facts, videoOutput: [
+            "vo=gpu gpu-dumb-mode=auto hwdec=mediacodec-copy", "GL_RENDERER='Mali-G76 MC4'", "Using FBO format rgba16f.",
+            "[vo/gpu] error: cannot open https://made.up/private/path?q=frieren",
+        ] })
+        expect(report).toContain("Video output:\n- vo=gpu gpu-dumb-mode=auto hwdec=mediacodec-copy\n- GL_RENDERER='Mali-G76 MC4'\n- Using FBO format rgba16f.\n")
+        expect(report).not.toContain("private/path")
+        expect(diagnosticReport(facts)).not.toContain("Video output:")
+    })
+
     it("says when it sees no problem", () => {
         const report = diagnosticReport({ app: "a", variant: "test", android: "14", device: "d", language: "en", problems: [], logLines: [], made: 0 })
         expect(report).toContain("- none seen")

@@ -4,6 +4,7 @@ import { getAppLanguage } from "@/lib/app-language"
 import { APP_VARIANT, APP_VARIANT_NAME } from "@/lib/app-variant"
 import { keepConsoleLines, keepLogLine, logLineOf, recentLogLines } from "@/lib/helpers/debug"
 import NetInfo from "@react-native-community/netinfo"
+import { requireOptionalNativeModule } from "expo"
 import * as Application from "expo-application"
 import { Platform } from "react-native"
 import { diagnosticReport, recentErrors } from "./diagnostic-report"
@@ -68,6 +69,16 @@ async function problemsNow(lines: string[]): Promise<string[]> {
     return [...problems, ...recentErrors(lines, REPORT_ERRORS).map(line => `Recent: ${line}`)]
 }
 
+/** What mpv said about its video output (patches/expo-mpv VideoOutput.kt); nothing before the first episode */
+function videoOutputLines(): string[] {
+    try {
+        return requireOptionalNativeModule<{ videoOutputLog?: () => string[] }>("ExpoMpv")?.videoOutputLog?.() ?? []
+    }
+    catch {
+        return []
+    }
+}
+
 /** The report, filtered; `privateWords`: the AniList name and anything else that names the user */
 export async function makeDiagnosticReport(privateWords: (string | null | undefined)[]): Promise<string> {
     const lines = recentLogLines()
@@ -79,6 +90,7 @@ export async function makeDiagnosticReport(privateWords: (string | null | undefi
         ...androidFacts(),
         language: `app ${getAppLanguage()}, locale ${processLocale()}`,
         problems: await problemsNow(lines),
+        videoOutput: videoOutputLines(),
         logLines: lines.slice(-REPORT_LINES),
         made: Date.now(),
     }, privateWords)
