@@ -3,7 +3,7 @@
 import { and, eq } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"
 import { listDataOf } from "../anilist/changes"
-import { askAnilist, clientFor } from "../anilist/client"
+import { askAnilistPatiently, clientFor } from "../anilist/client"
 import { ENTRY_MEDIA } from "../anilist/queries"
 import { keepAnswer, storedAnswer, storedEntry, withoutEmpty } from "../anilist/store"
 import { type CoreDatabase, inOrder } from "../database/database"
@@ -146,7 +146,7 @@ async function quickMediaOf(environment: Environment, database: CoreDatabase, id
 }
 
 async function askMedia(environment: Environment, id: number): Promise<Json> {
-    const media = (await askAnilist(clientFor(environment as CoreEnvironment), ENTRY_MEDIA, { id })).Media
+    const media = (await askAnilistPatiently(clientFor(environment as CoreEnvironment), ENTRY_MEDIA, { id })).Media
     if (!isRecord(media)) throw new CoreError("anime not found", 404)
     return withoutEmpty(media) as Json
 }

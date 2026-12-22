@@ -2,7 +2,7 @@
 
 import { hostMangaProvider } from "@/aniyomi"
 
-import { askAnilist, clientFor } from "../anilist/client"
+import { AnilistFailure, askAnilist, askAnilistPatiently, clientFor } from "../anilist/client"
 import { MANGA_DETAILS, MANGA_WITH_ENTRY } from "../anilist/queries"
 import { keepDetails, keepTitle, storedCollection, storedDetails, storedTitle, withoutEmpty } from "../anilist/store"
 import { CoreError } from "../errors"
@@ -165,11 +165,14 @@ async function mangaOf(environment: MangaEnvironment, mediaId: number): Promise<
     // the core's lists carry its own changes, also those still waiting to be sent (anilist/changes.ts)
     const listed = await fromLists()
     if (listed) return listed
+    const read = async (ask: typeof askAnilist): Promise<Json> => {
+        const answer = await ask(clientFor(environment.core), MANGA_WITH_ENTRY, { id: mediaId })
+        if (!isRecord(answer.Media)) throw new CoreError("manga not found", 404)
+        return answer.Media
+    }
     let media: Json
     try {
-        const answer = await askAnilist(clientFor(environment.core), MANGA_WITH_ENTRY, { id: mediaId })
-        if (!isRecord(answer.Media)) throw new CoreError("manga not found", 404)
-        media = answer.Media
+        media = await read(askAnilist)
     }
     catch (error) {
         // AniList cannot be reached: the lists the core kept, else the title as its page last read it (a saved manga
@@ -178,7 +181,9 @@ async function mangaOf(environment: MangaEnvironment, mediaId: number): Promise<
         if (listed) return listed
         const kept = error instanceof CoreError ? null : await storedTitle(await environment.core.database(), "MANGA", mediaId).catch(() => null)
         if (kept) return { media: kept, entry: null }
-        throw error
+        // nothing kept: AniList's limit is worth waiting for, the page would end on an error that is gone in seconds
+        if (!(error instanceof AnilistFailure) || error.status !== 429) throw error
+        media = await read(askAnilistPatiently)
     }
     const { mediaListEntry, ...rest } = media
     const title = withoutEmpty(rest) as Json
@@ -319,17 +324,21 @@ export async function mangaEntry(environment: MangaEnvironment, request: CoreReq
 export async function mangaEntryDetails(environment: MangaEnvironment, request: CoreRequest): Promise<Json> {
     const mediaId = mediaIdOf(request.path.id)
     const database = await environment.core.database()
-    try {
-        const media = (await askAnilist(clientFor(environment.core), MANGA_DETAILS, { id: mediaId })).Media
+    const read = async (ask: typeof askAnilist): Promise<Json> => {
+        const media = (await ask(clientFor(environment.core), MANGA_DETAILS, { id: mediaId })).Media
         if (!isRecord(media)) throw new CoreError("manga not found", 404)
         const details = withoutEmpty(media) as Json
         await keepDetails(database, "MANGA", mediaId, details, environment.core.now()).catch(() => undefined)
         return details
     }
+    try {
+        return await read(askAnilist)
+    }
     catch (error) {
         if (error instanceof CoreError) throw error
         const stored = await storedDetails(database, "MANGA", mediaId)
         if (stored) return stored
+        if (error instanceof AnilistFailure && error.status === 429) return read(askAnilistPatiently)
         throw error
     }
 }

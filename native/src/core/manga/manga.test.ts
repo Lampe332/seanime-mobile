@@ -301,6 +301,30 @@ describe("manga answers against the recorded form", () => {
         await expect(ask("GET", "/api/v1/manga/entry/31", null)).rejects.toThrow()
     })
 
+    it("page and details wait for AniList's rate limit when nothing is kept, a kept title answers at once", async () => {
+        // early, so that the limit reached here is over for the other tests
+        now = 1_000
+        const slept: number[] = []
+        environment.sleep = async milliseconds => {
+            slept.push(milliseconds)
+            now += milliseconds
+        }
+        let refuse = 1
+        environment.fetch = async (url, init) => refuse-- > 0
+            ? { status: 429, headers: { get: name => name === "Retry-After" ? "20" : null }, text: async () => "" }
+            : httpFetch(url, init)
+        const entry = await ask("GET", "/api/v1/manga/entry/30", null)
+        expect(entry).toMatchObject({ mediaId: 30 })
+        expect(slept).toEqual([20_000])
+        refuse = 1
+        expect(await ask("GET", "/api/v1/manga/entry/30", null)).toEqual(entry)
+        expect(slept).toEqual([20_000])
+        now += 20_000
+        refuse = 1
+        await ask("GET", "/api/v1/manga/entry/30/details", null)
+        expect(slept).toEqual([20_000, 20_000])
+    })
+
     it("details: AniList's answer in the recorded form, kept for when AniList cannot be reached", async () => {
         const details = await ask("GET", "/api/v1/manga/entry/30/details", null)
         expect(differences(DETAILS_FORM, details)).toEqual([])

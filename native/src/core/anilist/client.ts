@@ -150,6 +150,21 @@ export async function askAnilist(client: AnilistClient, document: string, variab
     return send(client, document, variables)
 }
 
+/** How often a query is asked while AniList's limit is reached: other requests that waited can take the free places first */
+const PATIENT_TRIES = 3
+
+/** For a query with nothing kept to answer with: the rate limit reached is waited for (waitForRateLimit), then it is asked again */
+export async function askAnilistPatiently(client: AnilistClient, document: string, variables: Record<string, unknown>): Promise<Record<string, unknown>> {
+    for (let tries = 1; ; tries++) {
+        try {
+            return await askAnilist(client, document, variables)
+        }
+        catch (error) {
+            if (!(error instanceof AnilistFailure) || error.status !== 429 || tries >= PATIENT_TRIES || !(await waitForRateLimit(client))) throw error
+        }
+    }
+}
+
 /** While MyAnimeList is the list service nothing is changed on AniList (mal/lists.ts) */
 export const ANILIST_LOCKED = "MyAnimeList is the list service; nothing is changed on AniList"
 

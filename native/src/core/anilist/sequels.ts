@@ -1,7 +1,7 @@
 // geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANILIST.AnilistListMissedSequels: Felder und Arten der Antwort, welche Arten und Zustände die Titel haben), dem App-Code home-screen.tsx und discover-phone.tsx (Liste „verpasste Fortsetzungen“) und der öffentlichen AniList-Doku (Media.relations, MediaRelation); kein Server-Quelltext
 
 import { animeCollection, cacheLayerOff, readThrough } from "./anilist"
-import { type AnilistClient, AnilistFailure, askAnilist, clientFor, waitForRateLimit } from "./client"
+import { type AnilistClient, askAnilistPatiently, clientFor } from "./client"
 import { RELATED_ANIME } from "./queries"
 import { keepAnswer, storedAnswer, storedCollection, withoutEmpty } from "./store"
 import { emitCoreEvent } from "../events"
@@ -29,8 +29,6 @@ type Json = Record<string, unknown>
 const QUESTION = "missed-sequels/2"
 const MOST = 10
 const PER_REQUEST = 25
-/** How often one page waits for the rate limit before the whole answer fails */
-const RATE_LIMIT_TRIES = 3
 /** A kept answer read from AniList this long ago for the same lists is not read again */
 const FRESH_MS = 10 * 60_000
 
@@ -45,14 +43,7 @@ function isRecord(value: unknown): value is Json {
 
 /** One page of relations; the rate limit reached is waited for (up to AniList's minute) and the page asked again */
 async function relationsPage(client: AnilistClient, ids: number[], page: number): Promise<Json> {
-    for (let tries = 1; ; tries++) {
-        try {
-            return await askAnilist(client, RELATED_ANIME, { ids, page })
-        }
-        catch (error) {
-            if (!(error instanceof AnilistFailure) || error.status !== 429 || tries >= RATE_LIMIT_TRIES || !(await waitForRateLimit(client))) throw error
-        }
-    }
+    return askAnilistPatiently(client, RELATED_ANIME, { ids, page })
 }
 
 export async function missedSequels(_request: CoreRequest, environment: CoreEnvironment): Promise<Json[]> {
