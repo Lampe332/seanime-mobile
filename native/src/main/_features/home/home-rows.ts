@@ -72,3 +72,67 @@ export function carouselVariables(options: CarouselOptions, type: "anime" | "man
         ? { ...base, season: options?.season || undefined, seasonYear: options?.year || undefined }
         : { ...base, year: options?.year || undefined }
 }
+
+const DAY_MS = 86_400_000
+/** An episode counts as new for a week, until the next one is due */
+export const FRESH_DAYS = 7
+
+type FreshEpisodeLike = {
+    episodeNumber: number
+    episodeMetadata?: { airDate?: string | null } | null
+    baseAnime?: { nextAiringEpisode?: { airingAt: number, episode: number } | null } | null
+}
+
+/** A plain date as local midnight ("2026-12-22" alone would be read as UTC) */
+function localDay(date: string | null | undefined): number | null {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date ?? "")
+    return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime() : null
+}
+
+/**
+ * Whether an episode came out today or within the last week; null when it is older, not out yet or its day is unknown.
+ * AniList names only the next episode's time, so the one before it is put a week earlier. Its own air date wins when both
+ * are more than a day and a half apart (the show had a break).
+ */
+export function freshEpisode(episode: FreshEpisodeLike, now: number): "today" | "new" | null {
+    const next = episode.baseAnime?.nextAiringEpisode
+    const day = localDay(episode.episodeMetadata?.airDate)
+    let aired = day
+    if (next && next.episode - 1 === episode.episodeNumber) {
+        const weekBefore = next.airingAt * 1000 - 7 * DAY_MS
+        if (day === null || Math.abs(weekBefore - day) <= 1.5 * DAY_MS) aired = weekBefore
+    }
+    if (aired === null || aired > now) return null
+    if (new Date(aired).toDateString() === new Date(now).toDateString()) return "today"
+    return now - aired < FRESH_DAYS * DAY_MS ? "new" : null
+}
+
+/** The widest a Continue watching tile gets on a tablet */
+export const RESUME_TILE_MAX = 560
+
+/** Tablet: one or two episodes get wider tiles, so the row does not end in an empty half; three and more keep the usual width */
+export function resumeTileWidth(base: number, count: number, content: number, gap: number): number {
+    if (count < 1 || count > 2) return base
+    return Math.max(base, Math.min(RESUME_TILE_MAX, Math.floor((content - gap * (count - 1)) / count)))
+}
+
+/**
+ * Tablet: two library lists in a row whose cards all fit into half the page stand side by side. Returns the lists' indices
+ * line by line, in their order.
+ */
+export function pairShortLists(counts: readonly number[], perHalf: number): number[][] {
+    const lines: number[][] = []
+    for (let i = 0; i < counts.length; i++) {
+        if (i + 1 < counts.length && counts[i] <= perHalf && counts[i + 1] <= perHalf) lines.push([i, ++i])
+        else lines.push([i])
+    }
+    return lines
+}
+
+export type HomeBone = "banner" | "resume" | "covers"
+
+/** What stands in for the first sections while Home loads, in the shape of the sections that will be there */
+export function homeBones(items: readonly HomeItemLike[]): HomeBone[] {
+    return items.filter(item => item.type !== "centered-title").slice(0, 3).map(item => item.type === "discover-header" ? "banner"
+        : item.type === "anime-continue-watching" || item.type === "anime-continue-watching-header" ? "resume" : "covers")
+}

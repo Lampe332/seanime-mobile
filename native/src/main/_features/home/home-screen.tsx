@@ -72,12 +72,13 @@ import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
 import { HomeGlow, HomeHead } from "./home-hero"
 import { HOME_TINT_CLEAR, HOME_TINT_STOPS } from "./home-hero-model"
 import { HomeScheduleCalendar } from "./home-schedule-calendar"
-import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, withCurrentSchema } from "./home-layout"
+import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, showsEmptyHome, withCurrentSchema } from "./home-layout"
 import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
 import { __home_settingsModalOpen, HomeSettingsSheet } from "./home-settings-sheet"
-import { isAnimeLibraryItemsOnly } from "./home-items.utils"
 import { MyShowsRow } from "./my-shows-row"
-import { carouselVariables, homeRowKind } from "./home-rows"
+import { FeatureBones } from "@/components/shared/phone-cards"
+import { Easing, useSharedValue, withTiming } from "react-native-reanimated"
+import { carouselVariables, homeBones, homeRowKind } from "./home-rows"
 import { HomeRowNew } from "./home-rows-new"
 import { usePart } from "@/lib/theme/use-ui-settings"
 
@@ -127,6 +128,9 @@ export function HomeScreen() {
     // part "headers": Classic is Home's own head (banner, title, actions), New floats avatar, actions, bell and Search
     // New: the scroll edge shows once the page leaves its top (the hero stays clear at rest, Kritik 5)
     const [scrolled, setScrolled] = React.useState(false)
+    // the hero's words follow it out of the floating head's way (home-hero.tsx)
+    const heroScroll = useSharedValue(0)
+    const followHero = (y: number) => heroScroll.set(withTiming(y, { duration: HERO_FOLLOW_MS, easing: Easing.linear }))
     const reportPill = useNavPillReport()
     const { head: pageHead, overlay } = usePageHead({
         // the framed Search button stands at the far right (4.5.1)
@@ -140,22 +144,17 @@ export function HomeScreen() {
     let emptyHome = false
     if ((itemsError && !savedItems) || (collectionError && !library.hasEntries)) {
         body = (
-            <View accessibilityRole="alert" className="mx-4 my-3 rounded-surface bg-sm-surface p-5">
+            <View accessibilityRole="alert" className="my-3 rounded-surface bg-sm-surface p-5">
                 <SectionTitle>{t("Home could not load", "Startseite konnte nicht geladen werden")}</SectionTitle>
                 <Text className="mb-4 mt-2 leading-[22px] text-sm-text-muted">{t("Your saved layout is still available. Try loading it again.", "Deine gespeicherte Anordnung bleibt erhalten. Versuche es erneut.")}</Text>
                 <Button wrapperClassName="self-start" onPress={() => { void retryItems(); void retryCollection() }}>{t("Try again", "Erneut versuchen")}</Button>
             </View>
         )
     } else if (library.isLoading || loadingItems) {
-        body = (
-            <View accessibilityLabel={t("Loading Home", "Startseite wird geladen")} accessibilityState={{ busy: true }} className="mx-4 my-3 rounded-surface bg-sm-surface p-5">
-                <View className="mb-4 h-8 w-40 rounded-ui bg-sm-surface-raised" />
-                <View className="h-48 rounded-xl bg-sm-surface-raised" />
-            </View>
-        )
+        body = <HomeBones items={homeItems} />
     } else if (homeItems.length === 0) {
         body = <NoSections />
-    } else if (!library.hasEntries && isAnimeLibraryItemsOnly(homeItems)) {
+    } else if (!library.hasEntries && showsEmptyHome(homeItems)) {
         emptyHome = true
         body = <EmptyHome />
     } else {
@@ -170,7 +169,7 @@ export function HomeScreen() {
                             <HomeScreenItem item={item} index={homeItems.findIndex(i => i.id === item.id)} library={library}
                                 myShows={myShows?.after === item.id && myShows.inLibrary ? <MyShowsRow className="pt-5" /> : undefined} />
                         </HomeSection>
-                        {myShows?.after === item.id && !myShows.inLibrary && <MyShowsRow className="pt-6" />}
+                        {myShows?.after === item.id && !myShows.inLibrary && <MyShowsRow className="pt-5" />}
                     </React.Fragment>
                 ))}
             </View>
@@ -190,14 +189,17 @@ export function HomeScreen() {
                 // a fling settles (the top after a fast fling up), so the drag's and the fling's ends report it too
                 onScroll={event => {
                     reportPill(event.nativeEvent.contentOffset.y)
+                    followHero(event.nativeEvent.contentOffset.y)
                     setScrolled(event.nativeEvent.contentOffset.y > 24)
                 }}
                 onScrollEndDrag={event => {
                     homeScrollHandlers.onScrollEndDrag()
+                    followHero(event.nativeEvent.contentOffset.y)
                     reportPill(event.nativeEvent.contentOffset.y)
                 }}
                 onMomentumScrollEnd={event => {
                     homeScrollHandlers.onMomentumScrollEnd()
+                    followHero(event.nativeEvent.contentOffset.y)
                     reportPill(event.nativeEvent.contentOffset.y)
                 }}
                 scrollEventThrottle={64}
@@ -205,7 +207,8 @@ export function HomeScreen() {
                 contentContainerStyle={{ flexGrow: 1, paddingBottom: pageBottom, ...(!rail && tint ? { backgroundImage: tint } : null) }}
             >
                 {/* part "home-header": the head as it was or the hero (home-hero.tsx) */}
-                <HomeHead pageHead={pageHead} floatingHead={!!overlay} tinted={!rail && !!tint} list={emptyHome ? undefined : library.continueWatchingList} />
+                <HomeHead pageHead={pageHead} floatingHead={!!overlay} tinted={!rail && !!tint} list={emptyHome ? undefined : library.continueWatchingList}
+                    waiting={library.isLoading && !collectionError} quietError={emptyHome} scrolled={heroScroll} />
                 <View className={cn("w-full px-4", !rail && "max-w-[1152px] self-center")}>
                     <AnilistSyncBar className="pb-2" />
                     <PluginWebviewSlot slot="after-home-screen-toolbar" />
@@ -221,6 +224,25 @@ export function HomeScreen() {
             <HiddenMediaPhoneSheet unknownGroups={library.unknownGroups} />
             <IgnoredFilesPhoneSheet files={library.ignoredLocalFiles} />
         </>
+    )
+}
+
+/** onScroll comes every 64 ms; the hero's words glide between two reports */
+const HERO_FOLLOW_MS = 80
+
+/** Home while it loads: the first sections as bones in their own shape and place, so nothing jumps when they arrive */
+function HomeBones({ items }: { items: Models_HomeItem[] }) {
+    const t = useTr()
+    const label = t("Loading Home", "Startseite wird geladen")
+    return (
+        <View accessibilityLabel={label} accessibilityState={{ busy: true }}>
+            {homeBones(items).map((bone, i) => bone === "banner" ? <View key={i} className="my-3 h-48 rounded-surface bg-sm-surface-raised" /> : (
+                <View key={i} className={cn("gap-3", bone === "resume" ? "pb-3 pt-3" : "pt-5")}>
+                    <View className="h-[27px] w-44 rounded-ui bg-sm-surface-raised" />
+                    {bone === "resume" ? <FeatureBones label={label} /> : <MediaCardRowSkeleton />}
+                </View>
+            ))}
+        </View>
     )
 }
 
@@ -253,7 +275,6 @@ function NoSections() {
 
 /** No library entries and only library sections: say why Home is empty, offer the one next step, show what is trending. */
 function EmptyHome() {
-    const colors = useThemeColors()
     const t = useTr()
     const serverStatus = useServerStatus()
     const allUserMedia = useAtomValue(__anilist_userAnimeMediaAtom)
@@ -286,7 +307,7 @@ function EmptyHome() {
             <View className="items-center gap-3 py-10">
                 <SectionTitle className="text-center">{t("Your home screen is empty", "Deine Startseite ist leer")}</SectionTitle>
                 <Text className="max-w-[420px] text-center leading-[22px] text-sm-text-muted">{hint.text}</Text>
-                <Button size="lg" intent="secondary" className="mt-2 bg-sm-accent-soft" labelClassName="text-sm-accent" leftIcon={<Icon size={18} color={colors.smAccent} />}
+                <Button size="lg" className="mt-2" leftIcon={<Icon size={18} color="#ffffff" />}
                     onPress={hint.onPress}>{hint.label}</Button>
             </View>
             <SectionTitle className="mb-3">{t("Trending right now", "Gerade beliebt")}</SectionTitle>
@@ -300,15 +321,15 @@ function EmptyHome() {
 }
 
 /**
- * A saved section with its 24 dp gap above. Rest 5 (#35): on the pill (New) a section that draws nothing (an empty
- * list returns null) takes its gap along, so no empty 24 dp stays between sections or at the page's end. Classic as it was.
+ * A saved section with its gap above: 20 dp, with the 12 dp under every row the same distance as before a library list. Rest 5 (#35): on the pill (New) a section that draws nothing (an empty
+ * list returns null) takes its gap along, so no empty space stays between sections or at the page's end. Classic as it was.
  */
 function HomeSection({ gap, measured, children }: { gap: boolean, measured: boolean, children: React.ReactNode }) {
     const [empty, setEmpty] = React.useState(false)
-    if (!measured) return <>{gap && <View className="h-6" />}{children}</>
+    if (!measured) return <>{gap && <View className="h-5" />}{children}</>
     return (
         <>
-            {gap && !empty && <View className="h-6" />}
+            {gap && !empty && <View className="h-5" />}
             <View onLayout={event => setEmpty(event.nativeEvent.layout.height < 1)}>{children}</View>
         </>
     )
@@ -382,9 +403,9 @@ function SectionNote({ children }: { children: string }) {
     return <HomeState><Text className="text-sm-text-muted">{children}</Text></HomeState>
 }
 
-/** A carousel's heading on the shared gutter, cards right under it like the other rows */
+/** A carousel's heading on the shared gutter, as far from its cards as in the library's rows */
 function CarouselHeading({ children }: { children: React.ReactNode }) {
-    return <View className="mb-2 min-h-11 justify-center"><SectionTitle>{children}</SectionTitle></View>
+    return <SectionTitle className="mb-3">{children}</SectionTitle>
 }
 
 /** Anime / manga carousel: a row chosen by the section's options; without a name it is named after its sorting. */

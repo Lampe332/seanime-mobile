@@ -15,6 +15,15 @@ export const DEFAULT_HOME_ITEMS: Models_HomeItem[] = [
             statuses: ["CURRENT", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"],
         },
     },
+    // below the own lists: a short library does not end in an empty page
+    {
+        id: "home-trending",
+        type: "anime-carousel",
+        schemaVersion: 3,
+        options: {
+            sorting: "TRENDING_DESC",
+        },
+    },
 ]
 
 export function isAnimeLibraryItemsOnly(items: Nullish<Models_HomeItem[]>) {

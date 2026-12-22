@@ -14,12 +14,11 @@ import { Image } from "expo-image"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { CirclePlayFilledIcon } from "@/components/shared/legacy-icons"
 import React from "react"
-import { PixelRatio, Pressable, useWindowDimensions, View } from "react-native"
-import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { PixelRatio, Pressable, View } from "react-native"
 import { useRouter } from "@/lib/navigation"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { resumeHomeEpisode } from "@/main/_features/home/home-playback"
+import { FreshChip, useFreshLabel, useResumeTileFit } from "@/main/_features/home/resume-tile-parts"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { backdropImageOf } from "@/lib/helpers/media-images"
 
@@ -39,17 +38,13 @@ export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
     const ts = useThemeSettings()
     const spoilerActive = useContinueWatchingSpoilers(ts)
     const { data: watchHistory } = useGetContinuityWatchHistory()
-    const { width } = useWindowDimensions()
-    const tablet = useIsTabletScreen()
-    // "Smaller episode cards" (settings → Appearance): narrower tiles, so more show at once (featureCardWidth)
-    // the step on whole device pixels, so the row snaps without drift (snapRow)
-    const { width: tileWidth, snapInterval } = snapRow(featureCardWidth(width, tablet, ts.smallerEpisodeCarouselSize), PixelRatio.get(), featureGap(tablet))
+    const { width: tileWidth, snapInterval, gap, tablet, onLayout } = useResumeTileFit(episodes.length)
     const router = useRouter()
 
     return (
         // 2.0.32 left 24dp more under the tiles (pb-6) than between the other rows; r16 (Nick 10.11., on purpose unlike 2.0.32/2.0.33):
         // the same rhythm as every Home row
-        <View accessibilityLabel={t("Continue watching", "Weiterschauen")} className="gap-3 pt-3">
+        <View onLayout={onLayout} accessibilityLabel={t("Continue watching", "Weiterschauen")} className="gap-3 pt-3">
             <SectionTitle>{t("Continue watching", "Weiterschauen")}</SectionTitle>
             {episodes.length ? (
                 <FlashList
@@ -57,13 +52,13 @@ export function ContinueWatching({ episodes }: { episodes: Anime_Episode[] }) {
                     data={episodes}
                     keyExtractor={episode => `${episode.baseAnime?.id}-${episode.episodeNumber}-${episode.localFile?.path || ""}`}
                     renderItem={({ item }) => <ResumeTile episode={item} width={tileWidth} compact={!tablet} spoilerActive={spoilerActive} watchHistory={watchHistory} />}
-                    ItemSeparatorComponent={() => <View style={{ width: featureGap(tablet) }} />}
+                    ItemSeparatorComponent={() => <View style={{ width: gap }} />}
                     showsHorizontalScrollIndicator={false}
                     snapToInterval={snapInterval}
                     snapToAlignment="start"
                     decelerationRate="fast"
                     style={{ marginHorizontal: -16 }}
-                    contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}
+                    contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}
                 />
             ) : (
                 <View className="gap-4 rounded-surface bg-sm-surface p-5">
@@ -120,13 +115,15 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
     const progressShown = !!serverStatus?.settings?.library?.enableWatchContinuity && !!percent
     // glass (package 5): the compact tile stands on a quiet carrier like the template's resume cards (lg.css .cw.lt2)
     const glass = useGlassParts()
-    const label = t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`)
+    const fresh = useFreshLabel(episode, !!percent)
+    const left = minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`) : ""
+    const label = [t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`), fresh, left].filter(Boolean).join(", ")
     const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
 
     if (compact) {
         // one short line: the episode and what is left of it (else its length); an unplayable episode says so instead
         const meta = [`${t("Episode", "Folge")} ${episode.episodeNumber}`, episode.isInvalid ? t("Unavailable", "Nicht verfügbar")
-            : minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`) : length ? t(`${length} min`, `${length} Min.`) : ""].filter(Boolean).join(" · ")
+            : left ? left : length ? t(`${length} min`, `${length} Min.`) : ""].filter(Boolean).join(" · ")
         return (
             <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!episode.isInvalid }} disabled={!!episode.isInvalid}
                 onPress={resume} accessibilityLabel={label} style={[{ width }, glass ? [glass.carrier, { borderRadius: COMPACT_RADIUS + 4, paddingBottom: 10 }] : null]} className="gap-2 active:opacity-80">
@@ -136,6 +133,7 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
                             blurRadius={veiled ? 24 : 0} transition={fade} accessibilityIgnoresInvertColors
                             style={{ position: "absolute", inset: 0, borderRadius: COMPACT_RADIUS, opacity: episode.isInvalid ? 0.5 : 1 }} />
                     )}
+                    <FreshChip label={fresh} />
                     {/* the play mark in the lower right, on a soft shade so it reads on a bright picture */}
                     <View pointerEvents="none" className="absolute bottom-2.5 right-2 h-8 w-8 items-center justify-center rounded-full"
                         style={{ backgroundColor: "rgba(12,12,14,0.55)" }}>
@@ -165,7 +163,8 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
             onPress={resume}
             accessibilityLabel={label}
             // .home-resume-tile: 0 12px 28px -12px black/.7 (an Android elevation shadow drew a light rim the old tile does not have)
-            style={{ width, minHeight: 216, boxShadow: "0 12px 28px -12px rgba(0,0,0,0.7)" }}
+            // a wide tile (one or two episodes, resumeTileWidth) grows in height with it, so the picture stays a scene
+            style={{ width, minHeight: Math.max(216, Math.round(width / 2)), boxShadow: "0 12px 28px -12px rgba(0,0,0,0.7)" }}
             // no shared clip: clipped together, the half-covered edge pixels let the picture shine through the dark scrim, a light
             // seam along the foot and the lower corners (Nick 29.11.). The picture rounds itself, the scrim reaches past its edge.
             className={`justify-end rounded-surface${shown ? "" : " bg-sm-surface-control"}`}
@@ -197,13 +196,14 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
                     backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.14) 28%, rgba(12,12,14,0.55) 52%, rgba(12,12,14,0.84) 72%, rgba(12,12,14,0.95) 88%, rgba(12,12,14,0.97) 100%)",
                 }}
             />
+            <FreshChip label={fresh} />
             <View className="px-4 pb-4 pt-14">
                 {/* on the dark scrim: light in both modes */}
                 <Text numberOfLines={2} className="text-[15px] font-semibold leading-[21px] text-white">{title}</Text>
                 <View className="mt-[3px] flex-row flex-wrap gap-x-2.5 gap-y-1">
                     <Text className="text-[13px] text-white/75">{t("Episode", "Folge")} {episode.episodeNumber}{showTotal ? ` / ${total! - offset}` : ""}</Text>
-                    {!!length && <Text className="text-[13px] text-white/75">{t(`${length} min`, `${length} Min.`)}</Text>}
-                    {!!minutesLeft && <Text className="text-[13px] text-white/75">{t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`)}</Text>}
+                    {/* what is left of a started episode, else its length */}
+                    {!!(left || length) && <Text className="text-[13px] text-white/75">{left || t(`${length} min`, `${length} Min.`)}</Text>}
                 </View>
                 <View className={`mt-3 min-h-11 flex-row items-center gap-[7px] self-start rounded-full py-2 pl-[14px] pr-[18px] ${episode.isInvalid ? "bg-sm-surface-control" : "bg-brand-500"}`}>
                     <CirclePlayFilledIcon size={16} color={episode.isInvalid ? colors.smTextMuted : "#ffffff"} />

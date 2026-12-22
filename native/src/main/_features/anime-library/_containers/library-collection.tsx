@@ -8,10 +8,12 @@ import { SectionTitle, Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { getLibraryCollectionTitle } from "@/lib/server/utils"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { __mainLibrary_paramsAtom } from "@/main/_features/anime-library/_lib/handle-library-collection"
 import { homeCurrentGenresAtom } from "@/main/_features/anime-library/library-phone.atoms"
 import { filterByGenres, genreCounts } from "@/main/_features/home/home-layout"
-import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"
+import { pairShortLists } from "@/main/_features/home/home-rows"
+import { CARD_GAP, MediaCardRow, MediaCardRowSkeleton, useCardWidth } from "@/main/_features/media/_components/media-card-row"
 import { MediaEntryCard } from "@/main/_features/media/_components/media-entry-card"
 import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { useAtom } from "jotai"
@@ -35,8 +37,11 @@ export function LibraryView({ collectionList, filteredCollectionList, isLoading,
     afterCurrent?: React.ReactNode
 }) {
     const [params] = useAtom(__mainLibrary_paramsAtom)
+    const { rail, window } = useTabletLayout()
+    const cardWidth = useCardWidth()
+    const [measured, setMeasured] = React.useState(0)
 
-    if (isLoading) return <View className="gap-4 pt-5"><View className="h-7 w-40 rounded-ui bg-sm-surface-raised" /><MediaCardRowSkeleton />{afterCurrent}</View>
+    if (isLoading) return <View className="gap-3 pt-5"><View className="h-7 w-40 rounded-ui bg-sm-surface-raised" /><MediaCardRowSkeleton />{afterCurrent}</View>
 
     // A genre picked elsewhere (the library's genre row) shows the matching series as one row
     if (params.genre?.length) {
@@ -48,18 +53,30 @@ export function LibraryView({ collectionList, filteredCollectionList, isLoading,
 
     const shown = collectionList.filter(list => !!list.entries?.length && !(showStatuses && list.type && !showStatuses.includes(list.type)))
     const hasCurrent = shown.some(list => list.type === "CURRENT")
+    // beside the rail there is room for two short lists in one line (pairShortLists)
+    const half = ((measured || window.width - 112) - COLUMN_GAP) / 2
+    const lines = pairShortLists(shown.map(list => list.entries?.length ?? 0), rail ? Math.floor((half + CARD_GAP) / (cardWidth + CARD_GAP)) : 0)
     return (
-        <View>
+        <View onLayout={rail ? event => setMeasured(Math.round(event.nativeEvent.layout.width)) : undefined}>
             {!hasCurrent && afterCurrent}
-            {shown.map(list => (
-                <React.Fragment key={list.type}>
-                    <LibraryListItem list={list} streamingMediaIds={streamingMediaIds} />
-                    {list.type === "CURRENT" && afterCurrent}
+            {lines.map(line => (
+                <React.Fragment key={shown[line[0]].type}>
+                    <View className="flex-row" style={{ gap: COLUMN_GAP }}>
+                        {line.map(i => (
+                            <View key={shown[i].type} className="min-w-0 flex-1">
+                                <LibraryListItem list={shown[i]} streamingMediaIds={streamingMediaIds} />
+                            </View>
+                        ))}
+                    </View>
+                    {line.some(i => shown[i].type === "CURRENT") && afterCurrent}
                 </React.Fragment>
             ))}
         </View>
     )
 }
+
+/** Between two lists side by side: twice the gutter their rows scroll into */
+const COLUMN_GAP = 32
 
 const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMediaIds }: { list: Anime_LibraryCollectionList, streamingMediaIds: number[] }) {
     const t = useTr()
@@ -72,7 +89,8 @@ const LibraryListItem = React.memo(function LibraryListItem({ list, streamingMed
         <View>
             <View className="mb-3 mt-5 flex-row items-center gap-2">
                 <SectionTitle className="min-w-0 flex-1">{current ? t("Currently watching", "Gerade dabei") : getLibraryCollectionTitle(list.type, t)}</SectionTitle>
-                {current && <HomeCurrentFilter list={list} />}
+                {/* its 44 dp touch height does not push the heading away from the rows */}
+                {current && <View className="-my-2.5"><HomeCurrentFilter list={list} /></View>}
                 {/* V22: these rows hold the library's titles only, so "Completed 1" is not read as the whole AniList list */}
                 {!current && !!entries.length && <Text className="text-sm text-sm-text-muted">
                     {t(`${entries.length} on this device`, `${entries.length} auf diesem Gerät`)}</Text>}

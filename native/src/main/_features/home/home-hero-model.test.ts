@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroPages, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
+import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
 const anime = (id: number, status: AL_BaseAnime["status"] = "RELEASING") => ({ id, status } as AL_BaseAnime)
 const episode = (id: number, episodeNumber: number) => ({ baseAnime: anime(id), episodeNumber } as Anime_Episode)
@@ -89,5 +89,23 @@ describe("hero foot", () => {
         expect(homeTintAlpha((HOME_TINT_STOPS[2][1] + HOME_TINT_STOPS[3][1]) / 2)).toBeCloseTo(0.07)
         expect(homeTintAlpha(HOME_TINT_CLEAR)).toBe(0)
         expect(heroFade([20, 30, 40], false)).toMatch(/rgba\(20, 30, 40, 1\) 100%/)
+    })
+})
+
+describe("the hero's words under the floating head", () => {
+    it("keeps the episode the button starts", () => {
+        const first = episode(1, 4)
+        const [list, trending] = heroPages([first], [anime(9)])
+        expect(list.resume).toBe(first)
+        expect(trending.resume).toBeUndefined()
+    })
+    it("are always there at rest, even when they start right under the buttons", () => {
+        for (const top of [80, 100, 110, 300]) expect(heroWordsOpacity(0, top, 100)).toBe(1)
+    })
+    it("are gone before they reach the buttons and come back on the way down", () => {
+        expect(heroWordsOpacity(180, 300, 100)).toBe(1)
+        expect(heroWordsOpacity(200, 300, 100)).toBe(0.5)
+        expect(heroWordsOpacity(216, 300, 100)).toBe(0)
+        expect(heroWordsOpacity(-40, 110, 100)).toBe(1)
     })
 })

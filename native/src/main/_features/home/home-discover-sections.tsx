@@ -103,7 +103,8 @@ export function HomeDiscoverFeature() {
         </View>
     )
     if (!media && data) return null
-    if (!media) return <View accessibilityRole="progressbar" accessibilityLabel={t("Featured", "Im Fokus")} className="my-3 h-48 rounded-xl bg-sm-surface-raised" />
+    if (!media) return <View accessibilityRole="progressbar" accessibilityLabel={t("Featured", "Im Fokus")} onLayout={event => setWidth(event.nativeEvent.layout.width)}
+        style={{ height: height || undefined, minHeight: 192 }} className="my-3 rounded-surface bg-sm-surface-raised" />
     return (
         <Pressable
             accessibilityRole="button"
@@ -153,8 +154,16 @@ export function LibraryUpcomingEpisodes({ hasEntries }: { hasEntries: boolean })
     const autoplay = useCarouselAutoplay(hasEntries && !ts.disableCarouselAutoScroll ? Math.max(0, episodes.length - visible + 1) : 0,
         place => list.current?.scrollToOffset({ offset: place * step, animated: true }))
     if (!hasEntries || !episodes.length) {
-        // still loading: nothing yet; loaded and empty: say why instead of leaving the section out without a word
-        if (hasEntries && !data && !isError) return null
+        // still loading: the section keeps its place, so nothing below it moves; loaded and empty: say why instead of leaving the section out without a word
+        if (hasEntries && !data && !isError) return (
+            <View accessibilityRole="progressbar" accessibilityLabel={t("Upcoming episodes", "Kommende Folgen")} className="gap-3">
+                <View>
+                    <SectionTitle>{t("Upcoming episodes", "Kommende Folgen")}</SectionTitle>
+                    <Text className="text-sm-text-muted">{t("Based on your anime list", "Aus deiner Anime-Liste")}</Text>
+                </View>
+                <View style={{ width: cardWidth, height: cardWidth / 2 }} className="rounded-surface bg-sm-surface-raised" />
+            </View>
+        )
         return (
             <View className="gap-3">
                 <SectionTitle>{t("Upcoming episodes", "Kommende Folgen")}</SectionTitle>

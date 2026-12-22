@@ -12,7 +12,7 @@ import type { PartVariant } from "@/lib/theme/ui-settings"
 export const HERO_PAGES = 5
 export const HERO_FROM_LIST = 2
 
-export type HeroPage = { media: AL_BaseAnime, kind: "list" | "trending", episode?: number }
+export type HeroPage = { media: AL_BaseAnime, kind: "list" | "trending", episode?: number, resume?: Anime_Episode }
 
 /**
  * The switch point of part "home-header". Classic: the page head as it was. New: the hero; with the floating head buttons
@@ -32,7 +32,7 @@ export function heroPages(continueWatching: Anime_Episode[] | undefined, trendin
         const media = episode?.baseAnime
         if (!media?.id || seen.has(media.id)) continue
         seen.add(media.id)
-        pages.push({ media, kind: "list", episode: episode.episodeNumber })
+        pages.push({ media, kind: "list", episode: episode.episodeNumber, resume: episode })
     }
     for (const media of trending ?? []) {
         if (pages.length >= HERO_PAGES) break
@@ -41,6 +41,19 @@ export function heroPages(continueWatching: Anime_Episode[] | undefined, trendin
         pages.push({ media, kind: "trending" })
     }
     return pages
+}
+
+/** The words are gone over this many dp of scrolling */
+export const HERO_WORDS_FADE = 32
+
+/**
+ * How visible a line of the hero is while Home scrolls: it fades out as its top reaches the floating head's row (`headEnd`),
+ * so no half covered title shows behind the round buttons. At rest it is always fully visible.
+ */
+export function heroWordsOpacity(scroll: number, top: number, headEnd: number): number {
+    "worklet"
+    const from = Math.max(0, top - headEnd - HERO_WORDS_FADE / 2)
+    return Math.min(1, Math.max(0, 1 - (scroll - from) / HERO_WORDS_FADE))
 }
 
 /** Where the hero's picture starts to fade (Kritik 9): clear above it, the page's own colour at the foot */

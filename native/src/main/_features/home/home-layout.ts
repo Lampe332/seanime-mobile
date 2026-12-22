@@ -1,5 +1,5 @@
 import type { Models_HomeItem, Nullish } from "@/api/generated/types"
-import { DEFAULT_HOME_ITEMS, HOME_ITEM_IDS, HOME_ITEMS } from "./home-items.utils"
+import { DEFAULT_HOME_ITEMS, HOME_ITEM_IDS, HOME_ITEMS, isAnimeLibraryItemsOnly } from "./home-items.utils"
 
 /*
  * Home's layout as data, from home-screen.tsx and home-settings-modal.tsx of the web app (kept out of the screens so it
@@ -109,6 +109,11 @@ export function canMoveHomeItem(items: Models_HomeItem[], index: number, directi
 export function isDefaultHome(items: Models_HomeItem[]): boolean {
     const shape = (list: Models_HomeItem[]) => JSON.stringify(normalizeHomeItems(list).map(item => [item.type, item.options ?? null]))
     return shape(items) === shape(DEFAULT_HOME_ITEMS)
+}
+
+/** Without library entries these sections have nothing of the user's to show: Home says so and offers the next step. */
+export function showsEmptyHome(items: Models_HomeItem[]): boolean {
+    return isAnimeLibraryItemsOnly(items) || isDefaultHome(items)
 }
 
 /** Home without one section. */

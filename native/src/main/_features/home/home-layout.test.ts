@@ -19,6 +19,7 @@ import {
     resetCarouselOptions,
     resolveHomeItems,
     restoreHomeItem,
+    showsEmptyHome,
     withCurrentSchema,
 } from "./home-layout"
 import { DEFAULT_HOME_ITEMS, HOME_ITEMS } from "./home-items.utils"
@@ -272,5 +273,16 @@ describe("My shows on Home", () => {
         expect(myShowsPlace([item("x", "anime-library")])).toEqual({ after: "x", inLibrary: true })
         expect(myShowsPlace(items.slice(0, 2))).toEqual({ after: "a", inLibrary: false })
         expect(myShowsPlace([item("d", "discover-header")])).toBeNull()
+    })
+})
+
+describe("showsEmptyHome", () => {
+    it("covers a Home nobody has changed and one with only library sections", () => {
+        expect(showsEmptyHome(DEFAULT_HOME_ITEMS)).toBe(true)
+        expect(showsEmptyHome([item("a", "anime-continue-watching"), item("b", "anime-library")])).toBe(true)
+    })
+    it("leaves a Home with sections of the user's choice alone", () => {
+        expect(showsEmptyHome([...DEFAULT_HOME_ITEMS, item("c", "manga-carousel")])).toBe(false)
+        expect(showsEmptyHome([item("c", "anime-carousel", { options: { sorting: "SCORE_DESC" } })])).toBe(false)
     })
 })

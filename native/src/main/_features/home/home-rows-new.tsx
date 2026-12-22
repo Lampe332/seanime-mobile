@@ -3,7 +3,6 @@ import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { cardLook } from "@/components/shared/card-look"
-import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
 import { GlassTile } from "@/components/shared/glass-tile"
 import { useRowCoverWidth } from "@/components/shared/phone-cards"
 import { useImageFade } from "@/components/ui/core/image-fade"
@@ -16,7 +15,6 @@ import { getImageUrl } from "@/lib/server/assets"
 import { getSpoilerFreeAnimeImage, useContinueWatchingSpoilers, useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
-import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { MediaCardRow } from "@/main/_features/media/_components/media-card-row"
 import { MediaEntryCard } from "@/main/_features/media/_components/media-entry-card"
@@ -28,9 +26,10 @@ import { useIsFocused } from "expo-router"
 import Clock from "lucide-react-native/icons/clock"
 import Play from "lucide-react-native/icons/play"
 import React from "react"
-import { PixelRatio, Pressable, useWindowDimensions, View } from "react-native"
+import { Pressable, useWindowDimensions, View } from "react-native"
 import { resumeHomeEpisode } from "./home-playback"
 import { airingToday, carouselVariables, clockTime, countdownParts, type HomeRowKind, PLAY_KNOB, TOP_TEN } from "./home-rows"
+import { FreshChip, useFreshLabel, useResumeTileFit } from "./resume-tile-parts"
 
 /**
  * Part "home-rows" New (plan package 10b, template vorlage1_neu_home.png): Continue watching as wide stills with the play knob
@@ -62,24 +61,22 @@ function ResumeRow({ episodes }: { episodes: Anime_Episode[] }) {
     const ts = useThemeSettings()
     const spoilerActive = useContinueWatchingSpoilers(ts)
     const { data: watchHistory } = useGetContinuityWatchHistory()
-    const { width } = useWindowDimensions()
-    const tablet = useIsTabletScreen()
-    const { width: tileWidth, snapInterval } = snapRow(featureCardWidth(width, tablet, ts.smallerEpisodeCarouselSize), PixelRatio.get(), featureGap(tablet))
+    const { width: tileWidth, snapInterval, gap, onLayout } = useResumeTileFit(episodes.length)
     return (
-        <View accessibilityLabel={t("Continue watching", "Weiterschauen")} className="gap-3 pt-3">
+        <View onLayout={onLayout} accessibilityLabel={t("Continue watching", "Weiterschauen")} className="gap-3 pt-3">
             <SectionTitle>{t("Continue watching", "Weiterschauen")}</SectionTitle>
             <FlashList
                 horizontal
                 data={episodes}
                 keyExtractor={episode => `${episode.baseAnime?.id}-${episode.episodeNumber}-${episode.localFile?.path || ""}`}
                 renderItem={({ item }) => <ResumeStill episode={item} width={tileWidth} spoilerActive={spoilerActive} watchHistory={watchHistory} />}
-                ItemSeparatorComponent={() => <View style={{ width: featureGap(tablet) }} />}
+                ItemSeparatorComponent={() => <View style={{ width: gap }} />}
                 showsHorizontalScrollIndicator={false}
                 snapToInterval={snapInterval}
                 snapToAlignment="start"
                 decelerationRate="fast"
                 style={{ marginHorizontal: -16 }}
-                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 4 }}
+                contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 12 }}
             />
         </View>
     )
@@ -108,13 +105,14 @@ const ResumeStill = React.memo(function ResumeStill({ episode, width, spoilerAct
     const progressShown = !!serverStatus?.settings?.library?.enableWatchContinuity && !!percent
     const title = anime?.title?.userPreferred || episode.episodeTitle || ""
     const invalid = !!episode.isInvalid
+    const fresh = useFreshLabel(episode, !!percent)
     // the time chip: what is left of the episode, else its length; an unplayable episode says so
     const chip = invalid ? t("Unavailable", "Nicht verfügbar") : minutesLeft ? t(`${minutesLeft} min left`, `${minutesLeft} Min. übrig`)
         : length ? t(`${length} min`, `${length} Min.`) : ""
     const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
     return (
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: invalid }} disabled={invalid} onPress={resume}
-            accessibilityLabel={t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`)}
+            accessibilityLabel={[t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`), fresh, chip].filter(Boolean).join(", ")}
             style={{ width }} className="gap-2 active:opacity-80">
             <View className="aspect-video w-full overflow-hidden bg-sm-surface-raised" style={{ borderRadius: STILL_RADIUS }}>
                 {!!shown && (
@@ -126,6 +124,7 @@ const ResumeStill = React.memo(function ResumeStill({ episode, width, spoilerAct
                     style={{ width: PLAY_KNOB.size, height: PLAY_KNOB.size, backgroundColor: PLAY_KNOB.ground, borderWidth: 1, borderColor: PLAY_KNOB.rim }}>
                     <Play size={14} color={PLAY_KNOB.glyph} fill={PLAY_KNOB.glyph} style={{ marginLeft: 2 }} />
                 </View>
+                <FreshChip label={fresh} />
                 {!!chip && (
                     <View pointerEvents="none" className="absolute bottom-3 right-2.5 rounded-full px-2 py-0.5"
                         style={{ backgroundColor: CHIP.chipGround, borderWidth: 1, borderColor: CHIP.chipRim }}>
@@ -245,7 +244,7 @@ function TopTenRow({ item, classic }: { item: Models_HomeItem, classic: React.Re
     const name = (item.options?.name as string | undefined) || t("Top 10 trending", "Top 10 im Trend")
     return (
         <View>
-            <View className="mb-2 min-h-11 justify-center"><SectionTitle>{name}</SectionTitle></View>
+            <SectionTitle className="mb-3">{name}</SectionTitle>
             <MediaCardRow data={places} keyOf={p => String(p.media.id)} desired={Math.round(cover * (1 + NUMERAL_SHARE))}
                 renderCard={(p, width) => <TopTenPlace media={p.media} rank={p.rank} width={width} />} />
         </View>
