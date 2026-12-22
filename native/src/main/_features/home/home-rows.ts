@@ -61,7 +61,8 @@ export function carouselVariables(options: CarouselOptions, type: "anime" | "man
     const base = {
         page: 1,
         perPage: 20,
-        sort: options?.sorting ? [options.sorting] : ["SCORE_DESC"],
+        // AniList calls "A to Z" just TITLE_ROMAJI: with the options' "_ASC" it refuses the whole question
+        sort: [typeof options?.sorting === "string" && options.sorting ? options.sorting.replace(/_ASC$/, "") : "SCORE_DESC"],
         genres: genres?.length ? genres : undefined,
         format: options?.format || undefined,
         status: Array.isArray(status) && status.length ? status : ["RELEASING", "FINISHED"],

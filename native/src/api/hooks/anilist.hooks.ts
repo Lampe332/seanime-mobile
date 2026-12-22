@@ -87,6 +87,7 @@ export function useRefreshAnimeCollection() {
                 [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key],
                 [API_ENDPOINTS.MANGA.GetMangaEntry.key],
                 [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key],
+                [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key],
             ])
         },
     })

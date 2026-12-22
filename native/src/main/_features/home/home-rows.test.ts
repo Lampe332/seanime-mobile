@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    airingToday, clockTime, countdownParts, freshEpisode, homeBones, homeRowKind, pairShortLists, PLAY_KNOB, RESUME_TILE_MAX, resumeTileWidth,
+    airingToday, carouselVariables, clockTime, countdownParts, freshEpisode, homeBones, homeRowKind, pairShortLists, PLAY_KNOB, RESUME_TILE_MAX, resumeTileWidth,
 } from "./home-rows"
 
 describe("homeRowKind (part home-rows)", () => {
@@ -22,6 +22,16 @@ describe("homeRowKind (part home-rows)", () => {
         expect(homeRowKind("new", { type: "manga-carousel", options: { sorting: "TRENDING_DESC" } })).toBeNull()
         expect(homeRowKind("new", { type: "anime-library" })).toBeNull()
         expect(homeRowKind("new", { type: "my-lists" })).toBeNull()
+    })
+})
+
+describe("carouselVariables", () => {
+    it("asks only for orders AniList knows: from A to Z has no ending there", () => {
+        expect(carouselVariables({ sorting: "TITLE_ROMAJI_ASC" }, "anime").sort).toEqual(["TITLE_ROMAJI"])
+        expect(carouselVariables({ sorting: "TITLE_ENGLISH_ASC" }, "manga").sort).toEqual(["TITLE_ENGLISH"])
+        expect(carouselVariables({ sorting: "TITLE_ENGLISH_DESC" }, "anime").sort).toEqual(["TITLE_ENGLISH_DESC"])
+        expect(carouselVariables({ sorting: "SCORE" }, "anime").sort).toEqual(["SCORE"])
+        expect(carouselVariables(undefined, "anime").sort).toEqual(["SCORE_DESC"])
     })
 })
 

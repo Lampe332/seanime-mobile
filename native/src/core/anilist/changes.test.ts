@@ -1448,7 +1448,8 @@ describe("reading the lists (4.6.1)", () => {
         await ask("POST", "/api/v1/auth/logout")
         arrive()
         await read.catch(() => undefined)
-        expect(await stored()).toBeNull()
+        // the local account's own, still empty lists are there instead (rawCollection asks once more)
+        expect(await stored()).toEqual({ MediaListCollection: { lists: [] } })
     })
 
     it("the kept lists are put together once and again after every write, by whomever", async () => {

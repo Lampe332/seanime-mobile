@@ -152,6 +152,15 @@ describe("reading a file", () => {
         expect(() => readBackup(file.replace("\"playlists\":[", "\"playlists\":[1,"))).toThrow("\"playlists\" is broken")
         expect(readBackup(file).appVersion).toBe("4.0.0")
     })
+
+    it("refuses broken local lists before anything is restored", () => {
+        const withLists = (lists: unknown) => JSON.stringify({ format: "seanime-mobile-backup", formatVersion: 1, tables: {}, localLists: { ANIME: { MediaListCollection: { lists } } } })
+        for (const lists of [[null], [{ name: "Watching", entries: 5 }], [{ name: "Watching", entries: [null] }]]) {
+            expect(() => readBackup(withLists(lists))).toThrow("\"localLists\" is broken")
+        }
+        // an empty list has no entries field
+        expect(backupSummary(readBackup(withLists([{ name: "Watching" }]))).localListEntries).toBe(0)
+    })
 })
 
 describe("restoring", () => {

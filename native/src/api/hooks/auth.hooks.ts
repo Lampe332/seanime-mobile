@@ -39,6 +39,7 @@ export function useLogin({ quietFailure = false }: { quietFailure?: boolean } = 
                 // the rest of the home screen, as "Refresh AniList" does (anilist.hooks.ts)
                 queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key] })
                 queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key] })
+                queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAniListStats.key] })
             }
         },
         onError: async error => {
@@ -74,6 +75,9 @@ export function useLogout() {
             queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key] })
             queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
             queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA.GetMangaEntry.key] })
+            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key] })
+            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key] })
+            queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAniListStats.key] })
         },
     })
 }

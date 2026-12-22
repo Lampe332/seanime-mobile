@@ -276,6 +276,12 @@ export function filterCollectionEntries<T extends Anime_LibraryCollectionEntry[]
     if (sorting === "SCORE_DESC")
         arr = sortBy(arr, n => n?.listData?.score || 0).reverse()
 
+    // Sort by audience score
+    if (sorting === "AUDIENCE_SCORE")
+        arr = sortBy(arr, n => n?.media?.meanScore || 999999)
+    if (sorting === "AUDIENCE_SCORE_DESC")
+        arr = sortBy(arr, n => n?.media?.meanScore || 0).reverse()
+
     // Sort by start date
     if (sorting === "START_DATE")
         arr = sortBy(arr, n => new Date(n?.listData?.startedAt ?? new Date(9999, 1, 1).toISOString()))
@@ -337,7 +343,7 @@ export function filterAnimeCollectionEntries<T extends Anime_LibraryCollectionEn
         arr = sortBy(arr,
             n => !!n.libraryData?.mainFileCount ? n.libraryData?.unwatchedCount : (
                 !!n.nakamaLibraryData?.mainFileCount ? n.nakamaLibraryData?.unwatchedCount : (anilist_getUnwatchedCount(n.media,
-                    n.listData?.progress) || 99999)
+                    n.listData?.progress) || 0)
             ))
             .reverse()
     }

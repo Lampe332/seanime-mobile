@@ -254,7 +254,10 @@ export function readBackup(text: string): BackupFile {
     if (isRecord(parsed.localLists)) {
         for (const kind of KINDS) {
             const collection = parsed.localLists[kind]
-            if (isRecord(collection) && isRecord(collection.MediaListCollection) && Array.isArray(collection.MediaListCollection.lists)) lists[kind] = collection as ListCollection
+            if (!isRecord(collection) || !isRecord(collection.MediaListCollection) || !Array.isArray(collection.MediaListCollection.lists)) continue
+            const whole = collection.MediaListCollection.lists.every(list => isRecord(list) && (list.entries == null || Array.isArray(list.entries) && list.entries.every(isRecord)))
+            if (!whole) throw new CoreError("the backup's part \"localLists\" is broken", 400)
+            lists[kind] = collection as ListCollection
         }
     }
     const preferences: Record<string, string> = {}

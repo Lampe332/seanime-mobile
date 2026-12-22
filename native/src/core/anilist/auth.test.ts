@@ -21,10 +21,19 @@ let secrets = new Map<string, string>()
 let told: string[] = []
 let only: number | null = null
 let tokensSeen: string[] = []
+/** Lists asked for are answered once this is done */
+let listsHeld: Promise<void> = Promise.resolve()
+let listsAsked: (() => void) | null = null
 
 const httpFetch: HttpFetch = async (url, init) => {
     if (url !== ANILIST_URL) throw new TypeError(`no network in tests: ${url}`)
     tokensSeen.push(init.headers?.Authorization ?? "")
+    if (String(init.body).includes("MediaListCollection")) {
+        listsAsked?.()
+        await listsHeld
+        const lists = [{ name: "Watching", status: "CURRENT", isCustomList: false, entries: [{ id: 9, status: "CURRENT", progress: 3, media: { id: 5 } }] }]
+        return { status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ data: { MediaListCollection: { lists } } }) }
+    }
     const viewer = { id: 77, name: "Made Up", avatar: { large: "https://img.example/l.png", medium: "https://img.example/m.png" }, isBlocked: false, options: { displayAdultContent: false, airingNotifications: true, profileColor: "blue" } }
     return { status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ data: { Viewer: viewer } }) }
 }
@@ -118,5 +127,18 @@ describe("auth", () => {
         await post("/api/v1/auth/logout")
         expect(secrets.has(ACCOUNT_TOKEN_SECRET)).toBe(false)
         expect(await (await environment.database()).select().from(account)).toEqual([])
+    })
+
+    it("lists still being read at sign-out are not shown as the local account's", async () => {
+        await post("/api/v1/auth/login", { token: "t" })
+        let release = () => {}
+        listsHeld = new Promise(resolve => release = resolve)
+        const asked = new Promise<void>(resolve => listsAsked = resolve)
+        const matched = matchCoreRoute("GET", "/api/v1/anilist/collection/raw")!
+        const reading = matched.route.answer({ path: matched.path, query: null, body: null }, environment)
+        await asked
+        await post("/api/v1/auth/logout")
+        release()
+        expect(await reading).toEqual({ MediaListCollection: { lists: [] } })
     })
 })

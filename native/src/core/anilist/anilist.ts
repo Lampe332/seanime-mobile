@@ -188,7 +188,7 @@ async function anilistCollection(kind: ListKind, environment: CoreEnvironment, d
     return read.running
 }
 
-async function rawCollection(kind: ListKind, environment: CoreEnvironment): Promise<ListCollection> {
+async function rawCollection(kind: ListKind, environment: CoreEnvironment, again = false): Promise<ListCollection> {
     // MyAnimeList as the list service (mal/lists.ts): its lists in AniList form; nothing waiting is sent to AniList
     if ((await listServiceOf(environment)) === "mal") {
         const read = await malCollection(environment, kind)
@@ -210,8 +210,12 @@ async function rawCollection(kind: ListKind, environment: CoreEnvironment): Prom
     const changes = listChanges(database, kind)
     const read = await anilistCollection(kind, environment, database)
     const lists = await listsWithWaitingChanges(environment, kind, read)
+    if (listChanges(database, kind) === changes) return lists
     // changed while AniList was asked: the lists kept have the change, the answer may not
-    return listChanges(database, kind) === changes ? lists : (await storedCollection(database, kind)) ?? lists
+    const kept = await storedCollection(database, kind)
+    if (kept) return kept
+    // none kept: signed out or another account meanwhile (auth.ts), the answer is the one before's; asked once more
+    return again ? lists : rawCollection(kind, environment, true)
 }
 
 /** GET /api/v1/anilist/collection: the anime collection without the user's own (custom) lists */
