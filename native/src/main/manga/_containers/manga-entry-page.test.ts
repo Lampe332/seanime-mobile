@@ -17,10 +17,10 @@ describe("top of the entry pages (Nick 10.11.: no empty bar or dark strip, on pu
         }
     })
 
-    it("move the puzzle and the manga downloads button into the actions; the tablet keeps the word", () => {
+    it("move the puzzle and the manga downloads button into the actions, with its word on phone and tablet", () => {
         expect(anime).not.toContain("{rail && <PluginTrayButton")
         expect(manga).not.toContain("{tablet && <PluginTrayButton")
-        expect(manga).toMatch(/accessibilityLabel=\{t\("Manga downloads"[\s\S]{0,400}<FolderDown[\s\S]{0,120}\{tablet && <Text className="text-sm font-semibold">\{t\("Downloads"/)
+        expect(manga).toMatch(/accessibilityLabel=\{t\("Manga downloads"[\s\S]{0,400}<FolderDown[\s\S]{0,120}\s<Text className="text-sm font-semibold">\{t\("Downloads"/)
     })
 })
 
