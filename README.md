@@ -90,10 +90,10 @@ The [website](https://seanimemobile.com) lists all 60 features and has a tap-thr
 - The bottom bar has five entries: Home, My Lists, Discover, Downloads and More. Search is a button on Home and Discover and also sits in More, which opens with your AniList profile and your Seanime account. A bar you customized before 4.2.0 stays as it is; *Settings → App → Reset navigation* gives you the new one.
 - *More → History* lists what you watched and read, day by day.
 - *More → Updates* gathers new episodes and chapters since your last visit. The app can also notify you when a manga on your list gets a new chapter.
-- Pull down on My lists, Updates, Schedule and History to load them again.
+- Pull down on My lists, Discover, Manga, Updates, Schedule and History to load them again.
 - Incognito mode pauses the history and the automatic progress updates. An episode you mark yourself still goes to AniList.
 - There's a *Continue watching* widget for your home screen. Add it from *Settings → App*.
-- *Settings → App → Backup* writes settings, watch positions, playlists, extensions and the local account's lists into one file. Restore shows what the file holds before it changes anything, and you can undo the last restore. Tokens and passwords never go into the file.
+- *Settings → App → Backup* writes settings, watch positions, playlists, extensions, titles from TVmaze and the local account's lists into one file. Of APK extensions it keeps only the repos, so you install those again. Restore shows what the file holds before it changes anything, and you can undo the last restore. Tokens and passwords never go into the file.
 - Long-press a cover for quick actions: add to list, +1 episode or chapter, continue reading.
 - Torrent downloads show percent, speed and time left in the notification, and you get a notice when one finishes or fails. A download that doesn't fit into your free storage is refused before it starts, with the numbers.
 - While a torrent stream loads, the player shows the stage, the loaded share, speed, peers and seeders. With no seeders you can pick another torrent right away.
@@ -117,10 +117,10 @@ The [website](https://seanimemobile.com) lists all 60 features and has a tap-thr
 - A search field above the settings finds any setting by name and jumps to its row.
 - Start animation: A short logo intro with sound while the app loads. Tap to skip it, or turn it off in Settings, Appearance.
 - Subtitle settings: Set how subtitles look in Settings, Playback, same as in the player. Bigger by default on phones.
-- First-run tour: A short tour helps you add a source and sign in to AniList. Later skips it.
+- First-run tour: A short tour opens the marketplace, helps you add a source and sign in to AniList. *Later* puts it off, and a card on Home starts it again.
 - Source check: A *Does it work?* button tests a source before you install it, in the marketplace sheet, the add-extension preview and the source picker.
 - *Add to app* links to a marketplace open the app and add it.
-- *Settings → Tracking services* connects SIMKL, which receives your watch progress, and takes an MDBList key for ratings. A TMDB token of your own fills in missing episode titles. Trakt and MyAnimeList follow later.
+- *Settings → Tracking services* connects SIMKL, which receives your watch progress, and takes an MDBList key for ratings. A TMDB token of your own fills in missing episode titles. You can also sign in to MyAnimeList there and use it as your list instead of AniList. Trakt follows later.
 
 </details>
 
@@ -159,7 +159,7 @@ From then on the app offers updates itself. It checks this repository for a new 
 
 1. Pick your language and tap *Get started*. The app follows the phone's language, and you can change it later under *Settings → App → Language*, or on Android 13 and newer in Android's own app language settings.
 2. Log in with AniList. Allow access there and copy the code it shows. Back in the app, it finds the code and offers *Connect*. You can make an AniList account for free at [anilist.co](https://anilist.co), or tap *Not now* and use the local account.
-3. Add sources. None are installed at first. A short tour shows the way: *More → Extensions → Marketplace*. *Later* skips it, and a setup card on Home starts it again. The official Seanime marketplace by 5rahim is set by default, but right now it has no streaming or manga sources. For those, add a community marketplace: paste its link, check the preview, add it. The [setup guide on the website](https://seanimemobile.com/#start) has one ready to copy. Then install a streaming source and a manga source.
+3. Add sources. None are installed at first. A short tour opens the marketplace for you (*More → Extensions → Marketplace*). *Later* puts it off, and a setup card on Home starts it again. The official Seanime marketplace by 5rahim is set by default, but right now it has no streaming or manga sources. For those, add a community marketplace: paste its link, check the preview, add it. The [setup guide on the website](https://seanimemobile.com/#start) has one ready to copy. Then install a streaming source and a manga source.
 
 Want every tap with screenshots? The [setup guide](docs/SETUP.md) goes from download to the first episode.
 

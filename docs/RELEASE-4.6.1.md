@@ -1,36 +1,34 @@
 ## What's new?
 
-No new features this time. 4.6.1 is only fixes and polish, and the player got the most of it.
-
-- ⚡️ Player: Fewer buttons, so you find everything at a glance. Play, seek and previous or next episode stand in the exact middle of the screen
-- ⚡️ Player: Subtitles sit small at the bottom instead of covering the picture
-- ⚡️ Player: One window for subtitles and audio. Pick the language, size, height and delay there and watch the change right away, because the subtitle stays in view while the window is open
-- ⚡️ Player: Everything else is in one settings menu
-- ⚡️ Player: The video pauses when you unplug your headphones or press the stop key
-- ⚡️ Player: You can cancel while the app connects to a TV
-- ⚡️ Anime page: Continue starts the episode, also with torrents and debrid
-- ⚡️ Covers: Marks no longer crowd each other on small cards, the progress sits under the title, and new episodes come first
+- 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
+- ⚡️ Player: Fewer buttons, with play, seek and previous or next episode in the exact middle of the screen. Everything else is in one settings menu
+- ⚡️ Player: Subtitles sit smaller and lower. Language, size, height and delay are in one window with the audio track, and the subtitle stays visible while you change it
+- ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
+- ⚡️ Lists: Importing a list or uploading your local lists sends far fewer requests to AniList. 200 titles should take around 8 minutes instead of almost an hour
+- ⚡️ Home: New episodes are marked, Continue watching shows the time left, and tablets use the full width. Home no longer waits for AniList before it shows your saved lists
+- ⚡️ First start: The tour opens the marketplace for you and picks up where you left off until you have a source
+- ⚡️ Error messages: Rewritten in plain words, and most now say what you can do next
+- ⚡️ Pages: Discover, Manga, studio and staff pages reload when you pull down. Pages that failed offline load again once the network is back
+- ⚡️ Backup: The file now includes your titles from TVmaze and your APK repos
 - ⚡️ Settings: Forms with unsaved changes ask before you leave them
-- ⚡️ Start: If the app cannot open its data, a card says why and lets you try again instead of showing the logo forever
-- ⚡️ Languages: Error messages and notices show in the app's language in more places
-- 🦺 AniList: Watched episodes reach AniList again. A higher progress from another device is kept, and changes wait on the device while AniList turns requests away
-- 🦺 Account: A wrong clock on the device no longer signs you out
-- 🦺 Player: A new episode no longer takes over the time of the last one
-- 🦺 Player: The track you choose stays for the next episodes
-- 🦺 Player: Picture in picture fills its window
-- 🦺 Player: A Video output setting for phones where the picture stays black
-- 🦺 Online streaming: If another source lacks the episode, the current one plays on and the app tells you. It used to play a different episode
-- 🦺 Online streaming: A source that hangs no longer blocks the other episodes
-- 🦺 Online streaming: Dub shows only where the source has it
-- 🦺 Stream addons: Titles that were not found with one ID are looked up with the others, and the addon's own error is shown
-- 🦺 Downloads: An episode that Android stops goes on by itself. After three tries it pauses instead of starting over forever
-- 🦺 Torrents and debrid: An old start no longer opens over the stream you picked after it
-- 🦺 Extensions: One Aniyomi extension that hangs or crashes no longer takes the others with it
-- 🦺 Extensions: A failed update keeps the old version
-- 🦺 Manga: Each manga keeps its source and its reader settings
-- 🦺 Manga: The reader's bar is readable in light mode, and the last page leads to the next chapter
-- 🦺 Trackers: A network error no longer signs you out of Trakt or Simkl
-- 🦺 MyAnimeList: Home and My lists tell you when the sign-in expired
-- 🦺 Media server: One slow or broken series no longer stops the whole library from loading
-- 🦺 My lists: Tabs count titles the same way as Stats, and a series groups only within its own list
-- 🦺 New layout: Page titles are no longer greyed out at the top
+- ⚡️ Texts: Every text was reread, shortened where possible and updated in all nine languages. The same thing now has the same name everywhere
+- 🦺 AniList: Fixed uploading local lists or importing a list overwriting better entries, for example a higher progress. Only better or missing values are set now, on MyAnimeList too
+  - 4.6.0 has this bug. If you uploaded or imported a list with it, please check your entries. The update can't bring back values that were already replaced
+  - An upload you started in 4.6.0 that is still waiting when you update can still overwrite entries
+- 🦺 AniList: Fixed watched episodes not reaching AniList. New installs save progress by default again. If you have it turned off, the app asks you once
+- 🦺 AniList: Fixed a higher progress from another device being set back. Changes wait on your device while AniList turns requests away
+- 🦺 My lists: Tabs and Stats count titles the same way, and a series is only grouped within its own list
+- 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
+- 🦺 Player: Next episode skips episodes that are missing instead of stopping there
+- 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
+- 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes
+- 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
+- 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
+- 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
+- 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version
+- 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
+  - Unfinished downloads from 4.6.0 start over once after the update
+- 🦺 Notifications: Episodes that came out while the phone was off should now be announced, and moved episodes at their new time
+- 🦺 Manga: Each manga keeps its own source and reader settings, and the reader is readable in light mode
+- 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
+- 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account

@@ -2,6 +2,41 @@
 
 All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe332/seanime-mobile/releases).
 
+## 4.6.1 (versionCode 40601)
+
+- 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
+- ⚡️ Player: Fewer buttons, with play, seek and previous or next episode in the exact middle of the screen. Everything else is in one settings menu
+- ⚡️ Player: Subtitles sit smaller and lower. Language, size, height and delay are in one window with the audio track, and the subtitle stays visible while you change it
+- ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
+- ⚡️ Lists: Importing a list or uploading your local lists sends far fewer requests to AniList. 200 titles should take around 8 minutes instead of almost an hour
+- ⚡️ Home: New episodes are marked, Continue watching shows the time left, and tablets use the full width. Home no longer waits for AniList before it shows your saved lists
+- ⚡️ First start: The tour opens the marketplace for you and picks up where you left off until you have a source
+- ⚡️ Error messages: Rewritten in plain words, and most now say what you can do next
+- ⚡️ Pages: Discover, Manga, studio and staff pages reload when you pull down. Pages that failed offline load again once the network is back
+- ⚡️ Backup: The file now includes your titles from TVmaze and your APK repos
+- ⚡️ Settings: Forms with unsaved changes ask before you leave them
+- ⚡️ Texts: Every text was reread, shortened where possible and updated in all nine languages. The same thing now has the same name everywhere
+- 🦺 AniList: Fixed uploading local lists or importing a list overwriting better entries, for example a higher progress. Only better or missing values are set now, on MyAnimeList too
+  - 4.6.0 has this bug. If you uploaded or imported a list with it, please check your entries. The update can't bring back values that were already replaced
+  - An upload you started in 4.6.0 that is still waiting when you update can still overwrite entries
+- 🦺 AniList: Fixed watched episodes not reaching AniList. New installs save progress by default again. If you have it turned off, the app asks you once
+- 🦺 AniList: Fixed a higher progress from another device being set back. Changes wait on your device while AniList turns requests away
+- 🦺 My lists: Tabs and Stats count titles the same way, and a series is only grouped within its own list
+- 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
+- 🦺 Player: Next episode skips episodes that are missing instead of stopping there
+- 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
+- 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes
+- 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
+- 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
+- 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
+- 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version
+- 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
+  - Unfinished downloads from 4.6.0 start over once after the update
+- 🦺 Notifications: Episodes that came out while the phone was off should now be announced, and moved episodes at their new time
+- 🦺 Manga: Each manga keeps its own source and reader settings, and the reader is readable in light mode
+- 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
+- 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
+
 ## 4.6.0 (versionCode 40600)
 
 - 🎉 New look: A second layout called New now sits next to Classic. Switch in Settings, UI, Layout. Classic without glass looks like it did in 4.5, so if you change nothing you will barely notice
