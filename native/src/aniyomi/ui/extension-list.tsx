@@ -6,10 +6,12 @@ import { providerIdOf } from "../core/provider"
 import type { InstalledExtension } from "../core/routes"
 // geschrieben nach: src/main/extensions/_screens/extensions-phone-source-picker.tsx (LanguageChipButton, SourceRow)
 // The extension list of the APK section: what the trusted repos offer and what is installed, by kind and language.
-import { LoadingRows, Notice, RowGroup } from "@/components/shared/phone-kit"
+import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
+import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Dialog } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
+import { toast } from "@/components/ui/toast/toast-store"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { defaultLanguage, sourceLanguage, sourceLanguageLabel } from "@/main/extensions/_lib/source-picker"
@@ -17,6 +19,7 @@ import { BlockText, ExtensionIcon } from "@/main/extensions/_screens/extensions-
 import { LanguageChipButton } from "@/main/extensions/_screens/extensions-phone-source-picker"
 import { useAtomValue } from "jotai"
 import Download from "lucide-react-native/icons/download"
+import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import Settings2 from "lucide-react-native/icons/settings-2"
 import Trash from "lucide-react-native/icons/trash"
@@ -24,7 +27,7 @@ import React from "react"
 import { AccessibilityInfo, ActivityIndicator, Pressable, View } from "react-native"
 
 import type { ExtensionKind } from "../core/repos"
-import { useHostExtensions, useInstallHostExtension, useRemoveHostExtension } from "../hooks"
+import { useHostExtensions, useHostRepos, useInstallHostExtension, useRemoveHostExtension } from "../hooks"
 import { HostPreferencesSheet } from "./preferences-sheet"
 import {
     defaultHostKind, type ExtensionRow, extensionRows, hostKindChips, hostLanguageChips, iconEntry, incompatibleReason, installProblem, installProblemOf, kindLabel, listView,
@@ -50,13 +53,15 @@ export function ExtensionList({ t, hasRepos }: { t: Translate, hasRepos: boolean
     const chips = hostLanguageChips(rows, kind, appLanguage)
     const language = chosenLanguage && chips.some(chip => chip.language === chosenLanguage) ? chosenLanguage : defaultLanguage(appLanguage)
     const shown = rowsFor(rows, kind, language)
-    const failures = extensions.data?.failures.length ?? 0
+    const repos = useHostRepos()
+    const failures = extensions.data?.failures ?? []
+    const retry = <TextAction label={t("Try again", "Erneut versuchen")} disabled={extensions.isFetching} onPress={() => void extensions.refetch()} />
 
     const view = listView(extensions)
     if (view === "loading") return <LoadingRows label={t("Loading extensions", "Erweiterungen werden geladen")} count={3} />
-    if (view === "error") return <Notice text={t("The extensions could not be loaded.", "Die Erweiterungen konnten nicht geladen werden.")} />
+    if (view === "error") return <Notice text={t("The extensions could not be loaded.", "Die Erweiterungen konnten nicht geladen werden.")}>{retry}</Notice>
 
-    if (!rows.length && !hasRepos && !failures) return null
+    if (!rows.length && !hasRepos && !failures.length) return null
 
     const ofKind = rows.filter(row => row.kind === kind)
     const installedCount = ofKind.filter(row => row.installed).length
@@ -87,12 +92,11 @@ export function ExtensionList({ t, hasRepos }: { t: Translate, hasRepos: boolean
                         : <Notice text={t("Nothing in this language yet.", "In dieser Sprache gibt es noch nichts.")} />}
                 </>
             )}
-            {failures > 0 && (
-                <Text className="text-xs text-sm-text-subtle">
-                    {failures === 1
-                        ? t("One repo could not be loaded.", "Ein Repo konnte nicht geladen werden.")
-                        : t(`${failures} repos could not be loaded.`, `${failures} Repos konnten nicht geladen werden.`)}
-                </Text>
+            {failures.length > 0 && (
+                <Notice text={failures.map(failure => {
+                    const name = repos.data?.find(repo => repo.id === failure.repoId)?.name
+                    return name ? t(`${name} could not be loaded.`, `${name} konnte nicht geladen werden.`) : t("One repo could not be loaded.", "Ein Repo konnte nicht geladen werden.")
+                }).join("\n")}>{retry}</Notice>
             )}
             {configuring && <HostPreferencesSheet key={configuring.pkg} t={t} pkg={configuring.pkg} name={configuring.name} onClose={() => setConfiguring(null)} />}
             {removing && <RemoveExtensionDialog key={removing.pkg} t={t} row={removing} onClose={() => setRemoving(null)} />}
@@ -110,11 +114,15 @@ function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: Extensio
     const canInstall = actions.includes("install") || actions.includes("update")
     const updating = row.installed
     const reason = incompatibleReason(row, t)
+    const [menuAt, setMenuAt] = React.useState<CardMenuAnchor | null>(null)
+    const closeMenu = React.useCallback(() => setMenuAt(null), [])
 
     const run = () => {
         if (!row.repoId) return
         install.mutate({ repoId: row.repoId, pkg: row.pkg }, {
-            onSuccess: () => AccessibilityInfo.announceForAccessibility(updating ? t(`${name} is updated`, `${name} ist aktualisiert`) : t(`${name} is installed`, `${name} ist installiert`)),
+            onSuccess: () => updating
+                ? AccessibilityInfo.announceForAccessibility(t(`${name} is updated`, `${name} ist aktualisiert`))
+                : toast.success(t("Installed. Choose it as the source on an anime or manga page.", "Installiert. Wähle sie auf einer Anime- oder Manga-Seite als Quelle.")),
             onError: error => AccessibilityInfo.announceForAccessibility(installProblemOf(error, t)),
         })
     }
@@ -152,19 +160,24 @@ function HostRow({ t, row, onRemove, onSettings }: { t: Translate; row: Extensio
                     <Search size={20} color={colors.smText} />
                 </Pressable>
             )}
-            {row.installed && !row.broken && (
-                <Pressable accessibilityRole="button" accessibilityLabel={t(`Settings of ${name}`, `Einstellungen von ${name}`)} disabled={install.isPending} onPress={onSettings}
+            {/* settings and remove share a menu, so the name keeps its room; a broken one can only be removed */}
+            {row.installed && !row.broken ? (
+                <Pressable accessibilityRole="button" accessibilityLabel={t(`More options for ${name}`, `Weitere Optionen für ${name}`)} disabled={install.isPending}
+                    onPress={event => setMenuAt({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
                     className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken">
-                    <Settings2 size={20} color={colors.smText} />
+                    <EllipsisVertical size={20} color={colors.smText} />
                 </Pressable>
-            )}
-            {actions.includes("remove") && (
+            ) : actions.includes("remove") && (
                 <Pressable accessibilityRole="button" accessibilityLabel={t(`Remove ${name}`, `${name} entfernen`)} disabled={install.isPending} onPress={onRemove}
                     className="ml-2 h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control active:bg-sm-surface-sunken">
                     <Trash size={20} color={colors.smText} />
                 </Pressable>
             )}
             <View className="w-2" />
+            <CardMenu anchor={menuAt} title={name} onClose={closeMenu} items={[
+                { id: "settings", label: t("Settings", "Einstellungen"), icon: Settings2, onPress: onSettings },
+                ...(actions.includes("remove") ? [{ id: "remove", label: t("Remove", "Entfernen"), icon: Trash, onPress: onRemove }] : []),
+            ]} />
         </View>
     )
 }

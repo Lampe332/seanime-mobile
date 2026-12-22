@@ -252,7 +252,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
 
                             {overview.total >= SEARCH_FROM && <SearchField value={search} onChangeText={setSearch} placeholder={t("Search installed extensions", "Installierte Erweiterungen durchsuchen")} />}
 
-                            <View className={cn("gap-5", twoColumns && "flex-row flex-wrap justify-between")}>
+                            {attention.length + groups.length > 0 && <View className={cn("gap-5", twoColumns && "flex-row flex-wrap justify-between")}>
                                 {attention.length > 0 && (
                                     <PhoneSection className={columnClass} title={t("Needs attention", "Braucht Aufmerksamkeit")} count={attention.length}>
                                         <RowGroup>
@@ -296,7 +296,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                         )}
                                     </PhoneSection>
                                 ))}
-                            </View>
+                            </View>}
                             <HostExtensionsSection />
 
                             {!search && <StreamAddonsSection t={t} />}

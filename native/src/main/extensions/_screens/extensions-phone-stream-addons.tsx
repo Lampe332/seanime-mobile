@@ -1,5 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import {
+    addonLinkErrorText,
+    addonNames,
     type StremioAddon,
     STREMIO_ADDONS_MAX,
     serverErrorOf,
@@ -30,6 +32,7 @@ export function StreamAddonsSection({ t }: { t: Translate }) {
     const [adding, setAdding] = React.useState(false)
     const [openId, setOpenId] = React.useState<string | null>(null)
     const list = addons ?? []
+    const names = addonNames(list)
     const opened = list.find(addon => addon.id === openId) ?? null
 
     return (
@@ -43,7 +46,7 @@ export function StreamAddonsSection({ t }: { t: Translate }) {
                 </Notice>
             ) : list.length ? (
                 <RowGroup>
-                    {list.map(addon => <AddonRow key={addon.id} t={t} addon={addon} onPress={() => setOpenId(addon.id)} />)}
+                    {list.map(addon => <AddonRow key={addon.id} t={t} addon={addon} name={names.get(addon.id) ?? addon.name} onPress={() => setOpenId(addon.id)} />)}
                 </RowGroup>
             ) : (
                 <View className="items-start gap-3 rounded-surface bg-sm-surface-raised p-4">
@@ -55,18 +58,18 @@ export function StreamAddonsSection({ t }: { t: Translate }) {
                 </View>
             )}
             <AddAddonSheet t={t} open={adding} onOpenChange={setAdding} full={list.length >= STREMIO_ADDONS_MAX} explained={list.length === 0} />
-            {!!opened && <AddonSheet t={t} addon={opened} onClose={() => setOpenId(null)} />}
+            {!!opened && <AddonSheet t={t} addon={opened} name={names.get(opened.id) ?? opened.name} onClose={() => setOpenId(null)} />}
         </PhoneSection>
     )
 }
 
-function AddonRow({ t, addon, onPress }: { t: Translate, addon: StremioAddon, onPress: () => void }) {
+function AddonRow({ t, addon, name, onPress }: { t: Translate, addon: StremioAddon, name: string, onPress: () => void }) {
     const colors = useThemeColors()
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={addon.name} onPress={onPress}
+        <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={onPress}
             className="min-h-[68px] w-full flex-row items-center gap-3.5 bg-sm-surface-raised py-3 pl-4 pr-3 active:bg-sm-surface-control">
             <View className="min-w-0 flex-1">
-                <Text className="font-semibold leading-[20px]" numberOfLines={1}>{addon.name}</Text>
+                <Text className="font-semibold leading-[20px]" numberOfLines={1}>{name}</Text>
                 <Muted className="text-[13px] leading-[19px] text-sm-text-muted" numberOfLines={1}>{addon.host}</Muted>
                 <Muted className="text-xs text-sm-text-subtle" numberOfLines={1}>
                     {addon.version ? `v${addon.version} · ` : ""}{addon.enabled ? t("On", "An") : t("Off", "Aus")}
@@ -103,10 +106,7 @@ function AddAddonSheet({ t, open, onOpenChange, full, explained }: {
                 toast.success(t("Add-on added", "Addon hinzugefügt"))
                 onOpenChange(false)
             },
-            onError: failure => {
-                const message = serverErrorOf(failure)
-                setError(message ? stremioErrorText(message, t) : t("The addon could not be reached", "Das Addon war nicht erreichbar"))
-            },
+            onError: failure => setError(addonLinkErrorText(serverErrorOf(failure), t)),
         })
     }
 
@@ -131,7 +131,7 @@ function AddAddonSheet({ t, open, onOpenChange, full, explained }: {
     )
 }
 
-function AddonSheet({ t, addon, onClose }: { t: Translate, addon: StremioAddon, onClose: () => void }) {
+function AddonSheet({ t, addon, name, onClose }: { t: Translate, addon: StremioAddon, name: string, onClose: () => void }) {
     const { mutate: update, isPending: updating } = useUpdateStremioAddon()
     const { mutate: remove, isPending: removing } = useRemoveStremioAddon()
     const [confirmOpen, setConfirmOpen] = React.useState(false)
@@ -141,7 +141,7 @@ function AddonSheet({ t, addon, onClose }: { t: Translate, addon: StremioAddon, 
     }
 
     return (
-        <Sheet open onOpenChange={open => !open && onClose()} title={addon.name} description={addon.host} dense>
+        <Sheet open onOpenChange={open => !open && onClose()} title={name} description={addon.host} dense>
             <SheetGroup>
                 <SwitchRow label={t("Use this add-on", "Addon nutzen")} checked={addon.enabled} disabled={updating || removing}
                     onCheckedChange={enabled => update({ id: addon.id, enabled }, { onError: failed })} />

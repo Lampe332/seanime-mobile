@@ -46,7 +46,8 @@ import { OnlinestreamTorrents } from "@/main/onlinestream/_containers/onlinestre
 import { isStremioProvider, serverErrorOf, sourceErrorInAppLanguage, type StremioTorrent } from "@/api/hooks/stremio.hooks"
 import { useHandleOnlinestreamProviderExtensions } from "@/main/onlinestream/_lib/handle-onlinestream-providers"
 import { providerForMedia, withMediaProvider } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
-import { episodeForList, neighbourEpisode, rememberMobileEpisode } from "@/main/onlinestream/_lib/mobile-episode-selection"
+import { marketplaceLoadFailure } from "@/main/extensions/_lib/marketplace-link"
+import { episodeForList, episodeInList, missingWantedEpisode, neighbourEpisode, rememberMobileEpisode, wantedEpisode } from "@/main/onlinestream/_lib/mobile-episode-selection"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { audioSwitchDecision, audioSwitchMessage, providerSwitchMessage, sourceAudio } from "@/main/onlinestream/_lib/onlinestream-audio-switch"
 import { toast } from "@/components/ui/toast/toast-store"
@@ -238,6 +239,19 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const listEpisode = episodes?.length ? episodeForList({ mediaId, numbers: episodeNumbers, progress, urlEpisode,
         current: initializedMedia === mediaId ? currentEpisodeNumber : null, playing: active }) : null
     if (episodes?.length && (initializedMedia !== mediaId || listEpisode !== currentEpisodeNumber)) setSelection({ mediaId, episode: listEpisode })
+    // Q1: the wanted episode this source lacks. Nothing starts in its place, the page says so and offers the ways on; a
+    // list that has it (another source, a new match) selects it.
+    const [missing, setMissing] = React.useState<{ mediaId: number, episode: number } | null>(null)
+    if (missing?.mediaId === mediaId && episodeNumbers.includes(missing.episode)) {
+        setMissing(null)
+        setSelection({ mediaId, episode: missing.episode })
+    }
+    const missingText = (episode: number) => t(`Episode ${episode} isn't available from this source.`, `Folge ${episode} gibt es bei dieser Quelle nicht.`)
+    // the toast as well: the notice can lie below the head of the page
+    const showMissing = (episode: number) => {
+        setMissing({ mediaId, episode })
+        toast.warning(missingText(episode))
+    }
 
     const {
         data: episodeSource,
@@ -420,16 +434,23 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     // Home "Continue" opened this anime: play once the episode is picked
     const { playNext, resetPlayNext } = usePlayNext()
-    React.useEffect(() => {
-        if (!mediaId || playNext !== mediaId || initializedMedia !== mediaId) return
+    const playWanted = useLatestFunction(() => {
         resetPlayNext()
-        play("full")
-    }, [playNext, mediaId, initializedMedia, resetPlayNext, play])
+        const lacking = missingWantedEpisode({ mediaId, numbers: episodeNumbers, progress, total: media.episodes, urlEpisode })
+        if (lacking === null) play("full")
+        // openLinkedEpisode says it for the episode of a link
+        else if (urlEpisode === undefined) showMissing(lacking)
+    })
+    const listReady = initializedMedia === mediaId && !!episodes?.length
+    React.useEffect(() => {
+        if (mediaId && playNext === mediaId && listReady) playWanted()
+    }, [playNext, mediaId, listReady, playWanted])
 
     // set while a playlist's next episode waits for the player to close (below the player's events)
     const [startWhenClosed, setStartWhenClosed] = React.useState(false)
 
     const selectEpisode = (number: number) => {
+        setMissing(null)
         if (number === currentEpisodeNumber) {
             play()
             return
@@ -451,6 +472,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         if (currentEpisodeNumber === null) return
         const target = which === "next" ? nextNumber : previousNumber
         if (target === null) return
+        setMissing(null)
         rememberMobileEpisode(mediaId, target)
         setUrl(null)
         setSelectedEpisodeNumber(target)
@@ -595,9 +617,15 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // Terminate) and the player closes asynchronously: an episode of this page that is still in the player starts again
     // once the player has closed, or plays on in the same player if no session was ended (then "loaded" clears the wait).
     const onlineInPlayer = useAtomValue(player_onlineAtom)
-    const openLinkedEpisode = useLatestFunction((number: number) => {
+    const openLinkedEpisode = useLatestFunction((linked: number) => {
         setRouteParams({ episode: undefined })
-        if (!episodes?.some(e => e.number === number)) return
+        if (!Number.isFinite(linked)) return
+        const number = episodeInList(episodeNumbers, linked, media.episodes)
+        if (number === null) {
+            showMissing(linked)
+            return
+        }
+        setMissing(null)
         rememberMobileEpisode(mediaId, number)
         setSelectedEpisodeNumber(number)
         if (!currentPlaylist) return
@@ -721,8 +749,9 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const startRequested = useLatestFunction((number: number) => {
         setPlayRequest(null)
         if (playing && number === currentEpisodeNumber) return
-        if (episodeNumbers.includes(number)) selectEpisode(number)
-        else toast.warning(t(`Episode ${number} isn't available here`, `Folge ${number} gibt es hier nicht`))
+        const listed = episodeInList(episodeNumbers, number, media.episodes)
+        if (listed !== null) selectEpisode(listed)
+        else showMissing(number)
     })
     const listGivesNothing = provider ? episodeListFailed || (episodeListFetched && !episodes?.length) : extensionsReady
     React.useEffect(() => {
@@ -741,27 +770,40 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         const status = serverStatuses.find(item => item.server === name)
         return { value: name, label: status?.status === "unavailable" ? t(`${name} (not directly playable)`, `${name} (nicht direkt abspielbar)`) : name }
     })
-    const tryAll = cycler.showButton && <QuietAction icon={RefreshCw} tone="warning" disabled={false}
+    const missingEpisode = missing?.mediaId === mediaId ? missing.episode : missingHere ? currentEpisodeNumber : null
+    const noEpisodes = !!provider && !episodeListLoading && !episodes?.length
+    // the trial looks for the wanted episode; without one chosen it would start the first a source has (Q1)
+    const tryAllSources = () => {
+        const target = missingEpisode ?? currentEpisodeNumber ?? wantedEpisode({ mediaId, progress, total: media.episodes, urlEpisode })
+        if (target !== null) {
+            rememberMobileEpisode(mediaId, target)
+            if (target !== currentEpisodeNumber) setSelectedEpisodeNumber(target)
+        }
+        cycler.tryAllProviders()
+        // the trial needs the player: a provider counts as working once its stream plays
+        start()
+    }
+    // the empty card and the notice of a missing episode have the button themselves
+    const tryAllBelow = !cycler.isTrying && (missingEpisode !== null || (noEpisodes && !episodeListError))
+    const tryAll = cycler.showButton && !tryAllBelow && <QuietAction icon={RefreshCw} tone="warning" disabled={false}
         label={cycler.isTrying ? t("Cancel", "Abbrechen") : t("Try all available sources", "Alle verfügbaren Quellen probieren")}
         onPress={() => {
             if (cycler.isTrying) {
                 cycler.cancel()
                 return
             }
-            cycler.tryAllProviders()
-            // the trial needs the player: a provider counts as working once its stream plays
-            start()
+            tryAllSources()
         }} />
     const sourceButtons = <>
-        <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
-            currentEpisode={currentEpisodeNumber} />
+        {!noEpisodes && <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={sourceDubbed} progress={progress}
+            currentEpisode={currentEpisodeNumber} />}
         <RoundButton size={48} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
             <SlidersHorizontal size={19} color={colors.smText} />
         </RoundButton>
-        <RoundButton size={48} onPress={() => setViewMode(mode => mode === "list" ? "grid" : "list")}
+        {!noEpisodes && <RoundButton size={48} onPress={() => setViewMode(mode => mode === "list" ? "grid" : "list")}
             label={viewMode === "list" ? t("Switch to grid view", "Zur Rasteransicht wechseln") : t("Switch to list view", "Zur Listenansicht wechseln")}>
             {viewMode === "list" ? <Grid3x3 size={19} color={colors.smText} /> : <List size={19} color={colors.smText} />}
-        </RoundButton>
+        </RoundButton>}
     </>
     // r10a New: source and server as two compact pills with their caption inside, then Sub/Dub and round glass buttons
     // (Download, the options with Manual match and the cache, list/grid); every action of Classic's rows stays
@@ -775,7 +817,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 className="min-w-0 flex-1" triggerClassName="min-h-12 rounded-full pl-4 pr-3" valueClassName="font-semibold" />}
         </View>
         <View className="flex-row items-center gap-2">
-            {!stremio && !!provider && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
+            {!stremio && !!provider && (canSwitchAudio || !noEpisodes) && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
             <View className="flex-1" />
             {sourceButtons}
         </View>
@@ -805,7 +847,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             {/* the one row of New (freshOptions): Sub/Dub, then Download, the options and list/grid as buttons of one size */}
             <View className="flex-row items-center gap-2">
                 {/* the app's one switch (Tabs): round gliding bubble; "Sub" and "Dub" in every language (4.5.1, Nick) */}
-                {!stremio && !!provider && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
+                {!stremio && !!provider && (canSwitchAudio || !noEpisodes) && <AudioSwitch dubbed={sourceDubbed} canSwitch={canSwitchAudio} pending={switching?.dub} onChange={changeDubbed} className="w-[148px]" />}
                 <View className="flex-1" />
                 {sourceButtons}
             </View>
@@ -849,14 +891,26 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Fehler bei der Quelle")}
             text={listTimedOut
                 ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuche es erneut oder wähle oben eine andere Quelle.")
+                : marketplaceLoadFailure(episodeListFailure) === "unreachable"
+                    ? t("The source could not be reached. Try again or choose another source above.", "Die Quelle ist nicht erreichbar. Versuche es erneut oder wähle oben eine andere Quelle.")
                 : t("This source could not load the episodes. Try again or choose another source above.", "Diese Quelle konnte die Folgen nicht laden. Versuche es erneut oder wähle oben eine andere Quelle.")}>
             <Button leftIcon={<RefreshCw size={18} color="#fff" />} onPress={retryList}>{t("Try again", "Erneut versuchen")}</Button>
         </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this source", "Keine Folgen bei dieser Quelle")}
             text={isStremioProvider(provider) ? t("Choose another source above.", "Wähle oben eine andere Quelle.")
                 : t("The source may know this title under another name. Match it by hand or choose another source above.", "Die Quelle kennt den Titel vielleicht unter einem anderen Namen. Ordne ihn von Hand zu oder wähle oben eine andere Quelle.")}>
+            {cycler.showButton && !cycler.isTrying && <Button leftIcon={<RefreshCw size={18} color={colors.onBrand} />} onPress={tryAllSources}>
+                {t("Try all available sources", "Alle verfügbaren Quellen probieren")}</Button>}
             {!isStremioProvider(provider) && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setMatchOpen(true)}>
                 {t("Match by hand", "Von Hand zuordnen")}</Button>}
         </PhoneEmpty></View> : <>
+            {missingEpisode !== null && !cycler.isTrying && <View className="mb-3">
+                <Notice text={missingText(missingEpisode)}>
+                    {providerExtensions.length > 1
+                        ? <TextAction label={t("Try all available sources", "Alle verfügbaren Quellen probieren")} onPress={tryAllSources} />
+                        : <TextAction label={t("Find more sources", "Weitere Quellen finden")} onPress={() => changeProvider("add-provider")} />}
+                    {canMatch && <TextAction label={t("Match by hand", "Von Hand zuordnen")} onPress={() => setMatchOpen(true)} />}
+                </Notice>
+            </View>}
             {/* The web's inline player (r22): the box the player lies over while this page's stream plays; before that the
                 episode with a play button and what the source is doing */}
             {/* While the player lies over the box it is black under it: the player is never drawn under the status bar, so a
@@ -904,7 +958,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 </View>
             </Pressable>
             </PlayerBoxSlot>}
-            {!!sourceFailure && !cycler.isTrying && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
+            {!!sourceFailure && !cycler.isTrying && missingEpisode === null && <Muted accessibilityLiveRegion="polite" className="mt-3 text-[13px]">{sourceFailure}</Muted>}
             {(episodeSourceError || !!playbackError || (!episodeLoading && !!episodeSource && !videoSource)) &&
                 <Button intent="secondary" wrapperClassName="mt-3 self-start" loading={episodeLoading} onPress={retrySource}>{t("Try again", "Erneut versuchen")}</Button>}
             {!!mediaId && currentEpisodeNumber != null && <OnlinestreamTorrents torrents={torrents} mediaId={mediaId} episodeNumber={currentEpisodeNumber}

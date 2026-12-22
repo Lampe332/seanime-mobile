@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Text } from "@/components/ui/text/text"
+import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, useTr } from "@/lib/app-language"
 import { Block, BlockText, UrlField } from "@/main/extensions/_screens/extensions-phone-sheets"
 import React from "react"
-import { View } from "react-native"
+import { Keyboard, View } from "react-native"
 
 import { type HostRepo, useDeleteHostRepo, useHostRepos, useHostState, usePreviewHostRepo, useSaveHostRepo, useSetHostState } from "../hooks"
 import { ExtensionList } from "./extension-list"
@@ -44,7 +45,7 @@ export function ExtensionsSection({ className }: { className?: string }) {
     const blocked = list.filter(repo => repo.blocked)
 
     return (
-        <PhoneSection className={className} title={t("APK extensions", "APK-Erweiterungen")} count={enabled ? list.length : undefined}
+        <PhoneSection className={className} title={t("APK extensions", "APK-Erweiterungen")}
             action={enabled ? <TextAction label={`+ ${t("Add", "Hinzufügen")}`} onPress={() => setAdding({ url: "" })} accessibilityLabel={t("Add a repo", "Repo hinzufügen")} /> : undefined}>
             <View className="gap-3">
                 <RowGroup>
@@ -126,7 +127,10 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
     const known = alreadyAdded(shown, saved, adding.replaceId)
 
     const show = React.useCallback((address: string) => {
-        if (address.trim()) runPreview({ url: address.trim() })
+        if (!address.trim()) return
+        // the keyboard covered what to compare before trusting
+        Keyboard.dismiss()
+        runPreview({ url: address.trim() })
     }, [runPreview])
     React.useEffect(() => {
         if (adding.url) show(adding.url)
@@ -135,8 +139,12 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
     // save first (trusting again overwrites in place); the old repo goes only after the save went through
     const trust = () => {
         if (!shown) return
+        const done = () => {
+            if (!adding.replaceId) toast.success(t("Repo added. Now install an extension.", "Repo hinzugefügt. Installiere jetzt eine Erweiterung."))
+            onClose()
+        }
         save.mutate(saveBody(shown, adding.replaceId), {
-            onSuccess: () => replaced ? removeOld.mutate(undefined, { onSettled: onClose }) : onClose(),
+            onSuccess: () => replaced ? removeOld.mutate(undefined, { onSettled: done }) : done(),
         })
     }
     const busy = save.isPending || removeOld.isPending

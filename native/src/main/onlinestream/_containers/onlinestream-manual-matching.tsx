@@ -40,15 +40,15 @@ export function OnlinestreamManualMappingSheet({ entry, provider, providerName, 
         description={t(`Pick the matching title on ${providerName}.`, `Wähle den passenden Titel bei ${providerName}.`)}>
         {open && (isStremioProvider(provider)
             ? <Muted className="px-4 pb-4">{t("Not needed for add-ons: they find the anime by its ID.", "Bei Addons nicht nötig: Sie finden den Anime über seine ID.")}</Muted>
-            : <MatchContent entry={entry} provider={provider} noMatch={noMatch} />)}
+            : <MatchContent entry={entry} provider={provider} noMatch={noMatch} onMatched={() => onOpenChange(false)} />)}
     </Sheet>
 }
 
-function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provider: string, noMatch: boolean }) {
+function MatchContent({ entry, provider, noMatch, onMatched }: { entry: Anime_Entry, provider: string, noMatch: boolean, onMatched: () => void }) {
     const colors = useThemeColors()
     const t = useTr()
     const { data: existingMapping, isLoading: mappingLoading } = useGetOnlinestreamMapping({ provider, mediaId: entry.mediaId })
-    const { mutate: search, data: results, isPending: searching, isSuccess, isError, error, reset } = useOnlinestreamManualSearch(entry.mediaId, provider)
+    const { mutate: search, data: results, isPending: searching, isSuccess, isError, error } = useOnlinestreamManualSearch(entry.mediaId, provider)
     // "No entry found" comes as an error too and gets the same hint as an empty list
     const searched = isSuccess || isError
     const { mutate: match, isPending: matching } = useOnlinestreamManualMapping()
@@ -56,11 +56,14 @@ function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provid
     // Provider searches match short titles best: start with the part before the subtitle
     const [query, setQuery] = React.useState((entry.media?.title?.romaji || entry.media?.title?.userPreferred || "").split(/[:：]/)[0].trim())
     const [dubbed, setDubbed] = React.useState(false)
-    const [animeId, setAnimeId] = React.useState<string | null>(null)
+    const [chosen, setChosen] = React.useState<{ id: string, title: string } | null>(null)
 
     const runSearch = () => {
         if (query.trim() && !searching && !matching) search({ provider, query: query.trim(), dubbed })
     }
+    // the title is filled in already: its results are there without a tap
+    const searchOnOpen = React.useEffectEvent(runSearch)
+    React.useEffect(() => searchOnOpen(), [])
 
     return <View className="gap-4">
         <View accessibilityLiveRegion="polite" className="min-h-14 flex-row items-center gap-3 rounded-surface bg-sm-surface-raised px-4 py-2.5">
@@ -95,7 +98,7 @@ function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provid
                 : searched && !results?.length ? <Muted className="text-center">{t("No titles found. Try a shorter or English title.", "Keine Titel gefunden. Probiere einen kürzeren oder den englischen Titel.")}</Muted>
                 : !!results?.length && <RowGroup>
                     {results.map(item => <View key={item.id} className="min-h-14 flex-row items-center bg-sm-surface-raised">
-                        <Pressable accessibilityRole="button" onPress={() => setAnimeId(item.id)}
+                        <Pressable accessibilityRole="button" onPress={() => setChosen({ id: item.id, title: item.title })}
                             className="min-h-14 min-w-0 flex-1 flex-row items-center gap-3 px-4 py-2.5 active:bg-sm-surface-control">
                             <Text numberOfLines={2} className="min-w-0 flex-1 text-[15px]">{item.title}</Text>
                             <ChevronRight size={18} color={colors.smTextSubtle} />
@@ -107,15 +110,19 @@ function MatchContent({ entry, provider, noMatch }: { entry: Anime_Entry, provid
                     </View>)}
                 </RowGroup>}
 
-        <Dialog open={!!animeId} onOpenChange={next => !next && setAnimeId(null)} title={t("Use this title?", "Diesen Titel verwenden?")}
-            description={t("Episodes of this anime will be loaded from the selected title.", "Die Folgen dieses Anime werden vom gewählten Titel geladen.")}
+        <Dialog open={!!chosen} onOpenChange={next => !next && setChosen(null)} title={t("Use this title?", "Diesen Titel verwenden?")}
+            description={chosen ? t(`Load the episodes from "${chosen.title}"?`, `Folgen von „${chosen.title}“ laden?`) : undefined}
             footer={<>
-                <Button intent="secondary" onPress={() => setAnimeId(null)}>{t("Cancel", "Abbrechen")}</Button>
-                <Button onPress={() => {
-                    if (!animeId) return
-                    match({ provider, mediaId: entry.mediaId, animeId })
-                    reset()
-                    setAnimeId(null)
+                <Button intent="secondary" onPress={() => setChosen(null)}>{t("Cancel", "Abbrechen")}</Button>
+                <Button loading={matching} onPress={() => {
+                    if (!chosen) return
+                    match({ provider, mediaId: entry.mediaId, animeId: chosen.id }, {
+                        // the sheet covered the episodes that load now
+                        onSuccess: () => {
+                            setChosen(null)
+                            onMatched()
+                        },
+                    })
                 }}>{t("Use title", "Titel verwenden")}</Button>
             </>} />
     </View>

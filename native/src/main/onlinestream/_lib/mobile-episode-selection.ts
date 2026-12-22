@@ -28,6 +28,29 @@ export function getMobileInitialEpisode(mediaId: number, numbers: number[], prog
     return [urlEpisode, selectedEpisodes.get(mediaId), progress + 1, numbers[0]].find(n => n !== undefined && numbers.includes(n))
 }
 
+/** The number under which the list has the episode, else null; a film's only entry counts whatever its number is */
+export function episodeInList(numbers: number[], episode: number, total?: number | null): number | null {
+    if (numbers.includes(episode)) return episode
+    return total === 1 && numbers.length === 1 ? numbers[0] : null
+}
+
+type Wanted = { mediaId: number, progress: number, total?: number | null, urlEpisode?: number | null }
+
+/** The episode "Continue" means: the one in the link, the one chosen this session, the next to watch; null once all are watched */
+export function wantedEpisode({ mediaId, progress, total, urlEpisode }: Wanted): number | null {
+    if (urlEpisode != null && Number.isFinite(urlEpisode)) return urlEpisode
+    return selectedEpisodes.get(mediaId) ?? (total && progress >= total ? null : progress + 1)
+}
+
+/**
+ * Q1: the wanted episode if the list lacks it. The page may show another one then (getMobileInitialEpisode), but it must
+ * not start it by itself.
+ */
+export function missingWantedEpisode({ numbers, ...wanted }: Wanted & { numbers: number[] }): number | null {
+    const episode = wantedEpisode(wanted)
+    return episode === null || episodeInList(numbers, episode, wanted.total) !== null ? null : episode
+}
+
 /**
  * The episode for a list that just came in. A running episode stays, also when the list lacks it: another source's list
  * must not start a different episode by itself. Only while nothing plays the nearest one takes its place.

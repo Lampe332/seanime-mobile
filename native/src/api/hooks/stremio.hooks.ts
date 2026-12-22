@@ -70,6 +70,27 @@ export function stremioErrorText(message: string, t: Translate): string {
     }
 }
 
+/** Why a link could not be added: for a wrong or unreachable link the text says what to check (the same errors of a stream request keep theirs) */
+export function addonLinkErrorText(message: string | null, t: Translate): string {
+    if (message && /^The addon answered with status (404|410)$/.test(message)) {
+        return t("There is no add-on at this link. Copy the link from the add-on's page again.", "Unter diesem Link gibt es kein Addon. Kopiere den Link noch einmal von der Seite des Addons.")
+    }
+    if (!message || message === "The addon could not be reached") {
+        return t("The add-on could not be reached. Check the link and your connection.", "Das Addon war nicht erreichbar. Prüfe den Link und deine Verbindung.")
+    }
+    return stremioErrorText(message, t)
+}
+
+/** The shown names by addon id: a second addon of the same name gets "(2)". Never the link's path, it can hold keys. */
+export function addonNames(addons: Pick<StremioAddon, "id" | "name">[]): Map<string, string> {
+    const seen = new Map<string, number>()
+    return new Map(addons.map(({ id, name }) => {
+        const count = (seen.get(name) ?? 0) + 1
+        seen.set(name, count)
+        return [id, count > 1 ? `${name} (${count})` : name]
+    }))
+}
+
 /** The `error` field of a failed request, if the server sent one */
 export function serverErrorOf(error: unknown): string | null {
     const text = (error as { response?: { data?: { error?: unknown } } } | null)?.response?.data?.error

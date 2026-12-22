@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode, episodeForList } from "./mobile-episode-selection"
+import { getMobileInitialEpisode, neighbourEpisode, rememberMobileEpisode, episodeForList, missingWantedEpisode } from "./mobile-episode-selection"
 
 describe("previous/next with gaps in the numbering", () => {
     it("steps to the nearest episode the provider has", () => {
@@ -63,5 +63,39 @@ describe("episodeForList (CA1): the list never swaps the running episode", () =>
     })
     it("starts with the next unseen episode", () => {
         expect(episodeForList({ ...list, current: null, playing: true })).toBe(4)
+    })
+})
+
+// Q1: the fallback episode may be shown, but nothing starts it in place of the wanted one
+describe("missingWantedEpisode (Q1)", () => {
+    const numbers = [1, 2, 3, 4]
+
+    it("names the linked episode the source lacks", () => {
+        expect(missingWantedEpisode({ mediaId: 9101, numbers, progress: 2, urlEpisode: 26 })).toBe(26)
+    })
+
+    it("names the next episode the source lacks", () => {
+        expect(missingWantedEpisode({ mediaId: 9102, numbers, progress: 25, total: 28 })).toBe(26)
+        expect(missingWantedEpisode({ mediaId: 9102, numbers: [1, 2, 4], progress: 2, total: 12 })).toBe(3)
+    })
+
+    it("names the remembered episode the source lacks", () => {
+        rememberMobileEpisode(9103, 17)
+        expect(missingWantedEpisode({ mediaId: 9103, numbers, progress: 1 })).toBe(17)
+    })
+
+    it("is silent when the wanted episode is there", () => {
+        expect(missingWantedEpisode({ mediaId: 9104, numbers, progress: 2, urlEpisode: 4 })).toBeNull()
+        expect(missingWantedEpisode({ mediaId: 9104, numbers, progress: 2 })).toBeNull()
+        expect(missingWantedEpisode({ mediaId: 9104, numbers, progress: 0 })).toBeNull()
+    })
+
+    it("takes a film's only entry whatever its number is", () => {
+        expect(missingWantedEpisode({ mediaId: 9106, numbers: [0], progress: 0, total: 1, urlEpisode: 1 })).toBeNull()
+        expect(missingWantedEpisode({ mediaId: 9106, numbers: [3], progress: 0, total: 12 })).toBe(1)
+    })
+
+    it("lets a finished series start over", () => {
+        expect(missingWantedEpisode({ mediaId: 9105, numbers, progress: 4, total: 4 })).toBeNull()
     })
 })
