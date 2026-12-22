@@ -235,6 +235,13 @@ export function onlineSourceKey(s: { provider: string | null, server: string | u
     return `${s.provider}|${s.server}|${s.dubbed}|${s.episode}|${s.url ?? ""}|${s.attempt}`
 }
 
+/** The stream to build, null for none: nothing plays, or a retry still waits for the source's new answer (`held`) */
+export function onlineStreamKey(s: { wanted: boolean, held: boolean, provider: string | null, dubbed: boolean, attempt: number,
+    source: { server?: string, quality?: string, url?: string } | null | undefined }): string | null {
+    if (!s.wanted || s.held || !s.source?.url) return null
+    return `${s.provider}|${s.dubbed}|${s.source.server}|${s.source.quality}|${s.source.url}|${s.attempt}`
+}
+
 /** The error of this source, null when the error belongs to another one (an earlier source or attempt). */
 export function errorOfSource(state: { key: string, message: string } | null, key: string): string | null {
     return state?.key === key ? state.message : null

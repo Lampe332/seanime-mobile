@@ -17,6 +17,7 @@ import {
     isNoEntryFound,
     onlineSourceFailure,
     onlineSourceKey,
+    onlineStreamKey,
     carriedStreamPick,
 } from "./onlinestream-source"
 
@@ -45,6 +46,29 @@ describe("Retry source", () => {
         const retried = onlineSourceKey({ ...source, attempt: 1 })
         expect(retried).not.toBe(before)
         expect(errorOfSource(failed, retried)).toBeNull()
+    })
+    it("builds nothing until the source has answered again, then one new stream", () => {
+        const stream = { wanted: true, held: false, provider: "p", dubbed: false, source: { server: "hd-1", quality: "1080p", url: source.url }, attempt: 0 }
+        const before = onlineStreamKey(stream)
+        expect(before).not.toBeNull()
+        expect(onlineStreamKey({ ...stream, held: true })).toBeNull()
+        expect(onlineStreamKey({ ...stream, held: true, source: { ...stream.source, url: "https://cdn.example/new.m3u8" } })).toBeNull()
+        const after = onlineStreamKey({ ...stream, attempt: 1 })
+        expect(after).not.toBeNull()
+        expect(after).not.toBe(before)
+        expect(onlineStreamKey({ ...stream, wanted: false })).toBeNull()
+        expect(onlineStreamKey({ ...stream, source: undefined })).toBeNull()
+    })
+    it("the page counts the new attempt only after the refetch", () => {
+        const page = readFileSync(join(__dirname, "../_containers/onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
+        const retry = page.slice(page.indexOf("const retrySource = "), page.indexOf("// ── Starting playback"))
+        expect(retry).toContain("setRetrying(sourceRequest)")
+        expect(retry).toContain("retryEpisodeSource().finally(() => sourceAnswered(sourceRequest))")
+        expect(retry).not.toContain("setStreamReload")
+    })
+    it("a list without episodes takes Home's play wish back", () => {
+        const page = readFileSync(join(__dirname, "../_containers/onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
+        expect(page).toMatch(/if \(wantedFromEmpty === null\) return\n\s*resetPlayNext\(\)/)
     })
     it("keeps an error with its own source only", () => {
         expect(errorOfSource(null, onlineSourceKey(source))).toBeNull()

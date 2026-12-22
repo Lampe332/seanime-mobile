@@ -61,6 +61,7 @@ import {
     onlineDownloadRequest,
     onlineSourceFailure,
     onlineSourceKey,
+    onlineStreamKey,
     type OnlineStream,
     pickedVideoSource,
     carriedStreamPick,
@@ -318,8 +319,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // The stream for the source (web: the stream URL effect), only while playing. Each playable source has a key; the
     // URL built for an older key is not used, so a new source starts at "Loading stream" like the web's setUrl(null).
     const unavailable = active && selectedServerStatus?.status === "unavailable"
-    const streamKey = active && !unavailable && videoSource?.url
-        ? `${provider}|${sourceDubbed}|${videoSource.server}|${videoSource.quality}|${videoSource.url}|${streamReload}` : null
+    // "Retry source" holds the stream back until the source has answered again, else the old address starts first
+    const sourceRequest = `${mediaId}|${provider}|${sourceDubbed}|${currentEpisodeNumber}`
+    const [retrying, setRetrying] = React.useState<string | null>(null)
+    const streamKey = onlineStreamKey({ wanted: active && !unavailable, held: retrying === sourceRequest, provider, dubbed: sourceDubbed, source: videoSource, attempt: streamReload })
     const [built, setBuilt] = React.useState<{ key: string, stream: OnlineStream } | null>(null)
     const stream = built && built.key === streamKey ? built.stream : null
     const url = stream?.url ?? null
@@ -394,13 +397,19 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         refreshEpisodeSource,
     })
 
+    const sourceAnswered = useLatestFunction((request: string) => {
+        setRetrying(current => current === request ? null : current)
+        // another episode or source chosen meanwhile keeps its stream
+        if (request === sourceRequest) setStreamReload(n => n + 1)
+    })
     // "Retry source": the source is asked for again and its stream starts over, also when the source comes back with the
     // same URL (a new attempt is a new source key: the old error goes, the stream is built and loaded again)
     const retrySource = () => {
         setErrorState(null)
         cycler.clearFailure()
-        setStreamReload(n => n + 1)
-        void retryEpisodeSource()
+        setUrl(null)
+        setRetrying(sourceRequest)
+        void retryEpisodeSource().finally(() => sourceAnswered(sourceRequest))
     }
 
     // ── Starting playback: one player over all pages, so a saved episode or a server stream makes way ──
