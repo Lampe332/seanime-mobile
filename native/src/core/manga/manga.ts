@@ -4,7 +4,7 @@ import { hostMangaProvider } from "@/aniyomi"
 
 import { askAnilist, clientFor } from "../anilist/client"
 import { MANGA_DETAILS, MANGA_WITH_ENTRY } from "../anilist/queries"
-import { keepDetails, storedCollection, storedDetails, withoutEmpty } from "../anilist/store"
+import { keepDetails, keepTitle, storedCollection, storedDetails, storedTitle, withoutEmpty } from "../anilist/store"
 import { CoreError } from "../errors"
 import { readInstalled } from "../extensions/manage/installed"
 import { loaderOf, preferencesOf, savedUserConfig } from "../extensions/manage/manage"
@@ -172,13 +172,18 @@ async function mangaOf(environment: MangaEnvironment, mediaId: number): Promise<
         media = answer.Media
     }
     catch (error) {
-        // AniList cannot be reached: the lists the core kept, if the manga is in them
+        // AniList cannot be reached: the lists the core kept, else the title as its page last read it (a saved manga
+        // outside the lists would have neither name nor picture offline)
         const listed = error instanceof CoreError ? null : await fromLists().catch(() => null)
         if (listed) return listed
+        const kept = error instanceof CoreError ? null : await storedTitle(await environment.core.database(), "MANGA", mediaId).catch(() => null)
+        if (kept) return { media: kept, entry: null }
         throw error
     }
     const { mediaListEntry, ...rest } = media
-    return { media: withoutEmpty(rest) as Json, entry: isRecord(mediaListEntry) ? withoutEmpty(mediaListEntry) as Json : null }
+    const title = withoutEmpty(rest) as Json
+    await keepTitle(await environment.core.database(), "MANGA", mediaId, title, environment.core.now()).catch(() => undefined)
+    return { media: title, entry: isRecord(mediaListEntry) ? withoutEmpty(mediaListEntry) as Json : null }
 }
 
 /** An AniList date as the server writes it in a list entry ("2024-03-09T00:00:00Z"); nothing without a year */

@@ -47,6 +47,15 @@ describe("turnForView", () => {
         expect(native.calls.length).toBe(before)
     })
 
+    it("releases a lock left by a killed app at the start, never one of this run", async () => {
+        const system = await load()
+        system.releaseLeftoverOrientation()
+        expect(native.calls).toEqual(["unlock"])
+        system.turnForView("full", false)
+        system.releaseLeftoverOrientation()
+        expect(native.calls).toEqual(["unlock", "lock:LANDSCAPE"])
+    })
+
     it("never turns a tablet", async () => {
         const system = await load()
         system.turnForView("full", true)

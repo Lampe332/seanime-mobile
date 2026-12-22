@@ -4,6 +4,7 @@ import { useGetMangaEntryPages, useUpdateMangaProgress } from "@/api/hooks/manga
 import { PhoneEmpty } from "@/components/shared/phone-cards"
 import { Button } from "@/components/ui/button/button"
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
+import { cn } from "@/components/ui/core/styling"
 import { Slider } from "@/components/ui/slider/slider"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
@@ -301,6 +302,10 @@ function Reader({ source }: { source: MangaReaderSource }) {
         {reversed ? <ChevronLeft size={20} color={ON_BAR} /> : <ChevronRight size={20} color={ON_BAR} />}
     </BarButton>
 
+    // the button at the top hangs from the screen's edge; under a status bar or camera it stands free with all its corners
+    const hangsFromEdge = insets.top === 0
+    const topActionAt = hangsFromEdge ? 0 : insets.top + 8
+
     return <View style={{ position: "absolute", inset: 0, zIndex: 50, backgroundColor: readerBackground === "gray" ? colors.smSurfaceRaised : READER_BACKGROUNDS[readerBackground] ?? "#000" }}
         accessibilityViewIsModal>
         <View style={{ height: readerHeight }} className="overflow-hidden">
@@ -321,16 +326,16 @@ function Reader({ source }: { source: MangaReaderSource }) {
         {readerBrightness < 100 && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "#000", opacity: (100 - readerBrightness) / 100 }} />}
 
         {/* "Update progress" at the top once the chapter is read */}
-        {showSave && <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }} className="items-center">
-            <Button size="lg" className="rounded-t-none" loading={isUpdatingProgress} onPress={() => handleUpdateProgress(true)}>
+        {showSave && <View pointerEvents="box-none" style={{ position: "absolute", top: topActionAt, left: 0, right: 0 }} className="items-center">
+            <Button size="lg" className={hangsFromEdge ? "rounded-t-none" : undefined} loading={isUpdatingProgress} onPress={() => handleUpdateProgress(true)}>
                 {`${nextChapter ? t("Save and continue", "Speichern und weiter") : t("Save progress", "Fortschritt speichern")} (${chapterNumber} / ${total || "-"})`}
             </Button>
         </View>}
 
-        {showStripEnd && <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }} className="items-center">
+        {showStripEnd && <View pointerEvents="box-none" style={{ position: "absolute", top: topActionAt, left: 0, right: 0 }} className="items-center">
             {nextChapter
-                ? <Button size="lg" className="rounded-t-none" onPress={() => goToChapter("next")}>{t("Next chapter", "Nächstes Kapitel")}</Button>
-                : <View className="min-h-12 justify-center rounded-b-surface bg-[rgba(20,20,22,0.9)] px-4 py-2">
+                ? <Button size="lg" className={hangsFromEdge ? "rounded-t-none" : undefined} onPress={() => goToChapter("next")}>{t("Next chapter", "Nächstes Kapitel")}</Button>
+                : <View className={cn("min-h-12 justify-center bg-[rgba(20,20,22,0.9)] px-4 py-2", hangsFromEdge ? "rounded-b-surface" : "rounded-surface")}>
                     <Text accessibilityLiveRegion="polite" className="text-[15px] font-semibold" style={{ color: ON_BAR }}>{t("That was the last chapter", "Das war das letzte Kapitel")}</Text>
                 </View>}
         </View>}

@@ -294,6 +294,13 @@ describe("manga answers against the recorded form", () => {
         expect(Object.keys(await ask("GET", "/api/v1/manga/entry/30", null) as object)).toEqual(["mediaId", "media"])
     })
 
+    it("manga page: a manga outside the lists keeps its title and picture for when AniList cannot be reached", async () => {
+        const entry = await ask("GET", "/api/v1/manga/entry/30", null)
+        anilist = null
+        expect(await ask("GET", "/api/v1/manga/entry/30", null)).toEqual(entry)
+        await expect(ask("GET", "/api/v1/manga/entry/31", null)).rejects.toThrow()
+    })
+
     it("details: AniList's answer in the recorded form, kept for when AniList cannot be reached", async () => {
         const details = await ask("GET", "/api/v1/manga/entry/30/details", null)
         expect(differences(DETAILS_FORM, details)).toEqual([])

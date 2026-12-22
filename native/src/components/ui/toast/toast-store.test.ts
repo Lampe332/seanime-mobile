@@ -68,6 +68,19 @@ describe("toast stack", () => {
         expect(stackedToast(3).scale).toBeCloseTo(0.85)
     })
 
+    it("shows the same message once, renewed; another text, type or an action stands on its own", () => {
+        toast.dismiss()
+        const first = toast.error("AniList could not be reached")
+        toast.success("Saved")
+        expect(toast.error("AniList could not be reached")).toBe(first)
+        expect(getToasts().map(item => item.title)).toEqual(["Saved", "AniList could not be reached"])
+        toast.info("AniList could not be reached")
+        toast.error("AniList could not be reached", { description: "Offline" })
+        toast.error("AniList could not be reached", { action: { label: "Try again", onClick: () => undefined } })
+        expect(getToasts()).toHaveLength(5)
+        toast.dismiss()
+    })
+
     it("lasts sonner's 4 s by default", () => {
         toast.dismiss()
         toast.success("AniList is up to date")

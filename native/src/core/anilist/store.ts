@@ -228,6 +228,19 @@ export async function keepDetails(database: CoreDatabase, kind: ListKind, anilis
         .onConflictDoUpdate({ target: anilistMedia.anilistId, set: { details, changedAt: now } }))
 }
 
+/** Keeps a title read on its own (its page), so it has its name and picture without a network even outside the user's lists */
+export async function keepTitle(database: CoreDatabase, kind: ListKind, anilistId: number, title: Json, now: number): Promise<void> {
+    await inOrder(database, () => database.insert(anilistMedia)
+        .values({ anilistId, kind, content: title, changedAt: now })
+        .onConflictDoUpdate({ target: anilistMedia.anilistId, set: { content: title, changedAt: now } }))
+}
+
+export async function storedTitle(database: CoreDatabase, kind: ListKind, anilistId: number): Promise<Json | null> {
+    const rows = await inOrder(database, () => database.select({ content: anilistMedia.content }).from(anilistMedia)
+        .where(and(eq(anilistMedia.anilistId, anilistId), eq(anilistMedia.kind, kind))))
+    return rows[0]?.content ?? null
+}
+
 export async function storedDetails(database: CoreDatabase, kind: ListKind, anilistId: number): Promise<Json | null> {
     const rows = await inOrder(database, () => database.select({ details: anilistMedia.details }).from(anilistMedia)
         .where(and(eq(anilistMedia.anilistId, anilistId), eq(anilistMedia.kind, kind))))

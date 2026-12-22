@@ -77,11 +77,15 @@ function emit() {
 }
 
 function show(type: ToastType, title: unknown, options?: ToastOptions) {
-    const id = options?.id ?? nextId++
+    const text = String(title ?? "")
+    // the same message again renews the toast on show: offline every failed request reports the same thing
+    const same = options?.action ? undefined
+        : toasts.find(t => t.type === type && t.title === text && t.description === options?.description && !t.action)
+    const id = options?.id ?? same?.id ?? nextId++
     const item: ToastItem = {
         id,
         type,
-        title: String(title ?? ""),
+        title: text,
         description: options?.description,
         duration: options?.duration ?? DEFAULT_DURATION,
         action: options?.action,

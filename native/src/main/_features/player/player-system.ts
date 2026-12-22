@@ -105,6 +105,14 @@ export function endPlayerOrientation() {
     if (!holding) ScreenOrientation.unlockAsync().catch(() => {})
 }
 
+/**
+ * Once at the app's start: Android keeps the last lock with the task, so an app killed in the reader or in fullscreen
+ * came back sideways and nothing released it. Outside the reader and the player the phone decides.
+ */
+export function releaseLeftoverOrientation() {
+    if (appLock === null && !holding) ScreenOrientation.unlockAsync().catch(() => {})
+}
+
 /** The manga reader's lock ends with it (unchanged). */
 export function releaseOrientation() {
     ScreenOrientation.unlockAsync().catch(() => {})

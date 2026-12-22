@@ -210,6 +210,9 @@ export function MangaVerticalReader({ pageContainer, pageUrl, pageHeaders, initi
         drawDistance={height * DRAW_STEPS[drawStep]}
         onScrollBeginDrag={() => { pending.current = null }}
         onScroll={event => onScroll(event.nativeEvent.contentOffset.y)}
+        // the throttle drops the last scroll event of a fling: where it came to rest decides the page
+        onScrollEndDrag={event => onScroll(event.nativeEvent.contentOffset.y)}
+        onMomentumScrollEnd={event => onScroll(event.nativeEvent.contentOffset.y)}
         onContentSizeChange={(_, h) => {
             contentHeight.current = h
             // pages above the saved one were drawn or measured: jump to it again

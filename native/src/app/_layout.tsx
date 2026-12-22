@@ -10,6 +10,7 @@ import { IntroStage, StartIntro } from '@/components/shared/start-intro';
 import { applySystemBars, systemBarsHidden } from '@/lib/system-bars';
 import { showNavigationBarAtom, showStatusBarAtom } from '@/lib/status-bar-setting';
 import { player_fullscreenAtom } from '@/main/_features/player/player.atoms';
+import { releaseLeftoverOrientation } from '@/main/_features/player/player-system';
 import { useAtomValue } from 'jotai';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';
@@ -51,6 +52,7 @@ export default function RootLayout() {
   const playerFullscreen = useAtomValue(player_fullscreenAtom);
   const hidden = systemBarsHidden(showStatusBar, showNavigationBar, playerFullscreen);
   useKeepSystemBarsHidden(hidden.statusBar, hidden.navigationBar);
+  React.useEffect(releaseLeftoverOrientation, []);
   useAppearanceSync();
   const { background } = useThemeColors();
   /* dark icons on the light page, light icons on the dark one (the player hides the bars) */
