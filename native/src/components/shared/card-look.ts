@@ -1,3 +1,5 @@
+import { contrastRatio, luminance, type RGB } from "@/lib/theme/palette"
+
 /*
  * 4.6.0 package 10c, part "cards": the one decision of the anime and manga cards app-wide (PhoneCoverCard, MediaEntryCard,
  * CoverBadges). Classic keeps the corner tabs and the bare card. New (R5a, #17) drops the tile around the cover: the poster
@@ -26,7 +28,7 @@ export type CardLook = {
 
 export function cardLook(variant: "classic" | "new"): CardLook {
     if (variant !== "new") return { fresh: false, tile: false, coverRadius: CLASSIC_RADIUS, titleGap: 8, titleTwoLines: false, chips: false, chipInset: 0, chipGround: "", chipRim: "" }
-    return { fresh: true, tile: false, coverRadius: newCoverRadius, titleGap: 12, titleTwoLines: true, chips: true, chipInset: 6, chipGround: "rgba(10,10,12,0.62)", chipRim: "rgba(255,255,255,0.16)" }
+    return { fresh: true, tile: false, coverRadius: newCoverRadius, titleGap: 12, titleTwoLines: true, chips: true, chipInset: 6, chipGround: "rgba(10,10,12,0.72)", chipRim: "rgba(255,255,255,0.16)" }
 }
 
 const CLASSIC_RADIUS = () => 12
@@ -38,10 +40,29 @@ export function newCoverRadius(width: number): number {
 
 /** The ink on an accent-filled chip: near-black on a light accent (dark mode's step 300), white on a dark one (light mode) */
 export function chipInk(accent: string): string {
-    const [r, g, b] = (accent.match(/[\d.]+/g) ?? []).map(Number)
-    if ([r, g, b].some(v => v === undefined || Number.isNaN(v))) return "#ffffff"
-    const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 }
-    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b) > 0.4 ? "#141418" : "#ffffff"
+    const color = rgbOf(accent)
+    return color && luminance(color) > 0.4 ? "#141418" : "#ffffff"
+}
+
+/** Classic's corner tab: dark, the cover showing through a little, white text that reads on any picture (4.6.0, Nick) */
+export const TAB_GROUND = "rgba(12,12,14,0.72)"
+/** the tab's ground over a white cover, the brightest it gets */
+const TAB_ON_WHITE: RGB = [80, 80, 82]
+
+/** The accent as text on a dark tab: light mode's accent is a dark ink there, so it is lifted towards white until it reads (4.5:1) */
+export function tabInk(accent: string): string {
+    const color = rgbOf(accent)
+    if (!color) return "#ffffff"
+    for (let step = 0; step <= 20; step++) {
+        const lifted = color.map(v => Math.round(v + (255 - v) * step / 20)) as unknown as RGB
+        if (contrastRatio(lifted, TAB_ON_WHITE) >= 4.5) return step ? `rgb(${lifted.join(", ")})` : accent
+    }
+    return "#ffffff"
+}
+
+function rgbOf(color: string): RGB | null {
+    const parts = (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number)
+    return parts.length === 3 && !parts.some(Number.isNaN) ? parts as unknown as RGB : null
 }
 
 /** A card title's line in dp (13dp text on 18, compact 12dp on 16) and the season/date line's (text-xs on 16), with the 4dp gap */

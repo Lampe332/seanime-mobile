@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { cardLook, cardTextRoom, chipInk } from "./card-look"
+import { ACCENT_IDS, buildPalette, contrastRatio, type RGB } from "@/lib/theme/palette"
+import { cardLook, cardTextRoom, chipInk, TAB_GROUND, tabInk } from "./card-look"
 
 describe("cardLook (part cards)", () => {
     it("keeps Classic's corner tabs and bare cards", () => {
@@ -26,6 +27,24 @@ describe("cardLook (part cards)", () => {
         expect(chipInk("rgb(199, 194, 255)")).toBe("#141418")
         expect(chipInk("rgb(110, 72, 12)")).toBe("#ffffff")
         expect(chipInk("")).toBe("#ffffff")
+    })
+})
+
+describe("the marks on a white cover", () => {
+    const parts = (color: string) => (color.match(/[\d.]+/g) ?? []).map(Number)
+    // the ground over white, the worst cover there is
+    const onWhite = (ground: string): RGB => { const [r, g, b, a] = parts(ground) as [number, number, number, number]; return [r, g, b].map(v => v * a + 255 * (1 - a)) as unknown as RGB }
+    const over = (alpha: number, ground: RGB) => ground.map(v => 255 * alpha + v * (1 - alpha)) as unknown as RGB
+
+    it("keeps the quiet part of a count readable in both looks", () => {
+        for (const ground of [TAB_GROUND, cardLook("new").chipGround]) expect(contrastRatio(over(0.72, onWhite(ground)), onWhite(ground))).toBeGreaterThanOrEqual(4.5)
+    })
+    it("lifts every accent of both modes to a readable ink on the dark tab, and leaves a readable one alone", () => {
+        for (const id of ACCENT_IDS)
+            for (const mode of ["dark", "light"] as const)
+                expect(contrastRatio(parts(tabInk(buildPalette(id, false, mode).js.smAccent)) as unknown as RGB, onWhite(TAB_GROUND))).toBeGreaterThanOrEqual(4.5)
+        expect(tabInk("rgb(199, 194, 255)")).toBe("rgb(199, 194, 255)")
+        expect(tabInk("")).toBe("#ffffff")
     })
 })
 

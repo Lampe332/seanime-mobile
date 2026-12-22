@@ -23,7 +23,7 @@ import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { compactCard } from "@/components/shared/cover-layout"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { cardTextRoom } from "@/components/shared/card-look"
-import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCardLook, useCoverDub, YearEndText } from "@/components/shared/phone-cards"
+import { breakableTitle, CoverBadges, MEDIA_STATUS_LABELS, useCardLook, YearEndText } from "@/components/shared/phone-cards"
 import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useImageFade } from "@/components/ui/core/image-fade"
@@ -34,7 +34,7 @@ import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-p
 import { useLibraryExplorer } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
 import { usePluginCardMenuItems } from "@/main/_features/plugin/plugin-actions"
-import { cardAudioTabWidth, cardPillFit, cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref } from "../_lib/media-card"
+import { cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, ownScoreLine } from "../_lib/media-card"
 
 /*
  * A cover card as on Android Home (media-entry-card.tsx + home-mobile.css): the 3:4 cover with 12dp corners, a faint
@@ -90,10 +90,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const season = subline || cardSeasonLine(t, media, withFormat)
     const releasing = (media.status === "RELEASING" || media.status === "NOT_YET_RELEASED") && !hideReleasingBadge
     const score = withScore ? listData?.score : undefined
-    const fontScale = useWindowDimensions().fontScale
     const count = useUnreadCount(type, media.id, listData?.progress, unwatched)
-    // a narrow card lets the count go, then the total, so the lower left tab keeps clear of SUB/DUB (cardPillFit)
-    // a compact card measures its smaller tabs and the audio tab as shown: SUB alone or SUB DUB
     const compact = compactCard(width, useTabletLayout().isTablet)
     // glass (package 5): the card stands on a quiet carrier like the template's list cards (lg.css .lc.lt2)
     const glassParts = useGlassParts()
@@ -102,13 +99,10 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const glass = tiled || look.fresh ? null : glassParts
     // the box's top padding counts in its height (pt-2 / pt-3)
     const room = cardTextRoom(look, compact, { note: !!note, seasonTop })
+    // the own score ends the season line, which gives up its year before the two run into each other (px-2 on the carrier)
+    const fontScale = useWindowDimensions().fontScale
+    const line = ownScoreLine(season ?? "", score ? String(score / 10) : null, width - (glass ? 16 : 0), fontScale)
     const textBox = room.box ? { minHeight: room.box + (!glass && look.fresh ? 12 : 8) } : undefined
-    const dub = useCoverDub(media, type === "anime")
-    const audio = type !== "anime" ? 0 : compact ? cardAudioTabWidth(dub, fontScale) : AUDIO_TAB
-    const fit = cardPillFit(width, count ? String(count) : null, label, fontScale, audio, compact)
-    // New chips fit themselves at the card's width (coverChipsFit), so they get the count and the progress whole
-    const shownCount = (look.chips || fit.top) && count ? count : 0
-    const shownLabel = look.chips ? label : fit.label ?? (count ? null : label)
     const status = releasing && !label && !count && type === "anime" && media.status && MEDIA_STATUS_LABELS[media.status]
         ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined
     const { setPreviewModalMediaId } = useMediaPreviewModal()
@@ -160,8 +154,8 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                 {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" style={coverRadius != null ? { borderRadius: coverRadius } : undefined} />}
                 {/* one tab per corner (coverCorners): score and library, season, the progress or episode, SUB/DUB */}
                 <CoverBadges media={media} type={type} inLibrary={!!showLibraryBadge && !!libraryData}
-                    badge={shownCount ? String(shownCount) : undefined} badgeIcon={shownCount ? (type === "anime" ? CirclePlay : BookOpen) : undefined}
-                    tag={episodeTag ?? shownLabel ?? status} tagKind={episodeTag ? "episode" : shownLabel ? "progress" : "status"} compact={compact} width={width} />
+                    badge={count ? String(count) : undefined} badgeIcon={count ? (type === "anime" ? CirclePlay : BookOpen) : undefined} badgeFirst={false}
+                    tag={episodeTag ?? label ?? status} tagKind={episodeTag ? "episode" : label ? "progress" : "status"} compact={compact} width={width} />
             </View>
             {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
             {!!bar && (
@@ -174,12 +168,12 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
             <View className={glass ? "gap-1 px-2 pt-2" : look.fresh ? "gap-1 pt-3" : "gap-1 pt-2"} style={textBox}>
                 <Text numberOfLines={2} textBreakStrategy="simple" className={compact ? "text-[12px] font-medium leading-[16px]" : "text-[13px] font-medium leading-[18px]"}>{breakableTitle(title)}</Text>
                 {!!note && <Text numberOfLines={1} className="text-xs font-semibold text-sm-accent">{note}</Text>}
-                {(!!season || !!score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
-                    <View className="min-w-0 shrink flex-row">{!!season && <YearEndText text={season} className="text-xs text-sm-text-subtle" />}</View>
+                {(!!line.meta || !!line.score) && <View className="flex-row items-center gap-2" style={seasonTop ? { paddingTop: seasonTop } : undefined}>
+                    <View className="min-w-0 shrink flex-row">{!!line.meta && <YearEndText text={line.meta} className="text-xs text-sm-text-subtle" />}</View>
                     {/* the own score (4.6.0): under the cover, so the cover's corners keep one tab each */}
-                    {!!score && <View className="ml-auto flex-row items-center gap-0.5">
+                    {!!line.score && <View className="ml-auto flex-row items-center gap-0.5">
                         <Star size={11} color={colors.smAccent} fill={colors.smAccent} />
-                        <Text className="text-xs font-bold text-sm-accent" style={{ fontVariant: ["tabular-nums"] }}>{score / 10}</Text>
+                        <Text className="text-xs font-bold text-sm-accent" style={{ fontVariant: ["tabular-nums"] }}>{line.score}</Text>
                     </View>}
                 </View>}
             </View>
@@ -188,9 +182,6 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     )
     return tiled ? <GlassTile width={outerWidth}>{card}</GlassTile> : card
 })
-
-/** Width of the SUB tab (DUB may join it) the lower left tab keeps clear of */
-const AUDIO_TAB = 64
 
 /** The unwatched episodes, else the unread chapters of a manga (Settings: show unread count) */
 function useUnreadCount(type: "anime" | "manga", mediaId: number, progress: number | undefined, unwatched: number) {

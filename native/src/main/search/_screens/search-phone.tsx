@@ -644,8 +644,8 @@ export const ResultCell = React.memo(function ResultCell({ media, type, width }:
 })
 
 /**
- * A result: progress (else airing / upcoming) and new episodes (else the user's score) on the cover; under the title the
- * list status and year in the accent, else season or form and year, with a mark for local files.
+ * A result: progress (else airing / upcoming) and episodes left or new chapters on the cover; under the title the list
+ * status and year in the accent, else season or form and year, with a mark for local files and the user's own score.
  */
 function ResultCard({ media, type, width, blurAdult, listData, local, sharedPath, unseen }: {
     media: Media
@@ -667,7 +667,7 @@ function ResultCard({ media, type, width, blurAdult, listData, local, sharedPath
     // "Open in library explorer" for a title with local files, at its folder (search-phone.tsx onExplorer)
     const menuItems = React.useMemo(() => sharedPath ? [{ id: "explorer", label: t("Open in library explorer", "Im Bibliotheks-Explorer öffnen"), icon: FolderOpen,
         onPress: () => openDirInLibraryExplorer(sharedPath) }] : undefined, [sharedPath, openDirInLibraryExplorer, t])
-    return <PhoneCoverCard media={media} type={type} width={width} blurAdult={blurAdult} progress={progress} badge={facts.badge} tag={facts.tag}
+    return <PhoneCoverCard media={media} type={type} width={width} blurAdult={blurAdult} progress={progress} badge={facts.badge} badgeFirst={facts.badgeFirst} tag={facts.tag} ownScore={facts.score}
         meta={facts.meta} metaTone={facts.onList ? "accent" : undefined} label={facts.label} menuItems={menuItems}
         metaIcon={local ? <View className="mr-1"><Library size={12} color={facts.onList ? colors.smAccent : colors.smTextSubtle} /></View> : undefined} />
 }

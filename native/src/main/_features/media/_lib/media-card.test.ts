@@ -1,7 +1,7 @@
 import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { CARD_SIZE_FACTORS, fitRowWidth, gridLayout, rowCardWidth } from "@/components/shared/cover-layout"
-import { CARD_PILL, COVER_CHIP, coverChipsFit, cardAudioTabWidth, cardPillFit, cardPillWidth, cardScoreWidth, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
+import { CARD_SIZE_FACTORS, gridLayout } from "@/components/shared/cover-layout"
+import { COVER_CHIP, coverFit, coverMarkHeight, coverRowWidths, markWidth, ownScoreLine, type CoverFitInput, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
 
 describe("card link", () => {
     it("opens the anime page or the manga page at the web paths", () => {
@@ -33,80 +33,6 @@ describe("progress pill", () => {
         expect(cardProgressLabel("manga", 7, undefined)).toBe("7/-")
         expect(cardProgressLabel("anime", 3, undefined)).toBe("3")
         expect(cardProgressLabel("anime", 0, 12)).toBeNull()
-    })
-
-    // the narrowest card: a 360dp phone's grid at the small card size; the widest common one: Home's row at large
-    const smallest = gridLayout(360 - 32, false, 1, CARD_SIZE_FACTORS.small).width
-    const room = (width: number) => width - 2 * CARD_PILL.inset
-    const shown = (fit: ReturnType<typeof cardPillFit>, top: string | null, fontScale = 1) => cardPillWidth(fit.top ? top : null, fit.label, fontScale, fit.pad, fit.gap)
-
-    it("fits on one line inside the smallest card, every digit kept", () => {
-        for (const fontScale of [1, 1.15, 1.3])
-            for (const [top, label] of [["139", "31/170"], ["12", "1234/1500"], [null, "7/-"], ["3", null], ["139", "999"]] as const) {
-                const fit = cardPillFit(smallest, top, label, fontScale)
-                expect(shown(fit, top, fontScale)).toBeLessThanOrEqual(room(smallest))
-                expect(fit.label === null || label?.startsWith(fit.label)).toBe(true)
-                expect(fit.top || fit.label).toBeTruthy()
-            }
-    })
-
-    it("keeps the whole pill where it fits and gives up the count before the progress", () => {
-        expect(cardPillFit(rowCardWidth(411), "139", "31/170")).toEqual({ top: true, label: "31/170", pad: 7, gap: 6 })
-        expect(cardPillFit(fitRowWidth(rowCardWidth(411, CARD_SIZE_FACTORS.small), 411), "139", "31/170")).toMatchObject({ label: "31/170" })
-        expect(cardPillFit(110, "139", "31/170")).toMatchObject({ top: true, label: "31/170", pad: 5 })
-        expect(cardPillFit(smallest, "139", "31/170")).toMatchObject({ top: false, label: "31/170" })
-        expect(cardPillFit(smallest, "12", "1234/1500")).toMatchObject({ top: false, label: "1234" })
-    })
-
-    it("keeps a visible gap to the score badge and never runs under it", () => {
-        const small = fitRowWidth(rowCardWidth(411, CARD_SIZE_FACTORS.small), 411)
-        expect(cardScoreWidth(90)).toBe(56)
-        expect(cardScoreWidth(100)).toBe(56)
-        expect(cardScoreWidth(95, 1.3)).toBeGreaterThan(56)
-        // the device finding: a 105dp card, "▶ 4 | 3" beside "★ 9"; before, the badge sat on the "3"
-        const ends = (fit: ReturnType<typeof cardPillFit>, top: string | null, fontScale = 1) => CARD_PILL.inset + shown(fit, top, fontScale)
-        for (const width of [105, small, smallest, rowCardWidth(411)])
-            for (const fontScale of [1, 1.3])
-                for (const score of [90, 95, 100])
-                    for (const [top, label] of [["4", "3"], ["139", "31/170"], ["12", "1234/1500"], [null, "7/-"]] as const) {
-                        const badge = cardScoreWidth(score, fontScale)
-                        const fit = cardPillFit(width, top, label, fontScale, badge)
-                        if (fit.top || fit.label) expect(ends(fit, top, fontScale)).toBeLessThanOrEqual(width - badge - 4)
-                        expect(fit.label === null || label?.startsWith(fit.label)).toBe(true)
-                    }
-        expect(cardPillFit(105, "4", "3", 1, cardScoreWidth(90))).toMatchObject({ top: false, label: "3" })
-        // without a badge nothing changes
-        expect(cardPillFit(105, "4", "3")).toEqual(cardPillFit(105, "4", "3", 1, 0))
-        expect(cardPillFit(rowCardWidth(411), "139", "31/170", 1, cardScoreWidth(90))).toMatchObject({ label: "31/170" })
-    })
-
-    it("measures a compact card's smaller tabs beside SUB or SUB DUB (S22, Small: 98dp row, 79dp grid)", () => {
-        expect(cardAudioTabWidth(false)).toBe(24)
-        expect(cardAudioTabWidth(true)).toBe(48)
-        // the device finding: a 98dp Home row card showed "8" beside SUB DUB though "8/10" fits
-        expect(cardPillFit(98, null, "8/10", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "8/10" })
-        expect(cardPillFit(98, null, "8/10", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "8/10" })
-        expect(cardPillFit(79, null, "12/24", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "12" })
-        expect(cardPillFit(79, null, "8/10", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "8/10" })
-        expect(cardPillFit(79, "3", "8/10", 1, cardAudioTabWidth(true), true)).toMatchObject({ top: false, label: "8" })
-        // P18: My lists, Small, 79dp beside SUB DUB showed "1…" and "4…"; now the count alone, beside SUB the whole progress
-        expect(cardPillFit(79, null, "11/12", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "11" })
-        expect(cardPillFit(79, null, "44/170", 1, cardAudioTabWidth(true), true)).toMatchObject({ label: "44" })
-        expect(cardPillFit(79, null, "3/8", 1, cardAudioTabWidth(false), true)).toMatchObject({ label: "3/8" })
-        // what is shown always fits beside the audio tab, every digit kept
-        for (const width of [79, 98])
-            for (const dub of [false, true])
-                for (const [top, label] of [["4", "3"], ["139", "31/170"], [null, "12/24"]] as const) {
-                    const audio = cardAudioTabWidth(dub)
-                    const fit = cardPillFit(width, top, label, 1, audio, true)
-                    expect(cardPillWidth(fit.top ? top : null, fit.label, 1, fit.pad, fit.gap, true)).toBeLessThanOrEqual(width - audio - 2)
-                    expect(label.startsWith(fit.label ?? "-")).toBe(true)
-                }
-        // a progress too long for the corner keeps its own count rather than vanish (the left tab gives way)
-        expect(cardPillFit(79, "12", "1234/1500", 1.3, cardAudioTabWidth(true, 1.3), true)).toMatchObject({ top: false, label: "1234" })
-        // the normal size measures as before: 64dp for SUB DUB keeps a 98dp card at "8"
-        expect(cardPillFit(98, null, "8/10", 1, 64)).toEqual(cardPillFit(98, null, "8/10", 1, 64, false))
-        expect(cardPillFit(98, null, "8/10", 1, 64)).toMatchObject({ label: "8" })
     })
 })
 
@@ -144,44 +70,86 @@ describe("season line and score colour", () => {
     })
 })
 
-describe("coverChipsFit (Stresstest 3)", () => {
-    const base = { inset: 6, compact: false, library: false, score: "7.9", season: "S1", badge: null, tag: null, counted: false, audio: true, dub: true }
-    const chipsWidth = (fit: ReturnType<typeof coverChipsFit>, s: string | null) => s ? s.length : 0
+// 4.6.1: one rule for the cover's marks in both looks (Classic tabs, New chips)
+const S22 = 360 - 32
+const small = gridLayout(S22, false, 1, CARD_SIZE_FACTORS.small).width
+const three = gridLayout(S22, false, 1, CARD_SIZE_FACTORS.normal).width
+const base: CoverFitInput = { width: 0, chips: false, inset: 0, compact: false, library: false, score: "7.9", season: "S1", badge: null, badgeIcon: false,
+    badgeFirst: false, tag: null, counted: false, audio: true, dub: true }
+const chips = { chips: true, inset: 6 }
 
-    it("keeps everything whole on a wide card", () => {
-        const fit = coverChipsFit({ ...base, width: 180, badge: "3", tag: "12/24", counted: true })
-        expect(fit).toMatchObject({ score: "7.9", season: "S1", badge: "3", tag: "12/24", audio: true, topPad: COVER_CHIP.normal.pad })
+describe("coverFit", () => {
+    it("never lets a row outgrow the card, in any look, size and text size", () => {
+        for (const look of [{}, chips])
+            for (const width of [small, 79, 98, three, 117, 140, 158, 200])
+                for (const fontScale of [1, 1.3, 2])
+                    for (const season of ["S1", "S1-2+4", "MOV", null])
+                        for (const [badge, tag] of [["3 new", "9/12"], ["24 neu", "1088/1100"], [null, "44/170"], ["139", "31/170"], [null, "Demnächst"], ["24 offen", null], [null, "Folge 1088/1100"]] as const)
+                            for (const badgeFirst of [true, false]) {
+                                const input = { ...base, ...look, width, fontScale, season, badge, tag, badgeFirst, compact: width < 100, library: true, counted: /\d/.test(tag ?? "") }
+                                const fit = coverFit(input), room = width - 2 * input.inset, rows = coverRowWidths(input, fit)
+                                expect(rows.top).toBeLessThanOrEqual(room)
+                                expect(rows.bottom).toBeLessThanOrEqual(room)
+                                // whole marks only: the tag as given or its own number, never cut
+                                expect([tag, tag?.split("/")[0], null]).toContain(fit.tag)
+                                expect([badge, null]).toContain(fit.badge)
+                            }
     })
 
-    it("tightens the top row three across instead of cutting score or season", () => {
-        const fit = coverChipsFit({ ...base, width: 104 })
-        expect(fit).toMatchObject({ score: "7.9", season: "S1", topPad: COVER_CHIP.normal.tight })
+    it("keeps the progress whole beside SUB DUB three across and lets DUB speak for both where it is tighter", () => {
+        expect(coverFit({ ...base, width: three, tag: "12/24", counted: true })).toMatchObject({ tag: "12/24", audio: "both" })
+        expect(coverFit({ ...base, width: small, compact: true, tag: "12/24", counted: true })).toMatchObject({ tag: "12/24", audio: "dub" })
+        expect(coverFit({ ...base, width: small, compact: true, tag: "3/8", counted: true, dub: false })).toMatchObject({ tag: "3/8", audio: "sub" })
+        expect(coverFit({ ...base, ...chips, width: 104, tag: "12/24", counted: true })).toMatchObject({ tag: "12/24", audio: "dub" })
     })
 
-    it("lets the unread count go, then keeps only the progress's own number", () => {
-        const fit = coverChipsFit({ ...base, width: 150, badge: "3", tag: "112/1100", counted: true })
-        expect(fit.badge).toBeNull()
-        expect(fit.tag).toBe("112")
-        expect(chipsWidth(fit, fit.tag)).toBeLessThan("112/1100".length)
+    it("puts new episodes before the progress, the unwatched count behind it", () => {
+        const both = { ...base, badge: "3 new", tag: "9/12", counted: true }
+        expect(coverFit({ ...both, width: three, badgeFirst: true })).toMatchObject({ badge: "3 new", tag: null, audio: "both" })
+        expect(coverFit({ ...both, width: three })).toMatchObject({ badge: null, tag: "9/12", audio: "both" })
+        expect(coverFit({ ...both, width: 158, badgeFirst: true })).toMatchObject({ badge: "3 new", tag: "9/12", audio: "both" })
     })
 
-    it("gives SUB/DUB way to the progress on a narrow card, never shows a cut mark", () => {
-        const fit = coverChipsFit({ ...base, width: 104, tag: "12/24", counted: true })
-        expect(fit.audio).toBe(false)
-        expect(fit.tag).toBe("12/24")
+    it("shows one mark in the lower left corner of a compact card, also without SUB/DUB beside it", () => {
+        const manga = { ...base, width: 98, compact: true, audio: false, dub: false, badge: "3", tag: "7/9", counted: true }
+        expect(coverFit(manga)).toMatchObject({ badge: null, tag: "7/9" })
+        expect(coverFit({ ...manga, badgeFirst: true })).toMatchObject({ badge: "3", tag: null })
     })
 
-    it("drops a status word that does not fit beside SUB/DUB and keeps the audio chip", () => {
-        const fit = coverChipsFit({ ...base, width: 104, tag: "Releasing", counted: false })
-        expect(fit.tag).toBeNull()
-        expect(fit.audio).toBe(true)
+    it("keeps the season and lets library mark and score go where the top row is short", () => {
+        expect(coverFit({ ...base, width: three, library: true })).toMatchObject({ library: true, score: "7.9", season: "S1" })
+        expect(coverFit({ ...base, width: small, compact: true, season: "S1-2+4" })).toMatchObject({ score: null, season: "S1-2+4" })
+        expect(coverFit({ ...base, ...chips, width: 180 })).toMatchObject({ score: "7.9", season: "S1", topPad: COVER_CHIP.normal.pads[0] })
+        expect(coverFit({ ...base, ...chips, width: 90 })).toMatchObject({ score: "7.9", season: "S1", topPad: COVER_CHIP.normal.pads[1] })
     })
 
-    it("never returns a mark wider than the row at any width", () => {
-        for (let width = 60; width <= 200; width += 4) {
-            const fit = coverChipsFit({ ...base, width, library: true, season: "SPC", badge: "12", tag: "1100/1100", counted: true, fontScale: 1.3 })
-            for (const mark of [fit.score, fit.season, fit.badge, fit.tag]) if (mark) expect(mark).not.toContain("…")
-            if (fit.tag) expect(fit.tag.length).toBeLessThanOrEqual(9)
-        }
+    it("drops a status word that does not fit beside SUB/DUB and keeps the audio mark", () => {
+        for (const look of [{}, chips]) expect(coverFit({ ...base, ...look, width: three, tag: "Releasing" })).toMatchObject({ tag: null, audio: "both" })
+        expect(coverFit({ ...base, width: 158, tag: "Releasing" })).toMatchObject({ tag: "Releasing", audio: "both" })
+    })
+
+    it("measures an icon only where the badge has one", () => {
+        const input = { ...base, width: 158, badge: "3" }
+        const plain = coverRowWidths(input, coverFit(input)).bottom
+        const icon = coverRowWidths({ ...input, badgeIcon: true }, coverFit({ ...input, badgeIcon: true })).bottom
+        expect(icon - plain).toBe(16)
+    })
+
+    it("lets the marks grow with the system's text size instead of clipping it", () => {
+        expect(coverMarkHeight(24, 14, 1)).toBe(24)
+        expect(coverMarkHeight(24, 14, 2)).toBe(32)
+        expect(markWidth("SUB", 10)).toBeGreaterThan(17)
+    })
+})
+
+describe("ownScoreLine", () => {
+    it("sets the own score beside the season, then without the year, then alone", () => {
+        expect(ownScoreLine("Fall 2023", "8.5", 140)).toEqual({ meta: "Fall 2023", score: "8.5" })
+        expect(ownScoreLine("Herbst 2023", "8,5", small)).toEqual({ meta: "Herbst", score: "8,5" })
+        expect(ownScoreLine("Abgebrochen · 2023", "8,5", small)).toEqual({ meta: "", score: "8,5" })
+    })
+    it("never pushes out when the next episode comes", () => {
+        expect(ownScoreLine("Folge 7 in 2 Tagen", "8,5", small)).toEqual({ meta: "Folge 7 in 2 Tagen", score: null })
+        expect(ownScoreLine("Fall 2023", null, small)).toEqual({ meta: "Fall 2023", score: null })
     })
 })

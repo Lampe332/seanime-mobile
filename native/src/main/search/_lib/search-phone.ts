@@ -480,8 +480,12 @@ export type ResultCardFacts = {
     onList: boolean
     /** Plain mark on the cover: the progress, else airing / upcoming */
     tag?: string
-    /** Accent mark on the cover: new episodes or chapters, else the user's score */
+    /** Accent mark on the cover: the episodes left (as My lists counts them) or the new chapters */
     badge?: string
+    /** the badge is news and goes before the progress (coverFit) */
+    badgeFirst: boolean
+    /** The user's own score, 0-10, in the line under the cover (coverCorners: the cover's score is the audience's) */
+    score?: string
     /** Accessible name: the title, then what the cover and the line show, in words */
     label: string
 }
@@ -515,14 +519,16 @@ export function resultCardFacts(t: Translate, type: SearchType, media: AL_BaseAn
         : total ? t(`${progress} of ${total} chapters read`, `${progress} von ${total} Kapiteln gelesen`)
             : t(count(progress, "1 chapter read", `${progress} chapters read`), `${progress} Kapitel gelesen`)
     const fresh = !unseen ? "" : type === "anime"
-        ? t(count(unseen, "1 new episode", `${unseen} new episodes`), count(unseen, "1 neue Folge", `${unseen} neue Folgen`))
+        ? t(count(unseen, "1 episode left", `${unseen} episodes left`), count(unseen, "1 Folge offen", `${unseen} Folgen offen`))
         : t(count(unseen, "1 new chapter", `${unseen} new chapters`), count(unseen, "1 neues Kapitel", `${unseen} neue Kapitel`))
 
     return {
         meta: status ? [status, year].filter(Boolean).join(" · ") : when,
         onList: !!status,
         tag: progress > 0 ? (type === "anime" ? cardProgressLabel("anime", progress, total, anime.nextAiringEpisode?.episode) ?? undefined : `${progress}/${total || "–"}`) : release || undefined,
-        badge: unseen > 0 ? t(`${unseen} new`, `${unseen} neu`) : score > 0 ? `★ ${scoreText}` : undefined,
+        badge: unseen > 0 ? type === "anime" ? t(`${unseen} left`, `${unseen} offen`) : t(`${unseen} new`, `${unseen} neu`) : undefined,
+        badgeFirst: type === "manga",
+        score: score > 0 ? scoreText : undefined,
         label: [media.title?.userPreferred || media.title?.romaji || media.title?.english, status, done, fresh,
             score > 0 && t(`your score ${scoreText}`, `deine Wertung ${scoreText}`), local && t("in your library", "in deiner Bibliothek"),
             [seasonYear, format].filter(Boolean).join(", "), release].filter(Boolean).join(", "),

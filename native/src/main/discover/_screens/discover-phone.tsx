@@ -734,9 +734,8 @@ const FeatureCard = React.memo(function FeatureCard({ media, type, width, compac
 })
 
 /**
- * A cover of the rows, with what MediaEntryCard shows on the phone in the kit's two marks: top right new episodes (with
- * the theme's unwatched count) or that the title is in the library, bottom left the episode (aired rows) or whether it
- * is airing or upcoming. Under the title the list status in the accent, else season and year (manga: start year; season
+ * A cover of the rows, with what MediaEntryCard shows on the phone: the library mark in the score's tab, lower left the
+ * episodes left (with the theme's unwatched count) and the episode (aired rows) or whether it is airing or upcoming. Under the title the list status in the accent, else season and year (manga: start year; season
  * rows: the score they are sorted by).
  */
 const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, tag, after, line = "season", releaseMark = true }: {
@@ -764,14 +763,15 @@ const DiscoverCover = React.memo(function DiscoverCover({ media, type, width, ta
     // As MediaEntryCard's unwatched badge: the library's count when the files are there, else the aired episodes not seen.
     const fresh = type === "anime" && watching && showAnimeUnwatchedCount ? (libraryData?.mainFileCount ? libraryData.unwatchedCount
         : Math.max(0, anilist_getCurrentEpisodes(media as AL_BaseAnime) - (listData?.progress ?? 0))) : 0
-    const badge = fresh > 0 ? t(`${fresh} new`, `${fresh} neu`) : libraryData?.mainFileCount ? t("In library", "In Bibliothek") : undefined
+    // named as My lists names the same count; the library has its mark in the score's tab, as everywhere
+    const badge = fresh > 0 ? t(`${fresh} left`, `${fresh} offen`) : undefined
     const release = releaseMark && (media.status === "RELEASING" || media.status === "NOT_YET_RELEASED") ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined
     const meta = after
         ? <>{!!status && <><Text className="text-xs font-semibold text-sm-accent">{status}</Text>{" · "}</>}{after}</>
         : status || fallback
     // New (#17): the poster is the card (PhoneCoverCard's look), no tile around it
     const card = <PhoneCoverCard media={media} type={type} width={width} blurAdult={!!serverStatus?.settings?.anilist?.blurAdultContent}
-        badge={badge} tag={tag ?? release} meta={meta} metaTone={!after && status ? "accent" : undefined}
+        badge={badge} badgeFirst={false} inLibrary={!!libraryData?.mainFileCount} tag={tag ?? release} meta={meta} metaTone={!after && status ? "accent" : undefined}
         label={after ? [title, tag, status, after].filter(Boolean).join(", ") : undefined}
         progress={listData?.progress && listData.status !== "COMPLETED" ? { value: listData.progress, total: total ?? 0 } : undefined} />
     return card

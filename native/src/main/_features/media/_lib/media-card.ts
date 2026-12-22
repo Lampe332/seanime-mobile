@@ -46,159 +46,150 @@ export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<num
     return total ? `${progress}/${total}` : String(progress)
 }
 
-/** The pill's measures (media-entry-card.tsx CardPill), dp at font scale 1: 11dp tabular digits, a 14dp icon, a hairline. */
-export const CARD_PILL = { inset: 6, font: 11, charEm: 0.6, icon: 14, iconGap: 4, divider: 1 } as const
-export type CardPillFit = { top: boolean, label: string | null, pad: number, gap: number }
+/** A character's width in em, bold and a little generous (S22: a capital of SUB DUB 0.575em); digits stand tabular */
+const charEm = (char: string) => /\d/.test(char) ? 0.6 : /[.,:·'|]/.test(char) ? 0.3 : char === " " ? 0.28 : char === "/" ? 0.4 : /[-–]/.test(char) ? 0.5
+    : /[MWmw]/.test(char) ? 0.9 : /[iljtfrI]/.test(char) ? 0.36 : /[A-ZÄÖÜ]/.test(char) ? 0.62 : char > "\u2E80" ? 1 : 0.58
 
-/**
- * The lower tabs of a compact card (phone-cards.tsx CoverBadges, compactCard), dp at font scale 1: the progress tab 10dp
- * digits, a 10dp icon, 5dp padding (pl/pr-[5px]), 4dp gaps (gap-1); SUB and DUB each 9dp bold caps with 6dp padding
- * (pl-[4px] pr-[2px], pl-[2px] pr-[4px]). The left tab keeps 2dp clear (marginRight). SUB DUB measured 43dp on an S22
- * (P18); 0.65em per cap keeps a few dp in hand, so the left tab never comes out short and cut.
- */
-export const CARD_PILL_COMPACT = { font: 10, icon: 10, pad: 5, gap: 4, margin: 2, audioFont: 9, audioEm: 0.65, audioPad: 6 } as const
-
-/** Width of a compact card's SUB tab, with `dub` SUB and DUB, at `fontScale` */
-export function cardAudioTabWidth(dub: boolean, fontScale = 1) {
-    const one = CARD_PILL_COMPACT.audioPad + 3 * CARD_PILL_COMPACT.audioFont * CARD_PILL_COMPACT.audioEm * Math.max(1, fontScale)
-    return Math.ceil((dub ? 2 : 1) * one)
+/** Width in dp of a mark's bold text at `font` dp; Android's text size only ever widens it here */
+export function markWidth(text: string, font: number, fontScale = 1) {
+    return [...text].reduce((sum, char) => sum + charEm(char), 0) * font * Math.max(1, fontScale)
 }
 
-/** Width of a pill (`top` the unwatched / unread count beside its icon, `label` the progress) at `fontScale`. */
-export function cardPillWidth(top: string | null, label: string | null, fontScale = 1, pad = 7, gap = 6, compact = false) {
-    const font = compact ? CARD_PILL_COMPACT.font : CARD_PILL.font
-    const char = font * CARD_PILL.charEm * Math.max(1, fontScale)
-    const topWidth = top ? (compact ? CARD_PILL_COMPACT.icon : CARD_PILL.icon) + CARD_PILL.iconGap + top.length * char : 0
-    const labelWidth = label ? label.length * char : 0
-    return 2 * pad + topWidth + (top && label ? 2 * gap + CARD_PILL.divider : 0) + labelWidth
-}
-
-/** The score badge bottom right (media-entry-card.tsx), dp at font scale 1: 56dp at least, a 13dp star, 14dp bold digits. */
-export const CARD_SCORE = { minWidth: 56, pad: 6, star: 13, gap: 4, font: 14, charEm: 0.6, space: 4 } as const
-
-/** Width of the score badge for `score` (AniList 0-100, shown as "9", "9.5", "10") at `fontScale`. */
-export function cardScoreWidth(score: number, fontScale = 1) {
-    const text = String(score / 10)
-    const char = CARD_SCORE.font * CARD_SCORE.charEm * Math.max(1, fontScale)
-    return Math.max(CARD_SCORE.minWidth, Math.ceil(2 * CARD_SCORE.pad + CARD_SCORE.star + CARD_SCORE.gap + text.length * char))
+/** A mark's height: `base` dp, more where the system's text size needs it for its `line` dp line (2dp clear above and below) */
+export function coverMarkHeight(base: number, line: number, fontScale = 1) {
+    return Math.max(base, Math.ceil(line * fontScale + 4))
 }
 
 /**
- * What of the pill a card `cardWidth` wide shows, on one line and inside the card: all of it; all of it with tighter
- * spacing; the progress alone ("31/170", the count goes); the episodes done alone ("31"). Never a cut digit. With a score
- * badge `badgeWidth` wide in the right corner the pill keeps a visible gap to it and shows nothing rather than run under it.
- * A `compact` card (compactCard) measures its own smaller tab, flush in the corner beside the audio tab (cardAudioTabWidth).
+ * The marks on a cover in dp, one size per card for all four corners (phone-cards.tsx draws with these, coverFit measures
+ * with them). `pads` from roomy to tight; SUB/DUB: `audioPad` at the mark's ends, `audioIn` between the two words.
  */
-export function cardPillFit(cardWidth: number, top: string | null, label: string | null, fontScale = 1, badgeWidth = 0, compact = false): CardPillFit {
-    const room = compact
-        ? cardWidth - (badgeWidth > 0 ? badgeWidth + CARD_PILL_COMPACT.margin : 0)
-        : cardWidth - CARD_PILL.inset - (badgeWidth > 0 ? badgeWidth + CARD_SCORE.space : CARD_PILL.inset)
-    const done = label?.split("/")[0] ?? null
-    const { pad, gap } = CARD_PILL_COMPACT
-    const tries: CardPillFit[] = compact ? [
-        { top: !!top, label, pad, gap },
-        ...(label ? [{ top: false, label, pad, gap }, { top: false, label: done, pad, gap }] : []),
-    ] : [
-        { top: !!top, label, pad: 7, gap: 6 },
-        { top: !!top, label, pad: 5, gap: 4 },
-        ...(label ? [{ top: false, label, pad: 7, gap: 6 }, { top: false, label, pad: 5, gap: 4 }, { top: false, label: done, pad: 5, gap: 4 }] : []),
-    ]
-    const fit = tries.find(fit => cardPillWidth(fit.top ? top : null, fit.label, fontScale, fit.pad, fit.gap, compact) <= room)
-    if (fit) return fit
-    return badgeWidth > 0 && !compact ? { top: false, label: null, pad: 5, gap: 4 } : tries[tries.length - 1]!
-}
-
-/** Part "cards" New: the chips' sizes (phone-cards.tsx CoverChips); bold digits and capitals measured a little wide */
+type MarkSize = { pads: readonly number[], font: number, star: number, icon: number, gap: number, audioFont: number, audioPad: number, audioIn: number, border: number, between: number }
+/** Classic: tabs out of the corners; `narrow` a card about three across, `compact` four across (compactCard) */
+export const COVER_TAB = {
+    wide: { pads: [8], font: 11, star: 11, icon: 12, gap: 4, audioFont: 10, audioPad: 7, audioIn: 4, border: 0, between: 2 },
+    narrow: { pads: [6], font: 11, star: 11, icon: 12, gap: 4, audioFont: 10, audioPad: 5, audioIn: 3, border: 0, between: 2 },
+    compact: { pads: [5], font: 10, star: 9, icon: 10, gap: 3, audioFont: 10, audioPad: 4, audioIn: 2, border: 0, between: 2 },
+} as const satisfies Record<string, MarkSize>
+/** Part "cards" New: chips inset from the cover's edges, a 1dp rim */
 export const COVER_CHIP = {
-    normal: { pad: 8, tight: 5, font: 11, star: 11, icon: 12, audioPad: 7, audioFont: 10 },
-    compact: { pad: 6, tight: 4, font: 10, star: 9, icon: 10, audioPad: 5, audioFont: 9 },
-    border: 1, gap: 4, charEm: 0.64, capsEm: 0.74,
-} as const
+    normal: { pads: [8, 5], font: 11, star: 11, icon: 12, gap: 4, audioFont: 10, audioPad: 7, audioIn: 4, border: 1, between: 4 },
+    compact: { pads: [6, 4], font: 10, star: 9, icon: 10, gap: 4, audioFont: 10, audioPad: 5, audioIn: 4, border: 1, between: 4 },
+} as const satisfies Record<string, MarkSize>
 
-export type CoverChipsInput = {
+/** Below this width (dp) a card is about three across (S22 ~101dp, a row's card ~140dp): tighter tabs */
+const NARROW_CARD = 150
+
+export function coverMarkSize({ chips, compact, width }: { chips: boolean, compact: boolean, width: number }): MarkSize {
+    if (chips) return compact ? COVER_CHIP.compact : COVER_CHIP.normal
+    return compact ? COVER_TAB.compact : width > 0 && width < NARROW_CARD ? COVER_TAB.narrow : COVER_TAB.wide
+}
+
+export type CoverFitInput = {
+    /** the card's width; 0 (unknown) shows everything */
     width: number
+    /** New's chips instead of Classic's tabs, and their inset from the cover's edges */
+    chips: boolean
     inset: number
     compact: boolean
     fontScale?: number
     library: boolean
     score: string | null
     season: string | null
+    /** the card's own mark ("3 new", "5 left"), with its icon */
     badge: string | null
+    badgeIcon: boolean
+    /** it is news (new episodes, unread chapters) and goes before the progress; else (unwatched count) behind it */
+    badgeFirst: boolean
     tag: string | null
-    /** the tag is a count ("12/24"), so it may keep only its own number ("12") */
+    /** the tag is a count ("12/24", "Ep 9/12"), so it may keep only its own number ("12") */
     counted: boolean
     audio: boolean
     dub: boolean
 }
-export type CoverChipsFit = {
+/** "dub": DUB alone, where SUB DUB finds no room (every dubbed title has the subtitled version too) */
+export type CoverAudio = "both" | "sub" | "dub"
+export type CoverFit = {
     library: boolean
     score: string | null
     season: string | null
     badge: string | null
     tag: string | null
+    audio: CoverAudio | null
     topPad: number
     bottomPad: number
-    /** SUB/DUB stays (false when it gave way to the count) */
-    audio: boolean
+}
+
+type CoverRowMarks = Pick<CoverFit, "library" | "score" | "season" | "badge" | "tag" | "audio" | "topPad" | "bottomPad">
+
+/** Width in dp of the cover's two rows with these marks, the space between left and right included. */
+export function coverRowWidths(input: Pick<CoverFitInput, "chips" | "compact" | "width" | "fontScale" | "badgeIcon">, marks: CoverRowMarks) {
+    const size = coverMarkSize(input)
+    const text = (s: string, font = size.font) => markWidth(s, font, input.fontScale)
+    const mark = (pad: number, inner: number) => inner > 0 ? 2 * size.border + 2 * pad + inner : 0
+    const row = (...widths: number[]) => {
+        const shown = widths.filter(w => w > 0)
+        return shown.reduce((a, b) => a + b, 0) + Math.max(0, shown.length - 1) * size.between
+    }
+    const { library, score, season, badge, tag, audio, topPad, bottomPad } = marks
+    const left = (library ? size.icon : 0) + (library && score ? size.gap : 0) + (score ? size.star + size.gap + text(score) : 0)
+    const badgeInner = badge ? (input.badgeIcon ? size.icon + size.gap : 0) + text(badge) : 0
+    const tagInner = tag ? text(tag) : 0
+    // a tab holds badge and tag side by side around a hairline, New gives each its own chip
+    const lower = input.chips ? [mark(bottomPad, badgeInner), mark(bottomPad, tagInner)]
+        : [mark(bottomPad, badgeInner + (badge && tag ? 2 * size.gap + 1 : 0) + tagInner)]
+    const audioInner = !audio ? 0 : audio === "both" ? text("SUB", size.audioFont) + text("DUB", size.audioFont) + 2 * size.audioIn + (input.chips ? 1 : 0) : text("SUB", size.audioFont)
+    return { top: row(mark(topPad, left), season ? mark(topPad, text(season)) : 0), bottom: row(...lower, mark(size.audioPad, audioInner)) }
 }
 
 /**
- * Stresstest 3: the New chips of a card three across ran out of room and ended in "…" ("Relea…", a bare "…"). Each row
- * takes the longest form that fits whole: tighter padding first, then the lower row lets the unread count go, then the
- * count keeps only its own number ("12/24" → "12"); a mark that still does not fit stays off the cover, never cut.
+ * What of its marks a cover shows (4.6.1, one rule for Classic and New): each row takes the first form that fits whole at
+ * this width and text size, never a cut mark, never two that touch.
+ *   above  library, score and season; the library mark goes first, then the score, the season last
+ *   below  news (new episodes, unread chapters) before the progress before SUB/DUB before the unwatched count; the progress
+ *          may keep its own number, SUB DUB may keep DUB. Two marks share the left corner only while SUB/DUB stays, and not
+ *          on a compact card. A status word ("Releasing") takes nothing from anyone.
  */
-export function coverChipsFit(input: CoverChipsInput): CoverChipsFit {
-    const size = input.compact ? COVER_CHIP.compact : COVER_CHIP.normal
-    const scale = Math.max(1, input.fontScale ?? 1)
-    const { border, gap } = COVER_CHIP
-    const text = (s: string, font: number, em: number) => s.length * font * em * scale
-    const chip = (pad: number, inner: number) => 2 * border + 2 * pad + inner
-    const room = input.width - 2 * input.inset
+export function coverFit(input: CoverFitInput): CoverFit {
+    const { pads } = coverMarkSize(input)
+    const room = input.width > 0 ? input.width - 2 * input.inset : Infinity
+    const none: CoverRowMarks = { library: false, score: null, season: null, badge: null, tag: null, audio: null, topPad: pads[0]!, bottomPad: pads[0]! }
 
-    const topLeft = (pad: number, library: boolean, score: string | null) => !library && !score ? 0
-        : chip(pad, (library ? size.icon : 0) + (library && score ? gap : 0) + (score ? size.star + gap + text(score, size.font, COVER_CHIP.charEm) : 0))
-    const topRight = (pad: number, season: string | null) => season ? chip(pad, text(season, size.font, COVER_CHIP.capsEm)) : 0
-    const row = (...widths: number[]) => {
-        const shown = widths.filter(w => w > 0)
-        return shown.reduce((a, b) => a + b, 0) + Math.max(0, shown.length - 1) * gap
-    }
-    type Top = { library: boolean, score: string | null, season: string | null, pad: number }
-    const { library, score, season } = input
-    const topTries: Top[] = [
-        { library, score, season, pad: size.pad },
-        { library, score, season, pad: size.tight },
-        { library: false, score, season, pad: size.tight },
-        { library, score, season: null, pad: size.tight },
-        { library: false, score, season: null, pad: size.tight },
-        { library: false, score: null, season, pad: size.tight },
-    ]
-    const top = topTries.find(o => row(topLeft(o.pad, o.library, o.score), topRight(o.pad, o.season)) <= room)
-        ?? { library: false, score: null, season: null, pad: size.tight }
+    const { library, score, season, badge, tag, counted, badgeFirst } = input
+    const above = [
+        { library, score, season }, { library: false, score, season }, { library, score: null, season }, { library: false, score: null, season },
+        { library, score, season: null }, { library: false, score, season: null },
+    ].flatMap(form => pads.map(topPad => ({ ...form, topPad })))
+    const top = above.find(form => coverRowWidths(input, { ...none, ...form }).top <= room) ?? { library: false, score: null, season: null, topPad: none.topPad }
 
-    const audioText = text("SUB", size.audioFont, COVER_CHIP.capsEm)
-    const audio = input.audio ? chip(size.audioPad, audioText + (input.dub ? 2 * gap + 1 + audioText : 0)) : 0
-    const lower = room - (audio > 0 ? audio + gap : 0)
-    const badgeChip = (pad: number, badge: string | null) => badge ? chip(pad, size.icon + gap + text(badge, size.font, COVER_CHIP.charEm)) : 0
-    const tagChip = (pad: number, tag: string | null) => tag ? chip(pad, text(tag, size.font, COVER_CHIP.charEm)) : 0
-    type Bottom = { badge: string | null, tag: string | null, pad: number }
-    const { badge, tag } = input
-    const done = input.counted && tag ? tag.split("/")[0]! : null
-    const bottomTries: Bottom[] = [
-        { badge, tag, pad: size.pad },
-        { badge, tag, pad: size.tight },
-        { badge: null, tag, pad: size.tight },
-        ...(done && done !== tag ? [{ badge: null, tag: done, pad: size.tight }] : []),
-        { badge, tag: null, pad: size.tight },
-    ]
-    const fits = (o: Bottom, space: number) => (!!o.badge || !!o.tag) && row(badgeChip(o.pad, o.badge), tagChip(o.pad, o.tag)) <= space
-    const beside = bottomTries.find(o => fits(o, lower))
-    // the card's own count (progress, unread) matters more than SUB/DUB: without room beside it, the audio chip gives way;
-    // a status word ("Releasing") does not
-    const alone = !beside && audio > 0 && (input.counted || !!badge) ? bottomTries.find(o => (!!o.badge || input.counted) && fits(o, room)) : undefined
-    const bottom = beside ?? alone ?? { badge: null, tag: null, pad: size.tight }
+    const audios: (CoverAudio | null)[] = !input.audio ? [null] : input.dub ? ["both", "dub", null] : ["sub", null]
+    const full = audios.slice(0, 1)
+    type Form = { badge: string | null, tag: string | null, audios: (CoverAudio | null)[] }
+    const pair: Form[] = badge && tag && !input.compact ? [{ badge, tag, audios: badgeFirst && counted && input.audio ? audios.slice(0, -1) : full }] : []
+    const own: Form[] = badge ? [{ badge, tag: null, audios }] : []
+    const count: Form[] = tag && counted ? [...new Set([tag, tag.split("/")[0]!])].map(tag => ({ badge: null, tag, audios })) : []
+    const status: Form[] = tag && !counted ? [{ badge: null, tag, audios: full }] : []
+    const below = [...pair, ...(badgeFirst ? [...own, ...count] : [...count, ...own]), ...status, { badge: null, tag: null, audios }]
+        .flatMap(form => form.audios.flatMap(audio => pads.map(bottomPad => ({ badge: form.badge, tag: form.tag, audio, bottomPad }))))
+    const bottom = below.find(form => coverRowWidths(input, { ...none, ...form }).bottom <= room) ?? { badge: null, tag: null, audio: null, bottomPad: none.bottomPad }
+    return { ...top, ...bottom }
+}
 
-    return { library: top.library, score: top.score, season: top.season, badge: bottom.badge, tag: bottom.tag, topPad: top.pad, bottomPad: bottom.pad,
-        audio: input.audio && !alone }
+/** The own score in the line under the cover, dp at font scale 1: an 11dp star, 2dp, 12dp bold digits, 6dp clear of the text */
+const SCORE_LINE = { font: 12, star: 11, gap: 2, clear: 6, regular: 0.92 } as const
+
+/**
+ * The line under a cover with the user's own score at its end ("Fall 2023   ★ 8.5"), `room` dp wide: without room for both
+ * a season or list status gives up its year, then goes; a line that says when the next episode comes stays instead.
+ */
+export function ownScoreLine(meta: string, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
+    if (!score) return { meta, score: null }
+    const left = room - SCORE_LINE.star - SCORE_LINE.gap - SCORE_LINE.clear - markWidth(score, SCORE_LINE.font, fontScale)
+    const fits = (text: string) => markWidth(text, SCORE_LINE.font, fontScale) * SCORE_LINE.regular <= left
+    if (fits(meta)) return { meta, score }
+    const front = /^(.*\S)\s+(?:19|20)\d{2}$/.exec(meta)?.[1]?.replace(/\s*·$/, "")
+    if (front == null) return /^(?:19|20)\d{2}$/.test(meta) ? { meta: "", score } : { meta, score: null }
+    return { meta: fits(front) ? front : "", score }
 }
 
 /** Unwatched episodes of a series being watched: from the local files when it is in the library, else from AniList. */

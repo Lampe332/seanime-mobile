@@ -642,8 +642,8 @@ type CardProps = {
 }
 
 /**
- * One cover: progress bar and tag; as badge the new episodes of a running show, unread chapters, the theme's unwatched count or
- * the user's score; the next airing, release status or season under the title; the library mark for titles with local files.
+ * One cover: progress bar and tag; as badge the new episodes of a running show, unread chapters or the theme's
+ * unwatched count; the next airing, release status or season under the title with the user's score; the library mark for titles with local files.
  */
 const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdult, library, showUnwatched, unread, onContinue }: CardProps) {
     const t = useTr()
@@ -654,8 +654,7 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
     const unwatched = showUnwatched && (entry.status === "CURRENT" || entry.status === "REPEATING") ? library?.unwatched ?? info.unwatched : 0
     const badge = info.fresh > 0 ? t(`${info.fresh} new`, `${info.fresh} neu`)
         : unread > 0 ? t(`${unread} new`, `${unread} neu`)
-            : unwatched > 0 ? t(`${unwatched} left`, `${unwatched} offen`)
-                : info.score > 0 ? `★ ${formatScore(t, info.score)}` : undefined
+            : unwatched > 0 ? t(`${unwatched} left`, `${unwatched} offen`) : undefined
     const menuItems = React.useMemo<CardMenuItem[] | undefined>(() => IN_APP_PLAYER_READY && info.canContinue
         ? [{ id: "continue", label: t("Continue", "Weiterschauen"), icon: Play, onPress: () => onContinue(media.id) }] : undefined,
     [info.canContinue, media.id, onContinue, t])
@@ -663,7 +662,7 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
     const listEntry = React.useMemo(() => ({ status: entry.status, progress: entry.progress }), [entry.status, entry.progress])
 
     return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
-        tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry}
+        badgeFirst={info.fresh > 0 || unread > 0} ownScore={info.score > 0 ? formatScore(t, info.score) : undefined} tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry}
         label={cardLabel(t, type, entry, info, { unread, unwatched: info.fresh > 0 ? 0 : unwatched, local: !!library?.local })} />
 })
 

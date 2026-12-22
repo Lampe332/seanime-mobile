@@ -229,17 +229,19 @@ describe("phone search: result cards", () => {
         expect(resultCardFacts(en, "manga", manga({ format: "ONE_SHOT", startDate: { year: 2017 } }), undefined).meta).toBe("One shot · 2017")
     })
 
-    it("puts the list status in the line, the progress (else airing) and the newest or the score on the cover", () => {
+    it("puts the list status in the line, the progress (else airing) and what is left on the cover, the own score under it", () => {
         expect(resultCardFacts(en, "anime", anime({}), { status: "CURRENT", progress: 10 })).toMatchObject({ meta: "Watching · 2023", onList: true, tag: "10/28" })
-        expect(resultCardFacts(de, "anime", anime({}), { status: "COMPLETED", progress: 28, score: 85 })).toMatchObject({ meta: "Fertig · 2023", tag: "28/28", badge: "★ 8,5" })
+        expect(resultCardFacts(de, "anime", anime({}), { status: "COMPLETED", progress: 28, score: 85 })).toMatchObject({ meta: "Fertig · 2023", tag: "28/28", badge: undefined, score: "8,5" })
         expect(resultCardFacts(en, "anime", anime({ status: "NOT_YET_RELEASED", episodes: undefined }), { status: "PLANNING", progress: 0 }).tag).toBe("Upcoming")
-        expect(resultCardFacts(en, "manga", manga({ chapters: undefined }), { status: "CURRENT", progress: 7 }, { unseen: 3 })).toMatchObject({ tag: "7/–", badge: "3 new" })
+        // the same count My lists calls "left": unwatched episodes, not only new ones; unread chapters stay "new"
+        expect(resultCardFacts(de, "anime", anime({}), { status: "CURRENT", progress: 10 }, { unseen: 18 })).toMatchObject({ badge: "18 offen", badgeFirst: false })
+        expect(resultCardFacts(en, "manga", manga({ chapters: undefined }), { status: "CURRENT", progress: 7 }, { unseen: 3 })).toMatchObject({ tag: "7/–", badge: "3 new", badgeFirst: true })
         expect(resultCardFacts(en, "manga", manga({}), undefined).tag).toBe("Releasing")
     })
 
     it("names everything the card shows for screen readers, title first", () => {
         expect(resultCardFacts(en, "anime", anime({ status: "RELEASING" }), { status: "CURRENT", progress: 1, score: 90 }, { unseen: 1, local: true }).label)
-            .toBe("Frieren, Watching, 1 of 28 episodes watched, 1 new episode, your score 9, in your library, Fall 2023, TV, Releasing")
+            .toBe("Frieren, Watching, 1 of 28 episodes watched, 1 episode left, your score 9, in your library, Fall 2023, TV, Releasing")
         expect(resultCardFacts(de, "manga", manga({ chapters: undefined }), { status: "CURRENT", progress: 2 }, { unseen: 4 }).label)
             .toBe("Berserk, Lese ich, 2 Kapitel gelesen, 4 neue Kapitel, 1989, Manga, Läuft")
     })
