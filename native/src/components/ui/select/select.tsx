@@ -14,6 +14,9 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path } from "react-native-svg"
 
+// the rows' container takes a touch itself, so that Content above never becomes the JS responder and holds the drag back (sheet.tsx)
+const claimTouch = () => true
+
 /*
  * Select (Auswahl) on @rn-primitives/select. The trigger looks like `.ps-select` (phone-screen.css): 52dp, 16dp corners,
  * --sm-surface-raised, a chevron on the right. The list opens like the phone menus (`.ps-menu`): raised surface, 48dp
@@ -89,22 +92,25 @@ export function Select({ value, onValueChange, options, placeholder, disabled, c
                             className="rounded-surface-sm bg-sm-surface-raised p-1.5 shadow-menu"
                         >
                             <GlassFill surface="menu" flat shape={{ borderRadius: radii.smSm }} />
-                            <ScrollView showsVerticalScrollIndicator={false}>
-                                {options.map(option => (
-                                    <SelectPrimitive.Item
-                                        key={option.value}
-                                        value={option.value}
-                                        label={option.label}
-                                        className="min-h-12 flex-row items-center gap-3 rounded-[8px] px-3 active:bg-sm-surface-control"
-                                    >
-                                        <SelectPrimitive.ItemText className="flex-1 font-sans text-[15px] text-sm-text" />
-                                        <View className="h-5 w-5 items-center justify-center">
-                                            <SelectPrimitive.ItemIndicator>
-                                                <MobileIcon name="check" size={20} color={colors.smAccent} />
-                                            </SelectPrimitive.ItemIndicator>
-                                        </View>
-                                    </SelectPrimitive.Item>
-                                ))}
+                            {/* "handled": with the keyboard open the first tap on a row only closed the keyboard and chose nothing */}
+                            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+                                <View onStartShouldSetResponder={claimTouch}>
+                                    {options.map(option => (
+                                        <SelectPrimitive.Item
+                                            key={option.value}
+                                            value={option.value}
+                                            label={option.label}
+                                            className="min-h-12 flex-row items-center gap-3 rounded-[8px] px-3 active:bg-sm-surface-control"
+                                        >
+                                            <SelectPrimitive.ItemText className="flex-1 font-sans text-[15px] text-sm-text" />
+                                            <View className="h-5 w-5 items-center justify-center">
+                                                <SelectPrimitive.ItemIndicator>
+                                                    <MobileIcon name="check" size={20} color={colors.smAccent} />
+                                                </SelectPrimitive.ItemIndicator>
+                                            </View>
+                                        </SelectPrimitive.Item>
+                                    ))}
+                                </View>
                             </ScrollView>
                         </EnterLayerView>
                     </SelectPrimitive.Content>
