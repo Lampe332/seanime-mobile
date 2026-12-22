@@ -46,9 +46,11 @@ export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<num
     return total ? `${progress}/${total}` : String(progress)
 }
 
-/** A character's width in em, bold and a little generous (S22: a capital of DUB 0.575em); digits stand tabular */
-const charEm = (char: string) => /\d/.test(char) ? 0.6 : /[.,:·'|]/.test(char) ? 0.3 : char === " " ? 0.28 : char === "/" ? 0.4 : /[-–]/.test(char) ? 0.5
-    : /[MWmw]/.test(char) ? 0.9 : /[iljtfrI]/.test(char) ? 0.36 : /[A-ZÄÖÜ]/.test(char) ? 0.62 : char > "\u2E80" ? 1 : 0.58
+/** A character's width in em: Inter Bold's own advances (its font file), by kind and rounded up; digits, "-" and "+" stand tabular */
+const charEm = (char: string) => /[\d+-]/.test(char) ? 0.65 : /[.,:·'|]/.test(char) ? 0.32 : /\s/.test(char) ? 0.27 : char === "/" ? 0.4 : char === "–" ? 0.51
+    : char === "W" ? 1.04 : /[Mm]/.test(char) ? 0.93 : char === "w" ? 0.86 : /[iljI]/.test(char) ? 0.28 : /[tfr]/.test(char) ? 0.41
+        : /[BEFJLPRSTZ]/.test(char) ? 0.67 : /[A-ZÄÖÜ]/.test(char) ? 0.77 : char > "\u2E80" ? 1 : /[А-Я]/.test(char) ? 0.8 : /[а-я]/.test(char) ? 0.66
+            : /[bdgpqß]/.test(char) ? 0.64 : 0.62
 
 /** Width in dp of a mark's bold text at `font` dp; Android's text size only ever widens it here */
 export function markWidth(text: string, font: number, fontScale = 1) {
@@ -177,19 +179,23 @@ export function coverTagKind(tag: string | undefined): "progress" | "episode" | 
 }
 
 /** The own score in the line under the cover, dp at font scale 1: an 11dp star, 2dp, 12dp bold digits, 6dp clear of the text */
-const SCORE_LINE = { font: 12, star: 11, gap: 2, clear: 6, regular: 0.92 } as const
-const lineWidth = (text: string, fontScale: number) => markWidth(text, SCORE_LINE.font, fontScale) * SCORE_LINE.regular
+const SCORE_LINE = { font: 12, star: 11, gap: 2, clear: 6 } as const
+/** The line's regular type: letters 4 % narrower than bold, digits as wide */
+const lineWidth = (text: string, fontScale: number) =>
+    markWidth(text, SCORE_LINE.font, fontScale) - 0.04 * markWidth(text.replace(/[\d/+-]/g, ""), SCORE_LINE.font, fontScale)
 /** What the own score leaves the text before it */
 const besideScore = (score: string, room: number, fontScale: number) => room - SCORE_LINE.star - SCORE_LINE.gap - SCORE_LINE.clear - markWidth(score, SCORE_LINE.font, fontScale)
 
 /**
  * The line under a cover with the user's own score at its end ("Fall 2023   ★ 8.5"), `room` dp wide: without room for both
- * a season or list status gives up its year, then goes; a line that says when the next episode comes stays instead.
+ * a season or list status gives up its year, then goes; a line that says when the next episode comes stays instead, too long
+ * for the card with its time alone ("in 5 Tagen").
  */
-export function ownScoreLine(meta: string, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
+export function ownScoreLine(text: string, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
+    const meta = lineWidth(text, fontScale) > room && AIRING_LINE.test(text) ? AIRING_TIME.exec(text)?.[1] ?? text : text
     if (!score) return { meta, score: null }
     const left = besideScore(score, room, fontScale)
-    const fits = (text: string) => lineWidth(text, fontScale) <= left
+    const fits = (part: string) => lineWidth(part, fontScale) <= left
     if (fits(meta)) return { meta, score }
     const front = /^(.*\S)\s+(?:19|20)\d{2}$/.exec(meta)?.[1]?.replace(/\s*·$/, "")
     if (front == null) return /^(?:19|20)\d{2}$/.test(meta) ? { meta: "", score } : { meta, score: null }

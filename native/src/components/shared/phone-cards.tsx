@@ -327,8 +327,10 @@ export function useCoverDub(media: Pick<Media, "id" | "idMal">, anime: boolean) 
 /** The tab's words; a count ("8/10", "Ep 9/12") with the part after the slash quieter */
 function TabLabel({ text, compact = false }: { text: string, compact?: boolean }) {
     const at = text.lastIndexOf("/")
-    return <Text numberOfLines={1} textBreakStrategy="simple" className={compact ? TAB_TEXT_COMPACT : TAB_TEXT} style={TABULAR}>
-        {at > 0 ? <>{text.slice(0, at)}<Text className="font-semibold" style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
+    const className = compact ? TAB_TEXT_COMPACT : TAB_TEXT
+    // the inner text names its size again: Text sets 15dp of its own, also inside another one
+    return <Text numberOfLines={1} textBreakStrategy="simple" className={className} style={TABULAR}>
+        {at > 0 ? <>{text.slice(0, at)}<Text className={cn(className, "font-semibold")} style={TAB_QUIET}>{text.slice(at)}</Text></> : text}
     </Text>
 }
 

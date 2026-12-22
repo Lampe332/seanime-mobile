@@ -152,11 +152,12 @@ describe("coverFit", () => {
 describe("ownScoreLine", () => {
     it("sets the own score beside the season, then without the year, then alone", () => {
         expect(ownScoreLine("Fall 2023", "8.5", 140)).toEqual({ meta: "Fall 2023", score: "8.5" })
-        expect(ownScoreLine("Herbst 2023", "8,5", small)).toEqual({ meta: "Herbst", score: "8,5" })
+        expect(ownScoreLine("Herbst 2023", "8,5", 79)).toEqual({ meta: "Herbst", score: "8,5" })
+        expect(ownScoreLine("Herbst 2023", "8,5", small)).toEqual({ meta: "", score: "8,5" })
         expect(ownScoreLine("Abgebrochen · 2023", "8,5", small)).toEqual({ meta: "", score: "8,5" })
     })
     it("never pushes out when the next episode comes", () => {
-        expect(ownScoreLine("Folge 7 in 2 Tagen", "8,5", small)).toEqual({ meta: "Folge 7 in 2 Tagen", score: null })
+        expect(ownScoreLine("Folge 7 in 2 Tagen", "8,5", 109)).toEqual({ meta: "Folge 7 in 2 Tagen", score: null })
         expect(ownScoreLine("Fall 2023", null, small)).toEqual({ meta: "Fall 2023", score: null })
     })
 })
@@ -170,6 +171,21 @@ describe("coverTagKind", () => {
 })
 
 // the line under a small card (four across): next episode, then progress, then season and year; the own score where room is left
+describe("the width of a card's texts", () => {
+    it("is never under the font's own (Inter Bold, tabular digits, 11dp), and hardly over it", () => {
+        for (const [text, real] of [["8 neu", 30.3], ["7/11", 25.6], ["44/170", 39.8], ["1088/1100", 61.2], ["S1-2+4", 42.8], ["8,5", 17.2]] as const) {
+            expect(markWidth(text, 11)).toBeGreaterThanOrEqual(real)
+            expect(markWidth(text, 11)).toBeLessThan(real * 1.05)
+        }
+    })
+    it("gives up the year beside the own score on a card three across (S22, 109dp), and an airing time its episode", () => {
+        expect(ownScoreLine("Herbst 2026", "10", 109)).toEqual({ meta: "Herbst 2026", score: "10" })
+        expect(ownScoreLine("Sommer 2024", "10", 109)).toEqual({ meta: "Sommer", score: "10" })
+        expect(ownScoreLine("Folge 12 in 5 Tagen", null, 109)).toEqual({ meta: "in 5 Tagen", score: null })
+        expect(ownScoreLine("Folge 9 in 3 Tagen", null, 109)).toEqual({ meta: "Folge 9 in 3 Tagen", score: null })
+    })
+})
+
 describe("compactCardLine", () => {
     it("puts the progress where season and year stood", () => {
         expect(compactCardLine("Herbst 2023", "5/24", null, small)).toEqual({ meta: "5/24", score: null })
@@ -179,7 +195,7 @@ describe("compactCardLine", () => {
     })
     it("leaves the line as it was without progress", () => {
         expect(compactCardLine("Herbst 2023", null, null, small)).toEqual({ meta: "Herbst 2023", score: null })
-        expect(compactCardLine("Herbst 2023", null, "8,5", small)).toEqual({ meta: "Herbst", score: "8,5" })
+        expect(compactCardLine("Herbst 2023", null, "8,5", 79)).toEqual({ meta: "Herbst", score: "8,5" })
     })
     it("keeps the progress of a running series, the next episode stands there without one", () => {
         expect(compactCardLine("Ep 7 in 2 d", "6/12", null, small)).toEqual({ meta: "6/12", score: null })
@@ -194,7 +210,7 @@ describe("compactCardLine", () => {
         expect(compactCardLine("Herbst 2023", "1088/1100", "8,5", small)).toEqual({ meta: "1088/1100", score: null })
     })
     it("keeps a series group's average behind its progress", () => {
-        expect(compactCardLine("★ 8,7", "24/36", null, small)).toEqual({ meta: "24/36", score: "8,7" })
+        expect(compactCardLine("★ 8,7", "24/36", null, 79)).toEqual({ meta: "24/36", score: "8,7" })
         expect(compactCardLine("★ 8,7 · 3 Teile", null, null, 98)).toEqual({ meta: "★ 8,7 · 3 Teile", score: null })
     })
     it("never cuts a number", () => {
@@ -204,7 +220,7 @@ describe("compactCardLine", () => {
         for (const fontScale of [1, 1.3, 1.5, 2]) for (const count of ["5/24", "44/170", "1088/1100"]) for (const score of [null, "10", "8,5"]) {
             const line = compactCardLine("Herbst 2023", count, score, small, fontScale)
             expect([count, count.split("/")[0]]).toContain(line.meta)
-            expect(markWidth(line.meta, 12, fontScale) * 0.92 + (line.score ? 19 + markWidth(line.score, 12, fontScale) : 0)).toBeLessThanOrEqual(small)
+            expect(markWidth(line.meta, 12, fontScale) * 0.97 + (line.score ? 19 + markWidth(line.score, 12, fontScale) : 0)).toBeLessThanOrEqual(small)
         }
     })
 })
