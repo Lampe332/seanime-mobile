@@ -243,8 +243,9 @@ async function markWatched(environment: Environment, tell = true): Promise<void>
     if (!running) return
     const episodes = running.playlist.episodes.map((episode, index) => (index === running!.index ? { ...episode, isCompleted: true } : episode))
     running = { playlist: { ...running.playlist, episodes }, index: running.index }
-    const database = await environment.database()
+    // taken before the wait: a stop or another playlist meanwhile changes `running`
     const { dbId } = running.playlist
+    const database = await environment.database()
     await inOrder(database, () => database.update(playlists).set({ episodes, updatedAt: environment.now() }).where(eq(playlists.dbId, dbId)))
     if (tell) tellCurrent()
 }
@@ -277,25 +278,29 @@ export async function hearPlaylist(message: PlaylistMessage, environment: Enviro
         case "play-episode": {
             if (!running) return ""
             const which = payload.which === "previous" ? "previous" : "next"
-            let line = ""
+            let sent: Promise<string> | null = null
             // "isCurrentCompleted" is the screens' "the progress of this episode counts" (global-playlist-manager.tsx)
             if (payload.isCurrentCompleted === true) {
                 const anime = animeOf(running.playlist.episodes[running.index])
-                if (anime) line = `${await progressTo(environment, anime)}, `
+                // the other episode does not wait for the list, and starts too when the list refuses the progress
+                if (anime) sent = progressTo(environment, anime).catch((error: unknown) => `progress not sent (${error instanceof Error ? error.message : String(error)})`)
                 // the screens hear of it with the move to the other episode
                 await markWatched(environment, false)
             }
+            const said = async (what: string) => (sent ? `${await sent}, ${what}` : what)
+            // stopped meanwhile
+            if (!running) return said("no playlist")
             const index = running.index + (which === "next" ? 1 : -1)
-            if (index < 0) return `${line}no episode before`
+            if (index < 0) return said("no episode before")
             if (index >= running.playlist.episodes.length) {
                 running = null
                 tellCurrent()
-                return `${line}playlist ended`
+                return said("playlist ended")
             }
             running = { playlist: running.playlist, index }
             tellCurrent()
             playCurrent()
-            return `${line}playing ${index + 1} of ${running.playlist.episodes.length}`
+            return said(`playing ${index + 1} of ${running.playlist.episodes.length}`)
         }
         default:
             return ""

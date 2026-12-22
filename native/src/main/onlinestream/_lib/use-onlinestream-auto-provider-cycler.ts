@@ -287,6 +287,9 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         setPlaybackError(null)
     })
 
+    /** The chosen source (provider, server, episode) showed a picture already: its errors are no failed start */
+    const hasPlayed = useLatestFunction(() => !shouldRecoverStartup(playbackTimeRef.current))
+
     /** "Retry source": the failure seen is forgotten, so the retried stream gets the watchdog and the source checks again. */
     const clearFailure = useLatestFunction(() => {
         playbackTimeRef.current = 0
@@ -541,6 +544,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         tryAllProviders,
         cancel,
         clearFailure,
+        hasPlayed,
         onPlaybackError,
         onPlaybackStalled,
         onLoadedMetadata,

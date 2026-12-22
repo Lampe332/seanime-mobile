@@ -427,6 +427,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         pausedRef.current = false
         setErrorState(null)
         lastTimeRef.current = 0
+        // an episode played again starts anew for the cycler too: with the old time it dropped the error of a dead link
+        cycler.clearFailure()
         setActive(true)
     })
     // a stream addon first shows its streams; the pick starts the player (pickStream)
@@ -468,6 +470,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         rememberMobileEpisode(mediaId, number)
         setUrl(null)
         setSelectedEpisodeNumber(number)
+        // with a stream addon the episode loads behind the picker before start(): not at the place of the one before
+        setStartSeconds(undefined)
+        setStartPaused(false)
+        pausedRef.current = false
+        lastTimeRef.current = 0
         play()
     }
 
@@ -598,9 +605,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 lastTimeRef.current = seconds
                 cycler.onTimeUpdate(seconds)
             },
-            // a stream that played already shows its error; one that never started goes to the cycler (refresh, next)
+            // a stream that played already shows its error; one that never started goes to the cycler (refresh, next).
+            // The cycler knows which: lastTimeRef still holds the place of the stream before a source or server switch
             error: reason => {
-                if (lastTimeRef.current >= 1) setPlaybackError(reason)
+                if (cycler.hasPlayed()) setPlaybackError(reason)
                 else cycler.onPlaybackError(reason)
             },
             playEpisode: which => handlePlayEpisode(which, false),

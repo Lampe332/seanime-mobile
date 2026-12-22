@@ -179,4 +179,27 @@ describe("the running playlist (channel `playlist`)", () => {
         await ask("DELETE", "/api/v1/playlist", { dbId: 1 })
         expect((await said())[0].payload).toEqual({ playlist: null, playlistEpisode: null })
     })
+
+    it("plays the next episode while the list has not answered or refuses the progress of the one before", async () => {
+        await ask("POST", "/api/v1/playlist", { name: "p", episodes: [episode(1), episode(2), episode(3)] })
+        await hearPlaylist({ type: "start-playlist", payload: { dbId: 1 } }, environment)
+        await said()
+        const silent = { ...environment, fetch: () => new Promise(() => undefined) } as unknown as CoreEnvironment
+        void hearPlaylist({ type: "play-episode", payload: { which: "next", isCurrentCompleted: true } }, silent).catch(() => undefined)
+        await new Promise(resolve => setTimeout(resolve, 200))
+        const heard = await said()
+        expect(heard.map(message => message.type)).toEqual(["current-playlist", "play-episode"])
+        expect(record(record(heard[1].payload.playlistEpisode).episode).episodeNumber).toBe(2)
+        const [kept] = await ask("GET", "/api/v1/playlists") as { episodes: Json[] }[]
+        expect(kept.episodes.map(one => one.isCompleted)).toEqual([true, false, false])
+    })
+
+    it("stopped while the finished episode is being noted, it stays stopped without an error", async () => {
+        await ask("POST", "/api/v1/playlist", { name: "p", episodes: [episode(1), episode(2)] })
+        await hearPlaylist({ type: "start-playlist", payload: { dbId: 1 } }, environment)
+        const moving = hearPlaylist({ type: "play-episode", payload: { which: "next", isCurrentCompleted: true } }, environment)
+        await hearPlaylist({ type: "stop-playlist" }, environment)
+        expect(await moving).toContain("no playlist")
+        expect((await said()).filter(message => message.type === "play-episode")).toHaveLength(1)
+    })
 })
