@@ -71,6 +71,6 @@ describe("the player's layout", () => {
 
     it("moves the subtitles with the bars outside React's state", () => {
         expect(code).toContain("const stop = bars.subscribe(follow)")
-        expect(code).toContain("[bars, barsSubMargin, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle]")
+        expect(code).toContain("[bars, barsSubMargin, subMarginX, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle]")
     })
 })

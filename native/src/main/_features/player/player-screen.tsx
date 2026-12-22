@@ -1,6 +1,7 @@
 import { GlassFill, useGlass } from "@/components/ui/glass/glass-surface"
 import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { streamFileAddress } from "@/lib/server/without-server"
+import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
@@ -14,9 +15,9 @@ import { getImageUrl } from "@/lib/server/assets"
 import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import {
-    assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes, centreGap, centreRowWidth,
-    controlSizes, headerPills, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, SKIP_HEIGHT, skipPlace,
-    TABLET_CONTROLS_MIN_WIDTH, textRoom, topPad,
+    assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes, centreGap,
+    controlSizes, headerPills, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X,
+    textRoom, topPad,
 } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
@@ -253,7 +254,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const settings = useAtomValue(vc_settings)
     const preferences = useAtomValue(mediaCorePreferencesAtom)
     const autoNext = useAtomValue(vc_autoNextAtom)
-    const autoSkip = useAtomValue(vc_autoSkipOPEDAtom)
+    const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
     const [sleepTimer, setSleepTimer] = useAtom(vc_sleepTimerAtom)
     const [speed, setSpeed] = useAtom(vc_storedPlaybackRateAtom)
 
@@ -621,6 +622,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         setSubId(track?.id ?? 0)
         // "no", not setSubtitleTrack(-1): -1 is mpv's "auto" and shows the default subtitle again (player-logic mpvTrackValue)
         mpv.current?.setPropertyString("sid", mpvTrackValue(track?.id ?? 0)).catch(() => {})
+        // paused, mpv draws the picture anew only after a seek: an ASS line picked now would show up with the next play
+        if (track && timeRef.current.paused) setTimeout(() => {
+            if (timeRef.current.paused) mpv.current?.seekTo(timeRef.current.currentTime).catch(() => {})
+        }, 250)
         if (remember && mediaId) setTrackMemory(memory => rememberTrack(memory, mediaId, "sub", track))
     }, [mediaId, setTrackMemory])
 
@@ -1209,10 +1214,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
     const skipText = (label: string) => t(`Skip ${label}`, `${label} überspringen`)
     const skipShort = t("Skip", "Überspringen")
-    const skipWidth = (text: string) => textRoom(text, 14, window.fontScale) + 34
-    // a landscape phone has the skip button beside the centre row, which keeps that place free from the start
-    const skipSide = fullscreen && !upright && window.width < TABLET_CONTROLS_MIN_WIDTH ? edge.right + vc.padX + skipWidth(skipText("Opening")) : 0
-    const rowGap = centreGap(vc, episodeButtons, frameWidth, skipSide)
+    const autoText = t("Auto skip", "Auto überspringen")
+    const autoTextShort = t("Auto", "Auto")
+    const skipWidth = (text: string) => textRoom(text, smallCard ? 13 : 14, window.fontScale) + (smallCard ? 26 : 34)
+    const rowGap = centreGap(vc, episodeButtons, frameWidth)
 
     // PL1: with the bars shown the subtitle line goes over the bottom row, down again when they fade; a picture that ends
     // over the bar keeps its line. Picture in picture and the mini player show no bars
@@ -1220,33 +1225,41 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         ? barsSubtitleMargin({ picture, resting: subMargin, bars: barHeight, play: box ? vc.play : undefined, fontSize: subFontSize }) : null
 
     // Skip opening/ending: by itself for eight seconds when the part begins, then with the bars
-    const skipPart = autoSkip || countdown !== null || errorText || mini || pip || (box && castPill) ? null : skipSegment
+    const skipRowOn = countdown === null && !errorText && !mini && !pip
+    const skipPart = !autoSkip && skipRowOn ? skipSegment : null
     const skipAlone = useSkipAlone(skipPart, playing)
+    // "Auto skip" at the right end of the same row, only with the bars and where the episode has a part to skip
+    const autoShown = skipRowOn && segments.length > 0
     const skipFull = skipWidth(skipText(skipPart?.label ?? ""))
-    const skipRight = edge.right + vc.padX
-    // the card has it at the top right under its buttons, away from the subtitles
-    const skipAt = box ? { top: topBarHeight + 2, short: skipFull > frameWidth / 2 - vc.play / 2 - skipRight - 8 } : skipPlace({
-        width: window.width, height: window.height, right: skipRight, bars: barHeight, picture, margin: barsSubMargin ?? subMargin, fontSize: subFontSize,
-        row: centreRowWidth(vc, episodeButtons, rowGap), centreBottom: window.height / 2 + vc.play / 2, long: skipFull, short: skipWidth(skipShort),
+    const autoWidth = (text: string) => skipWidth(text) + AUTO_SWITCH + 8
+    const skipLabels = skipRow({ room: barRoom, smallCard, skipLong: skipPart ? skipFull : 0, autoLong: autoWidth(autoText), autoShort: autoWidth(autoTextShort) })
+    const skipBottom = barHeight + (box ? 0 : 4)
+    const skipHeight = box ? BOX_SKIP_HEIGHT : SKIP_HEIGHT
+    // a long subtitle line wraps between the two while the bars are shown
+    const subMarginX = sideSubtitleMargin({
+        picture, frameWidth, aspect, cover: videoFit === "cover",
+        side: Math.max(skipPart ? edge.left + vc.padX + (skipLabels.skipShort ? skipWidth(skipShort) : skipFull) : 0,
+            autoShown ? edge.right + vc.padX + autoWidth(skipLabels.autoShort ? autoTextShort : autoText) : 0),
     })
 
     // Only the place, set when the bars change (never per frame); after applySubtitleStyle, which sets the resting one. An
     // ASS track moves by sub-pos, which leaves its signs where they are
     React.useEffect(() => {
         if (!loaded || barsSubMargin === null) return
-        const place = (margin: number) => {
+        const place = (margin: number, side: number) => {
             const [name, value] = playingSubKind === "ass" ? ["sub-pos", assSubtitlePos(margin, posShare)] as const : ["sub-margin-y", Math.round(margin)] as const
             mpv.current?.setPropertyString(name, String(value)).catch(() => {})
+            if (playingSubKind !== "ass") mpv.current?.setPropertyString("sub-margin-x", String(side)).catch(() => {})
         }
         const raised = () => bars.get() && !menuCovers
-        const follow = () => place(raised() ? barsSubMargin : subMargin)
+        const follow = () => raised() ? place(barsSubMargin, subMarginX) : place(subMargin, SUB_MARGIN_X)
         if (raised()) follow()
         const stop = bars.subscribe(follow)
         return () => {
             stop()
-            if (raised()) place(subMargin)
+            if (raised()) place(subMargin, SUB_MARGIN_X)
         }
-    }, [bars, barsSubMargin, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
+    }, [bars, barsSubMargin, subMarginX, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
 
     // the picture above the open sheet: in fullscreen mpv moves it in its frame, the card's page scrolls to it
     const pictureAlign = sheetOpen && fullscreen ? sheetPictureAlign(window.height, picture.height, Math.max(SHEET_PICTURE_TOP, insets.top)) : 0
@@ -1677,9 +1690,22 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         </View>
                     </BarsLayer>
 
+                    {/* Over the time bar: skip at the left, "Auto skip" at the right */}
+                    {autoShown && (
+                        <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ position: "absolute", right: edge.right + vc.padX, bottom: skipBottom }}>
+                            <Pressable accessibilityRole="switch" accessibilityState={{ checked: autoSkip }} accessibilityLabel={autoText}
+                                onPress={() => { setAutoSkip(!autoSkip); showBars() }} hitSlop={barButtonHitSlop(skipHeight)}
+                                className={cn("flex-row items-center gap-2 rounded-full border border-white/25 bg-black/70 active:bg-black/85", smallCard ? "px-3" : "px-4")} style={{ height: skipHeight }}>
+                                <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: smallCard ? 13 : 14 }}>{skipLabels.autoShort ? autoTextShort : autoText}</Text>
+                                <View className={cn("h-4 justify-center rounded-full px-0.5", autoSkip ? "items-end bg-brand-500" : "items-start bg-white/30")} style={{ width: AUTO_SWITCH }}>
+                                    <View className="h-3 w-3 rounded-full bg-white" />
+                                </View>
+                            </Pressable>
+                        </BarsLayer>
+                    )}
                     {!!skipPart && (
-                        <SkipPill bars={bars} alone={skipAlone} still={reduceMotion} place={{ right: skipRight, top: skipAt.top, bottom: "bottom" in skipAt ? skipAt.bottom : undefined }} height={box ? BOX_SKIP_HEIGHT : SKIP_HEIGHT}
-                            label={skipText(skipPart.label)} text={skipAt.short ? skipShort : skipText(skipPart.label)}
+                        <SkipPill bars={bars} covered={menuOpen} alone={skipAlone} still={reduceMotion} place={{ left: edge.left + vc.padX, bottom: skipBottom }} height={skipHeight} small={smallCard}
+                            label={skipText(skipPart.label)} text={skipLabels.skipShort ? skipShort : skipText(skipPart.label)}
                             onTouchStart={() => { if (bars.get()) scheduleHide() }} onSkip={() => seekTo(skipPart.end)} />
                     )}
                 </>
@@ -1864,12 +1890,17 @@ function useSkipAlone(part: SkipSegment | null | undefined, playing: boolean) {
     return start !== null && over !== start
 }
 
+/** The little switch in "Auto skip", dp wide */
+const AUTO_SWITCH = 28
+
 /** "Skip Opening": its own small layer, shown while it stands `alone` or with the bars */
-function SkipPill({ bars, alone, still, place, height, label, text, onSkip, onTouchStart }: {
-    bars: BarsStore, alone: boolean, still: boolean, place: { right: number, top?: number, bottom?: number }, height: number, label: string, text: string, onSkip: () => void, onTouchStart: () => void
+function SkipPill({ bars, covered, alone, still, place, height, small, label, text, onSkip, onTouchStart }: {
+    /** a window of the player stands open */
+    covered: boolean
+    bars: BarsStore, alone: boolean, still: boolean, place: { left: number, bottom: number }, height: number, small: boolean, label: string, text: string, onSkip: () => void, onTouchStart: () => void
 }) {
     const barsShown = useBarsShown(bars)
-    const shown = alone || barsShown
+    const shown = !covered && (alone || barsShown)
     const fade = useAnimatedStyle(() => ({
         opacity: withTiming(shown ? 1 : 0, { duration: still ? 0 : shown ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }),
     }), [shown, still])
@@ -1877,8 +1908,8 @@ function SkipPill({ bars, alone, still, place, height, label, text, onSkip, onTo
         <Animated.View entering={still ? undefined : POP_IN} exiting={still ? undefined : POP_OUT} pointerEvents="box-none" style={{ position: "absolute", ...place }}>
             <Animated.View pointerEvents={shown ? "box-none" : "none"} importantForAccessibility={shown ? "auto" : "no-hide-descendants"} onTouchStart={onTouchStart} style={fade}>
                 <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onSkip} hitSlop={barButtonHitSlop(height)}
-                    className="justify-center rounded-full border border-white/25 bg-black/70 px-4 active:bg-black/85" style={{ height }}>
-                    <Text numberOfLines={1} className="text-sm font-semibold text-white">{text}</Text>
+                    className={cn("justify-center rounded-full border border-white/25 bg-black/70 active:bg-black/85", small ? "px-3" : "px-4")} style={{ height }}>
+                    <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: small ? 13 : 14 }}>{text}</Text>
                 </Pressable>
             </Animated.View>
         </Animated.View>
@@ -1941,12 +1972,12 @@ function CenterSeek({ seconds, size, onSeek }: { seconds: number, size: number, 
     )
 }
 
-function PlayPauseIcon({ playing, size }: { playing: boolean, size: number }) {
+function PlayPauseIcon({ playing, size, color = "#fff" }: { playing: boolean, size: number, color?: string }) {
     return (
         <Svg width={size} height={size} viewBox="0 0 24 24">
             {playing
-                ? <><Path d="M7.25 5h1.75a1.25 1.25 0 0 1 1.25 1.25v11.5A1.25 1.25 0 0 1 9 19H7.25A1.25 1.25 0 0 1 6 17.75V6.25A1.25 1.25 0 0 1 7.25 5z" fill="#fff" /><Path d="M15 5h1.75A1.25 1.25 0 0 1 18 6.25v11.5A1.25 1.25 0 0 1 16.75 19H15a1.25 1.25 0 0 1-1.25-1.25V6.25A1.25 1.25 0 0 1 15 5z" fill="#fff" /></>
-                : <Path d="M8.5 5.65v12.7a1 1 0 0 0 1.53.85l10.16-6.35a1 1 0 0 0 0-1.7L10.03 4.8a1 1 0 0 0-1.53.85z" fill="#fff" />}
+                ? <><Path d="M7.25 5h1.75a1.25 1.25 0 0 1 1.25 1.25v11.5A1.25 1.25 0 0 1 9 19H7.25A1.25 1.25 0 0 1 6 17.75V6.25A1.25 1.25 0 0 1 7.25 5z" fill={color} /><Path d="M15 5h1.75A1.25 1.25 0 0 1 18 6.25v11.5A1.25 1.25 0 0 1 16.75 19H15a1.25 1.25 0 0 1-1.25-1.25V6.25A1.25 1.25 0 0 1 15 5z" fill={color} /></>
+                : <Path d="M8.5 5.65v12.7a1 1 0 0 0 1.53.85l10.16-6.35a1 1 0 0 0 0-1.7L10.03 4.8a1 1 0 0 0-1.53.85z" fill={color} />}
         </Svg>
     )
 }
@@ -2158,10 +2189,10 @@ function MiniPlayer({ frame, title, subtitle, playing, loading, error, progress,
                 <BarSizeContext value={44}>
                     {!error && (
                         <BarButton label={playing ? t("Pause", "Pause") : t("Play", "Abspielen")} onPress={onPlay}>
-                            <PlayPauseIcon playing={playing} size={24} />
+                            <PlayPauseIcon playing={playing} size={24} color={colors.smText} />
                         </BarButton>
                     )}
-                    <BarButton label={t("Close player", "Player schließen")} onPress={onClose}><X size={22} color="#fff" /></BarButton>
+                    <BarButton label={t("Close player", "Player schließen")} onPress={onClose}><X size={22} color={colors.smText} /></BarButton>
                 </BarSizeContext>
             </View>
             <View pointerEvents="none" className="absolute bottom-0 left-0 right-0" style={{ height: 2, backgroundColor: colors.smLine }}>

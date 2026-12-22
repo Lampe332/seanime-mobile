@@ -162,9 +162,9 @@ export function centreRowWidth(sizes: ControlSizes, episodes: boolean, gap: numb
     return sizes.play + sizes.seek * 2 + gap * 2 + (episodes ? (sizes.episode + gap) * 2 : 0)
 }
 
-/** The gap in the centre row: the size's own, less where the row would not fit `width` or, centred, reach `side` dp at the right. */
-export function centreGap(sizes: ControlSizes, episodes: boolean, width: number, side = 0) {
-    const room = width - Math.max(sizes.padX, side && side + 8) * 2
+/** The gap in the centre row: the size's own, less where the row would not fit `width`. */
+export function centreGap(sizes: ControlSizes, episodes: boolean, width: number) {
+    const room = width - sizes.padX * 2
     const fits = Math.floor((room - centreRowWidth(sizes, episodes, 0)) / (episodes ? 4 : 2))
     return Math.max(MIN_CENTRE_GAP, Math.min(sizes.centerGap, fits))
 }
@@ -211,20 +211,26 @@ export function headerPills({ room, title, texts, fontScale = 1 }: { room: numbe
 }
 
 /**
- * The skip button in fullscreen, `right` dp from the edge; it does not move when the bars come and go.
- * Upright it stands 16dp under the picture. Else over two raised subtitle lines, so it never covers them: a landscape
- * phone has it beside the centre row (`row` wide, down to `centreBottom`). Where the whole name (`long` dp) would touch
- * the row, the short one stands; without room for either it goes to the bars.
+ * The row right over the time bar (Nick, 22.12.): "Skip Opening" at the left, "Auto skip" at the right. Which of the two
+ * have room for their whole name in `room` dp; a small card always keeps the middle free for the subtitle.
  */
-export function skipPlace({ width, height, right, bars, picture, margin, fontSize, row, centreBottom, long, short }: {
-    width: number, height: number, right: number, bars: number, picture: PictureArea, margin: number, fontSize: number | null
-    row: number, centreBottom: number, long: number, short: number
-}): { top?: number, bottom?: number, short: boolean } {
-    if (picture.strip >= bars + 16 + SKIP_HEIGHT + 8) return { top: Math.ceil(height - picture.strip) + 16, short: false }
-    const bottom = Math.ceil(picture.strip + (margin + TWO_SUB_LINES * Math.max(NORMAL_SUB_FONT, fontSize ?? 0)) / 720 * picture.height) + 8
-    const beside = (pill: number) => (width + row) / 2 + 4 <= width - right - pill
-    if (bottom + SKIP_HEIGHT <= height - centreBottom || beside(long)) return { bottom, short: false }
-    return beside(short) ? { bottom, short: true } : { bottom: bars + 12, short: true }
+export function skipRow({ room, smallCard, skipLong, autoLong, autoShort }: { room: number, smallCard: boolean, skipLong: number, autoLong: number, autoShort: number }) {
+    if (smallCard) return { skipShort: skipLong > room * 0.35, autoShort: true }
+    return { skipShort: skipLong + PILL_GAP + autoShort > room, autoShort: skipLong + PILL_GAP + autoLong > room }
+}
+
+/** mpv's own side margin of a subtitle line, in its 720-line units */
+export const SUB_MARGIN_X = 19
+
+/**
+ * The side margin while those two stand beside the subtitle: a long line wraps between them. `side`: how far the wider one
+ * reaches in from its edge of the frame. Half of the picture always stays for the line.
+ */
+export function sideSubtitleMargin({ picture, frameWidth, aspect, cover, side }: { picture: PictureArea, frameWidth: number, aspect: number, cover: boolean, side: number }) {
+    if (picture.height <= 0 || side <= 0) return SUB_MARGIN_X
+    const width = cover ? frameWidth : Math.min(frameWidth, picture.height * aspect)
+    const inside = Math.min(side + 8 - (frameWidth - width) / 2, width / 4)
+    return Math.max(SUB_MARGIN_X, Math.ceil(inside / picture.height * 720))
 }
 
 /** A bar button drawn under 48dp still takes 48dp of touch: its hit slop makes up the rest. */

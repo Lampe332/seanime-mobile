@@ -4,7 +4,7 @@ import { selectStartOffset } from "@/components/ui/select/select-start"
 import { Slider } from "@/components/ui/slider/slider"
 import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
 import { ANDROID_PLAYER_PRESETS } from "@/lib/external-player-link/android-player-presets"
-import { colors, accentInput } from "@/lib/theme/tokens"
+import { accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { getSkipPatternError } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
@@ -107,6 +107,9 @@ export type PlayerMenuPage = "main" | "languages" | "quality" | "speed" | "fit" 
 
 /** The tapped bar button, in the player's coordinates */
 export type MenuAnchor = { x: number, y: number, width: number, height: number }
+
+/** "1x", "1.25x": the same words as on the player's button */
+const speedName = (speed: number) => `${Number(speed.toFixed(2))}x`
 
 function fitLabel(fit: VideoCoreFit, t: Translate) {
     if (fit === "cover") return t("Zoom to fill", "Zoomen (füllen)")
@@ -307,7 +310,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
     const sleepLabel = sleepTimer === "episode"
         ? t("End of episode", "Ende der Folge")
         : remaining !== null ? t(`${Math.max(1, Math.ceil(remaining / 60000))} min left`, `noch ${Math.max(1, Math.ceil(remaining / 60000))} min`) : t("Off", "Aus")
-    const boostLabel = boost <= 1 ? t("Off", "Aus") : `${Math.round(boost * 100)}%`
+    const boostLabel = boost <= 1 ? t("Off", "Aus") : `${Math.round(boost * 100)} %`
 
     // Subtitle translation lives in the server settings (2.0.x): one PATCH per value, each after the previous one, so
     // every request sees the one before; other settings stay untouched. The key itself is never shown.
@@ -332,9 +335,9 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         }
         const row = (entry: MenuEntry) => {
             switch (entry) {
-                case "speed": return <LinkRow key={entry} label={t("Speed", "Geschwindigkeit")} value={`${speed.toFixed(2)}x`} onPress={() => onPageChange("speed")} />
+                case "speed": return <LinkRow key={entry} label={t("Speed", "Geschwindigkeit")} value={speedName(speed)} onPress={() => onPageChange("speed")} />
                 case "quality": return <LinkRow key={entry} label={t("Quality", "Qualität")} value={quality} onPress={() => onPageChange("quality")} />
-                case "skip": return <SwitchRow key={entry} label={t("Skip OP/ED", "OP/ED überspringen")} checked={autoSkip} onChange={setAutoSkip} />
+                case "skip": return <SwitchRow key={entry} label={t("Auto skip", "Auto überspringen")} checked={autoSkip} onChange={setAutoSkip} />
                 case "autoNext": return <SwitchRow key={entry} label={t("Auto next", "Nächste Folge automatisch")} checked={autoNext} onChange={setAutoNext} />
                 case "sleep": return <LinkRow key={entry} label={t("Sleep timer", "Sleep-Timer")} value={sleepLabel} onPress={() => onPageChange("sleep")} />
                 case "autoPlay": return <SwitchRow key={entry} label={t("Play as soon as it opens", "Sofort beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
@@ -422,7 +425,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         case "speed":
             return (
                 <Page title={t("Playback speed", "Geschwindigkeit")} {...head}>
-                    <Text className="mt-2 text-center font-semibold" style={{ fontVariant: ["tabular-nums"] }}>{speed.toFixed(2)}x</Text>
+                    <Text className="mt-2 text-center font-semibold" style={{ fontVariant: ["tabular-nums"] }}>{speedName(speed)}</Text>
                     <View className="mt-1 flex-row items-center gap-1.5">
                         <GrayButton label="-" accessibilityLabel={t("Decrease playback speed", "Langsamer")} disabled={speed <= SPEED_MIN}
                             onPress={() => onSpeed(stepSpeed(speed, -SPEED_STEP))} className="w-14 flex-none" />
@@ -434,7 +437,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                             onPress={() => onSpeed(stepSpeed(speed, SPEED_STEP))} className="w-14 flex-none" />
                     </View>
                     <View className="mt-3 flex-row items-center gap-1.5">
-                        {SPEED_PRESETS.map(p => <GrayButton key={p} label={p.toFixed(1)} onPress={() => onSpeed(p)} className="flex-1" />)}
+                        {SPEED_PRESETS.map(p => <GrayButton key={p} label={speedName(p)} checked={p === speed} onPress={() => onSpeed(p)} className="flex-1" />)}
                     </View>
                 </Page>
             )
@@ -448,7 +451,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
             return (
                 <Page title={t("Volume boost", "Lautstärke-Boost")} {...head}>
                     <Choices wide={wide}>
-                        {VOLUME_BOOSTS.map(b => <OptionRow key={b} checked={b === boost} label={b <= 1 ? t("Off", "Aus") : `${Math.round(b * 100)}%`} onPress={() => setBoost(b)} />)}
+                        {VOLUME_BOOSTS.map(b => <OptionRow key={b} checked={b === boost} label={b <= 1 ? t("Off", "Aus") : `${Math.round(b * 100)} %`} onPress={() => setBoost(b)} />)}
                     </Choices>
                 </Page>
             )
@@ -565,13 +568,15 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
     const room = React.use(MenuRoom)
     const appLanguage = useAtomValue(appLanguageAtom)
     const [settings, setSettings] = useAtom(vc_settings)
+    // the order of the languages stays while the window is open: a pick must not move the rows under the finger
+    const [saved] = React.useState({ sub: settings.preferredSubtitleLanguage, audio: settings.preferredAudioLanguage })
     const title = { sub: t("Subtitles", "Untertitel"), audio: t("Audio", "Ton"), look: t("Subtitle look", "Aussehen") }
 
     const rowsOf = (type: "audio" | "sub"): TrackRow[] => {
         const field = type === "sub" ? "preferredSubtitleLanguage" : "preferredAudioLanguage"
         const own = tracks.filter(track => track.type === type)
         const names = trackChoices(own, t)
-        const { wishes, others, missing } = languageRows(tracks, type, settings[field], settings.preferredSubtitleBlacklist, appLanguage)
+        const { wishes, others, missing } = languageRows(tracks, type, saved[type], settings.preferredSubtitleBlacklist, appLanguage)
         // a pick counts for this episode and is the language the next ones start with; "Off" stays with this anime
         const trackRow = (track: PlayerTrack, name: string): TrackRow => ({
             key: `track-${track.id}`,
@@ -751,9 +756,11 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
         )
     }
 
+    // a line on its own box has no shadow (mpv)
+    const noShadow = !works.style || (!ass && caption.backgroundOpacity > 0)
     const shadow = ass
         ? <Segments label={t("Outline", "Kontur")} options={SUBTITLE_OUTLINES} value={style.enabled ? style.outline : null} disabled={!works.style} onChange={outline => setStyle({ outline })} />
-        : <Segments label={t("Text shadow", "Textschatten")} options={CAPTION_SHADOWS} value={caption.textShadow} disabled={!works.style} onChange={textShadow => setCaption({ textShadow })} />
+        : <Segments label={t("Text shadow", "Textschatten")} options={CAPTION_SHADOWS} value={caption.textShadow} disabled={noShadow} onChange={textShadow => setCaption({ textShadow })} />
     const colour = ass ? (style.enabled ? style.primaryColor : null) : caption.textColor
     return (
         <>
@@ -791,7 +798,7 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
                 </LookRow>
             )}
             <LookRow label={ass ? t("Outline", "Kontur") : t("Shadow", "Schatten")} width={labelWidth} inset={!wide} disabled={!works.style}>
-                {shadow}
+                <View className="min-w-0 flex-1 flex-row" style={{ opacity: noShadow && works.style ? 0.4 : 1 }}>{shadow}</View>
                 {wide && <BoldSwitch settings={settings} onChange={onChange} kind={kind} disabled={!works.style} />}
             </LookRow>
             {works.own && (
@@ -822,16 +829,17 @@ type StepperSide = { icon: Icon, label: string, disabled: boolean, onPress: () =
 
 /** − value +: the buttons say the value they lead to */
 function Stepper({ value, down, up, disabled }: { value: string, down: StepperSide, up: StepperSide, disabled?: boolean }) {
+    const colors = useThemeColors()
     const button = ({ icon: StepIcon, label, disabled: end, onPress }: StepperSide) => (
         <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: end || !!disabled }} disabled={end || disabled} onPress={onPress}
-            className="size-12 items-center justify-center active:opacity-60" style={end && !disabled ? { opacity: 0.4 } : undefined}>
+            className="size-12 items-center justify-center active:opacity-60" style={end || disabled ? { opacity: 0.4 } : undefined}>
             <View className="size-9 items-center justify-center rounded-full bg-sm-surface-control"><StepIcon size={18} color={colors.smText} /></View>
         </Pressable>
     )
     return (
         <View className="flex-row items-center">
             {button(down)}
-            <Text accessibilityLiveRegion="polite" className="w-12 text-center text-sm font-semibold" style={{ fontVariant: ["tabular-nums"] }}>{value}</Text>
+            <Text accessibilityLiveRegion="polite" className="w-12 text-center text-sm font-semibold" style={{ fontVariant: ["tabular-nums"], opacity: disabled ? 0.4 : 1 }}>{value}</Text>
             {button(up)}
         </View>
     )
@@ -919,6 +927,7 @@ function ColumnTitle({ children, className, flush }: { children: React.ReactNode
 
 /** Opens a choice: its value and a chevron on the right */
 function LinkRow({ label, value, onPress }: { label: string, value?: string, onPress: () => void }) {
+    const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress} className={ROW}>
             <Text className={ROW_LABEL}>{label}</Text>
@@ -930,6 +939,7 @@ function LinkRow({ label, value, onPress }: { label: string, value?: string, onP
 
 /** Does something at once; `chevron` = leads to a choice first */
 function ActionRow({ icon: RowIcon, label, disabled, chevron, onPress }: { icon: Icon, label: string, disabled?: boolean, chevron?: boolean, onPress: () => void }) {
+    const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} className={ROW} style={disabled ? { opacity: 0.6 } : undefined}>
             <RowIcon size={20} color={colors.smTextMuted} />
@@ -977,7 +987,7 @@ function VolumeRow({ value, onChange }: { value: number, onChange: (value: numbe
             <View className="min-w-0 flex-1">
                 <Slider value={level} min={0} max={1} step={0.01} onValueChange={next => onChange(volumeFromSlider(next))} accessibilityLabel={t("Volume", "Lautstärke")} />
             </View>
-            <Text className="w-11 text-right text-sm text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{Math.round(level * 100)} %</Text>
+            <Text numberOfLines={1} className="w-14 text-right text-sm text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{Math.round(level * 100)} %</Text>
         </View>
     )
 }
@@ -1009,6 +1019,7 @@ function MenuScroll({ head, children }: { head: React.ReactNode, children: React
 
 /** A choice of the settings: Back with its title and the X, always in view above the rows */
 function Page({ title, onBack, onClose, children }: { title: string, onBack?: () => void, onClose: () => void, children: React.ReactNode }) {
+    const colors = useThemeColors()
     const t = useTr()
     return (
         <MenuScroll head={
@@ -1029,6 +1040,7 @@ function Page({ title, onBack, onClose, children }: { title: string, onBack?: ()
 }
 
 function CloseButton({ onPress }: { onPress: () => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={onPress} hitSlop={4}
@@ -1048,14 +1060,14 @@ function Choices({ wide, children }: { wide: boolean, children: React.ReactNode 
     return wide ? <Pairs>{children}</Pairs> : <>{children}</>
 }
 
-/** `setting-select-option`: a check in front of the chosen one */
+/** The chosen one is tinted with a check at its end, as in the languages (TrackList) */
 function OptionRow({ checked, label, onPress }: { checked: boolean, label: string, onPress: () => void }) {
     const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress}
-            className="min-h-12 flex-row items-center rounded-surface-sm px-3 py-2 active:bg-white/10">
-            <View className="w-8 flex-none">{checked && <Check size={18} color={colors.smAccent} />}</View>
-            <Text numberOfLines={2} className="min-w-0 flex-1 font-medium">{label}</Text>
+            className={cn("min-h-12 flex-row items-center gap-1 rounded-surface-sm px-3 py-2", checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
+            <Text numberOfLines={2} className={cn("min-w-0 flex-1", checked ? "font-semibold" : "font-medium")}>{label}</Text>
+            {checked && <Check size={18} color={colors.smAccent} />}
         </Pressable>
     )
 }
@@ -1104,18 +1116,20 @@ function PageLabel({ children }: { children: React.ReactNode }) {
 }
 
 /** The web's gray-subtle button */
-function GrayButton({ label, accessibilityLabel, onPress, disabled, className }: {
+function GrayButton({ label, accessibilityLabel, onPress, disabled, checked, className }: {
     label: string
     accessibilityLabel?: string
     onPress: () => void
     disabled?: boolean
+    /** the value in effect */
+    checked?: boolean
     className?: string
 }) {
     return (
-        <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} disabled={disabled} onPress={onPress}
-            className={cn("min-h-12 items-center justify-center rounded-lg px-1 active:bg-white/20", className)}
-            style={{ backgroundColor: "rgba(243, 244, 246, 0.1)", opacity: disabled ? 0.5 : 1 }}>
-            <Text className="text-[15px] font-medium text-gray-100">{label}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled, selected: !!checked }} disabled={disabled} onPress={onPress}
+            className={cn("min-h-12 items-center justify-center rounded-lg px-1 active:opacity-60", checked ? "bg-sm-accent-strong" : "bg-sm-surface-control", className)}
+            style={{ opacity: disabled ? 0.5 : 1 }}>
+            <Text className={cn("text-[15px]", checked ? "font-semibold text-white" : "font-medium")}>{label}</Text>
         </Pressable>
     )
 }
@@ -1131,6 +1145,7 @@ function TextField({ label, help, placeholder, value, validate, onApply, secret 
     validate?: (value: string) => string
     onApply: (value: string) => void
 }) {
+    const colors = useThemeColors()
     const t = useTr()
     const [draft, setDraft] = React.useState(value)
     const [editing, setEditing] = React.useState(false)

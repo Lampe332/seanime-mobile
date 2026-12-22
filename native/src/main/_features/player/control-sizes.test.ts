@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, bottomPad, boxControlSizes, centreGap, centreRowWidth, controlSizes, headerPills, pictureArea,
-    PILL_GAP, restingSubtitleMargin, SKIP_HEIGHT, skipPlace, SUB_MARGIN_Y, textRoom, topPad,
+    PILL_GAP, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipRow, SUB_MARGIN_X, SUB_MARGIN_Y, textRoom, topPad,
 } from "./control-sizes"
 
 describe("controlSizes", () => {
@@ -144,8 +144,7 @@ describe("the subtitles' height", () => {
 
 // the player's sizes the rules must hold for: small and usual phones both ways, S22, tablet both ways
 const SCREENS = [[320, 640], [360, 780], [412, 915], [640, 320], [640, 360], [780, 360], [915, 412], [800, 1280], [1280, 800]]
-/** "Very large" captions in mpv's 720-line units */
-const VERY_LARGE = 50.4
+
 
 /** the bars of a fullscreen player as player-screen lays them out (no system insets) */
 function fullscreen(width: number, height: number) {
@@ -176,14 +175,6 @@ describe("centre row with the episode buttons", () => {
 
     it("keeps the usual gap without episode buttons", () => {
         expect(centreGap(controlSizes(412), false, 412)).toBe(controlSizes(412).centerGap)
-    })
-
-    it("moves closer together beside the skip button", () => {
-        const sizes = controlSizes(780)
-        const side = sizes.padX + 188
-        const gap = centreGap(sizes, true, 780, side)
-        expect(gap).toBeLessThan(sizes.centerGap)
-        expect(390 + centreRowWidth(sizes, true, gap) / 2).toBeLessThanOrEqual(780 - side)
     })
 })
 
@@ -227,37 +218,40 @@ describe("headerPills", () => {
     })
 })
 
-describe("skip button's place", () => {
-    const long = textRoom("Opening überspringen", 14) + 34
-    const short = textRoom("Überspringen", 14) + 34
-    const placeOn = (width: number, height: number, font: number) => {
-        const { sizes, bars, top, picture } = fullscreen(width, height)
-        const side = height > width || width >= 1000 ? 0 : sizes.padX + long
-        const row = centreRowWidth(sizes, true, centreGap(sizes, true, width, side))
-        const margin = barsSubtitleMargin({ picture, resting: SUB_MARGIN_Y, bars, fontSize: font })
-        const centreBottom = height / 2 + sizes.play / 2
-        const place = skipPlace({ width, height, right: sizes.padX, bars, picture, margin, fontSize: font, row, centreBottom, long, short })
-        const y = place.top ?? height - (place.bottom ?? 0) - SKIP_HEIGHT
-        return { place, y, sizes, bars, top, row, centreBottom, lines: block(height, picture, margin, font), left: width - sizes.padX - (place.short ? short : long) }
-    }
+describe("the row over the time bar: skip at the left, auto skip at the right", () => {
+    const pill = (text: string, small = false) => textRoom(text, small ? 13 : 14) + (small ? 26 : 34)
+    const widths = (small = false) => ({ skipLong: pill("Opening überspringen", small), autoLong: pill("Auto überspringen", small) + 36, autoShort: pill("Auto", small) + 36 })
 
-    it("never lies on the subtitles, the centre row or the bars", () => {
-        for (const [width, height] of SCREENS) {
-            for (const font of [43.2, VERY_LARGE]) {
-                const { y, bars, top, row, centreBottom, lines, left } = placeOn(width, height, font)
-                expect(y).toBeGreaterThanOrEqual(top)
-                expect(y + SKIP_HEIGHT).toBeLessThanOrEqual(height - bars)
-                expect(y + SKIP_HEIGHT <= lines.top || y >= lines.bottom).toBe(true)
-                expect(y >= centreBottom || left >= (width + row) / 2).toBe(true)
-            }
-        }
+    it("has room for both whole names in fullscreen, upright and in landscape", () => {
+        expect(skipRow({ room: 915 - 28, smallCard: false, ...widths() })).toEqual({ skipShort: false, autoShort: false })
+        expect(skipRow({ room: 411 - 12, smallCard: false, ...widths() })).toEqual({ skipShort: false, autoShort: false })
+        expect(skipRow({ room: 360 - 12, smallCard: false, ...widths() })).toEqual({ skipShort: false, autoShort: true })
     })
 
-    it("stands under the picture upright and beside the centre row in landscape", () => {
-        expect(placeOn(412, 915, 43.2).y).toBe(Math.ceil(915 / 2 + 412 / VIDEO / 2) + 16)
-        expect(placeOn(800, 1280, 36).y).toBe(881)
-        const landscape = placeOn(915, 412, 43.2)
-        expect(landscape.y).toBeGreaterThan(220)
-        expect(landscape.place.short).toBe(false)
+    it("keeps the short names on a small card, 'Skip Opening' stays whole", () => {
+        expect(skipRow({ room: 367, smallCard: true, ...widths(true) })).toEqual({ skipShort: true, autoShort: true })
+        expect(skipRow({ room: 367, smallCard: true, ...widths(true), skipLong: pill("Skip Opening", true) })).toEqual({ skipShort: false, autoShort: true })
+    })
+
+    it("stands clear of the centre row in every size", () => {
+        for (const [width, height] of SCREENS) {
+            const { sizes, bars } = fullscreen(width, height)
+            expect(height - bars - 4 - SKIP_HEIGHT, `${width}x${height}`).toBeGreaterThanOrEqual(height / 2 + sizes.episode / 2)
+        }
+    })
+})
+
+describe("the subtitle's side margin beside that row", () => {
+    it("ends the line before the wider button and gives it back without one", () => {
+        const picture = pictureArea({ width: 915, height: 412, aspect: 16 / 9, fit: "contain" })
+        const of = (side: number) => sideSubtitleMargin({ picture, frameWidth: 915, aspect: 16 / 9, cover: false, side })
+        expect(of(0)).toBe(SUB_MARGIN_X)
+        const black = (915 - 412 * 16 / 9) / 2
+        expect(of(220) / 720 * 412 + black).toBeGreaterThanOrEqual(228)
+    })
+    it("always leaves half of the picture", () => {
+        const picture = pictureArea({ width: 379, height: 213, aspect: 16 / 9, fit: "contain" })
+        const margin = sideSubtitleMargin({ picture, frameWidth: 379, aspect: 16 / 9, cover: false, side: 150 })
+        expect(margin / 720 * 213).toBeLessThanOrEqual(379 / 4 + 1)
     })
 })

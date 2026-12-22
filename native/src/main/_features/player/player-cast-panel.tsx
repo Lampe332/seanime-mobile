@@ -10,7 +10,6 @@ import { castController } from "@/lib/cast/cast-controller"
 import { type CastDevice, castErrorText, type CastState } from "@/lib/cast/cast-state"
 import { useCast } from "@/lib/cast/use-cast"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
-import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import Cast from "lucide-react-native/icons/cast"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
@@ -151,6 +150,7 @@ export function CastPill({ device, onPress }: { device: string, onPress: () => v
 }
 
 export function CastSheet({ cast: c, title, hasNext, onNext }: { cast: PlayerCast, title: string, hasNext: boolean, onNext: () => void }) {
+    const colors = useThemeColors()
     const t = useTr()
     const { state, cast, open, setOpen, casting, start } = c
     const { isTablet, window } = useTabletLayout()
@@ -207,6 +207,7 @@ function Waiting({ text }: { text: string }) {
 }
 
 function NoTv({ t }: { t: Translate }) {
+    const colors = useThemeColors()
     return (
         <View className="items-center gap-2 rounded-surface bg-sm-surface-raised px-5 py-6">
             <Tv size={28} color={colors.smTextSubtle} />
@@ -230,6 +231,7 @@ function RoundButton({ label, onPress, big, children }: { label: string, onPress
 
 /** "Continue on this device" and "Stop casting": stacked under the remote, or in one row in the sheet's foot */
 function CastLeave({ t, state, hasNext, row }: { t: Translate, state: CastState, hasNext: boolean, row?: boolean }) {
+    const colors = useThemeColors()
     const stop = (resume: boolean) => void castController.stop(resume)
     const nextFirst = state.ended && hasNext
     const keep = (
