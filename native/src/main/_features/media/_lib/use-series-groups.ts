@@ -109,15 +109,15 @@ function singles<E extends SeriesEntry>(entries: readonly E[]): SeriesItem<E>[] 
 
 /**
  * My Lists' entries with the parts of each series grouped (setting groupSeriesInLists). Pass all entries of all status
- * lists of one type (not the custom lists): a group may join parts from different statuses and stands under the most
- * active one, so filter `items` by `status` for a tab.
+ * lists of one type (not the custom lists) and filter `items` by `status` for a tab: a group holds parts of one status.
+ * `listed` are the same lists before search and filters, whose titles still join the parts that are left.
  */
-export function useSeriesGroups<E extends SeriesEntry>(entries: readonly E[]): SeriesGroupsState<E> {
+export function useSeriesGroups<E extends SeriesEntry>(entries: readonly E[], listed: readonly E[] = entries): SeriesGroupsState<E> {
     const enabled = !!useThemeSettings().groupSeriesInLists
-    const ids = React.useMemo(() => [...new Set(entries.flatMap(entry => {
+    const ids = React.useMemo(() => [...new Set([...listed, ...entries].flatMap(entry => {
         const id = entry.media?.id
         return typeof id === "number" && id > 0 ? [id] : []
-    }))], [entries])
+    }))], [entries, listed])
 
     React.useEffect(() => {
         if (!enabled) return
@@ -133,10 +133,10 @@ export function useSeriesGroups<E extends SeriesEntry>(entries: readonly E[]): S
         if (enabled) load()
         const ready = enabled && ids.every(isSettled)
         if (!ready) return { items: singles(entries), grouped: false, loading: enabled && ids.some(id => asking.has(id)) }
-        return { items: groupSeries(entries, relationsOf(ids)), grouped: true, loading: false }
+        return { items: groupSeries(entries, relationsOf(ids), listed), grouped: true, loading: false }
         // seen: the store changed
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [enabled, entries, ids, seen])
+    }, [enabled, entries, listed, ids, seen])
 }
 
 /** Per media id, the parts the user took out of their group's average; kept on the device only, never sent to AniList */

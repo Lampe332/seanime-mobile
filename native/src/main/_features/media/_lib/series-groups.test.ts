@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { groupAverage, groupProgress, groupSeries, type SeriesEntry, type SeriesGroup, seriesLinks, statusRank } from "./series-groups"
+import { groupAverage, groupProgress, groupSeries, type SeriesEntry, type SeriesGroup, seriesLinks } from "./series-groups"
 
 type Part = SeriesEntry & { media: NonNullable<SeriesEntry["media"]> }
 
@@ -41,7 +41,7 @@ describe("seriesLinks", () => {
 
 describe("groupSeries", () => {
     it("joins a chain S1-S2-S3, parts by start date, named by the first TV part", () => {
-        const s3 = part(3, "PLANNING", { year: 2022 }), s1 = part(1, "COMPLETED", { year: 2018 }), s2 = part(2, "COMPLETED", { year: 2020 })
+        const s3 = part(3, "COMPLETED", { year: 2022 }), s1 = part(1, "COMPLETED", { year: 2018 }), s2 = part(2, "COMPLETED", { year: 2020 })
         // each season names only its sequel: the chain still joins
         const items = groupSeries([s3, s1, s2], rel({ 1: [2], 2: [3] }))
         expect(items).toHaveLength(1)
@@ -49,7 +49,7 @@ describe("groupSeries", () => {
         expect(group.parts.map(p => p.media.id)).toEqual([1, 2, 3])
         expect(group.head.media.id).toBe(1)
         expect(group.key).toBe("series-1")
-        expect(group.status).toBe("PLANNING")
+        expect(group.status).toBe("COMPLETED")
     })
 
     it("joins a film as side story; the head stays the TV part even when the film came first", () => {
@@ -71,34 +71,58 @@ describe("groupSeries", () => {
     })
 
     it("a title not in the lists does not bridge: S1 and S3 without S2 stay apart, unless AniList relates them directly", () => {
-        const s1 = part(1, "COMPLETED", { year: 2018 }), s3 = part(3, "CURRENT", { year: 2022 })
+        const s1 = part(1, "COMPLETED", { year: 2018 }), s3 = part(3, "COMPLETED", { year: 2022 })
         expect(groupSeries([s1, s3], rel({ 1: [2], 3: [2] })).map(item => item.kind)).toEqual(["single", "single"])
         expect(groups(groupSeries([s1, s3], rel({ 1: [2, 3] })))).toHaveLength(1)
     })
 
-    it("stands under the most active status: CURRENT > REPEATING > PAUSED > PLANNING > COMPLETED > DROPPED", () => {
-        const order = ["CURRENT", "REPEATING", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"]
-        expect([...order].reverse().sort((a, b) => statusRank(a) - statusRank(b))).toEqual(order)
-        for (let at = 0; at < order.length; at++) {
-            const parts = order.slice(at).map((status, i) => part(100 + i, status, { year: 2000 + i }))
-            const chain = rel(Object.fromEntries(parts.slice(1).map((p, i) => [100 + i, [p.media.id]])))
-            const [group] = groups(groupSeries([...parts].reverse(), chain))
-            if (parts.length > 1) expect(group.status).toBe(order[at])
+    const frieren = rel({ 1: [2], 2: [1, 3], 3: [2] })
+    const shape = (items: ReturnType<typeof groupSeries<Part>>) =>
+        items.map(item => [item.status, item.kind === "group" ? item.parts.map(p => p.media.id) : item.entry.media.id])
+
+    it("groups only within a status: S1 and S2 completed share a card there, S3 stands alone in its own list", () => {
+        for (const status of ["PLANNING", "CURRENT", "REPEATING", "PAUSED", "DROPPED"]) {
+            const items = groupSeries([part(3, status, { year: 2026 }), part(1, "COMPLETED", { year: 2023 }), part(2, "COMPLETED", { year: 2025 })], frieren)
+            expect(shape(items)).toEqual([[status, 3], ["COMPLETED", [1, 2]]])
         }
-        const [group] = groups(groupSeries([part(1, "DROPPED"), part(2, "PAUSED"), part(3, "REPEATING")], rel({ 1: [2], 2: [3] })))
-        expect(group.status).toBe("REPEATING")
     })
 
-    it("places a group where its most active part stood and keeps the other entries in order", () => {
+    it("keeps watching and rewatching apart, they are two lists", () => {
+        expect(shape(groupSeries([part(1, "REPEATING"), part(2, "CURRENT")], rel({ 1: [2] })))).toEqual([["REPEATING", 1], ["CURRENT", 2]])
+    })
+
+    it("parts joined only through a part of another status stay one group", () => {
+        const items = groupSeries([part(1, "COMPLETED", { year: 2018 }), part(2, "DROPPED", { year: 2020 }), part(3, "COMPLETED", { year: 2022 })], frieren)
+        expect(shape(items)).toEqual([["COMPLETED", [1, 3]], ["DROPPED", 2]])
+    })
+
+    it("a listed part hidden by a search or filter still joins the others, but is no part itself", () => {
+        const s1 = part(1, "COMPLETED", { year: 2018 }), s2 = part(2, "DROPPED", { year: 2020 }), s3 = part(3, "COMPLETED", { year: 2022 })
+        expect(shape(groupSeries([s1, s3], frieren, [s1, s2, s3]))).toEqual([["COMPLETED", [1, 3]]])
+        expect(shape(groupSeries([s3], frieren, [s1, s2, s3]))).toEqual([["COMPLETED", 3]])
+    })
+
+    it("a series with groups in two lists has a head, a key, an average and a progress per group", () => {
+        const items = groups(groupSeries([
+            part(1, "COMPLETED", { year: 2018, score: 80, progress: 12 }), part(2, "COMPLETED", { year: 2019, score: 60, progress: 12 }),
+            part(3, "PLANNING", { year: 2020, score: 10 }), part(4, "PLANNING", { year: 2021 }),
+        ], rel({ 1: [2], 2: [3], 3: [4] })))
+        expect(items.map(item => [item.key, item.head.media.id, item.status])).toEqual([["series-1", 1, "COMPLETED"], ["series-3", 3, "PLANNING"]])
+        expect(groupAverage(items[0].parts)).toBe(70)
+        expect(groupProgress(items[0].parts)).toEqual({ watched: 24, released: 24, total: 24 })
+        expect(groupProgress(items[1].parts).watched).toBe(0)
+    })
+
+    it("places a group where its first part stood and keeps the other entries in order", () => {
         const a = part(1, "COMPLETED"), b = part(2, "CURRENT"), lone = part(9, "CURRENT"), c = part(3, "CURRENT")
         const items = groupSeries([a, lone, c, b], rel({ 1: [3], 3: [2] }))
-        expect(items.map(item => item.key)).toEqual(["entry-9", "series-1"])
+        expect(items.map(item => item.key)).toEqual(["entry-1", "entry-9", "series-2"])
     })
 
     it("leaves single entries single and counts a title in two lists once", () => {
-        const items = groupSeries([part(1, "CURRENT"), part(2, "COMPLETED"), part(1, "CURRENT")], rel({}))
-        expect(items.map(item => item.key)).toEqual(["entry-1", "entry-2"])
-        expect(groups(groupSeries([part(1, "CURRENT"), part(2, "COMPLETED"), part(1, "CURRENT")], rel({ 1: [2] })))[0].parts).toHaveLength(2)
+        const entries = [part(1, "CURRENT"), part(2, "CURRENT"), part(1, "CURRENT")]
+        expect(groupSeries(entries, rel({})).map(item => item.key)).toEqual(["entry-1", "entry-2"])
+        expect(groups(groupSeries(entries, rel({ 1: [2] })))[0].parts).toHaveLength(2)
     })
 })
 

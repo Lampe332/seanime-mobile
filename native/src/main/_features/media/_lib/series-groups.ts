@@ -10,15 +10,14 @@
  * - A title that is not in the lists does not bridge: with S2 missing, S1 and S3 form one group only when AniList relates
  *   them directly (rarely the case), otherwise each stays on its own.
  *
- * The group stands once, under the most active status of its parts (STATUS_RANK); it is named and covered by its head,
- * the earliest TV part by start date, else the earliest part.
+ * A group holds only parts of one list status (4.6.1): with S1 and S2 completed and S3 planned, S1 and S2 share a card
+ * under Completed and S3 stands alone under Planning. Parts are joined over all statuses first and split by status after,
+ * so S1 and S3 stay one group when S2 was dropped. A group is named and covered by its head, the earliest TV part by
+ * start date, else the earliest part.
  */
 
 /** The relations that join two parts of one series */
 export const SERIES_LINKS: ReadonlySet<string> = new Set(["SEQUEL", "PREQUEL", "PARENT", "SIDE_STORY"])
-
-/** The statuses from most to least active: a group stands under the first one any of its parts has */
-export const STATUS_RANK = ["CURRENT", "REPEATING", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"] as const
 
 type FuzzyDate = { year?: number | null, month?: number | null, day?: number | null } | null | undefined
 
@@ -46,13 +45,13 @@ export type SeriesRelations = ReadonlyMap<number, readonly number[]>
 
 export type SeriesGroup<E extends SeriesEntry> = {
     kind: "group"
-    /** Stable key for lists: "series-" and the head's media id */
+    /** Stable key for lists: "series-" and the head's media id (a title is a part of one group only) */
     key: string
     /** The part that names and covers the group */
     head: E
     /** All parts, by start date (unknown dates last) */
     parts: E[]
-    /** The most active status of the parts: the list the group stands in */
+    /** The status all parts share: the list the group stands in */
     status: string
 }
 
@@ -68,12 +67,6 @@ export function seriesLinks(edges: readonly SeriesEdge[] | null | undefined): nu
         if (edge?.relationType && SERIES_LINKS.has(edge.relationType) && typeof id === "number" && id > 0) ids.add(id)
     }
     return [...ids]
-}
-
-/** Lower is more active; an unknown status ranks after DROPPED */
-export function statusRank(status: string | null | undefined): number {
-    const at = STATUS_RANK.indexOf(status as typeof STATUS_RANK[number])
-    return at < 0 ? STATUS_RANK.length : at
 }
 
 function dateKey(date: FuzzyDate): number {
@@ -94,54 +87,54 @@ export function seriesHead<E extends SeriesEntry>(parts: readonly E[]): E {
 }
 
 /**
- * The entries with the parts of each series joined into one group. Entries without a media id or without a listed
- * relative stay single. Each item stands where the first entry of its status stood in `entries`, so a list sorted
- * before keeps its order; a group's other parts leave their places.
+ * The entries with the parts of each series that share a status joined into one group. `listed` are all entries of the
+ * user's lists, also those a search or filter leaves out of `entries`: they join parts without being one. Entries without
+ * a media id or without a listed relative of their status stay single. Each item stands where the first of its parts
+ * stood in `entries`, so a list sorted before keeps its order; a group's other parts leave their places.
  */
-export function groupSeries<E extends SeriesEntry>(entries: readonly E[], relations: SeriesRelations): SeriesItem<E>[] {
-    const index = new Map<number, number>()
-    entries.forEach((entry, at) => {
-        const id = entry.media?.id
-        if (typeof id === "number" && !index.has(id)) index.set(id, at)
-    })
-
-    const parent = entries.map((_, at) => at)
-    const root = (at: number): number => {
-        while (parent[at] !== at) at = parent[at] = parent[parent[at]]
-        return at
+export function groupSeries<E extends SeriesEntry>(entries: readonly E[], relations: SeriesRelations, listed: readonly SeriesEntry[] = entries): SeriesItem<E>[] {
+    const parent = new Map<number, number>()
+    for (const entry of [...listed, ...entries]) {
+        if (typeof entry.media?.id === "number") parent.set(entry.media.id, entry.media.id)
     }
-    for (const [id, at] of index) {
+    const root = (id: number): number => {
+        while (parent.get(id) !== id) id = parent.get(id)!
+        return id
+    }
+    for (const id of parent.keys()) {
         for (const other of relations.get(id) ?? []) {
-            const to = index.get(other)
-            if (to === undefined) continue
-            const a = root(at), b = root(to)
-            if (a !== b) parent[Math.max(a, b)] = Math.min(a, b)
+            if (parent.has(other)) parent.set(root(other), root(id))
         }
     }
 
-    const members = new Map<number, number[]>()
+    // a Map keeps the order its keys came in: each group stands at its first part
+    const members = new Map<string, E[]>()
+    const seen = new Set<number>()
     entries.forEach((entry, at) => {
         const id = entry.media?.id
+        if (typeof id !== "number") {
+            members.set(`entry-${at}`, [entry])
+            return
+        }
         // a second entry of the same title (another list) is not a part of its own
-        if (typeof id === "number" && index.get(id) !== at) return
-        const r = root(at)
-        members.set(r, [...members.get(r) ?? [], at])
+        if (seen.has(id)) return
+        seen.add(id)
+        const key = `${root(id)}-${entry.status ?? ""}`
+        const parts = members.get(key)
+        if (parts) parts.push(entry)
+        else members.set(key, [entry])
     })
 
-    const items: { at: number, item: SeriesItem<E> }[] = []
-    for (const ats of members.values()) {
-        if (ats.length === 1) {
-            const entry = entries[ats[0]]
-            items.push({ at: ats[0], item: { kind: "single", key: `entry-${entry.media?.id ?? ats[0]}`, entry, status: entry.status ?? "" } })
-            continue
+    return [...members].map(([key, parts]): SeriesItem<E> => {
+        const status = parts[0].status ?? ""
+        if (parts.length === 1) {
+            const id = parts[0].media?.id
+            return { kind: "single", key: typeof id === "number" ? `entry-${id}` : key, entry: parts[0], status }
         }
-        const parts = ats.map(at => entries[at]).sort(byStartDate)
-        const status = parts.map(part => part.status ?? "").sort((a, b) => statusRank(a) - statusRank(b))[0]
+        parts.sort(byStartDate)
         const head = seriesHead(parts)
-        const at = ats.find(at => (entries[at].status ?? "") === status) ?? ats[0]
-        items.push({ at, item: { kind: "group", key: `series-${head.media?.id}`, head, parts, status } })
-    }
-    return items.sort((a, b) => a.at - b.at).map(({ item }) => item)
+        return { kind: "group", key: `series-${head.media?.id}`, head, parts, status }
+    })
 }
 
 /**

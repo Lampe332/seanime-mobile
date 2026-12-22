@@ -288,21 +288,17 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const lists = React.useMemo(() => getPhoneLists(query.data?.MediaListCollection?.lists, showAdult), [query.data, showAdult])
     const filtered = React.useMemo(() => filterPhoneLists(type, lists, filters, sort, showAdult, tagMap), [type, lists, filters, sort, showAdult, tagMap])
     const shown = React.useMemo(() => searchPhoneLists(filtered, typedSearch), [filtered, typedSearch])
-    // Series groups (setting groupSeriesInLists): the parts of one series share a card under their most active status.
-    // Grouped over the status lists only; a custom list keeps every title on its own. Grouped twice: the whole lists decide
-    // which tabs stand, the filtered ones what they show and count.
+    // Series groups (setting groupSeriesInLists): the parts of one series with the same status share a card.
+    // Grouped over the status lists only; a custom list keeps every title on its own. The filtered lists are what the tabs
+    // show and count; the whole ones only join their parts.
     const allStatus = React.useMemo(() => lists.filter(list => !list.custom).flatMap(list => list.entries), [lists])
     const shownStatus = React.useMemo(() => shown.filter(list => !list.custom).flatMap(list => list.entries), [shown])
-    const allGroups = useSeriesGroups(allStatus)
-    const shownGroups = useSeriesGroups(shownStatus)
-    const grouped = allGroups.grouped && shownGroups.grouped
+    const { items: groupItems, grouped } = useSeriesGroups(shownStatus, allStatus)
     const tabs = React.useMemo(() => {
         const plain = getStatusTabs(type, lists, shown)
         if (!grouped) return plain
-        const countOf = (items: SeriesItem<ListEntry>[], status: string) => items.filter(item => item.status === status).length
-        return plain.filter(tab => tab.custom || countOf(allGroups.items, tab.value) > 0)
-            .map(tab => tab.custom ? tab : { ...tab, count: countOf(shownGroups.items, tab.value) })
-    }, [type, lists, shown, grouped, allGroups.items, shownGroups.items])
+        return plain.map(tab => tab.custom ? tab : { ...tab, count: groupItems.filter(item => item.status === tab.value).length })
+    }, [type, lists, shown, grouped, groupItems])
 
     // No "All lists" grid as on the desktop: one grid of every list repeats the titles of custom lists and hides their status.
     // Instead a new search follows its hits: when the shown list has none, the first list that has some shows instead, and the
@@ -329,9 +325,9 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const entries = React.useMemo(() => shown.find(list => list.key === status)?.entries ?? [], [shown, status])
     const custom = !!tabs.find(tab => tab.value === status)?.custom
     const items = React.useMemo<SeriesItem<ListEntry>[]>(() => grouped && !custom
-        ? shownGroups.items.filter(item => item.status === status)
+        ? groupItems.filter(item => item.status === status)
         : entries.map(entry => ({ kind: "single", key: `entry-${entry.media!.id}`, entry, status: entry.status ?? "" })),
-    [grouped, custom, shownGroups.items, status, entries])
+    [grouped, custom, groupItems, status, entries])
     const [openGroup, setOpenGroup] = React.useState<SeriesGroup<ListEntry> | null>(null)
     const closeGroup = React.useCallback(() => setOpenGroup(null), [])
     const { excluded } = useSeriesAverageExclusions()
