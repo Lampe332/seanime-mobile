@@ -55,8 +55,8 @@ describe("cardTextRoom (Stresstest 15)", () => {
         expect(cardTextRoom(cardLook("new"), false, { note: true, seasonTop: 6 })).toEqual({ box: 36 + 20 + 4 + 6 + 16 })
     })
 
-    it("Classic stays as it was: a title box only where asked", () => {
+    it("Classic: the same box only where asked, the date right under a one-line title (VT4)", () => {
         expect(cardTextRoom(cardLook("classic"), false)).toEqual({})
-        expect(cardTextRoom(cardLook("classic"), true, { reserveTitle: true })).toEqual({ title: 32 })
+        expect(cardTextRoom(cardLook("classic"), true, { reserveTitle: true })).toEqual({ box: 32 + 4 + 16 })
     })
 })

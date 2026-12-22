@@ -167,7 +167,7 @@ export function metadataSeason(metadata: unknown, format: string | null | undefi
 export type BadgeTitle = { english?: string | null, romaji?: string | null, userPreferred?: string | null } | null | undefined
 export type BadgeEdge = { relationType?: string | null, node?: { id?: number | null, type?: string | null, format?: string | null } | null } | null
 /** what the cover's top right tab needs of an anime: its format, its title and (when known) its AniList relations */
-export type BadgeMedia = { id: number, format?: string | null, title?: BadgeTitle, relations?: { edges?: readonly BadgeEdge[] | null } | null }
+export type BadgeMedia = { id: number, format?: string | null, episodes?: number | null, title?: BadgeTitle, relations?: { edges?: readonly BadgeEdge[] | null } | null }
 /** the prequel chain so far: the seasons counted, whether it reached the first series, else the id whose data is missing */
 export type SeasonChain = { season: number, complete: boolean, missing: number | null }
 
@@ -195,13 +195,15 @@ function prequelOf(media: BadgeMedia): number | null | undefined {
 
 /**
  * The season by AniList's relations (4.6.0, Nick): the PREQUEL chain back to the first anime, counting only series (TV,
- * TV short, ONA) and not a later part of the same season; films, specials and OVAs in between do not count.
+ * TV short, ONA) and not a later part of the same season; films, specials and OVAs in between do not count, nor does an ONA
+ * of one episode before it (ONE PIECE's pilot).
  */
 export function chainSeason(media: BadgeMedia, lookup: (id: number) => BadgeMedia | undefined): SeasonChain {
     let node = media, season = 0
     const seen = new Set<number>()
     for (;;) {
-        if (SERIES.has(node.format ?? "") && !laterPart(node.title)) season++
+        const single = node !== media && node.format === "ONA" && node.episodes === 1
+        if (SERIES.has(node.format ?? "") && !laterPart(node.title) && !single) season++
         seen.add(node.id)
         const prequel = prequelOf(node)
         if (prequel === undefined) return { season, complete: false, missing: node.id }

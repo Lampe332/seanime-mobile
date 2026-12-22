@@ -17,8 +17,10 @@ import {
     Nullish,
 } from "@/api/generated/types"
 import { joinDetailPages, nextDetailPage } from "@/api/hooks/detail-pages"
+import { addsToPlanning, type ListAnswer, type PageAnswer } from "@/core/anilist/added-entry"
+import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
-import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
+import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import * as React from "react"
@@ -62,13 +64,17 @@ export function useGetRawAnimeCollectionTags() {
 
 export function useRefreshAnimeCollection() {
     const queryClient = useQueryClient()
+    const fromMal = useMalStatus().data?.listService === "mal"
+    const user = useAtomValue(serverStatusAtom)?.user
+    // a guest's lists are the phone's own: no service was asked, so none is named
+    const service = fromMal || (!!user && !user.isSimulated)
 
     return useServerMutation<AL_AnimeCollection>({
         endpoint: API_ENDPOINTS.ANILIST.GetAnimeCollection.endpoint,
         method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
         onSuccess: async () => {
-            toast.success(tr("AniList is up-to-date", "AniList ist aktuell"))
+            if (service) toast.success(fromMal ? tr("MyAnimeList is up to date", "MyAnimeList ist aktuell") : tr("AniList is up-to-date", "AniList ist aktuell"))
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key] })
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key] })
@@ -93,8 +99,16 @@ export function useEditAnilistListEntry(id: Nullish<string | number>, type: "ani
         endpoint: API_ENDPOINTS.ANILIST.EditAnilistListEntry.endpoint,
         method: API_ENDPOINTS.ANILIST.EditAnilistListEntry.methods[0],
         mutationKey: [API_ENDPOINTS.ANILIST.EditAnilistListEntry.key, String(id)],
-        onSuccess: async () => {
-            toast.success(tr("Entry updated", "Eintrag aktualisiert"))
+        // asked before the change: afterwards the lists hold the title either way
+        onMutate: change => {
+            const anime = type === "anime"
+            return addsToPlanning(change.status, Number(id),
+                queryClient.getQueryData<PageAnswer>([anime ? API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key : API_ENDPOINTS.MANGA.GetMangaEntry.key, String(id)]),
+                (anime ? [API_ENDPOINTS.ANILIST.GetRawAnimeCollection.key, API_ENDPOINTS.ANILIST.GetAnimeCollection.key, API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key]
+                    : [API_ENDPOINTS.MANGA.GetRawAnilistMangaCollection.key, API_ENDPOINTS.MANGA.GetMangaCollection.key]).map(key => queryClient.getQueryData<ListAnswer>([key])))
+        },
+        onSuccess: async (_, __, added) => {
+            toast.success(added ? tr("Added to Planning", "Zu Geplant hinzugefügt") : tr("Entry updated", "Eintrag aktualisiert"))
             if (type === "anime") {
                 await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(id)] })
                 await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })

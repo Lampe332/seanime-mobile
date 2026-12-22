@@ -14,7 +14,7 @@ import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
-import { compactCardLine, coverFit, coverMarkHeight, coverMarkSize, coverTagKind, mediaEntryHref, ownScoreLine, type CoverFit } from "@/main/_features/media/_lib/media-card"
+import { compactCardLine, coverFit, coverMarkHeight, coverMarkSize, coverTagKind, mediaEntryHref, ownScoreLine, progressLine, progressOffCover, type CoverFit } from "@/main/_features/media/_lib/media-card"
 import { seasonYearLabel as mediaSeasonYearLabel } from "@/main/_features/media/_lib/media-labels"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
@@ -117,7 +117,7 @@ export type CoverCardProps = {
     progress?: { value: number, total: number }
     /** accent mark top right: new episodes, in the library, the user's score */
     badge?: string
-    /** plain mark bottom left: progress (on a compact card in the line under the title), episode, airing / upcoming */
+    /** plain mark bottom left: progress (in the line under the title on a compact card, or where the badge takes its room), episode, airing / upcoming */
     tag?: string
     meta?: React.ReactNode
     metaTone?: "accent"
@@ -175,11 +175,16 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     // a phone's small cards (four across): lower tabs, a smaller title and the progress under it, the tablet as before
     const compact = compactCard(width, useTabletLayout().isTablet)
     const metaText = meta == null ? "" : typeof meta === "string" ? meta : null
-    const lineProgress = compact && metaText !== null && !!tag && coverTagKind(tag) === "progress" ? tag : null
+    // a title of TVmaze (negative id) has no AniList list, library or preview: a tap opens it, nothing more
+    const foreign = isTvmazeId(media.id)
+    // a wider card's progress moves there too when new episodes leave it no room on the cover ("1176 new" before "4/1180")
+    const dub = useCoverDub(media, type === "anime" && !foreign)
+    const lineProgress = metaText !== null && !!tag && coverTagKind(tag) === "progress"
+        && (compact || progressOffCover({ width, chips: look.chips, inset: look.chips ? look.chipInset : 0, fontScale, badge, badgeFirst, tag, dub })) ? tag : null
     // the own score ends the line; a mark in front of it (Search) takes 16dp
     const lineRoom = width - (metaIcon ? 16 : 0)
     const line = metaText === null ? { meta, score: ownScore } : compact ? compactCardLine(metaText, lineProgress, ownScore ?? null, lineRoom, fontScale)
-        : ownScoreLine(metaText, ownScore ?? null, lineRoom, fontScale)
+        : lineProgress ? progressLine(metaText, lineProgress, ownScore ?? null, lineRoom, fontScale) : ownScoreLine(metaText, ownScore ?? null, lineRoom, fontScale)
     const metaColor = metaTone === "accent" && !lineProgress ? "font-semibold text-sm-accent" : "text-sm-text-subtle"
     const hasMeta = (line.meta != null && line.meta !== "") || !!line.score
     // the cover gives way under the finger and flies into the page it opens (cover-flight.tsx); a blurred one does not fly
@@ -188,8 +193,6 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     const room = cardTextRoom(look, compact, { reserveTitle })
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
-    // a title of TVmaze (negative id) has no AniList list, library or preview: a tap opens it, nothing more
-    const foreign = isTvmazeId(media.id)
 
     const card = (
         <Animated.View style={[{ width }, press.animatedStyle]}>
@@ -233,10 +236,9 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
             </View>
-            {/* Stresstest 15: New's text room is fixed (two title lines and the date line), the date right under the title */}
+            {/* Stresstest 15: a fixed text room (two title lines and the date line), the date right under the title */}
             <View className="gap-1" style={room.box ? { minHeight: room.box } : undefined}>
-            <Text numberOfLines={2} textBreakStrategy="simple" className={cn("font-medium", compact ? "text-[12px] leading-[16px]" : "text-[13px] leading-[18px]")}
-                style={room.title ? { minHeight: room.title } : undefined}>{breakableTitle(title)}</Text>
+            <Text numberOfLines={2} textBreakStrategy="simple" className={cn("font-medium", compact ? "text-[12px] leading-[16px]" : "text-[13px] leading-[18px]")}>{breakableTitle(title)}</Text>
             {hasMeta && (
                 <View className="flex-row items-center">
                     {metaIcon}

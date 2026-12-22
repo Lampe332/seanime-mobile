@@ -2,6 +2,7 @@ import { AL_AnimeStats, AL_MangaStats } from "@/api/generated/types"
 import { COLLECTION_SORTING_OPTIONS, DEFAULT_COLLECTION_PARAMS, filterListEntries } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
 import {
+    adultFilter,
     airedEpisodes,
     countActiveFilters,
     countValues,
@@ -11,6 +12,7 @@ import {
     formatIn,
     formatInSpoken,
     formatScore,
+    groupCounts,
     groupMetaText,
     genreFacet,
     getCardInfo,
@@ -133,6 +135,20 @@ describe("phone list cards", () => {
         expect(airedEpisodes(overgeared.media as any, NOW + 3 * DAY)).toBe(7)
         expect(airedEpisodes(anime(9, "x", { status: "FINISHED", episodes: 24 }), NOW)).toBe(24)
         expect(airedEpisodes(anime(9, "x", { status: "RELEASING" }), NOW)).toBeNull()
+    })
+
+    it("a series group counts its parts being watched or read like single cards do", () => {
+        const parts = [overgeared, mushoku, entry(anime(8, "Done", { status: "FINISHED", episodes: 24 }), "PLANNING")]
+        expect(groupCounts("anime", parts, NOW, () => 9, null)).toEqual({ fresh: 2, unread: 0, unwatched: 0 })
+        expect(groupCounts("anime", parts, NOW, () => 9, () => undefined)).toEqual({ fresh: 2, unread: 0, unwatched: 2 })
+        expect(groupCounts("anime", parts, NOW, () => 9, id => id === 3 ? 5 : undefined)).toEqual({ fresh: 2, unread: 0, unwatched: 7 })
+        const manga = [entry(anime(20, "A"), "CURRENT"), entry(anime(21, "B"), "COMPLETED")]
+        expect(groupCounts("manga", manga, NOW, () => 9, () => 4)).toEqual({ fresh: 0, unread: 9, unwatched: 0 })
+    })
+
+    it("adult off takes the adult tags along", () => {
+        expect(adultFilter(false, ["Ahegao", "Time Travel"])).toEqual({ adult: false, tags: ["Time Travel"] })
+        expect(adultFilter(true, ["Ahegao", "Time Travel"])).toEqual({ adult: true, tags: ["Ahegao", "Time Travel"] })
     })
 
     it("watching anime: bar, progress tag, new episodes of a running show and the next airing", () => {

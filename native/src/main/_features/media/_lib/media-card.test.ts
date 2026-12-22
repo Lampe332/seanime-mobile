@@ -1,7 +1,7 @@
 import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
 import { CARD_SIZE_FACTORS, gridLayout } from "@/components/shared/cover-layout"
-import { compactCardLine, COVER_CHIP, coverFit, coverMarkHeight, coverRowWidths, coverTagKind, markWidth, ownScoreLine, type CoverFitInput, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, userScoreColor } from "./media-card"
+import { compactCardLine, COVER_CHIP, coverFit, coverMarkHeight, coverRowWidths, coverTagKind, markWidth, ownScoreLine, type CoverFitInput, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, progressLine, progressOffCover, userScoreColor } from "./media-card"
 
 describe("card link", () => {
     it("opens the anime page or the manga page at the web paths", () => {
@@ -185,6 +185,23 @@ describe("the width of a card's texts", () => {
         expect(ownScoreLine("Sommer 2024", "10", 109)).toEqual({ meta: "Sommer", score: "10" })
         expect(ownScoreLine("Folge 12 in 5 Tagen", null, 109)).toEqual({ meta: "in 5 Tagen", score: null })
         expect(ownScoreLine("Folge 9 in 3 Tagen", null, 109)).toEqual({ meta: "Folge 9 in 3 Tagen", score: null })
+    })
+})
+
+describe("the progress of a wider card with new episodes", () => {
+    const card = { ...chips, width: three, badge: "1176 neu", badgeFirst: true, tag: "4/1180", dub: true }
+    it("leaves the cover only where the new episodes take its room", () => {
+        expect(progressOffCover(card)).toBe(true)
+        expect(progressOffCover({ ...card, chips: false, inset: 0, badge: "3 new", tag: "9/12" })).toBe(true)
+        expect(progressOffCover({ ...card, width: 158, badge: "3 new", tag: "9/12" })).toBe(false)
+        expect(progressOffCover({ ...card, badgeFirst: false })).toBe(false)
+        expect(progressOffCover({ ...card, badge: undefined })).toBe(false)
+    })
+    it("stands under the title, before the line's own words where both fit", () => {
+        expect(progressLine("2026", "4/12", null, three)).toEqual({ meta: "4/12 · 2026", score: null })
+        expect(progressLine("Folge 1181 in 2 Tagen", "4/1180", null, three)).toEqual({ meta: "4/1180", score: null })
+        expect(progressLine("Folge 7 in 2 Tagen", "4/12", null, 200)).toEqual({ meta: "4/12 · Folge 7 in 2 Tagen", score: null })
+        expect(progressLine("", "4/1180", null, three)).toEqual({ meta: "4/1180", score: null })
     })
 })
 

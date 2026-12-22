@@ -66,6 +66,15 @@ describe("coverBadge", () => {
     it("Steel Ball Run is season 7: an OVA does not count, Stone Ocean's parts are one season", () => {
         expect(coverBadge(steelBallRun, library(...jojo))).toBe("S7")
     })
+    it("ONE PIECE is season 1: an ONA of one episode before it is no season, one of several is", () => {
+        const pilot = anime(167404, "ONA", "ONE PIECE: Pilot")
+        const onePiece = anime(21, "TV", "ONE PIECE", [{ id: 167404, format: "ONA" }])
+        expect(coverBadge(onePiece, library({ ...pilot, episodes: 1 }))).toBe("S1")
+        expect(coverBadge(onePiece, library({ ...pilot, episodes: 12 }))).toBe("S2")
+        expect(coverBadge(onePiece, library({ ...pilot, episodes: null }))).toBe("S2")
+        // the card's own title keeps its number
+        expect(coverBadge({ ...steelBallRun, episodes: 1 }, library(...jojo.map(item => item.format === "ONA" ? { ...item, episodes: 12 } : item)))).toBe("S7")
+    })
     it("Dear Friend is season 3: the films between the series do not count", () => {
         expect(coverBadge(dearFriend, library(...buta))).toBe("S3")
     })

@@ -7,6 +7,7 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import {
+    adultFilter,
     ANIME_FORMATS,
     countValues,
     type FacetCount,
@@ -157,7 +158,7 @@ export function ListsFilterSheet(props: FilterSheetProps) {
             {showAdult && (
                 <View className="overflow-hidden rounded-surface">
                     <SwitchRow label={t("Only adult titles", "Nur Titel für Erwachsene")} description={t("Shows adult tags too.", "Zeigt auch Tags für Erwachsene.")}
-                        checked={filters.adult} onCheckedChange={adult => set({ adult })} />
+                        checked={filters.adult} onCheckedChange={adult => set(adultFilter(adult, filters.tags))} />
                 </View>
             )}
 

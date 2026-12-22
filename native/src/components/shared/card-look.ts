@@ -73,13 +73,13 @@ const TEXT_GAP = 4
 /**
  * Stresstest 15: the room under a card's cover, fixed so a row's cards end level without measuring a card. New keeps two
  * title lines plus the season line as one box (`box`): the date sits right under a one-line title and the spare room
- * falls below it, also when a card has no date. Classic keeps its title box only where asked (`title`, reserveTitle).
+ * falls below it, also when a card has no date. Classic keeps the same box only where asked (reserveTitle).
  */
-export function cardTextRoom(look: Pick<CardLook, "titleTwoLines">, compact: boolean, extra: { reserveTitle?: boolean, note?: boolean, seasonTop?: number } = {}): { box?: number, title?: number } {
+export function cardTextRoom(look: Pick<CardLook, "titleTwoLines">, compact: boolean, extra: { reserveTitle?: boolean, note?: boolean, seasonTop?: number } = {}): { box?: number } {
     const title = 2 * (compact ? TITLE_LINE.compact : TITLE_LINE.normal)
     if (look.titleTwoLines) {
         const note = extra.note ? TEXT_GAP + META_LINE : 0
         return { box: title + note + TEXT_GAP + (extra.seasonTop ?? 0) + META_LINE }
     }
-    return extra.reserveTitle ? { title } : {}
+    return extra.reserveTitle ? { box: title + TEXT_GAP + META_LINE } : {}
 }

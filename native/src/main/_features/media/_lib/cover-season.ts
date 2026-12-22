@@ -22,7 +22,7 @@ let lastAt = 0
 let version = 0
 
 const CHAIN = `query CoverChain($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) {
-    id format title { romaji english } relations { edges { relationType(version: 2) node { id type format } } } } } }`
+    id format episodes title { romaji english } relations { edges { relationType(version: 2) node { id type format } } } } } }`
 
 type Answer = { Page?: { media?: (BadgeMedia | null)[] | null } | null }
 

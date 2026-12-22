@@ -106,6 +106,7 @@ const anilist: HttpFetch = async (_url, init) => {
     // public: the main studios of the titles asked for, a publisher among them as AniList lists it
     if (operation === "MediaStudios") return ok({ Page: { media: (variables.ids as number[]).map(id => ({ id, studios: { nodes: STUDIOS } })) } })
     if (operation === "LoginViewer") return ok({ Viewer: { id: viewer, name: "tester", avatar: null, isBlocked: false, options: null } })
+    if (operation === "EntryManga") return ok({ Media: titleOf(variables.id as number) })
     if (operation === "ViewerEntry") {
         const id = variables.id as number
         if (!KINDS[id]) return answer(404, { errors: [{ message: "Not Found.", status: 404 }], data: { Media: null } })
@@ -793,6 +794,27 @@ describe("the app without AniList", () => {
         expect(await rows()).toHaveLength(0)
         expect(asked.filter(item => item.operation !== "MediaStudios")).toEqual([])
         expect(await anilistSyncState(environment)).toMatchObject({ waiting: 0, localAccount: true })
+    })
+
+    it("puts a manga the device does not know on the local account's list, its title asked of AniList without an account", async () => {
+        token = null
+        await (await environment.database()).delete(account)
+        const planned = { mediaId: MANGA, status: "PLANNING", score: 0, progress: 0, type: "manga" }
+        reach = "down"
+        await expect(edit(planned)).rejects.toThrow("this title is not known on this device yet; open it once with a network")
+        expect(await entryInLists(MANGA, "MANGA")).toBeNull()
+        reach = "up"
+        asked = []
+        expect(await edit(planned)).toBe(true)
+        expect(await entryInLists(MANGA, "MANGA")).toMatchObject({ list: { status: "PLANNING" }, entry: { status: "PLANNING", media: { id: MANGA, chapters: 236, title: { userPreferred: `Title ${MANGA}` } } } })
+        expect(asked.map(item => item.operation)).toEqual(["EntryManga"])
+        // the title is kept: taken off and put back without a network
+        await remove({ mediaId: MANGA, type: "manga" })
+        expect(await entryInLists(MANGA, "MANGA")).toBeNull()
+        reach = "down"
+        await edit(planned)
+        expect((await entryInLists(MANGA, "MANGA"))?.entry).toMatchObject({ status: "PLANNING" })
+        expect(await rows()).toHaveLength(0)
     })
 
     it("gives the local account's finished anime their studios from AniList, once, and keeps the lists when AniList cannot be reached", async () => {

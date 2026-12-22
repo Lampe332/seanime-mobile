@@ -91,6 +91,9 @@ const CORE_ERRORS_DE: Record<string, string> = {
     "This episode is no longer on the Plex server": "Diese Folge ist nicht mehr auf dem Plex-Server",
     "This episode has no file on the Plex server": "Diese Folge hat keine Datei auf dem Plex-Server",
     "The episode is not in the media server's library": "Die Folge ist nicht in der Bibliothek des Medienservers",
+    "this title is not known on this device yet; open it once with a network": "Dieser Titel ist auf diesem Gerät noch nicht bekannt. Öffne ihn einmal mit Internet.",
+    "This title is not on MyAnimeList": "Diesen Titel gibt es nicht auf MyAnimeList",
+    "This title is no longer on MyAnimeList": "Diesen Titel gibt es nicht mehr auf MyAnimeList",
     // what a starting stream says while it waits (the player shows it with coreErrorText)
     "Looking for a torrent…": "Torrent wird gesucht…",
     "Adding the torrent…": "Torrent wird hinzugefügt…",

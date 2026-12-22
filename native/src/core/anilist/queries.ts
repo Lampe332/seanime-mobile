@@ -186,6 +186,9 @@ export const ANIME_BASE = `query AnimeBase($id: Int) { Media(id: $id, type: ANIM
 /** An anime as its page in the library carries it (phase 5a-1): the fields of the lists and the next episode to air */
 export const ENTRY_MEDIA = `query EntryMedia($id: Int) { Media(id: $id, type: ANIME) { ${animeFields} ${nextEpisode} } }`
 
+/** A manga as its card shows it, for a new entry of the local account (changes.ts titleFor) */
+export const ENTRY_MANGA = `query EntryManga($id: Int) { Media(id: $id, type: MANGA) { ${mangaFields} volumes } }`
+
 /** One manga as the lists show it, with the user's entry for it (or null), for the manga page in the core (§4n) */
 export const MANGA_WITH_ENTRY = `query MangaWithEntry($id: Int) { Media(id: $id, type: MANGA) { ${mangaFields} mediaListEntry { ${entryFields} } } }`
 

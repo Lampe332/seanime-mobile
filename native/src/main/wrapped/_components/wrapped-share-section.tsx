@@ -100,6 +100,7 @@ export function WrappedShareSection({ view }: { view: WrappedView }) {
         }
         catch {
             made.delete(image)
+            setFailedImage(image)
         }
         finally {
             setSharing(false)

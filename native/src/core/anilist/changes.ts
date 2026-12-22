@@ -11,7 +11,7 @@ import { INCOGNITO_ERROR, incognitoOn } from "../settings/incognito"
 import { scrobbleMarked } from "../trackers/scrobble"
 import { anilistStateChanged, sharedCacheOnly } from "./cache-only"
 import { AnilistFailure, askAnilist, changeAnilist, clientFor, sharedSignIn, signInAccepted } from "./client"
-import { DELETE_ENTRY, ENTRY_MEDIA, VIEWER_ENTRY, VIEWER_ID, saveEntryMutation } from "./queries"
+import { DELETE_ENTRY, ENTRY_MANGA, ENTRY_MEDIA, VIEWER_ENTRY, VIEWER_ID, saveEntryMutation } from "./queries"
 import { type ListCollection, type ListKind, keepAnswer, keepCollection, putEntry, removeEntry, storedAnswer, storedCollection, storedEntry, withoutEmpty } from "./store"
 import { setOwnProgress } from "../tvmaze/own-shows"
 import { isTvmazeId } from "../tvmaze/tvmaze"
@@ -224,17 +224,21 @@ async function dropIfUnchanged(database: CoreDatabase, row: Row, base?: Change["
 
 /**
  * The short form of a title the lists do not know yet, so that a new entry shows at once: the one kept for its anime
- * page (library.ts, `library-media:<id>`), else, for the local account only, asked of AniList (public, no token; a queued
- * change gets its title from AniList's answer when it is sent). Null: not to be had now.
+ * page (library.ts, `library-media:<id>`) or a manga asked here before (`manga-media:<id>`, no page keeps one), else, for
+ * the local account only, asked of AniList (public, no token; a queued change gets its title from AniList's answer when it
+ * is sent). Null: not to be had now.
  */
 async function titleFor(environment: Environment, database: CoreDatabase, kind: ListKind, mediaId: number, ask: boolean): Promise<Json | null> {
-    if (kind !== "ANIME") return null
-    const kept = await storedAnswer(database, `library-media:${mediaId}`)
+    const manga = kind === "MANGA"
+    const kept = await storedAnswer(database, manga ? `manga-media:${mediaId}` : `library-media:${mediaId}`)
     if (typeof kept === "object" && kept !== null) return kept as Json
     if (!ask) return null
     try {
-        const media = (await askAnilist(clientFor(environment), ENTRY_MEDIA, { id: mediaId })).Media
-        return typeof media === "object" && media !== null ? withoutEmpty(media) as Json : null
+        const media = (await askAnilist(clientFor(environment), manga ? ENTRY_MANGA : ENTRY_MEDIA, { id: mediaId })).Media
+        if (typeof media !== "object" || media === null) return null
+        const title = withoutEmpty(media) as Json
+        if (manga) await keepAnswer(database, `manga-media:${mediaId}`, title, environment.now())
+        return title
     }
     catch (error) {
         if (error instanceof AnilistFailure) return null

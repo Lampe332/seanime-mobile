@@ -42,6 +42,7 @@ import {
     getListFacts,
     getPhoneLists,
     getStatusTabs,
+    groupCounts,
     groupMetaText,
     type ListEntry,
     type ListsFilters,
@@ -139,8 +140,9 @@ export function ListsPhone() {
     }, [stats]))
     useFocusEffect(React.useCallback(() => () => setStatsOpen(false), []))
     const fromMal = useMalStatus().data?.listService === "mal"
-    const { mutate: refresh, mutateAsync: refreshAsync, isPending: refreshing } = useRefreshLists(t, fromMal)
-    // pull to refresh: the same "Refresh AniList" (read only), its spinner held by the page until AniList answered
+    const { mutate: refresh, mutateAsync: refreshAsync, isPending: refreshing } = useRefreshLists(t, fromMal ? "mal" : hasAniList ? "anilist" : null)
+    // pull to refresh: the same "Refresh AniList" (read only), its spinner held by the page until AniList answered; a guest's
+    // reads the phone's own lists again and names no service
     const pullRefresh = () => refreshing ? Promise.resolve() : refreshAsync()
 
     const refreshButton = hasAniList && <ListsAction icon={RefreshCcw} label={t("Refresh", "Aktualisieren")} spinning={refreshing}
@@ -191,9 +193,9 @@ function TypeSwitch({ type, onType, children }: { type: ListType, onType: (type:
 
 /**
  * "Refresh AniList" as in the sidebar (the server refreshes the anime list and, in the background, the manga list), with
- * the same invalidations but toasts in the app language; the shared hook toasts in English.
+ * the same invalidations but toasts in the app language that name the service the lists come from (null: a guest's own).
  */
-function useRefreshLists(t: Translate, fromMal: boolean) {
+function useRefreshLists(t: Translate, service: "mal" | "anilist" | null) {
     const queryClient = useQueryClient()
     const offlineAware = useOfflineAware()
     return useServerMutation<AL_AnimeCollection>({
@@ -201,7 +203,7 @@ function useRefreshLists(t: Translate, fromMal: boolean) {
         method: API_ENDPOINTS.ANILIST.GetAnimeCollection.methods[1],
         mutationKey: [API_ENDPOINTS.ANILIST.GetAnimeCollection.key],
         onSuccess: async () => {
-            toast.success(fromMal ? t("MyAnimeList is up to date", "MyAnimeList ist aktuell") : t("AniList is up to date", "AniList ist aktuell"))
+            if (service) toast.success(service === "mal" ? t("MyAnimeList is up to date", "MyAnimeList ist aktuell") : t("AniList is up to date", "AniList ist aktuell"))
             for (const key of [
                 API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key,
                 API_ENDPOINTS.ANILIST.GetAnimeCollection.key,
@@ -221,7 +223,13 @@ function useRefreshLists(t: Translate, fromMal: boolean) {
         // Replaces the shared English error toast; a failed sign-in already leads to the login (buildSeaQuery).
         onError: error => {
             if (error.response?.status === 401) return
-            toast.error(error.response?.data?.error?.includes("Too many requests")
+            if (!service) return void toast.error(t("Your lists could not be refreshed.", "Deine Listen konnten nicht aktualisiert werden."))
+            const busy = error.response?.data?.error?.includes("Too many requests")
+            if (service === "mal") return void toast.error(busy
+                ? t("MyAnimeList is busy right now. Try again in a minute.", "MyAnimeList ist gerade ausgelastet. Versuch es in einer Minute noch einmal.")
+                : offlineAware(["MyAnimeList could not be refreshed.", "MyAnimeList konnte nicht aktualisiert werden."],
+                    ["No internet connection, so MyAnimeList could not be refreshed.", "Keine Internetverbindung, deshalb konnte MyAnimeList nicht aktualisiert werden."]))
+            toast.error(busy
                 ? t("AniList is busy right now. Try again in a minute.", "AniList ist gerade ausgelastet. Versuch es in einer Minute noch einmal.")
                 : offlineAware(["AniList could not be refreshed.", "AniList konnte nicht aktualisiert werden."],
                     ["No internet connection, so AniList could not be refreshed.", "Keine Internetverbindung, deshalb konnte AniList nicht aktualisiert werden."]))
@@ -541,7 +549,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
         <Animated.View style={[{ paddingHorizontal: gap / 2, paddingBottom: rowGap }, swapStyle]}>
             <ListTile tilePad={tilePad} glass={glass}>{item.kind === "group"
                 ? <GroupCard type={type} group={item} width={coverWidth} blurAdult={blurAdult} now={now} excluded={excluded}
-                    library={type === "anime" ? libraryOf.get(item.head.media!.id) : undefined} onOpen={setOpenGroup} />
+                    libraryOf={libraryOf} showUnwatched={showUnwatched} unreadOf={unreadOf} onOpen={setOpenGroup} />
                 : <ListCard type={type} entry={item.entry} width={coverWidth} blurAdult={blurAdult}
                     // Only covers of running shows need the clock ("Ep 7 in 2 h").
                     now={type === "anime" && (item.entry.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
@@ -665,27 +673,33 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
 
 /**
  * A series group: the head's cover with the other parts' edges behind it, the progress over all parts at the lower left and,
- * before it, new episodes of any part. The average of the user's scores stands under the cover, where no tab takes its room
+ * before it, new episodes or unread chapters of any part, else the unwatched count, as on a single card. The average of
+ * the user's scores stands under the cover, where no tab takes its room
  * (groupMetaText); a tap lists the parts (SeriesSheet).
  */
-const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult, now, excluded, library, onOpen }: {
+const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult, now, excluded, libraryOf, showUnwatched, unreadOf, onOpen }: {
     type: ListType
     group: SeriesGroup<ListEntry>
     width: number
     blurAdult: boolean
     now: number
     excluded: ReadonlySet<number>
-    library: LibraryInfo | undefined
+    libraryOf: ReadonlyMap<number, LibraryInfo>
+    showUnwatched: boolean
+    unreadOf: (entry: ListEntry) => number
     onOpen: (group: SeriesGroup<ListEntry>) => void
 }) {
     const t = useTr()
     const media = group.head.media!
     const parts = group.parts.length
-    const fresh = group.parts.reduce((sum, part) => sum + getCardInfo(type, part, now).fresh, 0)
+    const library = type === "anime" ? libraryOf.get(media.id) : undefined
+    const { fresh, unread, unwatched } = groupCounts(type, group.parts, now, unreadOf, showUnwatched ? id => libraryOf.get(id)?.unwatched : null)
     const score = seriesScore(group.parts, excluded)
     const tag = seriesProgressLabel(group.parts)
     const { watched, total, released } = groupProgress(group.parts)
-    const badge = fresh > 0 ? t(`${fresh} new`, `${fresh} neu`) : undefined
+    const badge = fresh > 0 ? t(`${fresh} new`, `${fresh} neu`)
+        : unread > 0 ? t(`${unread} new`, `${unread} neu`)
+            : unwatched > 0 ? t(`${unwatched} left`, `${unwatched} offen`) : undefined
     const fontScale = useWindowDimensions().fontScale
     const unit = type === "anime" ? t("episodes", "Folgen") : t("chapters", "Kapitel")
     const label = [
@@ -694,12 +708,14 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
         watched > 0 && (total ? t(`${watched} of ${total} ${unit} watched`, `${watched} von ${total} ${unit} gesehen`) : type === "anime" ? plural(t, watched, ["1 episode watched", "{0} episodes watched"], ["1 Folge gesehen", "{0} Folgen gesehen"])
                 : plural(t, watched, ["1 chapter read", "{0} chapters read"], ["1 Kapitel gelesen", "{0} Kapitel gelesen"])),
         fresh > 0 && plural(t, fresh, ["1 new episode", "{0} new episodes"], ["1 neue Folge", "{0} neue Folgen"]),
+        unread > 0 && plural(t, unread, ["1 new chapter", "{0} new chapters"], ["1 neues Kapitel", "{0} neue Kapitel"]),
+        fresh === 0 && unwatched > 0 && plural(t, unwatched, ["1 episode left", "{0} episodes left"], ["1 Folge offen", "{0} Folgen offen"]),
         score.average != null && t(`your average ${formatScore(t, score.average)}`, `dein Durchschnitt ${formatScore(t, score.average)}`),
     ].filter(Boolean).join(", ")
     const open = React.useCallback(() => onOpen(group), [onOpen, group])
     // the seasons tab top right spans the parts ("S1-3")
     const partMedia = React.useMemo(() => group.parts.flatMap(part => part.media ? [part.media as AL_BaseAnime | AL_BaseManga] : []), [group.parts])
-    return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} tag={tag}
+    return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} badgeFirst={fresh > 0 || unread > 0} tag={tag}
         progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={groupMetaText(t, parts, score.average, width, fontScale)}
         inLibrary={!!library?.local} stack={parts} group={partMedia} onOpen={open} label={label} />
 })

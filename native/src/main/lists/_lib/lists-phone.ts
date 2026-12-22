@@ -245,6 +245,29 @@ export function getCardInfo(type: ListType, entry: ListEntry, now: number): Card
     return info
 }
 
+/**
+ * A series group's counts over its parts, by the rules of a single card: new episodes, unread chapters and unwatched
+ * episodes only of parts being watched or read, unwatched from the local files where the title has some. `localUnwatched`
+ * is null while the theme's unwatched count is off.
+ */
+export function groupCounts(type: ListType, parts: readonly ListEntry[], now: number, unreadOf: (entry: ListEntry) => number,
+    localUnwatched: ((id: number) => number | null | undefined) | null) {
+    const counts = { fresh: 0, unread: 0, unwatched: 0 }
+    for (const part of parts) {
+        if (part.status !== "CURRENT" && part.status !== "REPEATING") continue
+        const info = getCardInfo(type, part, now)
+        counts.fresh += info.fresh
+        if (type === "manga") counts.unread += unreadOf(part)
+        else if (localUnwatched) counts.unwatched += localUnwatched(part.media!.id) ?? info.unwatched
+    }
+    return counts
+}
+
+/** "Only adult titles" switched: off, the adult tags go too, as their chips are no longer there to take them off */
+export function adultFilter(adult: boolean, tags: string[]): Pick<ListsFilters, "adult" | "tags"> {
+    return { adult, tags: adult ? tags : tags.filter(tag => !ADULT_TAGS.has(tag)) }
+}
+
 /** List data for DOM plugins, shaped like MediaEntryCard's data-list-data. */
 export function listDataOf(entry: ListEntry) {
     const date = (value?: { year?: number, month?: number, day?: number }) =>

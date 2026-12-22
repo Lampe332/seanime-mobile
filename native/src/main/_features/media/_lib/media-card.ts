@@ -224,6 +224,19 @@ export function compactCardLine(meta: string, progress: string | null, score: st
     return { meta: shown, score: own && lineWidth(shown, fontScale) <= besideScore(own, room, fontScale) ? own : null }
 }
 
+/** Whether the card's news leaves its progress no room on the cover, so that it stands in the line below (progressLine) */
+export function progressOffCover(input: Pick<CoverFitInput, "width" | "chips" | "inset" | "fontScale" | "badgeFirst" | "dub"> & { badge: string | undefined, tag: string }): boolean {
+    if (!input.badge || !input.badgeFirst) return false
+    return coverFit({ ...input, badge: input.badge, compact: false, library: false, score: null, season: null, badgeIcon: false, counted: true }).tag === null
+}
+
+/** The line under a card whose progress moved there (progressOffCover): before the line's own words where both fit, else as on a compact card */
+export function progressLine(meta: string, progress: string, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
+    const left = score ? besideScore(score, room, fontScale) : room
+    const both = [meta, AIRING_TIME.exec(meta)?.[1]].filter(part => !!part).map(part => `${progress} · ${part}`).find(text => lineWidth(text, fontScale) <= left)
+    return both ? { meta: both, score } : compactCardLine(meta, progress, score, room, fontScale)
+}
+
 /** Unwatched episodes of a series being watched: from the local files when it is in the library, else from AniList. */
 export function cardUnwatchedCount(media: Nullish<AL_BaseAnime>, progress: Nullish<number>,
     libraryData?: Nullish<Anime_EntryLibraryData>, nakamaLibraryData?: Nullish<Anime_NakamaEntryLibraryData>) {
