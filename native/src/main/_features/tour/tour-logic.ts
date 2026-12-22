@@ -309,6 +309,7 @@ export function tutorialEnd(run: TutorialRun, reason: TourEnd, at: number, total
     return {
         seen,
         accountSeen: seen && !run.animeId,
-        goTo: reason !== "finished" || run.fromExtensions ? null : run.animeId ? "anime" : "home",
+        // the short run came from an anime's page: left without a source it goes back there too, not to the marketplace
+        goTo: run.fromExtensions ? null : run.animeId ? "anime" : reason === "finished" ? "home" : null,
     }
 }

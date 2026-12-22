@@ -112,8 +112,10 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     // the repository step points at "Add repository" while the notice shows, else at "Change"
     const missing = view.missing.length > 0
     const pickable = React.useMemo(() => availableKinds(data).length > 0, [data])
-    // not while the list loads: only then it is known whether "Add marketplace" shows, or there are sources to go on to
-    const changeRef = useTourTarget(tourOn && !missing && !isPending ? TOUR_TARGETS.changeRepo : null)
+    // not while the list loads: only then it is known whether "Add marketplace" shows, or there are sources to go on to; nor
+    // over a list that failed, whose notice and "Try again" the card would cover
+    const failed = isError && !data
+    const changeRef = useTourTarget(tourOn && !missing && !isPending && !failed ? TOUR_TARGETS.changeRepo : null)
     const addRef = useTourTarget(tourOn && missing ? TOUR_TARGETS.changeRepo : null, "add")
 
     // The error names a missing connection (web: navigator.onLine). A reload that fails over a shown list has no notice,
@@ -218,7 +220,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                 </View>
             )}
 
-            {isError && !data ? (
+            {failed ? (
                 <Notice text={offline ? t("No internet connection, so the marketplace could not be loaded.", "Keine Internetverbindung, deshalb konnte der Marktplatz nicht geladen werden.")
                     : t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden.")}>
                     <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />

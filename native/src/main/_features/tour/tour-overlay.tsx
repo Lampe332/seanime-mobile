@@ -451,8 +451,7 @@ function TourCard({ step, index, total, isModal, moves, isTablet, compact = fals
                         {total > 1 && (
                             <View accessibilityLabel={t(`Step ${index + 1} of ${total}`, `Schritt ${index + 1} von ${total}`)} className="flex-row items-center gap-1.5">
                                 {Array.from({ length: total }, (_, i) => i === index
-                                    // the pill moves on from the last step's place
-                                    ? <Animated.View key={i} entering={animate && index > 0 ? pillIn(m, moves.contentDelay) : undefined} className="h-1.5 w-5 rounded-full bg-brand-400" />
+                                    ? <View key={i} className="h-1.5 w-5 rounded-full bg-brand-400" />
                                     : <View key={i} className={cn("h-1.5 w-1.5 rounded-full", i < index ? "bg-brand-400/50" : "bg-gray-700")} />)}
                             </View>
                         )}
@@ -478,13 +477,6 @@ function TourCard({ step, index, total, isModal, moves, isTablet, compact = fals
             </View>
         </View>
     )
-}
-
-function pillIn(m: TourMotion, delay: number) {
-    return new Keyframe({
-        0: { transform: [{ translateX: -TOUR_FINALE.pillShift }] },
-        100: { transform: [{ translateX: 0 }], easing: Easing.bezier(...m.ease) },
-    }).duration(m.part).delay(delay)
 }
 
 const CHECK_PATH = "M20 6 9 17l-5-5"

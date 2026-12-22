@@ -207,7 +207,7 @@ describe("first-run tutorial", () => {
         expect(tutorialEnd({}, "skipped", 0, steps.length)).toEqual({ seen: false, accountSeen: false, goTo: null })
         expect(tutorialEnd({}, "dismissed", 3, steps.length)).toEqual({ seen: false, accountSeen: false, goTo: null })
         // the source sheet is the short run's last card: closing it without a source is no end
-        expect(tutorialEnd({ animeId: 21 }, "dismissed", 3, 4)).toEqual({ seen: false, accountSeen: false, goTo: null })
+        expect(tutorialEnd({ animeId: 21 }, "dismissed", 3, 4)).toEqual({ seen: false, accountSeen: false, goTo: "anime" })
     })
 
     it("shows two buttons on the welcome card (Later and Show me), no Back", () => {
