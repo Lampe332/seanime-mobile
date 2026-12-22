@@ -61,8 +61,9 @@ export function SettingsAccountSection({ t }: { t: Translate }) {
     const phase = accountPhase({ loaded: account.loaded, signedIn: account.signedIn, hasKey: account.hasKey, lastResult: lastSync })
     // the own picture needs no account: without one it stays on this device (profile-picture.ts)
     return <View className="gap-6">
-        <ProfilePicture t={t} />
-        <AnilistAccountsLink />
+        <SettingsGroup title={t("Profile", "Profil")} notice={<View className="pb-2"><ProfilePicture t={t} /></View>}>
+            <AnilistAccountsLink />
+        </SettingsGroup>
         <ListImportGroup t={t} />
         {phase === "loading" && loadFailed ? <LoadFailed t={t} />
             : phase === "loading" ? <Muted className="px-1 text-[15px]">{t("Loading…", "Wird geladen …")}</Muted>
@@ -194,6 +195,9 @@ function CredentialsForm({ t, mode, onBack, onCode }: { t: Translate, mode: "cre
     // Settings stays mounted under the next page: the field lets go of the keyboard then (page-focus.ts)
     const emailRef = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(emailRef)
+    const passwordRef = React.useRef<TextInputInstance>(null)
+    const repeatRef = React.useRef<TextInputInstance>(null)
+    const [emailLeft, setEmailLeft] = React.useState(false)
     const strength = passwordStrength(password, email)
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
     const ready = emailOk && (create ? strength >= 2 && repeat === password : password.length > 0) && !busy
@@ -222,11 +226,15 @@ function CredentialsForm({ t, mode, onBack, onCode }: { t: Translate, mode: "cre
             <View className="gap-2 bg-sm-surface px-0 py-1">
                 <TextInput {...accentInput} ref={emailRef} value={email} onChangeText={setEmail} placeholder={t("Email", "E-Mail")} placeholderTextColor={colors.smTextSubtle}
                     accessibilityLabel={t("Email", "E-Mail")} autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress"
-                    keyboardType="email-address" returnKeyType="next" className={FIELD} />
-                <PasswordField t={t} value={password} onChangeText={setPassword} label={t("Password", "Passwort")} newPassword={create}
-                    returnKeyType={create ? "next" : "go"} onSubmitEditing={create ? undefined : () => void submit()} />
+                    keyboardType="email-address" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()}
+                    onBlur={() => setEmailLeft(true)} className={cn(FIELD, emailLeft && !!email.trim() && !emailOk && "border-2 border-sm-danger")} />
+                {emailLeft && !!email.trim() && !emailOk && <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">
+                    {t("This is not an email address. Write it like name@example.com.", "Das ist keine E-Mail-Adresse. Schreib sie wie name@example.com.")}
+                </Text>}
+                <PasswordField t={t} value={password} onChangeText={setPassword} label={t("Password", "Passwort")} newPassword={create} inputRef={passwordRef}
+                    returnKeyType={create ? "next" : "go"} onSubmitEditing={create ? () => repeatRef.current?.focus() : () => void submit()} />
                 {create && <StrengthMeter t={t} score={strength} />}
-                {create && <RepeatField t={t} label={t("Repeat password", "Passwort wiederholen")} password={password} value={repeat} onChangeText={setRepeat} onSubmitEditing={() => void submit()} />}
+                {create && <RepeatField t={t} label={t("Repeat password", "Passwort wiederholen")} password={password} value={repeat} onChangeText={setRepeat} inputRef={repeatRef} onSubmitEditing={() => void submit()} />}
                 {!!error && <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{error}</Text>}
             </View>
         </SettingsGroup>
@@ -408,7 +416,7 @@ function StrengthMeter({ t, score }: { t: Translate, score: 0 | 1 | 2 | 3 | 4 })
 }
 
 /** A password field with a Show / Hide button, so a typo can be seen before it locks the user out */
-function PasswordField({ t, value, onChangeText, label, newPassword, returnKeyType, onSubmitEditing, invalid }: {
+function PasswordField({ t, value, onChangeText, label, newPassword, returnKeyType, onSubmitEditing, invalid, inputRef }: {
     t: Translate
     value: string
     onChangeText: (value: string) => void
@@ -417,17 +425,20 @@ function PasswordField({ t, value, onChangeText, label, newPassword, returnKeyTy
     returnKeyType?: "next" | "go" | "done"
     onSubmitEditing?: () => void
     invalid?: boolean
+    /** Lets the field before it move the focus here ("Next" on the keyboard) */
+    inputRef?: React.RefObject<TextInputInstance | null>
 }) {
     const colors = useThemeColors()
     const [shown, setShown] = React.useState(false)
     const Icon = shown ? EyeOff : Eye
-    const ref = React.useRef<TextInputInstance>(null)
+    const ownRef = React.useRef<TextInputInstance>(null)
+    const ref = inputRef ?? ownRef
     useReleaseFocusOnLeave(ref)
     return <View className="justify-center">
         <TextInput {...accentInput} ref={ref} value={value} onChangeText={onChangeText} placeholder={label} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={label}
             autoCapitalize="none" autoCorrect={false} secureTextEntry={!shown} autoComplete={newPassword ? "new-password" : "current-password"}
-            textContentType={newPassword ? "newPassword" : "password"} returnKeyType={returnKeyType} onSubmitEditing={onSubmitEditing}
-            className={cn(FIELD, "pr-14", invalid && "border-2 border-sm-danger")} />
+            textContentType={newPassword ? "newPassword" : "password"} returnKeyType={returnKeyType}
+            submitBehavior={returnKeyType === "next" ? "submit" : undefined} onSubmitEditing={onSubmitEditing} className={cn(FIELD, "pr-14", invalid && "border-2 border-sm-danger")} />
         <Pressable accessibilityRole="button" accessibilityLabel={shown ? t("Hide password", "Passwort verbergen") : t("Show password", "Passwort zeigen")}
             onPress={() => setShown(value => !value)} className="absolute right-1 h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
             <Icon size={20} color={colors.smTextMuted} />
@@ -436,17 +447,18 @@ function PasswordField({ t, value, onChangeText, label, newPassword, returnKeyTy
 }
 
 /** The new password a second time; says so as soon as the two differ */
-function RepeatField({ t, label, password, value, onChangeText, onSubmitEditing }: {
+function RepeatField({ t, label, password, value, onChangeText, onSubmitEditing, inputRef }: {
     t: Translate
     label: string
     password: string
     value: string
     onChangeText: (value: string) => void
     onSubmitEditing?: () => void
+    inputRef?: React.RefObject<TextInputInstance | null>
 }) {
     const mismatch = repeatMismatch(password, value)
     return <>
-        <PasswordField t={t} value={value} onChangeText={onChangeText} label={label} newPassword
+        <PasswordField t={t} value={value} onChangeText={onChangeText} label={label} newPassword inputRef={inputRef}
             returnKeyType="done" onSubmitEditing={onSubmitEditing} invalid={mismatch} />
         {mismatch && <Text accessibilityRole="alert" className="px-1 text-[13px] leading-[19.5px] text-sm-danger">{t("The passwords don't match.", "Die Passwörter stimmen nicht überein.")}</Text>}
     </>
@@ -576,7 +588,8 @@ function ApproveOnPhone({ t }: { t: Translate }) {
             placeholder={t("Your password", "Dein Passwort")} action={t("Start fresh", "Neu anfangen")}
             onSubmit={password => startFreshHere(askPassword ? password : undefined)} />
         <ConfirmSheet open={sheet === "signout"} onOpenChange={open => !open && setSheet(null)} title={t("Sign out?", "Abmelden?")}
-            text={t("The data on this device stays.", "Die Daten auf diesem Gerät bleiben.")} action={t("Sign out", "Abmelden")} onConfirm={() => void signOutHere()} />
+            text={t("The data on this device stays.", "Die Daten auf diesem Gerät bleiben.")} action={t("Sign out", "Abmelden")}
+            onConfirm={() => void signOutHere().catch(error => toast.error(accountErrorText(t, error)))} />
     </View>
 }
 
@@ -608,6 +621,8 @@ function Overview({ t }: { t: Translate }) {
         return () => clearInterval(id)
     }, [])
 
+    const [resending, setResending] = React.useState(false)
+
     async function syncNowPressed() {
         try {
             await syncNow()
@@ -619,12 +634,17 @@ function Overview({ t }: { t: Translate }) {
     }
 
     async function resend() {
+        if (resending) return
+        setResending(true)
         try {
             await resendConfirmation()
             toast.success(t("Sent. Check your inbox.", "Gesendet. Schau in dein Postfach."))
         }
         catch (error) {
             toast.error(accountErrorText(t, error))
+        }
+        finally {
+            setResending(false)
         }
     }
 
@@ -675,7 +695,7 @@ function Overview({ t }: { t: Translate }) {
         </Notice>}
         {info && !info.emailVerified && <Notice text={t(`Confirm your email. We sent a link to ${info.email}. Nothing is blocked until then; unconfirmed accounts are deleted after 7 days.`,
             `Bestätige deine E-Mail. Wir haben einen Link an ${info.email} geschickt. Bis dahin ist nichts gesperrt; unbestätigte Konten werden nach 7 Tagen gelöscht.`)}>
-            <TextAction label={t("Resend email", "E-Mail erneut senden")} onPress={() => void resend()} />
+            <TextAction label={t("Resend email", "E-Mail erneut senden")} disabled={resending} onPress={() => void resend()} />
         </Notice>}
 
         <SettingsGroup title={t("Sync", "Synchronisierung")}
@@ -813,6 +833,7 @@ function NewPasswordSheet({ t, open, onOpenChange, email, googleLinked }: { t: T
     const [repeat, setRepeat] = React.useState("")
     const [busy, setBusy] = React.useState(false)
     const [error, setError] = React.useState<string | null>(null)
+    const repeatRef = React.useRef<TextInputInstance>(null)
     const strength = passwordStrength(next, email)
     const ready = strength >= 2 && repeat === next
     const close = () => {
@@ -851,9 +872,9 @@ function NewPasswordSheet({ t, open, onOpenChange, email, googleLinked }: { t: T
                 {googleLinked ? ` ${t("Google sign-in is removed from the account.", "Die Google-Anmeldung wird vom Konto entfernt.")}` : ""}
             </Text>
             <PasswordField t={t} value={next} onChangeText={setNext} label={t(`New password (${MIN_PASSWORD_LENGTH}+ characters)`, `Neues Passwort (${MIN_PASSWORD_LENGTH}+ Zeichen)`)}
-                newPassword returnKeyType="next" />
+                newPassword returnKeyType="next" onSubmitEditing={() => repeatRef.current?.focus()} />
             <StrengthMeter t={t} score={strength} />
-            <RepeatField t={t} label={t("Repeat new password", "Neues Passwort wiederholen")} password={next} value={repeat} onChangeText={setRepeat} onSubmitEditing={() => void submit()} />
+            <RepeatField t={t} label={t("Repeat new password", "Neues Passwort wiederholen")} password={next} value={repeat} onChangeText={setRepeat} inputRef={repeatRef} onSubmitEditing={() => void submit()} />
             {!!error && <Text accessibilityRole="alert" className="text-[13px] leading-[19.5px] text-sm-danger">{error}</Text>}
         </View>
     </Sheet>
@@ -873,7 +894,6 @@ function ChangeKeySheet({ t, devices, off, password, onClose, onSubmit }: {
     onClose: () => void
     onSubmit: (keep: string[], password: string) => Promise<unknown>
 }) {
-    const colors = useThemeColors()
     const [keep, setKeep] = React.useState(() => new Set(devices.filter(device => device.current || device.keepByDefault && device.id !== off).map(device => device.id)))
     const [value, setValue] = React.useState("")
     const [busy, setBusy] = React.useState(false)
@@ -922,9 +942,8 @@ function ChangeKeySheet({ t, devices, off, password, onClose, onSubmit }: {
                         return next
                     })} />)}
             </View>
-            {password && <TextInput {...accentInput} value={value} onChangeText={setValue} placeholder={t("Your password", "Dein Passwort")} placeholderTextColor={colors.smTextSubtle}
-                accessibilityLabel={t("Your password", "Dein Passwort")} autoCapitalize="none" autoCorrect={false} secureTextEntry autoComplete="current-password"
-                returnKeyType="done" onSubmitEditing={() => void submit()} className={cn(FIELD, !!error && "border-2 border-sm-danger")} />}
+            {password && <PasswordField t={t} value={value} onChangeText={setValue} label={t("Your password", "Dein Passwort")}
+                returnKeyType="done" onSubmitEditing={() => void submit()} invalid={!!error} />}
             {!!error && <Text accessibilityRole="alert" className="text-[13px] leading-[19.5px] text-sm-danger">{error}</Text>}
         </View>
     </Sheet>
@@ -968,7 +987,6 @@ function InputSheet({ t, open, onOpenChange, title, text, placeholder, action, d
         onOpenChange(false)
     }
     const hasField = field !== "none"
-    const secure = field === "password"
     async function submit() {
         if (busy || (hasField && !value)) return
         setBusy(true)
@@ -991,8 +1009,10 @@ function InputSheet({ t, open, onOpenChange, title, text, placeholder, action, d
         </>}>
         <View className="gap-3">
             <Text className="text-[15px] leading-[23px] text-sm-text-muted">{text}</Text>
-            {hasField && <TextInput {...accentInput} value={value} onChangeText={setValue} placeholder={placeholder} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={placeholder}
-                autoCapitalize={secure ? "none" : "characters"} autoCorrect={false} secureTextEntry={secure} autoComplete={secure ? "current-password" : "off"}
+            {field === "password" && <PasswordField t={t} value={value} onChangeText={setValue} label={placeholder}
+                returnKeyType="done" onSubmitEditing={() => void submit()} invalid={!!error} />}
+            {field === "code" && <TextInput {...accentInput} value={value} onChangeText={setValue} placeholder={placeholder} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={placeholder}
+                autoCapitalize="characters" autoCorrect={false} autoComplete="off"
                 returnKeyType="done" onSubmitEditing={() => void submit()} className={cn(FIELD, !!error && "border-2 border-sm-danger")} />}
             {!!error && <Text accessibilityRole="alert" className="text-[13px] leading-[19.5px] text-sm-danger">{error}</Text>}
         </View>
@@ -1025,6 +1045,8 @@ function ChangePasswordSheet({ t, open, onOpenChange, email }: { t: Translate, o
     const [busy, setBusy] = React.useState(false)
     const [error, setError] = React.useState<string | null>(null)
     const strength = passwordStrength(next, email)
+    const nextRef = React.useRef<TextInputInstance>(null)
+    const repeatRef = React.useRef<TextInputInstance>(null)
     // a typo here would sign out every other device with a password nobody knows
     const ready = !!current && strength >= 2 && repeat === next
     const close = () => {
@@ -1056,11 +1078,12 @@ function ChangePasswordSheet({ t, open, onOpenChange, email }: { t: Translate, o
             <Button intent="primary" wrapperClassName="flex-1" disabled={!ready} loading={busy} onPress={() => void submit()}>{t("Change", "Ändern")}</Button>
         </>}>
         <View className="gap-3">
-            <PasswordField t={t} value={current} onChangeText={setCurrent} label={t("Current password", "Aktuelles Passwort")} returnKeyType="next" />
+            <PasswordField t={t} value={current} onChangeText={setCurrent} label={t("Current password", "Aktuelles Passwort")} returnKeyType="next"
+                onSubmitEditing={() => nextRef.current?.focus()} />
             <PasswordField t={t} value={next} onChangeText={setNext} label={t(`New password (${MIN_PASSWORD_LENGTH}+ characters)`, `Neues Passwort (${MIN_PASSWORD_LENGTH}+ Zeichen)`)}
-                newPassword returnKeyType="next" />
+                inputRef={nextRef} newPassword returnKeyType="next" onSubmitEditing={() => repeatRef.current?.focus()} />
             <StrengthMeter t={t} score={strength} />
-            <RepeatField t={t} label={t("Repeat new password", "Neues Passwort wiederholen")} password={next} value={repeat} onChangeText={setRepeat} onSubmitEditing={() => void submit()} />
+            <RepeatField t={t} label={t("Repeat new password", "Neues Passwort wiederholen")} password={next} value={repeat} onChangeText={setRepeat} inputRef={repeatRef} onSubmitEditing={() => void submit()} />
             {!!error && <Text accessibilityRole="alert" className="text-[13px] leading-[19.5px] text-sm-danger">{error}</Text>}
         </View>
     </Sheet>

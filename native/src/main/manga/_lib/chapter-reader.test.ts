@@ -14,6 +14,7 @@ import {
     readerTapZone,
     secondPageLabel,
     shouldAutoSaveProgress,
+    showsStripEnd,
     stripFitsScreen,
     stripPageTops,
     stripScrollPage,
@@ -278,5 +279,19 @@ describe("reset page layout", () => {
         expect(isDefaultPageLayout("paged", { pageFit: "contain", pageStretch: "none", pageZoom: 1 })).toBe(true)
         expect(isDefaultPageLayout("paged", { pageFit: "contain", pageStretch: "none", pageZoom: 1.1 })).toBe(false)
         expect(isDefaultPageLayout("long-strip", { pageFit: "contain", pageStretch: "none", pageZoom: 1 })).toBe(false)
+    })
+})
+
+describe("showsStripEnd", () => {
+    const end = { paged: false, started: true, pagesReady: true, isLastPage: true, shouldUpdate: false, saving: false }
+    it("offers the way on at the end of the strip once nothing is left to save", () => {
+        expect(showsStripEnd(end)).toBe(true)
+        expect(showsStripEnd({ ...end, isLastPage: false })).toBe(false)
+        expect(showsStripEnd({ ...end, pagesReady: false })).toBe(false)
+    })
+    it("leaves the place to the save button and to the paged reader's own row", () => {
+        expect(showsStripEnd({ ...end, shouldUpdate: true })).toBe(false)
+        expect(showsStripEnd({ ...end, saving: true })).toBe(false)
+        expect(showsStripEnd({ ...end, paged: true })).toBe(false)
     })
 })

@@ -339,3 +339,8 @@ export function pagedPageSize({ fit, zoom, overflowWidth, width, height, ratio, 
     pageWidth *= zoom
     return { width: Math.round(pageWidth), height: Math.round(pageWidth * ratio) }
 }
+
+/** The long strip's way on at its end: only once nothing is left to save, or it would stand on the save button. */
+export function showsStripEnd(state: { paged: boolean, started: boolean, pagesReady: boolean, isLastPage: boolean, shouldUpdate: boolean, saving: boolean }) {
+    return !state.paged && state.started && state.pagesReady && state.isLastPage && !state.shouldUpdate && !state.saving
+}

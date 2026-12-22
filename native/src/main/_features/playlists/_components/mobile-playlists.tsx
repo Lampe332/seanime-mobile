@@ -200,7 +200,8 @@ export function MobilePlaylists() {
                 }
             })
         } catch {
-            setError(t("Could not save the change. Your draft is still here. Try again.", "Änderung konnte nicht gespeichert werden. Dein Entwurf bleibt erhalten. Erneut versuchen."))
+            setError(deleting ? t("Could not delete the playlist. Try again.", "Playlist konnte nicht gelöscht werden. Versuch es noch mal.")
+                : t("Could not save the change. Your draft is still here. Try again.", "Änderung konnte nicht gespeichert werden. Dein Entwurf bleibt erhalten. Erneut versuchen."))
         }
     }
 
@@ -211,12 +212,22 @@ export function MobilePlaylists() {
     const subtitle = step === "episodes" ? (media?.media?.title?.userPreferred || media?.media?.title?.romaji)
         : step !== "list" ? `${draft.episodes.length} / ${plural(t, MAX_PLAYLIST_EPISODES, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}` : undefined
 
+    function play(playlist: Anime_Playlist) {
+        startPlaylist(playlist)
+        close(false)
+    }
+
+    /** A tap on the row plays it; while adding an anime, or with nothing in it, it opens the editor */
+    const rowPlays = (playlist: Anime_Playlist) => !manager.selectedMedia && !!playlist.episodes?.length
+    const rowLabel = (playlist: Anime_Playlist) => manager.selectedMedia ? t("Add to", "Hinzufügen zu") : rowPlays(playlist) ? t("Play", "Abspielen") : t("Edit", "Bearbeiten")
+    const pressRow = (playlist: Anime_Playlist) => rowPlays(playlist) ? play(playlist) : openEditor(playlist)
+
     const footer = step === "list"
         ? <Button size="lg" wrapperClassName="flex-1" disabled={libraryLoading} onPress={() => openEditor()}>
             {manager.selectedMedia ? t("Add to new playlist", "Zu neuer Playlist hinzufügen") : t("Create playlist", "Playlist erstellen")}
         </Button>
         : step === "editor"
-            ? <Button size="lg" wrapperClassName="flex-1" disabled={!draft.name.trim() || !draft.episodes.length} loading={busy} onPress={() => void persist()}>{t("Save playlist", "Playlist speichern")}</Button>
+            ? <Button size="lg" wrapperClassName="flex-1" loading={busy} onPress={() => void persist()}>{t("Save playlist", "Playlist speichern")}</Button>
             : step === "episodes" || step === "anime"
                 ? <Button size="lg" wrapperClassName="flex-1" onPress={() => setStep("editor")}>{`${t("Review selection", "Auswahl übernehmen")} · ${draft.episodes.length}`}</Button>
                 : step === "discard" ? <>
@@ -244,19 +255,19 @@ export function MobilePlaylists() {
                 )}
                 {playlists?.map(playlist => (
                     <View key={playlist.dbId} className="flex-row items-center gap-3 rounded-surface bg-sm-surface-raised p-3">
-                        <Thumbnail src={playlist.episodes?.[0]?.episode?.baseAnime?.coverImage?.large} />
-                        <View className="min-w-0 flex-1 gap-1">
-                            <Text className="font-semibold">{playlist.name}</Text>
-                            <Text className="text-[13px] text-sm-text-muted">{plural(t, playlist.episodes?.length ?? 0, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}</Text>
-                        </View>
+                        <Pressable accessibilityRole="button" accessibilityLabel={`${rowLabel(playlist)}: ${playlist.name}`} onPress={() => pressRow(playlist)}
+                            className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-70">
+                            <Thumbnail src={playlist.episodes?.[0]?.episode?.baseAnime?.coverImage?.large} />
+                            <View className="min-w-0 flex-1 gap-1">
+                                <Text className="font-semibold">{playlist.name}</Text>
+                                <Text className="text-[13px] text-sm-text-muted">{plural(t, playlist.episodes?.length ?? 0, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])}</Text>
+                            </View>
+                        </Pressable>
                         <View className="flex-row gap-1">
                             <RoundAction label={`${manager.selectedMedia ? t("Add to", "Hinzufügen zu") : t("Edit", "Bearbeiten")}: ${playlist.name}`}
                                 icon={manager.selectedMedia ? Plus : Pencil} onPress={() => openEditor(playlist)} />
                             {!manager.selectedMedia && <RoundAction label={`${t("Play", "Abspielen")}: ${playlist.name}`} icon={Play} disabled={!playlist.episodes?.length}
-                                onPress={() => {
-                                    startPlaylist(playlist)
-                                    close(false)
-                                }} />}
+                                onPress={() => play(playlist)} />}
                         </View>
                     </View>
                 ))}
@@ -301,7 +312,7 @@ export function MobilePlaylists() {
                     </View>
                 ))}
                 {draft.dbId !== undefined && <Button intent="secondary" disabled={busy} labelClassName="text-sm-danger" onPress={() => setStep("delete")}>{t("Delete playlist", "Playlist löschen")}</Button>}
-                <Button intent="text" onPress={back}>{t("Discard draft", "Entwurf verwerfen")}</Button>
+                {playlistDraftChanged(opened, draft) && <Button intent="text" onPress={back}>{t("Discard draft", "Entwurf verwerfen")}</Button>}
             </View>}
 
             {step === "anime" && <View className="gap-3">
@@ -410,7 +421,7 @@ function EpisodeSelection({ t, entry, episodes, onChange, defaultWatchType }: {
                             {checked && <Check size={16} color={colors.background} strokeWidth={3} />}
                         </View>
                         <View className="min-w-0 flex-1 gap-1">
-                            <Text className="font-semibold">{episodeLabel(ep, t)}</Text>
+                            <Text className="font-semibold">{episodeLabel(ep, t)}{ep.isCompleted ? ` · ${t("Watched", "Gesehen")}` : ""}</Text>
                             {!!ep.episode?.localFile && <Text className="text-[13px] text-sm-text-muted">{ep.episode.localFile.name}</Text>}
                         </View>
                     </Pressable>

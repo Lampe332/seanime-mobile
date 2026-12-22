@@ -2,7 +2,7 @@
 
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { type MediaServerKind, type MediaServerStatus, failureStands, readingFinished, useCheckPlexSignIn, useChoosePlexServer, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings, useStartPlexSignIn } from "@/api/hooks/mediaserver.hooks"
-import { Notice } from "@/components/shared/phone-kit"
+import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
 import { cn } from "@/components/ui/core/styling"
@@ -196,13 +196,17 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
     }, [kind, address, username])
     const [shown, setShown] = React.useState(false)
     const [addressLeft, setAddressLeft] = React.useState(false)
+    // "Sign in" was tapped with a field missing: the empty ones are marked until they are filled
+    const [tried, setTried] = React.useState(false)
     // Settings stays mounted under the next page: the field lets go of the keyboard then (page-focus.ts)
     const addressRef = React.useRef<TextInputInstance>(null)
     const usernameRef = React.useRef<TextInputInstance>(null)
     const passwordRef = React.useRef<TextInputInstance>(null)
     useReleaseFocusOnLeave(addressRef)
     const checked = checkServerAddress(address)
-    const addressWrong = addressLeft && !!address.trim() && !checked.ok
+    const addressWrong = addressLeft && (tried || !!address.trim()) && !checked.ok
+    const usernameMissing = tried && !username.trim()
+    const passwordMissing = tried && silo && !password
     // Silo turns an empty password away, so the button waits for one
     const ready = checked.ok && !!username.trim() && (!silo || !!password) && !isPending
     const PasswordIcon = shown ? EyeOff : Eye
@@ -224,7 +228,11 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
 
     function submit() {
         setAddressLeft(true)
-        if (!ready || !checked.ok) return
+        setTried(true)
+        if (!checked.ok) return addressRef.current?.focus()
+        if (!username.trim()) return usernameRef.current?.focus()
+        if (silo && !password) return passwordRef.current?.focus()
+        if (!ready) return
         login({ kind, url: checked.url, username: username.trim(), password }, {
             onSuccess: () => {
                 setPassword("")
@@ -259,7 +267,7 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
                     placeholder={t("Username", "Nutzername")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Username", "Nutzername")}
                     accessibilityHint={silo ? t("For a profile write name#profile.", "Für ein Profil schreib name#profil.") : undefined}
                     autoCapitalize="none" autoCorrect={false} autoComplete="username" textContentType="username" returnKeyType="next"
-                    submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} className={FIELD} />
+                    submitBehavior="submit" onSubmitEditing={() => passwordRef.current?.focus()} className={cn(FIELD, usernameMissing && "border-2 border-sm-danger")} />
                 {silo && <Text importantForAccessibility="no" className="px-1 text-[13px] leading-[19.5px] text-sm-text-subtle">
                     {t("For a profile write name#profile.", "Für ein Profil schreib name#profil.")}
                 </Text>}
@@ -267,7 +275,7 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
                     <TextInput {...accentInput} ref={passwordRef} value={password} onChangeText={edit(setPassword)} editable={!isPending}
                         placeholder={t("Password", "Passwort")} placeholderTextColor={colors.smTextSubtle} accessibilityLabel={t("Password", "Passwort")}
                         autoCapitalize="none" autoCorrect={false} spellCheck={false} secureTextEntry={!shown} autoComplete="current-password" textContentType="password"
-                        returnKeyType="go" onSubmitEditing={submit} className={cn(FIELD, "pr-14", statusOf(error) === 422 && "border-2 border-sm-danger")} />
+                        returnKeyType="go" onSubmitEditing={submit} className={cn(FIELD, "pr-14", (passwordMissing || statusOf(error) === 422) && "border-2 border-sm-danger")} />
                     <Pressable accessibilityRole="button" accessibilityLabel={shown ? t("Hide password", "Passwort verbergen") : t("Show password", "Passwort zeigen")}
                         onPress={() => setShown(value => !value)} className="absolute right-1 h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
                         <PasswordIcon size={20} color={colors.smTextMuted} />
@@ -279,7 +287,7 @@ function SignInForm({ t, initialKind }: { t: Translate, initialKind: MediaServer
         {/* below the fields, so it never pushes them down while the address is typed */}
         {checked.ok && checked.unencrypted && <Notice text={t("This address has no https://, so your password goes over the network unencrypted. Use https:// if your server supports it.",
             "Diese Adresse hat kein https://, deshalb geht dein Passwort unverschlüsselt durchs Netzwerk. Nutze https://, wenn dein Server es unterstützt.")} />}
-        <Button intent="primary" disabled={!ready} loading={isPending} onPress={submit}>
+        <Button intent="primary" disabled={isPending} loading={isPending} onPress={submit}>
             {isPending ? t("Signing in…", "Melde an …") : t("Sign in", "Anmelden")}
         </Button>
     </View> : <PlexSignIn t={t} kind={kind} onKindChange={choose} />
@@ -301,6 +309,8 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
     const { mutateAsync: checkPin } = useCheckPlexSignIn()
     const { mutate: chooseServer, isPending: choosing } = useChoosePlexServer()
     const [pinId, setPinId] = React.useState<number | null>(null)
+    // the page to confirm on, for opening it again when the browser was closed too early
+    const [authUrl, setAuthUrl] = React.useState("")
     const [servers, setServers] = React.useState<{ id: string, name: string }[] | null>(null)
     const [picked, setPicked] = React.useState<string | null>(null)
     const [failure, setFailure] = React.useState<unknown>(null)
@@ -373,6 +383,7 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
                     return
                 }
                 setPinId(pin.pinId)
+                setAuthUrl(pin.authUrl)
                 openInAppBrowser(pin.authUrl)
             },
             onError: error => setFailure(error),
@@ -402,6 +413,7 @@ function PlexSignIn({ t, kind, onKindChange }: { t: Translate, kind: MediaServer
                 "Du meldest dich im Browser auf der Plex-Website mit einer PIN an. Dein Plex-Passwort geht nie durch diese App.")}>
             <ServerKindChoice t={t} kind={kind} onChange={onKindChange} disabled={starting || waiting || choosing} />
             {waiting && <InfoRow label={t("Confirm the sign-in in the browser. This page continues by itself.", "Bestätige die Anmeldung im Browser. Diese Seite macht dann von selbst weiter.")} />}
+            {waiting && !!authUrl && <LinkRow label={t("Open the Plex page again", "Plex-Seite noch mal öffnen")} onPress={() => openInAppBrowser(authUrl)} />}
             {!!servers?.length && <RadioRows label={t("Choose your server", "Wähle deinen Server")}
                 options={servers.map(server => ({ value: server.id, label: server.name }))} value={picked} onChange={pick} disabled={choosing} />}
             {servers?.length === 0 && <InfoRow label={t("Your Plex account has no server.", "Dein Plex-Konto hat keinen Server.")}
@@ -438,6 +450,7 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
         wasReading.current = status.reading
     }, [status.reading, reloadLibrary])
     const failure = refresh.error && failureStands(status, refresh.submittedAt) ? failureText(t, refresh.error, status.kind) : status.problem ? problemText(t, status.problem) : ""
+    const signInExpired = refresh.error && failureStands(status, refresh.submittedAt) ? statusOf(refresh.error) === 422 : status.problem === "rejected"
 
     function readAgain() {
         refresh.mutate(undefined, {
@@ -448,12 +461,16 @@ function SignedIn({ t, status }: { t: Translate, status: MediaServerStatus }) {
 
     function signOut() {
         setConfirmOut(false)
+        // the form that follows starts with this server and user, so signing in again only takes the password
+        if (status.kind !== "plex") Object.assign(signInDraft, { kind: status.kind, address: status.url, username: status.username })
         logout.mutate(undefined, { onSuccess: () => reloadLibrary() })
     }
 
     return <>
         <SettingsGroup title={t("Series", "Serien")}
-            notice={failure && !reading ? <Notice text={failure} /> : undefined}>
+            notice={failure && !reading ? <Notice text={failure}>
+                {signInExpired && <TextAction label={t("Sign out", "Abmelden")} disabled={logout.isPending} onPress={() => setConfirmOut(true)} />}
+            </Notice> : undefined}>
             {status.series === 0 && !reading
                 ? <InfoRow label={t("No series yet", "Noch keine Serien")}
                     note={status.kind === "silo"

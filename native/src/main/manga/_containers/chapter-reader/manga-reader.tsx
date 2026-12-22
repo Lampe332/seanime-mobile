@@ -11,7 +11,7 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { releaseOrientation } from "@/main/_features/player/player-system"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { chapterStartState, mapIndexForPage, secondPageLabel, shouldAutoSaveProgress, shouldUpdateMangaProgress } from "@/main/manga/_lib/chapter-reader"
+import { chapterStartState, mapIndexForPage, secondPageLabel, shouldAutoSaveProgress, showsStripEnd, shouldUpdateMangaProgress } from "@/main/manga/_lib/chapter-reader"
 import {
     __manga_readerSourceAtom,
     __manga_selectedChapterAtom,
@@ -283,7 +283,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
     const readerHeight = window.height - (hiddenBar || paged ? 0 : BAR_HEIGHT + insets.bottom)
     const showSave = started && shouldUpdateProgress && isLastPage && pagesReady
     // the long strip has no "past the end": with nothing left to save, the way on stands where the save button would be
-    const showStripEnd = !paged && started && isLastPage && pagesReady && !shouldUpdateProgress && !isUpdatingProgress
+    const showStripEnd = showsStripEnd({ paged, started, isLastPage, pagesReady, shouldUpdate: shouldUpdateProgress, saving: isUpdatingProgress })
 
     // dragging the slider only shows the page; the reader goes there once it is let go, not to every page on the way
     const shownPage = draggedPage ?? currentPageIndex

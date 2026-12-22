@@ -2,7 +2,7 @@ import type { AL_BaseAnime } from "@/api/generated/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useRemoveMediaServerMapping, useSaveMediaServerMapping } from "@/api/hooks/mediaserver.hooks"
-import { ActionRow, FORMAT_LABELS, PickRow, RowGroup, SearchField } from "@/components/shared/phone-kit"
+import { ActionRow, FORMAT_LABELS, Notice, PickRow, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
@@ -108,7 +108,7 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
     const [searchFocused, setSearchFocused] = React.useState(false)
     const searchingUp = searchFocused && keyboard > 0
 
-    const { data: results, isFetching: searching, isError: searchFailed } = useAnilistListAnime({
+    const { data: results, isFetching: searching, isError: searchFailed, refetch: searchAgain } = useAnilistListAnime({
         search, page: 1, perPage: 8, isAdult: serverStatus?.settings?.anilist?.enableAdultContent ? undefined : false,
     }, open && search.length > 1)
     const { data: byId, isFetching: loadingId } = useGetAnimeEntry(open && asId ? asId : null)
@@ -195,7 +195,9 @@ export function MediaServerMatchSheet({ subject, open, onOpenChange, cover }: {
                 {loading && !choices.length
                     ? <Muted accessibilityRole="progressbar">{t("Looking…", "Suche…")}</Muted>
                     : !choices.length
-                        ? <Muted>{searchFailed ? t("The search failed.", "Die Suche ist fehlgeschlagen.") : search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
+                        ? searchFailed ? <Notice text={t("The search failed.", "Die Suche ist fehlgeschlagen.")}>
+                            <TextAction label={t("Retry", "Erneut versuchen")} onPress={() => void searchAgain()} />
+                        </Notice> : <Muted>{search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
                             : t("No suggestion for this series. Search above.", "Kein Vorschlag für diese Serie. Such oben.")}</Muted>
                         : <RowGroup>
                             {choices.map(choice => <PickRow key={choice.id} radio checked={anime?.id === choice.id} onPress={() => setAnime(choice)}

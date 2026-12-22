@@ -476,7 +476,7 @@ function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onR
             <Pressable accessibilityRole="button" disabled={!chapter.downloaded} onPress={() => onRead(chapter)}
                 className={cn("min-h-14 min-w-0 flex-1 justify-center gap-0.5 px-4 py-2 active:bg-sm-surface-control", !chapter.downloaded && "opacity-70")}>
                 <Text className={cn("text-[15px]", read && "text-sm-text-subtle")}>{t("Chapter", "Kapitel")} {chapter.chapterNumber}</Text>
-                <Muted numberOfLines={1}>{chapter.downloaded ? [read ? t("Read", "Gelesen") : t("Saved on this device", "Auf diesem Gerät gespeichert"), sources.find(source => source.value === chapter.provider)?.label ?? chapter.provider].join(" · ") : chapter.errored ? t("Download failed", "Download fehlgeschlagen") : t("Queued", "In der Warteschlange")}</Muted>
+                <Muted numberOfLines={1}>{chapter.downloaded ? [read ? t("Already read", "Gelesen") : t("Saved on this device", "Auf diesem Gerät gespeichert"), sources.find(source => source.value === chapter.provider)?.label ?? chapter.provider].join(" · ") : chapter.errored ? t("Download failed", "Download fehlgeschlagen") : t("Queued", "In der Warteschlange")}</Muted>
             </Pressable>
             {chapter.errored && <Pressable accessibilityRole="button" disabled={isRetrying} onPress={onRetry} className="min-h-12 justify-center px-3 active:opacity-70">
                 <Text className="text-xs font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>

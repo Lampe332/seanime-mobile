@@ -198,12 +198,16 @@ export function GlobalPlaylistManager() {
             setCurrentPlaylistEpisode(episode)
             const mediaId = episode.episode?.baseAnime?.id!
             const params = { mediaId, episodeNumber: episode.episode?.episodeNumber!, aniDBEpisode: episode.episode?.aniDBEpisode! }
+            // the core sent an episode this device has no way to play: say so instead of doing nothing
+            const noSource = () => toast.error(t("This episode has no source. Choose another one in the playlist or remove the episode.",
+                "Diese Folge hat keine Quelle. Wähle in der Playlist eine andere oder entferne die Folge."))
             toast.info(playingEpisodeText(episode.episode, t))
 
             switch (episode.watchType) {
                 case "nakama":
                 case "localfile":
                     if (episode.episode?.localFile?.path) playMediaFile({ path: episode.episode.localFile.path, mediaId, episode: episode.episode })
+                    else noSource()
                     break
                 case "torrent":
                     if (torrentAutoSelect) handleTorrentstreamAutoSelect(params)
@@ -223,6 +227,8 @@ export function GlobalPlaylistManager() {
                 case "online":
                     router.push(`/entry?id=${mediaId}&tab=onlinestream&episode=${params.episodeNumber}`)
                     break
+                default:
+                    noSource()
             }
         },
     })
@@ -250,16 +256,16 @@ export function GlobalPlaylistManager() {
                 <Button intent="icon" accessibilityLabel={t("Previous episode", "Vorherige Folge")} disabled={!manager.prevPlaylistEpisode || manager.playEpisodeRequestPending}
                     onPress={() => manager.playEpisode("previous", false)}><SkipBack size={22} color={colors.smText} /></Button>
                 <View className="flex-1" />
-                <Button intent="icon" accessibilityLabel={t("Reopen episode", "Folge erneut öffnen")} disabled={manager.playEpisodeRequestPending}
-                    onPress={manager.reopenEpisode}><RefreshCw size={22} color={colors.smTextMuted} /></Button>
-                <Button intent="icon" accessibilityLabel={t("Stop playlist", "Playlist stoppen")} onPress={() => {
+                <Button intent="text" labelClassName="text-sm-danger" onPress={() => {
                     manager.stopPlaylist()
                     setOpen(false)
-                }}><X size={22} color={colors.smDanger} /></Button>
+                }}>{t("Stop playlist", "Playlist stoppen")}</Button>
                 <View className="flex-1" />
                 <Button intent="icon" accessibilityLabel={t("Next episode", "Nächste Folge")} disabled={!manager.nextPlaylistEpisode || manager.playEpisodeRequestPending}
                     onPress={() => manager.playEpisode("next", false)}><SkipForward size={22} color={colors.smText} /></Button>
             </View>}>
+            <Button intent="secondary" wrapperClassName="mb-3" leftIcon={<RefreshCw size={18} color={colors.smText} />} disabled={manager.playEpisodeRequestPending}
+                onPress={manager.reopenEpisode}>{t("Reopen episode", "Folge erneut öffnen")}</Button>
             <View className="gap-2">{currentPlaylist.episodes?.map(ep => <PlayingEpisode key={playlistEpisodeKey(ep)} episode={ep} />)}</View>
         </Sheet>
     </>
@@ -297,8 +303,8 @@ function PlayingEpisode({ episode }: { episode: Anime_PlaylistEpisode }) {
     const source = episode.watchType === "torrent" ? t("Torrent streaming", "Torrent-Streaming") : episode.watchType === "debrid" ? t("Debrid streaming", "Debrid-Streaming")
         : episode.watchType === "online" ? t("Online streaming", "Online-Streaming") : episode.episode?.localFile?.name
     return (
-        <View accessibilityState={{ selected: playing }} style={{ opacity: playing ? 1 : 0.5 }}
-            className={cn("flex-row gap-3 rounded-surface-sm bg-sm-surface-raised px-2.5 py-2", playing && "border border-[rgba(255,255,255,0.5)]")}>
+        <View accessibilityState={{ selected: playing }}
+            className={cn("flex-row gap-3 rounded-surface-sm border px-2.5 py-2", playing ? "border-sm-accent-line bg-sm-accent-soft" : "border-transparent bg-sm-surface-raised")}>
             <View className="h-12 w-12 overflow-hidden rounded-md bg-sm-surface-control">
                 {!!image && <Image source={{ uri: image }} blurRadius={blurred ? 12 : 0} style={{ width: 48, height: 48, opacity: episode.isCompleted ? 0.1 : 1 }} contentFit="cover" />}
             </View>
