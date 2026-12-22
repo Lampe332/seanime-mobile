@@ -1,5 +1,5 @@
 diff --git a/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt b/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt
-index e0689c9..2551d23 100644
+index e0689c9..442b7f2 100644
 --- a/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt
 +++ b/node_modules/expo-image/android/src/main/java/expo/modules/image/ExpoImageViewWrapper.kt
 @@ -19,6 +19,7 @@ import com.bumptech.glide.Glide
@@ -10,17 +10,36 @@ index e0689c9..2551d23 100644
  import com.bumptech.glide.request.RequestOptions
  import com.github.penfeizhou.animation.gif.GifDrawable
  import expo.modules.image.enums.ContentFit
-@@ -323,6 +324,9 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+@@ -278,7 +279,9 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+     target: ImageViewWrapperTarget,
+     resource: Drawable,
+     isPlaceholder: Boolean = false
+-  ) =
++  ) {
++    // The request this picture came with: once the target was cleared or loads anew, the picture is no longer its own.
++    val request = target.getRequest()
+     // The "onResourceReady" function will be triggered when the new resource is available by the Glide.
+     // According to the Glide documentation (https://bumptech.github.io/glide/doc/debugging.html#you-cant-start-or-clear-loads-in-requestlistener-or-target-callbacks),
+     // it's not advisable to clear the Glide target within the stack frame.
+@@ -289,6 +292,9 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+     // The intention is simply to wait for the Glide code to finish before the content of the underlying views is changed during the same rendering tick.
+     mainHandler.postAtFrontOfQueue {
+       trace(Trace.tag, "onResourceReady") {
++        if (target.getRequest() !== request) {
++          return@trace
++        }
+         // If provided resource is a placeholder, but the target doesn't have a source, we treat it as a normal image.
+         if (!isPlaceholder || !target.hasSource) {
+           val (newView, previousView) = if (firstView.drawable == null) {
+@@ -404,6 +410,7 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+         }
+       }
+     }
++  }
  
-           if (transitionDuration <= 0) {
-             clearRecycledTarget(previousView.recycleView())
-+            // The view may still fade out from the load before (two sizes right after another when the
-+            // device turns, the second one cached): the running fade would leave the new picture invisible.
-+            newView.animate().cancel()
-             newView.alpha = 1f
-             newView.bringToFront()
-           } else {
-@@ -485,6 +489,11 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+   private fun configureView(
+     view: ExpoImageView,
+@@ -485,6 +492,11 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
        .customize(blurRadius) {
          transform(SoftwareBlurTransformation(min(it, 25), 4))
        }
@@ -32,3 +51,14 @@ index e0689c9..2551d23 100644
    }
  
    fun onViewDestroys() {
+@@ -619,6 +631,10 @@ class ExpoImageViewWrapper(context: Context, appContext: AppContext) : ExpoView(
+           secondTarget
+         }
+       }
++      // The target may still hold the picture that is fading out. Glide would hand that one out again (the same request,
++      // the old size), and the end of its fade then clears the target and with it both views: the picture stays empty
++      // (seen when the device turns: several sizes within one fade).
++      newTarget.clear(requestManager)
+       newTarget.hasSource = sourceToLoad != null
+       newTarget.cacheType = ImageCacheType.NONE
+ 
