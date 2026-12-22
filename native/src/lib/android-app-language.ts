@@ -13,6 +13,8 @@ export type AndroidLanguageState = {
     stored: AppLanguage | undefined
     /** The tags both agreed on last, undefined before the first sync (an update from 4.2.0, a new install) */
     synced: string | undefined
+    /** The phone has started anew since the last sync (or no start was noted yet) */
+    restarted: boolean
 }
 
 export type AndroidLanguageStep =
@@ -22,10 +24,12 @@ export type AndroidLanguageStep =
     | { kind: "push", tags: string }
     | { kind: "none" }
 
-export function androidLanguageStep({ android, stored, synced }: AndroidLanguageState): AndroidLanguageStep {
+export function androidLanguageStep({ android, stored, synced, restarted }: AndroidLanguageState): AndroidLanguageStep {
     // before the first sync only a language set in Android while the app has none of its own counts as Android's choice:
     // a choice the app had before 4.3.0 must not be lost to Android's empty setting
-    const changedInAndroid = synced === undefined ? stored === undefined && android !== "" : android !== synced
+    // Android can lose its setting when the phone restarts: empty after a restart is no pick of the user, the app's stays
+    const lost = android === "" && restarted && stored !== undefined
+    const changedInAndroid = synced === undefined ? stored === undefined && android !== "" : android !== synced && !lost
     if (changedInAndroid) return { kind: "adopt", language: android === "" ? undefined : languageForLocale(android) }
     const same = stored === undefined ? android === "" : android !== "" && languageForLocale(android) === stored
     return same ? { kind: "none" } : { kind: "push", tags: stored ?? "" }

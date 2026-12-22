@@ -86,6 +86,8 @@ type DeviceFacts = {
     feedbackState(): FeedbackState
     /** 4.3.0: the app's language in Android's settings as language tags ("" follows the phone); null below Android 13 */
     appLocales(): string | null
+    /** How often the phone has started, 0 when Android does not say */
+    bootCount(): number
     /** Sets it ("" follows the phone again); false below Android 13 */
     setAppLocales(tags: string): boolean
 }

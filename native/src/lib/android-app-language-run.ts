@@ -14,11 +14,16 @@ import { readStoredJSON, storage, writeStoredValues } from "./storage"
 /** The tags the app and Android agreed on last; a key of this device (app-backup-keys.ts) */
 export const ANDROID_LANGUAGE_SYNCED_KEY = "seanime-mobile-language-android"
 
+/** Android's count of the phone's starts at the last sync, a key of this device too */
+export const ANDROID_LANGUAGE_BOOT_KEY = "seanime-mobile-language-android-boot"
+
 export function syncAndroidAppLanguage(): void {
     if (Platform.OS !== "android") return
     let android: string | null
+    let boot: number
     try {
         android = DeviceFacts.appLocales()
+        boot = DeviceFacts.bootCount()
     }
     catch {
         return
@@ -31,6 +36,7 @@ export function syncAndroidAppLanguage(): void {
         android,
         stored: asAppLanguage(readStoredJSON<unknown>(APP_LANGUAGE_KEY, undefined)),
         synced: storage.getString(ANDROID_LANGUAGE_SYNCED_KEY),
+        restarted: storage.getString(ANDROID_LANGUAGE_BOOT_KEY) !== String(boot),
     })
     if (step.kind === "push") {
         try {
@@ -40,6 +46,7 @@ export function syncAndroidAppLanguage(): void {
             return
         }
         storage.set(ANDROID_LANGUAGE_SYNCED_KEY, step.tags)
+        storage.set(ANDROID_LANGUAGE_BOOT_KEY, String(boot))
         return
     }
     if (step.kind === "adopt") {
@@ -47,6 +54,7 @@ export function syncAndroidAppLanguage(): void {
         else writeStoredValues({}, [APP_LANGUAGE_KEY])
     }
     storage.set(ANDROID_LANGUAGE_SYNCED_KEY, android)
+    storage.set(ANDROID_LANGUAGE_BOOT_KEY, String(boot))
 }
 
 /** Mounted once (AppServices): syncs after each change of the app language and when the app comes to the front */

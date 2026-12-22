@@ -31,7 +31,7 @@ import { useHostExtensions, useHostRepos, useInstallHostExtension, useRemoveHost
 import { HostPreferencesSheet } from "./preferences-sheet"
 import {
     defaultHostKind, type ExtensionRow, extensionRows, hostKindChips, hostLanguageChips, iconEntry, incompatibleReason, installProblem, installProblemOf, kindLabel, listView,
-    rowActions, rowsFor,
+    rowActions, rowsFor, startLanguage,
 } from "./section-logic"
 
 function statusOf(error: unknown): number | undefined {
@@ -51,7 +51,7 @@ export function ExtensionList({ t, hasRepos }: { t: Translate, hasRepos: boolean
     const kinds = hostKindChips(rows)
     const kind = chosenKind && kinds.includes(chosenKind) ? chosenKind : defaultHostKind(kinds)
     const chips = hostLanguageChips(rows, kind, appLanguage)
-    const language = chosenLanguage && chips.some(chip => chip.language === chosenLanguage) ? chosenLanguage : defaultLanguage(appLanguage)
+    const language = chosenLanguage && chips.some(chip => chip.language === chosenLanguage) ? chosenLanguage : startLanguage(rows, kind, chips, defaultLanguage(appLanguage))
     const shown = rowsFor(rows, kind, language)
     const repos = useHostRepos()
     const failures = extensions.data?.failures ?? []

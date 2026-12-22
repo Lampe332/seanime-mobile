@@ -175,6 +175,11 @@ export function rowsFor(rows: ExtensionRow[], kind: ExtensionKind, language: str
     return [...list.filter(row => row.hasUpdate), ...list.filter(row => !row.hasUpdate)]
 }
 
+/** The language the list opens with: the app's own when it has rows, else English, else the first that has any */
+export function startLanguage(rows: ExtensionRow[], kind: ExtensionKind, chips: LanguageChip[], own: string): string {
+    return [own, "en", ...chips.map(chip => chip.language)].find(language => rowsFor(rows, kind, language).length > 0) ?? own
+}
+
 export function installProblem(status: number | undefined, t: Translate): string {
     if (status === 409) return t("The repo's signing key changed. Trust it again first.", "Der Signaturschlüssel des Repos hat sich geändert. Vertraue dem Repo zuerst erneut.")
     if (status === 400 || status === 422) return t("This extension cannot be installed.", "Diese Erweiterung kann nicht installiert werden.")

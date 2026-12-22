@@ -142,6 +142,11 @@ class CoreDownloadModule : Module() {
             else context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags()
         }
 
+        // How often the phone has started: Android can lose the app's language with a restart (lib/android-app-language.ts)
+        Function("bootCount") {
+            android.provider.Settings.Global.getInt(context.contentResolver, android.provider.Settings.Global.BOOT_COUNT, 0)
+        }
+
         // "" lets the app follow the phone again; false below Android 13. With locale in the activity's configChanges
         // (the same plugin) Android does not recreate the screen for it.
         Function("setAppLocales") { tags: String ->

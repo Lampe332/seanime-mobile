@@ -156,7 +156,7 @@ export function MangaEntryPage() {
     const bannerHeight = Math.round(window.height * 0.55)
     return <>
         {banner && wide && <AnimeEntryBanner media={entry.media} height={bannerHeight} follow={pageScroll} />}
-        {banner && wide && <AnimeEntryBannerVeil height={bannerHeight} left={24 + entryColumnWidth(window.width)} edge={window.width >= 1400 ? 48 : 40} follow={pageScroll} under="left" />}
+        {banner && wide && <AnimeEntryBannerVeil height={bannerHeight} left={0} edge={0} follow={pageScroll} />}
         {wide
             // tablet.css kept the header in view while the chapters scroll (`position: sticky`); r16 (Nick 10.11.): only the right
             // column scrolls, a header taller than the screen scrolls on its own; characters and recommendations follow the chapters

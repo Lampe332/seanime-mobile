@@ -17,7 +17,7 @@ const DEVICE_KEYS = [
     /^RELEASES-/,
     /^seanime-mobile-legacy-preferences-copied$/,
     /^seanime-mobile-anilist-user$/,
-    /^seanime-mobile-language-android$/,
+    /^seanime-mobile-language-android(-boot)?$/,
     // the own profile picture: a file in this device's documents folder and when it was chosen (lib/account/profile-picture.ts).
     // Its synced entry ("…-synced", profile-picture-sync.ts) is not named here: it goes into sync packages and backups.
     /^seanime-mobile-profile-picture(-at)?$/,

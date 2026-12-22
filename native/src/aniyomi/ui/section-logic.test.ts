@@ -4,7 +4,7 @@ import { HostExtensionsSection } from "../absent"
 import type { AvailableExtension, HostExtensions, InstalledExtension } from "../core/routes"
 import {
     alreadyAdded, installProblemOf,
-    confirmBody, extensionRows, formatFingerprint, hostLanguageChips, hostOf, incompatibleReason, pickerSources, previewProblem, replacedAfterSave, repoActions,
+    confirmBody, extensionRows, formatFingerprint, hostLanguageChips, hostOf, incompatibleReason, pickerSources, previewProblem, replacedAfterSave, repoActions, startLanguage,
     listView, repoAddress, rowActions, rowsFor, saveBody, sectionShown, switchStep,
 } from "./section-logic"
 
@@ -115,6 +115,17 @@ describe("the extension list", () => {
         expect(hostLanguageChips(rows, "anime", "en")).toEqual([{ language: "en", count: 0 }, { language: "multi", count: 1 }])
         expect(rowsFor(rows, "manga", "de").map(row => row.pkg)).toEqual(["m"])
         expect(rowsFor(rows, "anime", "en").map(row => row.pkg)).toEqual(["a"])
+    })
+
+    it("opens with the app's language only when it has rows, else with English, else with the first that has any", () => {
+        const start = (langs: string[], own: string) => {
+            const rows = extensionRows(data(langs.map(lang => listing(lang, { lang }))))
+            return startLanguage(rows, "anime", hostLanguageChips(rows, "anime", own), own)
+        }
+        expect(start(["en", "de"], "de")).toBe("de")
+        expect(start(["en", "fr"], "de")).toBe("en")
+        expect(start(["fr"], "de")).toBe("fr")
+        expect(start([], "de")).toBe("de")
     })
 
     it("hands turned-on extensions to the sources sheet by kind, marked apk", () => {
