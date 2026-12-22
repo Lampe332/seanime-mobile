@@ -14,7 +14,7 @@ export function useHandleMangaChapters(
     /**
      * 1. Fetch the provider extensions
      */
-    const { providerExtensions, providerOptions, providerExtensionsLoading } = useHandleMangaProviderExtensions(mediaId)
+    const { providerExtensions, providerOptions, providerExtensionsLoading } = useHandleMangaProviderExtensions()
 
     /**
      * 2. Get the selected provider for this entry

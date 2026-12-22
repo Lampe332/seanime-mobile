@@ -83,6 +83,30 @@ export function defaultMangaProvider(
     return saved?.id ?? extensions?.[0]?.id ?? null
 }
 
+/**
+ * The source a manga is shown and loaded with: the stored one, or a stand-in while that one is switched off, removed or
+ * did not load. Nothing is stored; once the source is back, the choice counts again.
+ */
+export function activeMangaProvider(
+    stored: string | undefined,
+    savedDefault: string | undefined,
+    extensions: ExtensionRepo_MangaProviderExtensionItem[] | undefined,
+): string | null {
+    if (!stored) return null
+    if (!extensions?.length || extensions.some(extension => extension.id === stored)) return stored
+    return defaultMangaProvider(savedDefault, extensions) ?? stored
+}
+
+/** `activeMangaProvider` for every manga; the stored map itself when nothing needs a stand-in */
+export function activeMangaProviders(
+    stored: Record<string, string>,
+    savedDefault: string | undefined,
+    extensions: ExtensionRepo_MangaProviderExtensionItem[] | undefined,
+): Record<string, string> {
+    const fallback = defaultMangaProvider(savedDefault, extensions)
+    return extensions && fallback ? withInstalledProviders(stored, extensions, fallback) ?? stored : stored
+}
+
 /** Stored sources that are no longer installed (such as the old built-in "local-manga") replaced; null when none is */
 export function withInstalledProviders(
     stored: Record<string, string>,

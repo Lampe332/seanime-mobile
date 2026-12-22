@@ -71,6 +71,11 @@ const READER_BACKGROUNDS: Record<string, string> = { black: "#000", white: "#f4f
 /** The chapter (its key) whose start state the reader set; kept with the other reader atoms, so the reset is one step */
 const startedForAtom = atom("")
 const BAR_HEIGHT = 56
+/** The row above the slider at the end of a chapter */
+const END_ROW_HEIGHT = 64
+/** The bar is dark in both appearances, so what stands on it is light in both */
+const ON_BAR = "#fff"
+const ON_BAR_MUTED = "rgba(255,255,255,0.7)"
 const BAR_EASE = { duration: 240 }
 
 export function MangaReader() {
@@ -255,12 +260,21 @@ function Reader({ source }: { source: MangaReaderSource }) {
         return page ? getChapterPageHeaders(page.url, pageContainer?.isDownloaded, page.headers) : undefined
     }, [pageContainer, getChapterPageHeaders])
 
+    const paged = effectiveMode === MangaReadingMode.PAGED || effectiveMode === MangaReadingMode.DOUBLE_PAGE
+
+    // Paged: going on from the last page brings the bar with the way to the next chapter
+    const [endFor, setEndFor] = React.useState("")
+    const onPastEnd = React.useCallback(() => {
+        setEndFor(chapterKey)
+        setHideBar(false)
+    }, [chapterKey, setHideBar])
+    const showEnd = paged && started && pagesReady && isLastPage && endFor === chapterKey
+
     // The bar and slider slide away when hidden
     const barStyle = useAnimatedStyle(() => ({
-        transform: [{ translateY: withTiming(hiddenBar ? BAR_HEIGHT + 64 + insets.bottom : 0, reduceMotion ? { duration: 0 } : BAR_EASE) }],
-    }), [hiddenBar, insets.bottom, reduceMotion])
+        transform: [{ translateY: withTiming(hiddenBar ? BAR_HEIGHT + 64 + (showEnd ? END_ROW_HEIGHT : 0) + insets.bottom : 0, reduceMotion ? { duration: 0 } : BAR_EASE) }],
+    }), [hiddenBar, showEnd, insets.bottom, reduceMotion])
 
-    const paged = effectiveMode === MangaReadingMode.PAGED || effectiveMode === MangaReadingMode.DOUBLE_PAGE
     const reversed = readingDirection === MangaReadingDirection.RTL && effectiveMode !== MangaReadingMode.LONG_STRIP
     // 2.0.32 draws the page from the top edge, over the camera cutout (the WebView filled the screen); only the bar is kept free
     const readerHeight = window.height - (hiddenBar ? 0 : BAR_HEIGHT + insets.bottom)
@@ -273,10 +287,10 @@ function Reader({ source }: { source: MangaReaderSource }) {
     }
 
     const previous = <BarButton label={t("Previous chapter", "Vorheriges Kapitel")} disabled={!previousChapter} onPress={() => goToChapter("previous")}>
-        {reversed ? <ChevronRight size={20} color={colors.smText} /> : <ChevronLeft size={20} color={colors.smText} />}
+        {reversed ? <ChevronRight size={20} color={ON_BAR} /> : <ChevronLeft size={20} color={ON_BAR} />}
     </BarButton>
     const next = <BarButton label={t("Next chapter", "Nächstes Kapitel")} disabled={!nextChapter} onPress={() => goToChapter("next")}>
-        {reversed ? <ChevronLeft size={20} color={colors.smText} /> : <ChevronRight size={20} color={colors.smText} />}
+        {reversed ? <ChevronLeft size={20} color={ON_BAR} /> : <ChevronRight size={20} color={ON_BAR} />}
     </BarButton>
 
     return <View style={{ position: "absolute", inset: 0, zIndex: 50, backgroundColor: readerBackground === "gray" ? colors.smSurfaceRaised : READER_BACKGROUNDS[readerBackground] ?? "#000" }}
@@ -293,7 +307,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
             </View> : pageContainerLoading || !pageContainer || !started ? <View className="flex-1 items-center justify-center"><ActivityIndicator color={colors.smTextMuted} size="large" /></View>
                 : effectiveMode === MangaReadingMode.LONG_STRIP
                     ? <MangaVerticalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} initialPageIndex={firstPage} width={window.width} height={readerHeight} />
-                    : <MangaHorizontalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} width={window.width} height={readerHeight} />}
+                    : <MangaHorizontalReader key={chapterKey} pageContainer={pageContainer} pageUrl={pageUrl} pageHeaders={pageHeaders} width={window.width} height={readerHeight} onPastEnd={onPastEnd} />}
         </View>
 
         {readerBrightness < 100 && <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: "#000", opacity: (100 - readerBrightness) / 100 }} />}
@@ -301,7 +315,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
         {/* "Update progress" at the top once the chapter is read */}
         {showSave && <View pointerEvents="box-none" style={{ position: "absolute", top: insets.top, left: 0, right: 0 }} className="items-center">
             <Button size="lg" className="rounded-t-none" loading={isUpdatingProgress} onPress={() => handleUpdateProgress(true)}>
-                {t("Update progress", "Fortschritt speichern")} ({chapterNumber} / {total || "-"})
+                {nextChapter ? t("Save and continue", "Speichern und weiter") : t("Update progress", "Fortschritt speichern")} ({chapterNumber} / {total || "-"})
             </Button>
         </View>}
 
@@ -314,6 +328,11 @@ function Reader({ source }: { source: MangaReaderSource }) {
         </View>}
 
         <Animated.View pointerEvents={hiddenBar ? "none" : "box-none"} style={[{ position: "absolute", left: 0, right: 0, bottom: 0 }, barStyle]}>
+            {showEnd && <View style={{ height: END_ROW_HEIGHT }} className="items-center justify-center bg-[rgba(20,20,22,0.9)] px-4">
+                {nextChapter
+                    ? <Button wrapperClassName="w-full max-w-[416px]" onPress={() => goToChapter("next")}>{t("Next chapter", "Nächstes Kapitel")}</Button>
+                    : <Text accessibilityLiveRegion="polite" className="text-[15px] font-semibold" style={{ color: ON_BAR }}>{t("That was the last chapter", "Das war das letzte Kapitel")}</Text>}
+            </View>}
             {/* right to left: the first page sits at the right end. `.reader-page-slider`: .5rem + the 32px input + .25rem =
                 44dp, the knob's middle 24dp from the top; the 48dp touch row reaches 4dp into the bar below */}
             {pageCount > 1 && <View style={{ height: 44 }} className="bg-[rgba(20,20,22,0.9)] px-4">
@@ -323,17 +342,17 @@ function Reader({ source }: { source: MangaReaderSource }) {
                     accessibilityLabel={`${t(`Page ${currentPageIndex + 1}`, `Seite ${currentPageIndex + 1}`)} / ${pageCount}`} />
             </View>}
             <View style={{ height: BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }} className="flex-row items-center gap-2 bg-[rgba(20,20,22,0.96)] px-2">
-                <BarButton label={t("Close reader", "Leser schließen")} onPress={close}><X size={16} strokeWidth={2.5} color={colors.smText} /></BarButton>
+                <BarButton label={t("Close reader", "Leser schließen")} onPress={close}><X size={16} strokeWidth={2.5} color={ON_BAR} /></BarButton>
                 <View accessibilityLabel={t("Chapter", "Kapitel")} className="flex-row items-center gap-1.5">
                     {reversed ? next : previous}
-                    <Text className="min-w-14 text-center text-sm font-semibold" style={{ fontVariant: ["tabular-nums"] }}>{t(`Ch. ${currentChapter?.chapterNumber ?? ""}`, `Kap. ${currentChapter?.chapterNumber ?? ""}`)}</Text>
+                    <Text className="min-w-14 text-center text-sm font-semibold" style={{ color: ON_BAR, fontVariant: ["tabular-nums"] }}>{t(`Ch. ${currentChapter?.chapterNumber ?? ""}`, `Kap. ${currentChapter?.chapterNumber ?? ""}`)}</Text>
                     {reversed ? previous : next}
                 </View>
                 <View className="flex-1" />
-                {pageCount > 0 && <Text accessibilityLiveRegion="polite" className="px-2 text-[15px] font-semibold" style={{ fontVariant: ["tabular-nums"] }}>
-                    {currentPageIndex + 1}{secondPageLabel(paginationMap, currentPageIndex)}<Text className="font-medium text-sm-text-subtle"> / {pageCount}</Text>
+                {pageCount > 0 && <Text accessibilityLiveRegion="polite" className="px-2 text-[15px] font-semibold" style={{ color: ON_BAR, fontVariant: ["tabular-nums"] }}>
+                    {currentPageIndex + 1}{secondPageLabel(paginationMap, currentPageIndex)}<Text className="font-medium" style={{ color: ON_BAR_MUTED }}> / {pageCount}</Text>
                 </Text>}
-                <BarButton label={t("Reader settings", "Lese-Einstellungen")} onPress={() => setSettingsOpen(true)}><Settings size={20} color={colors.smText} /></BarButton>
+                <BarButton label={t("Reader settings", "Lese-Einstellungen")} onPress={() => setSettingsOpen(true)}><Settings size={20} color={ON_BAR} /></BarButton>
             </View>
         </Animated.View>
 
@@ -344,7 +363,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
 function BarButton({ label, disabled, onPress, children }: { label: string, disabled?: boolean, onPress: () => void, children: React.ReactNode }) {
     // 44dp to see, 48dp to touch (hitSlop): the bar keeps its width on a 360dp phone
     return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} hitSlop={2}
-        className={`h-11 w-11 items-center justify-center rounded-full bg-sm-surface-raised active:bg-sm-surface-control ${disabled ? "opacity-45" : ""}`}>
+        className={`h-11 w-11 items-center justify-center rounded-full bg-white/10 active:bg-white/20 ${disabled ? "opacity-45" : ""}`}>
         {children}
     </Pressable>
 }

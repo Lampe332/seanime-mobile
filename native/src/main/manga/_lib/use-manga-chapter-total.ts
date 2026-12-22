@@ -10,7 +10,7 @@ import { getMangaChapterTotal, getMangaEntryLatestChapterNumber } from "@/main/m
 export function useMangaChapterTotal(mediaId: number, anilistChapters: number | null | undefined, progress: number | null | undefined) {
     const { data: latestChapterNumbers } = useGetMangaLatestChapterNumbersMap()
     const { data: extensions } = useListMangaProviderExtensions()
-    const { storedProviders } = useStoredMangaProviders(extensions)
+    const { activeProviders: storedProviders } = useStoredMangaProviders(extensions)
     const { storedFilters } = useStoredMangaFilters(extensions, storedProviders)
     const latest = getMangaEntryLatestChapterNumber(mediaId, latestChapterNumbers ?? {}, storedProviders, storedFilters)
     return getMangaChapterTotal(anilistChapters, latest, progress)

@@ -19,6 +19,7 @@ import {
     stripScrollPage,
     shouldUpdateMangaProgress,
     stepPaginationMap,
+    stepsPastEnd,
     stripPageSize,
 } from "./chapter-reader"
 
@@ -132,6 +133,14 @@ describe("pagination map", () => {
         expect(stepPaginationMap(map, 1, "right", "rtl")).toBe(0)
         expect(stepPaginationMap(map, 2, "right", "ltr")).toBe(2)
         expect(stepPaginationMap(map, 0, "left", "ltr")).toBe(0)
+    })
+    it("knows a step past the last page, not one before the first", () => {
+        const map = { 0: [0], 1: [1], 2: [2] }
+        expect(stepsPastEnd(map, 2, "right", "ltr")).toBe(true)
+        expect(stepsPastEnd(map, 2, "left", "rtl")).toBe(true)
+        expect(stepsPastEnd(map, 1, "right", "ltr")).toBe(false)
+        expect(stepsPastEnd(map, 0, "left", "ltr")).toBe(false)
+        expect(stepsPastEnd({}, 0, "right", "ltr")).toBe(false)
     })
 })
 

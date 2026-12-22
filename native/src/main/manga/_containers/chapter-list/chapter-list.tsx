@@ -172,10 +172,14 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
 
     // Unread is the start view while there are unread chapters (the web's layout effect on their count)
     const [showUnreadChapter, setShowUnreadChapter] = React.useState(false)
-    const [unreadSeen, setUnreadSeen] = React.useState<number | null>(null)
-    if (unreadSeen !== unreadChapters.length) {
+    const [viewFor, setViewFor] = React.useState<number | null>(null)
+    const [unreadSeen, setUnreadSeen] = React.useState(0)
+    // the start view once, when the chapters are there; after that the tab is the user's, until nothing is unread any more
+    if (chapterContainer && (viewFor !== entry.mediaId || unreadSeen !== unreadChapters.length)) {
+        setViewFor(entry.mediaId)
         setUnreadSeen(unreadChapters.length)
-        setShowUnreadChapter(!!unreadChapters.length)
+        if (viewFor !== entry.mediaId) setShowUnreadChapter(!!unreadChapters.length)
+        else if (!unreadChapters.length) setShowUnreadChapter(false)
     }
     const chapterOrder = showUnreadChapter ? unreadOrder : allOrder
     const setChapterOrder = showUnreadChapter ? setUnreadOrder : setAllOrder
@@ -262,7 +266,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
             { value: "downloaded", label: `${t("Downloaded", "Geladen")}${savedCount ? ` · ${savedCount}` : ""}` },
         ]} />
 
-        {mobileTab === "downloaded" && <DownloadedChapters entry={entry} chapters={savedChapters} onRead={chapter => {
+        {mobileTab === "downloaded" && <DownloadedChapters entry={entry} chapters={savedChapters} sources={providerOptions} onRetry={retryFailed} isRetrying={isRetrying} onRead={chapter => {
             setDownloadedContainer({ mediaId: Number(entry.mediaId), provider: chapter.provider, chapters: [] })
             setSelectedChapter({ chapterId: chapter.chapterId, chapterNumber: chapter.chapterNumber, provider: chapter.provider, mediaId: Number(entry.mediaId) })
         }} />}
@@ -435,7 +439,15 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
 }
 
 /** The "Downloaded" tab: read a saved chapter with a tap, delete one with its trash button (after a question). */
-function DownloadedChapters({ entry, chapters, onRead }: { entry: Manga_Entry, chapters: MangaDownloadChapterItem[], onRead: (chapter: MangaDownloadChapterItem) => void }) {
+function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onRead }: {
+    entry: Manga_Entry
+    chapters: MangaDownloadChapterItem[]
+    /** the sources by name; one that is gone shows its id */
+    sources: { label: string, value: string }[]
+    onRetry: () => void
+    isRetrying: boolean
+    onRead: (chapter: MangaDownloadChapterItem) => void
+}) {
     const colors = useThemeColors()
     const t = useTr()
     const { mutate: deleteChapters, isPending: isDeleting } = useDeleteMangaDownloadedChapters(String(entry.mediaId), null)
@@ -450,8 +462,11 @@ function DownloadedChapters({ entry, chapters, onRead }: { entry: Manga_Entry, c
             <Pressable accessibilityRole="button" disabled={!chapter.downloaded} onPress={() => onRead(chapter)}
                 className={cn("min-h-14 min-w-0 flex-1 justify-center gap-0.5 px-4 py-2 active:bg-sm-surface-control", !chapter.downloaded && "opacity-70")}>
                 <Text className="text-[15px]">{t("Chapter", "Kapitel")} {chapter.chapterNumber}</Text>
-                <Muted numberOfLines={1}>{chapter.downloaded ? [t("Saved on this device", "Auf diesem Gerät gespeichert"), chapter.provider].join(" · ") : chapter.errored ? t("Download failed", "Download fehlgeschlagen") : t("Queued", "In der Warteschlange")}</Muted>
+                <Muted numberOfLines={1}>{chapter.downloaded ? [t("Saved on this device", "Auf diesem Gerät gespeichert"), sources.find(source => source.value === chapter.provider)?.label ?? chapter.provider].join(" · ") : chapter.errored ? t("Download failed", "Download fehlgeschlagen") : t("Queued", "In der Warteschlange")}</Muted>
             </Pressable>
+            {chapter.errored && <Pressable accessibilityRole="button" disabled={isRetrying} onPress={onRetry} className="min-h-12 justify-center px-3 active:opacity-70">
+                <Text className="text-xs font-semibold text-sm-accent">{t("Try again", "Erneut versuchen")}</Text>
+            </Pressable>}
             {chapter.downloaded && <View className="h-12 w-10 items-center justify-center"><BookOpen size={18} color={colors.smTextMuted} /></View>}
             {chapter.downloaded && <Pressable accessibilityRole="button" disabled={isDeleting} onPress={() => setDeleting(chapter)}
                 accessibilityLabel={t(`Delete chapter ${chapter.chapterNumber}`, `Kapitel ${chapter.chapterNumber} löschen`)}

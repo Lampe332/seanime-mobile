@@ -189,6 +189,13 @@ export function stepPaginationMap(map: Record<number, number[]>, current: number
     return Object.prototype.hasOwnProperty.call(map, next) ? next : current
 }
 
+/** Whether a tap or swipe on one side goes on from the last step of the map: the chapter is over. */
+export function stepsPastEnd(map: Record<number, number[]>, current: number, side: "left" | "right", direction: string) {
+    const steps = Object.keys(map).length
+    const forward = side === (direction === MangaReadingDirection.RTL ? "left" : "right")
+    return forward && steps > 0 && current === steps - 1
+}
+
 /** The paged reader's tap zones: the outer 40 % turn the page, the middle shows or hides the controls. */
 export function readerTapZone(x: number, width: number): "left" | "right" | "middle" {
     if (!(width > 0)) return "middle"

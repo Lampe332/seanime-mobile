@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { defaultMangaProvider, fromMangaPreferences, getActiveMangaFilters, toMangaPreferences, withInstalledProviders } from "./manga-preferences"
+import { activeMangaProvider, activeMangaProviders, defaultMangaProvider, fromMangaPreferences, getActiveMangaFilters, toMangaPreferences, withInstalledProviders } from "./manga-preferences"
 
 describe("manga preferences", () => {
     it("preserves filters for inactive providers", () => {
@@ -71,5 +71,25 @@ describe("a saved source that is gone", () => {
         expect(withInstalledProviders({ "1": "local-manga", "2": "mangafire" }, installed, "weebcentral"))
             .toEqual({ "1": "weebcentral", "2": "mangafire" })
         expect(withInstalledProviders({ "2": "mangafire" }, installed, "weebcentral")).toBeNull()
+    })
+
+    it("stands in for a source that is off or did not load, and leaves the choice alone", () => {
+        const stored = { "1": "mangadex", "2": "mangafire" }
+        expect(activeMangaProviders(stored, "mangafire", installed)).toEqual({ "1": "mangafire", "2": "mangafire" })
+        expect(activeMangaProvider(stored["1"], undefined, installed)).toBe("weebcentral")
+        expect(stored).toEqual({ "1": "mangadex", "2": "mangafire" })
+        // back again: the choice counts
+        const back = [...installed, { id: "mangadex", name: "MangaDex" }] as never[]
+        expect(activeMangaProviders(stored, "mangafire", back)).toBe(stored)
+        expect(activeMangaProvider(stored["1"], "mangafire", back)).toBe("mangadex")
+    })
+
+    it("keeps the choice while the sources load or none is there", () => {
+        const stored = { "1": "mangadex" }
+        for (const extensions of [undefined, []]) {
+            expect(activeMangaProviders(stored, "mangafire", extensions)).toBe(stored)
+            expect(activeMangaProvider("mangadex", "mangafire", extensions)).toBe("mangadex")
+        }
+        expect(activeMangaProvider(undefined, "mangafire", installed)).toBeNull()
     })
 })

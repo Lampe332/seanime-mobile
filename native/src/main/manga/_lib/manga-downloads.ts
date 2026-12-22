@@ -45,7 +45,7 @@ export function mangaDownloadChapterItems(data: MangaDownloadData | null | undef
     return items
 }
 
-export type MangaQueueItem = { mediaId: number, provider: string, chapterId: string, chapterNumber: string, status: string }
+export type MangaQueueItem = { mediaId: number, provider: string, chapterId: string, chapterNumber: string, status: string, error?: string }
 
 export type MangaDownloadGroup = { mediaId: number, media?: AL_BaseManga, downloads: Manga_ProviderDownloadMap, queued: MangaQueueItem[] }
 

@@ -414,7 +414,14 @@ export async function downloadMangaChapters(environment: MangaDownloadEnvironmen
     let added = 0
     const missing: string[] = []
     for (const chapterId of wanted) {
-        if ([...s.rows.values()].some(row => row.provider === provider && row.mediaId === mediaId && row.chapterId === chapterId)) continue
+        const known = [...s.rows.values()].find(row => row.provider === provider && row.mediaId === mediaId && row.chapterId === chapterId)
+        if (known) {
+            // a failed one chosen again waits again; every other one is saved or on its way
+            if (known.status !== "errored") continue
+            await keep(s, change(s, known, { status: "not_started", error: "" }))
+            added++
+            continue
+        }
         const chapter = chapters.find(item => item.id === chapterId)
         // one the source no longer has does not hold up the others
         if (!chapter) {
@@ -448,12 +455,13 @@ export async function mangaDownloadData(environment: MangaDownloadEnvironment, b
         ...(errored.length ? { errored: providerMap(errored) } : {}) }
 }
 
-/** GET /api/v1/manga/download-queue: the chapters not saved yet, in their order */
+/** GET /api/v1/manga/download-queue: the chapters not saved yet, in their order; `error` (own field) why one failed */
 export async function mangaDownloadQueue(environment: MangaDownloadEnvironment): Promise<Json[]> {
     const rows = [...(await serviceOf(environment)).rows.values()].filter(row => row.status !== "ready").sort((a, b) => a.id - b.id)
     return rows.map(row => ({
         provider: row.provider, mediaId: row.mediaId, chapterId: row.chapterId, chapterNumber: row.chapterNumber,
         status: row.status, id: row.id, createdAt: dateText(row.createdAt), updatedAt: dateText(row.updatedAt),
+        ...(row.status === "errored" && row.error !== "" && { error: row.error }),
     }))
 }
 

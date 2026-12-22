@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { MangaReadingMode } from "./manga-chapter-reader.atoms"
-import { MANGA_READING_MODE_AUTO, resolveReadingMode, shouldForceLandscape } from "./reader-mode"
+import { MANGA_SETTINGS_ATOM_KEYS, MangaPageFit, MangaReadingDirection, MangaReadingMode } from "./manga-chapter-reader.atoms"
+import { MANGA_READING_MODE_AUTO, MANGA_READER_DEFAULTS, readerSettingsOf, resolveReadingMode, shouldForceLandscape } from "./reader-mode"
+
+describe("readerSettingsOf", () => {
+    it("starts a manga without saved settings with the defaults, not with those of the last one", () => {
+        expect(readerSettingsOf(undefined)).toEqual(MANGA_READER_DEFAULTS)
+        expect(readerSettingsOf(undefined)[MANGA_SETTINGS_ATOM_KEYS.readingDirection]).toBe(MangaReadingDirection.LTR)
+        expect(readerSettingsOf(undefined)[MANGA_SETTINGS_ATOM_KEYS.pageFit]).toBe(MangaPageFit.CONTAIN)
+    })
+    it("fills what an older entry does not know", () => {
+        const saved = { [MANGA_SETTINGS_ATOM_KEYS.readingMode]: MangaReadingMode.PAGED, [MANGA_SETTINGS_ATOM_KEYS.pageGap]: false }
+        expect(readerSettingsOf(saved)).toEqual({ ...MANGA_READER_DEFAULTS, ...saved })
+        expect(readerSettingsOf({ [MANGA_SETTINGS_ATOM_KEYS.pageGap]: undefined })).toEqual(MANGA_READER_DEFAULTS)
+    })
+})
 
 describe("resolveReadingMode", () => {
     it("leaves the explicit modes alone", () => {

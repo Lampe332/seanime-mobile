@@ -10,7 +10,7 @@ import { useAtom, useAtomValue } from "jotai/react"
 import { atomWithStorage } from "@/lib/storage"
 import React from "react"
 import { toast } from "@/components/ui/toast/toast-store"
-import { defaultMangaProvider, getActiveMangaFilters, MangaEntryFilters, withInstalledProviders } from "./manga-preferences"
+import { activeMangaProvider, activeMangaProviders, defaultMangaProvider, getActiveMangaFilters, MangaEntryFilters } from "./manga-preferences"
 import { tr } from "@/lib/app-language"
 
 export type { MangaEntryFilters } from "./manga-preferences"
@@ -73,11 +73,10 @@ const getDefaultMangaProvider = (
 }
 
 /**
- * Returns a record of all stored manga providers
+ * Returns a record of all stored manga providers, and `activeProviders`: the same with a stand-in for sources that are not there now
  */
 export function useStoredMangaProviders(_extensions: ExtensionRepo_MangaProviderExtensionItem[] | undefined) {
     const serverStatus = useServerStatus()
-    const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
     const savePreference = useSaveMangaPreference()
 
     const extensions = React.useMemo(() => {
@@ -86,29 +85,14 @@ export function useStoredMangaProviders(_extensions: ExtensionRepo_MangaProvider
 
     const [storedProvider, setStoredProvider] = useAtom(__manga_entryProviderAtom)
 
-    React.useLayoutEffect(() => {
-        if (!extensions || !serverStatus || !hydrated) return
-        const defaultProvider = getDefaultMangaProvider(serverStatus, extensions)
-
-        // Keep preferences when no provider is currently available
-        if (!defaultProvider || extensions.length === 0) {
-            return
-        }
-
-        // Validate all stored providers and replace invalid ones with default
-        const validatedProviders = withInstalledProviders(storedProvider, extensions, defaultProvider)
-
-        if (validatedProviders) {
-            setStoredProvider(validatedProviders)
-            for (const [mediaId, providerId] of Object.entries(validatedProviders)) {
-                if (storedProvider[mediaId] === providerId) continue
-                savePreference(mediaId, { provider: providerId })
-            }
-        }
-    }, [storedProvider, extensions, serverStatus, hydrated, savePreference, setStoredProvider])
+    // A source that is off, removed or failed to load once must not cost the stored choice: the stand-in is only computed
+    const savedDefault = serverStatus?.settings?.manga?.defaultMangaProvider
+    const activeProviders = React.useMemo(() => activeMangaProviders(storedProvider, savedDefault, serverStatus ? extensions : undefined),
+        [storedProvider, savedDefault, serverStatus, extensions])
 
     return {
         storedProviders: storedProvider,
+        activeProviders,
         setStoredProvider: ({ mediaId, providerId }: { mediaId: string | number, providerId: string }) => {
             if (!mediaId) return
             setStoredProvider(prev => ({
@@ -166,7 +150,7 @@ export function useSelectedMangaProvider(mId: Nullish<string | number>) {
             return
         }
 
-        // (Case 1) No provider has been chosen yet for this manga
+        // No provider has been chosen yet for this manga
         // -> Set the default provider & filters
         if (!storedProvider?.[String(mId)]) {
             setStoredProvider(prev => {
@@ -178,28 +162,17 @@ export function useSelectedMangaProvider(mId: Nullish<string | number>) {
             if (mId) {
                 void savePreference(mId, { provider: defaultProvider })
             }
-        } else {
-            // (Case 2) There is a selected provider for this manga, but it's not available anymore in the extensions
-            const isProviderAvailable = extensions.some(provider => provider.id === storedProvider?.[String(mId)])
-            // -> Fall back to the default provider
-            if (!isProviderAvailable && extensions.length > 0) {
-                setStoredProvider(prev => {
-                    return {
-                        ...prev,
-                        [String(mId)]: defaultProvider,
-                    }
-                })
-                if (mId) {
-                    void savePreference(mId, { provider: defaultProvider })
-                }
-            }
         }
 
     }, [mId, storedProvider, extensions, serverStatus, hydrated, savePreference, setStoredProvider])
 
+    // The chosen provider is not there now -> the default stands in, the choice stays stored
+    const selectedProvider = activeMangaProvider(storedProvider?.[String(mId)], serverStatus?.settings?.manga?.defaultMangaProvider,
+        serverStatus ? extensions : undefined)
+
     return {
-        selectedExtension: extensions?.find(provider => provider.id === storedProvider?.[String(mId)]),
-        selectedProvider: storedProvider?.[String(mId)] || null,
+        selectedExtension: extensions?.find(provider => provider.id === selectedProvider),
+        selectedProvider,
         setSelectedProvider: ({ mId, provider }: { mId: Nullish<string | number>, provider: string }) => {
             if (!mId) return
             setStoredProvider(prev => {

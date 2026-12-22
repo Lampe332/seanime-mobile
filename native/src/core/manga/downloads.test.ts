@@ -225,6 +225,26 @@ describe("manga downloads in the core", () => {
         expect(requests).toHaveLength(3)
     })
 
+    it("loads a failed chapter again when it is chosen again, and says why it failed", async () => {
+        const choose = (chapterIds: string[]) => call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds, startNow: true })
+        await choose(["c-0"])
+        loaderSays({ type: "failed", id: requests[0].id, kind: "SOURCE_REFUSED", httpStatus: 403, message: "a page was refused" })
+        await settle()
+        const failed = await queue() as (Awaited<ReturnType<typeof queue>>[number] & { error?: string })[]
+        expect(failed.map(item => item.status)).toEqual(["errored"])
+        expect(failed[0].error).toBeTruthy()
+        events.length = 0
+        expect(await choose(["c-0"])).toBe(true)
+        expect(await queue()).toMatchObject([{ id: failed[0].id, chapterId: "c-0", status: "downloading" }])
+        expect((await queue())[0]).not.toHaveProperty("error")
+        await settle()
+        expect(events).toContain("chapter-download-queue-updated")
+        expect(requests).toHaveLength(2)
+        // one that waits or loads stays as it is
+        await choose(["c-0"])
+        expect(requests).toHaveLength(2)
+    })
+
     it("lets the chapters wait and goes on by itself when the system stops the loader", async () => {
         await call("POST", "/api/v1/manga/download-chapters", { mediaId: 30, provider: "manga", chapterIds: ["c-0", "c-2"], startNow: true })
         expect(requests).toHaveLength(1)

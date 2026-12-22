@@ -1,5 +1,5 @@
 import type { Manga_PageContainer } from "@/api/generated/types"
-import { DEFAULT_PAGE_RATIO, pageOfStep, pagedPageSize, pagesLeftToRight, readerTapZone, stepPaginationMap } from "@/main/manga/_lib/chapter-reader"
+import { DEFAULT_PAGE_RATIO, pageOfStep, pagedPageSize, pagesLeftToRight, readerTapZone, stepPaginationMap, stepsPastEnd } from "@/main/manga/_lib/chapter-reader"
 import { useEffectiveReadingMode, useHandleChapterPageStatus, useHydrateMangaPaginationMap } from "@/main/manga/_lib/handle-chapter-reader"
 import {
     __manga_currentPageIndexAtom,
@@ -35,7 +35,9 @@ import { ChapterPage } from "./chapter-page"
  * gesture zoom is on, the finger moves the page instead. The next pages are fetched ahead (the web kept every page
  * mounted and hidden for that).
  */
-export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, width, height }: {
+export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, width, height, onPastEnd }: {
+    /** a tap or swipe forward on the last page */
+    onPastEnd: () => void
     pageContainer: Manga_PageContainer | undefined
     pageUrl: (index: number) => string | undefined
     pageHeaders?: (index: number) => Record<string, string> | undefined
@@ -68,8 +70,9 @@ export function MangaHorizontalReader({ pageContainer, pageUrl, pageHeaders, wid
     }, [currentMapIndex, steps, setIsLastPage])
 
     const onPaginate = React.useCallback((side: "left" | "right") => {
+        if (stepsPastEnd(paginationMap, currentMapIndex, side, readingDirection)) return onPastEnd()
         setCurrentMapIndex(current => stepPaginationMap(paginationMap, current, side, readingDirection))
-    }, [paginationMap, readingDirection, setCurrentMapIndex])
+    }, [paginationMap, currentMapIndex, readingDirection, setCurrentMapIndex, onPastEnd])
 
     const onTap = React.useCallback((x: number) => {
         const zone = readerTapZone(x, width)

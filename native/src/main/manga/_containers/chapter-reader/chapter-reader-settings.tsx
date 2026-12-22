@@ -35,7 +35,7 @@ import {
     MangaReadingDirection,
     MangaReadingMode,
 } from "@/main/manga/_lib/manga-chapter-reader.atoms"
-import { MANGA_READING_MODE_AUTO } from "@/main/manga/_lib/reader-mode"
+import { MANGA_READING_MODE_AUTO, readerSettingsOf } from "@/main/manga/_lib/reader-mode"
 import { atom, useAtom } from "jotai"
 import Minus from "lucide-react-native/icons/minus"
 import Plus from "lucide-react-native/icons/plus"
@@ -68,17 +68,16 @@ export function useEntryReaderSettings(mediaId: number) {
     React.useEffect(() => {
         if (loadedFor.current === mediaId) return
         loadedFor.current = mediaId
-        const settings = entrySettings[mediaId]
-        if (!settings) return
+        const settings = readerSettingsOf(entrySettings[mediaId])
         const k = MANGA_SETTINGS_ATOM_KEYS
-        if (settings[k.readingDirection] !== undefined) setReadingDirection(settings[k.readingDirection])
-        if (settings[k.readingMode] !== undefined) setReadingMode(settings[k.readingMode])
-        if (settings[k.pageFit] !== undefined) setPageFit(settings[k.pageFit])
-        if (settings[k.pageStretch] !== undefined) setPageStretch(settings[k.pageStretch])
-        if (settings[k.pageGap] !== undefined) setPageGap(settings[k.pageGap])
-        if (settings[k.pageGapShadow] !== undefined) setPageGapShadow(settings[k.pageGapShadow])
-        if (settings[k.doublePageOffset] !== undefined) setDoublePageOffset(settings[k.doublePageOffset])
-        if (settings[k.overflowPageContainerWidth] !== undefined) setOverflowWidth(settings[k.overflowPageContainerWidth])
+        setReadingDirection(settings[k.readingDirection])
+        setReadingMode(settings[k.readingMode])
+        setPageFit(settings[k.pageFit])
+        setPageStretch(settings[k.pageStretch])
+        setPageGap(settings[k.pageGap])
+        setPageGapShadow(settings[k.pageGapShadow])
+        setDoublePageOffset(settings[k.doublePageOffset])
+        setOverflowWidth(settings[k.overflowPageContainerWidth])
     }, [mediaId, entrySettings, setReadingDirection, setReadingMode, setPageFit, setPageStretch, setPageGap, setPageGapShadow, setDoublePageOffset, setOverflowWidth])
 
     React.useEffect(() => {

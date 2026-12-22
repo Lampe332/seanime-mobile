@@ -53,7 +53,7 @@ export function useHandleMangaCollection(options: { redirectOnError?: boolean, k
         }
     }, [isError])
 
-    const { storedProviders } = useStoredMangaProviders(_extensions)
+    const { activeProviders: storedProviders } = useStoredMangaProviders(_extensions)
     const { storedFilters } = useStoredMangaFilters(_extensions, storedProviders)
 
     const [, setLatestChapterNumbers] = useAtom(__mangaLibrary_latestChapterNumbersAtom)

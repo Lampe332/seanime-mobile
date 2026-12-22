@@ -1,8 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Manga_MangaSourceRefreshJob, Manga_MangaSourceRefreshMode } from "@/api/generated/types"
+import type { Manga_MangaSourceRefreshJob } from "@/api/generated/types"
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useStartMangaSourceRefresh, useStopMangaSourceRefresh } from "@/api/hooks/manga.hooks"
-import { PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
@@ -17,11 +16,9 @@ import { Pressable, View } from "react-native"
 
 /*
  * "Refresh manga sources" (manga-source-refresh-modal.tsx, phone sheet of the manga library and Home's "Continue
- * reading" ⋮): pick a mode and start; while it runs the progress (it goes on in the background when closed); when done
+ * reading" ⋮): start it; while it runs the progress (it goes on in the background when closed); when done
  * the counts, the issues and the next steps (alternatives, retry failed, run again, done).
  */
-
-const DISCOVERY_MODES: Manga_MangaSourceRefreshMode[] = ["find_missing", "refresh_and_find", "reevaluate_all"]
 
 export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boolean, onOpenChange: (open: boolean) => void, job: Manga_MangaSourceRefreshJob | null | undefined }) {
     const colors = useThemeColors()
@@ -31,14 +28,13 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
     const { data: providers } = useListMangaProviderExtensions()
     const { mutate: startRefresh, isPending: isStarting } = useStartMangaSourceRefresh()
     const { mutate: stopRefresh, isPending: isStopping } = useStopMangaSourceRefresh()
-    const [mode, setMode] = React.useState<Manga_MangaSourceRefreshMode>("refresh_selected")
     const [issuesOpen, setIssuesOpen] = React.useState(false)
 
     const terminal = job?.status === "completed" || job?.status === "cancelled" || job?.status === "failed"
     const running = job?.status === "running" || job?.status === "stopping"
     const providerCount = providers?.length ?? 0
-    const discoveryDisabled = providerCount === 0
-    const startDisabled = !hydrated || isStarting || (discoveryDisabled && DISCOVERY_MODES.includes(mode))
+    const loading = !hydrated || !providers
+    const startDisabled = loading || isStarting || providerCount === 0
     const progress = job?.total ? Math.min(100, Math.round(job.current / job.total * 100)) : 0
     const failedMediaIds = [...new Set(job?.result.issues?.filter(issue => issue.kind === "provider_error").map(issue => issue.mediaId) ?? [])]
     const affectedMediaIds = [...new Set(job?.result.issues?.map(issue => issue.mediaId) ?? [])]
@@ -47,8 +43,7 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
 
     const dismissJob = (runAgain: boolean) => stopRefresh(undefined, {
         onSuccess: () => {
-            if (runAgain) setMode(job?.mode ?? "refresh_selected")
-            else onOpenChange(false)
+            if (!runAgain) onOpenChange(false)
         },
     })
     const retryFailed = () => {
@@ -59,14 +54,6 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
         if (!affectedMediaIds.length) return
         stopRefresh(undefined, { onSuccess: () => startRefresh({ mode: "reevaluate_all", mediaIds: affectedMediaIds }) })
     }
-
-    const allModes: { value: Manga_MangaSourceRefreshMode, title: string, note: string, discovery: boolean }[] = [
-        { value: "refresh_selected", title: t("Refresh selected sources", "Gewählte Quellen aktualisieren"), note: t("Update manga that already have a saved source.", "Manga mit gespeicherter Quelle auf neue Kapitel prüfen."), discovery: false },
-        { value: "find_missing", title: t("Find missing sources", "Fehlende Quellen finden"), note: t("Search every installed provider for manga without a source.", "Für Manga ohne Quelle alle installierten Quellen durchsuchen."), discovery: true },
-        { value: "refresh_and_find", title: t("Refresh and find missing", "Aktualisieren und fehlende finden"), note: t("Update saved sources, then search for missing ones.", "Gespeicherte Quellen aktualisieren, dann fehlende suchen."), discovery: true },
-        { value: "reevaluate_all", title: t("Re-evaluate all sources", "Alle Quellen neu bewerten"), note: t("Compare every installed provider and allow saved sources to change.", "Alle installierten Quellen vergleichen; gespeicherte Quellen dürfen wechseln."), discovery: true },
-    ]
-    const modes = allModes.filter(option => !option.discovery)
 
     const footer = running ? <>
         <Button intent="secondary" wrapperClassName="flex-1" onPress={() => onOpenChange(false)}>{t("Close", "Schließen")}</Button>
@@ -84,7 +71,7 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
         </View>
     </View> : <>
         <Button intent="secondary" wrapperClassName="flex-1" onPress={() => onOpenChange(false)}>{t("Cancel", "Abbrechen")}</Button>
-        <Button wrapperClassName="flex-[2]" loading={isStarting} disabled={startDisabled} onPress={() => startRefresh({ mode })}>{t("Start refresh", "Aktualisieren")}</Button>
+        <Button wrapperClassName="flex-[2]" loading={isStarting} disabled={startDisabled} onPress={() => startRefresh({ mode: "refresh_selected" })}>{t("Start refresh", "Aktualisieren")}</Button>
     </>
 
     return <Sheet title={t("Refresh manga sources", "Manga-Quellen aktualisieren")} open={open} onOpenChange={onOpenChange} footer={footer}>
@@ -123,15 +110,9 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
             </View>}
         </View> : <View className="gap-4">
             <Muted>{plural(t, providerCount, ["1 installed provider", "{0} installed providers"], ["1 installierte Quelle", "{0} installierte Quellen"])} · {t("Current and re-reading manga only", "Nur Manga, die du gerade (erneut) liest")}</Muted>
-            <RowGroup>
-                {modes.map(option => <View key={option.value} className={option.discovery && discoveryDisabled ? "opacity-50" : undefined}
-                    pointerEvents={option.discovery && discoveryDisabled ? "none" : "auto"}>
-                    <PickRow radio checked={mode === option.value} label={option.title} note={option.note} onPress={() => setMode(option.value)} />
-                </View>)}
-            </RowGroup>
-            {mode === "reevaluate_all" && <Notice text={t("Existing source selections may be replaced when another provider has more distinct chapters.", "Gewählte Quellen können ersetzt werden, wenn eine andere Quelle mehr Kapitel hat.")} />}
-            {!hydrated && <Notice text={t("Waiting for server-backed manga preferences to finish syncing.", "Warte, bis die Manga-Einstellungen vom Server geladen sind.")} />}
-            {discoveryDisabled && <Notice text={t("Install a manga provider to search for missing or alternative sources.", "Installiere eine Manga-Quelle, um fehlende oder alternative Quellen zu suchen.")} />}
+            <Text className="text-[15px]">{t("Update manga that already have a saved source.", "Manga mit gespeicherter Quelle auf neue Kapitel prüfen.")}</Text>
+            {loading ? <Notice text={t("Loading…", "Wird geladen …")} />
+                : providerCount === 0 && <Notice text={t("Install a manga source first.", "Installiere zuerst eine Manga-Quelle.")} />}
         </View>}
     </Sheet>
 }
