@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
-import { colorChannels } from "@/lib/theme/glass-rules"
-import type { GlowStop, RGB } from "@/lib/theme/palette"
+import { colorChannels, glowAlphaAt, glowStops } from "@/lib/theme/glass-rules"
+import type { GlowStop, Palette, RGB } from "@/lib/theme/palette"
 import type { PartVariant } from "@/lib/theme/ui-settings"
 
 /*
@@ -113,4 +113,21 @@ export function homeTintAlpha(y: number): number {
     }
     const [alpha, at] = s[s.length - 1]
     return y >= HOME_TINT_CLEAR ? 0 : alpha * (HOME_TINT_CLEAR - y) / (HOME_TINT_CLEAR - at)
+}
+
+/**
+ * The page's ground at `y` dp of Home's content, as the screen draws it: the background, with glass the screen's light over
+ * it (screen-glow.tsx), and the accent tint on top. A picture that ends in this colour shows no edge.
+ */
+export function homeGround(y: number, { palette, cover, glass, tinted, screen }: {
+    palette: Palette, cover: string | null, glass: boolean, tinted: boolean, screen: number
+}): RGB {
+    const light = palette.mode === "light"
+    const lit = glass ? glowAlphaAt(y / Math.max(1, screen) * 100, light) : 0
+    const { tone } = glowStops(palette.js.smAccent, cover, light)
+    const tint = tinted && !palette.amoled ? homeTintAlpha(y) : 0
+    return palette.surfaces.background.map((v, i) => {
+        const below = v + (tone[i] - v) * lit
+        return Math.round(below + (palette.ramp[500][i] - below) * tint)
+    }) as [number, number, number]
 }

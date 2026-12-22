@@ -1,6 +1,7 @@
 import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
+import { buildPalette, glowGround } from "@/lib/theme/palette"
 import { describe, expect, it } from "vitest"
-import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroHeadFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
+import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroHeadFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeGround, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
 
 const anime = (id: number, status: AL_BaseAnime["status"] = "RELEASING") => ({ id, status } as AL_BaseAnime)
 const episode = (id: number, episodeNumber: number) => ({ baseAnime: anime(id), episodeNumber } as Anime_Episode)
@@ -97,6 +98,23 @@ describe("hero foot", () => {
         expect(homeTintAlpha((HOME_TINT_STOPS[2][1] + HOME_TINT_STOPS[3][1]) / 2)).toBeCloseTo(0.07)
         expect(homeTintAlpha(HOME_TINT_CLEAR)).toBe(0)
         expect(heroFade([20, 30, 40], false)).toMatch(/rgba\(20, 30, 40, 1\) 100%/)
+    })
+})
+
+describe("homeGround (SI-1)", () => {
+    const light = buildPalette("blue", false, "light"), dark = buildPalette("blue", false)
+    it("mixes like the screen: the glass light on the background, the tint on top", () => {
+        // measured on the emulator right above the hero: 177, 185, 208 (light, glass, no banner)
+        const [r, g, b] = homeGround(112, { palette: light, cover: null, glass: true, tinted: true, screen: 877 })
+        expect(Math.abs(r - 177)).toBeLessThanOrEqual(3)
+        expect(Math.abs(g - 185)).toBeLessThanOrEqual(3)
+        expect(Math.abs(b - 208)).toBeLessThanOrEqual(3)
+    })
+    it("is the tinted ground without glass, the plain one without a tint and with AMOLED black", () => {
+        const at = { cover: null, glass: false, screen: 877 }
+        expect(homeGround(225, { ...at, palette: dark, tinted: true })).toEqual(glowGround(0.085, dark))
+        expect(homeGround(225, { ...at, palette: dark, tinted: false })).toEqual([...dark.surfaces.background])
+        expect(homeGround(225, { ...at, palette: buildPalette("blue", true), tinted: true })).toEqual([0, 0, 0])
     })
 })
 

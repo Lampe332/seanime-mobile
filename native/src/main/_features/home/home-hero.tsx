@@ -5,15 +5,12 @@ import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
 import { TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
-import { useGlass } from "@/components/ui/glass/glass-surface"
 import { ScreenGlow } from "@/components/ui/glass/screen-glow"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { usePalette } from "@/lib/theme/appearance"
-import { glowAlphaAt, glowStops } from "@/lib/theme/glass-rules"
-import { glowGround } from "@/lib/theme/palette"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useHeroBackdrop } from "@/main/discover/_lib/hero-fanart"
@@ -22,12 +19,13 @@ import { heroPictureOf, isTallHero } from "@/lib/helpers/media-images"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { Image } from "expo-image"
-import { atom, useAtomValue, useSetAtom } from "jotai"
+import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { ScrollView, useWindowDimensions, View } from "react-native"
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { type HeroPage, heroFade, heroHeadFade, heroPages, heroWordsOpacity, homeHeadSlots, homeTintAlpha } from "./home-hero-model"
+import { type HeroPage, heroFade, heroHeadFade, heroPages, heroWordsOpacity, homeHeadSlots } from "./home-hero-model"
+import { homeHeroColorAtom, useHomeGround } from "./home-ground"
 import { resumeHomeEpisode } from "./home-playback"
 import { useFreshLabel } from "./resume-tile-parts"
 
@@ -36,9 +34,6 @@ import { useFreshLabel } from "./resume-tile-parts"
  * through, each the title's picture fading into the page with its name, a short line about it and one button that opens
  * its anime page, or for a title from Continue watching starts its next episode. Part "cover-color" New tints the hero and the screen's glass light with the title's AniList cover colour.
  */
-
-/** The cover colour of the hero page in view (null without the hero or with part "cover-color" Classic) */
-const homeHeroColorAtom = atom<string | null>(null)
 
 /** Home's screen light (package 5): the accent, with the hero page's cover colour while the hero shows one */
 export function HomeGlow() {
@@ -74,7 +69,7 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
     const insets = useSafeAreaInsets()
     const palette = usePalette()
     const coverColor = usePart("cover-color") === "new"
-    const glass = useGlass()
+    const groundAt = useHomeGround(tinted)
     const { data, isError, refetch } = useAnilistListAnime({ page: 1, perPage: 20, sort: ["TRENDING_DESC"] }, true)
     const { data: watchHistory } = useGetContinuityWatchHistory()
     const pages = React.useMemo(() => waiting ? [] : heroPages(list, data?.Page?.media as AL_BaseAnime[] | undefined), [waiting, list, data])
@@ -126,13 +121,9 @@ function HomeHero({ list, top, tinted, waiting, quietError, scrolled }: HeroProp
         )
     }
     const light = palette.mode === "light"
-    // the fade ends in the ground right below the hero: Home's accent tint at that depth (the screen glow is clear there)
-    const ground = glowGround(tinted ? homeTintAlpha(offset + height) : 0, palette)
-    // below the Classic head the picture also starts in the page's ground there (O1): the tint, and with glass the screen's light
-    const above = glowGround(tinted ? homeTintAlpha(offset) : 0, palette)
-    const lit = glass.on ? glowAlphaAt(offset / Math.max(1, window.height) * 100, light) : 0
-    const tone = glowStops(palette.js.smAccent, color, light).tone
-    const head = heroHeadFade(above.map((v, i) => Math.round(v + (tone[i] - v) * lit)))
+    // the picture ends in the page's ground right below the hero; below the Classic head it also starts in the ground there (O1)
+    const ground = groundAt(offset + height)
+    const head = heroHeadFade(groundAt(offset))
     const fade = top ? heroFade(ground, light, height) : `${head}, ${heroFade(ground, light, height)}`
     return (
         <View style={{ height }} onLayout={event => {

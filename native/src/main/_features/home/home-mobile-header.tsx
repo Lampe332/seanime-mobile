@@ -17,6 +17,7 @@ import React from "react"
 import { Pressable, View } from "react-native"
 import { pageTop } from "@/components/shared/page-top"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
+import { useHomeGround } from "./home-ground"
 import { homeBannerOpacity, homeBannerPosition } from "./home-layout"
 
 /*
@@ -55,8 +56,6 @@ const OverPicture = React.createContext(false)
 
 /** How far the banner reaches below the head: its fade ends under the first row, so no edge shows where the head ends. */
 const BANNER_BLEED = 40
-/** The home tint (home-screen.tsx accentGlow) where the banner's fade ends, so the fade lands on the page's own ground */
-const BANNER_FOOT_GLOW = 0.085
 /** An eased fade (clear, then slow, fast, slow): a straight two-stop fade shows a band where it starts and ends */
 const BANNER_FADE: readonly (readonly [number, number])[] = [[0, 44], [0.1, 56], [0.26, 66], [0.48, 76], [0.72, 86], [0.9, 94], [1, 100]]
 /** The scrims over the banner: under the title (::after) and under the status bar */
@@ -64,6 +63,8 @@ const DARK_SCRIM = {
     title: "linear-gradient(90deg, rgba(12,12,14,0.62), rgba(12,12,14,0.44) 50%, rgba(12,12,14,0.48))",
     status: "linear-gradient(180deg, rgba(12,12,14,0.45), rgba(12,12,14,0))",
 }
+/** The light mode's scrim is the page's ground with the tint that stands behind the title */
+const LIFT_TINT = 0.085
 const lightScrim = (ground: string) => ({
     title: `linear-gradient(90deg, rgba(${ground},0.8), rgba(${ground},0.48) 70%, rgba(${ground},0.58))`,
     status: `linear-gradient(180deg, rgba(${ground},0.62), rgba(${ground},0))`,
@@ -77,13 +78,16 @@ const lightScrim = (ground: string) => ({
  */
 function HomeBanner({ image, top, opacity, position, bleed }: { image: BannerSource, top: number, opacity: number, position?: string, bleed: number }) {
     const palette = usePalette()
-    const ground = glowGround(BANNER_FOOT_GLOW, palette).join(",")
+    // the fade lands on the page's own ground where the banner ends
+    const [foot, setFoot] = React.useState(top + 156 + bleed)
+    const ground = useHomeGround(true)(foot).join(",")
     const fade = `linear-gradient(180deg, ${BANNER_FADE.map(([a, at]) => `rgba(${ground},${a}) ${at}%`).join(", ")})`
     // the dark lays a dark scrim under the light title; the light lifts the picture with its own ground under the dark
     // title (and under the dark status bar icons)
-    const scrim = palette.mode === "light" ? lightScrim(ground) : DARK_SCRIM
+    const scrim = palette.mode === "light" ? lightScrim(glowGround(LIFT_TINT, palette).join(",")) : DARK_SCRIM
     return (
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+            onLayout={event => setFoot(event.nativeEvent.layout.height)}
             style={{ bottom: -bleed }} className="absolute inset-x-0 top-0 overflow-hidden">
             <Image
                 key={image.kind === "preset" ? image.id : image.uri}
