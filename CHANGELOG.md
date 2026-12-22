@@ -27,6 +27,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Player: Next episode skips episodes that are missing instead of stopping there
 - 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
 - 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes
+- 🦺 Player: The last picture of the old episode no longer shows before the next one starts, and Skip opening no longer covers the subtitles on the small player
 - 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
 - 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
 - 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
@@ -40,6 +41,8 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Manga: Pages wait when AniList is busy instead of showing an error
 - 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
 - 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
+- 🦺 Covers: Fixed covers staying empty after turning the phone
+- 🦺 Tablet: Turning the device keeps your chapter filter, the open description and an entry you are editing
 - 🦺 App language: Your choice stays after a restart of the phone. On some devices it could go back to the system language
 
 ## 4.6.0 (versionCode 40600)
