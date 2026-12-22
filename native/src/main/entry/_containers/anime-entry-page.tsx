@@ -15,7 +15,7 @@ import { cn } from "@/components/ui/core/styling"
 import { formatAverageScore } from "@/lib/helpers/score"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { getAppLanguage, plural, useTr } from "@/lib/app-language"
+import { plural, useAppLanguage, useTr } from "@/lib/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
 import { openInAppBrowser } from "@/lib/helpers/browser"
 import { userScoreColor } from "@/main/_features/media/_lib/media-card"
@@ -723,11 +723,12 @@ function LockFilesToggle({ mediaId, allFilesLocked }: { mediaId: number, allFile
 
 /** "Episode 9 in 3 days · Friday" (next-airing-episode.tsx) */
 function NextAiringEpisode({ entry, glass }: { entry: Anime_Entry, glass?: boolean }) {
+    const language = useAppLanguage()
     const colors = useThemeColors()
     const t = useTr()
     const next = entry.media?.nextAiringEpisode
     if (!next) return null
-    const locale = dateFnsLocale(getAppLanguage())
+    const locale = dateFnsLocale(language)
     // airingAt is the fixed moment; timeUntilAiring was only right when the entry was fetched
     const at = next.airingAt ? new Date(next.airingAt * 1000) : addSeconds(new Date(), next.timeUntilAiring || 0)
     // r10a New: a calm pill on its own ground, legible over the banner's light part in light mode too
@@ -787,8 +788,9 @@ function OwnShowBar({ mediaId, progress, total, marginTop }: { mediaId: number, 
 
 /** MDBList's ratings under the title, quiet; nothing without a key or a known rating */
 function MdblistRatingLine({ mediaId }: { mediaId: number }) {
+    const language = useAppLanguage()
     const { data } = useMdblistRatings(mediaId)
-    const line = mdblistRatingLine(data?.ratings ?? [], getAppLanguage())
+    const line = mdblistRatingLine(data?.ratings ?? [], language)
     if (!line) return null
     return <Muted className="mt-1">{line}</Muted>
 }

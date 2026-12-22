@@ -4,7 +4,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Dialog } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
 import { currentVersion } from "@/lib/app-updates/app-updater"
 import {
     autoOpensFor, changelogLines, downloadPercent, installReady, isBusy, isCriticalUpdate, NOTIFIED_UPDATE_KEY, updateHint, updateNoticeOpens, updateStatusText,
@@ -76,6 +76,7 @@ function Spinner() {
 
 /** `.mobile-update`: the full panel (in the Menu while something is to do, and at the top of the dialog) */
 function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) {
+    const language = useAppLanguage()
     const colors = useThemeColors()
     const { t, state, version, check, busy } = s
     const complete = state.status === "installed"
@@ -85,7 +86,7 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
     const installed = complete ? state.version : s.data?.current_version
     const percent = downloadPercent(state)
     const hint = updateHint(state, t)
-    const mb = (bytes: number) => formatNumber(bytes / (1024 * 1024), getAppLanguage(), 1) + " MB"
+    const mb = (bytes: number) => formatNumber(bytes / (1024 * 1024), language, 1) + " MB"
     const tone = failed || check.error ? colors.smDanger : colors.smAccent
     return (
         <View accessibilityLabel={t("App update", "App-Update")} className={cn(inDialog ? "py-1" : "p-4")}>

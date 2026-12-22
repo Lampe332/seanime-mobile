@@ -5,7 +5,7 @@ import { Select } from "@/components/ui/select/select"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted } from "@/components/ui/text/text"
-import { getAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/app-language"
 import { formatNumber } from "@/lib/i18n/format"
 import {
     adultFilter,
@@ -55,6 +55,7 @@ type FilterSheetProps = {
 
 /** "Filter & sort" (lists-phone-filters.tsx): every desktop filter and sort, as chips and selects; changes apply at once. */
 export function ListsFilterSheet(props: FilterSheetProps) {
+    const language = useAppLanguage()
     const t = useTr()
     const { open, type, lists, status, statusName, filters, setFilters, tagMap, showAdult } = props
     const [tagQuery, setTagQuery] = React.useState("")
@@ -97,7 +98,7 @@ export function ListsFilterSheet(props: FilterSheetProps) {
     const seasons = facets && type === "anime" ? orderedFacet(facets.seasons, SEASONS, filters.season) : []
     const years = facets?.years ?? []
     const yearOptions = filters.year && !years.includes(filters.year) ? [filters.year, ...years] : years
-    const count = formatNumber(props.resultCount, getAppLanguage())
+    const count = formatNumber(props.resultCount, language)
     const releaseTitle = type === "anime" ? t("Airing", "Ausstrahlung") : t("Publishing", "Veröffentlichung")
 
     return (

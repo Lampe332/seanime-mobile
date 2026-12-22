@@ -4,7 +4,7 @@ import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { TextAction } from "@/components/shared/phone-kit"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { getAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
 import { getImageUrl } from "@/lib/server/assets"
 import { backdropImageOf, heroFanartIds } from "@/lib/helpers/media-images"
@@ -241,6 +241,7 @@ function useCarouselAutoplay(places: number, scrollTo: (place: number) => void) 
 const UPCOMING_OPACITY = 0.5
 
 const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActive }: { item: Anime_UpcomingEpisode, width: number, spoilerActive: boolean }) {
+    const language = useAppLanguage()
     const colors = useThemeColors()
     const look = React.useMemo(() => ({ opacity: UPCOMING_OPACITY, ground: colors.smSurface }), [colors])
     const t = useTr()
@@ -255,7 +256,7 @@ const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActi
     const title = anime?.title?.userPreferred ?? ""
     // the airing time itself: the seconds left are those of the moment the list was loaded
     const at = item.airingAt ? new Date(item.airingAt * 1000) : addSeconds(new Date(), item.timeUntilAiring ?? 0)
-    const when = formatDistanceToNow(at, { addSuffix: true, ...dateFnsLocale(getAppLanguage()) })
+    const when = formatDistanceToNow(at, { addSuffix: true, ...dateFnsLocale(language) })
     // the still narrows into the page's cover and cross-fades into it (cover-flight.tsx); a blurred one does not fly
     const shownUri = shown ? getImageUrl(shown) : ""
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(item.mediaId, veiled ? "" : shownUri,

@@ -17,7 +17,7 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Text } from "@/components/ui/text/text"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
-import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useAppLanguage, useTr } from "@/lib/app-language"
 import { useNavPillReport } from "@/lib/nav/fresh-open"
 import { useRouter } from "@/lib/navigation"
 import { atomWithStorage } from "@/lib/storage"
@@ -256,6 +256,7 @@ type LibraryInfo = { local: boolean, unwatched: number | null }
 type CollectionProps = { type: ListType, typeSwitch: React.ReactNode, refreshButton: React.ReactNode, statsButton: React.ReactNode, swapOnMount: boolean, onRefresh: () => Promise<unknown> }
 
 function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnMount, onRefresh }: CollectionProps) {
+    const language = useAppLanguage()
     const reportPill = useNavPillReport()
     const colors = useThemeColors()
     const t = useTr()
@@ -381,7 +382,6 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     const loading = query.isPending
     const failed = query.isError && !query.data
     const ready = !loading && !failed
-    const language = getAppLanguage()
     const count = (value: number) => formatNumber(value, language)
     const factsText = loading ? t("Loading your list…", "Deine Liste wird geladen …")
         : failed ? t("Not loaded", "Nicht geladen")

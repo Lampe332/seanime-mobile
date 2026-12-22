@@ -12,7 +12,7 @@ import { Tabs } from "@/components/ui/tabs/tabs"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type AutoSelectProfile, seasonOfAnime } from "@/core/torrent/autoselect"
-import { getAppLanguage, plural, type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useAppLanguage, useTr } from "@/lib/app-language"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { useRouter } from "@/lib/navigation"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
@@ -124,6 +124,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
     picked: HibikeTorrent_AnimeTorrent[]
     setPicked: React.Dispatch<React.SetStateAction<HibikeTorrent_AnimeTorrent[]>>
 }) {
+    const language = useAppLanguage()
     const serverStatus = useServerStatus()
     const router = useRouter()
     const { isTablet } = useTabletLayout()
@@ -376,7 +377,6 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
         onDone()
         router.push("/extensions")
     }
-    const language = getAppLanguage()
 
     // A new sort order fades the kept rows in again (swapIn) instead of mounting every card anew
     const sortSwap = useSharedValue(1)
@@ -568,6 +568,7 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
     onBack: () => void
     onDone: () => void
 }) {
+    const language = useAppLanguage()
     const serverStatus = useServerStatus()
     const router = useRouter()
     const torrents = shown ?? []
@@ -583,7 +584,6 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
     const [viaDebrid, setViaDebrid] = React.useState(false)
     const metered = useMeteredGuard(t)
     const settingsReady = MENU_ENTRIES.some(e => e.id === "settings" && e.ready)
-    const language = getAppLanguage()
     const readOf = useTorrentReads(torrents)
     // 4.2.0 (A2): one batch torrent lists its files to choose from (the stream's file chooser's list)
     const only = torrents.length === 1 ? torrents[0] : undefined

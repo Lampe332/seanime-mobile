@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import { getAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/app-language"
 import { DURATION } from "@/lib/motion"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { accentInput } from "@/lib/theme/tokens"
@@ -255,15 +255,16 @@ function Field({ label, children }: { label: string, children: React.ReactNode }
  * `still`: while the sheet slides in, the same box without its icons.
  */
 function DateField({ value, label, invalid, still, onPress, onClear }: { value: Date | null, label: string, invalid?: boolean, still?: boolean, onPress: () => void, onClear: () => void }) {
+    const language = useAppLanguage()
     const colors = useThemeColors()
     const t = useTr()
     return <View className={cn("min-h-12 flex-row items-center overflow-hidden rounded-surface-sm border bg-sm-surface-raised", invalid ? "border-sm-danger" : "border-transparent")}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatFieldDate(value, getAppLanguage()) || "–"}`}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${formatFieldDate(value, language) || "–"}`}
             accessibilityHint={invalid ? t("The start date is after the completion date.", "Das Startdatum liegt nach dem Enddatum.") : undefined} onPress={onPress}
             className="min-h-12 min-w-0 flex-1 flex-row items-center justify-between px-3 active:bg-sm-surface-control">
             {/* one line: two date fields side by side leave a phone little room beside the ✕ (S22 run 26.11.: "2026-05-0" / "6") */}
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
-                className={cn("min-w-0 flex-shrink text-sm", !value && "text-sm-text-subtle", invalid && "text-sm-danger")} style={{ fontVariant: ["tabular-nums"] }}>{formatFieldDate(value, getAppLanguage()) || "–"}</Text>
+                className={cn("min-w-0 flex-shrink text-sm", !value && "text-sm-text-subtle", invalid && "text-sm-danger")} style={{ fontVariant: ["tabular-nums"] }}>{formatFieldDate(value, language) || "–"}</Text>
             {!value && !still && <CalendarDays size={18} color={colors.smTextMuted} />}
         </Pressable>
         {!!value && <Pressable accessibilityRole="button" accessibilityLabel={`${t("Remove date", "Datum entfernen")}: ${label}`} onPress={onClear}

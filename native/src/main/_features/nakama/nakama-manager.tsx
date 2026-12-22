@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
-import { getAppLanguage, type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
 import { successFeedback } from "@/lib/feedback"
 import { copyToClipboard } from "@/lib/helpers/browser"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
@@ -214,6 +214,7 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
     actions: NakamaActions
     close: () => void
 }) {
+    const language = useAppLanguage()
     const colors = useThemeColors()
     const router = useRouter()
     // The settings link waits for the settings screen (2.12, MENU_ENTRIES.ready)
@@ -279,7 +280,7 @@ function NakamaPhoneContent({ t, status, hostSetUp, roomsAvailable, hostPassword
                     <ActionRow icon={KeyRound} label={t("Passcode", "Passwort")} note={hostPassword || t("No password set", "Kein Passwort gesetzt")}
                         trailing={hostPassword ? <CopyMark /> : undefined} disabled={!hostPassword} onPress={() => copy(hostPassword)} />
                     {!!room.expiresAt && <ActionRow icon={Clock} label={t("Expires", "Läuft ab")}
-                        value={formatDate(new Date(room.expiresAt), getAppLanguage(), "dateTime")} />}
+                        value={formatDate(new Date(room.expiresAt), language, "dateTime")} />}
                     <ActionRow icon={Unplug} tone="danger" disabled={a.disconnectingRoom} onPress={a.disconnectRoom}
                         label={a.disconnectingRoom ? t("Disconnecting…", "Trennt …") : t("Close the room", "Raum schließen")} />
                 </RowGroup>

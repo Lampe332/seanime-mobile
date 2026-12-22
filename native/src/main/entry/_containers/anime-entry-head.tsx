@@ -6,7 +6,7 @@ import { RoundButton } from "@/components/shared/floating-head"
 import { ChipRow } from "@/components/shared/phone-cards"
 import type { TabItem } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
-import { getAppLanguage, useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/app-language"
 import { dateFnsLocale } from "@/lib/i18n/format"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
@@ -154,6 +154,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     /** alternative titles, credits and links, shown with the full synopsis */
     aboutMore: React.ReactNode
 }) {
+    const language = useAppLanguage()
     const t = useTr()
     const colors = useThemeColors()
     const router = useRouter()
@@ -221,7 +222,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
         : primary.kind === "stream" ? t(`Continue with episode ${primary.number}`, `Weiter mit Folge ${primary.number}`)
         : primary.kind === "wait" ? (airing?.airingAt && airing.episode === primary.number
             ? ((when: string) => t(`Episode ${primary.number} airs ${when}`, `Folge ${primary.number} erscheint ${when}`))(
-                formatDistanceToNow(new Date(airing.airingAt * 1000), { addSuffix: true, ...dateFnsLocale(getAppLanguage()) }))
+                formatDistanceToNow(new Date(airing.airingAt * 1000), { addSuffix: true, ...dateFnsLocale(language) }))
             : t(`Episode ${primary.number} isn't out yet`, `Folge ${primary.number} ist noch nicht erschienen`))
         : t("Episodes & playback", "Folgen & Wiedergabe")
     const plays = !!next || primary.kind === "stream"
