@@ -396,7 +396,8 @@ export function AnimeEntryPage() {
     const tabs = getAnimeEntryTabs(t, entry, serverStatus, hidden)
     const tabsRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)} items={tabs} />
     // N1: the pinned copy in New's narrow head slot sizes its segments by their labels (Classic keeps the even split)
-    const pinnedRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)} items={tabs} fit={headerNew} />
+    const pinnedRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)}
+        items={getAnimeEntryTabs(t, entry, serverStatus, hidden, headerNew)} fit={headerNew} />
     // gap-6 as on the manga page, so "Relations" does not sit right under the last character
     const moreSection = foreign || !moreReady || moreStage < CHARACTERS_STAGE ? null : <View className="gap-6">
         <MediaEntryCharactersSection details={details} loading={detailsLoading} />

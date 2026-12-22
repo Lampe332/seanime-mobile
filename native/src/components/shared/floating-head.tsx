@@ -88,18 +88,17 @@ type EdgeStyle = React.ComponentProps<typeof Animated.View>["style"]
  * page costs frames on the phone (gfx budget), the opaque ground hides the content as well (r10c: full under the clock, so no
  * line reads through).
  */
-const SCROLL_EDGE_TAIL = 28
-
 function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeStyle, shown?: boolean }) {
     const fadeIn = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }), [shown])
     const palette = usePalette()
     const ground = glowGround(0.16, palette).join(",")
-    // R17 (Stresstest 18, 21): a longer, eased tail below the buttons' row, so cards (and the rest of Home's hero on the tablet)
-    // fade out instead of meeting a hard line; still one static layer, no blur
+    // R17 (Stresstest 18, 21): eased, so cards (and the rest of Home's hero on the tablet) fade out instead of meeting a hard line.
+    // It ends where the title starts: reaching further down it greyed out the title's upper half at rest (VN3)
     const row = top + FLOATING_HEAD_ROW
-    const fade = `linear-gradient(180deg, rgba(${ground},1) 0px, rgba(${ground},0.97) ${top + HEAD_ACTION_SIZE}px, rgba(${ground},0.72) ${row}px, rgba(${ground},0.3) ${row + SCROLL_EDGE_TAIL / 2}px, rgba(${ground},0) 100%)`
+    const below = top + HEAD_ACTION_SIZE
+    const fade = `linear-gradient(180deg, rgba(${ground},1) 0px, rgba(${ground},0.97) ${below}px, rgba(${ground},0.72) ${below + 8}px, rgba(${ground},0.3) ${below + 16}px, rgba(${ground},0) 100%)`
     return <Animated.View pointerEvents="none"
-        style={[{ position: "absolute", left: 0, right: 0, top: 0, height: row + SCROLL_EDGE_TAIL, experimental_backgroundImage: fade }, fadeIn, style]} />
+        style={[{ position: "absolute", left: 0, right: 0, top: 0, height: row, experimental_backgroundImage: fade }, fadeIn, style]} />
 }
 
 function useFloatingGround() {

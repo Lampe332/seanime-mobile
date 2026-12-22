@@ -105,13 +105,13 @@ export function builtAnimeEntryViews(built: BuiltAnimeEntryViews, mediaId: strin
 /** The room over characters and relations under each view: its own gap before they moved out of it (gap-10, gap-6, none) */
 export const VIEW_BOTTOM_GAP: Record<AnimeEntryView, number> = { library: 40, torrentstream: 24, debridstream: 24, onlinestream: 0 }
 
-/** The source tabs over the episodes; none when only the library is there (EntrySectionTabs) */
-export function getAnimeEntryTabs(t: Translate, entry: Pick<Anime_Entry, "media"> | undefined, serverStatus: StatusLike, hidden: string[]) {
+/** The source tabs over the episodes; none when only the library is there (EntrySectionTabs). `narrow`: the pinned row between the head's buttons */
+export function getAnimeEntryTabs(t: Translate, entry: Pick<Anime_Entry, "media"> | undefined, serverStatus: StatusLike, hidden: string[], narrow = false) {
     if (!entry || entry.media?.status === "NOT_YET_RELEASED") return []
     const on = STREAM_VIEWS.filter(view => isBuiltInAnimeEntryViewAvailable(view, serverStatus, hidden))
     if (!on.length) return []
     // Phones split the row evenly: from three sources on, short names keep each tab on one line
-    const short = 1 + on.length > 2
+    const short = narrow || 1 + on.length > 2
     const labels: Record<AnimeEntryView, string> = {
         library: short ? t("Library", "Bibliothek") : t("Local library", "Lokale Bibliothek"),
         torrentstream: short ? t("Torrent", "Torrent") : t("Torrent streaming", "Torrent-Streaming"),

@@ -57,6 +57,7 @@ describe("anime page views", () => {
         const entry = { media: { status: "FINISHED" } } as never
         expect(getAnimeEntryTabs(en, entry, status(), [])).toEqual([])
         expect(getAnimeEntryTabs(en, entry, status({ online: true }), []).map(tab => tab.label)).toEqual(["Local library", "Online streaming"])
+        expect(getAnimeEntryTabs(en, entry, status({ online: true }), [], true).map(tab => tab.label)).toEqual(["Library", "Online"])
         expect(getAnimeEntryTabs(en, entry, status({ online: true, torrent: true }), []).map(tab => tab.label)).toEqual(["Library", "Torrent", "Online"])
         expect(getAnimeEntryTabs(en, entry, status({ online: true }), ["onlinestream"])).toEqual([])
         expect(getAnimeEntryTabs(en, { media: { status: "NOT_YET_RELEASED" } } as never, status({ online: true }), [])).toEqual([])
