@@ -157,7 +157,8 @@ function AddRepoSheet({ t, adding, onClose }: { t: Translate; adding: Adding; on
             <UrlField t={t} label={t("Repo address", "Repo-Adresse")} value={url} placeholder="https://"
                 onChange={next => {
                     setUrl(next)
-                    if (preview.data || preview.error) preview.reset()
+                    // a load still running too: its repo would appear under the changed address
+                    if (!preview.isIdle) preview.reset()
                 }}
                 onSubmit={() => show(url)} error={known ? previewProblem(409, t) : preview.error ? previewProblem(statusOf(preview.error), t) ?? t("The repo could not be loaded from this address. Check the link.", "Von dieser Adresse ließ sich kein Repo laden. Prüf den Link.") : undefined} />
             {shown && (

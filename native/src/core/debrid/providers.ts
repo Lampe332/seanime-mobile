@@ -36,6 +36,8 @@ export type DebridItem = {
 
 export type DebridProvider = {
     readonly id: string
+    /** The service lists the files only once it has the whole torrent */
+    readonly filesWhenReady?: boolean
     /** → the service's id of the torrent */
     add: (magnet: string) => Promise<string>
     /** One torrent with its files (the files may still be missing while the service reads the magnet link) */
@@ -333,6 +335,7 @@ export function allDebrid(environment: Pick<CoreEnvironment, "fetch">, key: stri
     }
     return {
         id: "alldebrid",
+        filesWhenReady: true,
         add: async magnet => {
             const magnets = dataOf(await call("/v4/magnet/upload", [["magnets[]", magnet]])).magnets
             const first = Array.isArray(magnets) && isRecord(magnets[0]) ? magnets[0] : {}
@@ -417,6 +420,7 @@ export function premiumize(environment: Pick<CoreEnvironment, "fetch">, key: str
     })
     return {
         id: "premiumize",
+        filesWhenReady: true,
         add: async magnet => {
             const answer = await call(`${PREMIUMIZE}/transfer/create`, { form: [["src", magnet]] })
             const id = isRecord(answer) ? text(answer.id) : ""
@@ -494,6 +498,7 @@ export function offcloud(environment: Pick<CoreEnvironment, "fetch">, key: strin
     }
     return {
         id: "offcloud",
+        filesWhenReady: true,
         add: async magnet => {
             const answer = await call(keyed("/cloud"), { form: [["url", magnet]] })
             if (isRecord(answer) && text(answer.not_available)) throw new CoreError(`debrid: Offcloud: your plan lacks the "${text(answer.not_available)}" addon for this download`, 402)

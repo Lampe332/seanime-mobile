@@ -256,7 +256,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
                                 </View>
                             )}
 
-                            {overview.total >= SEARCH_FROM && <SearchField value={search} onChangeText={setSearch} placeholder={t("Search installed extensions", "Installierte Erweiterungen durchsuchen")} />}
+                            {(overview.total >= SEARCH_FROM || !!search) && <SearchField value={search} onChangeText={setSearch} placeholder={t("Search installed extensions", "Installierte Erweiterungen durchsuchen")} />}
 
                             {attention.length + groups.length > 0 && <View className={cn("gap-5", twoColumns && "flex-row flex-wrap justify-between")}>
                                 {attention.length > 0 && (

@@ -63,7 +63,8 @@ export const TEN_BIT = /10[-_. ]?bits?|\bhi10p?\b/i
 // Batches: flagged by the provider, or named as a complete release, an episode range (01-12) or a season (S01, Season 2)
 // that no episode number follows ("S3 - 08", "S02E05" are single episodes; "S01 1080p" is not one)
 const BATCH = /\b(?:batch|complete|komplett|seasons|staffeln)\b|\b(?:(?:staffel|season)\s?|s)\d{1,2}\b(?![-–~ ]*(?:e\d|\d{1,3}(?![\dp]|bit)))|\b0?1\s*[-~]\s*\d{2,3}\b/i
-const DUAL_AUDIO = /dual[-_. ]?audio|multi[-_. ]?audio|\bdual\b|\bdl\b/i
+// "DL" (German.DL) is dual language, but not the one of "WEB-DL"
+const DUAL_AUDIO = /dual[-_. ]?audio|multi[-_. ]?audio|\bdual\b|(?<!web[-_. ]?)\bdl\b/i
 
 export function isGermanRelease(name: string) {
     return LANGUAGES.de.test(name)

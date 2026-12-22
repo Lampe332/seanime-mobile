@@ -64,7 +64,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const colors = useThemeColors()
     const [url, setUrl] = useAtom(marketplaceUrlAtom)
     const appLanguage = useAtomValue(appLanguageAtom)
-    const { data, isPending, isError, isFetching, refetch } = useGetMarketplaceExtensions(url)
+    const { data, isPending, isError, errorUpdateCount, isFetching, refetch } = useGetMarketplaceExtensions(url)
     const [type, setType] = useAtom(__extensions_marketTypeAtom)
     const [language, setLanguage] = React.useState("all")
     const [search, setSearch] = React.useState("")
@@ -125,7 +125,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
         if (!isError) return
         void NetInfo.fetch().then(state => setOffline(state.isConnected === false))
         if (shown) toast.error(t("The marketplace could not be loaded.", "Der Marktplatz konnte nicht geladen werden."))
-    }, [isError]) // eslint-disable-line react-hooks/exhaustive-deps -- once per failure, not again when the list changes
+    }, [isError, errorUpdateCount]) // eslint-disable-line react-hooks/exhaustive-deps -- once per failure, not again when the list changes
 
     const openRepository = () => {
         setRepoStart("")
@@ -140,6 +140,8 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
     const chooseMarketplace = (next: string, added = false) => {
         setRecent(rememberMarketplace(rememberMarketplace(recent, url), next))
         setUrl(storedMarketplace(next))
+        // the chosen language may not exist there, and with one language there is no field to change it back
+        setLanguage("all")
         setRepoOpen(false)
         toast.success(sameMarketplace(next, DEFAULT_MARKETPLACE_URL) ? t("Using the official marketplace", "Offizieller Marktplatz wird genutzt") : t("Marketplace added", "Marktplatz hinzugefügt"))
         // added by its link: straight on to choosing sources from it
@@ -265,7 +267,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                     setRepoOpen(false)
                     openPicker()
                 }} />
-            <SourcePickerSheet key={`pick-${pickKey}`} t={t} open={pickOpen} onOpenChange={setPickOpen} extensions={data} loading={isPending} failed={isError}
+            <SourcePickerSheet key={`pick-${pickKey}`} t={t} open={pickOpen} onOpenChange={setPickOpen} extensions={data} loading={isPending} failed={failed}
                 installedIds={installedIds} onOtherMarketplace={openRepository} />
             {!!selected && <MarketplaceSheet t={t} open={sheetOpen} onOpenChange={setSheetOpen} extension={selected} installed={installedIds.has(selected.id)} />}
         </View>

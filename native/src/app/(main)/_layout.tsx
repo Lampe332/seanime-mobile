@@ -41,7 +41,7 @@ import { GlobalPlaylistManager } from "@/main/_features/playlists/_containers/gl
 import { MobilePlaylists } from "@/main/_features/playlists/_components/mobile-playlists"
 import { ServerDataWrapper } from "@/main/server-data-wrapper"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
-import { usePathname } from "expo-router"
+import { useGlobalSearchParams, usePathname } from "expo-router"
 import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui"
 import { customizeInHomeHead, menuPageAtom } from "@/lib/nav/more-panel"
 import { SETTINGS_OVERVIEW_TAB, settingsHref } from "@/main/settings/_lib/settings-phone"
@@ -83,10 +83,13 @@ function MainFrame() {
     const ground = accentGlow(TABLET_GROUND, undefined, usePalette())
     const items = useNavItems()
     const [menuOpen, setMenuOpen] = React.useState(false)
-    // a page opened from outside (a notification, a link) must not lie under the More panel
-    const [menuPath, setMenuPath] = React.useState(pathname)
-    if (menuPath !== pathname) {
-        setMenuPath(pathname)
+    // a page opened from outside (a notification, a link) must not lie under the More panel; one entry page after another
+    // keeps the path and changes only the id
+    const { id: pageId } = useGlobalSearchParams<{ id?: string }>()
+    const page = `${pathname}?${pageId ?? ""}`
+    const [shownPage, setShownPage] = React.useState(page)
+    if (shownPage !== page) {
+        setShownPage(page)
         setMenuOpen(false)
     }
     const user = useCurrentUser()

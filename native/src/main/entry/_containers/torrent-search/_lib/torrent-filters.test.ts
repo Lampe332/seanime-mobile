@@ -3,6 +3,7 @@ import {
     filterTorrents,
     heavyTorrentLimit,
     isBatchRelease,
+    isDualAudioRelease,
     isGermanRelease,
     isLanguageRelease,
     matchesResolution,
@@ -162,6 +163,16 @@ describe("text, dual audio and seeders", () => {
     it("filters dual audio and unseeded torrents", () => {
         expect(filterTorrents(list, { ...none, dualAudio: true })).toHaveLength(2)
         expect(filterTorrents(list, { ...none, seeded: true }).map(t => t.releaseGroup)).toEqual(["EMBER", "koala"])
+    })
+})
+
+describe("isDualAudioRelease", () => {
+    it("reads WEB-DL as the source, not as two audio tracks", () => {
+        expect(isDualAudioRelease("[Group] Show - 08 (WEB-DL 1080p AAC)")).toBe(false)
+        expect(isDualAudioRelease("Show.S01E08.1080p.WEB.DL.AAC")).toBe(false)
+        expect(isDualAudioRelease("Show.S01.German.DL.1080p.BluRay")).toBe(true)
+        expect(isDualAudioRelease("Show.S01.German.DL.1080p.WEB-DL")).toBe(true)
+        expect(isDualAudioRelease("[EMBER] Show S01 1080p HEVC Dual Audio")).toBe(true)
     })
 })
 

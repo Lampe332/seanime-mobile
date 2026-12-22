@@ -331,8 +331,9 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
     const { mutate: match, isPending: matching } = useAnimeEntryManualMatch()
     const { mutate: updateFiles, isPending: ignoring } = useUpdateLocalFiles()
 
-    // A new folder starts with all of its files picked and its suggestions asked for
-    const folderKey = `${open}:${group?.dir}`
+    // A new folder starts with all of its files picked and its suggestions asked for. So does what is left of a folder:
+    // files matched or ignored just now must not go along with the next ones
+    const folderKey = [open, group?.dir, ...files.map(lf => lf.path)].join("\n")
     const [seenFolder, setSeenFolder] = React.useState("")
     if (seenFolder !== folderKey) {
         setSeenFolder(folderKey)

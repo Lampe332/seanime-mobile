@@ -481,7 +481,7 @@ function TorrentSearchBody({ entry, type, kind, t, onDone, picked, setPicked }: 
                     <ChipRow label={t("Sort by", "Sortieren nach")} chips={sorts} selected={[sort]} onSelect={value => setSort(value as TorrentSort)} />
                 </>}
                 {isLoading ? <LoadingRows label={t("Searching torrents", "Torrents werden gesucht")} />
-                    : isError ? <Notice text={t("The source did not answer.", "Die Quelle hat nicht geantwortet.")}>
+                    : isError && !found.length ? <Notice text={t("The source did not answer.", "Die Quelle hat nicht geantwortet.")}>
                             <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetch()} />
                         </Notice>
                         : torrents.length === 0 && found.length > 0 ? <EmptyState title={t("No torrents match the filters", "Kein Torrent passt zu den Filtern")}

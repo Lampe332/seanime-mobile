@@ -329,6 +329,14 @@ describe.each(Object.keys(SERVICES))("service %s", provider => {
         }
     })
 
+    it("a torrent the service still has to load plays later, also where the files come only once it is ready", async () => {
+        readyAfter = 8
+        await expect(start()).resolves.toBe(true)
+        await settled()
+        expect(player().find(message => message.type === "watch")!.payload.streamUrl).toBe(SERVICES[provider].address)
+        expect(events.some(event => event.type === "debrid-stream-state" && /^\d+%$/.test(String((event.payload as { message?: string }).message)))).toBe(true)
+    })
+
     it("gives up when the service is not ready in time, and says so to the player", async () => {
         readyAfter = 1000
         await expect(start()).rejects.toMatchObject({ status: 504 })

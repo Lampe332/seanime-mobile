@@ -18,7 +18,8 @@ export default function MangaLibraryRoute() {
         lists={mangaCollectionLists}
         rawLists={rawMangaCollectionLists}
         loading={mangaCollectionLoading}
-        error={mangaCollectionError}
+        // a reload that fails (offline) keeps the list that is shown
+        error={mangaCollectionError && !rawMangaCollectionLists}
         onRetry={() => void refetchMangaCollection()} onRefresh={() => refetchMangaCollection()}
         latestChapterNumbers={latestChapterNumbers}
         storedProviders={storedProviders}

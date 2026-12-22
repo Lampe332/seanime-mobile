@@ -260,19 +260,23 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
         state("downloading", "Adding the torrent")
         run.id = await provider.add(magnet)
 
-        tell("Waiting for the torrent's file list…")
-        const listed = await until(run, item => (item.files?.length ?? 0) > 0 || item.isReady, debridTiming.filesPatienceMs)
+        const loading = (item: DebridItem) => {
+            if (!item.isReady) state("downloading", `${item.completionPercentage}%`)
+        }
+        // a service that lists files only when the torrent is ready first loads it whole, which takes as long as it takes
+        const late = !!provider.filesWhenReady
+        tell(late ? "Waiting for the debrid service…" : "Waiting for the torrent's file list…")
+        const listed = await until(run, item => (item.files?.length ?? 0) > 0 || item.isReady,
+            late ? debridTiming.readyPatienceMs : debridTiming.filesPatienceMs, late ? loading : undefined)
         let files = listed.files ?? []
-        // a service that lists files only when the torrent is ready (AllDebrid, Premiumize) lists them now
+        // ready, but its files were not in the answer yet: once more
         if (!files.length) files = (await provider.item(run.id)).files ?? []
         const file = chooseDebridFile(files, { fileId: body.fileId, fileIndex: body.fileIndex, episodeNumber, batch: body.batchEpisodeFiles })
         if (!file) throw new CoreError(`no file of the torrent fits episode ${episodeNumber}`, 404)
         await provider.choose?.(run.id, file)
 
         tell("Waiting for the debrid service…")
-        await until(run, item => item.isReady, debridTiming.readyPatienceMs, item => {
-            if (!item.isReady) state("downloading", `${item.completionPercentage}%`)
-        })
+        await until(run, item => item.isReady, debridTiming.readyPatienceMs, loading)
         const address = await provider.link(run.id, file)
         const extras = shown ? await playerExtrasOf(environment, mediaId, episodeNumber) : {}
         stillWanted()
