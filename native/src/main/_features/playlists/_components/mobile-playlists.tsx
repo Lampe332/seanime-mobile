@@ -26,7 +26,7 @@ import React from "react"
 import { ActivityIndicator, BackHandler, Keyboard, Pressable, TextInput, View } from "react-native"
 import { usePlaylistManager } from "../_containers/global-playlist-manager"
 import {
-    createPlaylistMutationGate, defaultPlaylistWatchType, MAX_PLAYLIST_EPISODES, movePlaylistEpisode, playlistAnimeChoices, playlistBackStep, type PlaylistDraft,
+    createPlaylistMutationGate, defaultPlaylistWatchType, MAX_PLAYLIST_EPISODES, movePlaylistEpisode, playlistAnimeChoices, playlistBackStep, playlistCloseStep, type PlaylistDraft,
     playlistDraftChanged, playlistLibraryCollection, type PlaylistStep, samePlaylistEpisode, selectPlaylistEpisodes, togglePlaylistEpisode,
 } from "../lib/mobile-playlist-state"
 import { usePlaylistEditorManager } from "../lib/playlist-editor-manager"
@@ -124,6 +124,11 @@ export function MobilePlaylists() {
     }
     function close(open: boolean) {
         if (busy) return
+        if (!open && playlistCloseStep(step, playlistDraftChanged(opened, draft)) === "discard") {
+            setError("")
+            setStep("discard")
+            return
+        }
         manager.setModalOpen(open)
         if (!open) {
             reset()

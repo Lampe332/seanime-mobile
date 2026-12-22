@@ -33,6 +33,22 @@ describe("coreErrorText", () => {
         expect(coreErrorText("2 files could not be deleted")).toBe("2 files could not be deleted")
     })
 
+    it("words the errors of sources, torrents, debrid and media servers without technical parts", () => {
+        state.language = "de"
+        expect(coreErrorText("aniworld: findEpisodeServer took too long")).toBe("aniworld: Die Quelle hat zu lange gebraucht")
+        expect(coreErrorText("aniworld: findEpisodes failed: HTTP 503: x")).toBe("aniworld: Die Quelle meldet einen Fehler: HTTP 503: x")
+        expect(coreErrorText("aniworld: episode 7 not found")).toBe("aniworld: Folge 7 nicht gefunden")
+        expect(coreErrorText("aniworld: no video sources found for episode 7")).toBe("aniworld: Keine Videoquelle für Folge 7 gefunden")
+        expect(coreErrorText("the torrent's file list did not come within 60 s: no peer was reached (0 peers, 0 seeds). Another torrent with more seeders may start."))
+            .toBe("Die Dateiliste des Torrents kam nicht innerhalb von 60 Sekunden, niemand war erreichbar. Ein Torrent mit mehr Seedern startet eher.")
+        expect(coreErrorText("debrid: Provider not set")).toBe("Kein Debrid-Dienst eingerichtet")
+        expect(coreErrorText("debrid: TorBox refused the API key")).toBe("TorBox hat den API-Schlüssel abgelehnt")
+        expect(coreErrorText("debrid: Real-Debrid refused the API key (bad_token)")).toBe("Real-Debrid hat den API-Schlüssel abgelehnt (bad_token)")
+        expect(coreErrorText("debrid: Real-Debrid could not be reached (Network request failed)")).toBe("Real-Debrid ist nicht erreichbar")
+        expect(coreErrorText("This episode is no longer on the Plex server")).toBe("Diese Folge ist nicht mehr auf dem Plex-Server")
+        expect(coreErrorText("Waiting for the debrid service…")).toBe("Warten auf den Debrid-Dienst…")
+    })
+
     it("keeps English and unknown errors as they are", () => {
         expect(coreErrorText("not logged in to AniList")).toBe("not logged in to AniList")
         state.language = "fr"

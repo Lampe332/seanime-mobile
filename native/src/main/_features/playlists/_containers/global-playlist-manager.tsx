@@ -43,7 +43,7 @@ import React from "react"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { Pressable, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { playlistEpisodeKey, samePlaylistEpisode } from "../lib/mobile-playlist-state"
+import { playlistEpisodeKey, samePlaylistEpisode, playingEpisodeText } from "../lib/mobile-playlist-state"
 
 /*
  * The playing playlist (web playlists/_containers/global-playlist-manager.tsx + global-playlist-popup.tsx): the server
@@ -198,8 +198,7 @@ export function GlobalPlaylistManager() {
             setCurrentPlaylistEpisode(episode)
             const mediaId = episode.episode?.baseAnime?.id!
             const params = { mediaId, episodeNumber: episode.episode?.episodeNumber!, aniDBEpisode: episode.episode?.aniDBEpisode! }
-            toast.info(t(`Playing episode ${episode.episode?.aniDBEpisode} of ${episode.episode?.baseAnime?.title?.userPreferred}`,
-                `Folge ${episode.episode?.aniDBEpisode} von ${episode.episode?.baseAnime?.title?.userPreferred} wird gespielt`))
+            toast.info(playingEpisodeText(episode.episode, t))
 
             switch (episode.watchType) {
                 case "nakama":

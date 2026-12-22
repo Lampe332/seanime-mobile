@@ -2,7 +2,7 @@ import type { Anime_LibraryCollection, Anime_PlaylistEpisode } from "@/api/gener
 import { describe, expect, it } from "vitest"
 import {
     createPlaylistMutationGate, defaultPlaylistWatchType, MAX_PLAYLIST_EPISODES, movePlaylistEpisode, playlistAnimeChoices, playlistLibraryCollection, playlistNavigation, samePlaylistEpisode,
-    selectPlaylistEpisodes, togglePlaylistEpisode, playlistBackStep, playlistDraftChanged,
+    selectPlaylistEpisodes, togglePlaylistEpisode, playlistBackStep, playlistCloseStep, playlistDraftChanged, playingEpisodeText,
 } from "./mobile-playlist-state"
 
 const ep = (media: number, n: number, anidb = String(n)) => ({ episode: { aniDBEpisode: anidb, episodeNumber: n, baseAnime: { id: media } } }) as unknown as Anime_PlaylistEpisode
@@ -92,6 +92,28 @@ describe("playlist library", () => {
         expect(playlistAnimeChoices(merged, "CURRENT", "").map(e => e.mediaId)).toEqual([1, 4])
         expect(playlistAnimeChoices(merged, "-", "").map(e => e.mediaId)).toEqual([1, 4, 2])
         expect(playlistAnimeChoices(merged, "CURRENT", "danda").map(e => e.mediaId)).toEqual([2])
+    })
+})
+
+describe("closing the playlist editor", () => {
+    it("asks before the changes are dropped, from every step of the editor", () => {
+        for (const step of ["editor", "anime", "episodes", "delete"] as const) {
+            expect(playlistCloseStep(step, true)).toBe("discard")
+            expect(playlistCloseStep(step, false)).toBe("close")
+        }
+        expect(playlistCloseStep("list", true)).toBe("close")
+        // closing the question itself is the answer
+        expect(playlistCloseStep("discard", true)).toBe("close")
+    })
+})
+
+describe("the toast of the playlist's episode", () => {
+    const de = (_en: string, de: string) => de
+    const playing = (anidb: string, format?: string) => ({ aniDBEpisode: anidb, episodeNumber: 3, baseAnime: { title: { userPreferred: "Frieren" }, format } }) as never
+    it("names episodes, specials and films as people do", () => {
+        expect(playingEpisodeText(playing("3"), de)).toBe("Folge 3 von Frieren wird gespielt")
+        expect(playingEpisodeText(playing("S1"), de)).toBe("Special 1 von Frieren wird gespielt")
+        expect(playingEpisodeText(playing("1", "MOVIE"), de)).toBe("Frieren wird gespielt")
     })
 })
 

@@ -1,7 +1,7 @@
 import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
 import {
-    activePreset, batchRequest, canResume, clock, downloadPresets, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, nextEpisode, noticeName, offlineColumns,
+    activePreset, batchRequest, collapsedEpisodes, isStarted, canResume, clock, downloadPresets, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, nextEpisode, noticeName, offlineColumns,
     type OfflineItem, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, watchedShare,
 } from "./offline-library"
 
@@ -27,6 +27,30 @@ describe("offline library", () => {
         expect(nextEpisode([item("1", { ready: false, status: "downloading", position: 5000 }), item("2")])?.id).toBe("2")
         expect(nextEpisode([item("1", { ready: false, status: "queued" })])).toBeUndefined()
         expect(startedItems([item("1"), item("2", { position: 20000 }), item("3", { ready: false, status: "paused", position: 90000 })]).map(e => e.id)).toEqual(["2"])
+    })
+
+    it("counts an episode watched to the end as watched, not as started", () => {
+        const watched = item("1", { position: 21 * 60000, watchedAt: 5 })
+        expect(isStarted(watched)).toBe(false)
+        expect(startedItems([watched, item("2", { position: 20000 })]).map(e => e.id)).toEqual(["2"])
+        // the next one is offered, not the end of the one already seen
+        expect(nextEpisode([watched, item("2")])?.id).toBe("2")
+        // all seen: the first one again
+        expect(nextEpisode([watched, item("2", { watchedAt: 6 })])?.id).toBe("1")
+    })
+
+    it("shows the next few episodes of a long list", () => {
+        const items = Array.from({ length: 12 }, (_, i) => item(String(i + 1), i < 4 ? { watchedAt: 1 } : {}))
+        expect(collapsedEpisodes(items, 5).map(e => e.id)).toEqual(["5", "6", "7", "8", "9"])
+        expect(collapsedEpisodes(items.slice(0, 7), 5).map(e => e.id)).toEqual(["3", "4", "5", "6", "7"])
+        expect(collapsedEpisodes(items.slice(0, 3), 5)).toHaveLength(3)
+    })
+
+    it("says when a waiting download tries again", () => {
+        const waiting = item("1", { status: "queued", ready: false, retryAt: 1000 + 4.2 * 60000 })
+        expect(stateLabel(waiting, de, 1000)).toBe("Neuer Versuch in 5 Min.")
+        expect(stateLabel(waiting, en, 1000)).toBe("Next try in 5 min")
+        expect(stateLabel(waiting, en, 1000 + 5 * 60000)).toBe("Queued")
     })
 
     it("pauses moving downloads, resumes paused ones and retries failed ones", () => {

@@ -1,4 +1,5 @@
 import type { Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList, Anime_PlaylistEpisode, Anime_WatchType, Nullish } from "@/api/generated/types"
+import type { Translate } from "@/lib/app-language"
 
 /* The playlist editor's rules (web playlists/lib/mobile-playlist-state.ts + playlist-list-modal.tsx), without the screen. */
 
@@ -66,6 +67,20 @@ export function playlistBackStep(step: PlaylistStep, changed: boolean): Playlist
         case "editor": return changed ? "discard" : "list"
         case "list": return "close"
     }
+}
+
+/** Closing the sheet (swipe, X) asks the same question before the changes are dropped; closing the question answers it. */
+export function playlistCloseStep(step: PlaylistStep, changed: boolean): "discard" | "close" {
+    return changed && step !== "list" && step !== "discard" ? "discard" : "close"
+}
+
+/** The toast when the playlist starts an episode; specials carry AniDB numbers ("S1"), a film has none worth saying. */
+export function playingEpisodeText(episode: Anime_PlaylistEpisode["episode"], t: Translate): string {
+    const title = episode?.baseAnime?.title?.userPreferred ?? ""
+    const special = /^S(\d+)$/.exec(episode?.aniDBEpisode ?? "")?.[1]
+    if (special) return t(`Playing special ${special} of ${title}`, `Special ${special} von ${title} wird gespielt`)
+    if (episode?.baseAnime?.format === "MOVIE" || !episode?.episodeNumber) return t(`Playing ${title}`, `${title} wird gespielt`)
+    return t(`Playing episode ${episode.episodeNumber} of ${title}`, `Folge ${episode.episodeNumber} von ${title} wird gespielt`)
 }
 
 export function togglePlaylistEpisode(current: Anime_PlaylistEpisode[], episode: Anime_PlaylistEpisode) {

@@ -1,3 +1,4 @@
+import { scanStatusText } from "@/main/_features/anime-library/_lib/scan-status-text"
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_BaseAnime, Anime_LocalFile, Anime_UnknownGroup, Anime_UnmatchedGroup } from "@/api/generated/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
@@ -322,11 +323,11 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
     const search = useDebounce(query.trim(), 400)
     const asId = /^\d+$/.test(search) ? Number(search) : 0
 
-    const { data: suggestions, mutate: fetchSuggestions, isPending: suggesting, reset: resetSuggestions } = useFetchAnimeEntrySuggestions()
-    const { data: results, isFetching: searching } = useAnilistListAnime({
+    const { data: suggestions, mutate: fetchSuggestions, isPending: suggesting, isError: suggestFailed, reset: resetSuggestions } = useFetchAnimeEntrySuggestions()
+    const { data: results, isFetching: searching, isError: searchFailed, refetch: searchAgain } = useAnilistListAnime({
         search, page: 1, perPage: 8, isAdult: serverStatus?.settings?.anilist?.enableAdultContent ? undefined : false,
     }, open && search.length > 1 && !asId)
-    const { data: byId, isFetching: loadingId } = useGetAnimeEntry(open && asId ? asId : null)
+    const { data: byId, isFetching: loadingId, error: idError, refetch: loadIdAgain } = useGetAnimeEntry(open && asId ? asId : null)
     const { mutate: match, isPending: matching } = useAnimeEntryManualMatch()
     const { mutate: updateFiles, isPending: ignoring } = useUpdateLocalFiles()
 
@@ -361,6 +362,13 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
         ? (asId ? (byId?.media ? [byId.media] : []) : (results?.Page?.media?.filter(Boolean) ?? []))
         : (suggestions ?? [])
     const loading = search ? (asId ? loadingId : searching) : suggesting
+    // an ID AniList does not know is an answer, not a failure
+    const failed = search ? (asId ? !!idError && idError.response?.status !== 404 : searchFailed) : suggestFailed
+    const tryAgain = () => {
+        if (!search) fetchSuggestions({ dir: group.dir })
+        else if (asId) void loadIdAgain()
+        else void searchAgain()
+    }
     const allPicked = picked.length === files.length
 
     return (
@@ -397,6 +405,10 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
                 <SearchField value={query} onChangeText={setQuery} placeholder={t("Title or AniList ID", "Titel oder AniList-ID")} />
                 {loading && !choices.length
                     ? <Muted accessibilityRole="progressbar">{t("Looking…", "Suche…")}</Muted>
+                    : !choices.length && failed ? <View>
+                        <Muted>{search ? t("The search failed.", "Die Suche ist fehlgeschlagen.") : t("The suggestions could not be loaded.", "Die Vorschläge konnten nicht geladen werden.")}</Muted>
+                        <TextAction label={t("Try again", "Erneut versuchen")} onPress={tryAgain} />
+                    </View>
                     : !choices.length
                         ? <Muted>{search ? t("Nothing found. Try another title.", "Nichts gefunden. Versuch einen anderen Titel.")
                             : t("No suggestions for this folder. Search above.", "Keine Vorschläge für diesen Ordner. Such oben.")}</Muted>
@@ -421,7 +433,7 @@ export function UnmatchedPhoneSheet({ unmatchedGroups, open: openProp, onOpenCha
 
 function TextAction({ label, onPress }: { label: string, onPress: () => void }) {
     return (
-        <Pressable accessibilityRole="button" onPress={onPress} className="min-h-11 self-start justify-center rounded-full px-1 active:bg-sm-surface-control">
+        <Pressable accessibilityRole="button" onPress={onPress} className="min-h-12 self-start justify-center rounded-full px-1 active:bg-sm-surface-control">
             <Text className="text-sm font-semibold text-sm-accent">{label}</Text>
         </Pressable>
     )
@@ -525,6 +537,7 @@ export function LibraryPhoneStatus({ progress, status, changed, autoScanning, on
     onDismiss?: () => void
 }) {
     const t = useTr()
+    const step = scanStatusText(status, t)
     const sheetOpen = [
         useAtomValue(__scanner_modalIsOpen), useAtomValue(__unmatchedFileManagerIsOpen),
         useAtomValue(__unknownMedia_drawerIsOpen), useAtomValue(__ignoredFileManagerIsOpen),
@@ -533,7 +546,7 @@ export function LibraryPhoneStatus({ progress, status, changed, autoScanning, on
     if (sheetOpen) return null
     if (progress != null) return <FloatStatus progress={progress}
         text={autoScanning ? t("Refreshing your library", "Bibliothek wird aktualisiert") : t("Scanning your library", "Bibliothek wird gescannt")}
-        detail={`${Math.round(progress)} %${status ? ` · ${status}` : ""}`} />
+        detail={`${Math.round(progress)} %${step ? ` · ${step}` : ""}`} />
     if (changed) return (
         <FloatStatus text={t("Your library folder changed", "Dein Bibliotheksordner hat sich geändert")} detail={t("Refresh to show the new files", "Aktualisiere, um die neuen Dateien zu sehen")}>
             <Button intent="text" onPress={onDismiss}>{t("Later", "Später")}</Button>

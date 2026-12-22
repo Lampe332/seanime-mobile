@@ -9,7 +9,12 @@ import { formatNumber } from "@/lib/i18n/format"
  * server's items (backend/internal/mobileoffline). Pure functions, tested in offline-library.test.ts.
  */
 
-export type OfflineItem = MobileOffline_Item
+export type OfflineItem = MobileOffline_Item & {
+    /** when the episode was watched to the end (or the player's 80 %) */
+    watchedAt?: number
+    /** when a waiting download tries again; only while it waits */
+    retryAt?: number
+}
 export type OfflineGroup = { key: string, items: OfflineItem[] }
 
 /** One anime: by AniList id, by title when the id is missing. */
@@ -37,13 +42,18 @@ export const resumeAction = (item: OfflineItem) => item.status === "failed" ? "r
 /** A download that loaded part of the file keeps showing how far it got, also while paused or failed. */
 export const showsProgress = (item: OfflineItem) => !item.ready && item.progress > 0
 
-export function stateLabel(item: OfflineItem, t: Translate): string {
+export function stateLabel(item: OfflineItem, t: Translate, now = Date.now()): string {
     switch (item.status) {
         case "ready": return t("Available offline", "Offline verfügbar")
         case "paused": return t("Paused", "Pausiert")
         case "failed": return t("Failed", "Fehlgeschlagen")
         case "downloading": return t("Downloading", "Wird geladen")
-        case "queued": return t("Queued", "In der Warteschlange")
+        case "queued":
+            if (item.retryAt && item.retryAt > now) {
+                const minutes = Math.ceil((item.retryAt - now) / 60000)
+                return t(`Next try in ${minutes} min`, `Neuer Versuch in ${minutes} Min.`)
+            }
+            return t("Queued", "In der Warteschlange")
         case "resolving": return t("Preparing source", "Quelle wird vorbereitet")
         default: return item.status
     }
@@ -51,15 +61,27 @@ export function stateLabel(item: OfflineItem, t: Translate): string {
 
 /** Under this position an episode was only opened by accident, not started. */
 export const STARTED_MS = 10000
-const started = (item: OfflineItem) => item.ready && item.position >= STARTED_MS
+/** Started and not yet watched: a watched episode keeps its last position, which is no place to resume from. */
+export const isStarted = (item: OfflineItem) => item.ready && !item.watchedAt && item.position >= STARTED_MS
 
-/** The episode the detail page offers to play: the first one already started, else the first saved one. */
+/** The episode the detail page offers to play: the first one already started, else the first unwatched, else the first saved one. */
 export function nextEpisode(items: OfflineItem[]): OfflineItem | undefined {
-    return items.find(started) ?? items.find(item => item.ready)
+    return items.find(isStarted) ?? items.find(item => item.ready && !item.watchedAt) ?? items.find(item => item.ready)
 }
 
+/** A long list cut to `limit` episodes, from the next one to watch on ("Show all" brings the rest). */
+export function collapsedEpisodes(items: OfflineItem[], limit: number): OfflineItem[] {
+    const next = nextEpisode(items)
+    const from = next ? items.indexOf(next) : 0
+    const start = Math.max(0, Math.min(from, items.length - limit))
+    return items.slice(start, start + limit)
+}
+
+/** "Dub" or "Sub": both can be saved of the same episode */
+export const audioLabel = (item: OfflineItem, t: Translate) => item.dubbed ? t("Dub", "Dub") : t("Sub", "Sub")
+
 /** Saved episodes with a stored position, for the "Continue offline" row. */
-export const startedItems = (items: OfflineItem[]) => items.filter(started)
+export const startedItems = (items: OfflineItem[]) => items.filter(isStarted)
 
 /** Share of the episode watched (0-1) when its runtime (minutes) is known. */
 export function watchedShare(item: OfflineItem): number | undefined {

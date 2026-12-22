@@ -35,7 +35,7 @@ import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import Trash2 from "lucide-react-native/icons/trash"
 import Unlink from "lucide-react-native/icons/unlink"
 import React from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
+import { ActivityIndicator, BackHandler, Pressable, View } from "react-native"
 
 /*
  * The library explorer on Android phones (library-explorer-phone.tsx + .css), a sheet over the page like in 2.0.33: the
@@ -126,6 +126,29 @@ function ExplorerSheet() {
         ignored: all.filter(node => matchesFilter(lf(node), "ignored")).length,
         unlocked: all.filter(node => matchesFilter(lf(node), "unlocked")).length,
     }
+
+    // Hardware Back goes one step up (the question, the file, the folder) before it closes the sheet. Added after the
+    // sheet's own listener, which each view's sheet registers anew: the last one added is asked first.
+    const view = !open || matchGroup ? null : file ? (confirmDelete ? "delete" : "file") : !flat && trail.length > 1 ? "folder" : null
+    const stepBack = React.useEffectEvent(() => {
+        if (view === "delete") setConfirmDelete(false)
+        else if (view === "file") setFilePath(null)
+        else setTrailPaths(trail.slice(1, -1).map(node => node.path))
+    })
+    React.useEffect(() => {
+        if (!view) return
+        let subscription: { remove: () => void } | null = null
+        const timer = setTimeout(() => {
+            subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+                stepBack()
+                return true
+            })
+        }, 0)
+        return () => {
+            clearTimeout(timer)
+            subscription?.remove()
+        }
+    }, [view])
 
     const animeName = (mediaId: number) => titles.get(mediaId) || t(`AniList ID ${mediaId}`, `AniList-ID ${mediaId}`)
     const state = (local?: Anime_LocalFile) => {

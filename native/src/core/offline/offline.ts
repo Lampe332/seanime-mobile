@@ -86,6 +86,8 @@ export type OfflineItem = {
     metadataSaved: boolean
     /** When the episode was last watched to its 80 % or end (position with `watched`); "Delete watched episodes" reads it */
     watchedAt?: number
+    /** When a waiting episode tries again after a failure; only in the snapshot, the row itself keeps it (Row) */
+    retryAt?: number
     /** Loads on Wi-Fi only, whatever the "Wi-Fi only" setting says (an episode queued ahead, prefetch.ts) */
     wifiOnly?: boolean
 }
@@ -295,7 +297,8 @@ function snapshotOf(s: Service): OfflineSnapshot {
     // waiting for Wi-Fi also when only episodes that load on Wi-Fi only are left to load
     const held = wanting.map(row => rowBlockOf(s, row))
     return {
-        items: rows.map(row => withoutUndefined({ ...row.item, quality: shownQuality(row), files: { ...row.item.files } })),
+        items: rows.map(row => withoutUndefined({ ...row.item, quality: shownQuality(row), files: { ...row.item.files },
+            retryAt: row.item.status === "queued" && row.retryAt > s.environment.core.now() ? row.retryAt : undefined })),
         wifiOnly: s.wifiOnly,
         network: { ...s.network },
         waiting: wanting.length === 0 ? "" : blockOf(s) || (held.every(block => block === "wifi") ? "wifi" : ""),

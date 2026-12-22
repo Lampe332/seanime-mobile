@@ -15,6 +15,8 @@ export type ListEntryForm = {
     progress: number | null
     startedAt: Date | null
     completedAt: Date | null
+    /** what a tap on Completed filled in, taken back when the status moves on (never sent) */
+    filled?: { progress?: { from: number | null, to: number }, completedAt?: Date }
 }
 
 type ListData = Anime_EntryListData | Manga_EntryListData
@@ -75,14 +77,29 @@ export function listStatusOptions(t: Translate, type: "anime" | "manga", release
  * start date. The sheet sends both dates as they stand, so an empty one would leave the entry without a date (and the
  * title out of "Your year"). A date that is set is never replaced, and the user can still clear it. Today is not filled
  * in where it would put the start after the completion (datesOutOfOrder): a status tap never makes the form unsavable.
+ * What Completed filled in goes back once another status is chosen, unless the user changed it since: a slip of the
+ * finger must not save the whole season as watched.
  */
 export function chooseListStatus(form: ListEntryForm, status: AL_MediaListStatus, media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga", today?: Date): ListEntryForm {
     const episodes = (media as AL_BaseAnime | undefined)?.episodes
-    const next: ListEntryForm = { ...form, status }
-    if (type === "anime" && status === "COMPLETED" && episodes) next.progress = episodes
+    const { filled, ...rest } = form
+    const next: ListEntryForm = { ...rest, status }
+    if (status === "COMPLETED") {
+        if (filled) next.filled = filled
+    } else if (filled) {
+        if (filled.progress && form.progress === filled.progress.to) next.progress = filled.progress.from
+        if (filled.completedAt && sameDay(form.completedAt, filled.completedAt)) next.completedAt = null
+    }
+    if (type === "anime" && status === "COMPLETED" && episodes) {
+        next.progress = episodes
+        if (form.status !== status && form.progress !== episodes) next.filled = { progress: { from: form.progress, to: episodes } }
+    }
     if (today && status !== form.status) {
         const day = new Date(today.getFullYear(), today.getMonth(), today.getDate())
-        if (status === "COMPLETED" && !form.completedAt && !datesOutOfOrder({ startedAt: form.startedAt, completedAt: day })) next.completedAt = day
+        if (status === "COMPLETED" && !form.completedAt && !datesOutOfOrder({ startedAt: form.startedAt, completedAt: day })) {
+            next.completedAt = day
+            next.filled = { ...next.filled, completedAt: day }
+        }
         if (status === "CURRENT" && !form.startedAt && !datesOutOfOrder({ startedAt: day, completedAt: form.completedAt })) next.startedAt = day
     }
     return next

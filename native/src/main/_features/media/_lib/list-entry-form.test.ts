@@ -96,6 +96,21 @@ describe("list entry editor", () => {
         expect(chooseListStatus({ ...form, status: "CURRENT", completedAt: null }, "COMPLETED", undefined, "anime").completedAt).toBeNull()
     })
 
+    it("takes back what Completed filled in when the status moves on", () => {
+        const today = new Date(2026, 10, 26, 9)
+        const media = { episodes: 24 } as never
+        const start = listEntryDefaults({ status: "CURRENT", progress: 7, startedAt: "2026-10-04T00:00:00Z" })
+        const done = chooseListStatus(start, "COMPLETED", media, "anime", today)
+        expect(done.progress).toBe(24)
+        // a second tap on Completed forgets nothing
+        const back = chooseListStatus(chooseListStatus(done, "COMPLETED", media, "anime", today), "CURRENT", media, "anime", today)
+        expect(back).toEqual(start)
+        // what the user changed after it stays
+        const edited = chooseListStatus({ ...done, progress: 20, completedAt: new Date(2026, 10, 20) }, "PAUSED", media, "anime", today)
+        expect(edited.progress).toBe(20)
+        expect(edited.completedAt).toEqual(new Date(2026, 10, 20))
+    })
+
     it("keeps both dates when the status leaves Completed and comes back (AniList clears nothing on a status change)", () => {
         const today = new Date(2026, 10, 26, 9)
         const started = new Date(2006, 9, 4)

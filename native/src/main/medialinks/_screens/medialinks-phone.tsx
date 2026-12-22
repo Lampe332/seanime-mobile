@@ -96,6 +96,7 @@ export function MedialinksPhone({ mediaId }: { mediaId: string | undefined }) {
     const { data: entry, isLoading, isError, refetch } = useGetAnimeEntry(mediaId)
     const { filePath, setFilePath } = useMediastreamCurrentFile()
     const play = usePlayInExternalPlayer(entry)
+    const { externalPlayerLink } = useExternalPlayerLink()
     // The episode last sent to the player, marked until another one is
     const [playingPath, setPlayingPath] = React.useState<string>()
 
@@ -115,6 +116,9 @@ export function MedialinksPhone({ mediaId }: { mediaId: string | undefined }) {
             actions={entry ? <Button intent="icon" accessibilityLabel={t("The anime's page", "Seite des Anime")} onPress={() => router.push(`/entry?id=${entry.mediaId}`)}>
                 <Info size={22} color={colors.smTextMuted} />
             </Button> : undefined}>
+            {!externalPlayerLink && groups.length > 0 && <Notice text={t("External player link is not set.", "Kein externer Player eingestellt.")}>
+                <TextAction label={t("Open settings", "Einstellungen öffnen")} onPress={() => router.push("/settings?tab=external-player-link")} />
+            </Notice>}
             {!mediaId ? <PhoneEmpty title={t("No anime chosen", "Kein Anime gewählt")}
                     text={t("Open the external player from an anime's page.", "Öffne den externen Player über die Seite eines Anime.")} />
                 : isLoading ? <LoadingRows label={t("Loading episodes", "Folgen werden geladen")} count={4} />

@@ -35,8 +35,8 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import {
-    animeKey, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, nextEpisode, offlineColumns,
-    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, showsProgress, STARTED_MS, startedItems, stateLabel, totalBytes, watchedShare,
+    animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, isStarted, nextEpisode, offlineColumns,
+    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, showsProgress, startedItems, stateLabel, totalBytes, watchedShare,
 } from "../_lib/offline-library"
 import { usePlayOffline } from "../_lib/use-offline"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
@@ -219,7 +219,7 @@ function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: 
 }
 
 function pendingMeta(item: OfflineItem, t: Translate) {
-    return `${stateLabel(item, t)}${showsProgress(item) ? ` · ${t(`${Math.round(item.progress)}%`, `${Math.round(item.progress)} %`)}` : ""}`
+    return `${stateLabel(item, t)}${showsProgress(item) ? ` · ${t(`${Math.round(item.progress)}%`, `${Math.round(item.progress)} %`)}` : ""} · ${audioLabel(item, t)}`
 }
 
 function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onPlay, onRemove, onSearch }: {
@@ -365,9 +365,8 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                 : <View style={readingColumn(rail && look.fresh)}><DownloadsEmpty look={look} icon={ArrowDownToLine} title={items.length ? t("Nothing here right now", "Hier ist gerade alles erledigt") : t("Your offline library starts here", "Deine Offline-Bibliothek beginnt hier")}
                     text={items.length ? t("Pick another filter to see your anime.", "Wähle einen anderen Filter, um deine Anime zu sehen.")
                         : t("Download an episode on an anime page. Covers, info and episodes will show up here.", "Lade eine Folge auf einer Anime-Seite herunter. Cover, Infos und Folgen findest du anschließend hier.")}>
-                    {/* `.mdl-secondary`: 1rem to the sides, --sm-radius-sm */}
                     {/* with glass the button wears the chosen glass (CHOSEN_GLASS), so it reads filled on the glass note, not as a rim */}
-                    {!items.length && <Button intent="secondary" className="rounded-[0.75rem] px-4" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
+                    {!items.length && <Button intent="secondary" style={glass?.capsule} onPress={onSearch}>{t("Search anime", "Anime suchen")}</Button>}
                 </DownloadsEmpty></View>}
         </PhoneSection>
 
@@ -491,7 +490,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
                 <Muted className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{size(totalBytes(items))}</Muted>
             </View>
             {next && <Button size="lg" leftIcon={<Play size={18} color="#ffffff" fill="#ffffff" />} onPress={() => onPlay(next)}>
-                {next.position >= STARTED_MS ? t(`Resume episode ${next.episode} at ${clock(next.position)}`, `Folge ${next.episode} bei ${clock(next.position)} fortsetzen`)
+                {isStarted(next) ? t(`Resume episode ${next.episode} at ${clock(next.position)}`, `Folge ${next.episode} bei ${clock(next.position)} fortsetzen`)
                     : t(`Watch episode ${next.episode}`, `Folge ${next.episode} ansehen`)}
             </Button>}
             {!!description && <Pressable accessibilityRole="button" accessibilityState={{ expanded: about }} onPress={() => setAbout(open => !open)} className="gap-2 py-1">
@@ -523,7 +522,7 @@ function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
     const t = useTr()
     const share = watchedShare(item)
     const meta = item.ready
-        ? [item.position >= STARTED_MS ? t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`) : null, item.duration ? `${item.duration} ${t("min", "Min.")}` : null, savedQuality(item), size(item.bytes)].filter(Boolean).join(" · ")
+        ? [item.watchedAt ? t("Watched", "Gesehen") : isStarted(item) ? t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`) : null, audioLabel(item, t), item.duration ? `${item.duration} ${t("min", "Min.")}` : null, savedQuality(item), size(item.bytes)].filter(Boolean).join(" · ")
         : pendingMeta(item, t)
     return <View style={{ width }} className="flex-row items-center border-b border-sm-line">
         <Pressable accessibilityRole="button" disabled={!item.ready} onPress={() => onPlay(item)}
@@ -532,10 +531,10 @@ function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
             <View className="aspect-video w-24 overflow-hidden rounded-lg">
                 <Artwork asset={item.episodeImageAsset || item.bannerAsset} url={item.episodeImageUrl || item.bannerUrl} className="absolute inset-0" iconSize={20} />
                 {item.ready && <PlayMark />}
-                {share !== undefined && item.position >= STARTED_MS && <ProgressLine overlay value={share * 100} label={t("Watched", "Gesehen")} />}
+                {share !== undefined && isStarted(item) && <ProgressLine overlay value={share * 100} label={t("Watched", "Gesehen")} />}
             </View>
             <View className="min-w-0 flex-1 gap-0.5">
-                <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{t("Episode", "Folge")} {item.episode}</Text>
+                {!!item.episodeTitle && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{t("Episode", "Folge")} {item.episode}</Text>}
                 <Text numberOfLines={2} className={cn("text-[15px] font-semibold leading-5", !item.ready && "text-sm-text-muted")}>
                     {item.episodeTitle || t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
                 </Text>
