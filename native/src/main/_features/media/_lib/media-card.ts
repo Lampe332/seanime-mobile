@@ -46,7 +46,7 @@ export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<num
     return total ? `${progress}/${total}` : String(progress)
 }
 
-/** A character's width in em, bold and a little generous (S22: a capital of SUB DUB 0.575em); digits stand tabular */
+/** A character's width in em, bold and a little generous (S22: a capital of DUB 0.575em); digits stand tabular */
 const charEm = (char: string) => /\d/.test(char) ? 0.6 : /[.,:·'|]/.test(char) ? 0.3 : char === " " ? 0.28 : char === "/" ? 0.4 : /[-–]/.test(char) ? 0.5
     : /[MWmw]/.test(char) ? 0.9 : /[iljtfrI]/.test(char) ? 0.36 : /[A-ZÄÖÜ]/.test(char) ? 0.62 : char > "\u2E80" ? 1 : 0.58
 
@@ -62,19 +62,19 @@ export function coverMarkHeight(base: number, line: number, fontScale = 1) {
 
 /**
  * The marks on a cover in dp, one size per card for all four corners (phone-cards.tsx draws with these, coverFit measures
- * with them). `pads` from roomy to tight; SUB/DUB: `audioPad` at the mark's ends, `audioIn` between the two words.
+ * with them). `pads` from roomy to tight, `dubPad` for DUB.
  */
-type MarkSize = { pads: readonly number[], font: number, star: number, icon: number, gap: number, audioFont: number, audioPad: number, audioIn: number, border: number, between: number }
+type MarkSize = { pads: readonly number[], font: number, star: number, icon: number, gap: number, dubFont: number, dubPad: number, border: number, between: number }
 /** Classic: tabs out of the corners; `narrow` a card about three across, `compact` four across (compactCard) */
 export const COVER_TAB = {
-    wide: { pads: [8], font: 11, star: 11, icon: 12, gap: 4, audioFont: 10, audioPad: 7, audioIn: 4, border: 0, between: 2 },
-    narrow: { pads: [6], font: 11, star: 11, icon: 12, gap: 4, audioFont: 10, audioPad: 5, audioIn: 3, border: 0, between: 2 },
-    compact: { pads: [5], font: 10, star: 9, icon: 10, gap: 3, audioFont: 10, audioPad: 4, audioIn: 2, border: 0, between: 2 },
+    wide: { pads: [8], font: 11, star: 11, icon: 12, gap: 4, dubFont: 10, dubPad: 7, border: 0, between: 2 },
+    narrow: { pads: [6], font: 11, star: 11, icon: 12, gap: 4, dubFont: 10, dubPad: 5, border: 0, between: 2 },
+    compact: { pads: [5], font: 10, star: 9, icon: 10, gap: 3, dubFont: 10, dubPad: 4, border: 0, between: 2 },
 } as const satisfies Record<string, MarkSize>
 /** Part "cards" New: chips inset from the cover's edges, a 1dp rim */
 export const COVER_CHIP = {
-    normal: { pads: [8, 5], font: 11, star: 11, icon: 12, gap: 4, audioFont: 10, audioPad: 7, audioIn: 4, border: 1, between: 4 },
-    compact: { pads: [6, 4], font: 10, star: 9, icon: 10, gap: 4, audioFont: 10, audioPad: 5, audioIn: 4, border: 1, between: 4 },
+    normal: { pads: [8, 5], font: 11, star: 11, icon: 12, gap: 4, dubFont: 10, dubPad: 7, border: 1, between: 4 },
+    compact: { pads: [6, 4], font: 10, star: 9, icon: 10, gap: 4, dubFont: 10, dubPad: 5, border: 1, between: 4 },
 } as const satisfies Record<string, MarkSize>
 
 /** Below this width (dp) a card is about three across (S22 ~101dp, a row's card ~140dp): tighter tabs */
@@ -104,23 +104,21 @@ export type CoverFitInput = {
     tag: string | null
     /** the tag is a count ("12/24", "Ep 9/12"), so it may keep only its own number ("12") */
     counted: boolean
-    audio: boolean
+    /** a dub is known; subtitles alone get no mark, nearly every title has them */
     dub: boolean
 }
-/** "dub": DUB alone, where SUB DUB finds no room (every dubbed title has the subtitled version too) */
-export type CoverAudio = "both" | "sub" | "dub"
 export type CoverFit = {
     library: boolean
     score: string | null
     season: string | null
     badge: string | null
     tag: string | null
-    audio: CoverAudio | null
+    dub: boolean
     topPad: number
     bottomPad: number
 }
 
-type CoverRowMarks = Pick<CoverFit, "library" | "score" | "season" | "badge" | "tag" | "audio" | "topPad" | "bottomPad">
+type CoverRowMarks = Pick<CoverFit, "library" | "score" | "season" | "badge" | "tag" | "dub" | "topPad" | "bottomPad">
 
 /** Width in dp of the cover's two rows with these marks, the space between left and right included. */
 export function coverRowWidths(input: Pick<CoverFitInput, "chips" | "compact" | "width" | "fontScale" | "badgeIcon">, marks: CoverRowMarks) {
@@ -131,29 +129,28 @@ export function coverRowWidths(input: Pick<CoverFitInput, "chips" | "compact" | 
         const shown = widths.filter(w => w > 0)
         return shown.reduce((a, b) => a + b, 0) + Math.max(0, shown.length - 1) * size.between
     }
-    const { library, score, season, badge, tag, audio, topPad, bottomPad } = marks
+    const { library, score, season, badge, tag, dub, topPad, bottomPad } = marks
     const left = (library ? size.icon : 0) + (library && score ? size.gap : 0) + (score ? size.star + size.gap + text(score) : 0)
     const badgeInner = badge ? (input.badgeIcon ? size.icon + size.gap : 0) + text(badge) : 0
     const tagInner = tag ? text(tag) : 0
     // a tab holds badge and tag side by side around a hairline, New gives each its own chip
     const lower = input.chips ? [mark(bottomPad, badgeInner), mark(bottomPad, tagInner)]
         : [mark(bottomPad, badgeInner + (badge && tag ? 2 * size.gap + 1 : 0) + tagInner)]
-    const audioInner = !audio ? 0 : audio === "both" ? text("SUB", size.audioFont) + text("DUB", size.audioFont) + 2 * size.audioIn + (input.chips ? 1 : 0) : text("SUB", size.audioFont)
-    return { top: row(mark(topPad, left), season ? mark(topPad, text(season)) : 0), bottom: row(...lower, mark(size.audioPad, audioInner)) }
+    return { top: row(mark(topPad, left), season ? mark(topPad, text(season)) : 0), bottom: row(...lower, mark(size.dubPad, dub ? text("DUB", size.dubFont) : 0)) }
 }
 
 /**
  * What of its marks a cover shows (4.6.1, one rule for Classic and New): each row takes the first form that fits whole at
  * this width and text size, never a cut mark, never two that touch.
  *   above  library, score and season; the library mark goes first, then the score, the season last
- *   below  news (new episodes, unread chapters) before the progress before SUB/DUB before the unwatched count; the progress
- *          may keep its own number, SUB DUB may keep DUB. Two marks share the left corner only while SUB/DUB stays, and not
- *          on a compact card. A status word ("Releasing") takes nothing from anyone.
+ *   below  news (new episodes, unread chapters) before the progress before the unwatched count, each before DUB; the progress
+ *          may keep its own number. Two marks share the left corner only while DUB stays, and not on a compact card (whose
+ *          progress stands under the title, compactCardLine). A status word ("Releasing") takes nothing from anyone.
  */
 export function coverFit(input: CoverFitInput): CoverFit {
     const { pads } = coverMarkSize(input)
     const room = input.width > 0 ? input.width - 2 * input.inset : Infinity
-    const none: CoverRowMarks = { library: false, score: null, season: null, badge: null, tag: null, audio: null, topPad: pads[0]!, bottomPad: pads[0]! }
+    const none: CoverRowMarks = { library: false, score: null, season: null, badge: null, tag: null, dub: false, topPad: pads[0]!, bottomPad: pads[0]! }
 
     const { library, score, season, badge, tag, counted, badgeFirst } = input
     const above = [
@@ -162,21 +159,28 @@ export function coverFit(input: CoverFitInput): CoverFit {
     ].flatMap(form => pads.map(topPad => ({ ...form, topPad })))
     const top = above.find(form => coverRowWidths(input, { ...none, ...form }).top <= room) ?? { library: false, score: null, season: null, topPad: none.topPad }
 
-    const audios: (CoverAudio | null)[] = !input.audio ? [null] : input.dub ? ["both", "dub", null] : ["sub", null]
-    const full = audios.slice(0, 1)
-    type Form = { badge: string | null, tag: string | null, audios: (CoverAudio | null)[] }
-    const pair: Form[] = badge && tag && !input.compact ? [{ badge, tag, audios: badgeFirst && counted && input.audio ? audios.slice(0, -1) : full }] : []
-    const own: Form[] = badge ? [{ badge, tag: null, audios }] : []
-    const count: Form[] = tag && counted ? [...new Set([tag, tag.split("/")[0]!])].map(tag => ({ badge: null, tag, audios })) : []
-    const status: Form[] = tag && !counted ? [{ badge: null, tag, audios: full }] : []
-    const below = [...pair, ...(badgeFirst ? [...own, ...count] : [...count, ...own]), ...status, { badge: null, tag: null, audios }]
-        .flatMap(form => form.audios.flatMap(audio => pads.map(bottomPad => ({ badge: form.badge, tag: form.tag, audio, bottomPad }))))
-    const bottom = below.find(form => coverRowWidths(input, { ...none, ...form }).bottom <= room) ?? { badge: null, tag: null, audio: null, bottomPad: none.bottomPad }
+    const full = [input.dub], dubs = input.dub ? [true, false] : full
+    type Form = { badge: string | null, tag: string | null, dubs: boolean[] }
+    const pair: Form[] = badge && tag && !input.compact ? [{ badge, tag, dubs: full }] : []
+    const own: Form[] = badge ? [{ badge, tag: null, dubs }] : []
+    const count: Form[] = tag && counted ? [...new Set([tag, tag.split("/")[0]!])].map(tag => ({ badge: null, tag, dubs })) : []
+    const status: Form[] = tag && !counted ? [{ badge: null, tag, dubs: full }] : []
+    const below = [...pair, ...(badgeFirst ? [...own, ...count] : [...count, ...own]), ...status, { badge: null, tag: null, dubs }]
+        .flatMap(form => form.dubs.flatMap(dub => pads.map(bottomPad => ({ badge: form.badge, tag: form.tag, dub, bottomPad }))))
+    const bottom = below.find(form => coverRowWidths(input, { ...none, ...form }).bottom <= room) ?? { badge: null, tag: null, dub: false, bottomPad: none.bottomPad }
     return { ...top, ...bottom }
+}
+
+/** What a card's tag is: a bare count ("5/24", "8") the progress, words with a number the episode, any other word a status */
+export function coverTagKind(tag: string | undefined): "progress" | "episode" | "status" {
+    return !tag || !/\d/.test(tag) ? "status" : /^\d+(\/\S*)?$/.test(tag) ? "progress" : "episode"
 }
 
 /** The own score in the line under the cover, dp at font scale 1: an 11dp star, 2dp, 12dp bold digits, 6dp clear of the text */
 const SCORE_LINE = { font: 12, star: 11, gap: 2, clear: 6, regular: 0.92 } as const
+const lineWidth = (text: string, fontScale: number) => markWidth(text, SCORE_LINE.font, fontScale) * SCORE_LINE.regular
+/** What the own score leaves the text before it */
+const besideScore = (score: string, room: number, fontScale: number) => room - SCORE_LINE.star - SCORE_LINE.gap - SCORE_LINE.clear - markWidth(score, SCORE_LINE.font, fontScale)
 
 /**
  * The line under a cover with the user's own score at its end ("Fall 2023   ★ 8.5"), `room` dp wide: without room for both
@@ -184,12 +188,33 @@ const SCORE_LINE = { font: 12, star: 11, gap: 2, clear: 6, regular: 0.92 } as co
  */
 export function ownScoreLine(meta: string, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
     if (!score) return { meta, score: null }
-    const left = room - SCORE_LINE.star - SCORE_LINE.gap - SCORE_LINE.clear - markWidth(score, SCORE_LINE.font, fontScale)
-    const fits = (text: string) => markWidth(text, SCORE_LINE.font, fontScale) * SCORE_LINE.regular <= left
+    const left = besideScore(score, room, fontScale)
+    const fits = (text: string) => lineWidth(text, fontScale) <= left
     if (fits(meta)) return { meta, score }
     const front = /^(.*\S)\s+(?:19|20)\d{2}$/.exec(meta)?.[1]?.replace(/\s*·$/, "")
     if (front == null) return /^(?:19|20)\d{2}$/.test(meta) ? { meta: "", score } : { meta, score: null }
     return { meta: fits(front) ? front : "", score }
+}
+
+/** "Ep 7 in 2 d" ("第7話は2日後"): an episode and its time, no count ("Ch. 5 / 120") and no year */
+const AIRING_LINE = /\d[^\d/.,·]+\d/
+/** its time alone ("in 2 d"), where the language puts the episode first */
+const AIRING_TIME = /^[^\d\s]+ \d+ ([^\d\s]+ \d.*)$/
+
+/**
+ * The line under a compact card (compactCard), whose progress stands here and not on the cover: the progress ("5/24", a
+ * manga's "Ch. 5 / 120"), else when the next episode comes, else season and year as before. The own score, or a series group's
+ * average ("★ 8.7 · 3 parts"), follows where room is left. Every number is whole: a line too long for `room` takes a shorter form.
+ */
+export function compactCardLine(meta: string, progress: string | null, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
+    const fits = (text: string) => lineWidth(text, fontScale) <= room
+    const airing = AIRING_LINE.test(meta), time = AIRING_TIME.exec(meta)?.[1]
+    const chapters = /(\d+) \/ (\d+)/.exec(meta)
+    const counts = progress ? [progress, progress.split("/")[0]!] : chapters ? [meta, `${chapters[1]}/${chapters[2]}`, chapters[1]!] : []
+    const shown = counts.find(fits) ?? counts.at(-1) ?? (airing ? [meta, ...(time ? [time] : [])].find(fits) ?? time : undefined)
+    if (shown === undefined) return ownScoreLine(meta, score, room, fontScale)
+    const own = score ?? (progress ? /^★ ([\d.,]+)/.exec(meta)?.[1] : undefined)
+    return { meta: shown, score: own && lineWidth(shown, fontScale) <= besideScore(own, room, fontScale) ? own : null }
 }
 
 /** Unwatched episodes of a series being watched: from the local files when it is in the library, else from AniList. */

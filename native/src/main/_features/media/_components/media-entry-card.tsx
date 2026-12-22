@@ -34,12 +34,12 @@ import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-p
 import { useLibraryExplorer } from "@/main/_features/library-explorer/library-explorer.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
 import { usePluginCardMenuItems } from "@/main/_features/plugin/plugin-actions"
-import { cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, ownScoreLine } from "../_lib/media-card"
+import { cardProgressBar, cardProgressLabel, cardProgressTotal, cardSeasonLine, cardUnwatchedCount, compactCardLine, mediaEntryHref, ownScoreLine } from "../_lib/media-card"
 
 /*
  * A cover card as on Android Home (media-entry-card.tsx + home-mobile.css): the 3:4 cover with 12dp corners, a faint
  * bottom gradient, the progress line on top, the progress as the dark pill of the other screens' cards (.ps-tag; the
- * desktop corner was too faint on bright covers), the user's score bottom right, the releasing mark top right, under it
+ * desktop corner was too faint on bright covers; a compact card names it under the title), the user's score bottom right, the releasing mark top right, under it
  * the title (13dp, two lines) and the season line (12dp).
  *
  * A tap opens the anime page (`/entry?id=`) or the manga page (`/manga/entry?id=`), a long press the card menu with Preview,
@@ -101,7 +101,10 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const room = cardTextRoom(look, compact, { note: !!note, seasonTop })
     // the own score ends the season line, which gives up its year before the two run into each other (px-2 on the carrier)
     const fontScale = useWindowDimensions().fontScale
-    const line = ownScoreLine(season ?? "", score ? String(score / 10) : null, width - (glass ? 16 : 0), fontScale)
+    const lineRoom = width - (glass ? 16 : 0), ownScore = score ? String(score / 10) : null
+    // a compact card's progress stands in this line, not on the cover; Aired recently keeps its episode there and its time here
+    const lineProgress = compact && !episodeTag ? label : null
+    const line = compact && !episodeTag ? compactCardLine(season ?? "", lineProgress, ownScore, lineRoom, fontScale) : ownScoreLine(season ?? "", ownScore, lineRoom, fontScale)
     const textBox = room.box ? { minHeight: room.box + (!glass && look.fresh ? 12 : 8) } : undefined
     const status = releasing && !label && !count && type === "anime" && media.status && MEDIA_STATUS_LABELS[media.status]
         ? t(...MEDIA_STATUS_LABELS[media.status]) : undefined
@@ -152,10 +155,10 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
                     : <View pointerEvents="none" className="absolute inset-x-0 -bottom-1 h-[40%]"
                         style={{ opacity: 0.8, backgroundImage:"linear-gradient(0deg, #0c0c0c, rgba(12,12,12,0))" }} />}
                 {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" style={coverRadius != null ? { borderRadius: coverRadius } : undefined} />}
-                {/* one tab per corner (coverCorners): score and library, season, the progress or episode, SUB/DUB */}
+                {/* one tab per corner (coverCorners): score and library, season, the progress or episode, DUB */}
                 <CoverBadges media={media} type={type} inLibrary={!!showLibraryBadge && !!libraryData}
                     badge={count ? String(count) : undefined} badgeIcon={count ? (type === "anime" ? CirclePlay : BookOpen) : undefined} badgeFirst={false}
-                    tag={episodeTag ?? label ?? status} tagKind={episodeTag ? "episode" : label ? "progress" : "status"} compact={compact} width={width} />
+                    tag={episodeTag ?? (lineProgress ? undefined : label ?? status)} tagKind={episodeTag ? "episode" : label ? "progress" : "status"} compact={compact} width={width} />
             </View>
             {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
             {!!bar && (

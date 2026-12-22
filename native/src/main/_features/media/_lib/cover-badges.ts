@@ -112,10 +112,10 @@ export function useEnglishDub(idMal: number | null | undefined): boolean {
  * Which mark takes which corner of a cover (4.6.0, Nick): every corner holds at most one tab, so nothing on the cover
  * overlaps. Top left the score (the library mark in the same tab), top right the season, lower left the card's own mark
  * (new episodes, unread) in one tab with the progress, the aired episode or "Releasing" (only without progress), lower
- * right SUB/DUB. The user's own score goes to the line under the cover.
+ * right DUB where a dub is known. The user's own score goes to the line under the cover.
  */
 export type CoverCorner = "topLeft" | "topRight" | "bottomLeft" | "bottomRight"
-export type CoverMark = "library" | "score" | "season" | "badge" | "episode" | "progress" | "status" | "audio" | "userScore"
+export type CoverMark = "library" | "score" | "season" | "badge" | "episode" | "progress" | "status" | "dub" | "userScore"
 export type CoverMarks = Partial<Record<CoverMark, boolean>>
 export type CoverLayout = {
     /** each corner's one tab, as the marks it shows side by side */
@@ -137,7 +137,7 @@ export function coverCorners(marks: CoverMarks): CoverLayout {
     for (const mark of ["episode", "progress", "status"] as const) if (marks[mark] && mark !== main) dropped.push(mark)
     const bottomLeft: CoverMark[] = [...(marks.badge ? ["badge" as const] : []), ...(main ? [main] : [])]
     if (bottomLeft.length) corners.bottomLeft = bottomLeft
-    if (marks.audio) corners.bottomRight = ["audio"]
+    if (marks.dub) corners.bottomRight = ["dub"]
     if (marks.userScore) below.push("userScore")
     return { corners, below, dropped }
 }

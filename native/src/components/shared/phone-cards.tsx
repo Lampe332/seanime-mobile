@@ -14,7 +14,7 @@ import { GlassTile, useOnTile } from "@/components/shared/glass-tile"
 import { tileInner } from "@/components/shared/glass-tile-metrics"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useMediaPreviewModal } from "@/main/_features/media/_containers/media-preview-phone"
-import { coverFit, coverMarkHeight, coverMarkSize, mediaEntryHref, ownScoreLine, type CoverFit } from "@/main/_features/media/_lib/media-card"
+import { compactCardLine, coverFit, coverMarkHeight, coverMarkSize, coverTagKind, mediaEntryHref, ownScoreLine, type CoverFit } from "@/main/_features/media/_lib/media-card"
 import { seasonYearLabel as mediaSeasonYearLabel } from "@/main/_features/media/_lib/media-labels"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"
 import { usePlaylistMenuItem } from "@/main/_features/playlists/_components/playlist-menu-item"
@@ -117,7 +117,7 @@ export type CoverCardProps = {
     progress?: { value: number, total: number }
     /** accent mark top right: new episodes, in the library, the user's score */
     badge?: string
-    /** plain mark bottom left: progress, episode, airing / upcoming */
+    /** plain mark bottom left: progress (on a compact card in the line under the title), episode, airing / upcoming */
     tag?: string
     meta?: React.ReactNode
     metaTone?: "accent"
@@ -171,15 +171,19 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
     const shownProgress = !!progress && progress.total > 0 && progress.value > 0
     const accent = useThemeColors().smAccent
     const fontScale = useWindowDimensions().fontScale
+    // a phone's small cards (four across): lower tabs, a smaller title and the progress under it, the tablet as before
+    const compact = compactCard(width, useTabletLayout().isTablet)
+    const metaText = meta == null ? "" : typeof meta === "string" ? meta : null
+    const lineProgress = compact && metaText !== null && !!tag && coverTagKind(tag) === "progress" ? tag : null
     // the own score ends the line; a mark in front of it (Search) takes 16dp
-    const line = ownScore && (meta == null || typeof meta === "string")
-        ? ownScoreLine(meta ?? "", ownScore, width - (metaIcon ? 16 : 0), fontScale) : { meta, score: ownScore }
+    const lineRoom = width - (metaIcon ? 16 : 0)
+    const line = metaText === null ? { meta, score: ownScore } : compact ? compactCardLine(metaText, lineProgress, ownScore ?? null, lineRoom, fontScale)
+        : ownScoreLine(metaText, ownScore ?? null, lineRoom, fontScale)
+    const metaColor = metaTone === "accent" && !lineProgress ? "font-semibold text-sm-accent" : "text-sm-text-subtle"
     const hasMeta = (line.meta != null && line.meta !== "") || !!line.score
     // the cover gives way under the finger and flies into the page it opens (cover-flight.tsx); a blurred one does not fly
     const coverUri = getImageUrl(posterImageOf(media.coverImage))
     const { coverRef, onLoad: onCoverLoad, hidden: coverHidden, open: openEntry } = useCoverFlightSource(media.id, veiled ? "" : coverUri, getImageUrl(media.coverImage?.extraLarge || media.coverImage?.large || ""))
-    // a phone's small cards (four across): lower tabs and a smaller title, the tablet as before
-    const compact = compactCard(width, useTabletLayout().isTablet)
     const room = cardTextRoom(look, compact, { reserveTitle })
     const press = usePressScale(SCALE.pressCard)
     const fade = useImageFade()
@@ -223,7 +227,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                     <Text accessibilityLabel={t("No cover", "Kein Cover")} className="text-sm-text-subtle">◇</Text>
                 </View>}
                 {veiled && <View pointerEvents="none" className="absolute inset-0 bg-black/30" style={{ borderRadius: coverRadius }} />}
-                <CoverBadges media={media} type={type} badge={badge} badgeFirst={badgeFirst} tag={tag} inLibrary={inLibrary} foreign={foreign}
+                <CoverBadges media={media} type={type} badge={badge} badgeFirst={badgeFirst} tag={lineProgress ? undefined : tag} inLibrary={inLibrary} foreign={foreign}
                     compact={compact} width={width} group={stack > 1 ? group : undefined} />
                 {/* the progress under the cover (4.6.0): on the picture it ran under the corner tabs */}
                 {shownProgress && <CoverProgressLine percent={(100 * progress!.value) / progress!.total} />}
@@ -236,8 +240,8 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
                 <View className="flex-row items-center">
                     {metaIcon}
                     {typeof line.meta === "string"
-                        ? <YearEndText text={line.meta} className={cn("text-xs", metaTone === "accent" ? "font-semibold text-sm-accent" : "text-sm-text-subtle")} style={TABULAR} />
-                        : <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink text-xs", metaTone === "accent" ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}
+                        ? <YearEndText text={line.meta} className={cn("text-xs", metaColor)} style={TABULAR} />
+                        : <Text numberOfLines={1} textBreakStrategy="simple" className={cn("shrink text-xs", metaColor)}
                             style={TABULAR}>{line.meta}</Text>}
                     {!!line.score && <View className="ml-auto flex-row items-center gap-0.5 pl-1">
                         <Star size={11} color={accent} fill={accent} />
@@ -310,10 +314,10 @@ const TAB_TEXT = "text-[11px] font-bold leading-[14px] text-white"
 const TAB_HEIGHT_COMPACT = 20
 const TAB_INNER_COMPACT = 8
 const TAB_TEXT_COMPACT = "text-[10px] font-bold leading-[12px] text-white"
-const AUDIO_TEXT = "text-[10px] font-bold leading-[12px] text-white"
+const DUB_TEXT = "text-[10px] font-bold leading-[12px] text-white"
 const TAB_QUIET = { color: "rgba(255,255,255,0.72)" }
 
-/** Whether the cover's audio tab shows DUB beside SUB: a dub streamed online or listed by MAL-Dubs */
+/** Whether the cover shows DUB: a dub streamed online or listed by MAL-Dubs */
 export function useCoverDub(media: Pick<Media, "id" | "idMal">, anime: boolean) {
     const counts = useAtomValue(__onlinestream_subDubCountsAtom)
     const englishDub = useEnglishDub(anime ? media.idMal : null)
@@ -331,8 +335,8 @@ function TabLabel({ text, compact = false }: { text: string, compact?: boolean }
 /**
  * The cover's marks (4.5.1, 4.6.0, Nick): tabs that grow out of the cover's corners, one per corner (coverCorners). Top
  * left the AniList score as 0-10 (with the library mark), top right what it is ("S4" by the prequel chain or title, MOV, SPC, OVA, MV), lower
- * left the card's own mark with the progress, the aired episode or "Releasing", lower right SUB (and DUB where a dub is
- * known). Which of them a card shows, at which padding, says coverFit for its width and the system's text size (4.6.1).
+ * left the card's own mark with the progress, the aired episode or "Releasing", lower right DUB where a dub is known
+ * (subtitles alone get no mark). Which of them a card shows, at which padding, says coverFit for its width and the system's text size (4.6.1).
  */
 export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, badgeFirst = true, tag, tagKind, inLibrary = false, foreign = false, compact = false, width = 0, group }: {
     media: Media
@@ -365,22 +369,21 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, badgeFir
     // "Hide audience score" (Settings > App > Content) hides the score tab too
     const hideScore = !!useServerStatus()?.settings?.anilist?.hideAudienceScore
     const season = useCoverBadge(media, anime, group)
-    const kind = tagKind ?? (!tag || !/\d/.test(tag) ? "status" : /^\d+(\/\S*)?$/.test(tag) ? "progress" : "episode")
+    const kind = tagKind ?? coverTagKind(tag)
     const fit = coverFit({
         width, chips: look.chips, inset: look.chips ? look.chipInset : 0, compact, fontScale,
         library: inLibrary, score: hideScore ? null : coverScore(media.meanScore, t("en", "de") === "de"), season: season ?? null,
         badge: badge ?? null, badgeIcon: !!BadgeIcon, badgeFirst, tag: tag ?? null, counted: kind !== "status",
         // nothing to hear yet of an announced title; a group's head may be one while its parts have aired
-        audio: anime && (media.status !== "NOT_YET_RELEASED" || !!group), dub,
+        dub: dub && (media.status !== "NOT_YET_RELEASED" || !!group),
     })
-    const { corners } = coverCorners({ library: fit.library, score: !!fit.score, season: !!fit.season, badge: !!fit.badge, [kind]: !!fit.tag, audio: !!fit.audio })
+    const { corners } = coverCorners({ library: fit.library, score: !!fit.score, season: !!fit.season, badge: !!fit.badge, [kind]: !!fit.tag, dub: fit.dub })
     const size = coverMarkSize({ chips: look.chips, compact, width })
     if (look.chips) return <CoverChips look={look} fit={fit} size={size} corners={corners} compact={compact} fontScale={fontScale} BadgeIcon={BadgeIcon} />
     const height = coverMarkHeight(compact ? TAB_HEIGHT_COMPACT : TAB_HEIGHT, compact ? 12 : 14, fontScale), inner = compact ? TAB_INNER_COMPACT : TAB_INNER
     const tabText = compact ? TAB_TEXT_COMPACT : TAB_TEXT
     const tab = { height, backgroundColor: TAB_GROUND }
     const left = { ...tab, flexShrink: 1, minWidth: 0, marginRight: size.between, gap: size.gap }
-    const { audioPad, audioIn } = size
     return <>
         {(!!corners.topLeft || !!corners.topRight) && <View pointerEvents="none" style={{ height }} className="absolute left-0 right-0 top-0 flex-row justify-between">
             {corners.topLeft ? <View accessibilityLabel={[fit.library ? t("In library", "In Bibliothek") : "", fit.score ? t(`Score ${fit.score}`, `Bewertung ${fit.score}`) : ""].filter(Boolean).join(", ")}
@@ -405,14 +408,9 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, badgeFir
                 {!!fit.badge && !!fit.tag && <View className="h-2.5 w-px" style={{ backgroundColor: "rgba(255,255,255,0.4)" }} />}
                 {!!fit.tag && <View style={{ flexShrink: 0 }}><TabLabel text={fit.tag} compact={compact} /></View>}
             </View> : <View />}
-            {!!corners.bottomRight && <View style={{ flexShrink: 0, height, borderTopLeftRadius: inner, borderBottomRightRadius: TAB_OUTER }}
-                className="flex-row overflow-hidden">
-                {fit.audio !== "dub" && <View className="justify-center" style={{ backgroundColor: "#4f6bed", paddingLeft: audioPad, paddingRight: fit.audio === "both" ? audioIn : audioPad }}>
-                    <Text className={AUDIO_TEXT}>SUB</Text>
-                </View>}
-                {fit.audio !== "sub" && <View className="justify-center" style={{ backgroundColor: "#8b55e0", paddingLeft: fit.audio === "both" ? audioIn : audioPad, paddingRight: audioPad }}>
-                    <Text className={AUDIO_TEXT}>DUB</Text>
-                </View>}
+            {!!corners.bottomRight && <View style={{ flexShrink: 0, height, paddingHorizontal: size.dubPad, backgroundColor: "#8b55e0", borderTopLeftRadius: inner, borderBottomRightRadius: TAB_OUTER }}
+                className="justify-center">
+                <Text className={DUB_TEXT}>DUB</Text>
             </View>}
         </View>}
     </>
@@ -421,7 +419,7 @@ export function CoverBadges({ media, type, badge, badgeIcon: BadgeIcon, badgeFir
 /**
  * Part "cards" New (10c): the cover's marks as chips inset from its edges (the template's "Dub" / "New ep 9" chips), each in
  * its own capsule, the same corners as the tabs (coverCorners). The card's own mark (new episodes, unread chapters) is filled
- * in the accent; score, season, progress and SUB/DUB stay dark with a fine rim, so the accent marks the one thing to act on.
+ * in the accent; score, season, progress and DUB stay dark with a fine rim, so the accent marks the one thing to act on.
  */
 function CoverChips({ look, fit, size, corners, compact, fontScale, BadgeIcon }: {
     look: CardLook
@@ -458,10 +456,8 @@ function CoverChips({ look, fit, size, corners, compact, fontScale, BadgeIcon }:
                 </View>}
                 {!!fit.tag && <View style={{ ...chip, flexShrink: 0, paddingHorizontal: fit.bottomPad }} className="justify-center"><TabLabel text={fit.tag} compact={compact} /></View>}
             </View> : <View />}
-            {!!corners.bottomRight && <View style={{ ...chip, flexShrink: 0, gap: size.audioIn, paddingHorizontal: size.audioPad }} className="flex-row items-center">
-                {fit.audio !== "dub" && <Text className={AUDIO_TEXT}>SUB</Text>}
-                {fit.audio === "both" && <View className="h-2.5 w-px" style={{ backgroundColor: "rgba(255,255,255,0.4)" }} />}
-                {fit.audio !== "sub" && <Text className={AUDIO_TEXT}>DUB</Text>}
+            {!!corners.bottomRight && <View style={{ ...chip, flexShrink: 0, paddingHorizontal: size.dubPad }} className="justify-center">
+                <Text className={DUB_TEXT}>DUB</Text>
             </View>}
         </View>}
     </>

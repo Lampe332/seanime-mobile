@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { type CoverMark, type CoverMarks, coverCorners, metadataSeason } from "./cover-badges"
 import { cardProgressLabel } from "./media-card"
 
-const MARKS: CoverMark[] = ["library", "score", "season", "badge", "episode", "progress", "status", "audio", "userScore"]
+const MARKS: CoverMark[] = ["library", "score", "season", "badge", "episode", "progress", "status", "dub", "userScore"]
 
 /** every combination of the marks a card can have */
 function allCombos(): CoverMarks[] {
@@ -18,7 +18,7 @@ const ONE_TAB: Record<string, CoverMark[][]> = {
     topLeft: [["score"], ["library"], ["library", "score"]],
     topRight: [["season"]],
     bottomLeft: [["episode"], ["progress"], ["status"], ["badge"], ["badge", "episode"], ["badge", "progress"], ["badge", "status"]],
-    bottomRight: [["audio"]],
+    bottomRight: [["dub"]],
 }
 
 describe("coverCorners", () => {
@@ -47,8 +47,8 @@ describe("coverCorners", () => {
     })
 
     it("keeps the library mark in the score's tab, not a corner of its own", () => {
-        expect(coverCorners({ library: true, score: true, season: true, audio: true }).corners)
-            .toEqual({ topLeft: ["library", "score"], topRight: ["season"], bottomRight: ["audio"] })
+        expect(coverCorners({ library: true, score: true, season: true, dub: true }).corners)
+            .toEqual({ topLeft: ["library", "score"], topRight: ["season"], bottomRight: ["dub"] })
     })
 })
 
