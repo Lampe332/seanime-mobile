@@ -89,6 +89,12 @@ function MainFrame() {
     const ground = accentGlow(TABLET_GROUND, undefined, usePalette())
     const items = useNavItems()
     const [menuOpen, setMenuOpen] = React.useState(false)
+    // a page opened from outside (a notification, a link) must not lie under the More panel
+    const [menuPath, setMenuPath] = React.useState(pathname)
+    if (menuPath !== pathname) {
+        setMenuPath(pathname)
+        setMenuOpen(false)
+    }
     const user = useCurrentUser()
     const [loginModal, setLoginModal] = useAtom(isLoginModalOpenAtom)
     // Data loaders of the web main layout: library, AniList and manga collections in their atoms
@@ -235,8 +241,6 @@ function MainFrame() {
     const themeColors = useThemeColors()
     const pillWindow = windowWidth
     React.useEffect(() => navPillReset(), [pathname])
-    // a page opened from outside (a notification, a link) must not lie under the More panel
-    React.useEffect(() => setMenuOpen(false), [pathname])
     const navProps = {
         items,
         pathname,
