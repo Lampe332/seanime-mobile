@@ -41,6 +41,8 @@ export const NAKAMA_PASSWORD_SECRET = "seanime-nakama-host-password"
 /** The version a guest names to the host: the server version the protocol was recorded with (§4r 7d) */
 export const NAKAMA_PEER_VERSION = "3.10.4"
 export const GUEST_PING_MS = 30_000
+/** After this many pings in a row without a word from the host (its PC sleeps, the network is gone) the connection counts as lost */
+const SILENT_PINGS = 2
 export const FIRST_PAUSE_MS = 5_000
 export const LONGEST_PAUSE_MS = 60_000
 const HOST_REQUEST_MS = 20_000
@@ -115,6 +117,8 @@ type Guest = {
     authenticated: boolean
     hostName: string
     lastPing?: string
+    /** Own pings since the host was last heard */
+    unanswered: number
     failures: number
     /** refused or stopped: no new try until the settings change or a reconnect */
     refused: boolean
@@ -210,6 +214,7 @@ function heard(state: Guest, generation: number, data: unknown, environment: Env
         return
     }
     if (!isRecord(parsed)) return
+    state.unanswered = 0
     const payload = isRecord(parsed.payload) ? parsed.payload : {}
     switch (parsed.type) {
         case "auth_reply":
@@ -218,7 +223,14 @@ function heard(state: Guest, generation: number, data: unknown, environment: Env
                 state.failures = 0
                 state.hostName = text(payload.username)
                 state.lastPing = new Date(environment.now()).toISOString()
-                state.pinger = setInterval(() => state.socket?.send(message("ping", null, environment)), GUEST_PING_MS)
+                state.pinger = setInterval(() => {
+                    if (state.unanswered >= SILENT_PINGS) {
+                        lost(state, generation, environment)
+                        return
+                    }
+                    state.unanswered++
+                    state.socket?.send(message("ping", null, environment))
+                }, GUEST_PING_MS)
                 emitCoreEvent("nakama-host-connected", { username: state.hostName })
                 emitStatus()
             }
@@ -312,7 +324,7 @@ async function follow(environment: Environment, again: boolean): Promise<string>
         closeSocket(guest)
         if (guest.authenticated) emitCoreEvent("nakama-host-disconnected", {})
     }
-    guest = { settings, socket: null, connected: false, authenticated: false, hostName: "", failures: 0, refused: false, retry: null, pinger: null, generation: 0 }
+    guest = { settings, socket: null, connected: false, authenticated: false, hostName: "", failures: 0, refused: false, retry: null, pinger: null, unanswered: 0, generation: 0 }
     open(guest, environment)
     emitStatus()
     return ""

@@ -203,6 +203,16 @@ describe("reading a file's name and matching it (own rule)", () => {
 })
 
 describe("the scan", () => {
+    it("a library folder inside another one is read once, the scan does not lose the library", async () => {
+        await lists()
+        const before = (await scanned()).map(item => item.path).sort()
+        await ask("PATCH", "/api/v1/settings", { library: { libraryPath: `${ROOT}/Other`, libraryPaths: [ROOT] } })
+        const files = await scanned()
+        expect(files.map(item => item.path).sort()).toEqual(before)
+        expect(byName(files, "Urlaub am See 2025 - 03.mp4").parsedFolderInfo).toEqual([{ original: "Other", title: "Other" }])
+        await flush()
+    })
+
     it("finds the video files below the folder, matches them against the lists and tells its progress", async () => {
         await lists()
         const files = await scanned()
@@ -237,6 +247,14 @@ describe("the scan", () => {
         await scanned()
         tree = {}
         await expect(scanned()).rejects.toThrow(/cannot read the library folder/)
+        expect(((await ask("GET", "/api/v1/library/collection")) as Json).stats).toMatchObject({ totalFiles: 2 })
+    })
+
+    it("a scan that cannot be saved to the end leaves the files as they were", async () => {
+        await lists()
+        await scanned()
+        tree[ROOT] = [...tree[ROOT], file("Dr. STONE - 01.mp4", 1500)]
+        await expect(scanned()).rejects.toThrow()
         expect(((await ask("GET", "/api/v1/library/collection")) as Json).stats).toMatchObject({ totalFiles: 2 })
     })
 

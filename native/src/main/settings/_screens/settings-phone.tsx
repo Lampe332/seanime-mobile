@@ -122,6 +122,12 @@ const LINK_GROUPS: Record<string, readonly [string, string]> = {
     "anime-page": ["Anime page", "Anime-Seite"],
 }
 
+/** Where in its area a link opens: the group it names, else the area's top */
+function focusFromLink(section: SettingsSectionId, group: string | undefined, t: Translate, previous: SectionFocus | null): SectionFocus | null {
+    const title = group ? LINK_GROUPS[group] : undefined
+    return title ? { section, group: t(...title), nonce: (previous?.nonce ?? 0) + 1 } : null
+}
+
 const appVersion = () => Constants.expoConfig?.version ?? ""
 
 /** The head line under "Settings": only the app's own version, never the Seanime desktop version */
@@ -142,7 +148,10 @@ export function SettingsPhone() {
     const router = useRouter()
     // The search word stays while an area is open, so Back from a hit returns to the hits
     const [query, setQuery] = React.useState("")
-    const [focus, setFocus] = React.useState<SectionFocus | null>(null)
+    const [focus, setFocus] = React.useState<SectionFocus | null>(() => {
+        const target = sectionFromTab(tab)
+        return target && focusFromLink(target, group, t, null)
+    })
     // The list's scroll position, kept when an area opens, so Back returns to the same place in the list
     const listOffset = React.useRef(0)
     const [listTop, setListTop] = React.useState(0)
@@ -170,8 +179,7 @@ export function SettingsPhone() {
         setHandledTab(tab)
         const target = sectionFromTab(tab)
         if (target) {
-            const title = group ? LINK_GROUPS[group] : undefined
-            setFocus(previous => title ? { section: target, group: t(...title), nonce: (previous?.nonce ?? 0) + 1 } : null)
+            setFocus(previous => focusFromLink(target, group, t, previous))
             setSection(target)
             setLinked(true)
         } else if (tab === SETTINGS_OVERVIEW_TAB) {

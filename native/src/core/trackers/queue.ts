@@ -16,6 +16,9 @@ const renewals = new Map<TrackerServiceId, Promise<TrackerSession | null>>()
 const wakers = new Map<TrackerServiceId, () => void>()
 const started = new Set<TrackerServiceId>()
 
+/** app or address turned away, too slow, client id refused, account at its limit, account locked, too early: the entries themselves are fine */
+const NOT_ABOUT_ENTRIES = [403, 408, 412, 420, 423, 425]
+
 export function forgetTrackerSenders() {
     running.clear()
     lastSent.clear()
@@ -187,7 +190,7 @@ async function drain(service: TrackerServiceId, environment: CoreEnvironment) {
             await untilReachable(service, misses, environment)
             continue
         }
-        if (answer.status >= 500) {
+        if (answer.status >= 500 || NOT_ABOUT_ENTRIES.includes(answer.status)) {
             const given = await markFailed(entries, environment)
             if (given > 0) console.log(`[Core] info tracker: ${service} gave up on ${given} entries`)
             continue

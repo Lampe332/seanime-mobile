@@ -62,10 +62,18 @@ export async function libraryFolders(environment: CoreEnvironment): Promise<stri
     return [...new Set(paths.filter((path): path is string => typeof path === "string" && path.trim() !== "").map(path => path.trim().replace(/\/+$/, "")))]
 }
 
+/** Whether the walk of `outer` comes past `inner` anyway (hidden folders are not entered, nor those too deep) */
+function readWith(outer: string, inner: string): boolean {
+    if (!inner.startsWith(`${outer}/`)) return false
+    const between = inner.slice(outer.length + 1).split("/")
+    return between.length <= MAX_DEPTH && !between.some(name => name.startsWith("."))
+}
+
 /** Every video file below the folders, one folder per piece of work (also the cheap look of the automatic scan, folders.ts) */
 export async function walk(device: LocalFolders, roots: string[], environment: CoreEnvironment): Promise<Found[]> {
     const files: Found[] = []
-    const queue = roots.map(path => ({ path, folders: [] as string[], root: true }))
+    // a library folder inside another one is read once: a file told twice cannot be saved (its path is its key)
+    const queue = roots.filter(path => !roots.some(other => readWith(other, path))).map(path => ({ path, folders: [] as string[], root: true }))
     while (queue.length > 0 && files.length < MAX_FILES) {
         const folder = queue.shift()!
         await environment.pause("library scan folders")
@@ -228,11 +236,14 @@ async function scan(options: Json, environment: CoreEnvironment): Promise<Json[]
     }
 
     tell(70, "Saving local files...")
-    await inOrder(database, () => database.delete(localFiles))
-    for (let at = 0; at < rows.length; at += 50) {
-        await environment.pause("library scan save")
-        await inOrder(database, () => database.insert(localFiles).values(rows.slice(at, at + 50)))
-    }
+    // all or nothing: ended in the middle, the app would have lost the matches and locks made by hand
+    await inOrder(database, () => database.transaction(async writer => {
+        await writer.delete(localFiles)
+        for (let at = 0; at < rows.length; at += 50) {
+            await environment.pause("library scan save")
+            await writer.insert(localFiles).values(rows.slice(at, at + 50))
+        }
+    }))
     await keepSummary(environment, rows, media, inLists, logs)
     tell(100, "Scan completed")
     return rows.map(asLocalFile)

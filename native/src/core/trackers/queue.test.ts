@@ -254,6 +254,22 @@ describe("tracker queue", () => {
         expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 0 })
     })
 
+    it.each([403, 408, 412, 420, 423, 425])("keeps the entries when the service answers %i, which says nothing about them", async status => {
+        const { sent } = serviceAnswering([{ status }])
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent.map(one => one.item)).toEqual(["1:1", "1:1"])
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 0 })
+    })
+
+    it("keeps entries as given up when the account stays locked", async () => {
+        const { sent } = serviceAnswering(Array.from({ length: 5 }, () => ({ status: 423 })))
+        await add("1:1")
+        await sendTrackerQueue("simkl", environment)
+        expect(sent).toHaveLength(5)
+        expect(await trackerStatus("simkl", environment)).toMatchObject({ waiting: 0, gaveUp: 1 })
+    })
+
     it("queues the same episode once within 12 h", async () => {
         expect(await add("1:1")).toBe(true)
         expect(await add("1:1")).toBe(false)

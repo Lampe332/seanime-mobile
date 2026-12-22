@@ -558,7 +558,7 @@ describe("the queue of changes", () => {
         expect((await entryInLists(ANIME))?.entry.progress).toBe(2)
 
         // not reachable, a server error, the rate limit: the change stays, whether it is new or waited
-        for (const trouble of ["down", 500, 503, 429] as const) {
+        for (const trouble of ["down", 500, 503, 429, 408, 420, 423, 425] as const) {
             reach = trouble
             expect(await watched(ANIME, 4)).toBe(true)
             await sendWaitingChanges(environment)

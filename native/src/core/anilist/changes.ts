@@ -674,16 +674,19 @@ export function forgetChanges() {
     forgetMalSending()
 }
 
+/** Turned away, too slow, locked, too early or too many requests: says nothing about the change itself */
+const NOT_ABOUT_THE_CHANGE = [403, 408, 420, 423, 425, 429]
+
 /** What a failure of a row means: wait for a sign-in, refused (dropped), MAL lost the title (dropped), or try later */
 function failedAs(error: unknown): "signin" | "refused" | "gone" | "later" {
     if (error instanceof AnilistFailure) {
         if (error.status === 401) return "signin"
-        return error.status >= 400 && error.status < 500 && error.status !== 429 && error.status !== 403 ? "refused" : "later"
+        return error.status >= 400 && error.status < 500 && !NOT_ABOUT_THE_CHANGE.includes(error.status) ? "refused" : "later"
     }
     if (error instanceof MalFailure) {
         if (error.kind === "signedOut") return "signin"
         if (error.kind === "notFound") return "gone"
-        return error.kind === "refused" && error.status !== 429 && error.status !== 403 ? "refused" : "later"
+        return error.kind === "refused" && !NOT_ABOUT_THE_CHANGE.includes(error.status) ? "refused" : "later"
     }
     // anything unexpected: the change stays, and the run still plans its next try
     return "later"

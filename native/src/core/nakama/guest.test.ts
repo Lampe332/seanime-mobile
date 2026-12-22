@@ -162,6 +162,23 @@ describe("connection (recorded protocol)", () => {
         expect(socket.sent[1].payload).toBeNull()
     })
 
+    it("a host that no longer answers its pings counts as lost, one that answers stays connected", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] })
+        await connected()
+        for (let n = 0; n < 5; n++) {
+            vi.advanceTimersByTime(GUEST_PING_MS)
+            hostSays(last(), "pong")
+        }
+        expect(nakamaStatus().isConnectedToHost).toBe(true)
+        expect(sockets).toHaveLength(1)
+        // the host's PC sleeps: the socket stays open, nothing comes any more
+        vi.advanceTimersByTime(GUEST_PING_MS * 3)
+        expect(nakamaStatus().isConnectedToHost).toBe(false)
+        expect(sockets[0].closed).toBe(true)
+        vi.advanceTimersByTime(FIRST_PAUSE_MS)
+        expect(sockets).toHaveLength(2)
+    })
+
     it("tries again after a pause when the connection is lost, the pause doubles, the same peer id", async () => {
         vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] })
         await connected()
