@@ -1,6 +1,7 @@
 // geschrieben nach: Seanime_Tracking_Dienste_Plan.md §4 (UI), Lauf L1
 import type { MdblistKeyStatus, MdblistListItem, MdblistRating, TrackerOverview, TrackerService, TrackerServiceStatus } from "@/api/hooks/trackers.hooks"
 import type { Translate } from "@/lib/app-language"
+import { intlLanguage } from "@/lib/i18n/format"
 
 /*
  * Logic of Settings › Tracking services without React: which services the page shows and in which order, what a service's row says, and how often the sign-in is checked.
@@ -70,7 +71,7 @@ export function mdblistRatingLine(ratings: readonly Pick<MdblistRating, "source"
     return MDBLIST_SOURCES.flatMap(({ source, name, digits, unit }) => {
         const rating = ratings.find(entry => entry.source === source)
         if (!rating || !(rating.value > 0)) return []
-        const shown = new Intl.NumberFormat(language, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(rating.value)
+        const shown = new Intl.NumberFormat(intlLanguage(language), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(rating.value)
         return [`${name} ${shown}${unit}`]
     }).join(" · ")
 }

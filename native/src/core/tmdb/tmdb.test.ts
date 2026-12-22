@@ -162,9 +162,10 @@ describe("TMDB answers", () => {
 })
 
 describe("tmdbLanguageOf", () => {
-    it("maps all nine app languages to TMDB locales and anything else to English", () => {
-        const of = ["en", "de", "es", "fr", "ja", "ko", "pt-BR", "ru", "zh-Hans"].map(tmdbLanguageOf)
-        expect(of).toEqual(["en-US", "de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pt-BR", "ru-RU", "zh-CN"])
+    it("maps every app language to TMDB locales and anything else to English", () => {
+        const of = ["en", "de", "es", "fr", "ja", "ko", "pt-BR", "ru", "zh-Hans", "it", "pl", "tr", "id", "vi", "th", "ar"].map(tmdbLanguageOf)
+        expect(of).toEqual(["en-US", "de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pt-BR", "ru-RU", "zh-CN",
+            "it-IT", "pl-PL", "tr-TR", "id-ID", "vi-VN", "th-TH", "ar-SA"])
         expect(tmdbLanguageOf("pt")).toBe("pt-BR")
         expect(tmdbLanguageOf("xx")).toBe("en-US")
     })

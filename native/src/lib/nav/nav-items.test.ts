@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { APP_LANGUAGES } from "@/lib/app-language"
+import { APP_LANGUAGES, CATALOG_LOADERS } from "@/lib/app-language"
 import {
     DEFAULT_NAV_ITEMS,
     keptHighlight,
@@ -190,9 +190,10 @@ describe("bottom bar entries", () => {
             .concat(["Home", "My Lists", "Discover", "Search", "Menu", "More", "Downloads"].map(label => navTabLabel(label, value)))
             .filter(label => [...label].length > (/[　-鿿]/.test(label) ? 6 : 13)).map(label => `${value}: ${label}`))
         expect(tooLong).toEqual([])
-        // "[tab] More" has its own short word in every language (not the English fallback)
-        const moreTab = APP_LANGUAGES.map(({ value }) => [value, navItemTabLabel({ label: "Menu", isMenu: true }, value)])
-        expect(Object.fromEntries(moreTab)).toEqual({ "en": "More", "de": "Mehr", "es": "Más", "ru": "Ещё", "zh-Hans": "更多", "pt-BR": "Mais", "fr": "Plus", "ja": "その他", "ko": "더보기" })
+        // "[tab] More" has its own short word in every language (not the English fallback), once its catalog has the texts
+        const moreTab = APP_LANGUAGES.filter(({ value }) => !CATALOG_LOADERS[value] || Object.values(CATALOG_LOADERS[value]()).some(Boolean)).map(({ value }) => [value, navItemTabLabel({ label: "Menu", isMenu: true }, value)])
+        expect(moreTab.filter(([language, label]) => language !== "en" && label === "More")).toEqual([])
+        expect(Object.fromEntries(moreTab)).toMatchObject({ "en": "More", "de": "Mehr", "es": "Más", "ru": "Ещё", "zh-Hans": "更多", "pt-BR": "Mais", "fr": "Plus", "ja": "その他", "ko": "더보기" })
     })
 })
 

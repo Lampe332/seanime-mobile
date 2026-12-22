@@ -16,6 +16,13 @@ export const APP_LANGUAGES = [
     { value: "fr", label: "Français" },
     { value: "ja", label: "日本語" },
     { value: "ko", label: "한국어" },
+    { value: "it", label: "Italiano" },
+    { value: "pl", label: "Polski" },
+    { value: "tr", label: "Türkçe" },
+    { value: "id", label: "Bahasa Indonesia" },
+    { value: "vi", label: "Tiếng Việt" },
+    { value: "th", label: "ไทย" },
+    { value: "ar", label: "العربية" },
 ] as const
 
 export type AppLanguage = typeof APP_LANGUAGES[number]["value"]
@@ -25,7 +32,7 @@ const STORAGE_KEY = "seanime-mobile-language"
 export const APP_LANGUAGE_KEY = STORAGE_KEY
 
 /**
- * The catalogs (together ~1.3 MB), each read the first time its language shows a text: Metro bundles all of them, but a
+ * The catalogs (200 to 300 kB each), each read the first time its language shows a text: Metro bundles all of them, but a
  * `require` inside a function runs its module only when called, so only the chosen one is built in memory. A language
  * picked later loads its catalog then.
  */
@@ -37,6 +44,13 @@ export const CATALOG_LOADERS: Partial<Record<AppLanguage, () => CatalogJSON>> = 
     fr: () => require("./i18n/fr.json"),
     ja: () => require("./i18n/ja.json"),
     ko: () => require("./i18n/ko.json"),
+    it: () => require("./i18n/it.json"),
+    pl: () => require("./i18n/pl.json"),
+    tr: () => require("./i18n/tr.json"),
+    id: () => require("./i18n/id.json"),
+    vi: () => require("./i18n/vi.json"),
+    th: () => require("./i18n/th.json"),
+    ar: () => require("./i18n/ar.json"),
 }
 const compiled = new Map<AppLanguage, Catalog>()
 
@@ -47,7 +61,7 @@ export function asAppLanguage(value: unknown): AppLanguage | undefined {
 /**
  * The app language for a device locale ("es-MX", "zh-Hans-CN", "pt_PT"): its language when the app has it, else English.
  * Chinese only in simplified script (zh-Hans, or a mainland/Singapore region without a script); Portuguese of any region
- * reads the Brazilian catalog.
+ * reads the Brazilian catalog. "in" is the old code for Indonesian that Android's Java side still gives out.
  */
 export function languageForLocale(locale: string | undefined): AppLanguage {
     const parts = (locale ?? "").replace(/_/g, "-").split("-")
@@ -59,6 +73,7 @@ export function languageForLocale(locale: string | undefined): AppLanguage {
         return rest.some(part => part === "cn" || part === "sg") ? "zh-Hans" : "en"
     }
     if (language === "pt") return "pt-BR"
+    if (language === "in") return "id"
     return asAppLanguage(language) ?? "en"
 }
 

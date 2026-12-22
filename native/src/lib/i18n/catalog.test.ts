@@ -100,6 +100,31 @@ describe("plural values", () => {
         expect(pluralCategory("ko", 1)).toBe("other")
     })
 
+    it.each([
+        ["it", { one: [1], other: [0, 2, 11, 21, 1.5] }],
+        ["pl", { one: [1], few: [2, 4, 22, 104], many: [0, 5, 11, 12, 14, 21, 25, 112], other: [1.5, 2.5] }],
+        ["tr", { other: [0, 1, 2, 1.5] }],
+        ["id", { other: [0, 1, 2, 1.5] }],
+        ["vi", { other: [0, 1, 2, 1.5] }],
+        ["th", { other: [0, 1, 2, 1.5] }],
+        ["ar", { zero: [0], one: [1], two: [2], few: [3, 10, 103], many: [11, 26, 99, 111], other: [100, 102, 200, 1.5] }],
+    ] as [string, Record<string, number[]>][])("follows CLDR in %s", (language, forms) => {
+        const cldr = new Intl.PluralRules(language)
+        for (const [form, numbers] of Object.entries(forms)) for (const n of numbers) {
+            expect(pluralCategory(language, n), `${language} ${n}`).toBe(form)
+            // CLDR splits off 1 in Turkish, but the noun after a number stays the same: the catalog has one form
+            if (language !== "tr") expect(cldr.select(n), `CLDR ${language} ${n}`).toBe(form)
+        }
+        const catalog = compileCatalog({ "{0} files": Object.fromEntries(PLURAL_CATEGORIES[language].map(form => [form, `{0} ${form}`])) }, language)
+        for (const [form, numbers] of Object.entries(forms)) for (const n of numbers) expect(translateText(catalog, `${n} files`)).toBe(`${n} ${form}`)
+    })
+
+    it("keeps a Latin title in an Arabic sentence in one piece, numbers bare", () => {
+        const ar = compileCatalog({ "{0} · {1}": "{0} · {1}", "Episode {0} of {1}": "الحلقة {0} من {1}" }, "ar")
+        expect(translateText(ar, "Episode 5 of Re:Zero (2016)")).toBe("الحلقة 5 من \u2068Re:Zero (2016)\u2069")
+        expect(translateText(ar, "K-On! · 1,234")).toBe("\u2068K-On!\u2069 · 1,234")
+    })
+
     it("uses the same plural forms as scripts/i18n-extract.mjs", () => {
         expect(PLURAL_CATEGORIES).toEqual(SCRIPT_PLURALS)
     })
@@ -117,7 +142,7 @@ describe("language catalogs", () => {
     const files = fs.readdirSync(dir).filter(name => name.endsWith(".json"))
 
     it("exist for every catalog language", () => {
-        expect(files.sort()).toEqual(["es.json", "fr.json", "ja.json", "ko.json", "pt-BR.json", "ru.json", "zh-Hans.json"])
+        expect(files.sort()).toEqual(["ar.json", "es.json", "fr.json", "id.json", "it.json", "ja.json", "ko.json", "pl.json", "pt-BR.json", "ru.json", "th.json", "tr.json", "vi.json", "zh-Hans.json"])
     })
 
     // Every text of a t(en, de) call in the source (the extractor skips *.test.* files) must be translated in every catalog.
@@ -128,8 +153,11 @@ describe("language catalogs", () => {
         const json = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8")) as CatalogJSON
         const language = file.replace(/\.json$/, "")
 
-        it(`${file}: every text of the source is in the catalog and translated`, () => {
-            const missing = sourceKeys.filter(key => !isTranslated(json[key], language))
+        // A catalog without a single translation is a new language whose texts are still to come: its keys must be there.
+        // From the first translation on it must be complete like the others.
+        const started = Object.values(json).some(Boolean)
+        it(`${file}: every text of the source is in the catalog and ${started ? "translated" : "waits for its translation"}`, () => {
+            const missing = sourceKeys.filter(key => started ? !isTranslated(json[key], language) : !(key in json))
             expect(missing, `${missing.length} texts of the source have no ${language} translation; run node scripts/i18n-extract.mjs, then fill them`).toEqual([])
         })
 
@@ -159,7 +187,8 @@ describe("language catalogs", () => {
                 .filter(([key, value]) => value && /\{\d+\}/.test(key) && !/\}\{/.test(key) && key.replace(/\{\d+\}/g, "") !== "")
                 .filter(([key, value]) => {
                     const sample = (text: string) => text.replace(/\{(\d+)\}/g, (_, index: string) => `«${index}»`)
-                    return translateText(catalog, sample(key)) !== sample(value)
+                    const plain = (text: string) => text.replace(/[\u2068\u2069]/g, "") // Arabic isolates the values
+                    return plain(translateText(catalog, sample(key))) !== sample(value)
                 })
                 .map(([key]) => key)
             expect(wrong).toEqual([])

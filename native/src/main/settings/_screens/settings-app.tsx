@@ -234,7 +234,7 @@ function AppFeedbackGroup({ t }: { t: Translate }) {
 
 /**
  * Language of the app's own texts, each named in itself (English, Español, 日本語, …). The web app reloaded so native screens
- * followed; here every text reads the language atom. Eight languages do not fit a segment row, so they are a select.
+ * followed; here every text reads the language atom. The languages do not fit a segment row, so they are a select.
  */
 function LanguageGroup({ t }: { t: Translate }) {
     const [language, setLanguage] = useAtom(appLanguageAtom)

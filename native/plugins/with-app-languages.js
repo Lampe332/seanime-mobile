@@ -4,6 +4,8 @@
 // layoutDirection to MainActivity's configChanges: a language set from the app (CoreDownloadModule setAppLocales) or in
 // Android's settings then changes the configuration without recreating the screen; lib/android-app-language-run.ts
 // takes Android's pick when the app is in front again.
+// Arabic translates the texts only, the layout stays left to right: without android:supportsRtl Android and React Native
+// (I18nUtil.isRTL) never mirror it, whatever the language of the phone. tools:replace, because a library's manifest may say true.
 const fs = require('fs');
 const path = require('path');
 const { AndroidConfig, withAndroidManifest, withDangerousMod } = require('expo/config-plugins');
@@ -31,6 +33,10 @@ module.exports = function withAppLanguages(config, { languages } = {}) {
   return withAndroidManifest(config, (mod) => {
     const application = AndroidConfig.Manifest.getMainApplicationOrThrow(mod.modResults);
     application.$['android:localeConfig'] = '@xml/locales_config';
+    application.$['android:supportsRtl'] = 'false';
+    mod.modResults = AndroidConfig.Manifest.ensureToolsAvailable(mod.modResults);
+    const replace = (application.$['tools:replace'] ?? '').split(',').map((name) => name.trim()).filter(Boolean);
+    application.$['tools:replace'] = [...new Set([...replace, 'android:supportsRtl'])].join(',');
     const activity = AndroidConfig.Manifest.getMainActivityOrThrow(mod.modResults);
     const changes = (activity.$['android:configChanges'] ?? '').split('|').filter(Boolean);
     activity.$['android:configChanges'] = [...changes, ...CHANGES.filter((change) => !changes.includes(change))].join('|');

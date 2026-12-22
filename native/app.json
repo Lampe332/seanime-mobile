@@ -212,7 +212,7 @@
       [
         "./plugins/with-app-languages",
         {
-          "languages": ["en", "de", "es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko"]
+          "languages": ["en", "de", "es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko", "it", "pl", "tr", "id", "vi", "th", "ar"]
         }
       ],
       "expo-notifications",

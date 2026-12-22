@@ -125,5 +125,7 @@ describe("widget texts", () => {
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "zh-Hans")).toBe("11月4日 09:07")
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "ko")).toBe("11월 4일 09:07")
         expect(stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, "fr")).toBe("4 nov., 09:07")
+        const stamps = ["it", "pl", "tr", "id", "vi", "th", "ar"].map(language => stampText(new Date(2026, 10, 4, 9, 7).getTime(), now, language))
+        expect(stamps).toEqual(["4 nov, 09:07", "4 lis, 09:07", "4 Kas 09:07", "4 Nov, 09.07", "4 thg 11, 09:07", "4 พ.ย. 09:07", "4 نوفمبر\u060c 09:07"])
     })
 })

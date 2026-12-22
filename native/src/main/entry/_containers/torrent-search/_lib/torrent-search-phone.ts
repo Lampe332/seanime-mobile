@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
-import { dateFnsLocale } from "@/lib/i18n/format"
+import { dateFnsLocale, intlLanguage } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
 import { atomWithStorage, readStoredJSON, storage } from "@/lib/storage"
 import { isProviderBatch, type TorrentLanguage } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
@@ -99,7 +99,7 @@ export function ago(date: string, language: string, now = Date.now()) {
 
 /** Intl.RelativeTimeFormat where the engine has it (Hermes may not), else the same words from date-fns */
 function relative(value: number, unit: AgoUnit, language: string) {
-    if (typeof Intl.RelativeTimeFormat === "function") return new Intl.RelativeTimeFormat(language, { numeric: "auto" }).format(value, unit)
+    if (typeof Intl.RelativeTimeFormat === "function") return new Intl.RelativeTimeFormat(intlLanguage(language), { numeric: "auto" }).format(value, unit)
     const base = new Date(0)
     const other = unit === "hour" ? addHours(base, value) : unit === "day" ? addDays(base, value) : unit === "month" ? addMonths(base, value) : addYears(base, value)
     return formatDistanceStrict(other, base, { addSuffix: true, unit, ...dateFnsLocale(language) })

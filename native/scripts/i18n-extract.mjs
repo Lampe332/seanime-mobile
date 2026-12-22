@@ -39,9 +39,11 @@ import ts from "typescript"
 const NATIVE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const SRC = path.join(NATIVE, "src")
 const I18N = path.join(SRC, "lib", "i18n")
-export const LANGUAGES = ["es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko"]
+export const LANGUAGES = ["es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko", "it", "pl", "tr", "id", "vi", "th", "ar"]
 /** The plural forms of each catalog language (src/lib/i18n/plural.ts; catalog.test.ts checks both lists match). */
-export const PLURAL_CATEGORIES = { "es": ["one", "other"], "ru": ["one", "few", "many"], "zh-Hans": ["other"], "pt-BR": ["one", "other"], "fr": ["one", "other"], "ja": ["other"], "ko": ["other"] }
+export const PLURAL_CATEGORIES = { "es": ["one", "other"], "ru": ["one", "few", "many"], "zh-Hans": ["other"], "pt-BR": ["one", "other"], "fr": ["one", "other"], "ja": ["other"], "ko": ["other"],
+    "it": ["one", "other"], "pl": ["one", "few", "many", "other"], "tr": ["other"], "id": ["other"], "vi": ["other"], "th": ["other"],
+    "ar": ["zero", "one", "two", "few", "many", "other"] }
 const SKIP = [path.join(SRC, "api", "generated"), path.join(SRC, "core", "extensions", "contract"), I18N]
 const TR_NAMES = new Set(["t", "tr"])
 

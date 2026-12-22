@@ -83,6 +83,13 @@ describe("texts", () => {
         ["fr", "18/11/2026", "05/01/2026"],
         ["ja", "2026/11/18", "2026/1/5"],
         ["ko", "2026. 11. 18.", "2026. 1. 5."],
+        ["it", "18/11/2026", "05/01/2026"],
+        ["pl", "18.11.2026", "5.01.2026"],
+        ["tr", "18.11.2026", "05.01.2026"],
+        ["id", "18/11/2026", "5/1/2026"],
+        ["vi", "18/11/2026", "5/1/2026"],
+        ["th", "18/11/2026", "5/1/2026"],
+        ["ar", "18/11/2026", "5/1/2026"],
     ])("account date in %s: %s, %s, without Intl", (language, november, january) => {
         const at = (iso: string) => Date.parse(iso) / 1000
         // Hermes on Android gave zh-CN the phone's order; the date must not depend on Intl at all
@@ -96,11 +103,15 @@ describe("texts", () => {
         }
     })
     it("account dates match what CLDR (Intl in Node) writes for each language", () => {
-        const day = new Date(2026, 10, 18, 12)
-        const tags: Record<string, string> = { "en": "en-US", "de": "de-DE", "es": "es", "ru": "ru-RU", "zh-Hans": "zh-CN", "pt-BR": "pt-BR", "fr": "fr-FR", "ja": "ja-JP", "ko": "ko-KR" }
+        const days = [new Date(2026, 10, 18, 12), new Date(2026, 0, 5, 12)]
+        const tags: Record<string, string> = { "en": "en-US", "de": "de-DE", "es": "es", "ru": "ru-RU", "zh-Hans": "zh-CN", "pt-BR": "pt-BR", "fr": "fr-FR", "ja": "ja-JP", "ko": "ko-KR",
+            "it": "it-IT", "pl": "pl-PL", "tr": "tr-TR", "id": "id-ID", "vi": "vi-VN", "th": "th-TH-u-ca-gregory", "ar": "ar-u-nu-latn" }
         for (const [language, tag] of Object.entries(tags)) {
-            const cldr = new Intl.DateTimeFormat(tag, { day: "numeric", month: "numeric", year: "numeric" }).format(day)
-            expect(accountDate(language, day.getTime() / 1000), language).toBe(cldr)
+            for (const day of days) {
+                // Arabic: without the invisible direction marks CLDR puts between the numbers
+                const cldr = new Intl.DateTimeFormat(tag, { day: "numeric", month: "numeric", year: "numeric" }).format(day).replace(/\u200f/g, "")
+                expect(accountDate(language, day.getTime() / 1000), language).toBe(cldr)
+            }
         }
     })
     it("recovery code in groups of four", () => {

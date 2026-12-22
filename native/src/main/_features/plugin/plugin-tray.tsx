@@ -216,7 +216,7 @@ function PluginChooser({ open, onOpenChange, icons }: { open: boolean, onOpenCha
     }
     // a plugin may reopen its tray while the list is open
     usePluginListen(PluginServerEvents.TrayOpen, "", () => onOpenChange(false))
-    const filtered = icons.filter(icon => icon.extensionName.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+    const filtered = icons.filter(icon => icon.extensionName.toLowerCase().includes(query.trim().toLowerCase()))
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={`Plugins (${icons.length})`}

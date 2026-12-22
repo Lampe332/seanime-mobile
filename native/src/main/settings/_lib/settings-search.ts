@@ -70,12 +70,17 @@ export type SettingsSearchDoc = {
 
 type TranslatePair = (en: string, de: string) => string
 
-const MARKS = /[̀-ͯ]/g
-const SEPARATORS = /[\s\-_.,;:!?()[\]{}'"`´’‘“”„›‹»«&/\\+*#@%|<>=~^•·…]+/g
+/** Accents, and the Arabic vowel signs and hamzas */
+const MARKS = /[\u0300-\u036f\u064b-\u0655]/g
+const DIRECTION_MARKS = /[\u200e\u200f\u2066-\u2069]/g
+const SEPARATORS = /[\s\-_.,;:!?()[\]{}'"`´’‘“”„›‹»«&/\\+*#@%|<>=~^•·…\u060c\u061b\u061f]+/g
 
-/** Lower case, no accents (é → e, ü → u, ß → ss), punctuation as one space */
+/** Letters that are no letter plus accent for Unicode, so NFD leaves them: Turkish ı, Polish ł, Vietnamese đ */
+const PLAIN_LETTERS: Record<string, string> = { "ß": "ss", "ı": "i", "ł": "l", "đ": "d" }
+
+/** Lower case, no accents (é → e, ü → u, ß → ss, İ and ı → i, أ → ا), punctuation as one space, no invisible direction marks */
 export function normalizeSearch(text: string): string {
-    return text.toLowerCase().normalize("NFD").replace(MARKS, "").replace(/ß/g, "ss").replace(SEPARATORS, " ").trim()
+    return text.toLowerCase().normalize("NFD").replace(MARKS, "").replace(DIRECTION_MARKS, "").replace(/[ßıłđ]/g, letter => PLAIN_LETTERS[letter]).replace(SEPARATORS, " ").trim()
 }
 
 export const SEARCH_PATH_SEPARATOR = " › "

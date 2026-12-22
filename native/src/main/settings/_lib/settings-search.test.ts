@@ -29,6 +29,13 @@ describe("normalizeSearch", () => {
         expect(normalizeSearch("Appearance › Sorting")).toBe("appearance sorting")
         expect(normalizeSearch(" .,- ")).toBe("")
     })
+    it("finds Turkish, Polish, Vietnamese and Arabic words typed without their marks", () => {
+        expect(["İNDİRMELER", "indirmeler", "IŞIK", "ışık"].map(normalizeSearch)).toEqual(["indirmeler", "indirmeler", "isik", "isik"])
+        expect(normalizeSearch("Odcinek główny")).toBe("odcinek glowny")
+        expect(normalizeSearch("Đường dẫn")).toBe("duong dan")
+        expect(normalizeSearch("الإعدادات\u060c \u2068Seanime\u2069")).toBe("الاعدادات seanime")
+        expect(normalizeSearch("ตั้งค่า")).toBe("ตั้งค่า".normalize("NFD"))
+    })
 })
 
 describe("buildSearchDocs", () => {

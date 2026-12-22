@@ -49,6 +49,13 @@ const ACCOUNT_DATE_PATTERNS = new Map([
     ["fr", "dd/MM/yyyy"],
     ["ja", "yyyy/M/d"],
     ["ko", "yyyy. M. d."],
+    ["it", "dd/MM/yyyy"],
+    ["pl", "d.MM.yyyy"],
+    ["tr", "dd.MM.yyyy"],
+    ["id", "d/M/yyyy"],
+    ["vi", "d/M/yyyy"],
+    ["th", "d/M/yyyy"],
+    ["ar", "d/M/yyyy"],
 ])
 
 /** A day of the account screens (a device's last visit, a security event): "11/18/2026", "18.11.2026", "2026/11/18" */

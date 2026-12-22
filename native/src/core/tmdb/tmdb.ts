@@ -16,9 +16,11 @@ export const TMDB_IMAGE_URL = "https://image.tmdb.org/t/p"
 
 export type TmdbKind = "tv" | "movie"
 export type TmdbLanguage = "en-US" | "de-DE" | "es-ES" | "fr-FR" | "ja-JP" | "ko-KR" | "pt-BR" | "ru-RU" | "zh-CN"
+    | "it-IT" | "pl-PL" | "tr-TR" | "id-ID" | "vi-VN" | "th-TH" | "ar-SA"
 
 const TMDB_LANGUAGES: Record<string, TmdbLanguage> = {
     "en": "en-US", "de": "de-DE", "es": "es-ES", "fr": "fr-FR", "ja": "ja-JP", "ko": "ko-KR", "pt-BR": "pt-BR", "ru": "ru-RU", "zh-Hans": "zh-CN",
+    "it": "it-IT", "pl": "pl-PL", "tr": "tr-TR", "id": "id-ID", "vi": "vi-VN", "th": "th-TH", "ar": "ar-SA",
 }
 
 /** TMDB's locale for an app language ("de", "zh-Hans", ...); English for any other */

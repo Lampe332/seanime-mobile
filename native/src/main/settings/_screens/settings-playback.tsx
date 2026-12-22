@@ -218,8 +218,8 @@ function CaptionStyleGroup({ t }: { t: Translate }) {
     const sizes = CAPTION_FONT_SIZES.some(option => option.value === cap.fontSize) ? CAPTION_FONT_SIZES
         : [...CAPTION_FONT_SIZES, { value: cap.fontSize, label: `${sizePercent(settings, null, deviceScreen())} %` }].sort((a, b) => a.value - b.value)
     return <SettingsGroup title={t("Subtitles", "Untertitel")}
-        note={t("For plain subtitles like SRT and WebVTT. Same as Caption style in the player menu. Only on this device.",
-            "Für einfache Untertitel wie SRT und WebVTT. Dasselbe wie der Untertitel-Stil im Player-Menü. Nur auf diesem Gerät.")}>
+        note={t("For plain subtitles like SRT and WebVTT. The same settings are in the player under Subtitles & audio. Only on this device.",
+            "Für einfache Untertitel wie SRT und WebVTT. Dieselben Einstellungen stehen im Player unter „Untertitel & Ton“. Nur auf diesem Gerät.")}>
         <SubtitlePreview t={t} fontSize={Math.round(cap.fontSize * 3)} color={cap.textColor} bold={cap.bold}
             background={{ color: cap.backgroundColor, opacity: cap.backgroundOpacity }} shadow={cap.textShadow / 4} shadowColor={cap.textShadowColor} />
         <SelectRow label={t("Font size", "Schriftgröße")} value={String(cap.fontSize)} options={numberOptions(sizes, t)}
@@ -248,7 +248,7 @@ function SubtitleStyleGroup({ t }: { t: Translate }) {
     const colors = colorOptions(t)
     const enabled = sub.enabled
     return <SettingsGroup title={t("ASS subtitles", "ASS-Untertitel")}
-        note={t("Same as Subtitle styles in the player menu. Only on this device.", "Dasselbe wie die Untertitel-Stile im Player-Menü. Nur auf diesem Gerät.")}>
+        note={t("The same settings are in the player under Subtitles & audio. Only on this device.", "Dieselben Einstellungen stehen im Player unter „Untertitel & Ton“. Nur auf diesem Gerät.")}>
         <LocalSwitch label={t("Own style for ASS subtitles", "Eigener Stil für ASS-Untertitel")} checked={enabled} defaultChecked={d.enabled}
             note={t("ASS/SSA tracks with several styles keep their own look.", "ASS/SSA-Spuren mit mehreren Stilen behalten ihr eigenes Aussehen.")}
             onCheckedChange={value => set({ enabled: value })} />

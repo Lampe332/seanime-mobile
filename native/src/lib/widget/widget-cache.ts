@@ -126,14 +126,14 @@ export function countdown(seconds: number): string {
     return days > 0 ? `${days}d ${hours}h` : `${hours}h ${minutes}m`
 }
 
-/** HH:mm, with the date when it is not from today ("Nov 4, 09:07", "04.11., 09:07", "11月4日 09:07"). */
+/** HH:mm, with the date when it is not from today ("Nov 4, 09:07", "04.11., 09:07", "11月4日 09:07", "4 Nov, 09.07"). */
 export function stampText(millis: number, now: number, language: string): string {
     const date = new Date(millis)
     const today = new Date(now)
     const pad = (n: number) => String(n).padStart(2, "0")
-    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+    const time = `${pad(date.getHours())}${language === "id" ? "." : ":"}${pad(date.getMinutes())}`
     if (date.toDateString() === today.toDateString()) return time
     if (language === "de") return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}., ${time}`
-    const separator = language === "zh-Hans" || language === "ja" || language === "ko" ? " " : ", "
+    const separator = ["zh-Hans", "ja", "ko", "tr", "th"].includes(language) ? " " : language === "ar" ? "\u060c " : ", "
     return `${formatDate(date, language, "dayShortMonth")}${separator}${time}`
 }

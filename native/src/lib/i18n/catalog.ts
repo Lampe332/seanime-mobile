@@ -112,6 +112,13 @@ export function compileCatalog(json: CatalogJSON, language = ""): Catalog {
     return { language, exact, templates, cache: new Map() }
 }
 
+/**
+ * An Arabic sentence reads right to left; a Latin title in it ("Re:Zero (2016)") would lose its brackets and punctuation to
+ * the other side. The isolate marks (U+2068, U+2069, invisible) keep each filled value in one piece. Bare numbers need none.
+ */
+const RIGHT_TO_LEFT = new Set(["ar"])
+const isolate = (text: string) => text === "" || numberOf(text) !== undefined ? text : `\u2068${text}\u2069`
+
 /** The translation of a finished English text, or the English text when the catalog has none. */
 export function translateText(catalog: Catalog, en: string): string {
     const exact = catalog.exact.get(en)
@@ -123,7 +130,11 @@ export function translateText(catalog: Catalog, en: string): string {
         const match = pattern.exec(en)
         if (!match) continue
         const values = new Map(order.map((index, i) => [String(index), match[i + 1]]))
-        result = pick(value, catalog.language, values).replace(PLACEHOLDER, (whole, index: string) => values.get(index) ?? whole)
+        result = pick(value, catalog.language, values).replace(PLACEHOLDER, (whole, index: string) => {
+            const text = values.get(index)
+            if (text === undefined) return whole
+            return RIGHT_TO_LEFT.has(catalog.language) ? isolate(text) : text
+        })
         break
     }
     if (catalog.cache.size >= CACHE_LIMIT) catalog.cache.clear()

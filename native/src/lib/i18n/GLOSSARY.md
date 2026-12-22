@@ -14,6 +14,9 @@ app then shows English). `node scripts/i18n-extract.mjs` (in `native/`) adds new
   object with one text per plural form instead of a string: Russian `{ "one": …, "few": …, "many": … }` (1, 21 / 2-4,
   22 / 5-20, 25), French and Portuguese `{ "one": …, "other": … }` (`one` also covers 0). The number is the first
   placeholder that holds one; add `"count": "{1}"` when it is another. Chinese and Japanese always use a plain string.
+  Italian `one, other`; Polish `one, few, many, other` (1 / 2-4, 22 / 0, 5-21, 25 / decimals like 1,5); Arabic `zero, one,
+  two, few, many, other` (0 / 1 / 2 / 3-10 / 11-99 / 100 and decimals); Turkish, Indonesian, Vietnamese, Thai a plain string.
+  Every form keeps the `{0}`, also Arabic `one` and `two`.
 - Rich texts keep a literal `{0}` in the key (`Tap {0} to watch.`): the app puts a bold button name or an icon there.
   Move it wherever your sentence needs it, but keep it exactly once.
 - Dates, times, weekdays and months come from the app (Intl with the language's locale); season names are texts of
@@ -21,8 +24,9 @@ app then shows English). `node scripts/i18n-extract.mjs` (in `native/`) adds new
 - English words must not hide inside a placeholder: the script lists such calls ("English words inside ${…}"); split
   them in the code into separate `t()` calls instead of translating around them.
 - Keep leading and trailing spaces, line breaks (`\n`), quotes and punctuation that join texts (`·`, `–`, `:`).
-- Locale keys: `en-US` -> the language's locale tag (`es`, `ru-RU`, `zh-CN`, `pt-BR`, `fr-FR`, `ja-JP`, `ko-KR`),
-  `en` -> the language code (`es`, `ru`, `zh`, `pt`, `fr`, `ja`, `ko`). The app formats numbers and dates with them.
+- Locale keys: `en-US` -> the language's locale tag (`es`, `ru-RU`, `zh-CN`, `pt-BR`, `fr-FR`, `ja-JP`, `ko-KR`, `it-IT`, `pl-PL`, `tr-TR`, `id-ID`,
+  `vi-VN`, `th-TH`, `ar`),
+  `en` -> the language code (`es`, `ru`, `zh`, `pt`, `fr`, `ja`, `ko`, `it`, `pl`, `tr`, `id`, `vi`, `th`, `ar`). The app formats numbers and dates with them.
 - A key that is a code value or a technical label (codec names, `OVA`, `ONA`, `TV`, `HEVC, x265, H.265`) keeps its
   English form; enter it unchanged so the catalog counts it as done.
 - Brand and product names are never translated: Seanime, Seanime Mobile, AniList, MyAnimeList, Kitsu, AniDB, Nakama,

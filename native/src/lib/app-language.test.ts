@@ -29,8 +29,15 @@ describe("languageForLocale", () => {
         expect(languageForLocale("zh-TW")).toBe("en")
     })
 
+    it.each([
+        ["it", "it-IT", "it-CH"], ["pl", "pl-PL", "pl"], ["tr", "tr-TR", "tr-CY"], ["id", "id-ID", "in-ID"],
+        ["vi", "vi-VN", "vi"], ["th", "th-TH", "th-TH-u-ca-buddhist"], ["ar", "ar-EG", "ar-SA-u-nu-arab"],
+    ])("takes the device language %s (%s, %s)", (language, ...locales) => {
+        expect(locales.map(languageForLocale)).toEqual([language, language])
+    })
+
     it("falls back to English", () => {
-        expect(languageForLocale("it-IT")).toBe("en")
+        expect(languageForLocale("nl-NL")).toBe("en")
         expect(languageForLocale("")).toBe("en")
         expect(languageForLocale(undefined)).toBe("en")
     })
@@ -68,7 +75,8 @@ describe("translate", () => {
 
     it("names every language in itself", () => {
         expect(APP_LANGUAGES.map(language => language.label)).toEqual(
-            ["English", "Deutsch", "Español", "Русский", "简体中文", "Português (Brasil)", "Français", "日本語", "한국어"])
+            ["English", "Deutsch", "Español", "Русский", "简体中文", "Português (Brasil)", "Français", "日本語", "한국어",
+                "Italiano", "Polski", "Türkçe", "Bahasa Indonesia", "Tiếng Việt", "ไทย", "العربية"])
         expect(asAppLanguage("zh-Hans")).toBe("zh-Hans")
         expect(asAppLanguage("klingon")).toBeUndefined()
     })

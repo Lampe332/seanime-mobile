@@ -11,9 +11,9 @@ export const RECENT_SEARCHES_MAX = 8
 export function withRecentSearch(list: string[], term: string, max = RECENT_SEARCHES_MAX): string[] {
     const words = term.trim().replace(/\s+/g, " ")
     if (!words) return list
-    const key = words.toLocaleLowerCase()
+    const key = words.toLowerCase()
     if (list[0] === words) return list
-    return [words, ...list.filter(item => item.toLocaleLowerCase() !== key)].slice(0, max)
+    return [words, ...list.filter(item => item.toLowerCase() !== key)].slice(0, max)
 }
 
 /** The list without `term` */

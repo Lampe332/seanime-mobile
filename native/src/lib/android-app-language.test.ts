@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import appJson from "../../app.json"
 import { androidLanguageStep } from "./android-app-language"
@@ -10,6 +11,10 @@ describe("androidLanguageStep", () => {
         expect(androidLanguageStep({ android: "zh-Hans", stored: undefined, synced: "", restarted: false })).toEqual({ kind: "adopt", language: "zh-Hans" })
         expect(androidLanguageStep({ android: "pt-BR", stored: "en", synced: "en", restarted: false })).toEqual({ kind: "adopt", language: "pt-BR" })
         expect(androidLanguageStep({ android: "ko", stored: "en", synced: "en", restarted: false })).toEqual({ kind: "adopt", language: "ko" })
+    })
+
+    it("knows Indonesian under its old code", () => {
+        expect(androidLanguageStep({ android: "in-ID", stored: "en", synced: "en", restarted: false })).toEqual({ kind: "adopt", language: "id" })
     })
 
     it("follows the phone again when Android's setting went back to the system language", () => {
@@ -64,5 +69,10 @@ describe("locales_config", () => {
         const plugin = appJson.expo.plugins.find(entry => Array.isArray(entry) && entry[0] === "./plugins/with-app-languages")
         expect(plugin).toBeDefined()
         expect((plugin as [string, { languages: string[] }])[1].languages).toEqual(APP_LANGUAGES.map(language => language.value))
+    })
+    it("keeps the layout left to right in Arabic, against a library's manifest too", () => {
+        const source = readFileSync("plugins/with-app-languages.js", "utf8")
+        expect(source).toContain("application.$['android:supportsRtl'] = 'false'")
+        expect(source).toContain("'android:supportsRtl'])].join(',')")
     })
 })
