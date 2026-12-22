@@ -2,6 +2,7 @@ import type { Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { languageList, type PlayerTrack } from "./player-logic"
 import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"
+import { languageChoice } from "./track-names"
 
 /*
  * The two windows of the player ("Subtitles & audio" and "Settings"): where they stand, what is in them, and how their
@@ -58,23 +59,43 @@ export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages }
 
 /* ── Languages ────────────────────────────────────────────────────────── */
 
-const SUBTITLE_ORDER = ["German", "English", "Japanese"]
-const AUDIO_ORDER = ["Japanese", "German", "English"]
-
 /** track null = the episode does not have the language; `next` = it is the stored wish for the coming episodes */
 export type WishLanguage = { en: string, de: string, codes: string, track: PlayerTrack | null, next: boolean }
 
-/** The three languages that always stand on top of a list, and the episode's other tracks below them */
-export function languageRows(tracks: PlayerTrack[], type: "audio" | "sub", stored: string, blacklist = ""): { wishes: WishLanguage[], others: PlayerTrack[] } {
-    const first = languageList(stored)[0]
-    const wishes = (type === "sub" ? SUBTITLE_ORDER : AUDIO_ORDER).flatMap(name => {
-        const language = PHONE_LANGUAGES.find(entry => entry.en === name)
-        if (!language) return []
+/** A code as a choice of the settings; Japanese, German and English with the code lists stored since 2.0 */
+function choiceOf(code: string | undefined) {
+    const language = code && code !== "none" ? languageChoice(code) : null
+    return PHONE_LANGUAGES.find(entry => entry.en === language?.en) ?? language
+}
+
+/**
+ * A list's rows from top to bottom: the languages this user most likely wants (app language, stored wish, English; for the
+ * audio Japanese first), the episode's other tracks, then what is left of Japanese, German and English without a track.
+ */
+export function languageRows(tracks: PlayerTrack[], type: "audio" | "sub", stored: string, blacklist = "", appLanguage = "en"):
+    { wishes: WishLanguage[], others: PlayerTrack[], missing: WishLanguage[] } {
+    const wished = choiceOf(languageList(stored)[0])
+    const row = (language: { en: string, de: string, codes: string }): WishLanguage => {
         const track = languageTrack(tracks, type, language.codes, -1, blacklist)
-        return [{ ...language, track, next: !track && first !== undefined && languageList(language.codes).includes(first) }]
-    })
+        return { ...language, track, next: !track && language.en === wished?.en }
+    }
+    const top = [...(type === "audio" ? [choiceOf("ja")] : []), choiceOf(appLanguage), wished, choiceOf("en")].flatMap(language => language ? [language] : [])
+    const wishes = top.filter((language, index) => top.findIndex(other => other.en === language.en) === index).map(row)
     const taken = new Set(wishes.map(wish => wish.track?.id))
-    return { wishes, others: tracks.filter(track => track.type === type && !taken.has(track.id)) }
+    return {
+        wishes,
+        others: tracks.filter(track => track.type === type && !taken.has(track.id)),
+        missing: PHONE_LANGUAGES.filter(language => !wishes.some(wish => wish.en === language.en)).map(row).filter(wish => !wish.track),
+    }
+}
+
+/**
+ * mpv's `video-align-y` that puts the picture's top at `top` in an upright frame (-1 = the frame's edge, 0 = its middle):
+ * the sheet "Subtitles & audio" covers the middle, the picture with its subtitle stands above it. 0 without a free strip.
+ */
+export function sheetPictureAlign(frameHeight: number, pictureHeight: number, top: number) {
+    const strip = frameHeight - pictureHeight
+    return strip > 0 ? Math.round(Math.min(0, 2 * top / strip - 1) * 1000) / 1000 : 0
 }
 
 /* ── Subtitle look ────────────────────────────────────────────────────── */
@@ -93,7 +114,7 @@ export function lookRows(kind: SubtitleKind | null, playing: boolean, assStyles:
     return { place: playing, size: playing && kind !== null, style: playing && kind !== null && !own, background: kind !== "ass", own }
 }
 
-/** The text size in percent of the usual one */
+/** The text size in percent of the automatic one, whatever that is for the picture on screen (subtitleLookProperties) */
 export function sizePercent(settings: VideoCoreSettings, kind: SubtitleKind | null, screen: Size | null) {
     if (kind === "ass") return Math.round((settings.subtitleScale ?? 1) * 100)
     return Math.round(captionLook(settings, screen).fontSize / captionDefaultFontSize(screen) * 100)

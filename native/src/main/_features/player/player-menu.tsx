@@ -2,7 +2,7 @@ import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { selectStartOffset } from "@/components/ui/select/select-start"
 import { Slider } from "@/components/ui/slider/slider"
-import { type Translate, useTr } from "@/lib/app-language"
+import { appLanguageAtom, type Translate, useTr } from "@/lib/app-language"
 import { ANDROID_PLAYER_PRESETS } from "@/lib/external-player-link/android-player-presets"
 import { colors, accentInput } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -22,7 +22,7 @@ import {
     type VideoCoreFit,
     type VideoCoreSettings,
 } from "@/main/_features/video-core/video-core.atoms"
-import { useAtom } from "jotai"
+import { useAtom, useAtomValue } from "jotai"
 import ArrowDown from "lucide-react-native/icons/arrow-down"
 import ArrowUp from "lucide-react-native/icons/arrow-up"
 import Bookmark from "lucide-react-native/icons/bookmark"
@@ -91,6 +91,7 @@ import {
     WINDOW_HEAD,
     WINDOW_PAD,
     WINDOW_ROW,
+    type WishLanguage,
     withSizePercent,
 } from "./player-window-layout"
 import { usePatchSetting } from "@/api/hooks/settings.hooks"
@@ -562,6 +563,7 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
 }) {
     const t = useTr()
     const room = React.use(MenuRoom)
+    const appLanguage = useAtomValue(appLanguageAtom)
     const [settings, setSettings] = useAtom(vc_settings)
     const title = { sub: t("Subtitles", "Untertitel"), audio: t("Audio", "Ton"), look: t("Subtitle look", "Aussehen") }
 
@@ -569,7 +571,7 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
         const field = type === "sub" ? "preferredSubtitleLanguage" : "preferredAudioLanguage"
         const own = tracks.filter(track => track.type === type)
         const names = trackChoices(own, t)
-        const { wishes, others } = languageRows(tracks, type, settings[field], settings.preferredSubtitleBlacklist)
+        const { wishes, others, missing } = languageRows(tracks, type, settings[field], settings.preferredSubtitleBlacklist, appLanguage)
         // a pick counts for this episode and is the language the next ones start with; "Off" stays with this anime
         const trackRow = (track: PlayerTrack, name: string): TrackRow => ({
             key: `track-${track.id}`,
@@ -582,22 +584,24 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
                 else onAudio(track)
             },
         })
+        const wishRow = ({ codes, en, de, next }: WishLanguage): TrackRow => ({
+            key: codes,
+            name: t(en, de),
+            // before the tracks are known nothing is missing yet
+            note: !tracks.length ? undefined : next ? t("From the next episode that has it", "Ab der nächsten Folge, die sie hat") : t("not in this episode", "nicht in dieser Folge"),
+            checked: false,
+            onPress: () => {
+                setSettings({ ...settings, [field]: codes })
+                onWishLanguage?.(type, languageList(codes)[0])
+            },
+        })
         return [
             ...(type === "sub" ? [{ key: "off", name: t("Off", "Aus"), checked: subId <= 0, onPress: () => onSubtitle(null) }] : []),
-            ...wishes.map(({ track, codes, en, de, next }): TrackRow => track
-                ? trackRow(track, names.find(choice => choice.track === track)?.name ?? t(en, de))
-                : {
-                    key: codes,
-                    name: t(en, de),
-                    // before the tracks are known nothing is missing yet
-                    note: !tracks.length ? undefined : next ? t("From the next episode that has it", "Ab der nächsten Folge, die sie hat") : t("not in this episode", "nicht in dieser Folge"),
-                    checked: false,
-                    onPress: () => {
-                        setSettings({ ...settings, [field]: codes })
-                        onWishLanguage?.(type, languageList(codes)[0])
-                    },
-                }),
+            ...wishes.map(wish => wish.track
+                ? trackRow(wish.track, names.find(choice => choice.track === wish.track)?.name ?? t(wish.en, wish.de))
+                : wishRow(wish)),
             ...names.filter(choice => others.includes(choice.track)).map(({ track, name }) => trackRow(track, name)),
+            ...missing.map(wishRow),
         ]
     }
     const subtitles = <TrackList key="sub" title={title.sub} rows={rowsOf("sub")} />

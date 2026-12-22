@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
-    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
+    askPlayOnLoad, dropPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxInView, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
     loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewTurn,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
@@ -109,6 +109,14 @@ describe("the box follows the page (r22)", () => {
         expect(at500.box.top).toBe(360)
         // scrolled 1 dp further, 1 dp higher: the box sticks to the page
         expect(boxFrame(phone, 501).box.top).toBe(359)
+    })
+
+    it("knows when all of it is on screen", () => {
+        expect(boxInView(phone, 500)).toBe(true)
+        // its top edge at the clip's top, then above it
+        expect(boxInView(phone, 860)).toBe(true)
+        expect(boxInView(phone, 870)).toBe(false)
+        expect(boxInView(phone, 0)).toBe(false)
     })
 
     it("knows when it is scrolled out of the page", () => {

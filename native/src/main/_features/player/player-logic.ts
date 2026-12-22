@@ -29,14 +29,6 @@ export const PIP_MAX_RATIO = 2.39
 
 export type Side = "left" | "right"
 
-/**
- * How long the volume pill stays without a touch: as long as the bars. null = until it is closed: paused and with a screen
- * reader the bars stay, and a tap meant for the slider went to the picture once the pill had closed by itself.
- */
-export function volumeIdleMs(playing: boolean, screenReader: boolean): number | null {
-    return playing && !screenReader ? HIDE_DELAY_MS : null
-}
-
 export function clampTime(time: number, duration: number) {
     const t = Math.max(0, time)
     return duration > 0 && Number.isFinite(duration) ? Math.min(duration, t) : t
@@ -443,6 +435,13 @@ export function rememberTrack(memory: TrackMemory, mediaId: number, type: "audio
     if (track && !value) return memory
     const { [`${type}Title` as const]: _, ...rest } = memory[key] ?? {}
     return { ...memory, [key]: { ...rest, [type]: value, ...(track ? { [`${type}Title`]: titleKey(track) } : {}) } }
+}
+
+/** A wish language replaces the track remembered for this anime: its name would win over the language (pickTrack). */
+export function rememberLanguage(memory: TrackMemory, mediaId: number, type: "audio" | "sub", lang: string): TrackMemory {
+    const key = String(mediaId)
+    const { [`${type}Title` as const]: _, ...rest } = memory[key] ?? {}
+    return { ...memory, [key]: { ...rest, [type]: lang } }
 }
 
 /**

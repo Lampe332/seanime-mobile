@@ -1,13 +1,14 @@
 import { vc_initialSettings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { describe, expect, it } from "vitest"
 import type { PlayerTrack } from "./player-logic"
-import { captionLook, PHONE_LANGUAGES, subtitleLook, withCaptionLook, withSubtitleLook } from "./player-menu-logic"
+import { captionLook, PHONE_LANGUAGES, subtitleLook, subtitleLookProperties, withCaptionLook, withSubtitleLook } from "./player-menu-logic"
 import {
-    HEIGHT_MAX, HEIGHT_MIN, languageRows, LOOK_COLORS, lookRows, menuEntries, menuWindow, resetLook, SHEET_PICTURE_TOP, sizePercent, stepDelay,
+    HEIGHT_MAX, HEIGHT_MIN, languageRows, LOOK_COLORS, lookRows, menuEntries, menuWindow, resetLook, SHEET_PICTURE_TOP, sheetPictureAlign, sizePercent, stepDelay,
     stepHeight, stepPercent, withSizePercent,
 } from "./player-window-layout"
 
 const none = { top: 0, right: 0, bottom: 0, left: 0 }
+const phone = { width: 412, height: 915 }
 const settings: VideoCoreSettings = { ...vc_initialSettings }
 const track = (id: number, type: "audio" | "sub", lang: string, title = ""): PlayerTrack => ({ id, type, lang, title, isDefault: false }) as PlayerTrack
 const codesOf = (name: string) => PHONE_LANGUAGES.find(language => language.en === name)?.codes ?? ""
@@ -58,27 +59,70 @@ describe("menuWindow", () => {
 describe("languageRows", () => {
     const tracks = [track(1, "audio", "jpn"), track(2, "audio", "fre"), track(1, "sub", "eng"), track(2, "sub", "spa")]
 
-    it("always lists the three wish languages, with the episode's track where it has one", () => {
-        const { wishes, others } = languageRows(tracks, "sub", "")
-        expect(wishes.map(wish => [wish.en, wish.track?.id ?? null])).toEqual([["German", null], ["English", 1], ["Japanese", null]])
+    const names = (rows: { en: string }[]) => rows.map(row => row.en)
+
+    it("puts the app's language, the stored wish and English on top, not German for everyone", () => {
+        const { wishes, others, missing } = languageRows(tracks, "sub", codesOf("Japanese"), "", "fr")
+        expect(wishes.map(wish => [wish.en, wish.track?.id ?? null])).toEqual([["French", null], ["Japanese", null], ["English", 1]])
         expect(others.map(other => other.lang)).toEqual(["spa"])
-        expect(languageRows(tracks, "audio", "").wishes.map(wish => wish.en)).toEqual(["Japanese", "German", "English"])
-        expect(languageRows([], "sub", "").wishes).toHaveLength(3)
+        expect(names(missing)).toEqual(["German"])
+        expect(names(languageRows(tracks, "sub", "", "", "de").wishes)).toEqual(["German", "English"])
+        expect(names(languageRows(tracks, "sub", "none", "", "en").wishes)).toEqual(["English"])
     })
-    it("brings the codes the settings store, and marks a missing one chosen for the next episodes", () => {
-        const german = languageRows(tracks, "sub", codesOf("German")).wishes[0]
-        expect(german).toMatchObject({ codes: codesOf("German"), track: null, next: true })
-        expect(languageRows(tracks, "sub", codesOf("English")).wishes.map(wish => wish.next)).toEqual([false, false, false])
+    it("starts the audio with Japanese", () => {
+        const { wishes, others, missing } = languageRows(tracks, "audio", codesOf("Japanese"), "", "ru")
+        expect(names(wishes)).toEqual(["Japanese", "Russian", "English"])
+        expect(others.map(other => other.lang)).toEqual(["fre"])
+        expect(names(missing)).toEqual(["German"])
+    })
+    it("knows every app language and keeps the settings' code lists", () => {
+        for (const [app, name] of [["en", "English"], ["de", "German"], ["fr", "French"], ["es", "Spanish"], ["ru", "Russian"], ["pt-BR", "Portuguese"],
+            ["ja", "Japanese"], ["ko", "Korean"], ["zh-Hans", "Chinese"]]) expect(languageRows([], "sub", "", "", app).wishes[0].en).toBe(name)
+        expect(languageRows([], "sub", "", "", "de").wishes[0].codes).toBe(codesOf("German"))
+        expect(languageRows([], "sub", "", "", "pt-BR").wishes[0].codes).toBe("pt-br,pt,por,portuguese")
+    })
+    it("shows a language of the three with a track among the others, never twice", () => {
+        const { wishes, others, missing } = languageRows([track(1, "sub", "ger"), track(2, "sub", "spa")], "sub", "", "", "en")
+        expect(names(wishes)).toEqual(["English"])
+        expect(others.map(other => other.id)).toEqual([1, 2])
+        expect(names(missing)).toEqual(["Japanese"])
+    })
+    it("marks a missing one chosen for the next episodes", () => {
+        expect(languageRows(tracks, "sub", codesOf("German")).wishes.map(wish => [wish.en, wish.next])).toEqual([["English", false], ["German", true]])
+        expect(languageRows(tracks, "sub", codesOf("English")).wishes.map(wish => wish.next)).toEqual([false])
     })
     it("shows every other track once, a second one of a wish language too", () => {
         const two = [track(1, "sub", "ger", "Signs"), track(2, "sub", "ger", "Full")]
-        const { wishes, others } = languageRows(two, "sub", "", "signs")
+        const { wishes, others } = languageRows(two, "sub", "", "signs", "de")
         expect(wishes[0].track?.id).toBe(2)
         expect(others.map(other => other.id)).toEqual([1])
     })
 })
 
+describe("sheetPictureAlign", () => {
+    it("puts the picture's top where the sheet leaves it free", () => {
+        const align = sheetPictureAlign(915, 232, 40)
+        // mpv: top = strip * (align + 1) / 2
+        expect((915 - 232) * (align + 1) / 2).toBeCloseTo(40, 0)
+        expect(sheetPictureAlign(915, 232, 0)).toBe(-1)
+        expect(sheetPictureAlign(915, 900, 40)).toBe(0)
+        expect(sheetPictureAlign(412, 412, 40)).toBe(0)
+    })
+})
+
 describe("size, height and delay", () => {
+    it("draws larger for a larger percent on every picture, the card too", () => {
+        const drawn = (percent: number, pictureHeight: number | null) => {
+            const list = subtitleLookProperties(withSizePercent(settings, "text", percent, phone), "text", 0, undefined, phone, pictureHeight)
+            return Number(list.find(([name]) => name === "sub-font-size")?.[1])
+        }
+        for (const pictureHeight of [null, 223, 412]) {
+            const usual = drawn(100, pictureHeight)
+            expect(drawn(110, pictureHeight) / usual).toBeCloseTo(1.1, 1)
+            expect(drawn(90, pictureHeight) / usual).toBeCloseTo(0.9, 1)
+        }
+        expect(drawn(110, 223)).toBeGreaterThan(drawn(100, 223))
+    })
     it("steps the size by ten percent between 50 and 200", () => {
         expect(stepPercent(100, 1)).toBe(110)
         expect(stepPercent(100, -1)).toBe(90)

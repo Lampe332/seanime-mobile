@@ -34,6 +34,7 @@ import {
     remoteEpisode,
     type PlayerTrack,
     readTrackList,
+    rememberLanguage,
     rememberTrack,
     sessionQueue,
     SCRUB_IDLE,
@@ -196,7 +197,6 @@ describe("double tap", () => {
     })
 })
 
-
 describe("AniList progress only at the end", () => {
     it("sends video-completed once at 80 %, never below", () => {
         expect(shouldSendCompleted(false, 79.9, 100)).toBe(false)
@@ -328,6 +328,16 @@ describe("episode switch (M1, M2)", () => {
 })
 
 describe("track memory per anime", () => {
+    it("lets a wish language win over the track remembered by its name", () => {
+        const tracks = [{ id: 1, type: "sub", lang: "eng", title: "Full" }, { id: 2, type: "sub", lang: "ger", title: "Voll" }]
+        const memory = rememberTrack({ "7": { audio: "jpn", audioTitle: "Stereo" } }, 7, "sub", tracks[0])
+        expect(pickTrack(tracks, "sub", memory["7"].sub, ["de"], [], memory["7"].subTitle)).toBe(1)
+        const wished = rememberLanguage(memory, 7, "sub", "de")
+        expect(wished["7"]).toEqual({ audio: "jpn", audioTitle: "Stereo", sub: "de" })
+        expect(pickTrack(tracks, "sub", wished["7"].sub, ["de"], [], wished["7"].subTitle)).toBe(2)
+        expect(rememberLanguage({}, 7, "audio", "ja")).toEqual({ "7": { audio: "ja" } })
+    })
+
     const tracks: PlayerTrack[] = [
         { id: 1, type: "audio", lang: "jpn", title: "Japanese" },
         { id: 2, type: "audio", lang: "eng", title: "English" },
@@ -707,14 +717,5 @@ describe("holding the extension host while a stream plays", () => {
         expect(isHostProvider("aniyomi-123")).toBe(true)
         expect(isHostProvider("hianime")).toBe(false)
         expect(isHostProvider("aniyomi-")).toBe(false)
-    })
-})
-
-describe("volumeIdleMs", () => {
-    it("keeps the volume pill as long as the bars: open while paused or with a screen reader", async () => {
-        const { HIDE_DELAY_MS, volumeIdleMs } = await import("./player-logic")
-        expect(volumeIdleMs(true, false)).toBe(HIDE_DELAY_MS)
-        expect(volumeIdleMs(false, false)).toBeNull()
-        expect(volumeIdleMs(true, true)).toBeNull()
     })
 })

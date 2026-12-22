@@ -162,6 +162,12 @@ export function boxVisible(g: BoxGeometry, scrollY: number) {
     return box.top + box.height > 0 && box.top < clip.height
 }
 
+/** Whether the whole box can be seen at this scroll offset */
+export function boxInView(g: BoxGeometry, scrollY: number) {
+    const { clip, box } = boxFrame(g, scrollY)
+    return box.top >= -1 && box.top + box.height <= clip.height + 1
+}
+
 /**
  * A vertical drag on the box scrolls the page (the box floats above it, so the page cannot see the finger): the drag
  * counts once it went 10dp more up/down than sideways. Then `scrollTarget` is where the page goes.

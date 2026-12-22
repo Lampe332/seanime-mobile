@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import { keepFailureText, keepRowOf, keepsTorrentStream } from "./keep-stream"
-import { MENU_GROUP_MIN_WIDTH, landscapeMenuPlacement, menuGroupLayout } from "./player-menu-logic"
 
 const en = (text: string) => text
 
@@ -32,27 +31,5 @@ describe("Keep in library", () => {
         expect(keepFailureText("the destination must be a folder on the phone", en)).toBe("Set a library folder in Settings first.")
         expect(keepFailureText("the files could not be moved: Input/output error", en))
             .toBe("This episode could not be kept. The stream goes on. (the files could not be moved: Input/output error)")
-    })
-})
-
-describe("the menu group with the row on phones and tablets", () => {
-    it("is one full-width column upright, phone and tablet alike", () => {
-        expect(menuGroupLayout(360, false)).toEqual({ columns: 1, groupWidth: undefined })
-        expect(menuGroupLayout(800, false)).toEqual({ columns: 1, groupWidth: undefined })
-    })
-
-    it("sits beside the others in a landscape tablet's menu, never narrower than 14.5rem; one column in a phone's side panel", () => {
-        const phone = landscapeMenuPlacement({ width: 823, height: 384 }, { x: 723, y: 8, width: 48, height: 48 }, false)
-        expect(menuGroupLayout(phone.width, true).columns).toBe(1)
-        for (const [screen, isTablet] of [[{ width: 1280, height: 800 }, true], [{ width: 960, height: 600 }, true]] as const) {
-            const { width } = landscapeMenuPlacement(screen, { x: screen.width - 100, y: 8, width: 48, height: 48 }, isTablet)
-            const { columns, groupWidth } = menuGroupLayout(width, true)
-            expect(columns).toBeGreaterThanOrEqual(2)
-            expect(groupWidth!).toBeGreaterThanOrEqual(MENU_GROUP_MIN_WIDTH)
-            // the groups and their gaps fill the menu, nothing hangs over its edge
-            expect(columns * groupWidth! + (columns - 1) * 8).toBeCloseTo(width - 16)
-        }
-        // a narrow landscape window (split screen) falls back to one column
-        expect(menuGroupLayout(300, true).columns).toBe(1)
     })
 })

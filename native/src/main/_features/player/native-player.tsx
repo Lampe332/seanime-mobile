@@ -7,6 +7,7 @@ import { playbackInfoSummary, withoutTokens } from "@/lib/helpers/log-safe"
 import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
+import { coreErrorText } from "@/api/client/core-error-text"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtom, useSetAtom } from "jotai"
@@ -108,7 +109,7 @@ export function NativePlayer() {
                     endOnline()
                     setState(draft => {
                         draft.active = true
-                        draft.loadingState = payload as string
+                        draft.loadingState = coreErrorText((payload as string | null) ?? "")
                         draft.playbackInfo = null
                         draft.playbackError = null
                     })
@@ -120,7 +121,7 @@ export function NativePlayer() {
                         break
                     }
                     setState(draft => {
-                        draft.loadingState = streamStartError(payload as string, t)
+                        draft.loadingState = coreErrorText(streamStartError(payload as string, t))
                         draft.playbackError = payload as string
                         draft.playbackInfo = null
                     })

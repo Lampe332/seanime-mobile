@@ -165,7 +165,10 @@ export function CastSheet({ cast: c, title, hasNext, onNext }: { cast: PlayerCas
                     so the sheet does not jump between them */}
                 {!casting && <View className="min-h-60 gap-5">
                     {state.phase === "searching" && <Waiting text={t("Looking for TVs in your Wi-Fi…", "Suche Fernseher im WLAN …")} />}
-                    {state.phase === "connecting" && <Waiting text={t(`Connecting to ${state.device ?? ""}…`, `Verbinde mit ${state.device ?? ""} …`)} />}
+                    {state.phase === "connecting" && <>
+                        <Waiting text={t(`Connecting to ${state.device ?? ""}…`, `Verbinde mit ${state.device ?? ""} …`)} />
+                        <Button intent="secondary" wrapperClassName="mt-auto" onPress={() => void cast.cancel()}>{t("Cancel", "Abbrechen")}</Button>
+                    </>}
 
                     {state.phase === "idle" && state.devices.length > 0 && (
                         <SheetGroup title={t("TVs in your Wi-Fi", "Fernseher im WLAN")}>

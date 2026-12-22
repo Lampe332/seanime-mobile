@@ -195,6 +195,13 @@ export function trackLanguage(track: Pick<PlayerTrack, "lang" | "title">) {
     return languageOf(track.lang) ?? (NO_LANGUAGE.has(tagParts(track.lang)[0]!) || !track.lang.trim() ? languageInText(track.title) : undefined)
 }
 
+/** The language of an app language or a stored code ("pt-BR", "fre") as a choice of the player settings: names and code list */
+export function languageChoice(code: string) {
+    const language = languageOf(code)
+    if (!language) return null
+    return { en: language.en, de: language.de, codes: [...new Set([code.trim().toLowerCase(), ...language.codes, language.en.toLowerCase()])].join(",") }
+}
+
 /** "jpn" → "Japanese"/"Japanisch", "zh-CN" → "Chinese"; unknown codes as upper case, none → "". */
 export function trackLanguageName(lang: string | undefined, t: Translate) {
     const language = languageOf(lang ?? "")

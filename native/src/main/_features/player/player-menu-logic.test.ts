@@ -10,16 +10,11 @@ import {
     captionLook,
     colourProperties,
     landscapeMenuPlacement,
-    languageSummary,
     languageTrack,
     listSummary,
-    missingLanguage,
-    narrowRows,
     mpvColor,
     PHONE_LANGUAGES,
     rememberedCodes,
-    ROW_LABEL_STYLE,
-    rowValueMaxWidth,
     shortValue,
     stepSpeed,
     SUBTITLE_FONT_SIZES,
@@ -44,13 +39,6 @@ const TABLET = { width: 800, height: 1280 }
 const props = (list: [string, string][]) => Object.fromEntries(list)
 
 describe("player settings summaries", () => {
-    it("names what is playing, subtitles first", () => {
-        const track = (type: string, lang: string, title = ""): PlayerTrack => ({ id: 1, type, lang, title })
-        expect(languageSummary(track("sub", "ger", "Signs"), track("audio", "jpn"), en)).toBe("German / Japanese")
-        expect(languageSummary(undefined, track("audio", "pt-BR"), en)).toBe("Off / Portuguese")
-        expect(languageSummary(track("sub", "", "Signs"), undefined, en)).toBe("Signs")
-    })
-
     it("counts list entries", () => {
         expect(listSummary("", en)).toBe("None")
         expect(listSummary(" ^Intro$ , ,^Outro$", en)).toBe("2")
@@ -177,7 +165,7 @@ describe("subtitle look", () => {
 
     it("offers Huge and Maximum after the old sizes, which keep their values", () => {
         expect(SUBTITLE_FONT_SIZES.map(o => o.value)).toEqual([54, 62, 72, 82, 96, 112])
-        expect(CAPTION_FONT_SIZES.map(o => o.value)).toEqual([4, 5, 5.7, 6.1, 7, 7.5, 9])
+        expect(CAPTION_FONT_SIZES.map(o => o.value)).toEqual([4, 5, 5.7, 6, 6.1, 7, 7.5, 9])
         expect(props(subtitleLookProperties(settings({ captionCustomization: { fontSize: 9 } }), "text", 0))["sub-font-size"]).toBe("64.8")
         const max = settings({ subtitleCustomization: { enabled: true, fontSize: 112 } })
         expect(props(subtitleLookProperties(max, "ass", 1))["sub-font-size"]).toBe("84")
@@ -229,17 +217,6 @@ describe("player appearance", () => {
     })
 })
 
-describe("narrowRows", () => {
-    it("drops the row icons in a group of 16em (256dp) or less, like the container query", () => {
-        // S22 landscape: (784 - 2 × 8) / 3 = 256 per group
-        expect(narrowRows(256)).toBe(true)
-        expect(narrowRows(254)).toBe(true)
-        expect(narrowRows(257)).toBe(false)
-        // portrait: one full-width column without a set width
-        expect(narrowRows(undefined)).toBe(false)
-    })
-})
-
 describe("languages window: what a tapped track is remembered as", () => {
     const track = (lang: string, title = "", external = false): PlayerTrack => ({ id: 1, type: "sub", lang, title, external })
 
@@ -264,23 +241,6 @@ describe("languages window: what a tapped track is remembered as", () => {
         expect(rememberedCodes(track("", "Signs"))).toBeNull()
         expect(rememberedCodes(track("fr", "French (translated)", true))).toBeNull()
         expect(rememberedCodes(track("fr", "French (translated)"))).toBe("fr,fre,fra,french")
-    })
-})
-
-describe("languages window: the remembered language the stream lacks", () => {
-    const tracks: PlayerTrack[] = [{ id: 1, type: "audio", lang: "jpn", title: "" }, { id: 1, type: "sub", lang: "eng", title: "" }]
-
-    it("names it", () => {
-        expect(missingLanguage(tracks, "sub", "de,ger,deu,german", en)).toBe("German")
-        expect(missingLanguage(tracks, "audio", "fre,fr,fra,french", en)).toBe("French")
-    })
-
-    it("stays quiet when it is there, when none is wanted and when the stream says nothing about languages", () => {
-        expect(missingLanguage(tracks, "sub", "en,eng,english", en)).toBeNull()
-        expect(missingLanguage(tracks, "sub", "none", en)).toBeNull()
-        expect(missingLanguage(tracks, "sub", "", en)).toBeNull()
-        expect(missingLanguage(tracks.slice(0, 1), "sub", "de,ger,deu,german", en)).toBeNull()
-        expect(missingLanguage([{ id: 1, type: "sub", lang: "und", title: "Signs" }], "sub", "de,ger,deu,german", en)).toBeNull()
     })
 })
 
@@ -315,21 +275,6 @@ describe("landscapeMenuPlacement", () => {
         expect(placed.top).toBe(8)
         expect(placed.maxHeight).toBe(368)
         expect(landscapeMenuPlacement({ width: 823, height: 384 }, { x: 900, y: 4, width: 44, height: 44 }, false).top).toBe(8)
-    })
-
-    it("lets long values take 62 % only on a tablet", () => {
-        expect(rowValueMaxWidth(true)).toBe("62%")
-        expect(rowValueMaxWidth(false)).toBe("45%")
-    })
-
-    it("never squeezes a row label below its 6em, so a long value moves under it (tablet: \"Languag|es\")", () => {
-        // `flex: 1 1 6em` at 15dp; Yoga only breaks the wrapping row at the label's 6em when it is also the minimum
-        expect(ROW_LABEL_STYLE.flexBasis).toBe(90)
-        expect(ROW_LABEL_STYLE.minWidth).toBe(ROW_LABEL_STYLE.flexBasis)
-        // tablet, narrow 256dp group (232dp inside): 90 + 12 gap + "English / Japanese" 133dp > 232 → the value wraps;
-        // the S22's 45 % (104dp) still fits beside the label: 90 + 12 + 104 + 12 + 12 (chevron) ≤ 232
-        expect(90 + 12 + 133).toBeGreaterThan(232)
-        expect(90 + 12 + 0.45 * 232 + 12 + 12).toBeLessThanOrEqual(232)
     })
 })
 

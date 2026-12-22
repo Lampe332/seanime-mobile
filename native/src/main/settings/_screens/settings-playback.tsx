@@ -14,6 +14,7 @@ import {
     type MenuOption, optionText, STYLE_COLORS, SUBTITLE_FONT_SIZES, SUBTITLE_LOOK_DEFAULTS, SUBTITLE_OUTLINES, SUBTITLE_SHADOW_OPACITIES,
     SUBTITLE_SHADOWS, subtitleLook, withCaptionLook, withSubtitleLook,
 } from "@/main/_features/player/player-menu-logic"
+import { sizePercent } from "@/main/_features/player/player-window-layout"
 import { Text } from "@/components/ui/text/text"
 import { LocalSwitch, SelectRow, SettingsGroup, SwatchRow, TextSettingRow } from "@/main/settings/_components/settings-kit"
 import { useAtom } from "jotai"
@@ -213,12 +214,15 @@ function CaptionStyleGroup({ t }: { t: Translate }) {
     const set = (patch: Parameters<typeof withCaptionLook>[1]) => setSettings(withCaptionLook(settings, patch))
     const d = CAPTION_LOOK_DEFAULTS
     const colors = colorOptions(t)
+    // the player stores steps of ten percent, which have no name of their own here
+    const sizes = CAPTION_FONT_SIZES.some(option => option.value === cap.fontSize) ? CAPTION_FONT_SIZES
+        : [...CAPTION_FONT_SIZES, { value: cap.fontSize, label: `${sizePercent(settings, null, deviceScreen())} %` }].sort((a, b) => a.value - b.value)
     return <SettingsGroup title={t("Subtitles", "Untertitel")}
         note={t("For plain subtitles like SRT and WebVTT. Same as Caption style in the player menu. Only on this device.",
             "Für einfache Untertitel wie SRT und WebVTT. Dasselbe wie der Untertitel-Stil im Player-Menü. Nur auf diesem Gerät.")}>
         <SubtitlePreview t={t} fontSize={Math.round(cap.fontSize * 3)} color={cap.textColor} bold={cap.bold}
             background={{ color: cap.backgroundColor, opacity: cap.backgroundOpacity }} shadow={cap.textShadow / 4} shadowColor={cap.textShadowColor} />
-        <SelectRow label={t("Font size", "Schriftgröße")} value={String(cap.fontSize)} options={numberOptions(CAPTION_FONT_SIZES, t)}
+        <SelectRow label={t("Font size", "Schriftgröße")} value={String(cap.fontSize)} options={numberOptions(sizes, t)}
             defaultValue={String(captionDefaultFontSize(deviceScreen()))} onChange={value => set({ fontSize: Number(value) })} />
         <SwatchRow label={t("Text color", "Textfarbe")} value={cap.textColor} options={colors} defaultValue={d.textColor}
             onChange={textColor => set({ textColor })} />

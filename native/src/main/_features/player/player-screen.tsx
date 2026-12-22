@@ -101,6 +101,7 @@ import {
     pickTrack,
     type PlayerTrack,
     ofOpenEpisode,
+    rememberLanguage,
     rememberTrack,
     SCRUB_IDLE,
     type ScrubState,
@@ -135,11 +136,12 @@ import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
+import { SHEET_PICTURE_TOP, sheetPictureAlign } from "./player-window-layout"
 import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
 import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from "./player-system"
 import {
-    boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
+    boxFrame, boxInView, boxOwner, isScrollDrag, askPlayOnLoad, dropPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, playEpisodeKey, rotationStep,
     HUD_PLACE, playerView, progressFraction,
     loadingPicture, SKIP_ALONE_MS, skipAloneLeft,
 } from "./player-chrome"
@@ -177,6 +179,8 @@ type ViewRef = React.ComponentRef<typeof View>
 // Bars: in 180 ms, out faster (140 ms), strong ease-out (lib/motion MOTION_EASE_OUT); pills and HUDs fade 150/120 ms
 const BAR_IN_MS = 180
 const BAR_OUT_MS = 140
+/** The turn out of fullscreen, the page's own scroll and the measuring of the card */
+const BOX_SETTLE_MS = 700
 const BAR_EASE = Easing.bezier(0.23, 1, 0.32, 1)
 const POP_IN = FadeIn.duration(150).easing(BAR_EASE)
 const POP_OUT = FadeOut.duration(120)
@@ -567,6 +571,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     // whether the video played when a finger went down on the time bar
     const playingAtBarTouch = React.useRef(false)
+    const barWoken = React.useRef(false)
     const seekTo = React.useCallback((time: number) => {
         const target = clampTime(time, timeRef.current.duration)
         playedRef.current = { played: target, previous: target, seeking: false }
@@ -721,7 +726,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // one (player-menu-logic subtitleLookProperties).
     // The settings' picture fit, subtitle delay and "Stronger colours" go along (2.0.32 "Picture", "Delay", "Player
     // appearance", here as mpv properties).
-    const videoFit = useAtomValue(vc_videoFitAtom)
+    // The sheet "Subtitles & audio" of an upright screen (player-window-layout menuWindow) covers the middle: until it closes
+    // the whole picture stands above it, without the bars, so every change to the subtitle can be seen
+    const sheetOpen = menuOpen && menuPage === "languages" && window.width <= window.height && !mini && !pip
+    const chosenFit = useAtomValue(vc_videoFitAtom)
+    const videoFit = sheetOpen && !box ? "contain" : chosenFit
     const subtitleDelay = settings.subtitleDelay ?? 0
     const strongerColours = useAtomValue(vc_beautifyImageAtom)
     const playingSub = tracks.find(track => track.type === "sub" && track.id === subId)
@@ -856,6 +865,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // ── Fullscreen ↔ small (box/mini), PiP, close ──
     // the bottom-right button, Back and a tap on the mini player (player-chrome placeStep): the frame moves, the stream plays
     // on (no remount of the mpv view); the box of a mini player that came from it is on its anime page, which opens again
+    const showBoxNext = React.useRef(false)
     const movePlace = (event: PlaceEvent) => {
         const step = placeStep(view, place.origin, event)
         if (!step.handled) return false
@@ -866,6 +876,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (step.small) setVideoFullscreenOrientation(false, isTablet)
         } else turnForView(playerView(step.small, !!boxSlot), isTablet)
         setMenuOpen(false)
+        showBoxNext.current = !!step.openBoxPage || (step.small && !!boxSlot)
         setSmall(step.small)
         if (step.openBoxPage && mediaId) router.push(`/entry?id=${mediaId}`)
         return true
@@ -880,6 +891,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     }, [view, isTablet])
     // PL2 A3: turning the phone to landscape while the box plays goes fullscreen, upright again back (player-chrome rotationStep)
     const shownLandscape = React.useRef(landscape)
+    const hasBoxSlot = !!boxSlot
     React.useEffect(() => {
         if (shownLandscape.current === landscape) return
         shownLandscape.current = landscape
@@ -887,8 +899,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (!step) return
         rotatedRef.current = step.rotated
         setMenuOpen(false)
+        showBoxNext.current = step.small && hasBoxSlot
         setSmall(step.small)
-    }, [landscape, view, isTablet, setSmall])
+    }, [landscape, view, isTablet, setSmall, hasBoxSlot])
     const reportFullscreen = React.useEffectEvent((on: boolean) => events.fullscreen(on))
     React.useEffect(() => {
         reportFullscreen(fullscreen)
@@ -1149,7 +1162,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // it every frame re-rasterised each icon path (about 19 DrawAtlasPathOp a frame, slow issue draw commands)
     // a landscape phone's menu needs the picture free: bars and centre fade out under it, the tablet keeps them
     const upright = window.height > window.width
-    const menuCovers = menuOpen && !box && !isTablet && !upright
+    const menuCovers = sheetOpen || (menuOpen && !box && !isTablet && !upright)
     const fadeStyle = useAnimatedStyle(() => {
         const on = menuCovers ? 0 : barsOn.get()
         return { opacity: withTiming(on, { duration: reduceMotion ? 0 : on ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }) }
@@ -1234,6 +1247,40 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             if (raised()) place(subMargin)
         }
     }, [bars, barsSubMargin, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle])
+
+    // the picture above the open sheet: in fullscreen mpv moves it in its frame, the card's page scrolls to it
+    const pictureAlign = sheetOpen && fullscreen ? sheetPictureAlign(window.height, picture.height, Math.max(SHEET_PICTURE_TOP, insets.top)) : 0
+    React.useEffect(() => {
+        if (loaded) mpv.current?.setPropertyString("video-align-y", String(pictureAlign)).catch(() => {})
+    }, [loaded, pictureAlign])
+    const scrollBoxTo = (top: number) => {
+        if (!boxSlot) return
+        const { clip, box: at } = boxFrame(boxSlot.geometry, boxScroll.get())
+        const { scroller } = boxSlot
+        scroller.begin()
+        scroller.move(Math.max(clip.top, top) - clip.top - at.top)
+        // the move is applied with the next frame, an end in the same one would drop it
+        requestAnimationFrame(() => scroller.end(0))
+    }
+    const showBoxOverSheet = React.useEffectEvent(() => scrollBoxTo(Math.max(SHEET_PICTURE_TOP, insets.top)))
+    const boxSheet = sheetOpen && !!box
+    React.useEffect(() => {
+        if (boxSheet) showBoxOverSheet()
+    }, [boxSheet])
+    // Out of fullscreen and from the mini player the video must be on screen: the page may stand at another place. Once the
+    // turn and the page's own scroll are done (anime-entry-page), and only when the user asked for the card
+    const showMovedBox = React.useEffectEvent(() => {
+        if (!showBoxNext.current || !boxSlot) return
+        showBoxNext.current = false
+        if (!sheetOpen && !boxInView(boxSlot.geometry, boxScroll.get())) scrollBoxTo(insets.top)
+    })
+    const inBox = !!box
+    React.useEffect(() => {
+        if (!inBox) return
+        const timer = setTimeout(() => showMovedBox(), BOX_SETTLE_MS)
+        return () => clearTimeout(timer)
+    }, [inBox])
+
     // Mini player (player-chrome miniFrame): a bar above the phone's navigation bar, 2.0.33's card beside the tablet's rail
     const navBar = useNavBarHeight()
     const miniBox = miniFrame({ width: window.width, rail: showsRail(isTablet, window), navBar, insets })
@@ -1602,13 +1649,20 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             highlight={highlightSkips}
                             track={vc.track}
                             thumbSize={vc.thumb}
-                            onTouchDown={() => (playingAtBarTouch.current = playingRef.current)}
+                            onTouchDown={() => {
+                                playingAtBarTouch.current = playingRef.current
+                                // a tap on the bar while it fades out brings it back and does not seek
+                                barWoken.current = !bars.get()
+                                if (barWoken.current) showBars()
+                            }}
                             onScrubStart={() => {
+                                barWoken.current = false
                                 if (hideTimer.current) clearTimeout(hideTimer.current)
                                 setBars(true)
                             }}
                             onScrubEnd={target => {
-                                if (target !== null) seekTo(target)
+                                if (target !== null && !barWoken.current) seekTo(target)
+                                barWoken.current = false
                                 // the seek never leaves a playing video paused (box, S22 4.4.0: tap → 0:01 and paused)
                                 if (playAfterBarSeek(playingAtBarTouch.current, target)) mpv.current?.play().catch(() => {})
                                 scheduleHide()
@@ -1649,8 +1703,13 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 tracks={tracks}
                 audioId={audioId}
                 subId={subId}
+                assStyles={playingSubStyles}
                 onAudio={track => selectAudio(track)}
                 onSubtitle={pickSubtitle}
+                onWishLanguage={(type, lang) => {
+                    if (mediaId) setTrackMemory(memory => rememberLanguage(memory, mediaId, type, lang))
+                    if (type === "sub") onlineEvents?.current?.subtitle({ language: lang })
+                }}
                 onTranslateSettings={translation.onSettingsChange}
                 speed={speed}
                 onSpeed={setSpeed}

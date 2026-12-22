@@ -4,7 +4,7 @@ import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.a
 import { assSubtitlePos, SUB_MARGIN_Y } from "./control-sizes"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
-import { trackDisplayName, trackLanguage, trackLanguageName } from "./track-names"
+import { trackLanguage, trackLanguageName } from "./track-names"
 
 /*
  * Values and mappings of the 2.0.32 player settings (video-core-settings-menu.tsx) for the native player: the option
@@ -18,16 +18,6 @@ export const PHONE_LANGUAGES = [
     { en: "English", de: "Englisch", codes: "en,eng,english" },
 ]
 
-/** What is playing, for the menu's "Languages" row: "German / Japanese" (subtitles / audio), "Off / Japanese" */
-export function languageSummary(sub: PlayerTrack | undefined, audio: PlayerTrack | undefined, t: Translate) {
-    const name = (track: PlayerTrack) => {
-        const language = trackLanguage(track)
-        return language ? t(language.en, language.de) : trackDisplayName(track, t)
-    }
-    const subtitles = sub ? name(sub) : t("Off", "Aus")
-    return audio ? `${subtitles} / ${name(audio)}` : subtitles
-}
-
 /**
  * The language list a tapped track is remembered as for the next episodes (the player settings' own format: codes, then
  * the English name); null when there is no language to remember. A translated subtitle is not one the next stream offers.
@@ -38,14 +28,6 @@ export function rememberedCodes(track: PlayerTrack) {
     const choice = PHONE_LANGUAGES.find(entry => entry.en === language.en)
     if (choice) return choice.codes
     return [...new Set([track.lang.trim().toLowerCase(), ...language.codes, language.en.toLowerCase()])].filter(Boolean).join(",")
-}
-
-/** The name of the remembered language when the running stream has tracks with languages, but none in this one */
-export function missingLanguage(tracks: PlayerTrack[], type: "audio" | "sub", codes: string, t: Translate) {
-    const wanted = languageList(codes)
-    const known = tracks.some(track => track.type === type && trackLanguage(track))
-    if (!known || !wanted.length || wanted.includes("none") || languageTrack(tracks, type, codes, 0)) return null
-    return trackLanguageName(wanted[0], t) || null
 }
 
 /**
@@ -73,14 +55,6 @@ export function languageTrack(tracks: PlayerTrack[], type: "audio" | "sub", code
 export function listSummary(value: string, t: Translate) {
     const count = value.split(",").filter(entry => entry.trim()).length
     return count ? String(count) : t("None", "Keine")
-}
-
-/**
- * `@container (max-width: 16em)` on `.vc-phone-group-rows` (16px text): a group this narrow (landscape phone, three
- * columns of 256dp) drops the row icons and pushes values and switches to the right edge.
- */
-export function narrowRows(groupWidth: number | undefined) {
-    return groupWidth !== undefined && groupWidth <= 256
 }
 
 /**
@@ -112,34 +86,6 @@ export function landscapeMenuPlacement(screen: { width: number, height: number }
     const maxHeight = Math.min(screen.height - top - edge, screen.height - 16)
     return { width, top, left, maxHeight, side: false }
 }
-
-/** The narrowest a group of the main page gets side by side (grid auto-fit, 14.5rem) */
-export const MENU_GROUP_MIN_WIDTH = 232
-
-/**
- * The main page's groups (Playback, Display, More with "Keep in library"): one column in portrait (phone and
- * tablet: the menu docks across the width), side by side in landscape, as many as fit at 14.5rem with 8dp between.
- * `width` is the menu's own width (landscapeMenuPlacement or the window).
- */
-export function menuGroupLayout(width: number, landscape: boolean): { columns: number, groupWidth: number | undefined } {
-    const inner = width - 16
-    if (!landscape) return { columns: 1, groupWidth: undefined }
-    const columns = Math.max(1, Math.floor((inner + 8) / (MENU_GROUP_MIN_WIDTH + 8)))
-    return { columns, groupWidth: (inner - (columns - 1) * 8) / columns }
-}
-
-/** `.vc-phone-row-value`: at most 45 % of the row; tablet.css lets two-language values take 62 % */
-export function rowValueMaxWidth(isTablet: boolean) {
-    return isTablet ? "62%" : "45%"
-}
-
-/**
- * `.vc-phone-row-label` (`flex: 1 1 6em`, 90dp at 15dp): in a wrapping row the browser breaks the line when the label's
- * 6em and the value do not fit, so the value moves under the label. Yoga lays a Text's basis out as 0 for that decision and
- * squeezed the label instead ("Languag|es" next to the tablet's 62 % value "English / Japanese"); the minimum width makes
- * Yoga break the line at the same point.
- */
-export const ROW_LABEL_STYLE = { flexGrow: 1, flexShrink: 1, flexBasis: 90, minWidth: 90 } as const
 
 /* ── Speed ─────────────────────────────────────────────────────────────── */
 
@@ -206,8 +152,9 @@ export const CAPTION_FONT_SIZES: MenuOption<number>[] = [
     { en: "Small", de: "Klein", value: 4 },
     { en: "Medium", de: "Mittel", value: 5 },
     { en: "Large", de: "Groß", value: 5.7 },
+    // captionDefaultFontSize; a tablet has "Medium"
+    { en: "Phone default", de: "Standard am Handy", value: 6 },
     { en: "Larger", de: "Größer", value: 6.1 },
-    // the phone default (captionDefaultFontSize)
     { en: "Extra large", de: "Sehr groß", value: 7 },
     // % of the video height: 7.5 ≈ 54 px and 9 ≈ 65 px at mpv's 720p, for viewing from a distance
     { en: "Huge", de: "Riesig", value: 7.5 },
@@ -330,7 +277,8 @@ export function subtitleLookProperties(settings: VideoCoreSettings, kind: Subtit
     ]
     if (kind === "text") {
         const c = captionLook(settings, screen)
-        const fontSize = settings.captionCustomization?.fontSize ?? captionDefaultFontSize(screen, pictureHeight)
+        // a chosen size grows with the automatic one of a low picture, so "110 %" is never smaller than no choice
+        const fontSize = c.fontSize * captionDefaultFontSize(screen, pictureHeight) / captionDefaultFontSize(screen)
         const box = c.backgroundOpacity > 0
         return [
             ...base,
