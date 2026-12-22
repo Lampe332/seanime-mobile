@@ -2,7 +2,7 @@ import { createStore } from "jotai"
 import { toast } from "@/components/ui/toast/toast-store"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { nativePlayer_stateAtom } from "./native-player.atoms"
-import { streamStartError, toastStreamStartError } from "./stream-start-error"
+import { streamFailureText, streamStartError, toastStreamStartError } from "./stream-start-error"
 
 vi.mock("@/components/ui/toast/toast-store", () => ({ toast: { error: vi.fn() } }))
 
@@ -12,6 +12,12 @@ const failure = (error: string) => ({ response: { data: { error } } })
 
 describe("stream start errors on phones", () => {
     beforeEach(() => vi.mocked(toast.error).mockClear())
+
+    it("keeps its own sentence in a script without capital letters, and hides a raw reason", () => {
+        const ja = () => "このTorrentは現在誰も共有していません。"
+        expect(streamFailureText("timeout waiting for torrent info", ja)).toBe(ja())
+        expect(streamFailureText("TypeError: x is undefined", en)).toBe("That did not work. Try again.")
+    })
 
     it("says what to do when nobody shares the torrent", () => {
         expect(streamStartError("timeout waiting for torrent info", en)).toBe("Nobody is sharing this torrent right now. Choose one with more seeders.")

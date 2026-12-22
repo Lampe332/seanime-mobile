@@ -1,4 +1,3 @@
-import { failureText } from "@/api/client/core-error-text"
 import type { Anime_Episode } from "@/api/generated/types"
 import { useDirectstreamPlayLocalFile } from "@/api/hooks/directstream.hooks"
 import { useMediaServerPlay } from "@/api/hooks/mediaserver.hooks"
@@ -14,7 +13,7 @@ import { ExternalPlayerLink } from "@/lib/external-player-link/external-player-l
 import { useRouter } from "@/lib/navigation"
 import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalPlayerLink, usesAndroidBuiltInPlayer } from "@/main/_atoms/playback.atoms"
 import { useSetTorrentstreamAutoplayInfo } from "@/main/_features/autoplay/autoplay.atoms"
-import { streamStartError } from "@/main/_features/native-player/stream-start-error"
+import { streamFailureText } from "@/main/_features/native-player/stream-start-error"
 import { __mpt_currentExternalPlayerLinkAtom } from "@/main/_features/progress-tracking/progress-tracking.atoms"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { mediaServerPlayError, playRouteOf } from "@/main/entry/_lib/media-server-play"
@@ -46,7 +45,7 @@ export function useHandlePlayMedia() {
     const { mutate: playVideo } = usePlaybackPlayVideo()
     // Phones say in plain words that the host doesn't answer, not which request to it failed
     const { mutate: playNakamaVideo } = useNakamaPlayVideo(
-        error => toast.error(failureText(streamStartError(String(error.response?.data?.error ?? error.message ?? ""), tr))))
+        error => toast.error(streamFailureText(String(error.response?.data?.error ?? error.message ?? ""), tr)))
 
     const { mutate: playServerVideo } = useMediaServerPlay(
         error => toast.error(mediaServerPlayError(String(error.response?.data?.error ?? error.message ?? ""), tr)))

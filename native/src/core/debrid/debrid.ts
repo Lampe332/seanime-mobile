@@ -181,15 +181,14 @@ async function torrentOf(body: Json, settings: Json, finder?: TorrentFinder): Pr
 /**
  * The file to play: the one the user chose (`fileId`, else `fileIndex`), the only video, or the one whose name numbers
  * the episode. With `batch` (the player's next episode of a pack, `batchEpisodeFiles`) `fileId` is an index of the app's
- * list and not the service's id: the episode's name decides, else the name of the file the app means.
+ * list and not the service's id: the name of the file the app means decides, else the one that numbers the episode.
  */
 export function chooseDebridFile(files: DebridFile[], wanted: { fileId?: unknown, fileIndex?: unknown, episodeNumber: number, batch?: unknown }): DebridFile | null {
     if (isRecord(wanted.batch)) {
         const { current: meant, files: listed } = wanted.batch
-        const named = chooseDebridFile(files, { episodeNumber: wanted.episodeNumber })
-        if (named) return named
         const name = Array.isArray(listed) ? listed.filter(isRecord).find(file => file.index === meant)?.name : null
-        return files.find(file => typeof name === "string" && name !== "" && file.path.split("/").at(-1) === name) ?? null
+        const file = typeof name === "string" && name !== "" ? files.find(file => file.path.split("/").at(-1) === name) : null
+        return file ?? chooseDebridFile(files, { episodeNumber: wanted.episodeNumber })
     }
     if (typeof wanted.fileId === "string" && wanted.fileId) return files.find(file => file.id === wanted.fileId) ?? null
     const chosen = chooseFile(files.map(file => ({ index: file.index, path: file.path, size: file.size, pieceStart: 0, pieceEnd: 0 })), wanted)

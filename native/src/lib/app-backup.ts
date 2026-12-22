@@ -178,7 +178,10 @@ export async function finishUnfinishedRestore(): Promise<boolean> {
         return true
     }
     catch {
-        return false // the note stays for the next start
+        // it cannot be done: trying again after the user went on would put the old state over what is new. The safety file
+        // ("Undo last restore") stays; the note counts only for an app that was ended in between
+        discard(unfinishedFile())
+        return false
     }
 }
 

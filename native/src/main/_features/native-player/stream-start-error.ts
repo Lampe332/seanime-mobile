@@ -36,6 +36,12 @@ export function streamStartError(reason: string, t: Translate) {
     return reason
 }
 
+/** The same for a message: a reason nobody knows is not shown as it came. A sentence of ours is done, whatever its script. */
+export function streamFailureText(reason: string, t: Translate) {
+    const said = streamStartError(reason, t)
+    return said === reason ? failureText(reason) : said
+}
+
 /**
  * The phone's message for a stream start that failed. Nothing when the player is already closed: the user left with Back
  * while it was loading, and a message a minute later would only confuse.
@@ -43,10 +49,10 @@ export function streamStartError(reason: string, t: Translate) {
 export function toastStreamStartError(error: { response?: { data?: { error?: unknown } }, message?: string }, t: Translate,
     store: ReturnType<typeof createStore>) {
     if (!store.get(nativePlayer_stateAtom).active) return
-    toast.error(failureText(streamStartError(String(error.response?.data?.error ?? error.message ?? ""), t)), { id: STREAM_START_TOAST })
+    toast.error(streamFailureText(String(error.response?.data?.error ?? error.message ?? ""), t), { id: STREAM_START_TOAST })
 }
 
 /** A failed debrid stream as the server's state event reports it; on phones in the same words and the same toast as above. */
 export function toastDebridStreamFailure(message: string) {
-    toast.error(failureText(streamStartError(message, tr)), { id: STREAM_START_TOAST })
+    toast.error(streamFailureText(message, tr), { id: STREAM_START_TOAST })
 }

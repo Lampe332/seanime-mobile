@@ -101,11 +101,18 @@ describe("a restore", () => {
         expect(storage.getString("test-choice")).toBe("restored")
     })
 
-    it("that fails at every start is given up after three", async () => {
+    it("that fails at the next start is given up: it must not put the old state over what is new later", async () => {
         core.restore.mockRejectedValue(new Error("broken"))
         disk.files.set(NOTE, JSON.stringify({ tries: 0, file: FILE, mode: "replace" }))
-        for (let start = 0; start < 5; start++) expect(await finishUnfinishedRestore()).toBe(false)
-        expect(core.restore).toHaveBeenCalledTimes(3)
+        for (let start = 0; start < 3; start++) expect(await finishUnfinishedRestore()).toBe(false)
+        expect(core.restore).toHaveBeenCalledTimes(1)
+        expect(disk.files.has(NOTE)).toBe(false)
+    })
+
+    it("that ended the app three times is not tried again", async () => {
+        disk.files.set(NOTE, JSON.stringify({ tries: 3, file: FILE, mode: "replace" }))
+        expect(await finishUnfinishedRestore()).toBe(false)
+        expect(core.restore).not.toHaveBeenCalled()
         expect(disk.files.has(NOTE)).toBe(false)
     })
 

@@ -204,7 +204,8 @@ async function rawCollection(kind: ListKind, environment: CoreEnvironment): Prom
         return kind === "ANIME" ? withStudios(environment, local) : local
     }
     // what waits to be sent goes first, so that the lists read are the lists with it (changes.ts)
-    await sendWaitingChanges(environment).catch(() => undefined)
+    // a big import's backlog does not hold up the lists: it is shown on top of them and goes on by itself
+    await sendWaitingChanges(environment, null, true).catch(() => undefined)
     const database = await environment.database()
     const changes = listChanges(database, kind)
     const read = await anilistCollection(kind, environment, database)
