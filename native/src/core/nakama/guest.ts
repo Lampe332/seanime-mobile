@@ -3,7 +3,7 @@ import { listDataOf } from "../anilist/changes"
 import { storedEntry } from "../anilist/store"
 import { CoreError } from "../errors"
 import { emitCoreEvent } from "../events"
-import { animeWithEpisodes } from "../library/library"
+import { animeWithEpisodes, watchedAnew } from "../library/library"
 import { type LocalFileRow, episodeOfFile, libraryDataOf } from "../library/local-files"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"
@@ -501,14 +501,14 @@ export async function withHostFiles(entry: unknown, environment: Environment): P
     if (rows.length === 0) return entry
     const { media, episodes } = await animeWithEpisodes(environment, id)
     const progress = whole(isRecord(entry.listData) ? entry.listData.progress : 0)
-    const rewatch = isRecord(entry.listData) && (entry.listData.status === "COMPLETED" || entry.listData.status === "REPEATING")
+    const startsOver = watchedAnew(entry.listData, media)
     const hostEpisodes = rows.map((row): Json => ({ ...episodeOfFile(row, media, episodes), _isNakamaEpisode: true }))
     return {
         ...entry,
         libraryData: libraryDataOf(rows, progress),
         nakamaLibraryData: nakamaData(rows, progress),
         episodes: hostEpisodes,
-        nextEpisode: hostEpisodes.find(episode => episode.type === "main" && (rewatch || (episode.episodeNumber as number) > progress)) ?? null,
+        nextEpisode: hostEpisodes.find(episode => episode.type === "main" && (startsOver || (episode.episodeNumber as number) > progress)) ?? null,
         localFiles: hostEpisodes.map(episode => episode.localFile),
         _isNakamaEntry: true,
     }

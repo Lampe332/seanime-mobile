@@ -7,7 +7,7 @@ import { inOrder } from "../database/database"
 import { anilistListEntries, anilistMedia, episodeMetadata, mediaserverMappings, mediaserverSeries, settingsSections } from "../database/schema"
 import { CoreError } from "../errors"
 import { emitCoreEvent } from "../events"
-import { animeWithEpisodes, episodesOut } from "../library/library"
+import { animeWithEpisodes, episodesOut, watchedAnew } from "../library/library"
 import { type LocalFileRow, episodeOfFile, libraryDataOf } from "../library/local-files"
 import { animeMetadata } from "../library/metadata"
 import { mediaServerOf } from "../mediaserver/server"
@@ -520,7 +520,7 @@ export async function withServerFiles(entry: unknown, environment: Environment):
     const rows = serverRows(match, shows, environment.now())
     const { media, episodes } = await animeWithEpisodes(environment, id)
     const progress = whole(isRecord(entry.listData) ? entry.listData.progress : 0)
-    const rewatch = isRecord(entry.listData) && (entry.listData.status === "COMPLETED" || entry.listData.status === "REPEATING")
+    const startsOver = watchedAnew(entry.listData, media)
     const serverEpisodes = rows.map((row, at): Json => ({
         ...episodeOfFile(row, media, episodes),
         _isMediaServerEpisode: true,
@@ -532,7 +532,7 @@ export async function withServerFiles(entry: unknown, environment: Environment):
         libraryData: libraryDataOf(rows, progress),
         mediaServerLibraryData: serverData(match, rows, progress),
         episodes: serverEpisodes,
-        nextEpisode: serverEpisodes.find(episode => episode.type === "main" && (rewatch || (episode.episodeNumber as number) > progress)) ?? null,
+        nextEpisode: serverEpisodes.find(episode => episode.type === "main" && (startsOver || (episode.episodeNumber as number) > progress)) ?? null,
         localFiles: serverEpisodes.map(episode => episode.localFile),
         _isMediaServerEntry: true,
     }

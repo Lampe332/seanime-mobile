@@ -194,6 +194,13 @@ async function savedEpisodes(database: CoreDatabase, id: number): Promise<Set<nu
     return new Set(rows.map(row => Number(row.item.episode)).filter(Number.isInteger))
 }
 
+/** Whether the next episode is the first again: a rewatch keeps its own progress, so only with nothing left after it, like a completed one */
+export function watchedAnew(listData: unknown, media: Json): boolean {
+    if (!isRecord(listData)) return false
+    const all = whole(media.episodes)
+    return listData.status === "COMPLETED" || (listData.status === "REPEATING" && all > 0 && whole(listData.progress) >= all)
+}
+
 type Title = { media: Json, metadata: Json | null, out: number, episode: (number: number) => Json }
 type Built = { media: Json, metadata: Json | null, episodes: Json[], out: number }
 
@@ -271,8 +278,7 @@ export async function libraryEntry(request: CoreRequest, environment: Environmen
     const owned = new Set(files.filter(file => file.type === "main").map(file => file.episode))
     const toWatch = episodes.filter(episode => (rewatch || (episode.episodeNumber as number) > progress) && !owned.has(episode.episodeNumber as number))
     const ownEpisodes = files.map(file => episodeOfFile(file, media, episodes))
-    // rewatching keeps its own progress: only with nothing left after it, it starts over like a completed one
-    const startsOver = listData?.status === "COMPLETED" || (rewatch && whole(media.episodes) > 0 && progress >= whole(media.episodes))
+    const startsOver = watchedAnew(listData, media)
     const next = ownEpisodes.find(episode => episode.type === "main" && (startsOver || (episode.episodeNumber as number) > progress)) ?? null
     const canBatch = media.status === "FINISHED"
     const mappings = isRecord(metadata?.mappings) ? metadata.mappings : {}
