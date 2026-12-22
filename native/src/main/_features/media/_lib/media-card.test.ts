@@ -33,6 +33,8 @@ describe("progress pill", () => {
         expect(cardProgressLabel("manga", 7, undefined)).toBe("7/-")
         expect(cardProgressLabel("anime", 3, undefined)).toBe("3")
         expect(cardProgressLabel("anime", 0, 12)).toBeNull()
+        // seen before AniList counts it as aired: never "9/8"
+        expect(cardProgressLabel("anime", 9, 12, 9)).toBe("9/9")
     })
 })
 

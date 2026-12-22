@@ -36,13 +36,14 @@ export function cardProgressBar(type: "anime" | "manga", media: Nullish<AL_BaseA
 
 /**
  * The progress tab at the cover's foot: "6/12", manga always with a total ("7/-"); nothing without progress. A running
- * anime counts against the episodes out so far (`nextEpisode` − 1: "8/10"), else its episodes; without either only "8".
+ * anime counts against the episodes out so far (`nextEpisode` − 1: "8/10", never fewer than were seen), else its
+ * episodes; without either only "8".
  */
 export function cardProgressLabel(type: "anime" | "manga", progress: Nullish<number>, total: Nullish<number>, nextEpisode?: Nullish<number>) {
     if (!progress) return null
     if (type === "manga") return `${progress}/${total || "-"}`
     const aired = nextEpisode && nextEpisode > 1 ? nextEpisode - 1 : 0
-    if (aired) return `${progress}/${aired}`
+    if (aired) return `${progress}/${Math.max(aired, progress)}`
     return total ? `${progress}/${total}` : String(progress)
 }
 

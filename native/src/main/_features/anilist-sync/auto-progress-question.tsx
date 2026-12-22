@@ -39,7 +39,9 @@ export function AutoProgressQuestion() {
         setOpen(false)
         // a switch that could not be saved says so itself, and the question comes back with the next episode
         if (!episode || !await saveSetting("library.autoUpdateProgress", true)) return
-        updateProgress({ mediaId: episode.mediaId, episodeNumber: episode.episodeNumber, totalEpisodes: episode.totalEpisodes }, {
+        // `raise`: never sets the list back when it is further than this device knows (core/anilist/changes.ts)
+        const watched = { mediaId: episode.mediaId, episodeNumber: episode.episodeNumber, totalEpisodes: episode.totalEpisodes, raise: true }
+        updateProgress(watched, {
             onSuccess: () => toast.success(t("Marked as watched", "Als gesehen markiert")),
         })
     }

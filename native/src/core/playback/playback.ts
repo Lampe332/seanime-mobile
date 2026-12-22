@@ -220,13 +220,23 @@ async function librarySettings(environment: Environment): Promise<Json> {
     return record(record(settings).library)
 }
 
+/**
+ * The number of an online episode that came without metadata (the provider lists it, the anime's data does not know it):
+ * the stream's own, up to the anime's known episodes. A provider that counts on from the season before says nothing here.
+ */
+function streamedNumber(info: Json): number | null {
+    const number = info.playbackType === "onlinestream" ? record(info.onlinestreamParams).episodeNumber : null
+    const known = record(info.media).episodes
+    return whole(number) && number > 0 && !(whole(known) && known > 0 && number > known) ? number : null
+}
+
 async function announced(environment: Environment, payload: Json, clientId: string): Promise<string> {
     const info = record(record(payload.state).playbackInfo)
     const media = record(info.media)
     const episode = record(info.episode)
     const id = typeof info.id === "string" ? info.id : ""
     const mediaId = media.id
-    const episodeNumber = whole(episode.progressNumber) ? episode.progressNumber : episode.episodeNumber
+    const episodeNumber = whole(episode.progressNumber) ? episode.progressNumber : whole(episode.episodeNumber) ? episode.episodeNumber : streamedNumber(info)
     if (!id || !whole(mediaId) || !whole(episodeNumber)) return ""
     const library = await librarySettings(environment)
     const localFile = record(info.localFile)

@@ -260,11 +260,14 @@ export class AccountClient {
         return Math.floor((this.options.now ?? Date.now)()) + this.clockOffset
     }
 
-    /** Whether the time just signed with was too far off the server's (its Date header); from now on the server's counts */
-    private correctClock(date: string | null): boolean {
-        const off = Date.parse(date ?? "") - this.time()
-        if (!(Math.abs(off) > CLOCK_TOLERANCE_MS)) return false
-        this.clockOffset += off
+    /**
+     * Whether the time a request was signed with was too far off the server's (its Date header); from now on the server's
+     * counts. Held against the request's own time: another one refused at the same moment may have set the clock already.
+     */
+    private correctClock(date: string | null, signedAt: number): boolean {
+        const server = Date.parse(date ?? "")
+        if (!(Math.abs(server - signedAt) > CLOCK_TOLERANCE_MS)) return false
+        this.clockOffset += server - this.time()
         return true
     }
 
@@ -308,13 +311,15 @@ export class AccountClient {
             }
         }
         const patience = init.patience ?? REQUEST_TIMEOUT_MS
+        let signedAt = 0
         const request = async () => {
-            const signed = sign ? await sign() : {}
+            const signed: Record<string, string> = sign ? await sign() : {}
+            signedAt = Number(signed["X-SM-Ts"])
             return inTime(this.options.fetch(url, { method, headers: { ...headers, ...signed }, body }), patience)
         }
         let response = await request()
         // refused with a time far off the server's: once more with the server's time (the refused request did nothing)
-        if (response.status === 401 && sign && this.correctClock(response.headers.get("Date"))) response = await request()
+        if (response.status === 401 && sign && this.correctClock(response.headers.get("Date"), signedAt)) response = await request()
         if (response.status >= 400) throw await inTime(toError(response), patience)
         // the answer's body has to arrive in time as well
         return {

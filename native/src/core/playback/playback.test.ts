@@ -40,6 +40,12 @@ const loaded = (id: string, playbackType = "onlinestream"): PlayerMessage => ({
     type: "video-loaded",
     payload: { state: { clientId: "c", playerType: "native", playbackInfo: { id, playbackType, media: { id: MEDIA, episodes: 12 }, episode: { episodeNumber: 3, progressNumber: 3 } } } },
 })
+/** An online episode the provider lists without metadata: only the stream's own parameters say its number */
+const bare = (id: string, episodeNumber: number, playbackType = "onlinestream"): PlayerMessage => ({
+    clientId: "c",
+    type: "video-loaded",
+    payload: { state: { clientId: "c", playerType: "native", playbackInfo: { id, playbackType, media: { id: MEDIA, episodes: 12 }, onlinestreamParams: { mediaId: MEDIA, episodeNumber } } } },
+})
 const at = (id: string, type: string, currentTime: number, duration = 1440): PlayerMessage => ({ clientId: "c", type, payload: { id, clientId: "c", currentTime, duration, paused: false } })
 const rows = async () => (await environment.database()).select().from(watchPositions)
 // an AniList account on this device: the progress goes into the changes' queue (AniList itself is down in these tests)
@@ -147,6 +153,16 @@ describe("the player's videocore messages", () => {
         const closed = await hearPlayer({ clientId: "c", type: "video-terminated", payload: { id: "p" } }, environment)
         expect(closed).toContain("closed")
         expect(closed).toContain("progress 3")
+    })
+
+    it("send the progress of an online episode without metadata, up to the last known episode", async () => {
+        anilistDown = true
+        await signIn()
+        await hearPlayer(bare("p", 3), environment)
+        expect(await hearPlayer(at("p", "video-completed", 1160), environment)).toContain("progress 3")
+        // the provider counts on from the season before, or gives a special half a number
+        for (const number of [13, 3.5, 0]) expect(await hearPlayer(bare("q", number), environment)).toBe("")
+        expect(await hearPlayer(bare("r", 3, "torrent"), environment)).toBe("")
     })
 
     it("send no progress before 80 %", async () => {
@@ -295,6 +311,22 @@ describe("the question about \"update progress automatically\" while it is off",
         expect(asked).toEqual([])
         await close("p")
         expect(asked).toEqual([{ mediaId: MEDIA, episodeNumber: 3, totalEpisodes: 12, service: "anilist" }])
+        expect(await queue()).toEqual([])
+    })
+
+    it("switch off: asked for every way to watch in the player, online also without the episode's metadata", async () => {
+        for (const way of ["onlinestream", "torrent", "debrid", "localfile", "transcode", "mediaserver"]) {
+            await start(false, way === "onlinestream")
+            await hearPlayer(loaded(way, way), environment)
+            await hearPlayer(at(way, "video-completed", 1160), environment)
+            await close(way)
+            expect(asked.map(episode => episode.episodeNumber), way).toEqual([3])
+        }
+        await start(false, false)
+        await hearPlayer(bare("bare", 3), environment)
+        await hearPlayer(at("bare", "video-completed", 1160), environment)
+        await close("bare")
+        expect(asked.map(episode => episode.episodeNumber)).toEqual([3])
         expect(await queue()).toEqual([])
     })
 

@@ -943,3 +943,155 @@ describe("changes that hold up an AniList account switch", () => {
         expect(await waitingChangesOfAnilistAccount(environment)).toBe(0)
     })
 })
+
+describe("progress the app writes by itself, held against AniList first (4.6.1)", () => {
+    const heard = (mediaId: number, episodeNumber: number, more: Json = { auto: true }) => ask("POST", "/api/v1/library/anime-entry/update-progress", { mediaId, episodeNumber, totalEpisodes: 24, ...more })
+
+    it("an old list on this device never sets AniList back, and takes over what AniList has", async () => {
+        for (const there of [{ status: "CURRENT", progress: 8 }, { status: "COMPLETED", progress: 24 }]) {
+            put(ANIME, { status: "CURRENT", progress: 5 })
+            reach = "up"
+            await lists()
+            // watched further on another device or on the website; this device has not read its lists again
+            Object.assign(entries.get(ANIME)!, there)
+            asked = []
+            expect(await heard(ANIME, 6)).toBe(true)
+            expect(asked.map(item => item.operation)).toEqual(["ViewerEntry"])
+            expect(entries.get(ANIME)).toMatchObject(there)
+            expect(await waitingChanges(environment)).toBe(0)
+            reach = "down"
+            expect((await entryInLists(ANIME))?.entry).toMatchObject(there)
+        }
+    })
+
+    it("the same for a title this device's lists do not hold, and for a change that waited", async () => {
+        await lists()
+        put(ANIME, { status: "COMPLETED", progress: 24 })
+        await heard(ANIME, 1)
+        expect(entries.get(ANIME)).toMatchObject({ status: "COMPLETED", progress: 24 })
+        put(20, { status: "CURRENT", progress: 5 })
+        await lists()
+        reach = "down"
+        await heard(20, 6)
+        Object.assign(entries.get(20)!, { status: "COMPLETED", progress: 6 })
+        reach = "up"
+        asked = []
+        await sendWaitingChanges(environment)
+        expect(sent("SaveEntry")).toEqual([])
+        expect(entries.get(20)).toMatchObject({ status: "COMPLETED", progress: 6 })
+        expect(await waitingChanges(environment)).toBe(0)
+    })
+
+    it("goes up when AniList is behind, and leaves a rewatch or a completed entry there what it is", async () => {
+        for (const status of ["REPEATING", "COMPLETED"]) {
+            put(ANIME, { status: "CURRENT", progress: 5 })
+            await lists()
+            Object.assign(entries.get(ANIME)!, { status, progress: 2 })
+            asked = []
+            await heard(ANIME, 6)
+            expect(sent("SaveEntry").map(item => item.variables)).toEqual([{ mediaId: ANIME, progress: 6 }])
+            expect(entries.get(ANIME)).toMatchObject({ status, progress: 6 })
+        }
+        put(ANIME, { status: "REPEATING", progress: 5 })
+        await lists()
+        await heard(ANIME, 6)
+        expect(entries.get(ANIME)).toMatchObject({ status: "REPEATING", progress: 6 })
+    })
+
+    it("a value set by hand still lowers, also when the app's own progress waits in the same row", async () => {
+        put(ANIME, { status: "CURRENT", progress: 5 })
+        await lists()
+        entries.get(ANIME)!.progress = 8
+        await edit({ mediaId: ANIME, status: "CURRENT", score: 0, progress: 3, type: "anime" })
+        expect(entries.get(ANIME)?.progress).toBe(3)
+        reach = "down"
+        await heard(ANIME, 4)
+        await watched(ANIME, 1)
+        reach = "up"
+        await sendWaitingChanges(environment)
+        expect(entries.get(ANIME)?.progress).toBe(1)
+    })
+
+    it("the episode saved with the question's yes only ever raises", async () => {
+        put(ANIME, { status: "CURRENT", progress: 5 })
+        await lists()
+        entries.get(ANIME)!.progress = 8
+        await heard(ANIME, 6, { raise: true })
+        expect(entries.get(ANIME)?.progress).toBe(8)
+        await heard(ANIME, 9, { raise: true })
+        expect(entries.get(ANIME)?.progress).toBe(9)
+    })
+})
+
+describe("a change made by hand while the one before is being sent (4.6.1)", () => {
+    it("goes out next, also when it lowers what was just sent", async () => {
+        put(ANIME, { progress: 3 })
+        await lists()
+        reach = 500
+        await watched(ANIME, 5)
+        reach = "up"
+        let open = () => undefined as void
+        const gate = new Promise<void>(resolve => { open = resolve })
+        const slow: CoreEnvironment = {
+            ...environment,
+            fetch: async (url, init) => {
+                if (init.body?.includes("SaveEntry")) await gate
+                return anilist(url, init)
+            },
+        }
+        const first = sendWaitingChanges(slow)
+        await settled()
+        const match = matchCoreRoute("POST", "/api/v1/library/anime-entry/update-progress")!
+        const second = match.route.answer({ path: match.path, query: null, body: { mediaId: ANIME, episodeNumber: 4, totalEpisodes: 24 } }, slow)
+        await settled()
+        open()
+        await Promise.all([first, second])
+        expect(entries.get(ANIME)!.progress).toBe(4)
+        expect(await rows()).toHaveLength(0)
+    })
+})
+
+describe("AniList answers 403 (4.6.1)", () => {
+    const DAY = 86_400_000
+
+    it("for everything: the changes wait, however long, and go out when it is over", async () => {
+        put(ANIME, { progress: 2 })
+        await lists()
+        reach = 403
+        expect(await watched(ANIME, 3)).toBe(true)
+        for (let run = 0; run < 15; run++) {
+            clock += DAY
+            await sendWaitingChanges(environment)
+        }
+        expect((await rows()).map(row => row.mediaId)).toEqual([ANIME])
+        reach = "up"
+        await sendWaitingChanges(environment)
+        expect(entries.get(ANIME)?.progress).toBe(3)
+        expect(await waitingChanges(environment)).toBe(0)
+    })
+
+    it("for one change only: the others go out, and that one is given up after a day, with a word to the user", async () => {
+        await lists()
+        reach = "down"
+        for (const mediaId of [20, 1, 21]) await watched(mediaId, 2)
+        reach = "up"
+        const forbidding: CoreEnvironment = {
+            ...environment,
+            fetch: async (url, init) => {
+                const { query, variables } = JSON.parse(init.body ?? "{}") as { query: string, variables: Json }
+                if (!query.trimStart().startsWith("mutation") || variables.mediaId !== 20) return anilist(url, init)
+                return { status: 403, headers: { get: () => null }, text: async () => JSON.stringify({ errors: [{ message: "Forbidden", status: 403 }], data: null }) }
+            },
+        }
+        for (let run = 0; run < 12; run++) await sendWaitingChanges(forbidding)
+        expect((await rows()).map(row => row.mediaId)).toEqual([20])
+        expect([entries.get(1)?.progress, entries.get(21)?.progress]).toEqual([2, 2])
+        await settled()
+        events = []
+        clock += DAY
+        await sendWaitingChanges(forbidding)
+        expect(await rows()).toEqual([])
+        await settled()
+        expect(events.map(event => event.type)).toContain("error-toast")
+    })
+})

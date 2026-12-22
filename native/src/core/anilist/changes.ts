@@ -1,6 +1,6 @@
 // geschrieben nach: Aufzeichnung api-anilist-schreibend vom 13.11.2026 (scratch-App mit Test-Konto: Anfragen, Antwort „true“, Fehlertexte „missing parameters“ und „list entry not found“, AniLists Prüf-Texte, welcher Status nach einem Fortschritt steht, welche Ereignisse der Server danach sendet), App-Code src/api/hooks (anilist, anime_entries, manga: Adressen und Anfrage-Formen) und src/main/_listeners (was die Oberfläche auf die Ereignisse hin neu liest), der öffentlichen AniList-Doku (SaveMediaListEntry, DeleteMediaListEntry, Media.mediaListEntry, FuzzyDateInput) und Plan „Eigener Kern" Stufe 2b (Warteschlange, Konflikt-Regeln); kein Server-Quelltext
 
-import { and, asc, eq } from "drizzle-orm"
+import { and, asc, eq, sql } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
 import { account, anilistAnswers, anilistChanges } from "../database/schema"
 import { CoreError } from "../errors"
@@ -40,8 +40,12 @@ import { GONE_FROM_MAL, firstNotOnMal, forgetMalNumber, forgetMalSending, malNum
  *   further than the change and not where the change started from (watched on another device meanwhile), the progress
  *   is not sent, nor a status that only followed from it. A change sent at once is the user's wish as it is, as with
  *   the server (recorded: marking episode 2 of an entry at 7 sets 2).
- * - AniList refuses a change (a status of 400 to 499, but not 429 or 401): the change is dropped, the entry is read again
- *   from AniList and the user is told. AniList cannot be asked (network, 5xx, rate limit): the change stays and is tried
+ * - What the app writes by itself (`auto`) is always held against AniList's entry, also when it is sent at once: this
+ *   device's list may be hours old. With AniList as far or further nothing is written and the list takes AniList's entry.
+ * - AniList refuses a change (a status of 400 to 499, but not 429, 401 or 403): the change is dropped, the entry is read
+ *   again from AniList and the user is told. A 403 mostly means AniList or its protection turns everything away for a
+ *   while: the change stays like with a 5xx; only one that is still refused after a day, while AniList answers for the
+ *   same title otherwise, is dropped. AniList cannot be asked (network, 5xx, rate limit): the change stays and is tried
  *   again. AniList turns the sign-in away (401, an expired or revoked token, client.ts): the change stays, nothing is
  *   retried by the timer, and the app offers to sign in again (anilist-sync.tsx); the new sign-in sends the queue.
  * - A change belongs to the account it was made with. Signed in as someone else, it is dropped, never sent.
@@ -66,6 +70,8 @@ type Change = {
     statusByProgress?: boolean
     /** The entry was removed before and that is not sent yet: AniList's entry goes first */
     afterDelete?: boolean
+    /** Only the app itself wrote it (the player's progress): never the user's wish to go back */
+    auto?: boolean
     /** The entry's progress before the first unsent change, null: there was no entry */
     base: { progress: number } | null
 }
@@ -202,9 +208,16 @@ function dropRow(database: CoreDatabase, id: number): Promise<unknown> {
 }
 
 /** Takes a row out after it was sent or refused, unless a newer change was merged into it meanwhile. True: taken out. */
-async function dropIfUnchanged(database: CoreDatabase, row: Row): Promise<boolean> {
+async function dropIfUnchanged(database: CoreDatabase, row: Row, base?: Change["base"]): Promise<boolean> {
     const now = (await inOrder(database, () => database.select().from(anilistChanges).where(eq(anilistChanges.id, row.id))))[0]
-    if (now && (now.action !== row.action || JSON.stringify(now.change) !== JSON.stringify(row.change))) return false
+    if (now && (now.action !== row.action || JSON.stringify(now.change) !== JSON.stringify(row.change))) {
+        // what is left starts from what was just sent: a smaller progress set meanwhile is no older one
+        if (base !== undefined) {
+            await inOrder(database, () => database.update(anilistChanges)
+                .set({ change: sql`json_set(${anilistChanges.change}, '$.base', json(${JSON.stringify(base)}))` }).where(eq(anilistChanges.id, row.id)))
+        }
+        return false
+    }
     await dropRow(database, row.id)
     return true
 }
@@ -319,7 +332,7 @@ export async function anilistSyncState(environment: Pick<CoreEnvironment, "datab
  * Writes a change into the queue, merged into the row of its title when one waits, and shows it in the core's lists.
  * Returns the row's number and whether the row is this change alone.
  */
-async function enqueue(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, user: string): Promise<{ id: number, alone: boolean }> {
+async function enqueue(environment: Environment, kind: ListKind, mediaId: number, action: "save" | "delete", fields: Fields, statusByProgress: boolean, user: string, auto = false): Promise<{ id: number, alone: boolean }> {
     const database = await environment.database()
     const now = environment.now()
     const current = await storedEntry(database, kind, mediaId)
@@ -329,10 +342,10 @@ async function enqueue(environment: Environment, kind: ListKind, mediaId: number
     const was = waiting?.change as Change | undefined
 
     let change: Change
-    if (!was) change = { fields, statusByProgress: statusByProgress || undefined, base: current ? { progress: Number(current.progress) || 0 } : null }
+    if (!was) change = { fields, statusByProgress: statusByProgress || undefined, auto: auto || undefined, base: current ? { progress: Number(current.progress) || 0 } : null }
     else if (action === "delete") change = { fields: {}, base: was.base }
     else if (waiting?.action === "delete") change = { fields, statusByProgress: statusByProgress || undefined, afterDelete: true, base: was.base }
-    else change = { ...was, fields: { ...was.fields, ...fields }, statusByProgress: fields.status !== undefined ? statusByProgress || undefined : was.statusByProgress }
+    else change = { ...was, fields: { ...was.fields, ...fields }, statusByProgress: fields.status !== undefined ? statusByProgress || undefined : was.statusByProgress, auto: (auto && was.auto) || undefined }
 
     await inOrder(database, () => database.insert(anilistChanges)
         .values({ account: user, mediaId, kind, action, change, createdAt: now, changedAt: now })
@@ -392,10 +405,10 @@ async function entryThere(environment: Environment, service: Service, kind: List
 }
 
 /**
- * Sends one row to its service. `late`: the change waited, so it is held against the service's entry first.
- * Throws AnilistFailure or MalFailure.
+ * Sends one row to its service. `late`: the change waited, so it is held against the service's entry first, as the
+ * app's own always are. Returns the progress the service has now (null: no entry). Throws AnilistFailure or MalFailure.
  */
-async function sendRow(environment: Environment, database: CoreDatabase, row: Row, late: boolean, service: Service): Promise<void> {
+async function sendRow(environment: Environment, database: CoreDatabase, row: Row, late: boolean, service: Service): Promise<Change["base"]> {
     const client = clientFor(environment)
     const kind = row.kind as ListKind
     const change = row.change as Change
@@ -409,29 +422,36 @@ async function sendRow(environment: Environment, database: CoreDatabase, row: Ro
         }
         if (row.action === "delete") {
             await removeEntry(database, kind, row.mediaId)
-            return
+            return null
         }
     }
 
     const fields = { ...change.fields }
-    if (late && !change.afterDelete && wholeNumber(fields.progress)) {
+    let known = change.base
+    if ((late || change.auto) && !change.afterDelete && wholeNumber(fields.progress)) {
         const there = await entryThere(environment, service, kind, row.mediaId)
         const theirs = wholeNumber(there?.progress) ? there.progress : null
-        if (there && theirs !== null && theirs > fields.progress && theirs !== (change.base?.progress ?? 0)) {
+        if (theirs !== null) known = { progress: theirs }
+        const further = theirs !== null && (change.auto ? theirs >= fields.progress : theirs > fields.progress && theirs !== (change.base?.progress ?? 0))
+        if (there && further) {
             delete fields.progress
             if (change.statusByProgress) delete fields.status
-            if (Object.keys(fields).length === 0) {
-                await putEntry(database, kind, row.mediaId, withoutEmpty(there) as Json, environment.now())
-                return
+            // of the app's own nothing is left to say: its dates (MAL) only followed from the progress
+            if (change.auto || Object.keys(fields).length === 0) {
+                await showEntry(environment, database, kind, row.mediaId, withoutEmpty(there) as Json, false, true)
+                return known
             }
         }
+        // "current" came from this device's list: a rewatch or a completed entry on the service stays one
+        else if (change.auto && fields.status === "CURRENT" && (there?.status === "REPEATING" || there?.status === "COMPLETED")) delete fields.status
     }
+    if (fields.progress !== undefined) known = { progress: fields.progress }
 
     if (service === "mal") {
         // MAL answers with the entry as it stands now (list_status); a title not in the lists yet gets its title from AniList
         const sent = await sendToMal(environment, { kind, mediaId: row.mediaId, action: "save", fields })
         if (sent.entry) await showEntry(environment, database, kind, row.mediaId, withoutEmpty(sent.entry) as Json, false, true)
-        return
+        return known
     }
 
     const variables: Json = { mediaId: row.mediaId }
@@ -443,9 +463,10 @@ async function sendRow(environment: Environment, database: CoreDatabase, row: Ro
     if ("startedAt" in fields) variables.startedAt = fields.startedAt ?? { year: null, month: null, day: null }
     if ("completedAt" in fields) variables.completedAt = fields.completedAt ?? { year: null, month: null, day: null }
     const saved = (await changeAnilist(client, saveEntryMutation(kind), variables)).SaveMediaListEntry
-    if (typeof saved !== "object" || saved === null) return
+    if (typeof saved !== "object" || saved === null) return known
     const { media, ...entry } = saved as Json
     await putEntry(database, kind, row.mediaId, withoutEmpty(entry) as Json, environment.now(), media ? withoutEmpty(media) as Json : undefined)
+    return known
 }
 
 /** After a change the service refused: the lists show the service's entry again */
@@ -498,12 +519,12 @@ export function forgetChanges() {
 function failedAs(error: unknown): "signin" | "refused" | "gone" | "later" {
     if (error instanceof AnilistFailure) {
         if (error.status === 401) return "signin"
-        return error.status >= 400 && error.status < 500 && error.status !== 429 ? "refused" : "later"
+        return error.status >= 400 && error.status < 500 && error.status !== 429 && error.status !== 403 ? "refused" : "later"
     }
     if (error instanceof MalFailure) {
         if (error.kind === "signedOut") return "signin"
         if (error.kind === "notFound") return "gone"
-        return error.kind === "refused" && error.status !== 429 ? "refused" : "later"
+        return error.kind === "refused" && error.status !== 429 && error.status !== 403 ? "refused" : "later"
     }
     // anything unexpected: the change stays, and the run still plans its next try
     return "later"
@@ -512,10 +533,22 @@ function failedAs(error: unknown): "signin" | "refused" | "gone" | "later" {
 /** After this many failed tries a change that alone breaks the service no longer holds back the ones after it */
 const TRIES_BEFORE_PASSED = 3
 
-/** The service answered, but not for this change (an error of its own); 503 is a service that can't be reached (client.ts) */
+/** A change answered with 403 is given up after this many tries and this long, and only while the service answers otherwise */
+const TRIES_BEFORE_FORBIDDEN = 10
+const FORBIDDEN_AFTER_MS = 86_400_000
+
+const forbidden = (error: unknown) => (error instanceof AnilistFailure || error instanceof MalFailure) && error.status === 403
+
+/** Whether a 403 means this change and not the moment: refused for a day, while the service answers for the same title */
+async function forbiddenForGood(environment: Environment, service: Service, row: Row, error: unknown): Promise<boolean> {
+    if (!forbidden(error) || row.attempts + 1 < TRIES_BEFORE_FORBIDDEN || environment.now() - row.createdAt < FORBIDDEN_AFTER_MS) return false
+    return entryThere(environment, service, row.kind as ListKind, row.mediaId).then(() => true, () => false)
+}
+
+/** The service answered, but not for this change (an error of its own, a 403); 503 is a service that can't be reached (client.ts) */
 function failsOnItsOwn(error: unknown): boolean {
     if (!(error instanceof AnilistFailure) && !(error instanceof MalFailure)) return true
-    return typeof error.status === "number" && error.status >= 500 && error.status !== 503
+    return forbidden(error) || (typeof error.status === "number" && error.status >= 500 && error.status !== 503)
 }
 
 async function sendAll(environment: Environment, direct: number | null): Promise<Map<number, Outcome>> {
@@ -549,14 +582,14 @@ async function sendAll(environment: Environment, direct: number | null): Promise
             continue
         }
         try {
-            await sendRow(environment, database, row, row.id !== direct || row.attempts > 0, service)
-            await dropIfUnchanged(database, row)
+            const base = await sendRow(environment, database, row, row.id !== direct || row.attempts > 0, service)
+            await dropIfUnchanged(database, row, base)
             outcomes.set(row.id, "sent")
             // recorded: the number of rewatches alone is followed by no event
             if (row.action === "delete" || Object.keys((row.change as Change).fields).join() !== "repeat") told.add(kind)
         }
         catch (error) {
-            const failed = failedAs(error)
+            const failed = await forbiddenForGood(environment, service, row, error) ? "refused" : failedAs(error)
             const message = (error as Error).message
             if (failed === "signin") {
                 // the sign-in is turned away (or no token is left): this row and all after it wait for the next sign-in
@@ -736,7 +769,7 @@ async function changeEntry(environment: Environment, kind: ListKind, mediaId: nu
         // MAL fills in no dates by itself: the core does, as for the local account
         if (action === "save" && !imported) fields = localEntryDates(await storedEntry(await environment.database(), kind, mediaId), fields, environment.now())
     }
-    const { id, alone } = await enqueue(environment, kind, mediaId, action, fields, statusByProgress, target.account)
+    const { id, alone } = await enqueue(environment, kind, mediaId, action, fields, statusByProgress, target.account, auto)
     const outcomes = await sendWaitingChanges(environment, alone ? id : null)
     const outcome = outcomes.get(id)
     if (typeof outcome === "object") throw new CoreError(outcome.refused, target.service === "mal" && outcome.refused === NOT_ON_MAL ? 422 : 500)
@@ -783,6 +816,8 @@ export async function deleteListEntry(request: CoreRequest, environment: Environ
  * stays a rewatch, everything else becomes "current"; a title not in the lists gets an entry.
  * What the app writes by itself (`auto: true`: the player's 80 %, a playlist, the manga reader's auto progress) never
  * lowers the progress and never takes a completed entry back to "current" (4.3.1); only a mark the user sets may.
+ * `raise: true`: the user said yes to saving the episode just watched (auto-progress-question.tsx). It only raises, like
+ * the app's own, and counts as marked by hand for the tracking services.
  */
 export function updateProgressOf(kind: ListKind) {
     return async (request: CoreRequest, environment: CoreEnvironment): Promise<boolean> => {
@@ -800,14 +835,14 @@ export function updateProgressOf(kind: ListKind) {
         // reader's auto progress); a mark the user sets ("mark as watched", "+1", the list editor) goes through (settings/incognito.ts)
         if (body.auto === true && await incognitoOn(environment)) throw new CoreError(INCOGNITO_ERROR, 409)
         const current = await storedEntry(await environment.database(), kind, body.mediaId)
-        const auto = body.auto === true
+        const auto = body.auto === true || body.raise === true
         // the app's own update: nothing to do when the entry is there or further (a reader opened without the list's data)
         if (auto && current && progress <= (Number(current.progress) || 0)) return true
         const status = wholeNumber(total) && total > 0 && progress >= total ? "COMPLETED"
             : current?.status === "REPEATING" ? "REPEATING" : auto && current?.status === "COMPLETED" ? "COMPLETED" : "CURRENT"
         const done = await change(environment, kind, body.mediaId, "save", { status, progress }, true, auto)
         // an episode marked by hand as watched also goes to the tracking services when their switch says so (trackers/scrobble.ts)
-        if (kind === "ANIME" && !auto && progress > (Number(current?.progress) || 0)) {
+        if (kind === "ANIME" && (!auto || body.raise === true) && progress > (Number(current?.progress) || 0)) {
             void scrobbleMarked(body.mediaId, progress, environment)
                 .catch((error: unknown) => console.log(`[Core] info tracker: marked episode not queued: ${error instanceof Error ? error.message : String(error)}`))
         }

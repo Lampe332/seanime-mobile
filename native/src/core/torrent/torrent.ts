@@ -752,15 +752,20 @@ async function numberingOf(environment: CoreEnvironment, mediaId: number): Promi
     }
 }
 
-/** Title and episode for the player's top line (a stream plays without them as well) */
+/**
+ * Title and episode for the player's top line. Without the anime's episodes (AniList and the metadata not to be had, or
+ * an episode they do not know yet) the numbers alone: the player's messages carry them, and the progress hangs on them.
+ */
 export async function playerExtrasOf(environment: CoreEnvironment, mediaId: number, episodeNumber: number): Promise<Json> {
     const built = await animeWithEpisodes(environment, mediaId).catch(() => null)
     const entry = built ? await storedEntry(await environment.database(), "ANIME", mediaId).catch(() => null) : null
     const episode = built?.episodes.find(one => one.episodeNumber === episodeNumber && one.type === "main") ?? built?.episodes.find(one => one.episodeNumber === episodeNumber)
+    const known = positive(built?.media.episodes)
+    const numbered = episodeNumber > 0 && (known === 0 || episodeNumber <= known)
     return {
         ...(entry ? { entryListData: listDataOf(entry) } : {}),
-        ...(episode ? { episode } : {}),
-        ...(built ? { media: built.media } : {}),
+        ...(episode ? { episode } : numbered ? { episode: { type: "main", displayTitle: `Episode ${episodeNumber}`, episodeNumber, progressNumber: episodeNumber } } : {}),
+        media: built?.media ?? { id: mediaId },
     }
 }
 

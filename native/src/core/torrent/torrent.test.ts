@@ -8,7 +8,7 @@ import { CoreError } from "../errors"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { coreAnswerFor } from "../index"
 import { type CoreEnvironment } from "../registry"
-import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, runningTorrentStream, torrentHearsPlayer, torrentFileAddressOf, streamStateOf } from "./torrent"
+import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, playerExtrasOf, runningTorrentStream, torrentHearsPlayer, torrentFileAddressOf, streamStateOf } from "./torrent"
 
 type Json = Record<string, unknown>
 
@@ -509,5 +509,12 @@ describe("picking the file in a season pack (4.6.0 PL4, EMBER's Frieren BDRip pa
         ] as const) expect(episodeOfName(path).episode, path).toBe(episode)
         // a resolution or a year in brackets is no episode
         expect(episodeOfName("Frieren/[Group] Sousou no Frieren [1080][2023].mkv").episode).toBe(0)
+    })
+})
+
+describe("what the player is told about the anime", () => {
+    it("still names anime and episode when the episode list cannot be loaded, so the progress is not lost (4.6.1)", async () => {
+        web = null
+        expect(await playerExtrasOf(environment, 999, 3)).toMatchObject({ media: { id: 999 }, episode: { episodeNumber: 3, progressNumber: 3 } })
     })
 })

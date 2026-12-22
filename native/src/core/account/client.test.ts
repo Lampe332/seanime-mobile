@@ -71,3 +71,29 @@ describe("a server that does not answer (F6)", () => {
         expect([...store.items.keys()].filter(key => key.startsWith("seanime-account."))).toEqual([])
     })
 })
+
+describe("a wrong device clock", () => {
+    it("two requests refused at the same time both go out again with the server's time", async () => {
+        const serverNow = Date.parse("2026-12-22T10:00:00.000Z")
+        let refused = 0
+        let bothRefused = () => undefined as void
+        const both = new Promise<void>(resolve => { bothRefused = resolve })
+        const strict: HttpFetch = async (_url, init) => {
+            const signedAt = Number((init!.headers as Record<string, string>)["X-SM-Ts"])
+            const wrong = Math.abs(signedAt - serverNow) > 300_000
+            if (wrong && ++refused === 2) bothRefused()
+            if (wrong) await both
+            return {
+                status: wrong ? 401 : 200,
+                headers: { get: (name: string) => name.toLowerCase() === "date" ? new Date(serverNow).toUTCString() : null },
+                json: async () => wrong ? { error: "unauthorized" } : {},
+                arrayBuffer: async () => new ArrayBuffer(0),
+            }
+        }
+        const signer = { alg: "ed25519" as const, publicKey: bytes(32), sign: async () => bytes(64) }
+        const client = new AccountClient({ baseUrl: "https://account.test", fetch: strict, sodium, credentials: async () => ({ sessionToken: "t".repeat(43), signer }), now: () => serverNow - 3_600_000 })
+        const answers = await Promise.allSettled([client.syncMeta(), client.syncMeta()])
+        expect(answers.map(answer => answer.status)).toEqual(["fulfilled", "fulfilled"])
+        expect(refused).toBe(2)
+    })
+})
