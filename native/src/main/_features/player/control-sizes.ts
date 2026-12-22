@@ -87,80 +87,73 @@ export function boxControlSizes(width: number, height: number): ControlSizes {
     return { ...sizes, play: 48, playIcon: 22, seek: 40, episode: 40, episodeIcon: 18, centerGap: 16 }
 }
 
-/** The box's bars: 8dp of scrim over the bottom row and under the top row instead of 28/24 (the box is ~214dp high). */
+/** The card's top row keeps 8dp of scrim under it instead of 24 (the card is ~214dp high). */
 export const BOX_BAR_FADE = 8
 
-/** The time bar's row under the bar buttons (player-screen bottomBarHeight's 44) */
+/** The bottom row's least height: the time, the time bar and the size button in one line */
 export const TIME_BAR_ROW = 44
+
+/** The bottom bar in every size: its one row and the room under it */
+export function barsHeight(width: number, fillsScreen: boolean, insetBottom: number) {
+    return Math.max(TIME_BAR_ROW, controlSizes(width).button) + bottomPad(width, fillsScreen, insetBottom)
+}
 
 /** the normal caption size (5 % of the picture) in mpv's 720-line units */
 const NORMAL_SUB_FONT = 36
 /** two subtitle lines in font sizes (measured on the S22) */
 const TWO_SUB_LINES = 2.1
 
-/** mpv's subtitle margin over the bottom of the video, in its 720-line units, outside the box (fullscreen, mini) */
+/** mpv's subtitle margin over the bottom of the video, in its 720-line units */
 export const SUB_MARGIN_Y = 34
 
+/** One step of the setting "Height" (`subtitleHeight`, -2 to 5): 2 % of the picture */
+const SUB_HEIGHT_STEP = 14.4
+
+/** The picture inside the player's frame, in dp: its height as mpv counts the subtitles' 720 lines, and the black strip under it */
+export type PictureArea = { height: number, strip: number }
+
 /**
- * The box's subtitle margin (E-F3, 4.5.0: at 34 the line sat on the box's time bar): the box's bottom bar (scrim, row, time
- * bar, room under it, as player-screen's bottomBarHeight) in mpv's 720-line units, at most half the picture. Fixed, not by
- * the bars' visibility, so the subtitle does not jump when they fade.
- * A phone's compact box (P10, 4.6.0: over the whole bar the line sat in the middle, on the play and seek buttons): only
- * over the time bar's row, low in the picture between the time text and the fullscreen button.
+ * `cover` ("Zoom"): mpv sets the subtitles into the visible screen (sub-use-margins), sizes counted by the picture as it
+ * would stand without the zoom (libass fit_height), so there is no strip and the height is the contained one.
  */
-export function boxSubtitleMarginY(width: number, height: number) {
-    if (height <= 0) return SUB_MARGIN_Y
-    const timeBar = TIME_BAR_ROW + bottomPad(width, false, 0)
-    const bar = height < BOX_COMPACT_HEIGHT ? timeBar : BOX_BAR_FADE + boxControlSizes(width, height).button + timeBar
-    return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.5, bar / height) * 720))
+export function pictureArea({ width, height, aspect, fit }: { width: number, height: number, aspect: number, fit: "contain" | "cover" | "fill" }): PictureArea {
+    if (fit === "fill" || width <= 0 || height <= 0 || !(aspect > 0)) return { height: Math.max(0, height), strip: 0 }
+    const contained = Math.min(height, width / aspect)
+    return { height: contained, strip: fit === "cover" ? 0 : (height - contained) / 2 }
+}
+
+/** Where the subtitles stand without the bars: low in the picture everywhere, moved by the setting "Height" */
+export function restingSubtitleMargin(subtitleHeight: number) {
+    return SUB_MARGIN_Y + subtitleHeight * SUB_HEIGHT_STEP
 }
 
 /**
- * Fullscreen with the bars shown (PL1: the line sat on the time bar and its knob): the subtitle goes over the bottom bar
- * (row, time bar, room under it, `bars` dp) in mpv's 720-line units, at most 40 % up; back to SUB_MARGIN_Y once they fade.
+ * The margin while the bars are shown: 8dp over the bottom bar (`bars` dp from the frame's bottom edge). A picture that
+ * ends over the bar (a phone held upright) keeps the resting margin, so nothing jumps there. `play` (the card only, its
+ * play button's height): two lines in `fontSize` (720-line units, null = the track's own style) stay under that button.
  */
-export function barsSubtitleMarginY(height: number, bars: number) {
-    if (height <= 0 || bars <= 0) return SUB_MARGIN_Y
-    return Math.max(SUB_MARGIN_Y, Math.round(Math.min(0.4, (bars + 8) / height) * 720))
-}
-
-/**
- * The box with its bars shown (PL4: the line covered "3:24 / 23:52" in the phone's compact box and touched it in the
- * tablet's): over the bar's row with the time and the time bar (`bars` dp), as in fullscreen; never under the resting
- * margin of boxSubtitleMarginY. Back to that once the bars fade.
- * A font over the normal size (`fontSize` in 720-line units, null = the track's own style) goes up only so far that two
- * lines stay under the centre buttons, which stand in the middle between the bars.
- */
-export function boxBarsSubtitleMarginY(width: number, height: number, bars: number, fontSize: number | null = null) {
-    const resting = boxSubtitleMarginY(width, height)
-    const raised = Math.max(resting, barsSubtitleMarginY(height, bars))
-    if (fontSize === null || fontSize <= NORMAL_SUB_FONT || height <= 0) return raised
-    const sizes = boxControlSizes(width, height)
-    const centreBottom = (topPad(width, true, 0) + sizes.button + height - bars) / 2 + sizes.play / 2
-    const room = (height - centreBottom) / height * 720 - TWO_SUB_LINES * fontSize
-    return Math.max(resting, Math.min(raised, Math.floor(room)))
-}
-
-/** The skip button's height */
-export const SKIP_HEIGHT = 48
-
-/** Where the top of two subtitle lines over the bars is, in dp from the picture's bottom edge */
-function raisedSubtitleTop(height: number, bars: number, fontSize: number | null) {
-    return (barsSubtitleMarginY(height, bars) + TWO_SUB_LINES * Math.max(NORMAL_SUB_FONT, fontSize ?? 0)) / 720 * height
-}
-
-/**
- * How far fullscreen's centre row goes up from the middle so that two subtitle lines over the bars stay under the play
- * button (a landscape phone with very large captions: they covered it by 22dp). Never into the top bar (`top` dp).
- * `skipUnder`: upright the skip button stands between the lines and the row (skipPlace), which leaves it its place too.
- */
-export function centreLift({ height, top, bars, play, fontSize, skipUnder = false }: {
-    height: number, top: number, bars: number, play: number, fontSize: number | null, skipUnder?: boolean
+export function barsSubtitleMargin({ picture, resting, bars, play, fontSize }: {
+    picture: PictureArea, resting: number, bars: number, play?: number, fontSize: number | null
 }) {
-    const over = height / 2 + play / 2 + (skipUnder ? SKIP_HEIGHT + 17 : 8) - (height - raisedSubtitleTop(height, bars, fontSize))
-    const room = height / 2 - play / 2 - top - 4
-    return Math.round(Math.max(0, Math.min(over, room)))
+    if (picture.height <= 0) return resting
+    const raised = Math.ceil((bars + 8 - picture.strip) / picture.height * 720)
+    if (play === undefined) return Math.max(resting, raised)
+    const under = Math.floor((picture.height / 2 - play / 2 - 1) / picture.height * 720 - TWO_SUB_LINES * (fontSize ?? NORMAL_SUB_FONT))
+    return Math.max(resting, Math.min(raised, under))
 }
+
+/**
+ * The same margin for an ASS track as mpv's `sub-pos` (percent, 100 = the track's own place): it moves only lines at the
+ * bottom without a position of their own, signs stay (libass: line_position does not count for \pos, \move or \clip).
+ * `share`: the picture's height in the frame's, under 1 only for `cover`, where the percent count the whole screen.
+ */
+export function assSubtitlePos(margin: number, share = 1) {
+    return Math.round((100 - (margin - SUB_MARGIN_Y) / 7.2 * share) * 10) / 10
+}
+
+/** The skip button's height; on the card 40dp and 4dp of hit slop at the top and bottom */
+export const SKIP_HEIGHT = 48
+export const BOX_SKIP_HEIGHT = 40
 
 const MIN_CENTRE_GAP = 12
 
@@ -176,49 +169,62 @@ export function centreGap(sizes: ControlSizes, episodes: boolean, width: number,
     return Math.max(MIN_CENTRE_GAP, Math.min(sizes.centerGap, fits))
 }
 
+/** Letters as wide as the font size: Chinese, Japanese, Korean and full-width signs */
+const WIDE_LETTER = /[\u1100-\u11ff\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uff60]/
+
 /** About the width of a semibold text, to choose a layout before it is drawn */
 export function textRoom(text: string, fontSize: number, fontScale = 1) {
-    return Math.ceil(text.length * fontSize * 0.55 * fontScale)
+    let letters = 0
+    for (const letter of text) letters += WIDE_LETTER.test(letter) ? 1 : 0.55
+    return Math.ceil(Math.round(letters * fontSize * fontScale * 1000) / 1000)
 }
 
-/** The labelled buttons beside the time (languages, quality, speed) */
+/** The labelled buttons in the top bar (subtitles and audio, quality, speed, settings) */
 export const PILL_HEIGHT = 36
 export const PILL_FONT = 13
 export const PILL_ICON = 16
 export const PILL_PAD = 11
 export const PILL_GAP = 8
 
+/** The title beside the labelled buttons gets at least this much */
+export const TITLE_ROOM = 110
+
+/** The labelled buttons of one row: their words, null = the button is not in it */
+export type HeaderPillTexts = { languages: string | null, quality: string | null, speed: string | null, settings: string | null }
+
 /**
- * What the labelled buttons show in `room` dp: where they do not fit, the names go first (the speed keeps its value),
- * then the quality (`quality` null = nothing to choose).
+ * Which labelled buttons show their word in `room` dp (without the X and the gap after it); the others are only their
+ * icon. The settings lose theirs first, then the languages, then the quality; the speed always keeps its value.
  */
-export function pillLayout({ room, texts, fontScale = 1 }: { room: number, texts: { languages: string, quality: string | null, speed: string }, fontScale?: number }) {
-    const pill = (text: string | null) => PILL_PAD * 2 + 2 + PILL_ICON + (text ? 6 + textRoom(text, PILL_FONT, fontScale) : 0)
-    const row = (labels: boolean, quality: boolean) => pill(labels ? texts.languages : null) + PILL_GAP + pill(texts.speed)
-        + (quality ? pill(labels ? texts.quality : null) + PILL_GAP : 0)
-    const quality = texts.quality !== null
-    if (row(true, quality) <= room) return { labels: true, quality }
-    return { labels: false, quality: quality && row(false, true) <= room }
+export function headerPills({ room, title, texts, fontScale = 1 }: { room: number, title: boolean, texts: HeaderPillTexts, fontScale?: number }) {
+    const pill = (text: string | null, word: boolean) => text === null ? 0
+        : PILL_GAP + PILL_PAD * 2 + 2 + PILL_ICON + (word ? 6 + textRoom(text, PILL_FONT, fontScale) : 0)
+    const steps = [
+        { settings: true, languages: true, quality: true },
+        { settings: false, languages: true, quality: true },
+        { settings: false, languages: false, quality: true },
+        { settings: false, languages: false, quality: false },
+    ]
+    const free = room - (title ? TITLE_ROOM : 0)
+    return steps.find(step => pill(texts.languages, step.languages) + pill(texts.quality, step.quality) + pill(texts.speed, true)
+        + pill(texts.settings, step.settings) <= free) ?? steps[steps.length - 1]
 }
 
 /**
- * The skip button in fullscreen, `right` dp from the edge: over two raised subtitle lines, so it never covers them and does
- * not move when the bars come and go. A landscape phone has it beside the centre row (`row` wide, down to `centreBottom`):
- * where the whole name (`long` dp) would touch the row, the short one stands; without room for either it goes to the bars.
+ * The skip button in fullscreen, `right` dp from the edge; it does not move when the bars come and go.
+ * Upright it stands 16dp under the picture. Else over two raised subtitle lines, so it never covers them: a landscape
+ * phone has it beside the centre row (`row` wide, down to `centreBottom`). Where the whole name (`long` dp) would touch
+ * the row, the short one stands; without room for either it goes to the bars.
  */
-export function skipPlace({ width, height, right, bars, fontSize, row, centreBottom, long, short }: {
-    width: number, height: number, right: number, bars: number, fontSize: number | null, row: number, centreBottom: number, long: number, short: number
-}) {
-    const bottom = Math.ceil(raisedSubtitleTop(height, bars, fontSize)) + 8
+export function skipPlace({ width, height, right, bars, picture, margin, fontSize, row, centreBottom, long, short }: {
+    width: number, height: number, right: number, bars: number, picture: PictureArea, margin: number, fontSize: number | null
+    row: number, centreBottom: number, long: number, short: number
+}): { top?: number, bottom?: number, short: boolean } {
+    if (picture.strip >= bars + 16 + SKIP_HEIGHT + 8) return { top: Math.ceil(height - picture.strip) + 16, short: false }
+    const bottom = Math.ceil(picture.strip + (margin + TWO_SUB_LINES * Math.max(NORMAL_SUB_FONT, fontSize ?? 0)) / 720 * picture.height) + 8
     const beside = (pill: number) => (width + row) / 2 + 4 <= width - right - pill
     if (bottom + SKIP_HEIGHT <= height - centreBottom || beside(long)) return { bottom, short: false }
     return beside(short) ? { bottom, short: true } : { bottom: bars + 12, short: true }
-}
-
-/** The card's subtitle while the skip button stands there without the bars: over the button (`top` dp up), so it never covers a line. */
-export function skipSubtitleMarginY(width: number, height: number, top: number) {
-    if (height <= 0) return SUB_MARGIN_Y
-    return Math.max(boxSubtitleMarginY(width, height), Math.ceil((top + 2) / height * 720))
 }
 
 /** A bar button drawn under 48dp still takes 48dp of touch: its hit slop makes up the rest. */

@@ -1,6 +1,7 @@
 import type { Translate } from "@/lib/app-language"
 import { isTabletScreen, type Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { assSubtitlePos, SUB_MARGIN_Y } from "./control-sizes"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
 import { trackDisplayName, trackLanguage, trackLanguageName } from "./track-names"
@@ -236,18 +237,21 @@ export const SUBTITLE_LOOK_DEFAULTS: SubtitleLook = {
 }
 /** vc_captionsStylesDefaults; the font size depends on the screen (captionDefaultFontSize) */
 export const CAPTION_LOOK_DEFAULTS: Omit<CaptionLook, "fontSize"> = {
-    textColor: "#FFFFFF", backgroundColor: "#000000", textShadow: 4, textShadowColor: "#000000", backgroundOpacity: 0.7, bold: false,
+    textColor: "#FFFFFF", backgroundColor: "#000000", textShadow: 4, textShadowColor: "#000000", backgroundOpacity: 0, bold: false,
 }
-export const CAPTION_FONT_SIZE_PHONE = 7
+export const CAPTION_FONT_SIZE_PHONE = 6
+/** a phone's picture of 210 to 299dp (the card, fullscreen upright): 6 % would be too small to read there */
+export const CAPTION_FONT_SIZE_LOW_PICTURE = 7
 export const CAPTION_FONT_SIZE_TABLET = 5
 
 /**
- * The caption size while the user never chose one: 5 (the web's) on a tablet, 7 on a phone (shortest side under 600dp).
- * In Noto Sans size 5 is only ~1.9 mm high on a phone in full screen; +40 % gives about the visual angle of size 5 on a
- * tablet at the distance a phone is held. Without a screen (Node) the phone size.
+ * The caption size while the user never chose one: 5 (the web's) on a tablet, 6 on a phone (shortest side under 600dp),
+ * 7 where the phone's picture (`pictureHeight` in dp, null = not known) is only 210 to 299dp high. Without a screen
+ * (Node) the phone size.
  */
-export function captionDefaultFontSize(screen: Size | null) {
-    return screen && isTabletScreen(screen) ? CAPTION_FONT_SIZE_TABLET : CAPTION_FONT_SIZE_PHONE
+export function captionDefaultFontSize(screen: Size | null, pictureHeight: number | null = null) {
+    if (screen && isTabletScreen(screen)) return CAPTION_FONT_SIZE_TABLET
+    return pictureHeight !== null && pictureHeight >= 210 && pictureHeight < 300 ? CAPTION_FONT_SIZE_LOW_PICTURE : CAPTION_FONT_SIZE_PHONE
 }
 
 export function subtitleLook(settings: VideoCoreSettings): SubtitleLook {
@@ -308,36 +312,45 @@ const round1 = (value: number) => Math.round(value * 10) / 10
  *   ass   the styles override the track's own only when they are switched on and the track has at most one style
  *         (ASS/SSA tracks with several styles keep their look, like the web player's libass); font sizes are the web's
  *         ASS sizes at 1080p, mpv counts at 720p
- *   text  the caption look: size in % of the video height, a box behind the text in the background colour and
- *         opacity (none at 0 %), and the text shadow
+ *   text  the caption look: size in % of the video height, an outline and shadow, a box behind the text only when the
+ *         user chose a background opacity
  * Every kind keeps the subtitles on the video and scaled with it (plain subtitles otherwise sat in the black bars of a
- * portrait phone and scaled with the window, S22). marginY lifts them over the box's bottom bar (control-sizes
- * boxSubtitleMarginY); 34 elsewhere.
+ * portrait phone and scaled with the window, S22). marginY is their place (control-sizes restingSubtitleMargin): the
+ * margin of plain text; an ASS track moves by sub-pos and grows by sub-scale (the setting "Size"), which both leave
+ * signs with their own position alone. posShare: control-sizes assSubtitlePos.
  */
-export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number, marginY = 34,
-    screen: Size | null = deviceScreen()): [string, string][] {
-    const base: [string, string][] = [["sub-use-margins", "no"], ["sub-scale-with-window", "no"], ["sub-margin-y", String(Math.round(marginY))]]
+export function subtitleLookProperties(settings: VideoCoreSettings, kind: SubtitleKind | null, assStyles: number, marginY = SUB_MARGIN_Y,
+    screen: Size | null = deviceScreen(), pictureHeight: number | null = null, posShare = 1): [string, string][] {
+    const ass = kind === "ass"
+    const base: [string, string][] = [
+        ["sub-use-margins", "no"], ["sub-scale-with-window", "no"],
+        ["sub-margin-y", String(kind === "text" ? Math.round(marginY) : SUB_MARGIN_Y)],
+        ["sub-pos", String(ass ? assSubtitlePos(marginY, posShare) : 100)],
+        ["sub-scale", String(ass ? settings.subtitleScale ?? 1 : 1)],
+    ]
     if (kind === "text") {
         const c = captionLook(settings, screen)
+        const fontSize = settings.captionCustomization?.fontSize ?? captionDefaultFontSize(screen, pictureHeight)
         const box = c.backgroundOpacity > 0
         return [
             ...base,
             ["sub-ass-override", "scale"],
-            ["sub-font-size", String(round1(c.fontSize * 7.2))],
+            ["sub-font-size", String(round1(fontSize * 7.2))],
             ["sub-color", mpvColor(c.textColor)],
             ["sub-bold", c.bold ? "yes" : "no"],
             ["sub-border-style", box ? "background-box" : "outline-and-shadow"],
             ["sub-back-color", mpvColor(c.backgroundColor, c.backgroundOpacity)],
-            // in the box the size is its padding; without a box a thin outline in the shadow colour keeps the text
-            // readable on bright scenes
-            ["sub-border-size", box ? "3" : "2.5"],
-            ["sub-border-color", mpvColor(c.textShadowColor)],
+            // in the box the size is its padding; without a box a thin, slightly soft outline in the shadow colour keeps the
+            // text readable on bright scenes
+            ["sub-border-size", box ? "3" : "2.6"],
+            ["sub-border-color", mpvColor(c.textShadowColor, box ? 1 : 0.93)],
+            ["sub-blur", box ? "0" : "0.6"],
             ["sub-shadow-offset", String(c.textShadow / 4)],
             ["sub-shadow-color", mpvColor(c.textShadowColor, 0.8)],
         ]
     }
     const s = subtitleLook(settings)
-    if (kind === "ass" && s.enabled && assStyles <= 1) {
+    if (ass && s.enabled && assStyles <= 1) {
         return [
             ...base,
             ["sub-ass-override", "force"],
@@ -347,6 +360,7 @@ export function subtitleLookProperties(settings: VideoCoreSettings, kind: Subtit
             ["sub-border-style", "outline-and-shadow"],
             ["sub-border-color", mpvColor(s.outlineColor)],
             ["sub-border-size", String(s.outline)],
+            ["sub-blur", "0"],
             ["sub-shadow-offset", String(s.shadow)],
             ["sub-shadow-color", mpvColor(s.backColor, 1 - s.backColorOpacity / 255)],
         ]

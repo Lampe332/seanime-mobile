@@ -144,28 +144,35 @@ describe("subtitle look", () => {
         })
     })
 
-    it("draws plain subtitles like the web captions: a 70 % box by default, none at 0 %", () => {
-        expect(props(subtitleLookProperties(settings(), "text", 0, 34, PHONE))["sub-font-size"]).toBe("50.4")
+    it("draws plain subtitles small with a soft outline and no black box by default", () => {
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, PHONE))["sub-font-size"]).toBe("43.2")
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, PHONE, 223))["sub-font-size"]).toBe("50.4")
         expect(props(subtitleLookProperties(settings(), "text", 0, 34, TABLET))).toMatchObject({
             "sub-font-size": "36",
-            "sub-border-style": "background-box",
-            "sub-back-color": "#B3000000",
+            "sub-border-style": "outline-and-shadow",
+            "sub-border-size": "2.6",
+            "sub-border-color": "#ED000000",
+            "sub-blur": "0.6",
             "sub-shadow-offset": "1",
         })
-        const noBox = settings({ captionCustomization: { backgroundOpacity: 0, textShadow: 0, fontSize: 6.1 } })
-        expect(props(subtitleLookProperties(noBox, "text", 0))).toMatchObject({
+        const coloured = settings({ captionCustomization: { textShadow: 0, fontSize: 6.1, textShadowColor: "#808080" } })
+        expect(props(subtitleLookProperties(coloured, "text", 0))).toMatchObject({
             "sub-font-size": "43.9",
-            "sub-border-style": "outline-and-shadow",
-            "sub-border-size": "2.5",
-            "sub-border-color": "#FF000000",
+            "sub-border-size": "2.6",
+            "sub-border-color": "#ED808080",
             "sub-shadow-offset": "0",
         })
     })
 
-    it("outlines plain subtitles without a box in the shadow colour, keeps the box padding with one", () => {
-        const noBox = settings({ captionCustomization: { backgroundOpacity: 0, textShadowColor: "#808080" } })
-        expect(props(subtitleLookProperties(noBox, "text", 0))).toMatchObject({ "sub-border-size": "2.5", "sub-border-color": "#FF808080" })
-        expect(props(subtitleLookProperties(settings(), "text", 0))).toMatchObject({ "sub-border-style": "background-box", "sub-border-size": "3" })
+    it("keeps a stored look: the box and the size someone chose before", () => {
+        const old = settings({ captionCustomization: { backgroundOpacity: 0.7, fontSize: 7 } })
+        expect(props(subtitleLookProperties(old, "text", 0, 34, PHONE, 412))).toMatchObject({
+            "sub-font-size": "50.4",
+            "sub-border-style": "background-box",
+            "sub-back-color": "#B3000000",
+            "sub-border-size": "3",
+            "sub-blur": "0",
+        })
     })
 
     it("offers Huge and Maximum after the old sizes, which keep their values", () => {
@@ -192,11 +199,13 @@ describe("subtitle look", () => {
         }
     })
 
-    it("sits 34 over the bottom unless the box lifts it over its bar (E-F3)", () => {
-        for (const kind of ["ass", "text", null] as const) {
-            expect(props(subtitleLookProperties(settings(), kind, 0))["sub-margin-y"]).toBe("34")
-            expect(props(subtitleLookProperties(settings(), kind, 0, 180.4))["sub-margin-y"]).toBe("180")
-        }
+    it("moves text by its margin and ASS by sub-pos, resets both without a track", () => {
+        const at = (kind: "ass" | "text" | null, margin?: number) => props(subtitleLookProperties(settings({ subtitleScale: 1.2 }), kind, 0, margin))
+        expect(at("text")).toMatchObject({ "sub-margin-y": "34", "sub-pos": "100", "sub-scale": "1" })
+        expect(at("text", 180.4)).toMatchObject({ "sub-margin-y": "180", "sub-pos": "100", "sub-scale": "1" })
+        expect(at("ass")).toMatchObject({ "sub-margin-y": "34", "sub-pos": "100", "sub-scale": "1.2" })
+        expect(at("ass", 106)).toMatchObject({ "sub-margin-y": "34", "sub-pos": "90", "sub-scale": "1.2" })
+        expect(at(null, 106)).toMatchObject({ "sub-margin-y": "34", "sub-pos": "100", "sub-scale": "1" })
     })
 })
 
@@ -360,15 +369,17 @@ describe("translate subtitles settings", () => {
 })
 
 describe("caption size default", () => {
-    it("is 7 on a phone and 5 on a tablet, by the shortest side", () => {
-        expect(CAPTION_FONT_SIZE_PHONE).toBe(7)
+    it("is 6 on a phone, 7 on its small card and 5 on a tablet, by the shortest side", () => {
+        expect(CAPTION_FONT_SIZE_PHONE).toBe(6)
         expect(CAPTION_FONT_SIZE_TABLET).toBe(5)
-        expect(captionDefaultFontSize(PHONE)).toBe(7)
-        expect(captionDefaultFontSize({ width: 915, height: 412 })).toBe(7)
+        expect(captionDefaultFontSize(PHONE)).toBe(6)
+        expect(captionDefaultFontSize(PHONE, 223)).toBe(7)
+        expect(captionDefaultFontSize(PHONE, 412)).toBe(6)
+        expect(captionDefaultFontSize({ width: 915, height: 412 })).toBe(6)
         expect(captionDefaultFontSize(TABLET)).toBe(5)
         expect(captionDefaultFontSize({ width: 1280, height: 800 })).toBe(5)
-        expect(captionDefaultFontSize(null)).toBe(7)
-        expect(captionLook(settings(), PHONE).fontSize).toBe(7)
+        expect(captionDefaultFontSize(null)).toBe(6)
+        expect(captionLook(settings(), PHONE).fontSize).toBe(6)
         expect(captionLook(settings(), TABLET).fontSize).toBe(5)
     })
 
@@ -381,7 +392,7 @@ describe("caption size default", () => {
     it("stays unset when something else is changed", () => {
         const next = withCaptionLook(settings(), { bold: true })
         expect(next.captionCustomization).toEqual({ bold: true })
-        expect(captionLook(next, PHONE)).toMatchObject({ bold: true, fontSize: 7 })
+        expect(captionLook(next, PHONE)).toMatchObject({ bold: true, fontSize: 6 })
         expect(captionLook(next, TABLET).fontSize).toBe(5)
     })
 })

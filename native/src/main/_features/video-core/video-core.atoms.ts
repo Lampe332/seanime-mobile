@@ -21,6 +21,10 @@ export type VideoCoreSettings = {
     preferredSubtitleBlacklist: string
     preferredAudioLanguage: string
     subtitleDelay: number // in seconds
+    /** Steps the subtitles stand higher (or lower) than usual, each 2 % of the picture: -2 to 5 */
+    subtitleHeight: number
+    /** Size of the subtitles that bring their own look (ASS); the others keep theirs in captionCustomization.fontSize */
+    subtitleScale: number
     // Video enhancement settings
     videoEnhancement: {
         enabled: boolean
@@ -58,6 +62,8 @@ export const vc_initialSettings: VideoCoreSettings = {
     preferredSubtitleBlacklist: "",
     preferredAudioLanguage: "jpn,jp,jap,japanese",
     subtitleDelay: 0,
+    subtitleHeight: 0,
+    subtitleScale: 1,
     videoEnhancement: {
         enabled: true,
         contrast: 1.05,

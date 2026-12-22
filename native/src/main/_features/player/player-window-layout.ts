@@ -1,0 +1,158 @@
+import type { Size } from "@/lib/tablet-ui"
+import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
+import { languageList, type PlayerTrack } from "./player-logic"
+import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"
+
+/*
+ * The two windows of the player ("Subtitles & audio" and "Settings"): where they stand, what is in them, and how their
+ * controls change the stored values. Drawing is in player-menu.tsx.
+ */
+
+type Insets = { top: number, right: number, bottom: number, left: number }
+
+/** Head row, five rows and the padding: leaves 112dp under it for the subtitle on a 412dp high phone */
+export const WINDOW_HEIGHT = 292
+export const WINDOW_HEAD = 44
+export const WINDOW_ROW = 48
+export const WINDOW_GAP = 12
+export const WINDOW_PAD = 8
+const WINDOW_MAX_WIDTH = 900
+const SHEET_LANGUAGES = 642
+const SHEET_SETTINGS = 772
+/** On the card the page brings the picture up to this y while a sheet is open */
+export const SHEET_PICTURE_TOP = 40
+
+/** wide = columns side by side, narrow = the portrait content scrolling in the landscape window, sheet = docked to the bottom */
+export type MenuWindow = { kind: "wide" | "narrow" | "sheet", top: number, left: number, width: number, height: number, lookWidth: number }
+
+/** Room a landscape window or a sheet takes; the keyboard comes off its height */
+export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages }: {
+    screen: Size
+    insets: Insets
+    isTablet: boolean
+    keyboard?: number
+    languages: boolean
+}): MenuWindow {
+    if (screen.width <= screen.height) {
+        const most = screen.height - Math.max(48, insets.top + 8) - keyboard
+        // the subtitle on the picture above stays in view, so the look can be judged while it changes
+        const free = screen.height - Math.max(SHEET_PICTURE_TOP, insets.top) - Math.round(screen.width * 9 / 16)
+        const height = languages ? Math.min(SHEET_LANGUAGES, Math.max(free, 320), most) : Math.min(SHEET_SETTINGS, most)
+        return { kind: "sheet", top: screen.height - keyboard - height, left: 0, width: screen.width, height, lookWidth: 0 }
+    }
+    const edge = isTablet ? 24 : 8
+    const left = Math.max(edge, insets.left)
+    const right = Math.max(edge, insets.right)
+    const width = Math.min(screen.width - left - right, WINDOW_MAX_WIDTH)
+    // the same steps as the screen's width, less what a cut-out takes
+    const room = width + 2 * edge
+    const top = isTablet ? insets.top + 66 : Math.max(8, insets.top)
+    const height = Math.max(120, Math.min(WINDOW_HEIGHT, screen.height - top - 8 - keyboard))
+    return {
+        kind: room < 720 ? "narrow" : "wide",
+        top, width, height,
+        left: isTablet ? screen.width - right - width : left,
+        lookWidth: room < 860 ? 440 : 500,
+    }
+}
+
+/* ── Languages ────────────────────────────────────────────────────────── */
+
+const SUBTITLE_ORDER = ["German", "English", "Japanese"]
+const AUDIO_ORDER = ["Japanese", "German", "English"]
+
+/** track null = the episode does not have the language; `next` = it is the stored wish for the coming episodes */
+export type WishLanguage = { en: string, de: string, codes: string, track: PlayerTrack | null, next: boolean }
+
+/** The three languages that always stand on top of a list, and the episode's other tracks below them */
+export function languageRows(tracks: PlayerTrack[], type: "audio" | "sub", stored: string, blacklist = ""): { wishes: WishLanguage[], others: PlayerTrack[] } {
+    const first = languageList(stored)[0]
+    const wishes = (type === "sub" ? SUBTITLE_ORDER : AUDIO_ORDER).flatMap(name => {
+        const language = PHONE_LANGUAGES.find(entry => entry.en === name)
+        if (!language) return []
+        const track = languageTrack(tracks, type, language.codes, -1, blacklist)
+        return [{ ...language, track, next: !track && first !== undefined && languageList(language.codes).includes(first) }]
+    })
+    const taken = new Set(wishes.map(wish => wish.track?.id))
+    return { wishes, others: tracks.filter(track => track.type === type && !taken.has(track.id)) }
+}
+
+/* ── Subtitle look ────────────────────────────────────────────────────── */
+
+const SIZE_MIN = 50
+const SIZE_MAX = 200
+export const HEIGHT_MIN = -2
+export const HEIGHT_MAX = 5
+
+const COLOUR_ORDER = ["White", "Yellow", "Cyan", "Lime", "Pink", "Purple", "Gray", "Black"]
+export const LOOK_COLORS = COLOUR_ORDER.flatMap(name => STYLE_COLORS.filter(option => "en" in option && option.en === name))
+
+/** Which rows work for the playing subtitle; `own` = it brings several styles, which mpv leaves as they are */
+export function lookRows(kind: SubtitleKind | null, playing: boolean, assStyles: number) {
+    const own = playing && kind === "ass" && assStyles > 1
+    return { place: playing, size: playing && kind !== null, style: playing && kind !== null && !own, background: kind !== "ass", own }
+}
+
+/** The text size in percent of the usual one */
+export function sizePercent(settings: VideoCoreSettings, kind: SubtitleKind | null, screen: Size | null) {
+    if (kind === "ass") return Math.round((settings.subtitleScale ?? 1) * 100)
+    return Math.round(captionLook(settings, screen).fontSize / captionDefaultFontSize(screen) * 100)
+}
+
+/** The next full ten percent up or down, null at the end */
+export function stepPercent(percent: number, direction: 1 | -1) {
+    const next = direction > 0 ? Math.floor(percent / 10) * 10 + 10 : Math.ceil(percent / 10) * 10 - 10
+    if (direction > 0 ? percent >= SIZE_MAX : percent <= SIZE_MIN) return null
+    return Math.min(SIZE_MAX, Math.max(SIZE_MIN, next))
+}
+
+/** 100 % stores no text size, so it keeps following the screen */
+export function withSizePercent(settings: VideoCoreSettings, kind: SubtitleKind | null, percent: number, screen: Size | null): VideoCoreSettings {
+    if (kind === "ass") return { ...settings, subtitleScale: percent / 100 }
+    return withCaptionLook(settings, { fontSize: percent === 100 ? undefined : Math.round(captionDefaultFontSize(screen) * percent) / 100 })
+}
+
+export function stepHeight(height: number, direction: 1 | -1) {
+    const next = height + direction
+    return next < HEIGHT_MIN || next > HEIGHT_MAX ? null : next
+}
+
+export function stepDelay(delay: number, step: number) {
+    // `+ 0` turns -0 into 0
+    return Math.round((delay + step) * 10) / 10 + 0
+}
+
+/** Look, height, size and delay back to the usual; the languages stay */
+export function resetLook(settings: VideoCoreSettings): VideoCoreSettings {
+    return { ...settings, captionCustomization: {}, subtitleCustomization: { enabled: false }, subtitleHeight: 0, subtitleScale: 1, subtitleDelay: 0 }
+}
+
+/* ── Settings ─────────────────────────────────────────────────────────── */
+
+export type MenuEntry = "speed" | "quality" | "skip" | "autoNext" | "sleep" | "autoPlay" | "advanced"
+    | "volume" | "boost" | "fit" | "colours" | "pip" | "cast" | "external" | "save" | "keep"
+
+/**
+ * What the settings menu lists. Speed and quality only where the picture has no pill for them: as two fields on top of a
+ * sheet, as rows in the columns of the wide window.
+ */
+export function menuEntries({ wide, qualities, inPicture, volume, pip, cast, save, keep }: {
+    wide: boolean
+    qualities: number
+    inPicture?: { quality: boolean, speed: boolean }
+    volume: boolean
+    pip: boolean
+    cast: boolean
+    save: boolean
+    keep: boolean
+}): { fields: MenuEntry[], playback: MenuEntry[], picture: MenuEntry[], more: MenuEntry[] } {
+    const only = (shown: boolean, entry: MenuEntry): MenuEntry[] => shown ? [entry] : []
+    const speed = only(!inPicture?.speed, "speed")
+    const quality = only(qualities > 1 && !inPicture?.quality, "quality")
+    return {
+        fields: wide ? [] : [...speed, ...quality],
+        playback: [...(wide ? speed : []), "skip", "autoNext", "sleep", "autoPlay", "advanced"],
+        picture: [...(wide ? quality : []), ...only(volume, "volume"), "boost", "fit", "colours"],
+        more: [...only(pip, "pip"), ...only(cast, "cast"), "external", ...only(save, "save"), ...only(keep, "keep")],
+    }
+}

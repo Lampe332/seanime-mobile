@@ -52,3 +52,25 @@ describe("player screen", () => {
         expect(source.slice(source.indexOf("onSeek={"), source.indexOf("onError={"))).toContain("seeking: true")
     })
 })
+
+describe("the player's layout", () => {
+    const code = source.replace(/\r\n/g, "\n")
+
+    it("has the centre buttons exactly in the middle of the frame, without insets or bars", () => {
+        expect(code).toContain('position: "absolute", left: 0, top: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center",')
+    })
+
+    it("closes with the X in every size", () => {
+        expect(code).toMatch(/<BarButton label=\{t\("Close player", "Player schließen"\)\} onPress=\{\(\) => void close\(\)\}>/)
+    })
+
+    it("gives the menu what left the bars: volume, picture in picture, the TV", () => {
+        const menu = code.slice(code.indexOf("<PlayerMenu"))
+        for (const prop of ["volume={{", "onPictureInPicture={", "onCast={", "inPicture={inPicture}"]) expect(menu).toContain(prop)
+    })
+
+    it("moves the subtitles with the bars outside React's state", () => {
+        expect(code).toContain("const stop = bars.subscribe(follow)")
+        expect(code).toContain("[bars, barsSubMargin, menuCovers, loaded, subMargin, playingSubKind, posShare, applySubtitleStyle]")
+    })
+})
