@@ -239,6 +239,11 @@ export function sleepTimerRemainingMs(timer: SleepTimer, now: number) {
     return typeof timer === "number" ? Math.max(0, timer - now) : null
 }
 
+/** A timer that ran out while no player was open: it must not pause the next video the moment it starts */
+export function sleepTimerExpired(timer: SleepTimer, now: number) {
+    return typeof timer === "number" && timer <= now
+}
+
 /** The minutes picked for the running timer (the sleep page marks that option); null once it ran out, was changed or is off. */
 export type SleepPick = { until: number, minutes: number }
 
@@ -586,4 +591,11 @@ export function playerEpisodeTitle(displayTitle: string | undefined, progressNum
     const number = plain ? Number(plain[1]) : !displayTitle ? progressNumber : undefined
     if (number) return t(`Episode ${number}`, `Folge ${number}`)
     return displayTitle ?? ""
+}
+
+/** The file of a remembered debrid batch for another episode: as many files on or back as the episode is from the remembered one. */
+export function batchFileFor<F extends { index: number }>(batch: { current: number, currentEpisodeNumber: number, files?: F[] } | undefined, episodeNumber: number) {
+    if (!batch) return undefined
+    const index = batch.current + episodeNumber - batch.currentEpisodeNumber
+    return batch.files?.find(file => file.index === index)
 }

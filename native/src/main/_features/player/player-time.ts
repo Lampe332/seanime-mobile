@@ -41,3 +41,55 @@ export function usePlayerTime<T>(store: PlayerTimeStore, select: (time: PlayerTi
     const snapshot = () => select(store.get())
     return React.useSyncExternalStore(store.subscribe, snapshot, snapshot)
 }
+
+/** Whether the bars are shown. Outside React state: a tap on the picture must not draw the whole player screen again */
+export type BarsStore = {
+    get: () => boolean
+    set: (shown: boolean) => void
+    subscribe: (listener: () => void) => () => void
+}
+
+export function createBarsStore(): BarsStore {
+    let shown = true
+    const listeners = new Set<() => void>()
+    return {
+        get: () => shown,
+        set(next) {
+            if (next === shown) return
+            shown = next
+            for (const listener of [...listeners]) listener()
+        },
+        subscribe(listener) {
+            listeners.add(listener)
+            return () => {
+                listeners.delete(listener)
+            }
+        },
+    }
+}
+
+export function useBarsShown(bars: BarsStore): boolean {
+    return React.useSyncExternalStore(bars.subscribe, bars.get, bars.get)
+}
+
+/**
+ * The time as the bars show it: hidden (or fading out) they keep the last time, so a tick never redraws their layer in
+ * the middle of the fade; shown again they catch up at once.
+ */
+export function barsTimeStore(time: PlayerTimeStore, bars: BarsStore): PlayerTimeStore {
+    let held = time.get()
+    return {
+        ...time,
+        get() {
+            if (bars.get()) held = time.get()
+            return held
+        },
+        subscribe(listener) {
+            const whenShown = () => {
+                if (bars.get()) listener()
+            }
+            const stops = [time.subscribe(whenShown), bars.subscribe(whenShown)]
+            return () => stops.forEach(stop => stop())
+        },
+    }
+}

@@ -484,8 +484,8 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
             )
             return (
                 <Page title={t("Languages", "Sprachen")} onBack={back}>
-                    <Para>{t("Chosen automatically when an episode starts and the stream offers it.",
-                        "Wird beim Start einer Folge automatisch gewählt, wenn der Stream sie anbietet.")}</Para>
+                    <Para>{t("Switches this episode right away. The next ones start with it if the stream offers it.",
+                        "Gilt sofort für diese Folge. Die nächsten starten damit, wenn der Stream sie anbietet.")}</Para>
                     <PageLabel>{t("Subtitles", "Untertitel")}</PageLabel>
                     {PHONE_LANGUAGES.map(l => <OptionRow key={l.codes} checked={settings.preferredSubtitleLanguage === l.codes} label={t(l.en, l.de)}
                         onPress={() => {

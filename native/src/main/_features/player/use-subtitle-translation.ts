@@ -54,15 +54,26 @@ function errorCode(error: unknown) {
 
 const password = () => getDefaultStore().get(serverAuthTokenAtom)
 
+const SOURCE_TIMEOUT_MS = 20_000
+
 async function readSource(source: TranslationSource): Promise<string> {
     if (source.kind === "content") return source.content
     if (source.kind === "embedded") {
         const endpoint = API_ENDPOINTS.VIDEOCORE.VideoCoreGetSubtitleTrack
         return await buildSeaQuery<string>({ endpoint: endpoint.endpoint, method: "POST", data: { trackNumber: source.trackNumber }, password: password() }) ?? ""
     }
-    const res = await fetch(source.url)
-    if (!res.ok) throw new TranslationError("no-subtitle-track")
-    return await res.text()
+    // a server that never answers must end in a message, not in a translation that waits for good
+    const abort = new AbortController()
+    const timer = setTimeout(() => abort.abort(), SOURCE_TIMEOUT_MS)
+    try {
+        const res = await fetch(source.url, { signal: abort.signal })
+        if (!res.ok) throw new TranslationError("no-subtitle-track")
+        return await res.text()
+    } catch {
+        throw new TranslationError("no-subtitle-track")
+    } finally {
+        clearTimeout(timer)
+    }
 }
 
 async function translateLines(lines: string[]) {

@@ -74,10 +74,15 @@ export function VolumePanel({ top, right, width, volume, muted, onVolume, onMute
     const colors = useThemeColors()
     const t = useTr()
     const idle = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+    // the player hands over a new onClose on each of its draws: that must not start the idle time again
+    const close = React.useRef(onClose)
+    React.useLayoutEffect(() => {
+        close.current = onClose
+    })
     const keepOpen = React.useCallback(() => {
         if (idle.current) clearTimeout(idle.current)
-        idle.current = setTimeout(onClose, VOLUME_PANEL_IDLE_MS)
-    }, [onClose])
+        idle.current = setTimeout(() => close.current(), VOLUME_PANEL_IDLE_MS)
+    }, [])
     React.useEffect(() => {
         keepOpen()
         return () => {
@@ -86,11 +91,12 @@ export function VolumePanel({ top, right, width, volume, muted, onVolume, onMute
     }, [keepOpen])
 
     const track = React.useRef(1)
-    const setFrom = (event: GestureResponderEvent) => {
-        onVolume(volumeFromSlider(event.nativeEvent.locationX / track.current))
+    const setLevel = (next: number) => {
+        onVolume(volumeFromSlider(Math.min(1, Math.max(0, next))))
         if (muted) onMuted(false)
         keepOpen()
     }
+    const setFrom = (event: GestureResponderEvent) => setLevel(event.nativeEvent.locationX / track.current)
     const level = sliderFromVolume(volume, muted)
     return (
         <Animated.View entering={panelIn} exiting={FadeOut.duration(120)}
@@ -108,6 +114,8 @@ export function VolumePanel({ top, right, width, volume, muted, onVolume, onMute
             </Pressable>
             <View accessibilityRole="adjustable" accessibilityLabel={t("Volume", "Lautstärke")}
                 accessibilityValue={{ min: 0, max: 100, now: Math.round(level * 100) }}
+                accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+                onAccessibilityAction={event => setLevel(level + (event.nativeEvent.actionName === "increment" ? 0.1 : -0.1))}
                 onLayout={event => { track.current = Math.max(1, event.nativeEvent.layout.width) }}
                 onStartShouldSetResponder={() => true}
                 onMoveShouldSetResponder={() => true}

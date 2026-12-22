@@ -19,7 +19,7 @@ import {
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
-import { adjacentEpisodes } from "./player-logic"
+import { adjacentEpisodes, batchFileFor } from "./player-logic"
 import { player_miniAtom } from "./player.atoms"
 
 /*
@@ -71,7 +71,11 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
     }
 
     function startStream(episode: Anime_Episode) {
-        if (!animeEntry || !episode.aniDBEpisode) return
+        if (!animeEntry) return
+        if (!episode.aniDBEpisode) {
+            toast.error(tr("This episode can't be streamed", "Diese Folge lässt sich nicht streamen"))
+            return
+        }
         const base = { mediaId: animeEntry.mediaId, episodeNumber: episode.episodeNumber, aniDBEpisode: episode.aniDBEpisode }
         if (type === "torrent" && torrentSessionAuto) {
             torrent.handleAutoSelectStream(base)
@@ -94,7 +98,7 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
                 if (batch.batchEpisodeFiles) setAutoPlayTorrent(autoPlayTorrent.torrent, animeEntry, batch.batchEpisodeFiles)
                 updateAutoplayInfo(episode)
             } else {
-                const file = autoPlayTorrent.batchFiles?.files?.find(n => n.index === autoPlayTorrent.batchFiles!.current + 1)
+                const file = batchFileFor(autoPlayTorrent.batchFiles, episode.episodeNumber)
                 debrid.handleStreamSelection({
                     ...base,
                     torrent: autoPlayTorrent.torrent,

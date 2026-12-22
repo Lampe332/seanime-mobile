@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { activeSkipSegment } from "./player-logic"
-import { createPlayerTimeStore } from "./player-time"
+import { activeSkipSegment, batchFileFor, sleepTimerExpired } from "./player-logic"
+import { barsTimeStore, createBarsStore, createPlayerTimeStore } from "./player-time"
 
 describe("createPlayerTimeStore", () => {
     it("starts at zero and keeps position and buffered apart", () => {
@@ -45,5 +45,71 @@ describe("createPlayerTimeStore", () => {
         expect(select()).toBe(first)
         store.set({ position: 151 })
         expect(select()).toBeNull()
+    })
+})
+
+describe("createBarsStore", () => {
+    it("starts shown and tells the bars about a change only", () => {
+        const bars = createBarsStore()
+        const seen: boolean[] = []
+        const stop = bars.subscribe(() => seen.push(bars.get()))
+        bars.set(true)
+        bars.set(false)
+        bars.set(false)
+        bars.set(true)
+        stop()
+        bars.set(false)
+        expect(seen).toEqual([false, true])
+    })
+})
+
+describe("barsTimeStore", () => {
+    it("keeps the time while the bars are hidden and catches up once when they come back", () => {
+        const time = createPlayerTimeStore()
+        const bars = createBarsStore()
+        const shown = barsTimeStore(time, bars)
+        const drawn: number[] = []
+        shown.subscribe(() => drawn.push(shown.get().position))
+        time.set({ position: 5 })
+        bars.set(false)
+        time.set({ position: 6 })
+        time.set({ position: 7 })
+        expect(shown.get().position).toBe(5)
+        bars.set(true)
+        time.set({ position: 8 })
+        expect(drawn).toEqual([5, 7, 8])
+    })
+
+    it("stops listening to both", () => {
+        const time = createPlayerTimeStore()
+        const bars = createBarsStore()
+        let calls = 0
+        barsTimeStore(time, bars).subscribe(() => calls++)()
+        time.set({ position: 1 })
+        bars.set(false)
+        bars.set(true)
+        expect(calls).toBe(0)
+    })
+})
+
+describe("sleepTimerExpired", () => {
+    it("only a timer that ran out", () => {
+        expect(sleepTimerExpired(1000, 2000)).toBe(true)
+        expect(sleepTimerExpired(3000, 2000)).toBe(false)
+        expect(sleepTimerExpired("episode", 2000)).toBe(false)
+        expect(sleepTimerExpired(null, 2000)).toBe(false)
+    })
+})
+
+describe("batchFileFor", () => {
+    const batch = { current: 5, currentEpisodeNumber: 3, files: [3, 4, 5, 6, 7].map(index => ({ index })) }
+    it("goes back for the previous episode, on for the next, and two on for the one after", () => {
+        expect(batchFileFor(batch, 2)?.index).toBe(4)
+        expect(batchFileFor(batch, 4)?.index).toBe(6)
+        expect(batchFileFor(batch, 5)?.index).toBe(7)
+    })
+    it("has none past the batch or without one", () => {
+        expect(batchFileFor(batch, 9)).toBeUndefined()
+        expect(batchFileFor(undefined, 2)).toBeUndefined()
     })
 })

@@ -132,6 +132,8 @@ export function NativePlayer() {
                         log.info("Watch dropped: closed while loading")
                         break
                     }
+                    // the reset of an aborted start before it would close this one
+                    if (abortTimer.current) clearTimeout(abortTimer.current)
                     setOfflineItem(null)
                     endOnline()
                     const info = payload as NativePlayer_PlaybackInfo
@@ -149,7 +151,8 @@ export function NativePlayer() {
                 case "error": {
                     const error = (payload as { error: string }).error
                     log.error("Error", withoutTokens(String(error ?? "")))
-                    toast.error(t(`Playback error: ${error}`, `Wiedergabefehler: ${error}`))
+                    // an open player shows it over the picture
+                    if (!activeRef.current) toast.error(t(`Playback error: ${error}`, `Wiedergabefehler: ${error}`))
                     setState(draft => {
                         draft.playbackError = error
                     })
