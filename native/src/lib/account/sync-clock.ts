@@ -3,8 +3,8 @@
 import { SYNC_INTERVAL_MS, type SyncTrigger } from "@/core/account/sync"
 
 /*
- * When the account syncs: at the start, every 5 minutes while the app is in front, when the user leaves it and on
- * "Sync now". There is no background job. The sync engine itself skips an "interval" tick that is not due yet and
+ * When the account syncs: at the start, every 5 minutes while the app is in front, when the user leaves it or comes
+ * back and on "Sync now". There is no background job. The sync engine itself skips an "interval" tick that is not due yet and
  * uploads only a changed package, so the clock may ask once a minute without network traffic.
  * Approval requests of new devices are looked for at the start, whenever the app comes to the front, on "Sync now" and
  * then every 5 minutes.
@@ -52,7 +52,7 @@ export function createSyncClock(deps: ClockDeps) {
         appState(state: AppStateName) {
             if (state === "active" && !inFront) {
                 front()
-                quiet(deps.sync("interval"))
+                quiet(deps.sync("return"))
                 requests()
             }
             else if (state === "background" && inFront) {

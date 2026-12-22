@@ -43,11 +43,13 @@ import type { Sodium } from "./sodium"
  */
 
 export const SYNC_INTERVAL_MS = 5 * 60 * 1000
+/** Back in the app: a change just made on the website is wanted now, not at the next tick; only a quick look away asks nothing */
+export const SYNC_RETURN_MS = 30 * 1000
 const MAX_UPLOAD_ATTEMPTS = 3
 /** How long a step that ends the account on this device (sign-out, …) waits for a running sync before it gives it up */
 export const EXCLUSIVE_PATIENCE_MS = 5000
 
-export type SyncTrigger = "interval" | "start" | "leave" | "manual"
+export type SyncTrigger = "interval" | "start" | "return" | "leave" | "manual"
 
 export type SyncOutcome =
     | { state: "signed-out" }
@@ -241,11 +243,14 @@ export class SyncEngine {
         patienceMs?: number
     }) {}
 
-    /** Whether a trigger should run now: the 5-minute tick only after 5 minutes, the others always */
+    /** Whether a trigger should run now: the 5-minute tick only after 5 minutes, coming back only after 30 seconds, the others always */
     isDue(trigger: SyncTrigger, state: Pick<AccountState, "lastSyncAt">): boolean {
         if (trigger !== "manual" && this.deps.now() < this.backoffUntil) return false
-        if (trigger !== "interval") return true
-        return state.lastSyncAt === null || this.deps.now() - state.lastSyncAt >= SYNC_INTERVAL_MS
+        if (trigger !== "interval" && trigger !== "return") return true
+        if (state.lastSyncAt === null) return true
+        const since = this.deps.now() - state.lastSyncAt
+        // below 0: noted while the clock ran ahead, and it was set back since
+        return since < 0 || since >= (trigger === "return" ? SYNC_RETURN_MS : SYNC_INTERVAL_MS)
     }
 
     sync(trigger: SyncTrigger): Promise<SyncResult> {

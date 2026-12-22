@@ -55,7 +55,7 @@ describe("sync clock", () => {
         h.minutes(30)
         expect(h.syncs).toEqual(["start", "leave"])
         h.clock.appState("active")
-        expect(h.syncs.at(-1)).toBe("interval")
+        expect(h.syncs.at(-1)).toBe("return")
         expect(h.requests()).toBe(2)
         expect(h.timer()).not.toBeNull()
     })

@@ -230,6 +230,8 @@ export const REQUEST_TIMEOUT_MS = 30_000
 export const TRANSFER_TIMEOUT_MS = 120_000
 /** Signing out does not wait long for the server: the device forgets the session anyway (flows.ts signOut) */
 export const LOGOUT_TIMEOUT_MS = 5000
+/** The server takes a signature up to 5 minutes off its own time (signature.ts MAX_SKEW_MS); from here on a refusal may be the device clock's fault */
+const CLOCK_TOLERANCE_MS = 4 * 60_000
 
 /** `work`, or the failure of a dropped connection (the text React Native gives it) when it does not end in time */
 function inTime<T>(work: Promise<T>, ms: number): Promise<T> {
@@ -249,7 +251,22 @@ const SIGNATURE_VERSION = "v1"
 const hex = (data: Uint8Array) => Array.from(data, byte => byte.toString(16).padStart(2, "0")).join("")
 
 export class AccountClient {
+    /** How far the server's clock is ahead of this device's (ms), once a refusal showed it: a wrong device clock must not end the session */
+    private clockOffset = 0
+
     constructor(private readonly options: ClientOptions) {}
+
+    private time(): number {
+        return Math.floor((this.options.now ?? Date.now)()) + this.clockOffset
+    }
+
+    /** Whether the time just signed with was too far off the server's (its Date header); from now on the server's counts */
+    private correctClock(date: string | null): boolean {
+        const off = Date.parse(date ?? "") - this.time()
+        if (!(Math.abs(off) > CLOCK_TOLERANCE_MS)) return false
+        this.clockOffset += off
+        return true
+    }
 
     private b64(data: Uint8Array): string {
         return this.options.sodium.to_base64(data, this.options.sodium.base64_variants.URLSAFE_NO_PADDING)
@@ -259,7 +276,7 @@ export class AccountClient {
     private async signature(method: string, url: string, body: Uint8Array, sessionId: string, signer: RequestSigner): Promise<Record<string, string>> {
         const { sodium } = this.options
         const pathAndQuery = /^[a-z]+:\/\/[^/]+(\/.*)$/i.exec(url)?.[1] ?? url
-        const ts = String(Math.floor((this.options.now ?? Date.now)()))
+        const ts = String(this.time())
         const nonce = this.b64(sodium.randombytes_buf(16))
         const text = [SIGNATURE_VERSION, method.toUpperCase(), pathAndQuery, hex(sodium.crypto_hash_sha256(body)), ts, nonce, sessionId].join("\n")
         const signature = await signer.sign(new TextEncoder().encode(text))
@@ -277,19 +294,27 @@ export class AccountClient {
         else if (init.bytes) body = init.bytes
         const url = `${this.options.baseUrl.replace(/\/$/, "")}/v1/${path}`
         const bodyBytes = typeof body === "string" ? new TextEncoder().encode(body) : body ?? new Uint8Array(0)
+        let sign: (() => Promise<Record<string, string>>) | null = null
         if (init.signIn) {
-            Object.assign(headers, await this.signature(method, url, bodyBytes, "-", init.signIn))
+            const signer = init.signIn
+            sign = () => this.signature(method, url, bodyBytes, "-", signer)
         }
         else if (init.auth !== false) {
             const credentials = await this.options.credentials()
             if (credentials) {
                 headers.Authorization = `Bearer ${credentials.sessionToken}`
                 const sessionId = this.b64(sodium.crypto_hash_sha256(new TextEncoder().encode(credentials.sessionToken)))
-                Object.assign(headers, await this.signature(method, url, bodyBytes, sessionId, credentials.signer))
+                sign = () => this.signature(method, url, bodyBytes, sessionId, credentials.signer)
             }
         }
         const patience = init.patience ?? REQUEST_TIMEOUT_MS
-        const response = await inTime(this.options.fetch(url, { method, headers, body }), patience)
+        const request = async () => {
+            const signed = sign ? await sign() : {}
+            return inTime(this.options.fetch(url, { method, headers: { ...headers, ...signed }, body }), patience)
+        }
+        let response = await request()
+        // refused with a time far off the server's: once more with the server's time (the refused request did nothing)
+        if (response.status === 401 && sign && this.correctClock(response.headers.get("Date"))) response = await request()
         if (response.status >= 400) throw await inTime(toError(response), patience)
         // the answer's body has to arrive in time as well
         return {

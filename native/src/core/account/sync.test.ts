@@ -991,3 +991,49 @@ describe("signing out while a sync runs", () => {
         expect(await a.engine.sync("manual")).toMatchObject({ state: "signed-out" })
     })
 })
+
+describe("a clock set back, and an older app beside this one", () => {
+    it("the 5-minute tick runs again after the clock was set back", async () => {
+        const a = await phone(new FakeServer(), { imported: true })
+        expect(a.engine.isDue("interval", { lastSyncAt: clock })).toBe(false)
+        expect(a.engine.isDue("interval", { lastSyncAt: clock - SYNC_INTERVAL_MS })).toBe(true)
+        // coming back from the website: the sync on leaving was a minute ago, its change is wanted now
+        expect(a.engine.isDue("return", { lastSyncAt: clock - 60_000 })).toBe(true)
+        expect(a.engine.isDue("return", { lastSyncAt: clock - 5_000 })).toBe(false)
+        // the last sync was noted while the clock ran a day ahead
+        expect(a.engine.isDue("interval", { lastSyncAt: clock + 86_400_000 })).toBe(true)
+    })
+
+    it("4.5 beside 4.6: the keys only 4.6 keeps on the device stay as each has them, newer settings survive, and the two come to rest", async () => {
+        const server = new FakeServer()
+        const next = await phone(server, { imported: true })
+        const old = await phone(server, { imported: false })
+        old.useDeviceKeys(key => isSyncDeviceKey(key) && !/decoding|video-output/.test(key))
+        next.preferences.set("sea-player-decoding", "\"hardware\"")
+        next.preferences.set("sea-only-in-46", "\"yes\"")
+        await (await next.db()).insert(appearance).values({ id: 1, content: { groupSeriesInLists: true, animeEntryScreenLayout: "stacked" }, createdAt: clock, changedAt: clock })
+        await next.engine.sync("manual")
+        old.preferences.set("sea-player-decoding", "\"software\"")
+        await old.engine.importFromAccount()
+
+        clock += SYNC_INTERVAL_MS
+        await (await old.db()).insert(playlists).values(playlist("From 4.5"))
+        await old.engine.sync("manual")
+        await next.engine.sync("manual")
+        clock += SYNC_INTERVAL_MS
+        next.preferences.set("sea-only-in-46", "\"again\"")
+        await next.engine.sync("manual")
+        await old.engine.sync("manual")
+        await next.engine.sync("manual")
+
+        expect(next.preferences.get("sea-player-decoding")).toBe("\"hardware\"")
+        expect(old.preferences.get("sea-player-decoding")).toBe("\"software\"")
+        for (const one of [next, old]) {
+            expect(one.preferences.get("sea-only-in-46")).toBe("\"again\"")
+            expect((await (await one.db()).select().from(playlists)).map(row => row.name)).toEqual(["From 4.5"])
+            expect((await (await one.db()).select().from(appearance))[0]!.content).toMatchObject({ groupSeriesInLists: true })
+        }
+        // no upload goes back and forth between the two for ever
+        for (const one of [old, next, old, next]) expect(await one.engine.sync("manual")).toMatchObject({ state: "up-to-date" })
+    })
+})

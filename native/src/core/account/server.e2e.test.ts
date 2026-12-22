@@ -9,12 +9,19 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import path from "node:path"
+import { pathToFileURL } from "node:url"
 import { gunzipSync, gzipSync } from "fflate"
-import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { isSyncDeviceKey } from "@/lib/app-backup-keys"
 import { openDatabaseSync } from "../../../test/expo-sqlite"
-import { appearance, playlists } from "../database/schema"
+import { type BackupFile, makeBackup, restoreBackup } from "../backup/backup"
+import {
+    appearance, extensionUserConfigs, homeItems, mangaMappings, mangaPreferences, offlineSettings, onlinestreamMappings, playlists, settingsSections, silencedAnime,
+    torrentKept, watchPositions,
+} from "../database/schema"
+import { DEBRID_KEY_SECRET } from "../debrid/debrid"
+import { APPEARANCE_APP_ONLY, APPEARANCE_FIRST_START, APPEARANCE_SHAPE, type Fields, SETTINGS_SECTIONS, SETTINGS_SHAPE } from "../settings/shape"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { createHmac } from "node:crypto"
 import { AccountClient, type HttpFetch, MailConfirmationError, RateLimitedError, type RequestSigner, UnauthorizedError } from "./client"
@@ -27,6 +34,7 @@ import {
     changeKey, createRecoveryCode, disableWebEdit, enableWebEdit, loginEmail, removeDevice, resetWithRecovery, resetWithoutRecovery, signOut, signupEmail, startFresh, useRecoveryCode,
 } from "./flows"
 import { AccountSession, type SignerStore, sodiumSignerStore } from "./session"
+import { makePackage } from "./package"
 import type { Sodium } from "./sodium"
 import { SyncEngine, coreLocalData } from "./sync"
 import { device, memoryStore, ready } from "./__fixtures__/harness"
@@ -140,8 +148,8 @@ describe.skipIf(!available)("against the real account server (Miniflare)", () =>
 
     let clock = Date.parse("2026-11-17T10:00:00.000Z")
 
-    /** One app install: core data, secured storage, client, sync engine; `ip`: the sender address the server sees */
-    function install(signers?: SignerStore, ip?: string) {
+    /** One app install: core data, secured storage, client, sync engine; `ip`: the sender address the server sees; `off`: how far its clock is off (ms) */
+    function install(signers?: SignerStore, ip?: string, off?: number) {
         const one = device(driver, () => clock)
         const store = memoryStore()
         const session = new AccountSession(store, sodium, signers)
@@ -153,12 +161,16 @@ describe.skipIf(!available)("against the real account server (Miniflare)", () =>
         const net: { fails: ((method: string, url: string) => boolean) | null, lies: ((method: string, url: string, answer: unknown) => unknown) | null } = { fails: null, lies: null }
         const send: HttpFetch = async (url, init) => {
             if (net.fails?.(init.method, url)) throw new TypeError("Network request failed")
-            const answer = await reach(url, init)
+            const reached = await reach(url, init)
+            // Cloudflare's edge puts a Date on every answer; Miniflare has no edge
+            const answer = off && !reached.headers.get("Date")
+                ? { status: reached.status, headers: { get: (name: string) => name === "Date" ? new Date().toUTCString() : reached.headers.get(name) }, json: () => reached.json(), arrayBuffer: () => reached.arrayBuffer() }
+                : reached
             const lie = net.lies
             if (!lie) return answer
             return { status: answer.status, headers: answer.headers, json: async () => lie(init.method, url, await answer.json()), arrayBuffer: () => answer.arrayBuffer() }
         }
-        const client = new AccountClient({ baseUrl, fetch: send, sodium, credentials: () => session.credentials() })
+        const client = new AccountClient({ baseUrl, fetch: send, sodium, credentials: () => session.credentials(), ...(off ? { now: () => Date.now() + off } : {}) })
         const deps: AccountDeps = { client, session, sodium }
         let backups = 0
         let ledger: string | null = null
@@ -1296,6 +1308,313 @@ describe.skipIf(!available)("against the real account server (Miniflare)", () =>
         await signOut(one.deps)
         expect(await one.session.credentials()).toBeNull()
         expect((await one.session.signer()).publicKey).not.toEqual(key)
+    })
+
+    /* ---- An account as big as today's, and the website's own code ---- */
+
+    const MAX_SNAPSHOT = 10 * 1024 * 1024
+    const FIELD_KEYS = /^sea-(video-core-(settings|keybindings)|media-core-preferences|player-track-memory|manga-(resume-locations|entry-(reader-settings|provider|filters))|onlinestream-.*-by-media|anime-spoilers-unhidden-media)$/
+
+    /** Every preference key the app's code names, except the ones that stay on the device */
+    function preferenceKeys(): string[] {
+        const root = path.resolve(__dirname, "../..")
+        const found = new Set<string>()
+        for (const file of readdirSync(root, { recursive: true, encoding: "utf8" })) {
+            if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue
+            for (const match of readFileSync(path.join(root, file), "utf8").matchAll(/"((?:sea-|seanime-mobile-)[a-z0-9-]*[a-z0-9])"/g)) found.add(match[1]!)
+        }
+        return [...found].filter(key => !isSyncDeviceKey(key)).sort()
+    }
+
+    /** Real code of the app as an extension's code: it compresses like code does */
+    function sourceText(): string {
+        const root = path.resolve(__dirname, "../../main")
+        const text = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(file => /\.tsx$/.test(file)).sort().map(file => readFileSync(path.join(root, file), "utf8")).join("\n")
+        // enough for 30 different extensions of 200 KB
+        return text.repeat(Math.ceil(6_000_000 / text.length))
+    }
+
+    const other = (value: unknown, index: number) => typeof value === "boolean" ? !value : typeof value === "number" ? value + 1 : Array.isArray(value) ? [`/storage/${index}`] : `${String(value)}x${index}`
+    const changedFields = (shape: Fields) => Object.fromEntries(Object.entries(shape).map(([name, value], index) => [name, other(value, index)]))
+
+    async function fill(one: ReturnType<typeof install>, code: (index: number) => string) {
+        const lists = { MediaListCollection: { lists: ["CURRENT", "PLANNING", "COMPLETED"].map((status, list) => ({
+            name: status, status, isCustomList: false,
+            entries: Array.from({ length: 100 }, (_, i) => ({
+                id: list * 100 + i + 1, status, score: i % 10, progress: i, repeat: 0,
+                media: { id: 1000 + list * 100 + i, idMal: i, type: "ANIME", episodes: 24, status: "FINISHED", format: "TV", title: { romaji: `Title ${list}-${i}`, english: `English ${i}` }, coverImage: { large: `https://img.example/${list}/${i}.jpg` } },
+            })),
+        })) } }
+        const base = await makeBackup(one.environment, { appVersion: "4.6.0", preferences: {} })
+        await restoreBackup(one.environment, { ...base, localLists: { ANIME: lists } as unknown as BackupFile["localLists"] }, "replace", { preferences: {} })
+        const db = await one.db()
+        for (const section of SETTINGS_SECTIONS) await db.insert(settingsSections).values({ section, content: changedFields(SETTINGS_SHAPE[section]), changedAt: clock })
+        await db.insert(settingsSections).values({ section: "appSwitches", content: { incognitoMode: true, deleteWatchedEpisodes: "ask", prefetchEpisodes: 2 }, changedAt: clock })
+        await db.insert(appearance).values({ id: 1, content: changedFields(APPEARANCE_SHAPE), createdAt: clock, changedAt: clock })
+        await db.insert(homeItems).values(Array.from({ length: 12 }, (_, i) => ({ position: i, itemId: `row-${i}`, kind: "anime-carousel", schemaVersion: 1, options: { sorting: "SCORE_DESC", page: i } })))
+        for (let from = 0; from < 5000; from += 500) await db.insert(watchPositions).values(Array.from({ length: 500 }, (_, i) => ({
+            mediaId: from + i + 1, kind: "onlinestream", episodeNumber: i % 24 + 1, positionSeconds: (from + i) * 0.37, durationSeconds: 1420.5, filepath: "", addedAt: clock - i * 1000, changedAt: clock - i,
+        })))
+        await db.insert(playlists).values(Array.from({ length: 10 }, (_, i) => ({ name: `Playlist ${i}`, episodes: Array.from({ length: 24 }, (_, e) => ({ episode: { baseAnime: { id: i }, episodeNumber: e + 1, displayTitle: `Episode ${e + 1}` }, watchType: "onlinestream", isCompleted: e % 2 === 0 })), createdAt: clock, updatedAt: clock })))
+        await db.insert(onlinestreamMappings).values(Array.from({ length: 200 }, (_, i) => ({ provider: "ext-1", mediaId: i + 1, animeId: `slug-${i}`, origin: "app", changedAt: clock })))
+        await db.insert(mangaMappings).values(Array.from({ length: 200 }, (_, i) => ({ provider: "ext-2", mediaId: i + 1, mangaId: `slug-${i}`, origin: "app", changedAt: clock })))
+        await db.insert(mangaPreferences).values(Array.from({ length: 100 }, (_, i) => ({ mediaId: i + 1, provider: "ext-2", filters: { scanlators: ["one"], language: "en" }, origin: "app", changedAt: clock })))
+        await db.insert(silencedAnime).values(Array.from({ length: 20 }, (_, i) => ({ anilistId: i + 1, createdAt: clock, updatedAt: clock })))
+        await db.insert(torrentKept).values({ key: "settings", content: { enabled: true, preloadNextStream: true }, changedAt: clock })
+        await db.insert(offlineSettings).values({ id: 1, wifiOnly: true, changedAt: clock })
+        for (let i = 0; i < 15; i++) {
+            const id = `ext-${i}`
+            one.files.set(`${id}.json`, JSON.stringify({ id, name: `Extension ${i}`, version: "1.0.0", type: "onlinestream-provider", language: "typescript", payload: code(i) }))
+            await db.insert(extensionUserConfigs).values({ id, version: 1, values: { domain: `https://${i}.example`, apiKey: `key-${i}` }, origin: "app", changedAt: clock })
+        }
+        const keys = preferenceKeys()
+        for (const key of keys) one.preferences.set(key, JSON.stringify(FIELD_KEYS.test(key) ? Object.fromEntries(Array.from({ length: 200 }, (_, i) => [String(i), { value: i, note: key }])) : `value of ${key}`))
+        one.preferences.set("seanime-mobile-profile-picture-synced", JSON.stringify({ jpeg: Buffer.from(random(60_000)).toString("base64"), at: clock }))
+        one.preferences.set("sea-ui-settings-glass", "true")
+        one.secrets.set(DEBRID_KEY_SECRET, "debrid-key")
+        return keys
+    }
+
+    /** What the device would send, without the moment it was made */
+    const content = async (one: ReturnType<typeof install>) => {
+        const { createdAt: _at, ...pkg } = await makePackage(one.environment, { appVersion: "4.6.0", preferences: Object.fromEntries(one.preferences), isDeviceKey: isSyncDeviceKey })
+        return JSON.parse(JSON.stringify(pkg)) as typeof pkg
+    }
+    const mib = (size: number) => `${(size / 1024 / 1024).toFixed(2)} MiB`
+
+    /** Packing megabytes blocks Node for so long that the kept connection is closed meanwhile (ECONNRESET): again on a new one */
+    async function steady<T>(work: () => Promise<T>): Promise<T> {
+        for (let tries = 0; ; tries++) {
+            try {
+                return await work()
+            }
+            catch (error) {
+                if (!(error instanceof TypeError) || tries === 3) throw error
+            }
+        }
+    }
+
+    it("an account of today's size reaches a second device whole; the package stays under the server's limit", async () => {
+        const email = "scale@example.org"
+        const [one, two] = [install(), install()]
+        const text = sourceText()
+        const keys = await fill(one, i => text.slice(i * 200_000, (i + 1) * 200_000))
+        await signupEmail(one.deps, { email, password: PASSWORD, deviceName: "Phone", kdf: KDF })
+        expect(await one.engine.sync("start")).toMatchObject({ state: "uploaded", version: 1 })
+        const size = (await steady(one.client.syncMeta)).size
+        await loginEmail(two.deps, { email, password: PASSWORD, deviceName: "Tablet" })
+        expect(await two.engine.sync("start")).toMatchObject({ state: "import-available" })
+        expect(await two.engine.importFromAccount()).toMatchObject({ state: "updated", version: 1 })
+        const [sent, got] = [await content(one), await content(two)]
+        expect(sent.tables.watchPositions).toHaveLength(5000)
+        expect(sent.tables.settings).toHaveLength(SETTINGS_SECTIONS.length + 1)
+        expect(sent.localLists).not.toBeNull()
+        expect(Object.keys(sent.extensions.files)).toHaveLength(15)
+        expect(Object.keys(sent.preferences).length).toBeGreaterThanOrEqual(keys.length)
+        expect(got).toEqual(sent)
+        expect(two.preferences.has("sea-ui-settings-glass")).toBe(false)
+        // neither side has anything left to send
+        expect(await steady(() => two.engine.sync("manual"))).toMatchObject({ state: "up-to-date" })
+        expect(await steady(() => one.engine.sync("manual"))).toMatchObject({ state: "up-to-date" })
+        expect(size).toBeLessThan(MAX_SNAPSHOT)
+        console.log(`E2E size: ${mib(size)} of ${mib(MAX_SNAPSHOT)}, plain ${mib(JSON.stringify(sent).length)}, ${Object.keys(sent.preferences).length} preferences`)
+
+        // more extensions of the same kind until the server refuses
+        const part = (await sizeWith(one, text, 30) - size) / 15
+        console.log(`E2E limit: ${mib(part)} per 200 KB extension, full at about ${15 + Math.floor((MAX_SNAPSHOT - size) / part)} of them`)
+        expect(part).toBeGreaterThan(10_000)
+        for (let i = 0; i < 5; i++) one.files.set(`big-${i}.json`, JSON.stringify({ id: `big-${i}`, payload: Buffer.from(random(2_000_000)).toString("base64") }))
+        const { version } = await steady(one.client.syncMeta)
+        await expect(steady(() => one.engine.sync("manual"))).rejects.toMatchObject({ status: 413 })
+        expect(await steady(one.client.syncMeta)).toMatchObject({ version })
+        // the account keeps the last good package, and the device syncs again once it is smaller
+        for (let i = 0; i < 5; i++) one.files.delete(`big-${i}.json`)
+        expect(await steady(() => one.engine.sync("manual"))).toMatchObject({ state: expect.stringMatching(/uploaded|up-to-date/) })
+        expect(await steady(() => two.engine.sync("manual"))).toMatchObject({ state: expect.stringMatching(/updated|up-to-date/) })
+        expect(await content(two)).toEqual(await content(one))
+
+        // and the history: 5000 more places, with uneven numbers like real ones
+        const db = await one.db()
+        for (let from = 5000; from < 10_000; from += 500) await db.insert(watchPositions).values(Array.from({ length: 500 }, (_, i) => ({
+            mediaId: 100_000 + (from + i) * 7, kind: "onlinestream", episodeNumber: i % 24 + 1, positionSeconds: Math.random() * 1400, durationSeconds: 1300 + Math.random() * 200, filepath: "", addedAt: clock - Math.floor(Math.random() * 1e10), changedAt: clock - Math.floor(Math.random() * 1e10),
+        })))
+        expect(await steady(() => one.engine.sync("manual"))).toMatchObject({ state: "uploaded" })
+        const more = (await steady(one.client.syncMeta)).size - size
+        console.log(`E2E limit: ${mib(more)} per 5000 history entries, full at about ${5000 + Math.floor((MAX_SNAPSHOT - size) / more * 5000)} of them`)
+    }, 180_000)
+
+    /** The size on the server with extensions up to number `count`; they go again afterwards */
+    async function sizeWith(one: ReturnType<typeof install>, text: string, count: number): Promise<number> {
+        for (let i = 15; i < count; i++) one.files.set(`more-${i}.json`, JSON.stringify({ id: `more-${i}`, payload: text.slice(i * 200_000, (i + 1) * 200_000) }))
+        await steady(() => one.engine.sync("manual"))
+        const { size } = await steady(one.client.syncMeta)
+        for (let i = 15; i < count; i++) one.files.delete(`more-${i}.json`)
+        await steady(() => one.engine.sync("manual"))
+        return size
+    }
+
+    const SITE = path.resolve(__dirname, "../../../../../seanime-mobile-site/assets/account")
+    type Change = { op: "set" | "delete", key: string, value?: unknown }
+    type Vault = {
+        unlockWithPassword(password: string): Promise<unknown>
+        load(): Promise<{ version: number, editable: boolean, package: { tables: Record<string, Record<string, unknown>[]>, preferences: Record<string, string>, secrets: Record<string, unknown> } }>
+        save(changes: Change[]): Promise<{ version: number }>
+        lock(reason: string): Promise<unknown>
+    }
+    type SiteApi = { api(method: string, path: string, body?: unknown): Promise<Record<string, unknown>>, signIn(path: string, body: unknown, challenge: string): Promise<unknown> }
+    const site = async <T>(file: string) => await import(/* @vite-ignore */ pathToFileURL(path.join(SITE, file)).href) as T
+
+    /** What the website's code finds in a browser: a cookie jar in front of the local server, IndexedDB with one store, localStorage */
+    function browser() {
+        const plain = fetch
+        let cookie = ""
+        vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+            const answer = await plain(url.replace(/^https:\/\/api\.seanimemobile\.com\//, baseUrl), {
+                method: init.method, body: init.body, headers: { ...init.headers as Record<string, string>, Origin: "https://seanimemobile.com", ...(cookie ? { Cookie: cookie } : {}) },
+            })
+            const set = answer.headers.get("Set-Cookie")
+            if (set) cookie = set.split(";")[0]!
+            return answer
+        })
+        const items = new Map<string, string>()
+        vi.stubGlobal("localStorage", { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key) })
+        const kept = new Map<string, unknown>()
+        const answered = (result: unknown) => ({ result })
+        const store = { get: (key: string) => answered(kept.get(key)), put: (value: unknown, key: string) => answered(void kept.set(key, value)), delete: (key: string) => answered(void kept.delete(key)) }
+        const later = (target: Record<string, unknown>, name: string) => (queueMicrotask(() => (target[name] as (() => void) | undefined)?.()), target)
+        vi.stubGlobal("indexedDB", { open: () => later({ result: { transaction: () => later({ objectStore: () => store }, "oncomplete"), close: () => undefined } }, "onsuccess") })
+    }
+
+    it.skipIf(!existsSync(SITE))("Edit on the website with the website's own code: app to website and back, unknown data stays, both sides at once", async () => {
+        const email = "website@example.org"
+        const [one, two] = [install(), install()]
+        const text = sourceText()
+        await fill(one, i => text.slice(i * 20_000, (i + 1) * 20_000))
+        // the app grows: a preference, a settings field and an appearance field the website has never heard of
+        one.preferences.set("sea-something-new", "\"kept\"")
+        await signupEmail(one.deps, { email, password: PASSWORD, deviceName: "Phone", kdf: KDF })
+        await one.engine.sync("start")
+        await loginEmail(two.deps, { email, password: PASSWORD, deviceName: "Tablet" })
+        await two.engine.importFromAccount()
+        browser()
+        try {
+            const vault = await site<Vault>("vault.js")
+            const { api, signIn } = await site<SiteApi>("api.js")
+            const keys = await site<{ deriveKeys(password: string, salt: string, kdf: unknown): Promise<{ authKey: string }>, ready(): Promise<void> }>("crypto.js")
+            await keys.ready()
+            const pre = await api("POST", "/auth/prelogin", { email })
+            const { authKey } = await keys.deriveKeys(PASSWORD, pre.salt as string, pre.kdf)
+            await signIn("/auth/login", { email, authKey }, pre.challenge as string)
+
+            // the switch is off by default, and nothing opens then
+            expect(await api("GET", "/account")).toMatchObject({ webEdit: false })
+            await expect(vault.unlockWithPassword(PASSWORD)).rejects.toMatchObject({ code: "web_edit_off" })
+            await enableWebEdit(one.deps, { password: PASSWORD })
+            await vault.unlockWithPassword(PASSWORD)
+
+            const before = await content(one)
+            const seen = await vault.load()
+            const field = (pkg: { tables: Record<string, unknown> }, table: string, key: string, value: unknown, name: string) => ((pkg.tables[table] as Record<string, unknown>[]).find(row => row[key] === value)!.content as Record<string, unknown>)[name]
+            expect(seen).toMatchObject({ version: 1, editable: true })
+            expect(field(seen.package, "settings", "section", "library", "autoScan")).toBe(true)
+
+            // website to app: one of each kind it can change
+            const S = "\u001f"
+            expect(await vault.save([
+                { op: "set", key: `f/t/settings/library${S}autoScan`, value: false },
+                { op: "set", key: `f/t/appearance/1${S}hideAnimeSpoilers`, value: false },
+                { op: "set", key: "p/sea-ui-settings-accent", value: "\"rose\"" },
+                { op: "set", key: "s/seanime-core-debrid-api-key", value: "new-debrid-key" },
+            ])).toMatchObject({ version: 2 })
+            expect(await one.engine.sync("manual")).toMatchObject({ state: "updated", version: 2 })
+            const after = await content(one)
+            expect(field(after, "settings", "section", "library", "autoScan")).toBe(false)
+            expect(field(after, "appearance", "id", 1, "hideAnimeSpoilers")).toBe(false)
+            expect(one.preferences.get("sea-ui-settings-accent")).toBe("\"rose\"")
+            expect(one.secrets.get(DEBRID_KEY_SECRET)).toBe("new-debrid-key")
+            // and nothing else changed: put the four back and it is the package from before
+            const undone = structuredClone(after)
+            const set = (table: "settings" | "appearance", at: (row: Record<string, unknown>) => boolean, name: string) => {
+                const row = undone.tables[table]!.find(at)!, old = before.tables[table]!.find(at)!
+                ;(row.content as Record<string, unknown>)[name] = (old.content as Record<string, unknown>)[name]
+                row.changedAt = old.changedAt
+            }
+            set("settings", row => row.section === "library", "autoScan")
+            set("appearance", row => row.id === 1, "hideAnimeSpoilers")
+            undone.preferences["sea-ui-settings-accent"] = before.preferences["sea-ui-settings-accent"]!
+            undone.secrets = before.secrets
+            expect(undone).toEqual(before)
+            expect(after.preferences["sea-something-new"]).toBe("\"kept\"")
+
+            // app to website
+            clock = Math.max(clock, Date.now()) + 60_000
+            one.preferences.set("sea-ui-settings-accent", "\"blue\"")
+            expect(await one.engine.sync("manual")).toMatchObject({ state: "uploaded", version: 3 })
+            expect((await vault.load()).package.preferences["sea-ui-settings-accent"]).toBe("\"blue\"")
+
+            // the tablet changed something, too, before it saw the website's and the phone's changes: all of them stay
+            clock += 60_000
+            two.preferences.set("sea-calendar-new", "\"tablet\"")
+            await vault.save([{ op: "set", key: `f/t/settings/library${S}disableUpdateCheck`, value: false }])
+            expect(await two.engine.sync("manual")).toMatchObject({ state: "merged" })
+            await one.engine.sync("manual")
+            expect(one.preferences.get("sea-calendar-new")).toBe("\"tablet\"")
+            for (const device of [one, two]) {
+                const now = await content(device)
+                expect(field(now, "settings", "section", "library", "disableUpdateCheck")).toBe(false)
+                expect(field(now, "settings", "section", "library", "autoScan")).toBe(false)
+                expect(device.preferences.get("sea-ui-settings-accent")).toBe("\"blue\"")
+            }
+            expect(await content(two)).toEqual(await content(one))
+            await vault.lock("manual")
+        }
+        finally {
+            vi.unstubAllGlobals()
+        }
+    }, 120_000)
+
+    it.skipIf(!existsSync(SITE))("the website's settings are the app's: no unknown name, no other default", async () => {
+        type Item = { at?: { field?: string, look?: string, pref?: string, kept?: string, prefField?: string }, def?: unknown }
+        const { CATEGORIES } = await site<{ CATEGORIES: { groups: { items: Item[] }[] }[] }>("settings-schema.js")
+        const items = CATEGORIES.flatMap(category => category.groups).flatMap(group => group.items).filter(item => item.at)
+        const known = new Set(preferenceKeys())
+        const looks: Fields = { ...APPEARANCE_SHAPE, ...APPEARANCE_APP_ONLY, ...APPEARANCE_FIRST_START }
+        // core/settings/incognito.ts AppSwitches
+        const sections: Record<string, Fields> = { ...SETTINGS_SHAPE, appSwitches: { incognitoMode: false, deleteWatchedEpisodes: "", prefetchEpisodes: 0 } }
+        const unknown: string[] = [], never: string[] = [], defaults: string[] = [], offered = new Set<string>()
+        const check = (name: string, shape: Fields | undefined, field: string, def: unknown) => {
+            offered.add(name)
+            if (!shape || !(field in shape)) unknown.push(name)
+            else if (def !== undefined && JSON.stringify(def) !== JSON.stringify(shape[field])) defaults.push(`${name}: website ${JSON.stringify(def)}, app ${JSON.stringify(shape[field])}`)
+        }
+        for (const { at, def } of items) {
+            if (at!.kept) continue
+            const key = at!.pref ?? at!.prefField
+            if (key) {
+                if (isSyncDeviceKey(key)) never.push(key)
+                else if (!known.has(key)) unknown.push(key)
+            }
+            else if (at!.look) check(`look.${at!.look}`, looks, at!.look, def)
+            else if (at!.field) check(at!.field, sections[at!.field.split(".")[0]!], at!.field.split(".")[1]!, def)
+        }
+        console.log(`E2E website: ${items.length} settings; unknown: ${unknown.join(", ") || "none"}; never taken by the app: ${never.join(", ") || "none"}; other default: ${defaults.join(" | ") || "none"}`)
+        console.log("E2E not on the website:", [...Object.keys(looks).map(name => `look.${name}`), ...Object.entries(sections).flatMap(([section, shape]) => Object.keys(shape).map(name => `${section}.${name}`))].filter(name => !offered.has(name)).join(", "))
+        expect(items.length).toBeGreaterThan(20)
+        expect(unknown).toEqual([])
+    })
+
+    it.each([20, -20, 60 * 24])("a device whose clock is %i minutes off signs up, signs in and syncs", async minutes => {
+        const email = `clock${minutes}@example.org`
+        const ip = `203.0.113.${minutes % 100 + 100}`
+        const wrong = install(undefined, ip, minutes * 60_000)
+        await signupEmail(wrong.deps, { email, password: PASSWORD, deviceName: "Wrong clock", kdf: KDF })
+        expect(await wrong.engine.sync("start")).toMatchObject({ state: "uploaded", version: 1 })
+        const second = install(undefined, ip, minutes * 60_000)
+        expect(await loginEmail(second.deps, { email, password: PASSWORD, deviceName: "Second" })).toMatchObject({ status: "ready" })
+        expect(await second.engine.importFromAccount()).toMatchObject({ state: "updated" })
+        // a session that is really over still ends
+        await second.client.logout()
+        await expect(second.client.syncMeta()).rejects.toThrow(UnauthorizedError)
     })
 })
 
