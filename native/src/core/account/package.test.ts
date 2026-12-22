@@ -8,7 +8,7 @@ import { isDeviceKey } from "@/lib/app-backup-keys"
 import { openDatabaseSync } from "../../../test/expo-sqlite"
 import { beforeAll, describe, expect, it } from "vitest"
 import { makeBackup } from "../backup/backup"
-import { appearance, extensionUserConfigs, settingsSections, watchPositions, mediaserverMappings, mediaserverSeries } from "../database/schema"
+import { apkxRepos, appearance, extensionUserConfigs, ownShows, settingsSections, watchPositions, mediaserverMappings, mediaserverSeries } from "../database/schema"
 import { MEDIASERVER_TOKEN_SECRET } from "../jellyfin/source"
 import { DEBRID_KEY_SECRET } from "../debrid/debrid"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
@@ -60,6 +60,16 @@ async function filled() {
 }
 
 describe("the sync package", () => {
+    it("carries the own TVmaze titles, not the repos of APK extensions (D1, V4)", async () => {
+        const one = await filled()
+        const db = await one.db()
+        await db.insert(ownShows).values({ mediaId: -169, progress: 7, listed: 1, changedAt: CLOCK })
+        await db.insert(apkxRepos).values({ id: "r", baseUrl: "https://example.org/r", format: "json", name: "R", website: null, fingerprint: "print", addedAt: CLOCK, checkedAt: null, blocked: 0 })
+        const pkg = await makePackage(one.environment, app(PREFERENCES))
+        expect(pkg.tables.ownShows).toEqual([{ mediaId: -169, progress: 7, listed: 1, changedAt: CLOCK }])
+        expect(pkg.tables).not.toHaveProperty("apkxRepos")
+    })
+
     it("carries the secrets the file backup leaves out, never the device's or the account's keys", async () => {
         const one = await filled()
         const pkg = await makePackage(one.environment, app(PREFERENCES))

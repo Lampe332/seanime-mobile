@@ -125,6 +125,8 @@ export function keptFor<T>(environment: StreamEnvironment, key: string, mediaId:
     }
     const value = withinLimit(work(), WORK_LIMIT_MS, key)
     const entry: Kept = { value, until: Number.POSITIVE_INFINITY, mediaId, started: now, settled: false }
+    // what ran out goes with the next one (running work has no end yet and stays)
+    for (const [old, other] of kept) if (other.until <= now) kept.delete(old)
     kept.set(key, entry)
     // a failure and an empty list are not kept: a provider that answered nothing once is asked again next time
     const forget = () => {

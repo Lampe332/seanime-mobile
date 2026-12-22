@@ -9,9 +9,10 @@ import { keepAnswer, storedAnswer, storedEntry, withoutEmpty } from "../anilist/
 import { type CoreDatabase, inOrder } from "../database/database"
 import { anilistMedia, offlineItems } from "../database/schema"
 import { CoreError } from "../errors"
+import { emitCoreEvent } from "../events"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
-import { animeMetadata, fanartPart } from "./metadata"
+import { animeMetadata, fanartPart, quickMetadata } from "./metadata"
 import { asLocalFile, episodeOfFile, filesOf, libraryDataOf } from "./local-files"
 import { ownShowOf } from "../tvmaze/own-shows"
 
@@ -50,24 +51,98 @@ function mediaIdOf(request: CoreRequest): number {
     return id
 }
 
-/** The title as the lists keep it; a title not in the lists is asked of AniList (kept under its own question) */
-async function mediaOf(environment: Environment, database: CoreDatabase, id: number): Promise<Json> {
+/** The title as the lists keep it, or null */
+async function listCopy(database: CoreDatabase, id: number): Promise<Json | null> {
     const rows = await inOrder(database, () => database.select({ content: anilistMedia.content }).from(anilistMedia)
         .where(and(eq(anilistMedia.anilistId, id), eq(anilistMedia.kind, "ANIME"))))
-    if (isRecord(rows[0]?.content)) {
-        const stored = rows[0].content
+    return isRecord(rows[0]?.content) ? rows[0].content : null
+}
+
+const titleQuestion = (id: number) => `library-media:${id}`
+
+/** The title as the lists keep it; a title not in the lists is asked of AniList (kept under its own question) */
+async function mediaOf(environment: Environment, database: CoreDatabase, id: number): Promise<Json> {
+    const stored = await listCopy(database, id)
+    if (stored) {
         // the lists' copy is older than its next episode: asked anew, so that the episodes out are right (offline: the copy)
         if (!nextEpisodeAired(stored, environment.now())) return stored
         return await freshListMedia(environment, database, id, stored).catch(() => stored)
     }
     if (isTvmazeId(id)) return tvmazeMedia(environment as CoreEnvironment, id)
-    const question = `library-media:${id}`
+    const question = titleQuestion(id)
     return readThrough<Json>(
         environment as CoreEnvironment,
         () => askMedia(environment, id),
         answer => keepAnswer(database, question, answer, environment.now()),
         async () => (await storedAnswer(database, question)) as Json | null,
     )
+}
+
+/** How long the home page waits for AniList's answer about one title: with a copy to show, and without one */
+const QUICK_KEPT_MS = 500
+const QUICK_NONE_MS = 3000
+/** For this long the home page takes the copy of a title that was just asked: its own reload must not ask again */
+const JUST_ASKED_MS = 5 * 60_000
+/** Late answers that arrive within this time are told together */
+const TELL_TOGETHER_MS = 1000
+
+/** Tells the app that titles of the home page got news after it was given (account-service.ts reads the home page again) */
+export const TITLES_REFRESHED = "library-titles-refreshed"
+
+type Asking = { running: Map<number, Promise<Json>>, answeredAt: Map<number, number>, late: Set<number>, timer: ReturnType<typeof setTimeout> | null }
+const askings = new WeakMap<CoreDatabase, Asking>()
+
+function askingOf(database: CoreDatabase): Asking {
+    let asking = askings.get(database)
+    if (!asking) askings.set(database, asking = { running: new Map(), answeredAt: new Map(), late: new Set(), timer: null })
+    return asking
+}
+
+/**
+ * `mediaOf` for the home page, which never waits for AniList: an answer that takes long gives the copy instead (without
+ * one it fails, and the title is left out). The asking goes on, keeps its answer and tells the app once it is there.
+ */
+async function quickMediaOf(environment: Environment, database: CoreDatabase, id: number): Promise<Json> {
+    const listed = await listCopy(database, id)
+    if (listed && !nextEpisodeAired(listed, environment.now())) return listed
+    const answer = listed ?? await storedAnswer(database, titleQuestion(id))
+    const copy = isRecord(answer) ? answer : null
+    const asking = askingOf(database)
+    const answered = asking.answeredAt.get(id)
+    if (copy && answered !== undefined && Math.abs(environment.now() - answered) < JUST_ASKED_MS) return copy
+
+    let running = asking.running.get(id)
+    if (!running) {
+        const before = JSON.stringify(copy)
+        running = mediaOf(environment, database, id)
+        asking.running.set(id, running)
+        running.then(media => {
+            // AniList away: mediaOf gave the copy again, which is no news
+            if (JSON.stringify(media) === before) return false
+            asking.answeredAt.set(id, environment.now())
+            return true
+        }, () => false).then(news => {
+            asking.running.delete(id)
+            if (asking.late.delete(id) && news) asking.timer ??= setTimeout(() => {
+                asking.timer = null
+                emitCoreEvent(TITLES_REFRESHED, null)
+            }, TELL_TOGETHER_MS)
+        }).catch(() => undefined)
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const patience = new Promise<Json>((resolve, reject) => {
+        timer = setTimeout(() => {
+            if (asking.running.has(id)) asking.late.add(id)
+            if (copy) resolve(copy)
+            else reject(new CoreError("AniList has not answered yet", 504))
+        }, copy ? QUICK_KEPT_MS : QUICK_NONE_MS)
+    })
+    try {
+        return await Promise.race([running, patience])
+    }
+    finally {
+        clearTimeout(timer)
+    }
 }
 
 async function askMedia(environment: Environment, id: number): Promise<Json> {
@@ -119,27 +194,25 @@ async function savedEpisodes(database: CoreDatabase, id: number): Promise<Set<nu
     return new Set(rows.map(row => Number(row.item.episode)).filter(Number.isInteger))
 }
 
+type Title = { media: Json, metadata: Json | null, out: number, episode: (number: number) => Json }
 type Built = { media: Json, metadata: Json | null, episodes: Json[], out: number }
 
-/** The anime and its main episodes as the core builds them (also for the online streams, streams/onlinestream.ts) */
-export async function animeWithEpisodes(environment: Environment, id: number, readMetadata = animeMetadata): Promise<Built> {
+/** The anime and how to build one of its main episodes (1 … out) */
+async function titleOf(environment: Environment, id: number, readMedia: typeof mediaOf, readMetadata: typeof animeMetadata): Promise<Title> {
     const database = await environment.database()
-    const [media, metadata] = await Promise.all([mediaOf(environment, database, id), readMetadata(environment, id)])
+    const [media, metadata] = await Promise.all([readMedia(environment, database, id), readMetadata(environment, id)])
     const out = episodesOut(media, metadata, environment.now())
     const saved = await savedEpisodes(database, id)
     const metaEpisodes = isRecord(metadata?.episodes) ? metadata.episodes : {}
     const first = metaEpisodes["1"]
     const offset = isRecord(first) ? Math.max(0, whole(first.absoluteEpisodeNumber) - 1) : 0
-    const episodes: Json[] = []
-    for (let number = 1; number <= out; number++) {
-        // a long-running anime has a thousand episodes and more: the thread of the screens gets its turn between them
-        if (number % 250 === 0) await environment.pause("library episodes")
+    const episode = (number: number): Json => {
         const meta = metaEpisodes[String(number)]
         const episodeMetadata = isRecord(meta) ? {
             anidbId: meta.anidbId, image: meta.image, airDate: meta.airDate, length: meta.length,
             summary: meta.summary, overview: meta.overview, hasImage: meta.hasImage, title: meta.title,
         } : { hasImage: false }
-        episodes.push({
+        return {
             type: "main",
             displayTitle: `Episode ${number}`,
             episodeTitle: isRecord(meta) && typeof meta.title === "string" ? meta.title : "",
@@ -154,7 +227,24 @@ export async function animeWithEpisodes(environment: Environment, id: number, re
             isInvalid: false,
             baseAnime: media,
             _isNakamaEpisode: false,
-        })
+        }
+    }
+    return { media, metadata, out, episode }
+}
+
+/** For the home page: the title without waiting for the network, its episodes built only as they are needed */
+export function homeTitle(environment: Environment, id: number): Promise<Title> {
+    return titleOf(environment, id, quickMediaOf, quickMetadata)
+}
+
+/** The anime and its main episodes as the core builds them (also for the online streams, streams/onlinestream.ts) */
+export async function animeWithEpisodes(environment: Environment, id: number, readMetadata = animeMetadata): Promise<Built> {
+    const { media, metadata, out, episode } = await titleOf(environment, id, mediaOf, readMetadata)
+    const episodes: Json[] = []
+    for (let number = 1; number <= out; number++) {
+        // a long-running anime has a thousand episodes and more: the thread of the screens gets its turn between them
+        if (number % 250 === 0) await environment.pause("library episodes")
+        episodes.push(episode(number))
     }
     return { media, metadata, episodes, out }
 }

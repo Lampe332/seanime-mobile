@@ -361,6 +361,22 @@ describe("what the core keeps", () => {
         expect(calls.filter(call => call.startsWith("findEpisodes"))).toHaveLength(2)
     })
 
+    it("drops what ran out when something new is kept, not what still runs (LB7)", async () => {
+        forgetStreamCache()
+        let clock = 0
+        const stream = { core: { now: () => clock }, manage: { place: {} } } as unknown as StreamEnvironment
+        let finish: (value: string[]) => void = () => undefined
+        const running = keptFor(stream, "running", 1, 1000, () => new Promise<string[]>(resolve => { finish = resolve }))
+        for (const episode of [1, 2, 3]) await keptFor(stream, `episode ${episode}`, 1, 1000, async () => [episode])
+        expect(keptStreamAnswers()).toBe(4)
+        clock = 1000
+        await keptFor(stream, "episode 4", 1, 1000, async () => [4])
+        expect(keptStreamAnswers()).toBe(2)
+        finish(["there"])
+        expect(await running).toEqual(["there"])
+        forgetStreamCache()
+    })
+
     it("a failed run is not kept", async () => {
         await ask("POST", "/api/v1/onlinestream/manual-mapping", { provider: "stream", mediaId: 105333, animeId: "broken" })
         await expect(ask("POST", "/api/v1/onlinestream/episode-list", LIST)).rejects.toThrow()

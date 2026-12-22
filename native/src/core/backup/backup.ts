@@ -8,6 +8,8 @@ import { type CoreDatabase, inOrder } from "../database/database"
 import {
     anilistAnswers,
     anilistChanges,
+    apkxExtensions,
+    apkxRepos,
     appearance,
     extensionSandboxSettings,
     extensionUserConfigs,
@@ -18,6 +20,7 @@ import {
     metadataParents,
     offlineSettings,
     onlinestreamMappings,
+    ownShows,
     playlists,
     settingsSections,
     silencedAnime,
@@ -31,12 +34,13 @@ import type { CoreEnvironment } from "../registry"
 /*
  * One file with what the user made in the app, for a new phone or a new install: the settings, the look, the home
  * screen, where each anime was stopped, the playlists, the installed extensions with what was set for them, the manga
- * choices, the changes still waiting for AniList, the local account's lists and the app's own preferences (handed in by
- * the app, the core does not know its store).
+ * choices, the changes still waiting for AniList, the local account's lists, the titles followed from TVmaze, the repos of
+ * APK extensions and the app's own preferences (handed in by the app, the core does not know its store).
  *
  * Never in the file: the AniList token, the debrid key and the Nakama password (they live in the device's secured
  * storage, not here), any field named like a password, key or token, and nothing that is only a copy of something
- * elsewhere (AniList's answers, episode metadata, the scanned files, the downloads and their files).
+ * elsewhere (AniList's answers, episode metadata, the scanned files, the downloads and their files). Of the APK
+ * extensions only the repos: an extension is its APK, and its row without one would show a source that cannot run.
  */
 
 type Json = Record<string, unknown>
@@ -62,6 +66,8 @@ const TABLES = {
     metadataParents,
     playlists,
     torrentKept,
+    ownShows,
+    apkxRepos,
 } satisfies Record<string, SQLiteTable>
 
 export type BackupTable = keyof typeof TABLES
@@ -184,7 +190,8 @@ export async function makeBackup(environment: Environment, app: { appVersion: st
     const database = await environment.database()
     const tables: BackupFile["tables"] = {}
     for (const name of TABLE_NAMES) {
-        const rows = await inOrder(database, () => database.select().from(TABLES[name] as SQLiteTable)) as Json[]
+        const kept = await inOrder(database, () => database.select().from(TABLES[name] as SQLiteTable)) as Json[]
+        const rows = name === "apkxRepos" ? kept.filter(row => !addressWithSecret(row.baseUrl)) : kept
         const column = WITH_SECRETS[name]
         tables[name] = column ? rows.map(row => ({ ...row, [column]: withoutSecrets(row[column]) })) : rows
     }
@@ -298,6 +305,19 @@ function chunks<T>(items: T[], size = 50): T[][] {
     return result
 }
 
+/** A repo's address with a sign-in or a key in it, which has no place in the file */
+const addressWithSecret = (address: unknown) => typeof address !== "string" || /^[^/]*\/\/[^/]*@/.test(address) || address.includes("?")
+
+/**
+ * The repos after a "replace": the file's, but a repo the device knows keeps its pinned key (and its block), and the
+ * repos the installed extensions come from stay, as the extensions do
+ */
+function replacedRepos(rows: Json[], current: Json[], used: Set<string>): Json[] {
+    const known = new Map(current.map(row => [row.id, row]))
+    const inFile = new Set(rows.map(row => row.id))
+    return [...rows.map(row => known.get(row.id) ?? row), ...current.filter(row => !inFile.has(row.id) && used.has(row.id as string))]
+}
+
 /** The rows a table gets from the file: without the file's secrets, with the device's put back; in a merge only what does not clash */
 function rowsFor(name: BackupTable, rows: Json[], current: Json[], mode: RestoreMode): Json[] {
     const column = WITH_SECRETS[name]
@@ -329,7 +349,9 @@ export async function restoreBackup(environment: Environment, file: BackupFile, 
             if (!rows) continue
             const table = TABLES[name] as SQLiteTable
             const present = await transaction.select().from(table) as Json[]
-            const wanted = rowsFor(name, rows, present, mode)
+            const wanted = name === "apkxRepos" && mode === "replace"
+                ? replacedRepos(rows, present, new Set((await transaction.select({ repoId: apkxExtensions.repoId }).from(apkxExtensions)).map(row => row.repoId)))
+                : rowsFor(name, rows, present, mode)
             if (mode === "replace") await transaction.delete(table)
             for (const part of chunks(wanted)) {
                 if (mode === "replace") await transaction.insert(table).values(part as never)

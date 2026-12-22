@@ -7,7 +7,7 @@ import { type ListCollection, keepAnswer, storedAnswer, storedCollection } from 
 import { inOrder } from "../database/database"
 import { watchPositions } from "../database/schema"
 import type { CoreEnvironment, CoreRequest } from "../registry"
-import { animeWithEpisodes } from "./library"
+import { homeTitle } from "./library"
 import { fanartPart, quickMetadata } from "./metadata"
 import { type LocalFileRow, allFiles, asLocalFile, episodeOfFile, libraryDataOf } from "./local-files"
 import { listDataOf } from "../anilist/changes"
@@ -138,8 +138,8 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
     const fromLists = await Promise.all(watching.filter(item => !onDevice.has(item.media.id)).map(async item => {
         await environment.pause("home next episodes")
         const progress = whole(item.entry.progress)
-        const { episodes, out, metadata } = await animeWithEpisodes(environment, item.media.id as number, quickMetadata)
-        const next = progress + 1 > out ? undefined : episodes[progress]
+        const { episode, out, metadata } = await homeTitle(environment, item.media.id as number)
+        const next = progress + 1 > out ? undefined : episode(progress + 1)
         return next ? { ...next, fileMetadata: null, baseAnime: item.media, ...fanartPart(metadata) } : null
     }))
     // anime watched without being on the lists (played online): the episode left unfinished, else the next one that is out
@@ -150,13 +150,13 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
     const outsideLists = await Promise.all(unlisted.map(async row => {
         await environment.pause("home watched outside the lists")
         const number = resumeEpisodeNumber(row)
-        let built: Awaited<ReturnType<typeof animeWithEpisodes>>
+        let built: Awaited<ReturnType<typeof homeTitle>>
         try {
-            built = await animeWithEpisodes(environment, row.mediaId, quickMetadata)
+            built = await homeTitle(environment, row.mediaId)
         } catch {
-            return null // AniList away and the anime never kept: it shows once it can be read
+            return null // AniList away or slow and the anime never kept: it shows once it can be read
         }
-        const next = number <= built.out ? built.episodes[number - 1] : undefined
+        const next = number >= 1 && number <= built.out ? built.episode(number) : undefined
         return next ? { ...next, fileMetadata: null, ...fanartPart(built.metadata) } : null
     }))
     return {
@@ -328,8 +328,9 @@ async function ownFilesPart(environment: Environment, entries: ListEntry[]): Pro
             const next = own.find(file => file.type === "main" && file.episode === progress + 1)
             if (next) upNext.push((async () => {
                 await environment.pause("home local files")
-                const { episodes, metadata } = await animeWithEpisodes(environment, id, quickMetadata)
-                return { ...episodeOfFile(next, item.media, episodes), ...fanartPart(metadata) }
+                const { episode, out, metadata } = await homeTitle(environment, id)
+                const known = next.episode >= 1 && next.episode <= out ? [episode(next.episode)] : []
+                return { ...episodeOfFile(next, item.media, known), ...fanartPart(metadata) }
             })())
         }
     }

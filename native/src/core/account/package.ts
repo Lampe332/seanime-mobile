@@ -55,8 +55,11 @@ const SECRET_TABLES = {
 } as const
 type SecretTable = keyof typeof SECRET_TABLES
 
-/** Tables of the backup that stay on the device: never put into a package, never taken from one (also not an older build's) */
-const DEVICE_TABLES = ["waitingChanges"] as const satisfies readonly BackupTable[]
+/**
+ * Tables of the backup that stay on the device: never put into a package, never taken from one (also not an older build's).
+ * The repos of APK extensions: each device turns those on for itself (schema.ts apkxSettings).
+ */
+const DEVICE_TABLES = ["waitingChanges", "apkxRepos"] as const satisfies readonly BackupTable[]
 
 function withoutDeviceTables<T extends BackupFile>(file: T): T {
     const tables = { ...file.tables }
@@ -194,6 +197,7 @@ const ROW_KEYS = {
     metadataParents: ["mediaId"],
     playlists: ["name"],
     torrentKept: ["key"],
+    ownShows: ["mediaId"],
 } as const satisfies Record<Exclude<BackupTable, "homeItems" | (typeof DEVICE_TABLES)[number]>, readonly string[]>
 type RowTable = keyof typeof ROW_KEYS
 const ROW_TABLES = Object.keys(ROW_KEYS) as RowTable[]

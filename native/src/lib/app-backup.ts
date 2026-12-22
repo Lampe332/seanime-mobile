@@ -14,6 +14,8 @@ import { Directory, File, Paths } from "expo-file-system"
  * the system's document picker.
  * Before every restore the current state is written to one file in the app's own folder, so the last restore can be
  * undone. The app starts anew after a restore: its screens and caches read everything again.
+ * The core's data and the app's preferences are two stores. A note says what is still to do, so that a restore Android
+ * cut off in between is brought to its end at the next start (finishUnfinishedRestore).
  */
 
 /** The app's own preferences without the device's keys (also the account sync's part) */
@@ -27,10 +29,26 @@ export function appPreferences(): Record<string, string> {
     return result
 }
 
-function safetyFile(): File {
+function backupFolderFile(name: string): File {
     const folder = new Directory(Paths.document, "backups")
     if (!folder.exists) folder.create({ intermediates: true })
-    return new File(folder, "before-restore.json")
+    return new File(folder, name)
+}
+
+const safetyFile = () => backupFolderFile("before-restore.json")
+const unfinishedFile = () => backupFolderFile("restore-unfinished.json")
+
+/** Writes the whole text or leaves the file as it was */
+async function writeWhole(file: File, text: string): Promise<void> {
+    const part = new File(file.parentDirectory, `${file.name}.part`)
+    try {
+        part.write(text)
+        await part.move(file, { overwrite: true })
+    }
+    catch (error) {
+        discard(part)
+        throw error
+    }
 }
 
 /** Removes a half-written file; when even that fails, the error of the writing is still the one to tell */
@@ -102,33 +120,73 @@ export class SafetyBackupError extends Error {
 /**
  * Restores a backup: the current state goes to the safety file first, then the app starts anew. When the safety file
  * cannot be written the restore does not start (SafetyBackupError). The restore itself is not one step: a failure
- * after the safety file may leave a part restored, which "Undo last restore" takes back.
+ * after the safety file may leave a part restored, which "Undo last restore" takes back; an app that was ended in
+ * between brings it to its end at the next start.
  */
 export async function restoreBackupFile(file: BackupFile, mode: RestoreMode): Promise<void> {
     try {
         await writeSafetyBackup()
+        await writeUnfinished({ tries: 0, file, mode })
     }
     catch (error) {
         throw new SafetyBackupError(error)
     }
-    const { preferences } = await coreRestoreBackup(file, mode, { preferences: appPreferences() })
-    writeAppPreferences(preferences)
+    try {
+        const { preferences } = await coreRestoreBackup(file, mode, { preferences: appPreferences() })
+        // not written: the note still names the whole restore, which the next start may do twice
+        await writeUnfinished({ tries: 0, preferences }).catch(() => undefined)
+        writeAppPreferences(preferences)
+    }
+    finally {
+        discard(unfinishedFile())
+    }
+}
+
+/** What is left of a running restore: all of it, or (the core's data are in) the app's preferences */
+type Unfinished = { tries: number } & ({ file: BackupFile, mode: RestoreMode } | { preferences: Record<string, string> })
+
+/** A restore that ends the app each time must not do so at every start */
+const UNFINISHED_TRIES = 3
+
+const writeUnfinished = (left: Unfinished) => writeWhole(unfinishedFile(), JSON.stringify(left))
+
+/**
+ * At the app's start: brings a restore to its end that was cut off (app ended, battery empty). The safety file stays
+ * the state before that restore. True when something was restored: the screens have to read again.
+ */
+export async function finishUnfinishedRestore(): Promise<boolean> {
+    try {
+        const note = unfinishedFile()
+        if (!note.exists) return false
+        let left: Unfinished
+        try {
+            left = JSON.parse(await note.text()) as Unfinished
+        }
+        catch {
+            discard(note)
+            return false
+        }
+        if (!(left.tries < UNFINISHED_TRIES)) {
+            discard(note)
+            return false
+        }
+        await writeUnfinished({ ...left, tries: left.tries + 1 })
+        const { preferences } = "preferences" in left ? left
+            : await coreRestoreBackup(readBackup(JSON.stringify(left.file)), left.mode, { preferences: appPreferences() })
+        writeAppPreferences(preferences)
+        discard(note)
+        return true
+    }
+    catch {
+        return false // the note stays for the next start
+    }
 }
 
 /** The current state into the safety file ("Undo last restore"); also before an import from the account */
 export async function writeSafetyBackup(): Promise<void> {
     const text = JSON.stringify(await makeBackupFile())
-    const safety = safetyFile()
     // the last one stays whole until the new one is
-    const part = new File(safety.parentDirectory, `${safety.name}.part`)
-    try {
-        part.write(text)
-        await part.move(safety, { overwrite: true })
-    }
-    catch (error) {
-        discard(part)
-        throw error
-    }
+    await writeWhole(safetyFile(), text)
 }
 
 /** Preferences from a backup or the account into the app's store; `removed`: keys the account's sync knows as removed */

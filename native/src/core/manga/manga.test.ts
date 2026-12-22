@@ -12,7 +12,7 @@ import { closeExtensionSandboxes } from "../extensions/manage/manage"
 import { nodeSandboxEngine } from "../extensions/sandbox/node-engine"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { chapterNumberOf } from "./library"
-import { CHAPTERS_KEEP_MS, chaptersOf, forgetMangaCache, searchRating } from "./manga"
+import { CHAPTERS_KEEP_MS, chaptersOf, forgetMangaCache, keptFor, keptMangaAnswers, searchRating } from "./manga"
 import { removeMapping, setMapping } from "./mappings"
 import { forgetSourceRefresh } from "./source-refresh"
 import recorded from "./manga.recorded.json"
@@ -424,5 +424,19 @@ describe("manga of the extension host (gate @/aniyomi)", () => {
         // a normal provider is not asked through the host
         const answer = await ask("POST", "/api/v1/manga/pages", { mediaId: 30, provider: "manga", chapterId: "m-0/c0", doublePage: false }) as { pages: { url: string }[] }
         expect(answer.pages[0].url).toBe("https://cdn.example/m-0/c0/0.jpg")
+    })
+})
+
+describe("what the core keeps", () => {
+    it("drops what ran out when something new is kept (LB7)", async () => {
+        forgetMangaCache()
+        let clock = 0
+        const manga = { core: { now: () => clock }, manage: { place: {} } } as unknown as Parameters<typeof keptFor>[0]
+        for (const chapter of [1, 2, 3]) await keptFor(manga, `pages ${chapter}`, 1, 1000, async () => [chapter])
+        expect(keptMangaAnswers()).toBe(3)
+        clock = 1000
+        await keptFor(manga, "pages 4", 1, 1000, async () => [4])
+        expect(keptMangaAnswers()).toBe(1)
+        forgetMangaCache()
     })
 })

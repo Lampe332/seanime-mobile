@@ -4,10 +4,11 @@ import { saveTorrentSettings } from "../torrent/torrent"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { ANILIST_URL, type HttpFetch } from "../anilist/client"
-import { keepCollection } from "../anilist/store"
+import { keepAnswer, keepCollection } from "../anilist/store"
 import { LONGEST_PIECE_MS, type PieceWhere, createBlockingWatch } from "../blocking"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { anilistMedia, episodeMetadata, localFiles, watchPositions } from "../database/schema"
+import { onCoreEvent } from "../events"
 import { type CoreEnvironment, type CoreMethod, matchCoreRoute } from "../registry"
 import { resumeEpisodeNumber, seasonsAround } from "./home"
 import { METADATA_URL } from "./metadata"
@@ -56,6 +57,10 @@ let database: CoreDatabase | null = null
 let anilistUp = true
 /** ani.zip takes the question and never answers */
 let aniZipStuck = false
+/** AniList takes the question about one title and answers only once this list is worked off; null: it answers at once */
+let titlesHeld: (() => void)[] | null = null
+/** AniList's own state of a title (the question about one title) */
+let titles: Record<number, Json> = {}
 let asked: { query: string, variables: Json }[] = []
 let relations: Record<number, Json[]> = {}
 let schedules: Record<number, Json[]> = {}
@@ -70,6 +75,12 @@ const httpFetch: HttpFetch = async (url, init) => {
         const { query, variables } = JSON.parse(init.body ?? "{}") as { query: string, variables: Json }
         asked.push({ query, variables })
         const ids = (variables.ids ?? []) as number[]
+        if (typeof variables.id === "number" && titles[variables.id]) {
+            const answer = reply({ data: { Media: titles[variables.id] } })
+            const held = titlesHeld
+            if (held) await new Promise<void>(resolve => held.push(resolve))
+            return answer
+        }
         if (query.includes("RelatedAnime")) {
             return reply({ data: { Page: { pageInfo: { hasNextPage: false }, media: ids.map(id => ({ id, relations: { edges: relations[id] ?? [] } })) } } })
         }
@@ -143,6 +154,8 @@ beforeEach(() => {
     database = null
     anilistUp = true
     aniZipStuck = false
+    titlesHeld = null
+    titles = {}
     asked = []
     relations = {}
     schedules = {}
@@ -264,6 +277,48 @@ describe("library collection (home)", () => {
         expect(kept.took).toBeLessThan(2000)
         expect(kept.items.map(item => item.episodeTitle)).toEqual(["Kept 1", "Kept 2", "Kept 3", "Kept 4"])
     }, 90_000)
+
+    it("shows the kept titles without waiting for AniList, and tells once when their news are there (LB1, LB2)", async () => {
+        await lists([1, 2].map(id => entry(id, "CURRENT", { updatedAt: 100 - id, progress: 6 }, { episodes: 6, nextAiringEpisode: { airingAt: seconds(now - DAY), timeUntilAiring: 0, episode: 6 } })))
+        const opened = await environment.database()
+        const position = { kind: "onlinestream", episodeNumber: 2, positionSeconds: 100, durationSeconds: 1400, filepath: "", addedAt: now, expiresAt: null }
+        await opened.insert(watchPositions).values([{ ...position, mediaId: 8, changedAt: now }, { ...position, mediaId: 9, changedAt: now - 1 }])
+        await keepAnswer(opened, "library-media:8", media(8), now)
+        for (const id of [1, 2, 8, 9]) titles[id] = media(id, { nextAiringEpisode: { airingAt: seconds(now + 6 * DAY), timeUntilAiring: 1, episode: 8 } })
+        titlesHeld = []
+        let told = 0
+        const end = onCoreEvent(event => void (event.type === "library-titles-refreshed" && told++))
+        const shown = async () => {
+            const started = Date.now()
+            const stream = (await call("GET", "/api/v1/library/collection") as Json).stream as Json
+            return { took: Date.now() - started, items: (stream.continueWatchingList as Json[]).map(item => [(item.baseAnime as Json).id, item.episodeNumber]) }
+        }
+        const first = await shown()
+        expect(first.took).toBeLessThan(5000)
+        // 6 of 6 watched by the old copy: nothing next yet; 9 was never kept
+        expect(first.items).toEqual([[8, 2]])
+        // opened again meanwhile: the running questions are joined, not asked twice
+        expect((await shown()).items).toEqual([[8, 2]])
+        const askedTitles = () => asked.map(item => item.variables.id).filter(id => typeof id === "number").sort()
+        for (const release of titlesHeld) release()
+        titlesHeld = null
+        await expect.poll(() => told, { timeout: 5000 }).toBe(1)
+        expect((await shown()).items).toEqual([[1, 7], [2, 7], [8, 2], [9, 2]])
+        await new Promise(resolve => setTimeout(resolve, 100))
+        end()
+        expect(told).toBe(1)
+        expect(askedTitles()).toEqual([1, 2, 8, 9])
+    }, 120_000)
+
+    it("builds only the next episode of a title with very many (L6)", async () => {
+        await lists([entry(1, "CURRENT", { progress: 1499 }, { status: "FINISHED", episodes: 3000, nextAiringEpisode: null })])
+        const places: string[] = []
+        const matched = matchCoreRoute("GET", "/api/v1/library/collection")!
+        const watched = { ...environment, pause: async (place: string) => void places.push(place) } as CoreEnvironment
+        const answer = await matched.route.answer({ path: matched.path, query: null, body: null }, watched) as Json
+        expect(((answer.stream as Json).continueWatchingList as Json[]).map(item => item.episodeNumber)).toEqual([1500])
+        expect(places).not.toContain("library episodes")
+    })
 
     it("resumes the watched position's episode until 80 % of it, then the next one", () => {
         expect(resumeEpisodeNumber({ episodeNumber: 3, positionSeconds: 1000, durationSeconds: 1400 })).toBe(3)

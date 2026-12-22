@@ -54,10 +54,20 @@ export function readAppDownload(): AppDownloadState {
 const updateFolder = () => new Directory(Paths.document, "app-update")
 const apkFile = (fileName: string) => new File(updateFolder(), fileName)
 
+/** GitHub's list of releases takes a second or two; a connection that hangs ends the check instead of holding it */
+export const CHECK_LIMIT_MS = 15_000
+
 async function fetchUpdate(): Promise<Update | null> {
-    const res = await fetch(RELEASES_URL, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Seanime-Mobile-Updater" } })
-    if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`)
-    return selectUpdate(currentVersion(), parseReleases(await res.json()))
+    const limit = new AbortController()
+    const timer = setTimeout(() => limit.abort(), CHECK_LIMIT_MS)
+    try {
+        const res = await fetch(RELEASES_URL, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Seanime-Mobile-Updater" }, signal: limit.signal })
+        if (!res.ok) throw new Error(`GitHub HTTP ${res.status}`)
+        return selectUpdate(currentVersion(), parseReleases(await res.json()))
+    }
+    finally {
+        clearTimeout(timer)
+    }
 }
 
 /** Asks GitHub; the answer is remembered, so the notice can show it right after a restart. */

@@ -68,12 +68,19 @@ export function forgetMangaCache(mediaId?: number): void {
     for (const [key, entry] of kept) if (mediaId === undefined || entry.mediaId === mediaId) kept.delete(key)
 }
 
-function keptFor<T>(environment: MangaEnvironment, key: string, mediaId: number, lifetime: number, work: () => Promise<T>): Promise<T> {
+/** How many answers the core keeps now (tests) */
+export function keptMangaAnswers(): number {
+    return kept.size
+}
+
+export function keptFor<T>(environment: MangaEnvironment, key: string, mediaId: number, lifetime: number, work: () => Promise<T>): Promise<T> {
     const now = environment.core.now()
     const known = kept.get(key)
     const join = environment.manage.place.join
     if (known && known.until > now) return (join ? join(known.value) : known.value) as Promise<T>
     const value = work()
+    // what ran out goes with the next one: a long reading session else keeps the pages of every chapter
+    for (const [old, entry] of kept) if (entry.until <= now) kept.delete(old)
     kept.set(key, { value, until: now + lifetime, mediaId })
     // a failure and an empty list are not kept: a provider that answered nothing once is asked again next time
     const forget = () => {

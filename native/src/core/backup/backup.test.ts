@@ -9,10 +9,13 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import {
     account,
     anilistChanges,
+    apkxExtensions,
+    apkxRepos,
     appearance,
     extensionUserConfigs,
     homeItems,
     mangaPreferences,
+    ownShows,
     playlists,
     settingsSections,
     torrentKept,
@@ -60,6 +63,13 @@ const collection = (mediaId: number, progress: number) => ({
     MediaListCollection: { lists: [{ status: "CURRENT", name: "Watching", isCustomList: false, entries: [{ id: -mediaId, status: "CURRENT", progress, score: 0, media: { id: mediaId, title: { userPreferred: `Title ${mediaId}` } } }] }] },
 })
 
+const repo = (id: string, fields: Json = {}) => ({
+    id, baseUrl: `https://example.org/${id}`, format: "legacy", name: `Repo ${id}`, website: null, fingerprint: `print-${id}`, addedAt: CLOCK, checkedAt: CLOCK, blocked: 0, ...fields,
+})
+const installedFrom = (repoId: string) => ({
+    pkg: `pkg.${repoId}`, repoId, name: "Made", lang: "en", versionCode: 1, versionName: "1", libVersion: "1.5", fingerprint: `print-${repoId}`, sources: [], apkPath: "/made/up.apk", installedAt: CLOCK,
+})
+
 /** A device with something of every kind, the local account (no AniList account) signed in */
 async function filled() {
     const one = device("a.db")
@@ -77,6 +87,8 @@ async function filled() {
     await db.insert(mangaPreferences).values({ mediaId: 99, provider: "ext-b", filters: { scanlators: ["x"] }, origin: "core", changedAt: CLOCK })
     await db.insert(playlists).values([{ name: "Evening", episodes: [{ mediaId: 21, episodeNumber: 4 }], createdAt: CLOCK, updatedAt: CLOCK }])
     await db.insert(torrentKept).values({ key: "settings", content: { autoSelect: true, slowSeeding: false }, changedAt: CLOCK })
+    await db.insert(ownShows).values({ mediaId: -169, progress: 7, listed: 1, changedAt: CLOCK })
+    await db.insert(apkxRepos).values(repo("one"))
     await keepCollection(db, "ANIME", collection(21, 3), CLOCK)
     one.files.set("ext-a.json", manifest("ext-a"))
     one.files.set("ext-b.json", manifest("ext-b"))
@@ -154,6 +166,42 @@ describe("restoring", () => {
         expect(two.files.size).toBe(2)
         expect([...await disabledIds(two.place)]).toEqual(["ext-b"])
         expect(await storedCollection(await two.db(), "ANIME")).toEqual(await storedCollection(await one.db(), "ANIME"))
+    })
+
+    it("brings the own TVmaze titles back; a file from before they were in it leaves the device's alone (D1)", async () => {
+        const file = await makeBackup((await filled()).environment, { appVersion: "4.6.1", preferences: {} })
+        for (const mode of ["replace", "merge"] as const) {
+            const two = device(`own-${mode}.db`)
+            const db = await two.db()
+            await restoreBackup(two.environment, readBackup(JSON.stringify(file)), mode)
+            expect(await db.select().from(ownShows)).toEqual([{ mediaId: -169, progress: 7, listed: 1, changedAt: CLOCK }])
+            const { ownShows: _own, apkxRepos: _repos, ...tables } = file.tables
+            await restoreBackup(two.environment, readBackup(JSON.stringify({ ...file, tables })), mode)
+            expect(await db.select().from(ownShows)).toHaveLength(1)
+            expect(await db.select().from(apkxRepos)).toHaveLength(1)
+        }
+    })
+
+    it("carries the repos of APK extensions, without addresses that hold a sign-in (V4)", async () => {
+        const one = await filled()
+        await (await one.db()).insert(apkxRepos).values([
+            repo("user", { baseUrl: "https://me:pw-in-address@example.org/r" }),
+            repo("query", { baseUrl: "https://example.org/r?token=key-in-address" }),
+        ])
+        const file = await makeBackup(one.environment, { appVersion: "4.6.1", preferences: {} })
+        expect(file.tables.apkxRepos).toEqual([repo("one")])
+        expect(JSON.stringify(file)).not.toContain("in-address")
+    })
+
+    it("replace keeps a repo's pinned key and the repos the installed extensions come from (V4)", async () => {
+        const file = await makeBackup((await filled()).environment, { appVersion: "4.6.1", preferences: {} })
+        const two = device("b.db")
+        const db = await two.db()
+        await db.insert(apkxRepos).values([repo("one", { fingerprint: "pinned-here", blocked: 1 }), repo("used"), repo("unused")])
+        await db.insert(apkxExtensions).values(installedFrom("used"))
+        await restoreBackup(two.environment, file, "replace")
+        expect((await db.select().from(apkxRepos)).map(row => [row.id, row.fingerprint, row.blocked]).sort()).toEqual([["one", "pinned-here", 1], ["used", "print-used", 0]])
+        expect(await db.select().from(apkxExtensions)).toHaveLength(1)
     })
 
     it("replace keeps the passwords the device has and removes extensions the file does not have", async () => {
