@@ -30,7 +30,7 @@ import { __manga_selectedChapterAtom, useMangaReaderSource } from "@/main/manga/
 import { useHandleMangaChapters } from "@/main/manga/_lib/handle-manga-chapters"
 import { useHandleDownloadMangaChapter, useMangaEntryDownloadedChapters, useRetryFailedMangaDownloads } from "@/main/manga/_lib/handle-manga-downloads"
 import { __manga_preferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
-import { getChapterNumberFromChapter, useMangaDownloadDataUtils } from "@/main/manga/_lib/handle-manga-utils"
+import { getChapterNumberFromChapter, getDecimalFromChapter, useMangaDownloadDataUtils } from "@/main/manga/_lib/handle-manga-utils"
 import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
 import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
 import { __manga_continueIntentAtom, getMangaResumeChapter, isMangaContinueIntentFor } from "@/main/manga/_lib/manga-continue"
@@ -461,7 +461,7 @@ function DownloadedChapters({ entry, chapters, sources, onRetry, isRetrying, onR
     const colors = useThemeColors()
     const t = useTr()
     const { mutate: deleteChapters, isPending: isDeleting } = useDeleteMangaDownloadedChapters(String(entry.mediaId), null)
-    const sorted = React.useMemo(() => chapters.slice().sort((a, b) => getChapterNumberFromChapter(a.chapterNumber) - getChapterNumberFromChapter(b.chapterNumber)), [chapters])
+    const sorted = React.useMemo(() => chapters.slice().sort((a, b) => getDecimalFromChapter(a.chapterNumber) - getDecimalFromChapter(b.chapterNumber)), [chapters])
     const [deleting, setDeleting] = React.useState<MangaDownloadChapterItem | null>(null)
 
     const progress = entry.listData?.progress ?? 0

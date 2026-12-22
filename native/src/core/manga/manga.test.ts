@@ -204,11 +204,11 @@ describe("manga answers against the recorded form", () => {
         }
     })
 
-    it("chapters: the provider's chapters in its own order, in the recorded form; searched with the romaji title and year", async () => {
+    it("chapters: the provider's chapters, oldest first (it lists the newest first), in the recorded form; searched with the romaji title and year", async () => {
         const answer = await ask("POST", "/api/v1/manga/chapters", CHAPTERS) as { chapters: Record<string, unknown>[] }
         expect(differences(answers["GetMangaEntryChapters.mangadex"].data!, answer)).toEqual([])
-        expect(answer.chapters.map(chapter => chapter.index)).toEqual([4, 3, 2, 1, 0])
-        expect(answer.chapters[4]).toEqual({ provider: "manga", id: "m-0/c0", url: "https://manga.example/0", title: "Chapter 1", chapter: "1", index: 0, updatedAt: "2026-01-02T03:04:05+00:00" })
+        expect(answer.chapters.map(chapter => chapter.index)).toEqual([0, 1, 2, 3, 4])
+        expect(answer.chapters[0]).toEqual({ provider: "manga", id: "m-0/c0", url: "https://manga.example/0", title: "Chapter 1", chapter: "1", index: 0, updatedAt: "2026-01-02T03:04:05+00:00" })
         expect(calls).toEqual(["search Sky Garden 2019", "findChapters m-0"])
         expect(Object.keys(answer)).toEqual(["mediaId", "provider", "chapters"])
     })
@@ -404,6 +404,25 @@ describe("chapters of a provider with several languages", () => {
             ...[0, 1].map(index => ({ id: "fr-" + index, chapter: String(index + 1), index, language: "fr" })),
         ]
         expect(chaptersOf("mangafire", list).map(chapter => chapter.id)).toEqual(["en-0", "en-1", "en-2", "fr-0", "fr-1"])
+    })
+
+    // the contract names no order: a provider that lists the newest first turned "next chapter" and "start reading" round
+    it("a provider's newest first list is turned round, `index` with it", () => {
+        const list = ["12", "11", "10.5", "10"].map((chapter, index) => ({ id: "c" + chapter, chapter, index }))
+        expect(chaptersOf("x", list).map(chapter => [chapter.id, chapter.index])).toEqual([["c10", 0], ["c10.5", 1], ["c11", 2], ["c12", 3]])
+        const counted = ["3", "2", "1"].map(chapter => ({ id: "c" + chapter, chapter, index: Number(chapter) - 1 }))
+        expect(chaptersOf("x", counted).map(chapter => [chapter.id, chapter.index])).toEqual([["c1", 0], ["c2", 1], ["c3", 2]])
+    })
+
+    it("only the language listed newest first is turned round, each stays in its places", () => {
+        const list = [["en", "3"], ["en", "2"], ["en", "1"], ["fr", "1"], ["fr", "2"]].map(([language, chapter], index) => ({ id: language + chapter, chapter, index, language }))
+        expect(chaptersOf("x", list).map(chapter => chapter.id)).toEqual(["en1", "en2", "en3", "fr1", "fr2"])
+    })
+
+    it("numbers that start anew in each volume, and chapters without a number, keep their order", () => {
+        const ids = (chapters: string[]) => chaptersOf("x", chapters.map((chapter, index) => ({ id: String(index), chapter, index }))).map(chapter => chapter.id)
+        expect(ids(["1", "2", "3", "1", "2", "3"])).toEqual(["0", "1", "2", "3", "4", "5"])
+        expect(ids(["", "Oneshot", "Extra"])).toEqual(["0", "1", "2"])
     })
 })
 

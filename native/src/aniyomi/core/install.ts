@@ -7,6 +7,7 @@ import { File, Paths } from "expo-file-system"
 
 import type { CoreDatabase } from "@/core/database/database"
 import { CoreError } from "@/core/errors"
+import { inTurn } from "@/core/extensions/in-turn"
 
 import type { HostClient } from "../client"
 import { type HostResult, type HostErrorKind, INCOMPATIBLE_PREFIX, UPDATE_KEPT_PREFIX } from "../types"
@@ -116,7 +117,11 @@ export function checkArchive(repo: StoredRepo, listing: AniyomiListing, archive:
 }
 
 /** Installs the entry, or updates the installed package to it (same or newer version). Returns the stored row. */
-export async function installExtension(deps: InstallDeps, repo: StoredRepo, listing: AniyomiListing): Promise<StoredExtension> {
+export function installExtension(deps: InstallDeps, repo: StoredRepo, listing: AniyomiListing): Promise<StoredExtension> {
+    return inTurn(listing.pkg, () => install(deps, repo, listing))
+}
+
+async function install(deps: InstallDeps, repo: StoredRepo, listing: AniyomiListing): Promise<StoredExtension> {
     const installed = await getExtension(deps.database, listing.pkg)
     checkListing(repo, listing, installed)
     const name = `${listing.pkg}-${listing.versionCode}.apk`
@@ -216,11 +221,13 @@ export function updatesFor(installed: StoredExtension[], repo: StoredRepo, listi
 }
 
 /** Removes an installed extension: the host lets go of it and deletes its read-only copies, the row goes */
-export async function removeExtension(deps: Pick<InstallDeps, "database" | "host">, pkg: string): Promise<void> {
-    const installed = await getExtension(deps.database, pkg)
-    if (!installed) throw new CoreError(`${pkg} is not installed`, 404)
-    await deps.host.removeCopy(pkg)
-    await deleteExtension(deps.database, pkg)
+export function removeExtension(deps: Pick<InstallDeps, "database" | "host">, pkg: string): Promise<void> {
+    return inTurn(pkg, async () => {
+        const installed = await getExtension(deps.database, pkg)
+        if (!installed) throw new CoreError(`${pkg} is not installed`, 404)
+        await deps.host.removeCopy(pkg)
+        await deleteExtension(deps.database, pkg)
+    })
 }
 
 /** A failed probe load: "incompatible" names the class the app lacks, anything else is the host's failure */

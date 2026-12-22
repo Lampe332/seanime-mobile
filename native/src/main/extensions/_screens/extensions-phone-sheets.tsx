@@ -248,7 +248,7 @@ export function ExtensionSheet(props: ExtensionSheetProps) {
     const fetchedNewer = !!latest && latest.version !== extension.version
     const newVersion = fetchedNewer ? latest!.version : updateData?.version
     const diff = updateData?.payload || (fetchedNewer ? latest!.payload : "")
-    const busy = uninstalling || toggling
+    const busy = uninstalling || toggling || updating
 
     const installUpdate = () => install({ manifestUri: (fetchedNewer && latest!.manifestURI) || updateData?.manifestURI || extension.manifestURI }, {
         onSuccess: () => {

@@ -270,9 +270,29 @@ function chapterOf(provider: string, item: Json): Json | null {
     return chapter
 }
 
-/** In the provider's order, as the server keeps it: a provider with several languages counts `index` anew in each one */
+/**
+ * A language's chapters oldest first, as every screen steps through them. The contract names no order, so a list that
+ * mostly counts down is turned round, its `index` with it; any other list stays as it is (volumes count anew).
+ */
+function oldestFirst(chapters: Json[]): Json[] {
+    const numbers = chapters.map(chapter => /\d+(\.\d+)?/.exec(String(chapter.chapter ?? ""))?.[0]).filter(value => value !== undefined).map(Number)
+    const steps = numbers.slice(1).reduce((sum, number, index) => sum + Math.sign(number - numbers[index]), 0)
+    if (steps >= 0) return chapters
+    const indexes = chapters.map(chapter => chapter.index as number).sort((a, b) => a - b)
+    return chapters.slice().reverse().map((chapter, place) => ({ ...chapter, index: indexes[place] }))
+}
+
+/** Each language in its places, as the server keeps the provider's order: one with several languages counts `index` anew in each */
 export function chaptersOf(provider: string, value: unknown): Json[] {
-    return (Array.isArray(value) ? value : []).filter(isRecord).map(item => chapterOf(provider, item)).filter((item): item is Json => item !== null)
+    const chapters = (Array.isArray(value) ? value : []).filter(isRecord).map(item => chapterOf(provider, item)).filter((item): item is Json => item !== null)
+    const languages = new Map<unknown, Json[]>()
+    for (const chapter of chapters) {
+        const own = languages.get(chapter.language)
+        if (own) own.push(chapter)
+        else languages.set(chapter.language, [chapter])
+    }
+    const ordered = new Map([...languages].map(([language, own]) => [language, oldestFirst(own).values()]))
+    return chapters.map(chapter => ordered.get(chapter.language)!.next().value as Json)
 }
 
 function providerChapters(environment: MangaEnvironment, provider: Provider, mediaId: number): Promise<Json[]> {

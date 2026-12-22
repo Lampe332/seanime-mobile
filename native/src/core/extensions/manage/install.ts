@@ -3,6 +3,7 @@
 import { CoreError } from "../../errors"
 import { emitCoreEvent } from "../../events"
 import { type ExtensionManifest, fetchExtensionManifest } from "../fetch-manifest"
+import { inTurn } from "../in-turn"
 import { disabledIds, fileOf, forgetRead, readInstalled, writeDisabled } from "./installed"
 import { PROVIDER } from "./loader"
 import { type ManageEnvironment, fetchWithin, loaderOf, preferencesOf, reloadExtension, rememberSettings, savedUserConfig } from "./manage"
@@ -66,8 +67,13 @@ async function installManifest(environment: ManageEnvironment, manifest: Extensi
 
 /** `POST /api/v1/extensions/external/install` (also the screens' "update": the manifest fetched again, written over) */
 export async function installExtension(environment: ManageEnvironment, manifestUri: string): Promise<{ message: string }> {
+    const before = (await readInstalled(environment.place)).files
     const manifest = await fetchExtensionManifest(manifestUri, environment.fetch)
-    await installManifest(environment, manifest)
+    await inTurn(manifest.id, async () => {
+        // uninstalled while its update was downloading: it stays uninstalled
+        if (before.has(manifest.id) && !(await readInstalled(environment.place)).files.has(manifest.id)) throw new CoreError("extension not found")
+        await installManifest(environment, manifest)
+    })
     return { message: `Successfully installed ${manifest.name}` }
 }
 
@@ -114,7 +120,7 @@ export async function installRepository(environment: ManageEnvironment, body: un
     // one after the other: each writes the folder
     for (const manifest of fetched) {
         try {
-            await installManifest(environment, manifest)
+            await inTurn(manifest.id, () => installManifest(environment, manifest))
             installed.push(manifest)
         }
         catch (error) {
@@ -130,7 +136,11 @@ export async function installRepository(environment: ManageEnvironment, body: un
 }
 
 /** Fetches the extension's manifest again and writes it, when it is a different version */
-export async function updateExtension(environment: ManageEnvironment, id: string): Promise<{ message: string }> {
+export function updateExtension(environment: ManageEnvironment, id: string): Promise<{ message: string }> {
+    return inTurn(id, () => update(environment, id))
+}
+
+async function update(environment: ManageEnvironment, id: string): Promise<{ message: string }> {
     const installed = await readInstalled(environment.place)
     const current = [...installed.extensions, ...installed.disabled].find(extension => extension.id === id)
     const file = installed.files.get(id)
@@ -151,12 +161,14 @@ export async function editExtensionCode(environment: ManageEnvironment, body: un
     const { id, payload } = (body ?? {}) as { id?: unknown, payload?: unknown }
     if (typeof id !== "string" || !id) throw new CoreError("the extension ID is missing")
     if (typeof payload !== "string") throw new CoreError("the code is missing")
-    const installed = await readInstalled(environment.place)
-    const current = [...installed.extensions, ...installed.disabled].find(extension => extension.id === id)
-    const file = installed.files.get(id)
-    if (!current || !file) throw new CoreError("extension not found")
-    await place(environment, { ...current, payload }, file, { preferences: {}, settings: null })
-    return true
+    return inTurn<true>(id, async () => {
+        const installed = await readInstalled(environment.place)
+        const current = [...installed.extensions, ...installed.disabled].find(extension => extension.id === id)
+        const file = installed.files.get(id)
+        if (!current || !file) throw new CoreError("extension not found")
+        await place(environment, { ...current, payload }, file, { preferences: {}, settings: null })
+        return true
+    })
 }
 
 /** `POST /api/v1/extensions/external/disabled` */
@@ -175,7 +187,11 @@ export async function setExtensionDisabled(environment: ManageEnvironment, body:
 }
 
 /** `POST /api/v1/extensions/external/uninstall` */
-export async function uninstallExtension(environment: ManageEnvironment, id: string): Promise<true> {
+export function uninstallExtension(environment: ManageEnvironment, id: string): Promise<true> {
+    return inTurn(id, () => uninstall(environment, id))
+}
+
+async function uninstall(environment: ManageEnvironment, id: string): Promise<true> {
     const installed = await readInstalled(environment.place)
     const file = installed.files.get(id) ?? installed.invalid.find(entry => entry.id === id)?.path.replace(/^extensions\//, "")
     if (!file) throw new CoreError("extension not found")

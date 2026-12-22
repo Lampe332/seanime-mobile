@@ -421,6 +421,66 @@ describe("installing, updating and uninstalling on a test folder", () => {
     })
 })
 
+describe("two calls for one extension at the same time", () => {
+    const uri = "https://ext.example/reader/manifest.json"
+
+    /** The engine answers late; `loading` is done once the trial load of the new code began */
+    function slowEngine() {
+        let began: () => void = () => undefined
+        const loading = new Promise<void>(resolve => {
+            began = resolve
+        })
+        place = {
+            ...place,
+            engine: async () => {
+                began()
+                await new Promise(resolve => setTimeout(resolve, 40))
+                return nodeSandboxEngine
+            },
+        }
+        return loading
+    }
+
+    it("stays uninstalled when it is uninstalled while its update loads", async () => {
+        web[uri] = JSON.stringify(manifest("reader", "manga-provider", "typescript", MANGA_TS, { version: "2.0.0" }))
+        const loading = slowEngine()
+        const update = installExtension(manageEnvironment(), uri).catch(() => null)
+        await loading
+        await uninstallExtension(manageEnvironment(), "reader")
+        await update
+        expect(files.has("reader.json")).toBe(false)
+    })
+
+    it("stays uninstalled when it is uninstalled while its update downloads", async () => {
+        const text = JSON.stringify(manifest("reader", "manga-provider", "typescript", MANGA_TS, { version: "2.0.0" }))
+        let asked: () => void = () => undefined
+        const downloading = new Promise<void>(resolve => {
+            asked = resolve
+        })
+        const slowFetch: HttpFetch = async () => {
+            asked()
+            await new Promise(resolve => setTimeout(resolve, 40))
+            return { status: 200, headers: { get: () => null }, text: async () => text }
+        }
+        const update = installExtension({ ...manageEnvironment(), fetch: slowFetch }, uri)
+        const refused = expect(update).rejects.toThrow("extension not found")
+        await downloading
+        await uninstallExtension(manageEnvironment(), "reader")
+        await refused
+        expect(files.has("reader.json")).toBe(false)
+    })
+
+    it("installs twice without one closing the trial sandbox of the other", async () => {
+        web[uri] = JSON.stringify(manifest("reader", "manga-provider", "typescript", MANGA_TS, { version: "2.0.0" }))
+        const loading = slowEngine()
+        const first = installExtension(manageEnvironment(), uri)
+        await loading
+        const both = await Promise.allSettled([first, installExtension(manageEnvironment(), uri)])
+        expect(both.map(result => result.status)).toEqual(["fulfilled", "fulfilled"])
+        expect(openExtensionSandboxes(place)).toBe(0)
+    })
+})
+
 describe("the changing interfaces, in the form of the recordings (phase 3e-2)", () => {
 
     beforeEach(() => {

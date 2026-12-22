@@ -136,10 +136,16 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
 
     const { mutateAsync: install } = useInstallExternalExtension()
     const [updatingAll, setUpdatingAll] = React.useState(false)
+    // what is installed by now: "Update all" would bring back one that was uninstalled while it waited for its turn
+    const installedNow = React.useRef(installedIds)
+    React.useEffect(() => {
+        installedNow.current = installedIds
+    }, [installedIds])
     const updateAll = async () => {
         setUpdatingAll(true)
         let done = 0
         for (const update of overview.safeUpdates) {
+            if (!installedNow.current.has(update.extensionID)) continue
             try {
                 await install({ manifestUri: update.manifestURI })
                 done++

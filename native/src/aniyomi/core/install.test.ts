@@ -308,3 +308,49 @@ describe("limitedDownload", () => {
         expect(fs.readFileSync(file, "utf8")).toBe("whole")
     })
 })
+
+describe("two calls for one package at the same time", () => {
+    /** the cache of a phone: a new download removes the file of the same name first, then writes it over a while */
+    function slowDeps(): InstallDeps {
+        const own = deps()
+        return {
+            ...own,
+            cache: {
+                ...own.cache,
+                async download(url, name) {
+                    fs.rmSync(path.join(dir, name), { force: true })
+                    await new Promise(resolve => setTimeout(resolve, 20))
+                    return own.cache.download(url, name)
+                },
+            },
+            host: {
+                ...own.host,
+                async inspect(file) {
+                    await new Promise(resolve => setTimeout(resolve, 60))
+                    return own.host.inspect(file)
+                },
+            },
+        }
+    }
+
+    it("both installs succeed, one after the other", async () => {
+        const entry = listing()
+        serve(entry)
+        const first = installExtension(slowDeps(), repo, entry)
+        const second = new Promise(resolve => setTimeout(resolve, 60)).then(() => installExtension(slowDeps(), repo, entry))
+        const both = await Promise.allSettled([first, second])
+        expect(both.map(one => (one.status === "rejected" ? String(one.reason) : "ok"))).toEqual(["ok", "ok"])
+        expect((await getExtension(database, entry.pkg))?.apkPath).toBe([...copies.keys()][0])
+    })
+
+    it("removing during an update leaves neither a row nor a copy", async () => {
+        const old = listing()
+        serve(old)
+        await installExtension(deps(), repo, old)
+        const newer = listing({ versionCode: 4 })
+        serve(newer)
+        await Promise.allSettled([installExtension(slowDeps(), repo, newer), removeExtension(deps(), old.pkg)])
+        expect(await getExtension(database, old.pkg)).toBeNull()
+        expect(copies.size).toBe(0)
+    })
+})
