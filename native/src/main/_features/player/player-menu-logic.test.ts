@@ -11,6 +11,7 @@ import {
     colourProperties,
     landscapeMenuPlacement,
     languageSummary,
+    languageTrack,
     listSummary,
     narrowRows,
     mpvColor,
@@ -31,6 +32,7 @@ import {
     withCaptionLook,
     withSubtitleLook,
 } from "./player-menu-logic"
+import type { PlayerTrack } from "./player-logic"
 
 const en = (english: string) => english
 const settings = (patch: Partial<VideoCoreSettings> = {}): VideoCoreSettings => ({ ...vc_initialSettings, ...patch })
@@ -47,6 +49,50 @@ describe("player settings summaries", () => {
     it("counts list entries", () => {
         expect(listSummary("", en)).toBe("None")
         expect(listSummary(" ^Intro$ , ,^Outro$", en)).toBe("2")
+    })
+})
+
+describe("languages page: the running stream's track of a chosen language", () => {
+    const JAPANESE = "jpn,jp,jap,japanese"
+    const GERMAN = "de,ger,deu,german"
+    const ENGLISH = "en,eng,english"
+    const track = (id: number, type: string, lang: string, title = "", isDefault = false): PlayerTrack => ({ id, type, lang, title, isDefault })
+    const tracks = [
+        track(1, "audio", "jpn"), track(2, "audio", "eng"),
+        track(1, "sub", "eng", "Full", true), track(2, "sub", "ger", "Signs"), track(3, "sub", "ger", "Full"), track(4, "sub", "jpn"),
+    ]
+
+    it("finds the track by type and language, whatever is playing or marked default", () => {
+        expect(languageTrack(tracks, "sub", JAPANESE, 1)?.id).toBe(4)
+        expect(languageTrack(tracks, "audio", ENGLISH, 1)).toBe(tracks[1])
+        expect(languageTrack(tracks, "sub", GERMAN, 0)?.id).toBe(2)
+    })
+
+    it("gives null for a language the stream lacks, never the default or first track", () => {
+        expect(languageTrack(tracks, "audio", GERMAN, 1)).toBeNull()
+        expect(languageTrack([track(1, "sub", "eng", "", true)], "sub", JAPANESE, 1)).toBeNull()
+        expect(languageTrack([], "sub", JAPANESE, 0)).toBeNull()
+    })
+
+    it("keeps the playing track when it already has the language", () => {
+        expect(languageTrack(tracks, "sub", GERMAN, 3)?.id).toBe(3)
+    })
+
+    it("knows two-letter and region codes, and the name in the title of a track without a code", () => {
+        expect(languageTrack([track(1, "sub", "en-US"), track(2, "sub", "ja")], "sub", JAPANESE, 1)?.id).toBe(2)
+        expect(languageTrack([track(1, "sub", "ja"), track(2, "sub", "en-US")], "sub", ENGLISH, 1)?.id).toBe(2)
+        expect(languageTrack([track(1, "sub", "", "Japanese [CC]")], "sub", JAPANESE, 0)?.id).toBe(1)
+    })
+
+    it("does not take a track of another language that only names this one in its title", () => {
+        const list = [track(1, "sub", "eng", "For Japanese audio"), track(2, "sub", "jpn")]
+        expect(languageTrack(list, "sub", JAPANESE, 0)?.id).toBe(2)
+        expect(languageTrack(list.slice(0, 1), "sub", JAPANESE, 0)).toBeNull()
+    })
+
+    it("takes a blacklisted subtitle only when the language has no other", () => {
+        expect(languageTrack(tracks, "sub", GERMAN, 1, "signs, songs")?.id).toBe(3)
+        expect(languageTrack(tracks.slice(0, 4), "sub", GERMAN, 1, "signs")?.id).toBe(2)
     })
 })
 

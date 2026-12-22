@@ -56,7 +56,7 @@ import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, 
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
-import { assStyleCount, colourProperties, landscapeMenuPlacement, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
+import { assStyleCount, colourProperties, landscapeMenuPlacement, languageTrack, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume, VolumeButton, VolumePanel } from "./player-volume"
 import { PICTURE_TEXT_SHADOW, PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
 import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
@@ -662,6 +662,19 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         positionMs: () => timeRef.current.currentTime * 1000,
         sources: translationSources,
     })
+
+    // A subtitle picked in the menu: its "Subtitles" page and its "Languages" page
+    const pickSubtitle = (track: PlayerTrack | null) => {
+        // a translation is no language to remember for the next episode
+        if (track && translation.translatedIds.has(track.id)) {
+            selectSubtitle(track, false)
+            return
+        }
+        if (track?.id !== subId) translation.onPick()
+        selectSubtitle(track)
+        // online streams also keep the web's per-anime subtitle preference (onSubtitlePreferenceChange)
+        onlineEvents?.current?.subtitle(track ? { language: track.lang, label: track.title } : null)
+    }
 
     // Subtitle look, applied on every load (a new view of a refreshed online stream), on every track change and whenever
     // it changes (sizes need a loaded file in mpv): the "Subtitle styles" for an ASS track, the "Caption style" for a plain
@@ -1545,16 +1558,16 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 audioId={audioId}
                 subId={subId}
                 onAudio={track => selectAudio(track)}
-                onSubtitle={track => {
-                    // a translation is no language to remember for the next episode
-                    if (track && translation.translatedIds.has(track.id)) {
-                        selectSubtitle(track, false)
-                        return
-                    }
-                    if (track?.id !== subId) translation.onPick()
-                    selectSubtitle(track)
-                    // online streams also keep the web's per-anime subtitle preference (onSubtitlePreferenceChange)
-                    onlineEvents?.current?.subtitle(track ? { language: track.lang, label: track.title } : null)
+                onSubtitle={pickSubtitle}
+                onLanguage={(type, codes) => {
+                    // the track list is not read yet: the start applies the setting (loadTracks)
+                    if (!tracks.length) return true
+                    const track = languageTrack(tracks.filter(tr => tr.type !== "sub" || !translation.translatedIds.has(tr.id)), type, codes,
+                        type === "sub" ? subId : audioId, settings.preferredSubtitleBlacklist)
+                    if (!track) return false
+                    if (type === "sub") pickSubtitle(track)
+                    else selectAudio(track)
+                    return true
                 }}
                 onTranslateSettings={translation.onSettingsChange}
                 speed={speed}

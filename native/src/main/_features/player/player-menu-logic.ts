@@ -2,7 +2,8 @@ import type { Translate } from "@/lib/app-language"
 import { isTabletScreen, type Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { deviceScreen } from "./device-screen"
-import type { SkipSegment } from "./player-logic"
+import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
+import { trackLanguageName } from "./track-names"
 
 /*
  * Values and mappings of the 2.0.32 player settings (video-core-settings-menu.tsx) for the native player: the option
@@ -23,6 +24,27 @@ export function languageSummary(settings: Pick<VideoCoreSettings, "preferredSubt
         return match ? t(match.en, match.de) : t("Custom", "Eigene")
     }
     return `${name(settings.preferredSubtitleLanguage)} / ${name(settings.preferredAudioLanguage)}`
+}
+
+/**
+ * The running stream's track for a language chosen on the "Languages" page, null when the stream has none. Unlike pickTrack
+ * it knows no remembered track and no fallback: the choice is explicit. A playing track of that language stays, and a
+ * blacklisted subtitle is only taken when the language has no other. The title counts for tracks without a language code.
+ */
+export function languageTrack(tracks: PlayerTrack[], type: "audio" | "sub", codes: string, currentId: number, blacklist = "") {
+    const languages = languageList(codes)
+    const names = languages.filter(l => l.length > 3)
+    const matches = tracks.filter(track => {
+        if (track.type !== type) return false
+        // "ja" and "en-US" are not in the code lists, their language's name is
+        const name = trackLanguageName(track.lang, en => en).toLowerCase()
+        if (!name) return names.some(n => track.title.toLowerCase().includes(n))
+        return languages.includes(track.lang.toLowerCase()) || names.some(n => name.includes(n))
+    })
+    const blocked = type === "sub" ? languageList(blacklist) : []
+    return matches.find(track => track.id === currentId)
+        ?? matches.find(track => !blocked.some(entry => track.title.toLowerCase().includes(entry)))
+        ?? matches[0] ?? null
 }
 
 /** How many entries a comma-separated list holds, "None" when empty (phoneListSummary) */

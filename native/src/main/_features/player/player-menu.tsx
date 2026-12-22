@@ -177,6 +177,8 @@ export function PlayerMenu(props: {
     subtitleKind: SubtitleKind | null
     onAudio: (track: PlayerTrack) => void
     onSubtitle: (track: PlayerTrack | null) => void
+    /** a language chosen on the "Languages" page: switches the running stream's track, false when the stream lacks it */
+    onLanguage: (type: "audio" | "sub", codes: string) => boolean
     speed: number
     onSpeed: (speed: number) => void
     onExternal: (packageName: string) => void
@@ -267,7 +269,7 @@ export function PlayerMenu(props: {
     )
 }
 
-function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, onAudio, onSubtitle, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality,
+function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, onAudio, onSubtitle, onLanguage, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality,
     onSave, saving, onKeep, keepState, onTranslateSettings, open, back, close, landscape, width }: React.ComponentProps<typeof PlayerMenu> & {
     back: () => void
     close: () => void
@@ -280,6 +282,8 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
     const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
     const [sleepTimer, setSleepTimer] = useAtom(vc_sleepTimerAtom)
     const [sleepPick, setSleepPick] = useAtom(player_sleepPickAtom)
+    // "Languages": the group whose last choice the running stream does not offer
+    const [missingLanguage, setMissingLanguage] = React.useState<"audio" | "sub" | null>(null)
     const [boost, setBoost] = useAtom(vc_storedVolumeBoostAtom)
     const [fit, setFit] = useAtom(vc_videoFitAtom)
     const [highlight, setHighlight] = useAtom(vc_highlightOPEDChaptersAtom)
@@ -466,19 +470,31 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                     <OptionRow checked={sleepTimer === "episode"} label={t("End of episode", "Ende der Folge")} onPress={() => setSleepTimer("episode")} />
                 </Page>
             )
-        case "languages":
+        case "languages": {
+            const missing = (
+                <Para className="px-2 pt-2">{t("This stream does not offer this language.", "Dieser Stream bietet diese Sprache nicht an.")}</Para>
+            )
             return (
                 <Page title={t("Languages", "Sprachen")} onBack={back}>
                     <Para>{t("Chosen automatically when an episode starts and the stream offers it.",
                         "Wird beim Start einer Folge automatisch gewählt, wenn der Stream sie anbietet.")}</Para>
                     <PageLabel>{t("Subtitles", "Untertitel")}</PageLabel>
                     {PHONE_LANGUAGES.map(l => <OptionRow key={l.codes} checked={settings.preferredSubtitleLanguage === l.codes} label={t(l.en, l.de)}
-                        onPress={() => setSettings({ ...settings, preferredSubtitleLanguage: l.codes })} />)}
+                        onPress={() => {
+                            setSettings({ ...settings, preferredSubtitleLanguage: l.codes })
+                            setMissingLanguage(onLanguage("sub", l.codes) ? null : "sub")
+                        }} />)}
+                    {missingLanguage === "sub" && missing}
                     <PageLabel>{t("Audio", "Audio")}</PageLabel>
                     {PHONE_LANGUAGES.map(l => <OptionRow key={l.codes} checked={settings.preferredAudioLanguage === l.codes} label={t(l.en, l.de)}
-                        onPress={() => setSettings({ ...settings, preferredAudioLanguage: l.codes })} />)}
+                        onPress={() => {
+                            setSettings({ ...settings, preferredAudioLanguage: l.codes })
+                            setMissingLanguage(onLanguage("audio", l.codes) ? null : "audio")
+                        }} />)}
+                    {missingLanguage === "audio" && missing}
                 </Page>
             )
+        }
         case "delay":
             return (
                 <Page title={t("Subtitle delay", "Untertitel-Versatz")} onBack={back}>
