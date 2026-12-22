@@ -48,7 +48,7 @@ export function ExtensionsSection({ className }: { className?: string }) {
             action={enabled ? <TextAction label={`+ ${t("Add", "Hinzufügen")}`} onPress={() => setAdding({ url: "" })} accessibilityLabel={t("Add a repo", "Repo hinzufügen")} /> : undefined}>
             <View className="gap-3">
                 <RowGroup>
-                    <SwitchRow label={t("Turn on", "Funktion an")}
+                    <SwitchRow label={t("Use APK extensions", "APK-Erweiterungen nutzen")}
                         description={t("Extensions as APK files from repos you add, for anime and manga.", "Erweiterungen als APK-Dateien aus Repos, die du hinzufügst, für Anime und Manga.")}
                         checked={enabled} onCheckedChange={onSwitch} disabled={setState.isPending} />
                 </RowGroup>

@@ -149,7 +149,7 @@ export const HOME_OPTION_LABELS: Record<string, Localized> = {
     "Rereading": ["Rereading", "Lese ich erneut"],
     "Paused": ["Paused", "Pausiert"],
     "Planning": ["Planning", "Geplant"],
-    "Completed": ["Completed", "Abgeschlossen"],
+    "Completed": ["Completed", "Fertig"],
     "Dropped": ["Dropped", "Abgebrochen"],
     "Anime or manga": ["Anime or manga", "Anime oder Manga"],
     "Anime": ["Anime", "Anime"],

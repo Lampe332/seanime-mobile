@@ -229,7 +229,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                         text={t("It has nothing the phone app can use.", "Er enthält nichts, was die Handy-App nutzen kann.")}>
                         <Button intent="secondary" onPress={openRepository}>{t("Change marketplace", "Marktplatz ändern")}</Button>
                     </PhoneEmpty>
-                ) : view.groups.length === 0 ? (view.typeMissing ? (
+                ) : view.groups.length === 0 ? (view.typeMissing ? !missing && (
                     <PhoneEmpty title={t(`${view.typeMissing.noneEn} in this marketplace`, `${view.typeMissing.noneDe} in diesem Marktplatz`)}
                         text={t("Other marketplaces have them.", "Andere Marktplätze haben sie.")}>
                         <Button intent="secondary" onPress={openRepository}>{t("Add marketplace", "Marktplatz hinzufügen")}</Button>
@@ -239,7 +239,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                         {view.filtered && <Button intent="secondary" onPress={resetFilters}>{t("Reset filters", "Filter zurücksetzen")}</Button>}
                     </PhoneEmpty>
                 )) : view.groups.map(group => (
-                    <PhoneSection key={group.type} title={t(group.en, group.de)} action={<Muted style={{ fontVariant: ["tabular-nums"] }}>{group.items.length}</Muted>}
+                    <PhoneSection key={group.type} title={t(group.en, group.de)} action={<Muted className="mr-1.5" style={{ fontVariant: ["tabular-nums"] }}>{group.items.length}</Muted>}
                         note={group.type === "custom-source" ? t("Custom sources let you browse media beyond AniList. They don't stream; that needs a streaming source.",
                             "Eigene Quellen zeigen Titel über AniList hinaus. Sie streamen nicht, dafür braucht es eine Streaming-Quelle.") : undefined}>
                         <RowGroup>

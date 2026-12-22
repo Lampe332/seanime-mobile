@@ -6,6 +6,7 @@ import { type Translate } from "@/lib/app-language"
 import { makeDiagnosticReport } from "@/lib/diagnostics/collect-diagnostics"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { ConfirmSheet, LinkRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
+import { useQueryClient } from "@tanstack/react-query"
 import * as Clipboard from "expo-clipboard"
 import Copy from "lucide-react-native/icons/copy"
 import Share2 from "lucide-react-native/icons/share-2"
@@ -66,6 +67,7 @@ function CacheGroup({ t }: { t: Translate }) {
     // the bucket stays set while the sheet closes, so its title does not jump to the other one on the way out
     const [clear, setClear] = React.useState<"manga" | "onlinestream">("manga")
     const [confirm, setConfirm] = React.useState(false)
+    const queryClient = useQueryClient()
     const ask = (bucket: "manga" | "onlinestream") => {
         setClear(bucket)
         setConfirm(true)
@@ -75,6 +77,8 @@ function CacheGroup({ t }: { t: Translate }) {
         method: API_ENDPOINTS.FILECACHE.RemoveFileCacheBucket.methods[0],
         mutationKey: [API_ENDPOINTS.FILECACHE.RemoveFileCacheBucket.key],
         onSuccess: async () => {
+            // the pages and chapters the app holds itself go too, else a chapter just read shows the old ones for minutes
+            if (clear === "manga") for (const { key } of [API_ENDPOINTS.MANGA.GetMangaEntryPages, API_ENDPOINTS.MANGA.GetMangaEntryChapters]) queryClient.removeQueries({ queryKey: [key] })
             toast.success(t("Cache cleared", "Cache geleert"))
         },
         onError: () => {

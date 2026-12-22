@@ -64,7 +64,7 @@ function Preview({ t, type, media, listData, loading, onOpenPage }: {
         seasonYearLabel(t, media),
         total ? (anime ? plural(t, total, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : plural(t, total, ["1 chapter", "{0} chapters"], ["1 Kapitel", "{0} Kapitel"])) : "",
         media.status ? t(...(MEDIA_STATUS_LABELS[media.status] ?? [media.status, media.status])) : "",
-    ].filter(Boolean).join(" · ")
+    ].filter(Boolean).join(" ·\u00a0")
     const status = listData?.status ? LIST_STATUS[listData.status]?.[type] : undefined
     const progress = listData?.progress
     const text = synopsisText(media.description)

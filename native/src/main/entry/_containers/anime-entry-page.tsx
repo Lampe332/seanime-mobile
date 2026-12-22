@@ -580,7 +580,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
             </View>
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
-                <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" · ")}</Muted>
+                <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" ·\u00a0")}</Muted>
                 {!!average && <View className="mt-2 flex-row">
                     <View accessibilityLabel={t(`Average score ${average}`, `Durchschnittswertung ${average}`)}
                         className="h-7 flex-row items-center gap-1 rounded-full bg-sm-surface-raised px-2.5">

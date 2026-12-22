@@ -479,7 +479,7 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
     const colors = useThemeColors()
     const [manifestUrl, setManifestUrl] = React.useState("")
     const [repositoryUrl, setRepositoryUrl] = React.useState("")
-    const { mutate: find, data: found, isPending: finding, reset: resetFound } = useFetchExternalExtensionData(null)
+    const { mutate: find, data: found, isPending: finding, isError: notFound, reset: resetFound } = useFetchExternalExtensionData(null)
     const { mutate: fromRepository, data: repository, isPending: importing, reset: resetRepository } = useInstallExternalExtensionRepository()
     const { mutate: install, isPending: installing } = useInstallExternalExtension()
     // The page gives the sheet a new key per opening, so links and results of the last visit are gone.
@@ -514,7 +514,9 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
                     onChange={value => {
                         setManifestUrl(value)
                         resetFound()
-                    }} placeholder="https://…/manifest.json" onSubmit={findManifest} />
+                    }} placeholder="https://…/manifest.json" onSubmit={findManifest}
+                    error={notFound ? t("There is no extension behind this link. Check that it leads to the .json file.",
+                        "Hinter diesem Link ist keine Erweiterung. Prüfe, ob er zur .json-Datei führt.") : undefined} />
                 {!found && <Button intent="secondary" loading={finding} onPress={findManifest}>{t("Find extension", "Erweiterung suchen")}</Button>}
                 {!!found && (
                     <View className="gap-3 rounded-surface bg-sm-surface-raised p-4">

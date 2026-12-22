@@ -127,6 +127,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
         if (query.isError || !query.data || hostCheck === "failed") return void toast.error(t("Could not check for updates", "Updates konnten nicht geprüft werden"))
         const count = getInstalledOverview(query.data, "").updates + hostCheck
         if (count) toast.success(count === 1 ? t("1 update available", "1 Update verfügbar") : t(`${count} updates available`, `${count} Updates verfügbar`))
+        else if (!getInstalledOverview(query.data, "").total) toast.info(t("No extension is installed yet", "Noch keine Erweiterung installiert"))
         else toast.info(t("All extensions are up to date", "Alle Erweiterungen sind aktuell"))
     }, [withUpdates, query.isFetching, query.data, query.isError, hostCheck, t])
 

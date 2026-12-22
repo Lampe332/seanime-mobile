@@ -51,6 +51,7 @@ export function useStartMangaDownloadQueue() {
         mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.StartMangaDownloadQueue.key],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
+            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
             toast.info(tr("Downloading chapters", "Kapitel werden heruntergeladen"))
         },
     })
@@ -93,6 +94,7 @@ export function useResetErroredChapterDownloadQueue() {
         mutationKey: [API_ENDPOINTS.MANGA_DOWNLOAD.ResetErroredChapterDownloadQueue.key],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key] })
+            await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key] })
             toast.success(tr("Reset errored chapters", "Fehlerhafte Kapitel zurückgesetzt"))
         },
     })

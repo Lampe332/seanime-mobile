@@ -129,7 +129,11 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
             onPress={() => openEntry(mediaEntryHref(type, media.id))}
             onPressIn={press.pressIn}
             onPressOut={press.pressOut}
-            onLongPress={event => setMenuAt({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })}
+            onLongPress={event => {
+                // a menu with the preview alone would only cost a tap
+                if (!libraryData?.sharedPath && !playlistItem && !pluginItems.length) setPreviewModalMediaId(media.id, type)
+                else setMenuAt({ x: event.nativeEvent.pageX, y: event.nativeEvent.pageY })
+            }}
             delayLongPress={500}>
             <CardMenu anchor={menuAt} title={title} onClose={closeMenu}
                 items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) },
