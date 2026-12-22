@@ -123,10 +123,9 @@ export function historyCover(media: HistoryMedia | null | undefined): string {
 /**
  * V14: the rows to show once the titles have loaded: an entry without a kept title (never opened, AniList out of reach)
  * leaves the list instead of reading only "Anime" with a grey box; `hidden` says how many wait for their title.
- * While the titles still load every entry stays.
+ * While titles load, the ones known so far show (none yet: the page keeps its placeholder rows) and nothing counts as missing.
  */
 export function titledEntries(entries: HistoryEntry[], media: Record<string, HistoryMedia | null | undefined> | null | undefined, loaded: boolean): { shown: HistoryEntry[], hidden: number } {
-    if (!loaded) return { shown: entries, hidden: 0 }
     const shown = entries.filter(entry => historyTitle(media?.[String(entry.mediaId)]) !== "")
-    return { shown, hidden: entries.length - shown.length }
+    return { shown, hidden: loaded ? entries.length - shown.length : 0 }
 }

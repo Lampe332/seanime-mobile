@@ -71,7 +71,7 @@ describe("history titles (V14)", () => {
             { kind: "anime" as const, mediaId: 3, number: "1", at: 1 },
         ]
         const media = { "1": { title: { romaji: "Fool Night" } }, "2": { title: {} } }
-        expect(titledEntries(entries, media, false)).toEqual({ shown: entries, hidden: 0 })
+        expect(titledEntries(entries, media, false)).toEqual({ shown: [entries[0]], hidden: 0 })
         expect(titledEntries(entries, media, true)).toEqual({ shown: [entries[0]], hidden: 2 })
         expect(titledEntries(entries, undefined, true)).toEqual({ shown: [], hidden: 3 })
     })

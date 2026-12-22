@@ -2,6 +2,7 @@ import type { AL_MediaListStatus, Anime_EntryListData, Anime_ScheduleItem } from
 import { formatTime, weekdayNames } from "@/lib/i18n/format"
 import type { Day } from "date-fns"
 import { addDays } from "date-fns/addDays"
+import { addMonths } from "date-fns/addMonths"
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays"
 import { endOfMonth } from "date-fns/endOfMonth"
 import { endOfWeek } from "date-fns/endOfWeek"
@@ -43,6 +44,21 @@ export type CalendarEvent = {
 export type CalendarDayItem = { date: string, isCurrentMonth: boolean, isToday: boolean, events: CalendarEvent[] }
 
 const sameLocalDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+
+const dayKey = (day: Date) => `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`
+
+/** The schedule sorted by local day once: the month grid asks for 42 days, each of them read every item's date before. */
+export function scheduleByDay(schedule: Anime_ScheduleItem[] | null | undefined): (day: Date) => Anime_ScheduleItem[] {
+    const byDay = new Map<string, Anime_ScheduleItem[]>()
+    for (const item of schedule ?? []) {
+        if (!item.dateTime) continue
+        const key = dayKey(new Date(item.dateTime))
+        const items = byDay.get(key)
+        if (items) items.push(item)
+        else byDay.set(key, [item])
+    }
+    return day => byDay.get(dayKey(day)) ?? []
+}
 
 /**
  * The episodes airing on a local day. The user's schedule keeps only titles whose list status is chosen (`statuses`;
@@ -114,6 +130,12 @@ export function stepWeek(selectedDate: string, today: Date, offset: number, by: 
 export function monthOf(selectedDate: string, month: Date): Date {
     const day = parseISO(selectedDate)
     return isSameMonth(day, month) ? month : day
+}
+
+/** The month arrows: the new month opens on its first day, the current one on today. */
+export function stepMonth(month: Date, by: number, today: Date): { month: Date, selectedDate: string } {
+    const first = startOfMonth(addMonths(startOfMonth(month), by))
+    return { month: first, selectedDate: format(isSameMonth(first, today) ? today : first, "yyyy-MM-dd") }
 }
 
 /** Weekday heads in the grid's order. */

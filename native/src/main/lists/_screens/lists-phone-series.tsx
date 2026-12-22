@@ -108,7 +108,7 @@ function SeriesPart({ t, type, entry, counts, onOpen, onCounts }: {
     const progressText = known ? `${progress}/${known}` : String(progress)
     return (
         <View className="flex-row items-center gap-3 py-2">
-            <Pressable accessibilityRole="link" onPress={() => onOpen(media.id)} className="min-w-0 flex-1 flex-row items-center gap-3"
+            <Pressable accessibilityRole="link" onPress={() => onOpen(media.id)} className="min-w-0 flex-1 flex-row items-center gap-3 rounded-surface-sm active:bg-sm-surface-control"
                 accessibilityLabel={[title, facts, status, score > 0 && t(`your score ${formatScore(t, score)}`, `deine Bewertung ${formatScore(t, score)}`), progressText].filter(Boolean).join(", ")}>
                 <Image source={getImageUrl(posterImageOf(media.coverImage))} recyclingKey={String(media.id)} cachePolicy="memory-disk" contentFit="cover"
                     style={{ width: 44, height: 64, borderRadius: 8 }} accessibilityIgnoresInvertColors />

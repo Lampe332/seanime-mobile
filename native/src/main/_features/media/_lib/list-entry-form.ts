@@ -72,7 +72,7 @@ export function listStatusOptions(t: Translate, type: "anime" | "manga", release
 }
 
 /**
- * Choosing a status; completing an anime fills its progress (the desktop status select does the same). With `today`
+ * Choosing a status; completing a title fills its progress, episodes or chapters, as on AniList's own editor. With `today`
  * the dates follow as on AniList's own editor: completing fills an empty completion date, starting to watch an empty
  * start date. The sheet sends both dates as they stand, so an empty one would leave the entry without a date (and the
  * title out of "Your year"). A date that is set is never replaced, and the user can still clear it. Today is not filled
@@ -81,7 +81,7 @@ export function listStatusOptions(t: Translate, type: "anime" | "manga", release
  * finger must not save the whole season as watched.
  */
 export function chooseListStatus(form: ListEntryForm, status: AL_MediaListStatus, media: AL_BaseAnime | AL_BaseManga | undefined, type: "anime" | "manga", today?: Date): ListEntryForm {
-    const episodes = (media as AL_BaseAnime | undefined)?.episodes
+    const total = type === "anime" ? (media as AL_BaseAnime | undefined)?.episodes : (media as AL_BaseManga | undefined)?.chapters
     const { filled, ...rest } = form
     const next: ListEntryForm = { ...rest, status }
     if (status === "COMPLETED") {
@@ -90,9 +90,9 @@ export function chooseListStatus(form: ListEntryForm, status: AL_MediaListStatus
         if (filled.progress && form.progress === filled.progress.to) next.progress = filled.progress.from
         if (filled.completedAt && sameDay(form.completedAt, filled.completedAt)) next.completedAt = null
     }
-    if (type === "anime" && status === "COMPLETED" && episodes) {
-        next.progress = episodes
-        if (form.status !== status && form.progress !== episodes) next.filled = { progress: { from: form.progress, to: episodes } }
+    if (status === "COMPLETED" && total) {
+        next.progress = total
+        if (form.status !== status && form.progress !== total) next.filled = { progress: { from: form.progress, to: total } }
     }
     if (today && status !== form.status) {
         const day = new Date(today.getFullYear(), today.getMonth(), today.getDate())

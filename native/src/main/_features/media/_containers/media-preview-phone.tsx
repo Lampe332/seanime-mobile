@@ -32,7 +32,7 @@ const LIST_STATUS: Record<string, { anime: [string, string], manga: [string, str
     COMPLETED: { anime: ["Completed", "Fertig"], manga: ["Completed", "Fertig"] },
     PAUSED: { anime: ["Paused", "Pausiert"], manga: ["Paused", "Pausiert"] },
     DROPPED: { anime: ["Dropped", "Abgebrochen"], manga: ["Dropped", "Abgebrochen"] },
-    REPEATING: { anime: ["Rewatching", "Schaue ich erneut"], manga: ["Rereading", "Lese ich erneut"] },
+    REPEATING: { anime: ["Rewatching", "Schaue erneut"], manga: ["Rereading", "Lese erneut"] },
 }
 
 type PreviewInfo = { mediaId: number, type: "anime" | "manga" }

@@ -5,7 +5,8 @@ import { Select } from "@/components/ui/select/select"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { SwitchRow } from "@/components/ui/switch/switch"
 import { Muted } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { getAppLanguage, useTr } from "@/lib/app-language"
+import { formatNumber } from "@/lib/i18n/format"
 import {
     adultFilter,
     ANIME_FORMATS,
@@ -96,7 +97,7 @@ export function ListsFilterSheet(props: FilterSheetProps) {
     const seasons = facets && type === "anime" ? orderedFacet(facets.seasons, SEASONS, filters.season) : []
     const years = facets?.years ?? []
     const yearOptions = filters.year && !years.includes(filters.year) ? [filters.year, ...years] : years
-    const count = props.resultCount
+    const count = formatNumber(props.resultCount, getAppLanguage())
     const releaseTitle = type === "anime" ? t("Airing", "Ausstrahlung") : t("Publishing", "Veröffentlichung")
 
     return (

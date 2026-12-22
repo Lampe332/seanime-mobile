@@ -559,7 +559,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     // Only covers of running shows need the clock ("Ep 7 in 2 h").
                     now={type === "anime" && (item.entry.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
                     library={type === "anime" ? libraryOf.get(item.entry.media!.id) : undefined} showUnwatched={showUnwatched}
-                    unread={type === "manga" && (item.entry.status === "CURRENT" || item.entry.status === "REPEATING") ? unreadOf(item.entry) : 0} onContinue={onContinue} />}</ListTile>
+                    unread={type === "manga" && item.entry.status === "CURRENT" ? unreadOf(item.entry) : 0} onContinue={onContinue} />}</ListTile>
         </Animated.View>
     ), [gap, rowGap, swapStyle, tilePad, glass, type, coverWidth, blurAdult, now, excluded, libraryOf, showUnwatched, unreadOf, onContinue])
 

@@ -142,7 +142,7 @@ describe("phone list cards", () => {
         expect(groupCounts("anime", parts, NOW, () => 9, null)).toEqual({ fresh: 2, unread: 0, unwatched: 0 })
         expect(groupCounts("anime", parts, NOW, () => 9, () => undefined)).toEqual({ fresh: 2, unread: 0, unwatched: 2 })
         expect(groupCounts("anime", parts, NOW, () => 9, id => id === 3 ? 5 : undefined)).toEqual({ fresh: 2, unread: 0, unwatched: 7 })
-        const manga = [entry(anime(20, "A"), "CURRENT"), entry(anime(21, "B"), "COMPLETED")]
+        const manga = [entry(anime(20, "A"), "CURRENT"), entry(anime(21, "B"), "COMPLETED"), entry(anime(22, "C"), "REPEATING")]
         expect(groupCounts("manga", manga, NOW, () => 9, () => 4)).toEqual({ fresh: 0, unread: 9, unwatched: 0 })
     })
 

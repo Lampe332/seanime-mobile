@@ -27,7 +27,7 @@ const LIST_STATUSES = ["CURRENT", "REPEATING", "PLANNING", "PAUSED", "COMPLETED"
 
 const STATUS_LABELS: Record<string, Record<ListType, [string, string]>> = {
     CURRENT: { anime: ["Watching", "Schaue ich"], manga: ["Reading", "Lese ich"] },
-    REPEATING: { anime: ["Rewatching", "Schaue ich erneut"], manga: ["Rereading", "Lese ich erneut"] },
+    REPEATING: { anime: ["Rewatching", "Schaue erneut"], manga: ["Rereading", "Lese erneut"] },
     PLANNING: { anime: ["Planning", "Geplant"], manga: ["Planning", "Geplant"] },
     PAUSED: { anime: ["Paused", "Pausiert"], manga: ["Paused", "Pausiert"] },
     COMPLETED: { anime: ["Completed", "Fertig"], manga: ["Completed", "Fertig"] },
@@ -257,7 +257,7 @@ export function groupCounts(type: ListType, parts: readonly ListEntry[], now: nu
         if (part.status !== "CURRENT" && part.status !== "REPEATING") continue
         const info = getCardInfo(type, part, now)
         counts.fresh += info.fresh
-        if (type === "manga") counts.unread += unreadOf(part)
+        if (type === "manga") counts.unread += part.status === "CURRENT" ? unreadOf(part) : 0 // rereading: nothing is new
         else if (localUnwatched) counts.unwatched += localUnwatched(part.media!.id) ?? info.unwatched
     }
     return counts
@@ -295,13 +295,13 @@ export function formatInSpoken(t: Translate, ms: number) {
     return days === 1 ? t("1 day", "1 Tag") : t(`${days} days`, `${days} Tagen`)
 }
 
-/** A score on the 10-point scale without a trailing ".0" ("8.5", German "8,5"). */
 /** A mean score (0..100) as "★ 9.8": always 0-10 with one decimal, the same on the stats and on "Your year" */
 export function formatMeanScore(t: Translate, score: number) {
     const text = `★ ${(Math.round(score) / 10).toFixed(1)}`
     return t(text, text.replace(".", ","))
 }
 
+/** A score on the 10-point scale without a trailing ".0" ("8.5", German "8,5"). */
 export function formatScore(t: Translate, score: number) {
     const text = Number.isInteger(score) ? String(score) : score.toFixed(1)
     return t(text, text.replace(".", ","))

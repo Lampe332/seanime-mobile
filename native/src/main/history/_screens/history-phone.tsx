@@ -5,6 +5,7 @@ import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, TextAction } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
+import { Button } from "@/components/ui/button/button"
 import { Text } from "@/components/ui/text/text"
 import { appLanguageAtom, plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
@@ -46,7 +47,9 @@ export function HistoryPhone() {
     const refresh = () => Promise.all([refetchHistory(), ids.length > 0 ? refetchMedia() : null])
     // for "Today": moves on with the day, not on every render
     const now = useClock()
-    const days = React.useMemo(() => groupByDay(shown, now, language), [shown, now, language])
+    // the page is one scroll view: a long history mounts in steps
+    const [limit, setLimit] = React.useState(PAGE_SIZE)
+    const days = React.useMemo(() => groupByDay(shown.slice(0, limit), now, language), [shown, limit, now, language])
     const { mutate: removeAnime } = useRemoveWatchHistoryItem()
     const { mutate: clearAnime } = useClearWatchHistory()
     const [removing, setRemoving] = React.useState<HistoryEntry | null>(null)
@@ -83,7 +86,7 @@ export function HistoryPhone() {
                 ["No internet connection, so the episodes could not be loaded.", "Keine Internetverbindung, deshalb konnten die Folgen nicht geladen werden."])}>
                 <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchHistory()} />
             </Notice>}
-            {isLoading ? <LoadingRows label={t("Loading history", "Verlauf wird geladen")} count={4} />
+            {isLoading || (entries.length > 0 && !media && !mediaLoaded) ? <LoadingRows label={t("Loading history", "Verlauf wird geladen")} count={4} />
                 : !shown.length && hidden > 0 ? (
                     <PhoneEmpty title={t("Titles not loaded", "Titel nicht geladen")}
                         text={t("Your history has entries, but their titles could not be loaded. Pull down to try again when you're online.", "Dein Verlauf hat Einträge, aber ihre Titel konnten nicht geladen werden. Zieh nach unten, um es online erneut zu versuchen.")} />
@@ -95,7 +98,7 @@ export function HistoryPhone() {
                         <Text accessibilityRole="header" className="px-1 text-[13px] font-semibold tracking-[0.26px] text-sm-text-muted">{day.label}</Text>
                         <View className="gap-0.5 overflow-hidden rounded-surface">
                             {day.entries.map(entry => {
-                                                const title = titleOf(entry)
+                                const title = titleOf(entry)
                                 const line = entryLine(entry, language)
                                 return <HistoryRow key={`${entry.kind}-${entry.mediaId}`} t={t} entry={entry} title={title} line={line}
                                     time={timeOfDay(entry.at, language)} cover={historyCover(media?.[String(entry.mediaId)])} onOpen={open} onRemove={setRemoving} />
@@ -103,6 +106,9 @@ export function HistoryPhone() {
                         </View>
                     </View>
                 ))}
+            {shown.length > limit && <View className="items-center">
+                <Button intent="secondary" onPress={() => setLimit(limit + PAGE_SIZE)}>{t("Load more", "Mehr laden")}</Button>
+            </View>}
             {shown.length > 0 && hidden > 0 && <Text className="px-1 text-[13px] text-sm-text-muted">
                 {plural(t, hidden, ["1 more title shows once its name loads. Pull down to try again.", "{0} more titles show once their names load. Pull down to try again."],
                     ["1 weiterer Titel erscheint, sobald sein Name geladen ist. Zum Wiederholen nach unten ziehen.", "{0} weitere Titel erscheinen, sobald ihre Namen geladen sind. Zum Wiederholen nach unten ziehen."])}
@@ -162,5 +168,6 @@ const HistoryRow = React.memo(function HistoryRow({ t, entry, title, line, time,
     )
 })
 
+const PAGE_SIZE = 60
 const COVER_STYLE = { width: 44, height: 60 }
 const TABULAR = { fontVariant: ["tabular-nums" as const] }

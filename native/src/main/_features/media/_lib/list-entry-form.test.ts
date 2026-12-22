@@ -79,12 +79,14 @@ describe("list entry editor", () => {
         expect(progressMaxFor({ chapters: 140 } as never, "manga")).toBe(140)
     })
 
-    it("offers only Planning before release and fills the progress when an anime is completed", () => {
+    it("offers only Planning before release and fills the progress when a title is completed", () => {
         expect(listStatusOptions(en, "anime", false).map(o => o.value)).toEqual(["PLANNING"])
         expect(listStatusOptions(en, "manga", true).map(o => o.label)).toContain("Reading")
         const form = listEntryDefaults({ status: "CURRENT", progress: 3 })
         expect(chooseListStatus(form, "COMPLETED", { episodes: 12 } as never, "anime").progress).toBe(12)
-        expect(chooseListStatus(form, "COMPLETED", { chapters: 12 } as never, "manga").progress).toBe(3)
+        expect(chooseListStatus(form, "COMPLETED", { chapters: 12 } as never, "manga").progress).toBe(12)
+        expect(chooseListStatus(form, "COMPLETED", {} as never, "manga").progress).toBe(3)
+        expect(chooseListStatus(chooseListStatus(form, "COMPLETED", { chapters: 12 } as never, "manga"), "PAUSED", { chapters: 12 } as never, "manga").progress).toBe(3)
         // with today's date the dates follow like on AniList's editor, a set date stays, the same status changes nothing
         const today = new Date(2026, 10, 25, 14, 30)
         const day = new Date(2026, 10, 25)

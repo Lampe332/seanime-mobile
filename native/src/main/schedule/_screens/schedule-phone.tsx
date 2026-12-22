@@ -4,9 +4,9 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import type { AL_MediaListStatus, Anime_ScheduleItem } from "@/api/generated/types"
 import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
-import { PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"
+import { LoadingRows, Notice, PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"
-import { PhoneEmpty } from "@/components/shared/phone-cards"
+import { PhoneEmpty, useOfflineAware } from "@/components/shared/phone-cards"
 import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
 import { stepIn } from "@/components/ui/core/animations"
 import { cn } from "@/components/ui/core/styling"
@@ -26,8 +26,10 @@ import {
     type CalendarParams,
     DEFAULT_CALENDAR_PARAMS,
     monthOf,
+    scheduleByDay,
     scheduleEvents,
     STATUS_FILTERS,
+    stepMonth,
     stepWeek,
     weekdayLabels,
     weekFirstDay,
@@ -35,15 +37,12 @@ import {
 } from "@/main/schedule/_lib/schedule-phone"
 import { useGlobalScheduleCounts, useGlobalScheduleDay } from "@/main/schedule/_lib/use-global-schedule"
 import { addDays } from "date-fns/addDays"
-import { addMonths } from "date-fns/addMonths"
 import { format } from "date-fns/format"
 import { isSameMonth } from "date-fns/isSameMonth"
-import { useToday } from "@/lib/use-clock"
+import { useClock, useToday } from "@/lib/use-clock"
 import { isToday } from "date-fns/isToday"
 import { isTomorrow } from "date-fns/isTomorrow"
 import { parseISO } from "date-fns/parseISO"
-import { startOfMonth } from "date-fns/startOfMonth"
-import { subMonths } from "date-fns/subMonths"
 import { type DateStyle, formatDate, weekdayNames } from "@/lib/i18n/format"
 import { type EpisodeRun, episodeRunLabel, groupEpisodeRuns } from "@/main/schedule/_lib/episode-runs"
 import { Image } from "expo-image"
@@ -103,8 +102,9 @@ export function ScheduleCalendar({ initialSource }: { initialSource?: "list" | "
     const [weekStartsOn, setWeekStartsOn] = useAtom(weekStartsOnAtom)
 
     const language = useAtomValue(appLanguageAtom)
-    const eventsOn = React.useCallback((day: Date) => scheduleEvents(query.data, day, anilistListData, isAllAnime ? null : params.listStatuses, language),
-        [query.data, anilistListData, isAllAnime, params.listStatuses, language])
+    const itemsOn = React.useMemo(() => scheduleByDay(query.data), [query.data])
+    const eventsOn = React.useCallback((day: Date) => scheduleEvents(itemsOn(day), day, anilistListData, isAllAnime ? null : params.listStatuses, language),
+        [itemsOn, anilistListData, isAllAnime, params.listStatuses, language])
     // today: the grid marks it
     const days = React.useMemo(() => calendarDays(currentDate, weekStartsOn, eventsOn), [currentDate, weekStartsOn, eventsOn, today])
 
@@ -169,13 +169,17 @@ function PhoneSchedule(props: PhoneScheduleProps) {
     const [step, setStep] = React.useState(0)
     const entering = step ? stepIn(isTablet, step > 0) : undefined
 
-    const firstDay = weekFirstDay(new Date(), weekOffset)
-    const week = Array.from({ length: 7 }, (_, i) => addDays(firstDay, i))
+    // the clock moves on by the hour and at midnight, not on every render
+    const now = useClock()
+    const week = React.useMemo(() => {
+        const firstDay = weekFirstDay(new Date(now), weekOffset)
+        return Array.from({ length: 7 }, (_, i) => addDays(firstDay, i))
+    }, [now, weekOffset])
     // All anime loads one day at a time; the grid and the strip get their per-day counts from one range query
-    const countsRange = view === "month" ? [parseISO(days[0].date), addDays(parseISO(days[days.length - 1].date), 1)] : [firstDay, addDays(firstDay, 7)]
+    const countsRange = view === "month" ? [parseISO(days[0].date), addDays(parseISO(days[days.length - 1].date), 1)] : [week[0], addDays(week[0], 7)]
     const { data: allCounts, isLoading: countsLoading } = useGlobalScheduleCounts(countsRange[0], countsRange[1], isAllAnime)
     const countIn = (dates: string[]) => dates.reduce((n, date) => n + (allCounts?.[date] ?? 0), 0)
-    const weekEvents = isAllAnime ? [] : week.map(day => ({ day, events: eventsOn(day) }))
+    const weekEvents = React.useMemo(() => isAllAnime ? [] : week.map(day => ({ day, events: eventsOn(day) })), [isAllAnime, week, eventsOn])
     const weekCount = weekEvents.reduce((n, d) => n + d.events.length, 0)
     const monthCount = days.filter(d => d.isCurrentMonth).reduce((n, d) => n + d.events.length, 0)
 
@@ -189,7 +193,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
             : !allCounts ? t("All anime on AniList", "Alle Anime auf AniList")
                 : view === "week" ? `${episodes(countIn(week.map(d => format(d, "yyyy-MM-dd"))))} · ${weekLabel}`
                     : `${episodes(countIn(days.filter(d => d.isCurrentMonth).map(d => d.date)))} · ${date(currentDate, "month")}`
-        : loading ? t("Loading…", "Lädt …")
+        : loading ? t("Loading…", "Lädt …") : error ? t("Not loaded", "Nicht geladen")
             : view === "week" ? `${episodes(weekCount)} · ${weekLabel}`
                 : `${episodes(monthCount)} · ${date(currentDate, "month")}`
 
@@ -219,10 +223,10 @@ function PhoneSchedule(props: PhoneScheduleProps) {
         selectWeekDay(next.selectedDate)
     }
     const goMonth = (by: number) => {
-        const next = startOfMonth(by > 0 ? addMonths(currentDate, 1) : subMonths(currentDate, 1))
+        const next = stepMonth(currentDate, by, new Date())
         setStep(by)
-        props.onMonth(next)
-        props.onSelectDate(format(next, "yyyy-MM-dd"))
+        props.onMonth(next.month)
+        props.onSelectDate(next.selectedDate)
     }
     const toToday = () => {
         setStep(view === "week" ? -Math.sign(weekOffset) : new Date() > currentDate ? 1 : -1)
@@ -232,11 +236,12 @@ function PhoneSchedule(props: PhoneScheduleProps) {
     }
 
     const selected = days.find(d => d.date === selectedDate) ?? days.find(d => d.isToday && d.isCurrentMonth) ?? days.find(d => d.isCurrentMonth)!
-    const status = error ? <View accessibilityRole="alert" className="py-2">
-            <Text className="leading-[22.5px] text-sm-text-muted">{t("The calendar could not be loaded.", "Der Kalender konnte nicht geladen werden.")}</Text>
-            <View className="-ml-2 self-start"><TextAction label={t("Try again", "Erneut versuchen")} onPress={props.onRetry} /></View>
-        </View>
-        : loading ? <Note>{t("Loading episodes…", "Folgen werden geladen …")}</Note> : null
+    const status = error ? <CalendarError onRetry={props.onRetry} />
+        : loading ? <LoadingRows label={t("Loading episodes…", "Folgen werden geladen …")} count={3} />
+            // every status switched off: the filter is the reason nothing shows, not the list
+            : !isAllAnime && statuses.length === 0 ? <PhoneEmpty title={t("No status selected", "Kein Status gewählt")} text={t("Pick at least one status.", "Wähle mindestens einen Status aus.")}>
+                <Button intent="secondary" onPress={() => setFiltersOpen(true)}>{t("Change filter", "Filter ändern")}</Button>
+            </PhoneEmpty> : null
 
     return (
         <View className="gap-5">
@@ -277,7 +282,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
                         onPrevious={() => goWeek(-1)} onNext={() => goWeek(1)} onToday={weekOffset !== 0 ? toToday : undefined} />
                     <Animated.View key={`week-${weekOffset}`} entering={entering} className="gap-4">
                         {isAllAnime ? <>
-                            <DayStrip week={week} selectedDate={selectedDate} onSelect={selectWeekDay} counts={allCounts} />
+                            <DayStrip week={week} selectedDate={selectedDate} onSelect={selectWeekDay} counts={allCounts} episodes={episodes} />
                             {status ?? <DayList key={selectedDate} title={dayTitle(parseISO(selectedDate))} events={eventsOn(parseISO(selectedDate))}
                                 indicateWatched={props.indicateWatched} episodes={episodes} showEmpty />}
                         </> : status ?? (weekCount === 0
@@ -311,6 +316,17 @@ function PhoneSchedule(props: PhoneScheduleProps) {
 
             <FilterSheet {...props} open={filtersOpen} onOpenChange={setFiltersOpen} />
         </View>
+    )
+}
+
+function CalendarError({ onRetry }: { onRetry: () => void }) {
+    const t = useTr()
+    const offlineAware = useOfflineAware()
+    return (
+        <Notice text={offlineAware(["The calendar could not be loaded.", "Der Kalender konnte nicht geladen werden."],
+            ["No internet connection, so the calendar could not be loaded.", "Keine Internetverbindung, deshalb konnte der Kalender nicht geladen werden."])}>
+            <TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} />
+        </Notice>
     )
 }
 
@@ -354,7 +370,7 @@ function DayColumns({ children }: { children: React.ReactNode }) {
     )
 }
 
-function DayStrip({ week, selectedDate, onSelect, counts }: { week: Date[], selectedDate: string, onSelect: (date: string) => void, counts?: Record<string, number> }) {
+function DayStrip({ week, selectedDate, onSelect, counts, episodes }: { week: Date[], selectedDate: string, onSelect: (date: string) => void, counts?: Record<string, number>, episodes: (n: number) => string }) {
     const { date: dateText, language } = useDateLocale()
     return (
         <View className="flex-row gap-1">
@@ -365,7 +381,7 @@ function DayStrip({ week, selectedDate, onSelect, counts }: { week: Date[], sele
                 const count = counts?.[date]
                 return (
                     <Pressable key={date} accessibilityRole="button" accessibilityState={{ selected: pressed }}
-                        accessibilityLabel={[dateText(day, "weekdayDay"), count ? String(count) : ""].filter(Boolean).join(", ")}
+                        accessibilityLabel={[dateText(day, "weekdayDay"), count ? episodes(count) : ""].filter(Boolean).join(", ")}
                         onPress={() => onSelect(date)}
                         className={cn("min-h-[76px] flex-1 items-center gap-0.5 rounded-surface-sm py-2", pressed ? "bg-brand-500" : "active:bg-sm-surface-control")}>
                         <Text className={cn("text-xs", pressed ? "text-white/85" : "text-sm-text-muted")}>{weekdayNames(language)[(day.getDay() + 6) % 7]}</Text>
@@ -526,16 +542,17 @@ export function ScheduleMonthCalendar({ items, loading, error, onRetry }: { item
     }
     const [step, setStep] = React.useState(0)
     const language = useAtomValue(appLanguageAtom)
-    const eventsOn = React.useCallback((day: Date) => scheduleEvents(items, day, anilistListData, null, language), [items, anilistListData, language])
+    const itemsOn = React.useMemo(() => scheduleByDay(items), [items])
+    const eventsOn = React.useCallback((day: Date) => scheduleEvents(itemsOn(day), day, anilistListData, null, language), [itemsOn, anilistListData, language])
     // today: the grid marks it
     const days = React.useMemo(() => calendarDays(currentDate, weekStartsOn, eventsOn), [currentDate, weekStartsOn, eventsOn, today])
     const selected = days.find(d => d.date === selectedDate) ?? days.find(d => d.isCurrentMonth)!
     const episodes = (n: number) => plural(t, n, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])
     const goMonth = (by: number) => {
-        const next = startOfMonth(by > 0 ? addMonths(currentDate, 1) : subMonths(currentDate, 1))
+        const next = stepMonth(currentDate, by, new Date())
         setStep(by)
-        setCurrentDate(next)
-        setSelectedDate(format(next, "yyyy-MM-dd"))
+        setCurrentDate(next.month)
+        setSelectedDate(next.selectedDate)
     }
     const toToday = () => {
         setStep(new Date() > currentDate ? 1 : -1)
@@ -558,11 +575,8 @@ export function ScheduleMonthCalendar({ items, loading, error, onRetry }: { item
                 onPrevious={() => goMonth(-1)} onNext={() => goMonth(1)} onToday={!isSameMonth(currentDate, new Date()) ? toToday : undefined} />
             <Animated.View key={format(currentDate, "yyyy-MM")} entering={step ? stepIn(isTablet, step > 0) : undefined} className="gap-4">
                 <MonthGrid days={days} selected={selected.date} weekStartsOn={weekStartsOn} onSelect={selectDay} />
-                {error ? <View accessibilityRole="alert" className="py-2">
-                        <Text className="leading-[22.5px] text-sm-text-muted">{t("The calendar could not be loaded.", "Der Kalender konnte nicht geladen werden.")}</Text>
-                        <View className="-ml-2 self-start"><TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} /></View>
-                    </View>
-                    : loading ? <Note>{t("Loading episodes…", "Folgen werden geladen …")}</Note>
+                {error ? <CalendarError onRetry={onRetry} />
+                    : loading ? <LoadingRows label={t("Loading episodes…", "Folgen werden geladen …")} count={3} />
                         : <DayList key={selected.date} title={title} today={selected.isToday} events={selected.events} indicateWatched={params.indicateWatchedEpisodes}
                             episodes={episodes} showEmpty />}
             </Animated.View>

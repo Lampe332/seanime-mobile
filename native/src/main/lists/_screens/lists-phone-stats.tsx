@@ -77,7 +77,7 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
                     <View className="h-[216px] rounded-surface bg-sm-surface-raised" /></View>
                     : !view?.count ? <PhoneEmpty
                             title={type === "anime" ? t("No anime stats yet", "Noch keine Anime-Statistik") : t("No manga stats yet", "Noch keine Manga-Statistik")}
-                            text={t("Stats appear once titles are on your AniList list.", "Die Statistik erscheint, sobald Titel auf deiner AniList-Liste stehen.")} />
+                            text={t("Stats appear once you have started a title. Planned ones don't count.", "Die Statistik erscheint, sobald du einen Titel begonnen hast. Geplante zählen nicht.")} />
                         : <StatsContent key={type} t={t} type={type} view={view} thisYear={thisYear} />}
         </PhoneScreen>
     )

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calendarDays, monthOf, scheduleEvents, stepWeek, weekdayLabels, weekFirstDay, weekOffsetOf } from "./schedule-phone"
+import { calendarDays, monthOf, scheduleByDay, scheduleEvents, stepMonth, stepWeek, weekdayLabels, weekFirstDay, weekOffsetOf } from "./schedule-phone"
 
 const at = (y: number, m: number, d: number, h: number, min = 0) => new Date(y, m - 1, d, h, min).toISOString()
 const item = (mediaId: number, episodeNumber: number, dateTime: string, extra: Record<string, unknown> = {}) =>
@@ -25,6 +25,14 @@ describe("phone calendar", () => {
         const all = scheduleEvents(schedule, day, listData, null, "de")
         expect(all.map(e => e.mediaId)).toEqual([3, 2, 1])
         expect(all[0]).toMatchObject({ isMovie: true, isSeasonFinale: false })
+    })
+
+    it("the schedule sorted by day once gives each day the same episodes", () => {
+        const itemsOn = scheduleByDay(schedule)
+        for (const day of [new Date(2026, 9, 31, 12), new Date(2026, 10, 1), new Date(2027, 0, 1), ...schedule.map(item => new Date(item.dateTime!))]) {
+            expect(scheduleEvents(itemsOn(day), day, listData, null, "de")).toEqual(scheduleEvents(schedule, day, listData, null, "de"))
+        }
+        expect(scheduleByDay(undefined)(new Date())).toEqual([])
     })
 
     it("builds whole weeks around the month from the chosen first weekday", () => {
@@ -66,6 +74,14 @@ describe("one chosen day for week and month", () => {
             const next = stepWeek(date, today, offset, by)
             expect(weekOffsetOf(next.selectedDate, today), `${date} ${by}`).toBe(next.offset)
         }
+    })
+
+    it("opens another month on its first day and the current one on today, across the year too", () => {
+        const today = new Date(2026, 11, 22, 15)
+        const next = stepMonth(new Date(2026, 11, 31), 1, today)
+        expect([format(next.month), next.selectedDate]).toEqual(["2027-01-01", "2027-01-01"])
+        expect(stepMonth(next.month, -1, today).selectedDate).toBe("2026-12-22")
+        expect(stepMonth(new Date(2026, 11, 22), -1, today).selectedDate).toBe("2026-11-01")
     })
 
     it("takes the month to the chosen day, and back to the week that holds it", () => {
