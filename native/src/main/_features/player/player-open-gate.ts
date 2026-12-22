@@ -14,6 +14,11 @@ export function openRequested(gate: PlayerOpenGate) {
     gate.requestedAt = gate.generation
 }
 
+/** The core gave the announced stream up ("abort-open"): no "watch" of it comes, and the next one is not its answer. */
+export function requestEnded(gate: PlayerOpenGate) {
+    gate.requestedAt = null
+}
+
 /** The user closed the player. */
 export function playerClosed(gate: PlayerOpenGate) {
     gate.generation++

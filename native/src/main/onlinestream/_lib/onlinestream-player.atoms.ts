@@ -25,6 +25,8 @@ export type OnlinePlayerEvents = {
     error: (reason: string) => void
     playEpisode: (which: "previous" | "next") => void
     quality: (quality: string) => void
+    /** "Try again": the source is asked for again and starts at `seconds`; none = where this one was to start */
+    retry: (seconds?: number) => void
     subtitle: (choice: { language?: string, label?: string } | null) => void
     /** the player closed or another stream took its place */
     closed: () => void
@@ -55,16 +57,18 @@ export type OnlinePlayback = {
     subtitlePreference: OnlinestreamSubtitlePreference | undefined
     download: MobileOfflineDownload_Variables | null
     events: React.RefObject<OnlinePlayerEvents | null>
+    /** its page is gone (detachedOnline): nobody asks for a new source or changes the quality */
+    pageGone?: boolean
 }
 
 export const player_onlineAtom = atom<OnlinePlayback | null>(null)
 
 /**
  * The stream of a page that is gone or hidden (another anime, the anime page left, its Online tab hidden): it plays on
- * without previous/next and reports to nobody. Another page's stream stays as it is.
+ * without previous/next and qualities (the page switches them) and reports to nobody. Another page's stream stays as it is.
  */
 export function detachedOnline(current: OnlinePlayback | null, events: OnlinePlayback["events"]): OnlinePlayback | null {
-    return current?.events === events ? { ...current, hasNext: false, hasPrevious: false, events: { current: null } } : current
+    return current?.events === events ? { ...current, hasNext: false, hasPrevious: false, qualities: [], events: { current: null }, pageGone: true } : current
 }
 
 /**

@@ -20,7 +20,8 @@ import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { useAtomValue, useSetAtom } from "jotai"
 import React from "react"
 import { askPlayOnLoad, dropPlayOnLoad, playEpisodeKey } from "./player-chrome"
-import { adjacentEpisodes, batchFileFor } from "./player-logic"
+import { batchFileFor, episodesAround } from "./player-logic"
+import type { StreamStart } from "./player-restart"
 import { player_miniAtom } from "./player.atoms"
 
 /*
@@ -42,8 +43,8 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
         return episodeCollection?.episodes ?? []
     }, [type, animeEntry?.episodes, episodeCollection?.episodes])
 
-    const current = info?.episode?.progressNumber ?? 0
-    const { previous: previousEpisode, next: nextEpisode } = React.useMemo(() => adjacentEpisodes(episodes, current), [episodes, current])
+    const current = info?.episode
+    const { previous: previousEpisode, next: nextEpisode } = React.useMemo(() => episodesAround(episodes, current), [episodes, current])
 
     const { playMediaFile } = useHandlePlayMedia()
     const torrent = useHandleStartTorrentStream()
@@ -61,7 +62,7 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
 
     function updateAutoplayInfo(episode: Anime_Episode) {
         if (!animeEntry) return
-        const following = episodes.find(e => e.episodeNumber === episode.episodeNumber + 1)
+        const following = episodesAround(episodes, episode).next
         setAutoplayInfo(following?.aniDBEpisode ? {
             allEpisodes: episodes,
             entry: animeEntry,
@@ -126,6 +127,18 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
         router.push(`/entry?id=${animeEntry.mediaId}`)
     }
 
+    /** "Try again" after a failed start: the same request once more */
+    function restart({ kind, request }: StreamStart) {
+        const base = { mediaId: request.mediaId, episodeNumber: request.episodeNumber, aniDBEpisode: request.aniDBEpisode }
+        if (request.autoSelect || !request.torrent) {
+            (kind === "torrent" ? torrent : debrid).handleAutoSelectStream(base)
+            return
+        }
+        const picked = { ...base, torrent: request.torrent, batchEpisodeFiles: request.batchEpisodeFiles }
+        if (kind === "torrent") torrent.handleStreamSelection({ ...picked, chosenFileIndex: request.fileIndex })
+        else debrid.handleStreamSelection({ ...picked, chosenFileId: request.fileId })
+    }
+
     function playEpisode(which: "previous" | "next") {
         const episode = which === "next" ? nextEpisode : previousEpisode
         if (!episode || !animeEntry) {
@@ -154,5 +167,6 @@ export function usePlayerPlaylist(info: NativePlayer_PlaybackInfo | null) {
         hasPreviousEpisode: !!previousEpisode,
         nextEpisode,
         playEpisode,
+        restart,
     }
 }

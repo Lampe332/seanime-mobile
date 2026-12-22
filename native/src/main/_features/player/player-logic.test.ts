@@ -20,6 +20,8 @@ import {
     seekStep,
     endAction,
     adjacentEpisodes,
+    episodesAround,
+    runningQuality,
     endedEarly,
     formatTime,
     isPlayingState,
@@ -270,6 +272,42 @@ describe("previous and next episode", () => {
         expect(adjacentEpisodes(full, 2)).toEqual({ previous: { progressNumber: 1 }, next: { progressNumber: 3 } })
         expect(endAction(null, true, !!adjacentEpisodes(episodes, 1).next)).toBe("countdown")
         expect(adjacentEpisodes([], 1)).toEqual({ previous: null, next: null })
+    })
+})
+
+describe("previous and next episode of what plays (library, torrent, debrid)", () => {
+    const special = { progressNumber: 0, type: "special" }
+    const main = [1, 2, 4].map(progressNumber => ({ progressNumber, type: "main" }))
+    const all = [special, ...main, { progressNumber: 3, type: "nc" }]
+    it("a special or an opening (number 0) has no next episode, never episode 1", () => {
+        expect(episodesAround(all, special)).toEqual({ previous: null, next: null })
+        expect(episodesAround(all, { progressNumber: 0, type: "nc" })).toEqual({ previous: null, next: null })
+        expect(episodesAround(all, undefined)).toEqual({ previous: null, next: null })
+    })
+    it("goes over gaps and never to a special", () => {
+        expect(episodesAround(all, main[1])).toEqual({ previous: main[0], next: main[2] })
+        expect(episodesAround(all, main[0]).previous).toBeNull()
+        expect(episodesAround(all, main[2]).next).toBeNull()
+    })
+    it("an episode or list without a kind counts as main; a main episode 0 goes on to 1", () => {
+        const plain = [0, 1].map(progressNumber => ({ progressNumber }))
+        expect(episodesAround(plain, { progressNumber: 0 }).next).toEqual({ progressNumber: 1 })
+    })
+})
+
+describe("the quality that plays", () => {
+    it("reads it from the quality, else from the addon's own texts", () => {
+        expect(runningQuality("1080p", undefined)).toBe("1080p")
+        expect(runningQuality("HLS 720P - Server 2", undefined)).toBe("720p")
+        const choices = [
+            { quality: "a#0", name: "Addon", description: "Show S01E01 2160p HEVC" },
+            { quality: "a#1", name: "Addon 4k", description: "" },
+            { quality: "a#2", name: "Addon", description: "Show" },
+        ]
+        expect(runningQuality("a#0", choices)).toBe("2160p")
+        expect(runningQuality("a#1", choices)).toBe("4K")
+        expect(runningQuality("a#2", choices)).toBeNull()
+        expect(runningQuality(undefined, undefined)).toBeNull()
     })
 })
 

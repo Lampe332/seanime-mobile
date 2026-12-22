@@ -8,15 +8,16 @@ import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
 import { coreErrorText } from "@/api/client/core-error-text"
-import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { useQueryClient } from "@tanstack/react-query"
 import { useAtom, useSetAtom } from "jotai"
 import React from "react"
 import { player_miniAtom, player_offlineItemAtom, player_torrentStateAtom } from "./player.atoms"
 import { PlayerScreen } from "./player-screen"
 import { dropPlayOnLoad } from "./player-chrome"
-import { heardStreamState, offersOtherTorrent } from "./torrent-stream-state"
-import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed } from "./player-open-gate"
+import { playerErrorText } from "./player-error"
+import { latestStreamStart, type StreamStart } from "./player-restart"
+import { heardStreamState } from "./torrent-stream-state"
+import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed, requestEnded } from "./player-open-gate"
 import { useGetMobileOfflineSnapshot, useMobileOfflinePosition } from "@/api/hooks/mobile_offline.hooks"
 import { followingEpisode } from "@/main/android-downloads/_lib/offline-library"
 import { offlinePlayback, offlinePlaybackInfo } from "@/main/android-downloads/_lib/offline-playback"
@@ -38,12 +39,16 @@ export function NativePlayer() {
     // r22: a new server stream (library file, torrent, debrid, Nakama) opens fullscreen; the next episode of one that is
     // already playing keeps its size (box, mini or full)
     const activeRef = React.useRef(state.active)
+    const failedRef = React.useRef(false)
     React.useLayoutEffect(() => {
         activeRef.current = state.active
+        failedRef.current = !!state.playbackError
     })
     const [offlineItem, setOfflineItem] = useAtom(player_offlineItemAtom)
     const [online, setOnline] = useAtom(player_onlineAtom)
-    const abortTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+    // the request of the torrent or debrid stream that starts, for "Try again"
+    const [streamStart, setStreamStart] = React.useState<StreamStart | null>(null)
+    const restarting = React.useRef(false)
     // a stream the user closed while it loaded stays closed when the core's "watch" comes in later
     const openGate = React.useRef(createPlayerOpenGate())
 
@@ -70,7 +75,6 @@ export function NativePlayer() {
 
     const setTorrentState = useSetAtom(player_torrentStateAtom)
     const reset = React.useCallback(() => {
-        if (abortTimer.current) clearTimeout(abortTimer.current)
         setState(nativePlayer_initialState)
         setMini(false)
         setTorrentState(null)
@@ -98,12 +102,14 @@ export function NativePlayer() {
                 case "open-and-await":
                     log.info("Open and await", payload)
                     openRequested(openGate.current)
-                    if (abortTimer.current) clearTimeout(abortTimer.current)
-                    if (!activeRef.current) {
-                        setMini(false)
+                    setStreamStart(latestStreamStart(qc.getMutationCache().getAll()))
+                    if (!activeRef.current || failedRef.current) {
+                        // "Try again" keeps the player's size, a new stream after a failed one opens as any other
+                        if (!restarting.current) setMini(false)
                         // a new stream: nothing of an earlier torrent's numbers
                         setTorrentState(null)
                     }
+                    restarting.current = false
                     // a server stream replaces an offline episode or an online stream
                     setOfflineItem(null)
                     endOnline()
@@ -116,18 +122,19 @@ export function NativePlayer() {
                     break
                 case "abort-open":
                     log.info("Abort open", withoutTokens(String(payload ?? "")))
+                    requestEnded(openGate.current)
                     if (!(payload as string)) {
                         reset()
                         break
                     }
+                    // the error stays until the user tries again, picks something else or closes (player-screen.tsx)
                     setState(draft => {
-                        draft.loadingState = coreErrorText(streamStartError(payload as string, t))
+                        // closed while it loaded: nothing to tell
+                        if (!draft.active) return
+                        draft.loadingState = null
                         draft.playbackError = payload as string
                         draft.playbackInfo = null
                     })
-                    // the error stays readable for a moment, then the player closes (web: 3 s); a torrent nobody shares
-                    // stays until the user closes it or picks another torrent (player-screen.tsx)
-                    if (!offersOtherTorrent(payload as string)) abortTimer.current = setTimeout(reset, 3000)
                     break
                 case "watch": {
                     // never the stream link: it carries the server's token (library) or a debrid/provider address
@@ -136,8 +143,6 @@ export function NativePlayer() {
                         log.info("Watch dropped: closed while loading")
                         break
                     }
-                    // the reset of an aborted start before it would close this one
-                    if (abortTimer.current) clearTimeout(abortTimer.current)
                     setOfflineItem(null)
                     endOnline()
                     const info = payload as NativePlayer_PlaybackInfo
@@ -156,7 +161,7 @@ export function NativePlayer() {
                     const error = (payload as { error: string }).error
                     log.error("Error", withoutTokens(String(error ?? "")))
                     // an open player shows it over the picture
-                    if (!activeRef.current) toast.error(t(`Playback error: ${error}`, `Wiedergabefehler: ${error}`))
+                    if (!activeRef.current) toast.error(playerErrorText(String(error ?? ""), "stream", t))
                     setState(draft => {
                         draft.playbackError = error
                     })
@@ -177,6 +182,7 @@ export function NativePlayer() {
                 setMini(false)
             }}
             online={online}
+            onClearError={() => setOnline(current => current && { ...current, playbackError: null })}
         />
     )
     if (!state.active) return null
@@ -186,6 +192,9 @@ export function NativePlayer() {
             loadingState={state.loadingState}
             playbackError={state.playbackError}
             onClose={closeByUser}
+            failedStart={state.playbackError && !state.playbackInfo ? streamStart : null}
+            onRestart={() => { restarting.current = true }}
+            onClearError={() => setState(draft => { draft.playbackError = null })}
         />
     )
 }

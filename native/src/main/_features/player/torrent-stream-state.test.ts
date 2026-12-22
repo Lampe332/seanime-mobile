@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { heardStreamState, miniPlayerTitle, offersOtherTorrent, STREAM_STATE_STALE_MS, streamStateLines, type TorrentStreamState } from "./torrent-stream-state"
+import { heardStreamState, miniPlayerTitle, offersOtherTorrent, suggestsOtherTorrent, STREAM_STATE_STALE_MS, streamStateLines, type TorrentStreamState } from "./torrent-stream-state"
 
 const en = (english: string) => english
 const de = (_: string, german: string) => german
@@ -82,5 +82,15 @@ describe("the mini player's lines on a failed start", () => {
         expect(miniPlayerTitle("", reason, reason, english)).toBe("Stream did not start")
         expect(miniPlayerTitle("", "Loading stream", null, english)).toBe("Loading stream")
         expect(miniPlayerTitle("Episode 3", reason, reason, english)).toBe("Episode 3")
+    })
+})
+
+describe("suggestsOtherTorrent", () => {
+    it("also when the episode is not in the torrent, not for other failures", () => {
+        expect(suggestsOtherTorrent("could not find episode 7 in torrent")).toBe(true)
+        expect(suggestsOtherTorrent("no file of the torrent fits episode 7")).toBe(true)
+        expect(suggestsOtherTorrent("timeout waiting for torrent info")).toBe(true)
+        expect(suggestsOtherTorrent("network request failed")).toBe(false)
+        expect(suggestsOtherTorrent(null)).toBe(false)
     })
 })

@@ -46,7 +46,7 @@ import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { deviceScreen } from "./device-screen"
-import { languageList, type PlayerTrack, sleepTimerChoice, sleepTimerFrom, sleepTimerRemainingMs } from "./player-logic"
+import { languageList, type PlayerTrack, runningQuality, sleepTimerChoice, sleepTimerFrom, sleepTimerRemainingMs } from "./player-logic"
 import { player_sleepPickAtom } from "./player.atoms"
 import { type KeepState, keepRowOf } from "./keep-stream"
 import {
@@ -215,15 +215,22 @@ export function PlayerMenu(props: {
         else close()
     }, [canGoBack, onPageChange, close])
 
-    // Back steps one page up before it closes (onEscapeKeyDown); registered last, so it runs before the player's own
+    // Back steps one page up before it closes (onEscapeKeyDown). A turn of the device lets the page behind register its own
+    // listeners again, and the newest answers first: this one registers after them, as the player's does (player-screen)
     React.useEffect(() => {
         if (!open) return
-        const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-            back()
-            return true
-        })
-        return () => sub.remove()
-    }, [open, back])
+        let sub: { remove: () => void } | null = null
+        const timer = setTimeout(() => {
+            sub = BackHandler.addEventListener("hardwareBackPress", () => {
+                back()
+                return true
+            })
+        }, 0)
+        return () => {
+            clearTimeout(timer)
+            sub?.remove()
+        }
+    }, [open, back, windowSize.width, windowSize.height])
 
     const still = useMotionMode() === "reduced"
     const area = menuWindow({ screen: window, insets, isTablet, keyboard, languages: page === "languages" })
@@ -339,7 +346,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         const row = (entry: MenuEntry) => {
             switch (entry) {
                 case "speed": return <LinkRow key={entry} label={t("Speed", "Geschwindigkeit")} value={speedName(speed)} onPress={() => onPageChange("speed")} />
-                case "quality": return <LinkRow key={entry} label={t("Quality", "Qualität")} value={quality} onPress={() => onPageChange("quality")} />
+                case "quality": return <LinkRow key={entry} label={t("Quality", "Qualität")} value={runningQuality(quality, qualityTexts) ?? (qualityTexts?.length ? undefined : quality)} onPress={() => onPageChange("quality")} />
                 case "skip": return <SwitchRow key={entry} label={t("Auto skip", "Auto überspringen")} checked={autoSkip} onChange={setAutoSkip} />
                 case "autoNext": return <SwitchRow key={entry} label={t("Auto next", "Nächste Folge automatisch")} checked={autoNext} onChange={setAutoNext} />
                 case "sleep": return <LinkRow key={entry} label={t("Sleep timer", "Sleep-Timer")} value={sleepLabel} onPress={() => onPageChange("sleep")} />
@@ -408,7 +415,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
     switch (page) {
         case "quality":
             if (qualityTexts?.length) return (
-                <Page title={t("Streams", "Streams")} {...head}>
+                <Page title={t("Quality", "Qualität")} {...head}>
                     {qualityTexts.map(choice => <StreamOptionRow key={choice.quality} checked={choice.quality === quality} choice={choice} onPress={() => {
                         onQuality?.(choice.quality)
                         close()
@@ -796,8 +803,8 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
                 </View>
             </LookRow>
             {works.background && (
-                <LookRow label={t("Text background", "Hintergrund")} width={labelWidth} inset={!wide} disabled={!works.style}>
-                    <Segments label={t("Text background", "Hintergrund")} options={CAPTION_BACKGROUND_OPACITIES} value={caption.backgroundOpacity} disabled={!works.style}
+                <LookRow label={t("Background", "Hintergrund")} width={labelWidth} inset={!wide} disabled={!works.style}>
+                    <Segments label={t("Background", "Hintergrund")} options={CAPTION_BACKGROUND_OPACITIES} value={caption.backgroundOpacity} disabled={!works.style}
                         text={option => option.value === 0 ? t("None", "Ohne") : `${Math.round(option.value * 100)} %`} onChange={backgroundOpacity => setCaption({ backgroundOpacity })} />
                 </LookRow>
             )}

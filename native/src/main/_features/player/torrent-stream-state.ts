@@ -85,3 +85,8 @@ export function miniPlayerTitle(title: string, loadingState: string | null, erro
 export function offersOtherTorrent(reason: string | null): boolean {
     return !!reason && /file list did not come|timeout waiting for torrent info/i.test(reason)
 }
+
+/** Whether another torrent helps after a failed start: nobody shares this one, or the episode is not in it. */
+export function suggestsOtherTorrent(reason: string | null): boolean {
+    return offersOtherTorrent(reason) || (!!reason && /could not find episode|no file of the torrent|no files found in the torrent/i.test(reason))
+}

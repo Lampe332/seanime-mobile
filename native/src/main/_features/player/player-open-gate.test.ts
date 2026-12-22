@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed } from "./player-open-gate"
+import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed, requestEnded } from "./player-open-gate"
 
 describe("player open gate", () => {
     it("opens the player for the stream it waited for", () => {
@@ -36,6 +36,16 @@ describe("player open gate", () => {
         openRequested(g)
         playerClosed(g)
         expect(acceptWatch(g)).toBe(false)
+        expect(acceptWatch(g)).toBe(true)
+    })
+})
+
+describe("requestEnded", () => {
+    it("closing the error of a stream that was given up does not drop the next one", () => {
+        const g = createPlayerOpenGate()
+        openRequested(g)
+        requestEnded(g)
+        playerClosed(g)
         expect(acceptWatch(g)).toBe(true)
     })
 })

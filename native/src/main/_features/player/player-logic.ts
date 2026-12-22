@@ -81,7 +81,7 @@ export function seekBase(currentTime: number, pending: PendingSeek, now: number)
 }
 
 /** Whether mpv still reports the time from before a seek: drawn, the bar would jump back (and an opening just skipped would come again). */
-export function seekSettling(pending: PendingSeek, position: number, now: number): boolean {
+export function seekSettling(pending: PendingSeek, position: number, now = Date.now()): boolean {
     return !!pending && now - pending.at >= 0 && now - pending.at < SEEK_SETTLE_MS && Math.abs(position - pending.time) >= 1
 }
 
@@ -219,6 +219,27 @@ export function adjacentEpisodes<T extends { progressNumber: number }>(episodes:
         if (number > current && (!next || number < next.progressNumber)) next = episode
     }
     return { previous, next }
+}
+
+/**
+ * The episodes before and after the one that plays, for the buttons and auto next alike. A special or an opening has the
+ * number 0, so the closest number after it was episode 1 (whatever the user had reached): it has no neighbours, and
+ * no main episode leads to one.
+ */
+export function episodesAround<T extends { progressNumber: number, type?: string }>(episodes: T[], current: { progressNumber: number, type?: string } | null | undefined): { previous: T | null, next: T | null } {
+    const main = (episode: { type?: string }) => !episode.type || episode.type === "main"
+    if (!current || !main(current)) return { previous: null, next: null }
+    return adjacentEpisodes(episodes.filter(main), current.progressNumber)
+}
+
+/** The resolution that plays ("1080p", "4K"): from the quality's name, else from the texts a stream addon gives with it */
+export function runningQuality(quality: string | undefined, choices: { quality: string, name: string, description: string }[] | undefined): string | null {
+    const choice = choices?.find(c => c.quality === quality)
+    for (const text of [quality, choice?.name, choice?.description]) {
+        const found = /(?<!\d)\d{3,4}p|\b[48]k\b/i.exec(text ?? "")?.[0]
+        if (found) return /k$/i.test(found) ? found.toUpperCase() : found.toLowerCase()
+    }
+    return null
 }
 
 /**

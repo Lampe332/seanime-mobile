@@ -54,6 +54,7 @@ import Minimize from "lucide-react-native/icons/minimize"
 import Settings from "lucide-react-native/icons/settings"
 import SkipBack from "lucide-react-native/icons/skip-back"
 import SkipForward from "lucide-react-native/icons/skip-forward"
+import RefreshCw from "lucide-react-native/icons/refresh-cw"
 import X from "lucide-react-native/icons/x"
 import React from "react"
 import { type BarsStore, barsTimeStore, createBarsStore, createPlayerTimeStore, type PlayerTimeStore, useBarsShown, usePlayerTime } from "./player-time"
@@ -66,7 +67,9 @@ import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
 import { assStyleCount, colourProperties, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume } from "./player-volume"
 import { PICTURE_TEXT_SHADOW, PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
-import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
+import { miniPlayerTitle, suggestsOtherTorrent } from "./torrent-stream-state"
+import { endedEarlyText, playerErrorText, playingKind } from "./player-error"
+import type { StreamStart } from "./player-restart"
 import {
     activeSkipSegment,
     aniSkipSegments,
@@ -104,6 +107,7 @@ import {
     pickTrack,
     type PlayerTrack,
     ofOpenEpisode,
+    runningQuality,
     rememberLanguage,
     rememberTrack,
     SCRUB_IDLE,
@@ -148,8 +152,6 @@ import {
     HUD_PLACE, playerView, progressFraction,
     loadingPicture, SKIP_ALONE_MS, skipAloneLeft, SPINNER_DELAY_MS,
 } from "./player-chrome"
-import { streamStartError } from "@/main/_features/native-player/stream-start-error"
-import { isMediaServerEpisode, mediaServerStreamError } from "@/main/entry/_lib/media-server-play"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePlayerPlaylist } from "./use-player-playlist"
 import { type OfflinePlayback, offlinePositionToSave, offlineWatched } from "@/main/android-downloads/_lib/offline-playback"
@@ -226,7 +228,7 @@ export type PlayerOffline = {
 // The offline position is stored this often while playing, and on pause, close and end (OfflineActivity.kt savePosition)
 const OFFLINE_SAVE_EVERY_S = 15
 
-export function PlayerScreen({ info, loadingState, playbackError, onClose, offline, online }: {
+export function PlayerScreen({ info, loadingState, playbackError, onClose, offline, online, failedStart, onRestart, onClearError }: {
     info: NativePlayer_PlaybackInfo | null
     loadingState: string | null
     playbackError: string | null
@@ -234,6 +236,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     offline?: PlayerOffline
     /** an online stream (onlinestream page): its episode list, quality, subtitle preference and "Save this episode" */
     online?: OnlinePlayback
+    /** the torrent or debrid stream that did not start: "Try again" sends its request once more */
+    failedStart?: StreamStart | null
+    onRestart?: () => void
+    /** takes playbackError away, when "Try again" opens the same address again */
+    onClearError?: () => void
 }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -299,6 +306,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [tracksReady, setTracksReady] = React.useState(false)
     const [countdown, setCountdown] = React.useState<number | null>(null)
     const [videoError, setVideoError] = React.useState<string | null>(null)
+    // "Try again" of an address the player already has: a new mpv view (count) opens it where it stopped (at)
+    const [retry, setRetry] = React.useState<{ count: number, at: number | null }>({ count: 0, at: null })
     // closing: the player goes black and the screen turns back at once; mpv lets go of its surface meanwhile
     const [closing, setClosing] = React.useState(false)
     if (playbackId !== info?.id) {
@@ -315,6 +324,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         setTracksReady(false)
         setCountdown(null)
         setVideoError(null)
+        setRetry(previous => ({ ...previous, at: null }))
         // a stream that takes the place of a closing one keeps this player: it must not stay black
         setClosing(false)
     }
@@ -463,7 +473,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const waiting = !!continuity.waitForWatchHistory
     const historyItem = continuity.watchHistory?.item
     // an online stream that changed quality/server/provider carries on where it was (web previousState → initialState)
-    const offlineStart = offline?.playback.startSeconds ?? online?.startSeconds
+    const retryStart = online && !online.pageGone ? null : retry.at
+    const offlineStart = retryStart ?? offline?.playback.startSeconds ?? online?.startSeconds
     const startPosition = React.useMemo(() => {
         if (offlineStart !== undefined) return offlineStart
         if (!info || !progressNumber || !historyItem?.duration) return 0
@@ -471,7 +482,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     }, [offlineStart, info, progressNumber, historyItem, continuity])
     // mpv options that only apply when a file opens go in first, into every mpv view: a refreshed online stream gets a
     // new view (its key below), which starts without them and without the subtitle look
-    const viewKey = online ? `online-${online.reload}` : "file"
+    const viewKey = (online ? `online-${online.reload}` : "file") + (retry.count ? `-${retry.count}` : "")
     // a stream played without the server's proxy brings the provider's headers; they are open options too. Through the
     // proxy (always, unless the core area "streams" is on) there are none and the key is the view's key as before
     // a file of a Nakama host brings its token as a header (phase 7e); any other file clears the fields of the one before,
@@ -520,6 +531,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // an online stream tells the server about itself once it has its URL (not while the page is still getting the source)
     const events = usePlayerServer(info, commands, !offline && (!online || !!info?.streamUrl), origin)
     const onlineEvents = online?.events
+    const kind = playingKind(info, !!offline, !!online)
     // video-loaded with the source, video-loaded-metadata + video-can-play once mpv opened the file (web order)
     const loadEvents = usePlayerLoadEvents(info?.id, !!source, { loaded: events.loaded, metadata: events.loadedMetadata, canPlay: events.canPlay })
 
@@ -849,7 +861,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         // a stream the demuxer gave up on: an error (the online stream tries the next server/provider), never the end of
         // the episode with auto next
         if (endedEarly(playedRef.current.played, timeRef.current.duration)) {
-            const error = t("The stream stopped early.", "Der Stream hat vorzeitig aufgehört.")
+            const error = endedEarlyText(kind, t)
             events.error(error)
             if (onlineEvents?.current) onlineEvents.current.error(error)
             else setVideoError(error)
@@ -1154,7 +1166,15 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // one: Back went to the page behind the player (S22 4.3.1: "Back does nothing", the next one landed on Home). So this
     // listener registers after everything of the commit that turned it (and again on each turn); menus and sheets opened
     // later still answer first, and an open one is passed on here.
-    const onBack = React.useEffectEvent(() => movePlace({ kind: "back", overlayOpen: menuOpen || playerCast.open }))
+    // The cast sheet has no Back of its own in the box either: after a turn the page behind it answered (VT2-1)
+    const onBack = React.useEffectEvent(() => {
+        if (playerCast.open) {
+            playerCast.setOpen(false)
+            return true
+        }
+        return movePlace({ kind: "back", overlayOpen: menuOpen })
+    })
+    const takesBack = fullscreen || playerCast.open
     // while a menu, sheet or panel is open the bars stay; once it closes their 5 s start again
     const overlayOpen = menuOpen || playerCast.open
     const hideAfterOverlay = React.useEffectEvent(() => {
@@ -1165,7 +1185,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (!overlayOpen) hideAfterOverlay()
     }, [overlayOpen])
     React.useEffect(() => {
-        if (!fullscreen) return
+        if (!takesBack) return
         let sub: { remove: () => void } | null = null
         const timer = setTimeout(() => {
             sub = BackHandler.addEventListener("hardwareBackPress", () => onBack())
@@ -1174,16 +1194,46 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
             clearTimeout(timer)
             sub?.remove()
         }
-    }, [fullscreen, window.width, window.height])
+    }, [takesBack, window.width, window.height])
     const errorText = playbackError ?? videoError
-    // the server's reason of a failed start ("abort-open", e.g. "timeout waiting for torrent info") in the user's words;
-    // errorText itself stays the reason (offersOtherTorrent reads it)
-    // a server episode's file that does not open (mpv "loading failed") is the media server not answering
-    const serverEpisode = !offline && !online && isMediaServerEpisode(info?.episode)
-    const errorShown = errorText ? (serverEpisode && mediaServerStreamError(errorText, t)) || streamStartError(errorText, t) : null
+    // the reason in the user's words; errorText itself stays the reason (suggestsOtherTorrent reads it)
+    const errorShown = errorText ? playerErrorText(errorText, kind, t) : null
     // a server stream that is or may become a torrent stream (before "watch" the kind is not known): its state is shown
     const torrentStream = !offline && !online && (!info || info.streamType === "torrent")
     const pickAnotherTorrent = usePickAnotherTorrent()
+    // a torrent that broke off, or one that cannot start for want of sharers or of the episode; a debrid stream has its own list
+    const offerTorrents = torrentStream && failedStart?.kind !== "debrid" && (!!info || suggestsOtherTorrent(errorText))
+    const canRetry = online && !online.pageGone ? true : !!info?.streamUrl || !!failedStart
+    const tryAgain = () => {
+        // a stream that did not start has no address yet: its error stays until the core announces the new start
+        if (!info && failedStart) {
+            onRestart?.()
+            serverPlaylist.restart(failedStart)
+            return
+        }
+        // a broken stream's time can stand at its end: how far it really played counts
+        const opened = ofOpenEpisode(openedId.current, info?.id)
+        const at = opened ? playedRef.current.played || startPosition : startPosition
+        askPlayOnLoad(playEpisodeKey(mediaId, progressNumber))
+        openedId.current = undefined
+        pendingSeek.current = null
+        playedRef.current = { played: 0, previous: 0, seeking: false }
+        endedRef.current = false
+        playingRef.current = false
+        playOnLoad.current = true
+        setVideoError(null)
+        setLoaded(false)
+        setStarted(false)
+        setPlaying(false)
+        setBuffering(true)
+        setTracksReady(false)
+        if (onlineEvents?.current) {
+            onlineEvents.current.retry(opened ? at : undefined)
+            return
+        }
+        onClearError?.()
+        setRetry(previous => ({ count: previous.count + 1, at }))
+    }
 
     // PL2 performance: showing and hiding the bars is only their opacity, on the UI thread (no scale, no layout)
     // PL4 1: the faded bars draw from a hardware layer (renderToHardwareTextureAndroid), so a fade frame only blends it; without
@@ -1211,7 +1261,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the labelled buttons, all in the picture (control-sizes headerPills); a small card has only the languages and the
     // settings, its title stands on the page and the menu has the rest
     const smallCard = !!box && frameWidth < 560
-    const qualityText = !smallCard && (online?.qualities?.length ?? 0) > 1 ? /\d{3,4}p/i.exec(online?.quality ?? "")?.[0] ?? t("Quality", "Qualität") : null
+    const manyQualities = (online?.qualities?.length ?? 0) > 1
+    const qualityNow = runningQuality(online?.quality, online?.qualityTexts)
+    const qualityText = !smallCard && manyQualities ? qualityNow ?? t("Quality", "Qualität") : null
     const speedText = `${Number(speed.toFixed(2))}x`
     const languagesText = t("Subtitles & audio", "Untertitel & Ton")
     const settingsText = t("Settings", "Einstellungen")
@@ -1228,7 +1280,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const pillButtons = <>
         <PillButton icon={Captions} label={languagesText} text={rowWords.languages ? languagesText : null} disabled={!hasVideo} onPress={button => openMenu("languages", button)} />
         {qualityText !== null && (
-            <PillButton icon={Film} label={`${t("Quality", "Qualität")} ${online?.quality ?? ""}`.trim()} text={rowWords.quality ? qualityText : null} disabled={!source} onPress={button => openMenu("quality", button)} />
+            <PillButton icon={Film} label={`${t("Quality", "Qualität")} ${qualityNow ?? ""}`.trim()} text={rowWords.quality ? qualityText : null} disabled={!source} onPress={button => openMenu("quality", button)} />
         )}
         {!smallCard && <PillButton icon={Gauge} label={`${t("Speed", "Geschwindigkeit")} ${speedText}`} text={speedText} onPress={button => openMenu("speed", button)} />}
     </>
@@ -1445,7 +1497,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     // the seek landed: from here mpv's own time counts again
                     if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
                     // in picture in picture too: no bars are mounted there to redraw, but "Auto skip" reads this time
-                    timeStore.set(seekSettling(pendingSeek.current, p, Date.now()) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
+                    timeStore.set(seekSettling(pendingSeek.current, p) ? { buffered: bufferedPosition } : { position: p, buffered: bufferedPosition })
                     if (d > 0 && d !== duration) setDuration(d)
                     onlineEvents?.current?.time(p)
                     if (offline && Math.abs(p - savedAtRef.current) >= OFFLINE_SAVE_EVERY_S) saveOffline(p, false)
@@ -1504,6 +1556,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         if (miniPlayCommand(playing) === "pause") mpv.current?.pause().catch(() => {})
                         else mpv.current?.play().catch(() => {})
                     }}
+                    onRetry={canRetry ? tryAgain : undefined}
                     onClose={() => void close()}
                 />
             ) : pip ? null : (
@@ -1532,17 +1585,23 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     </GestureDetector>
 
                     {!!errorText && (
-                        <View className="absolute inset-0 items-center justify-center gap-4 bg-black/80 px-8">
-                            <Text className="text-center text-[15px] text-white">{errorShown}</Text>
+                        <View className={smallCard ? "absolute inset-0 items-center justify-center gap-3 bg-black/80 px-4" : "absolute inset-0 items-center justify-center gap-4 bg-black/80 px-8"}>
+                            <Text accessibilityLiveRegion="polite" className="text-center text-[15px] text-white">{errorShown}</Text>
                             <View className="flex-row flex-wrap justify-center gap-2">
-                                {torrentStream && offersOtherTorrent(errorText) && pickAnotherTorrent && (
-                                    <Pressable accessibilityRole="button" onPress={() => pickAnotherTorrent(() => void close())} className="min-h-12 justify-center rounded-full bg-white/15 px-5 active:bg-white/25">
-                                        <Text className="font-semibold text-white">{t("Pick another torrent", "Anderen Torrent wählen")}</Text>
-                                    </Pressable>
+                                {canRetry && <ErrorButton main text={t("Try again", "Erneut versuchen")} onPress={tryAgain} />}
+                                {offerTorrents && pickAnotherTorrent && (
+                                    <ErrorButton text={t("Pick another torrent", "Anderen Torrent wählen")} onPress={() => pickAnotherTorrent(() => void close())} />
                                 )}
-                                <Pressable accessibilityRole="button" onPress={() => void close()} className="min-h-12 justify-center rounded-full bg-white/15 px-5 active:bg-white/25">
-                                    <Text className="font-semibold text-white">{t("Close", "Schließen")}</Text>
-                                </Pressable>
+                                {manyQualities && <ErrorButton text={t("Other quality", "Andere Qualität")} onPress={() => openMenu("quality", null)} />}
+                                {/* the anime page has the source's list; the card already stands on it */}
+                                {!!online && !online.pageGone && !box && (
+                                    <ErrorButton text={t("Other source", "Andere Quelle")} onPress={() => movePlace({ kind: "size-button" })} />
+                                )}
+                                {smallCard ? (
+                                    <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={() => void close()} className="h-12 w-12 items-center justify-center rounded-full bg-white/15 active:bg-white/25">
+                                        <X size={20} color="#fff" />
+                                    </Pressable>
+                                ) : <ErrorButton text={t("Close", "Schließen")} onPress={() => void close()} />}
                             </View>
                         </View>
                     )}
@@ -2182,15 +2241,24 @@ function TimeBarPieceView({ piece, first, duration, highlight, position, buffere
 
 const FILL_FROM_LEFT = { transformOrigin: "left center" } as const
 
+/** A way out of an error over the picture; `main` is the first one to try */
+function ErrorButton({ text, main, onPress }: { text: string, main?: boolean, onPress: () => void }) {
+    return (
+        <Pressable accessibilityRole="button" onPress={onPress} className={main ? "min-h-12 justify-center rounded-full bg-white px-5 active:bg-white/80" : "min-h-12 justify-center rounded-full bg-white/15 px-5 active:bg-white/25"}>
+            <Text className={main ? "font-semibold text-black" : "font-semibold text-white"}>{text}</Text>
+        </Pressable>
+    )
+}
+
 /**
  * The mini player around the picture (r21): the picture and titles open the player, play/pause and × sit beside them as
  * their own 44dp buttons (before, they were nested in the "open" press area over the video, and a tap that slipped off
  * them opened the player), a progress line runs along the bottom edge. Phone: one row docked above the navigation bar;
  * tablet: the row under the picture. Only the buttons and the picture take touches; the page beside the card stays usable.
  */
-function MiniPlayer({ frame, title, subtitle, playing, loading, picture, error, progress, onExpand, onPlay, onClose }: {
+function MiniPlayer({ frame, title, subtitle, playing, loading, picture, error, progress, onExpand, onPlay, onRetry, onClose }: {
     frame: MiniFrame, title: string, subtitle: string, playing: boolean, loading: boolean, picture: React.ReactNode, error: string | null, progress: number,
-    onExpand: () => void, onPlay: () => void, onClose: () => void
+    onExpand: () => void, onPlay: () => void, onRetry?: () => void, onClose: () => void
 }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -2230,6 +2298,9 @@ function MiniPlayer({ frame, title, subtitle, playing, loading, picture, error, 
                         <BarButton label={playing ? t("Pause", "Pause") : t("Play", "Abspielen")} onPress={onPlay}>
                             <PlayPauseIcon playing={playing} size={24} color={colors.smText} />
                         </BarButton>
+                    )}
+                    {!!error && !!onRetry && (
+                        <BarButton label={t("Try again", "Erneut versuchen")} onPress={onRetry}><RefreshCw size={20} color={colors.smText} /></BarButton>
                     )}
                     <BarButton label={t("Close player", "Player schließen")} onPress={onClose}><X size={22} color={colors.smText} /></BarButton>
                 </BarSizeContext>

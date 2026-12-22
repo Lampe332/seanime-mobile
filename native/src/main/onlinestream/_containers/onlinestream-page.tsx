@@ -456,6 +456,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     // A change of provider/server/audio/quality in the player carries on at the same place (web savePreviousStateThen),
     // paused if it was paused (S22: Dub paused at 0:40, Sub then played on from 0:43)
     const startWhereItIs = () => {
+        // a stream that never showed a picture has no place of its own: the next one starts where it was to start
+        if (active && lastTimeRef.current === 0) {
+            setStartPaused(pausedRef.current)
+            return
+        }
         const next = switchedStreamStart(active, lastTimeRef.current, pausedRef.current)
         setStartSeconds(next.startSeconds)
         setStartPaused(next.startPaused)
@@ -558,6 +563,11 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 startWhereItIs()
                 if (stremio) rememberPick(value)
                 else setQuality(value)
+            },
+            retry: seconds => {
+                if (seconds !== undefined) setStartSeconds(seconds)
+                setStartPaused(false)
+                retrySource()
             },
             subtitle: choice => setSubtitlePreferences(previous => ({
                 ...previous,
