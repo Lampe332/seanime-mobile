@@ -1144,6 +1144,7 @@
   "Pauses playback after the chosen time.": "設定した時間が経つと再生を一時停止します。",
   "Chosen automatically when an episode starts and the stream offers it.": "エピソードの開始時に、ストリームにあれば自動で選ばれます。",
   "This stream does not offer this language.": "このストリームにはこの言語がありません。",
+  "{0} preferred": "{0}を優先",
   "Subtitle delay": "字幕の遅延",
   "Plus shows subtitles later, minus earlier.": "プラスにすると字幕が遅れ、マイナスにすると早まります。",
   "Mark skippable parts on the seek bar": "シークバーにスキップできる区間を表示",

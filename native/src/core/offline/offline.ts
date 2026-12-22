@@ -14,6 +14,7 @@ import { watchedToDelete } from "./auto-delete"
 import { appSwitchesOf, incognitoOn } from "../settings/incognito"
 import { storedEntry } from "../anilist/store"
 import { episodesToPrefetch, prefetchBlock, watchingEpisode } from "./prefetch"
+import { chooseSource, heightOf, isHls, qualityName } from "./quality"
 
 /*
  * Episodes saved for watching without a network (phase 4b-B, area `offline`). The queue, its states and the tries
@@ -151,8 +152,11 @@ type Subtitle = { url: string, language: string, isDefault: boolean }
 /** An address with what it needs to be loaded */
 type Direct = { url: string, type: string, headers: Record<string, string>, subtitles: Subtitle[] }
 
-/** How the files of an episode are found: `direct` is the address the player had open; without it the provider is asked */
-type Source = { direct?: Direct, old?: true }
+/**
+ * How the files of an episode are found: `direct` is the address the player had open; without it the provider is asked.
+ * `wanted`: the quality the user asked for, noted once the item names the one that is loaded.
+ */
+type Source = { direct?: Direct, old?: true, wanted?: string }
 
 type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number }
 
@@ -176,6 +180,8 @@ type Service = {
     network: OfflineNetwork
     /** The episodes that hold a place: their source is being found or their files load */
     active: Set<string>
+    /** The latest start of each episode: an earlier one that is still on its way has nothing to say any more */
+    turns: Map<string, number>
     ends: (() => void)[]
     retryTimer: ReturnType<typeof setTimeout> | null
     progressTimer: ReturnType<typeof setTimeout> | null
@@ -277,13 +283,16 @@ function rowBlockOf(s: Service, row: Row): "" | "wifi" | "internet" {
 
 const wantsToLoad = (row: Row) => row.item.status === "queued" || row.item.status === "resolving" || row.item.status === "downloading"
 
+/** An episode saved before the loaded quality was noted (4.6.0) knows only the wish: it claims none */
+const shownQuality = (row: Row): string => row.item.status === "ready" && row.source.wanted === undefined ? "Auto" : row.item.quality
+
 function snapshotOf(s: Service): OfflineSnapshot {
     const rows = [...s.rows.values()].sort((a, b) => a.item.order - b.item.order)
     const wanting = rows.filter(wantsToLoad)
     // waiting for Wi-Fi also when only episodes that load on Wi-Fi only are left to load
     const held = wanting.map(row => rowBlockOf(s, row))
     return {
-        items: rows.map(row => withoutUndefined({ ...row.item, files: { ...row.item.files } })),
+        items: rows.map(row => withoutUndefined({ ...row.item, quality: shownQuality(row), files: { ...row.item.files } })),
         wifiOnly: s.wifiOnly,
         network: { ...s.network },
         waiting: wanting.length === 0 ? "" : blockOf(s) || (held.every(block => block === "wifi") ? "wifi" : ""),
@@ -377,8 +386,11 @@ function soundLanguage(language: string, dubbed: boolean): string {
     return wanted.some(start => language.toLowerCase().startsWith(start)) ? wanted[0]! : ""
 }
 
-/** The provider's source for the episode: of the wanted server when it has one, in the wanted quality when it is named */
-async function providerSource(s: Service, row: Row): Promise<Direct> {
+/** The quality the user asked for; the item names the loaded one once its files were found */
+const wantedQuality = (row: Row): string => row.source.wanted ?? row.item.quality
+
+/** The provider's source for the episode (quality.ts chooseSource) and the label of its quality */
+async function providerSource(s: Service, row: Row): Promise<Direct & { label: string }> {
     const item = row.item
     const answer = await s.environment.sources({
         mediaId: item.mediaId,
@@ -388,23 +400,21 @@ async function providerSource(s: Service, row: Row): Promise<Direct> {
         // after a failure the addresses the core kept may be the reason
         refresh: row.tries > 0,
     })
-    const sources = (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord).filter(source => text(source.url) !== "")
-    const ofServer = item.server === "" ? sources : sources.filter(source => text(source.server) === item.server)
-    const pool = ofServer.length > 0 ? ofServer : sources
-    const wanted = item.quality.toLowerCase()
-    const chosen = pool.find(source => text(source.quality).toLowerCase() === wanted) ?? pool.find(source => /auto|default/i.test(text(source.quality))) ?? pool[0]
+    const sources = (isRecord(answer) && Array.isArray(answer.videoSources) ? answer.videoSources : []).filter(isRecord)
+    const chosen = chooseSource(sources, item.server, wantedQuality(row))
     if (!chosen) throw new CoreError(`${item.provider}: no video sources found for episode ${item.episode}`, 404)
-    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles) }
+    return { url: text(chosen.url), type: text(chosen.type), headers: headersOf(chosen.headers), subtitles: subtitlesOf(chosen.subtitles), label: text(chosen.quality) }
 }
 
 /**
- * The loader's request for an episode and the names its files will have. The subtitles come first: they are small, and
+ * The loader's request for an episode, the names its files will have and the quality they have. The subtitles come first: they are small, and
  * the bar then runs with the picture's parts to its end.
  */
-async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string }> {
+async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, files: OfflineItem["files"], audioLanguage: string, quality: string }> {
     const { core, device } = s.environment
     const item = row.item
-    const source = row.source.direct ?? await providerSource(s, row)
+    const source = row.source.direct ? { ...row.source.direct, label: wantedQuality(row) } : await providerSource(s, row)
+    let height = heightOf(source.label)
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
@@ -417,15 +427,16 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
     if (subtitles.length > 0) files.subtitles = subtitles
 
     let audioLanguage = ""
-    if (source.type === "m3u8" || /\.m3u8$/i.test(source.url.split(/[?#]/)[0]!)) {
+    if (isHls(source)) {
         await core.pause("offline: playlist")
         let address = source.url
         let playlist = await playlistOf(core, address, source.headers)
         let sound: { parts: LoaderPart[], ending: string } | null = null
         if (isMasterPlaylist(playlist)) {
             const master = readMaster(playlist, address)
-            const variant = chooseVariant(master.variants, item.quality)
+            const variant = chooseVariant(master.variants, wantedQuality(row))
             if (!variant) throw new HlsUnavailable("the playlist names no stream")
+            if (variant.height > 0) height = variant.height
             const rendition = chooseAudio(master, variant, item.dubbed)
             address = variant.url
             playlist = await playlistOf(core, address, source.headers)
@@ -458,6 +469,7 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
     return {
         files,
         audioLanguage,
+        quality: qualityName(height),
         request: { id: item.id, url: parts[0]!.url, headers: source.headers, path: `${folder}/${files.video}`, title, parts, continueParts: true },
     }
 }
@@ -497,6 +509,18 @@ async function failed(s: Service, row: Row, failure: OfflineFailure, error: stri
     pump(s)
 }
 
+/**
+ * The system stopped the run (its limits, its list of tasks, a power manager): the episode waits its pause and goes on
+ * by itself. Only the user's own "pause" pauses, and a stop is no failure, so it does not use up the last try.
+ */
+async function stopped(s: Service, row: Row): Promise<void> {
+    const last = RETRY_PAUSES_MS.length - 1
+    row.retryAt = s.environment.core.now() + RETRY_PAUSES_MS[Math.min(row.tries, last)]!
+    if (row.tries < last) row.tries += 1
+    await change(s, row, { status: "queued" })
+    pump(s)
+}
+
 async function finish(s: Service, row: Row, bytes: number): Promise<void> {
     const { core, device } = s.environment
     row.tries = 0
@@ -519,12 +543,16 @@ async function finish(s: Service, row: Row, bytes: number): Promise<void> {
 /** An episode takes its turn: find its files, hand them to the loader. Paused or removed on the way, it lets go. */
 async function begin(s: Service, row: Row): Promise<void> {
     const id = row.item.id
-    const mine = () => s.rows.get(id) === row && row.item.status === "resolving"
+    const turn = (s.turns.get(id) ?? 0) + 1
+    // paused and let go on again meanwhile, another start has taken over
+    const latest = () => s.turns.get(id) === turn
+    const mine = () => latest() && s.rows.get(id) === row && row.item.status === "resolving"
     // paused or removed between getting the place and taking it
     if (s.rows.get(id) !== row || row.item.status !== "queued") {
         s.active.delete(id)
         return
     }
+    s.turns.set(id, turn)
     try {
         await change(s, row, { status: "resolving", failure: undefined, error: undefined })
         const plan = await planOf(s, row)
@@ -534,10 +562,12 @@ async function begin(s: Service, row: Row): Promise<void> {
         if (!mine()) return
         await s.environment.device.loader.enqueue(plan.request)
         if (!mine()) {
-            await s.environment.device.loader.cancel(id).catch(() => undefined)
+            // the loader knows one run per id: with a later start under way it is not this one's to cancel
+            if (latest()) await s.environment.device.loader.cancel(id).catch(() => undefined)
             return
         }
-        await change(s, row, { status: "downloading", files: plan.files, ...(plan.audioLanguage ? { audioLanguage: plan.audioLanguage } : {}) })
+        row.source = { ...row.source, wanted: wantedQuality(row) }
+        await change(s, row, { status: "downloading", quality: plan.quality, files: plan.files, ...(plan.audioLanguage ? { audioLanguage: plan.audioLanguage } : {}) })
     }
     catch (error) {
         if (!mine()) return
@@ -592,9 +622,7 @@ async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<void> {
         await finish(s, row, event.bytes)
     }
     else if (event.kind === "CANCELLED") {
-        // the user stopped it in the system's list of tasks: it waits until the user lets it go on
-        await change(s, row, { status: "paused" })
-        pump(s)
+        await stopped(s, row)
     }
     else {
         const failure: OfflineFailure = event.kind === "CONNECTION" || event.kind === "STORAGE_FULL" || event.kind === "SOURCE_REFUSED" ? event.kind : "UNKNOWN"
@@ -627,6 +655,7 @@ async function start(environment: OfflineEnvironment): Promise<Service> {
         wifiOnly: (await database.select().from(offlineSettings))[0]?.wifiOnly ?? false,
         network: await environment.device.network().catch(() => UNKNOWN_NETWORK),
         active: new Set(),
+        turns: new Map(),
         ends: [],
         retryTimer: null,
         progressTimer: null,
@@ -908,6 +937,7 @@ export async function offlineAction(environment: OfflineEnvironment, body: unkno
             break
         case "resume":
             if (row.item.status === "paused") {
+                row.tries = 0
                 row.retryAt = 0
                 await change(s, row, { status: "queued" })
             }

@@ -1189,6 +1189,7 @@
   "Pauses playback after the chosen time.": "Met la lecture en pause après le délai choisi.",
   "Chosen automatically when an episode starts and the stream offers it.": "Choisi automatiquement au début d'un épisode quand le flux le propose.",
   "This stream does not offer this language.": "Ce flux ne propose pas cette langue.",
+  "{0} preferred": "{0} de préférence",
   "Subtitle delay": "Décalage des sous-titres",
   "Plus shows subtitles later, minus earlier.": "Plus les affiche plus tard, moins plus tôt.",
   "Mark skippable parts on the seek bar": "Marquer les passages à sauter sur la barre de lecture",

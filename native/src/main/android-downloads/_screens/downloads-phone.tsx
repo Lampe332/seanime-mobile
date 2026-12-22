@@ -36,7 +36,7 @@ import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import {
     animeKey, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, nextEpisode, offlineColumns,
-    type OfflineGroup, type OfflineItem, plainText, resumeAction, showsProgress, STARTED_MS, startedItems, stateLabel, totalBytes, watchedShare,
+    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, showsProgress, STARTED_MS, startedItems, stateLabel, totalBytes, watchedShare,
 } from "../_lib/offline-library"
 import { usePlayOffline } from "../_lib/use-offline"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
@@ -523,7 +523,7 @@ function EpisodeRow({ item, width, size, onAction, onPlay, onDelete }: {
     const t = useTr()
     const share = watchedShare(item)
     const meta = item.ready
-        ? [item.position >= STARTED_MS ? t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`) : null, item.duration ? `${item.duration} ${t("min", "Min.")}` : null, size(item.bytes)].filter(Boolean).join(" · ")
+        ? [item.position >= STARTED_MS ? t(`at ${clock(item.position)}`, `bei ${clock(item.position)}`) : null, item.duration ? `${item.duration} ${t("min", "Min.")}` : null, savedQuality(item), size(item.bytes)].filter(Boolean).join(" · ")
         : pendingMeta(item, t)
     return <View style={{ width }} className="flex-row items-center border-b border-sm-line">
         <Pressable accessibilityRole="button" disabled={!item.ready} onPress={() => onPlay(item)}

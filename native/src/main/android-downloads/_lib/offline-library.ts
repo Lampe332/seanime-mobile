@@ -1,6 +1,7 @@
 import type { MobileOfflineBatch_Variables } from "@/api/generated/endpoint.types"
 import type { AL_BaseAnime, MobileOffline_Item, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
+import { heightOf, qualityName } from "@/core/offline/quality"
 import { formatNumber } from "@/lib/i18n/format"
 
 /*
@@ -169,6 +170,21 @@ export function batchRequest(media: AL_BaseAnime, episodes: Onlinestream_Episode
             description: (episode.description || episode.metadata?.episodeMetadata?.summary || "").slice(0, 400),
         })),
     }
+}
+
+/** The height a saved episode was loaded in ("1080p"); null when the core does not know it ("Auto") */
+export function savedQuality(item: OfflineItem): string | null {
+    return item.ready && /^\d{3,4}p$/.test(item.quality) ? item.quality : null
+}
+
+/**
+ * The quality the download sheet names: `sure` is what the source of the episode on the page will bring (core
+ * offline/quality.ts), said only when just this episode is picked. For the others the stored quality is a wish.
+ */
+export function sheetQuality(selected: Set<number>, currentEpisode: number | null, sure: string | null, wish: string | null, t: Translate): string {
+    if (sure && currentEpisode !== null && selected.size === 1 && selected.has(currentEpisode)) return sure
+    const height = heightOf(wish ?? "")
+    return height > 0 ? t(`${qualityName(height)} preferred`, `${qualityName(height)} bevorzugt`) : "Auto"
 }
 
 export type OfflineNotice =

@@ -1,0 +1,52 @@
+// geschrieben nach: den App-Typen Onlinestream_VideoSource und MobileOffline_Item (native/src/api/generated/types.ts); kein Server-Quelltext
+
+/*
+ * Which of a provider's sources a download takes for the wanted quality, and what can be said about its height. The
+ * queue (offline.ts) and the download sheet of the stream page use the same rules, so the sheet names what is loaded.
+ */
+
+type Labelled = { url?: unknown, server?: unknown, quality?: unknown, type?: unknown }
+
+const text = (value: unknown): string => typeof value === "string" ? value : ""
+
+/** The height a source's label names ("1080p", "Sub - 480p", "1280x720", "720"); 0: it names none */
+export function heightOf(label: string): number {
+    const found = /(?:^|\D)(\d{3,4})p(?![a-z])/i.exec(label) ?? /\d{3,4}\s?x\s?(\d{3,4})(?!\d)/i.exec(label) ?? /^\s*(\d{3,4})\s*$/.exec(label)
+    return Number(found?.[1] ?? 0)
+}
+
+/** A height as the saved episode and the screens name it; without one it is "Auto" */
+export const qualityName = (height: number): string => height > 0 ? `${height}p` : "Auto"
+
+export const isHls = (source: Labelled): boolean => source.type === "m3u8" || /\.m3u8$/i.test(text(source.url).split(/[?#]/)[0]!)
+
+/**
+ * The source for the wanted quality, of the wanted server when it has one: the same label, else the same height, else
+ * "auto"/"default", else the nearest height (the highest below the wanted one, then the lowest above it).
+ */
+export function chooseSource<T extends Labelled>(sources: T[], server: string, quality: string): T | undefined {
+    const usable = sources.filter(source => text(source.url) !== "")
+    const ofServer = server === "" ? usable : usable.filter(source => text(source.server) === server)
+    const pool = ofServer.length > 0 ? ofServer : usable
+    const label = quality.toLowerCase()
+    const height = heightOf(quality)
+    const named = pool.find(source => text(source.quality).toLowerCase() === label)
+        ?? (height > 0 ? pool.find(source => heightOf(text(source.quality)) === height) : undefined)
+        ?? pool.find(source => /auto|default/i.test(text(source.quality)))
+    if (named || height === 0) return named ?? pool[0]
+    const heights = pool.map(source => heightOf(text(source.quality))).filter(other => other > 0)
+    const below = heights.filter(other => other < height)
+    const nearest = below.length > 0 ? Math.max(...below) : Math.min(...heights)
+    return pool.find(source => heightOf(text(source.quality)) === nearest) ?? pool[0]
+}
+
+/**
+ * The quality a download of these sources will have, as far as their labels tell it for sure; null: only the files will
+ * show it. An HLS address may hold several streams, its label is sure only where it names the wanted height.
+ */
+export function sureQuality(sources: Labelled[], server: string, quality: string): string | null {
+    const source = chooseSource(sources, server, quality)
+    const height = heightOf(text(source?.quality))
+    if (!source || height === 0 || (isHls(source) && height !== heightOf(quality))) return null
+    return qualityName(height)
+}

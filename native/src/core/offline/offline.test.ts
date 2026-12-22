@@ -69,6 +69,8 @@ let t: ReturnType<typeof testDevice>
 /** What the sources answer: an address's playlist, a status, or nothing (the connection fails) */
 let pages: Map<string, string | number>
 let asked: { episodeNumber: number, refresh: boolean }[]
+/** Another answer of the provider than the usual sources; null: the usual ones */
+let answer: ((episodeNumber: number) => Promise<unknown>) | null
 let events: CoreEvent[]
 let endEvents = () => {}
 
@@ -84,6 +86,7 @@ function environment(): OfflineEnvironment {
         device: t.device,
         sources: async request => {
             asked.push({ episodeNumber: request.episodeNumber, refresh: request.refresh })
+            if (answer) return answer(request.episodeNumber)
             if (request.episodeNumber === 99) throw new CoreError("prov: episode 99 not found", 404)
             return {
                 number: request.episodeNumber,
@@ -123,6 +126,7 @@ beforeEach(async () => {
     t = testDevice()
     pages = new Map()
     asked = []
+    answer = null
     events = []
     endEvents = onCoreEvent(event => void events.push(event))
 })
@@ -302,7 +306,7 @@ describe("failures", () => {
         expect((await itemOf("7-3-sub"))?.failure).toBeUndefined()
     })
 
-    it("are classed as the screens know them: full storage, refusal, the unknown, a stop by the user", async () => {
+    it("are classed as the screens know them: full storage, refusal, the unknown", async () => {
         await offlineDownload(environment(), direct({ episode: "1" }))
         await reaches("7-1-sub", "downloading")
         t.send(failedEvent("7-1-sub", "STORAGE_FULL"))
@@ -328,11 +332,24 @@ describe("failures", () => {
         t.send(failedEvent("7-6-sub", "UNKNOWN"))
         await reaches("7-6-sub", "failed")
         expect((await itemOf("7-6-sub"))?.failure).toBe("UNKNOWN")
+    })
 
+    it("a stop by the system never pauses: the episode waits and goes on by itself, however often it is stopped", async () => {
         await offlineDownload(environment(), direct({ episode: "7" }))
+        for (const pause of [...RETRY_PAUSES_MS, RETRY_PAUSES_MS.at(-1)!]) {
+            await reaches("7-7-sub", "downloading")
+            const before = t.requests.length
+            t.send(failedEvent("7-7-sub", "CANCELLED"))
+            await reaches("7-7-sub", "queued")
+            // not at once: the pause of the other tries
+            now += pause - 1
+            await lookAgain()
+            expect(await statusOf("7-7-sub")).toBe("queued")
+            expect(t.requests).toHaveLength(before)
+            now += 2
+            await lookAgain()
+        }
         await reaches("7-7-sub", "downloading")
-        t.send(failedEvent("7-7-sub", "CANCELLED"))
-        await reaches("7-7-sub", "paused")
     })
 
     it("of an address the provider gave get one new try with a freshly asked source", async () => {
@@ -378,6 +395,57 @@ describe("the user's actions", () => {
         await expect(offlineAction(environment(), { id: "nothing", action: "pause" })).rejects.toMatchObject({ message: "invalid id", status: 500 })
         await expect(offlineAction(environment(), { id: "105333-1-sub", action: "explode" })).rejects.toMatchObject({ status: 400 })
         await expect(offlinePosition(environment(), { id: "nothing", positionMs: 1 })).rejects.toThrow("invalid id")
+    })
+
+    it("resume while the paused start still hands over its request: the new run is not cancelled", async () => {
+        const enqueue = t.device.loader.enqueue
+        let handedOver = () => {}
+        t.device.loader.enqueue = async request => {
+            await enqueue(request)
+            if (t.requests.length === 1) await new Promise<void>(resolve => handedOver = resolve)
+        }
+        await offlineBatch(environment(), batch([1]))
+        await vi.waitFor(() => expect(t.requests).toHaveLength(1))
+        await offlineAction(environment(), { id: "105333-1-sub", action: "pause" })
+        await offlineAction(environment(), { id: "105333-1-sub", action: "resume" })
+        await reaches("105333-1-sub", "downloading")
+        handedOver()
+        await new Promise(resolve => setTimeout(resolve, 20))
+        expect(t.calls).toEqual(["enqueue 105333-1-sub", "cancel 105333-1-sub", "enqueue 105333-1-sub"])
+        expect(await statusOf("105333-1-sub")).toBe("downloading")
+    })
+
+    it("resume while the paused start still asks the provider: its late failure does not count for the new one", async () => {
+        const waiting: { resolve: (value: unknown) => void, reject: (error: Error) => void }[] = []
+        answer = () => new Promise((resolve, reject) => void waiting.push({ resolve, reject }))
+        await offlineBatch(environment(), batch([1]))
+        await vi.waitFor(() => expect(waiting).toHaveLength(1))
+        await offlineAction(environment(), { id: "105333-1-sub", action: "pause" })
+        await offlineAction(environment(), { id: "105333-1-sub", action: "resume" })
+        await vi.waitFor(() => expect(waiting).toHaveLength(2))
+        waiting[0]!.reject(new CoreError("too late", 500))
+        await new Promise(resolve => setTimeout(resolve, 20))
+        expect(await statusOf("105333-1-sub")).toBe("resolving")
+        waiting[1]!.resolve({ videoSources: [{ server: "First", url: "https://cdn.example/1.mp4", quality: "auto", type: "mp4" }] })
+        await reaches("105333-1-sub", "downloading")
+        expect(t.requests).toHaveLength(1)
+    })
+
+    it("resume gives the episode all its tries again", async () => {
+        await offlineDownload(environment(), direct({ episode: "8" }))
+        for (const pause of RETRY_PAUSES_MS) {
+            await reaches("7-8-sub", "downloading")
+            t.send(failedEvent("7-8-sub", "CONNECTION"))
+            await reaches("7-8-sub", "queued")
+            now += pause + 1
+            await lookAgain()
+        }
+        await reaches("7-8-sub", "downloading")
+        await offlineAction(environment(), { id: "7-8-sub", action: "pause" })
+        await offlineAction(environment(), { id: "7-8-sub", action: "resume" })
+        await reaches("7-8-sub", "downloading")
+        t.send(failedEvent("7-8-sub", "CONNECTION"))
+        await reaches("7-8-sub", "queued")
     })
 
     it("keeps where the user stopped watching", async () => {
@@ -522,4 +590,71 @@ describe("after the app was ended", () => {
     })
 
     const offlineSettingsOff = () => setOfflineSettings(environment(), { wifiOnly: false })
+})
+
+describe("the quality", () => {
+    const sources = (...qualities: string[]) => async () => ({ videoSources: qualities.map(quality =>
+        ({ server: "First", url: `https://cdn.example/${encodeURIComponent(quality)}.mp4`, quality, type: "mp4" })) })
+    const wish = async (quality: string) => {
+        await offlineBatch(environment(), batch([1], { quality }))
+        await reaches("105333-1-sub", "downloading")
+        return { url: decodeURIComponent(t.requests.at(-1)!.url), quality: (await itemOf("105333-1-sub"))?.quality }
+    }
+
+    it("a source with the wanted height is taken whatever its label says around it", async () => {
+        answer = sources("1080p", "auto", "Sub - 480p")
+        expect(await wish("480p")).toEqual({ url: "https://cdn.example/Sub - 480p.mp4", quality: "480p" })
+    })
+
+    it("the saved episode names what was loaded, not what was wanted", async () => {
+        answer = sources("1080p")
+        expect(await wish("480p")).toEqual({ url: "https://cdn.example/1080p.mp4", quality: "1080p" })
+    })
+
+    it("without the wanted height the next lower one is taken, else the lowest", async () => {
+        answer = sources("1080p", "360p", "720p")
+        expect(await wish("480p")).toEqual({ url: "https://cdn.example/360p.mp4", quality: "360p" })
+        await offlineAction(environment(), { id: "105333-1-sub", action: "remove" })
+        answer = sources("1080p", "720p")
+        expect(await wish("480p")).toEqual({ url: "https://cdn.example/720p.mp4", quality: "720p" })
+    })
+
+    it("a source that does not say its height is saved as Auto", async () => {
+        answer = sources("auto")
+        expect(await wish("480p")).toEqual({ url: "https://cdn.example/auto.mp4", quality: "Auto" })
+    })
+
+    it("of an HLS source is the height of the stream taken; a later try still knows the wish", async () => {
+        const master = "https://cdn.example/ep/master.m3u8"
+        const media = ["#EXTM3U", "#EXTINF:4,", "0.ts", "#EXT-X-ENDLIST"].join("\n")
+        pages.set(master, ["#EXTM3U", "#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=640x360", "360/index.m3u8",
+            "#EXT-X-STREAM-INF:BANDWIDTH=5000000,RESOLUTION=1920x1080", "1080/index.m3u8"].join("\n"))
+        pages.set("https://cdn.example/ep/360/index.m3u8", media)
+        pages.set("https://cdn.example/ep/480/index.m3u8", media)
+        answer = async () => ({ videoSources: [{ server: "First", url: master, quality: "auto", type: "m3u8" }] })
+        expect(await wish("480p")).toEqual({ url: "https://cdn.example/ep/360/0.ts", quality: "360p" })
+        // the next try after a restart of the app: the source offers the wanted height now
+        t.send(failedEvent("105333-1-sub", "CONNECTION"))
+        await reaches("105333-1-sub", "queued")
+        await forgetOfflineService()
+        pages.set(master, `${pages.get(master)}\n#EXT-X-STREAM-INF:BANDWIDTH=1500000,RESOLUTION=854x480\n480/index.m3u8`)
+        now += RETRY_PAUSES_MS[0]! + 1
+        await lookAgain()
+        await reaches("105333-1-sub", "downloading")
+        expect(t.requests.at(-1)!.url).toBe("https://cdn.example/ep/480/0.ts")
+        expect((await itemOf("105333-1-sub"))?.quality).toBe("480p")
+    })
+
+    it("an episode saved before the height was noted claims none", async () => {
+        answer = sources("1080p")
+        await wish("480p")
+        t.send({ type: "done", id: "105333-1-sub", bytes: 5, resumedFrom: 0 })
+        await reaches("105333-1-sub", "ready")
+        expect((await itemOf("105333-1-sub"))?.quality).toBe("1080p")
+        await forgetOfflineService()
+        const db = await database!
+        const stored = (await db.select().from(offlineItems))[0]!
+        await db.update(offlineItems).set({ item: { ...(stored.item as Record<string, unknown>), quality: "480p" }, source: {} })
+        expect(await itemOf("105333-1-sub")).toMatchObject({ status: "ready", quality: "Auto" })
+    })
 })

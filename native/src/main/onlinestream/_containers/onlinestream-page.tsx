@@ -36,6 +36,7 @@ import { EpisodeRow, IconAction } from "@/main/entry/_containers/episode-list/ep
 import { WindowedRows } from "@/main/entry/_containers/episode-list/windowed-rows"
 import { episodeWindow } from "@/main/onlinestream/_lib/episode-window"
 import { StreamPageSkeleton } from "@/main/entry/_containers/torrent-stream/_components/stream-page-skeleton"
+import { sureQuality } from "@/core/offline/quality"
 import { EpisodeDownloadButton } from "@/main/onlinestream/_containers/episode-download-sheet"
 import { OnlinestreamManualMappingSheet } from "@/main/onlinestream/_containers/onlinestream-manual-matching"
 import { OnlinestreamTorrents } from "@/main/onlinestream/_containers/onlinestream-torrents"
@@ -297,6 +298,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         name: choices.find(choice => choice.quality === value)?.name ?? value })
     const videoSource = React.useMemo(() => episodeSource ? pickedVideoSource(videoSources, server, quality, picked) : undefined,
         [episodeSource, videoSources, server, quality, picked])
+    // what the core's download of this episode will take, which need not be what the player plays
+    const downloadQuality = React.useMemo(() => sureQuality(episodeSource?.videoSources ?? [], server ?? "", quality || "Auto"), [episodeSource, server, quality])
 
     // A server the sources do not have gives way to the first one
     if (servers.length && (!server || !servers.includes(server))) setServer(servers[0])
@@ -708,7 +711,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     items={[{ value: "sub", label: "Sub" }, { value: "dub", label: "Dub" }]} />
             </View>
             <View className="flex-1" />
-            <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} dubbed={dubbed}
+            <EpisodeDownloadButton compact media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={dubbed}
                 currentEpisode={currentEpisodeNumber} />
             <RoundButton size={44} label={t("Source options", "Quellen-Optionen")} onPress={() => setOptionsOpen(true)}>
                 <SlidersHorizontal size={19} color={colors.smText} />
@@ -746,7 +749,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                     <Tabs value={dubbed ? "dub" : "sub"} onValueChange={value => changeDubbed(value === "dub")}
                         items={[{ value: "sub", label: "Sub" }, { value: "dub", label: "Dub" }]} />
                 </View>
-                <EpisodeDownloadButton media={media} episodes={episodes} provider={provider} server={server} quality={quality} dubbed={dubbed}
+                <EpisodeDownloadButton media={media} episodes={episodes} provider={provider} server={server} quality={quality} sureQuality={downloadQuality} dubbed={dubbed}
                     currentEpisode={currentEpisodeNumber} />
             </View>
             <View className="-mx-2 flex-row flex-wrap items-center">

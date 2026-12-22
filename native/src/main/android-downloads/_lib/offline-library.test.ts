@@ -2,7 +2,7 @@ import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from 
 import { describe, expect, it } from "vitest"
 import {
     activePreset, batchRequest, canResume, clock, downloadPresets, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, nextEpisode, noticeName, offlineColumns,
-    type OfflineItem, offlineNotices, plainText, resumeAction, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, watchedShare,
+    type OfflineItem, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, watchedShare,
 } from "./offline-library"
 
 const en = (en: string) => en
@@ -129,6 +129,21 @@ describe("episode picker", () => {
         expect(request.episodes.map(episode => episode.number)).toEqual([1, 2])
         expect(request.episodes[0]).toMatchObject({ title: "One", image: "img", description: "" })
         expect(request.episodes[1].description).toHaveLength(400)
+    })
+
+    it("names a quality as a fact only for the current episode alone, else as a wish", () => {
+        expect(sheetQuality(new Set([3]), 3, "1080p", "480p", en)).toBe("1080p")
+        expect(sheetQuality(new Set([3, 4]), 3, "1080p", "480p", en)).toBe("480p preferred")
+        expect(sheetQuality(new Set([4]), 3, "1080p", "480p", de)).toBe("480p bevorzugt")
+        expect(sheetQuality(new Set([3]), 3, null, "480p", en)).toBe("480p preferred")
+        expect(sheetQuality(new Set([3]), 3, null, "auto", en)).toBe("Auto")
+        expect(sheetQuality(new Set(), null, null, null, en)).toBe("Auto")
+    })
+
+    it("names the height of a saved episode only when it is known", () => {
+        expect(savedQuality(item("1", { quality: "720p" }))).toBe("720p")
+        expect(savedQuality(item("1", { quality: "Auto" }))).toBeNull()
+        expect(savedQuality(item("1", { ready: false, status: "queued", quality: "720p" }))).toBeNull()
     })
 })
 

@@ -1196,6 +1196,7 @@
   "Pauses playback after the chosen time.": "Ставит воспроизведение на паузу через выбранное время.",
   "Chosen automatically when an episode starts and the stream offers it.": "Выбирается автоматически при старте серии, если поток это предлагает.",
   "This stream does not offer this language.": "В этом потоке нет этого языка.",
+  "{0} preferred": "желательно {0}",
   "Subtitle delay": "Задержка субтитров",
   "Plus shows subtitles later, minus earlier.": "Плюс показывает субтитры позже, минус раньше.",
   "Mark skippable parts on the seek bar": "Отмечать пропускаемые части на полосе перемотки",

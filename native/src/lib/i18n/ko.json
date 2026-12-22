@@ -1144,6 +1144,7 @@
   "Pauses playback after the chosen time.": "정해진 시간이 지나면 재생을 멈춰요.",
   "Chosen automatically when an episode starts and the stream offers it.": "에피소드가 시작될 때 스트림에서 제공하면 자동으로 선택돼요.",
   "This stream does not offer this language.": "이 스트림에는 이 언어가 없어요.",
+  "{0} preferred": "{0} 우선",
   "Subtitle delay": "자막 싱크",
   "Plus shows subtitles later, minus earlier.": "+는 자막을 늦게, -는 빠르게 보여 줘요.",
   "Mark skippable parts on the seek bar": "탐색 바에 건너뛸 수 있는 구간 표시",

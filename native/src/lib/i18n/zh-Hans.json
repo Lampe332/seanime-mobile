@@ -1144,6 +1144,7 @@
   "Pauses playback after the chosen time.": "到所选时间后暂停播放。",
   "Chosen automatically when an episode starts and the stream offers it.": "剧集开始时自动选择，前提是视频流提供该项。",
   "This stream does not offer this language.": "该视频流不提供此语言。",
+  "{0} preferred": "优先 {0}",
   "Subtitle delay": "字幕延迟",
   "Plus shows subtitles later, minus earlier.": "正数让字幕更晚出现，负数更早。",
   "Mark skippable parts on the seek bar": "在进度条上标出可跳过的部分",
