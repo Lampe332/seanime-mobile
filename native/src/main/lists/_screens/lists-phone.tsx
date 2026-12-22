@@ -42,6 +42,7 @@ import {
     getListFacts,
     getPhoneLists,
     getStatusTabs,
+    groupMetaText,
     type ListEntry,
     type ListsFilters,
     type ListType,
@@ -72,7 +73,7 @@ import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import Sparkles from "lucide-react-native/icons/sparkles"
 import React from "react"
-import { BackHandler, Pressable, View } from "react-native"
+import { BackHandler, Pressable, useWindowDimensions, View } from "react-native"
 import Animated from "react-native-reanimated"
 import { useSwapStyle } from "@/components/ui/core/swap"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
@@ -293,7 +294,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     // show and count; the whole ones only join their parts.
     const allStatus = React.useMemo(() => lists.filter(list => !list.custom).flatMap(list => list.entries), [lists])
     const shownStatus = React.useMemo(() => shown.filter(list => !list.custom).flatMap(list => list.entries), [shown])
-    const { items: groupItems, grouped } = useSeriesGroups(shownStatus, allStatus)
+    const { items: groupItems, grouped } = useSeriesGroups(shownStatus, allStatus, query.dataUpdatedAt)
     const tabs = React.useMemo(() => {
         const plain = getStatusTabs(type, lists, shown)
         if (!grouped) return plain
@@ -668,7 +669,8 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
 
 /**
  * A series group: the head's cover with the other parts' edges behind it, the progress over all parts at the lower left and,
- * at the upper right, new episodes of any part or the average of the user's scores; a tap lists the parts (SeriesSheet).
+ * before it, new episodes of any part. The average of the user's scores stands under the cover, where no tab takes its room
+ * (groupMetaText); a tap lists the parts (SeriesSheet).
  */
 const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult, now, excluded, library, onOpen }: {
     type: ListType
@@ -687,7 +689,8 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
     const score = seriesScore(group.parts, excluded)
     const tag = seriesProgressLabel(group.parts)
     const { watched, total, released } = groupProgress(group.parts)
-    const badge = fresh > 0 ? t(`${fresh} new`, `${fresh} neu`) : score.average != null ? `★ ${formatScore(t, score.average)}` : undefined
+    const badge = fresh > 0 ? t(`${fresh} new`, `${fresh} neu`) : undefined
+    const fontScale = useWindowDimensions().fontScale
     const unit = type === "anime" ? t("episodes", "Folgen") : t("chapters", "Kapitel")
     const label = [
         media.title?.userPreferred || media.title?.romaji || media.title?.english,
@@ -700,7 +703,7 @@ const GroupCard = React.memo(function GroupCard({ type, group, width, blurAdult,
     // the seasons tab top right spans the parts ("S1-3")
     const partMedia = React.useMemo(() => group.parts.flatMap(part => part.media ? [part.media as AL_BaseAnime | AL_BaseManga] : []), [group.parts])
     return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} badge={badge} tag={tag}
-        progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={t(`${parts} parts`, `${parts} Teile`)}
+        progress={watched > 0 ? { value: watched, total: total ?? released } : undefined} meta={groupMetaText(t, parts, score.average, width, fontScale)}
         inLibrary={!!library?.local} stack={parts} group={partMedia} onOpen={open} label={label} />
 })
 

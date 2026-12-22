@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { groupAverage, groupProgress, groupSeries, type SeriesEntry, type SeriesGroup, seriesLinks } from "./series-groups"
+import { groupAverage, groupProgress, groupSeries, RELATIONS_PER_REQUEST, type SeriesEntry, type SeriesGroup, seriesLinks, seriesToAsk, settledRelations } from "./series-groups"
 
 type Part = SeriesEntry & { media: NonNullable<SeriesEntry["media"]> }
 
@@ -154,5 +154,50 @@ describe("groupProgress", () => {
     it("has no total while a part's count is unknown and counts what was seen as out", () => {
         expect(groupProgress([part(1, "COMPLETED", { progress: 12 }), part(2, "CURRENT", { progress: 30, episodes: null })]))
             .toEqual({ watched: 42, released: 42, total: null })
+    })
+})
+
+describe("settledRelations", () => {
+    const listed = [part(1, "COMPLETED", { year: 2020 }), part(2, "COMPLETED", { year: 2021 }), part(3, "COMPLETED", { year: 2022 })]
+    const answered = (links: Record<number, number[]>) => (id: number) => links[id]
+
+    it("keeps the known groups while a new title's relations are asked, and leaves that title on its own", () => {
+        // 2 already names the new title 3
+        const waiting = settledRelations([1, 2, 3], answered({ 1: [2], 2: [1, 3] }))
+        const items = groupSeries(listed, waiting!)
+        expect(items.map(item => item.key)).toEqual(["series-1", "entry-3"])
+        expect(groups(items)[0].parts.map(entry => entry.media.id)).toEqual([1, 2])
+    })
+
+    it("joins the new title once it is answered", () => {
+        const items = groupSeries(listed, settledRelations([1, 2, 3], answered({ 1: [2], 2: [1, 3], 3: [2] }))!)
+        expect(groups(items)[0].parts.map(entry => entry.media.id)).toEqual([1, 2, 3])
+    })
+
+    it("waits with the groups while more than one request is open (the first fill)", () => {
+        const ids = Array.from({ length: RELATIONS_PER_REQUEST + 2 }, (_, at) => at + 1)
+        expect(settledRelations(ids, answered({ 1: [2] }))).toBeNull()
+        expect(settledRelations(ids, answered({ 1: [2], 2: [1] }))).not.toBeNull()
+    })
+})
+
+describe("seriesToAsk", () => {
+    const at = 1_000_000
+    const state = (tries: number) => ({ known: new Set([1]), asking: new Set([2]), failed: new Map([[3, { at, tries }]]) })
+
+    it("asks new titles only: not the known, the ones being asked or the ones that just failed", () => {
+        expect(seriesToAsk([1, 2, 3, 4], state(1), at + 1000)).toEqual([4])
+    })
+
+    it("asks a failed title again after a wait that grows with each try, up to half an hour", () => {
+        expect(seriesToAsk([3], state(1), at + 30_000)).toEqual([3])
+        expect(seriesToAsk([3], state(3), at + 119_000)).toEqual([])
+        expect(seriesToAsk([3], state(3), at + 120_000)).toEqual([3])
+        expect(seriesToAsk([3], state(50), at + 29 * 60_000)).toEqual([])
+        expect(seriesToAsk([3], state(50), at + 30 * 60_000)).toEqual([3])
+    })
+
+    it("asks failed titles at once when the phone is back online", () => {
+        expect(seriesToAsk([1, 2, 3], state(5), at + 1000, true)).toEqual([3])
     })
 })

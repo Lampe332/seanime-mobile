@@ -11,7 +11,7 @@ import { posterImageOf } from "@/lib/helpers/media-images"
 import { mediaEntryHref } from "@/main/_features/media/_lib/media-card"
 import { groupAverage, groupProgress, type SeriesGroup } from "@/main/_features/media/_lib/series-groups"
 import { useSeriesAverageExclusions } from "@/main/_features/media/_lib/use-series-groups"
-import { formatScore, type ListEntry, type ListType, statusLabel } from "@/main/lists/_lib/lists-phone"
+import { formatMeanScore, formatScore, type ListEntry, type ListType, statusLabel } from "@/main/lists/_lib/lists-phone"
 import { Image } from "expo-image"
 import React from "react"
 import { Pressable, View } from "react-native"
@@ -68,7 +68,7 @@ export function SeriesSheet({ type, group, onClose }: { type: ListType, group: S
                 <Text className="text-[40px] font-bold leading-[46px]" style={{ fontVariant: ["tabular-nums"] }}
                     accessibilityLabel={score.average == null ? t("No average yet", "Noch kein Durchschnitt")
                         : t(`Your average ${formatScore(t, score.average)}`, `Dein Durchschnitt ${formatScore(t, score.average)}`)}>
-                    {score.average == null ? "★ –" : `★ ${formatScore(t, score.average)}`}
+                    {score.average == null ? "★ –" : formatMeanScore(t, score.average * 10)}
                 </Text>
                 <View className="flex-1 pb-1.5">
                     <Text className="text-[14px] font-medium">

@@ -11,6 +11,7 @@ import {
     formatIn,
     formatInSpoken,
     formatScore,
+    groupMetaText,
     genreFacet,
     getCardInfo,
     getListFacts,
@@ -312,5 +313,21 @@ describe("stats numbers match the rest of the app (R20 V7, 16)", () => {
         expect(formatMeanScore(en, 100)).toBe("★ 10.0")
         expect(formatMeanScore(en, 75.4)).toBe("★ 7.5")
         expect(formatMeanScore((_en: string, de: string) => de, 98)).toBe("★ 9,8")
+    })
+})
+
+describe("the line under a series group's cover", () => {
+    const en = (english: string) => english
+    const de = (_: string, german: string) => german
+
+    it("starts with the group's average as ★ x.x", () => {
+        expect(groupMetaText(en, 3, 8.7, 117)).toBe("★ 8.7 · 3 parts")
+        expect(groupMetaText(de, 3, 8, 117)).toBe("★ 8,0 · 3 Teile")
+        expect(groupMetaText(en, 3, null, 73)).toBe("3 parts")
+    })
+
+    it("keeps only the average where both do not fit", () => {
+        expect(groupMetaText(en, 3, 8.7, 88)).toBe("★ 8.7")
+        expect(groupMetaText(en, 3, 8.7, 117, 1.5)).toBe("★ 8.7")
     })
 })

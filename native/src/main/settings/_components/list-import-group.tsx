@@ -23,7 +23,7 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { useCurrentUser } from "@/main/_hooks/use-server-status"
 import { LinkRow, SettingsGroup } from "@/main/settings/_components/settings-kit"
 import { type ImportStage, afterTabChange } from "@/main/settings/_lib/list-import-stage"
-import { changeText, importResultText, notFoundList, planCounts } from "@/main/settings/_lib/list-import-text"
+import { changeText, importResultText, notFoundList, planCounts, skippedText } from "@/main/settings/_lib/list-import-text"
 import { useQueryClient } from "@tanstack/react-query"
 import { File } from "expo-file-system"
 import { gunzipSync } from "fflate"
@@ -81,19 +81,24 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
     const [stage, setStage] = React.useState<Stage>("choose")
     const [fileName, setFileName] = React.useState("")
     const [items, setItems] = React.useState<Parameters<typeof coreBuildImportPlan>[1]>([])
+    const [skipped, setSkipped] = React.useState(0)
     const [plan, setPlan] = React.useState<ImportPlan | null>(null)
     const [accepted, setAccepted] = React.useState<number[]>([])
     const [progress, setProgress] = React.useState({ done: 0, total: 0 })
     const [result, setResult] = React.useState<ApplyResult | null>(null)
+    /** the import itself failed after so many titles (importResultText) */
+    const [failedAfter, setFailedAfter] = React.useState<number>()
     const abort = React.useRef<AbortController | null>(null)
 
     function reset() {
         setStage("choose")
         setFileName("")
         setItems([])
+        setSkipped(0)
         setPlan(null)
         setAccepted([])
         setResult(null)
+        setFailedAfter(undefined)
     }
 
     function close(next: boolean) {
@@ -134,6 +139,7 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
             const read = readMalExport(await new File(picked.uri).bytes(), kind, gunzipSync)
             setFileName(picked.name)
             setItems(read.items)
+            setSkipped(read.skipped)
             await planFile(kind, read.items, false)
         }
         catch (error) {
@@ -148,12 +154,17 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
         abort.current = controller
         setProgress({ done: 0, total: entriesToApply(plan, accepted).length })
         setStage("importing")
+        let tried = 0
         try {
-            const done = await coreApplyImport(plan, { acceptUncertain: accepted, signal: controller.signal, onProgress: ({ done, total }) => setProgress({ done, total }) })
+            const done = await coreApplyImport(plan, { acceptUncertain: accepted, signal: controller.signal, onProgress: ({ done, total }) => {
+                tried = done
+                setProgress({ done, total })
+            } })
             setResult(done)
         }
         catch {
             setResult({ applied: 0, waiting: 0, failed: [], aborted: true })
+            setFailedAfter(tried)
         }
         finally {
             abort.current = null
@@ -197,7 +208,7 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
                 <Muted className="text-[13px] leading-[19px]">{t("Read volumes are not taken over.", "Gelesene Bände werden nicht übernommen.")}</Muted>
             </>}
 
-            {stage === "preview" && plan && <Preview t={t} plan={plan} fileName={fileName} accepted={accepted} setAccepted={setAccepted} onOther={reset} />}
+            {stage === "preview" && plan && <Preview t={t} plan={plan} skipped={skipped} fileName={fileName} accepted={accepted} setAccepted={setAccepted} onOther={reset} />}
 
             {stage === "importing" && <View className="gap-2">
                 <View className="flex-row justify-between">
@@ -210,13 +221,13 @@ function ListImportSheet({ t, open, onOpenChange }: { t: Translate, open: boolea
                 <Muted>{t("Titles already written stay when you stop.", "Schon geschriebene Titel bleiben, wenn du abbrichst.")}</Muted>
             </View>}
 
-            {stage === "done" && result && plan && <Summary t={t} plan={plan} result={result} />}
+            {stage === "done" && result && plan && <Summary t={t} plan={plan} result={result} failedAfter={failedAfter} />}
         </View>
     </Sheet>
 }
 
-function Preview({ t, plan, fileName, accepted, setAccepted, onOther }: {
-    t: Translate, plan: ImportPlan, fileName: string, accepted: number[], setAccepted: (ids: number[]) => void, onOther: () => void
+function Preview({ t, plan, skipped, fileName, accepted, setAccepted, onOther }: {
+    t: Translate, plan: ImportPlan, skipped: number, fileName: string, accepted: number[], setAccepted: (ids: number[]) => void, onOther: () => void
 }) {
     const [expanded, setExpanded] = React.useState<GroupKey[]>([])
     const toggle = (key: GroupKey) => setExpanded(expanded.includes(key) ? expanded.filter(k => k !== key) : [...expanded, key])
@@ -227,6 +238,7 @@ function Preview({ t, plan, fileName, accepted, setAccepted, onOther }: {
         <View className="gap-1">
             <Text className="text-[15px] font-semibold" numberOfLines={1}>{fileName}</Text>
             <Muted className="text-[13px] leading-[19px]" style={{ fontVariant: ["tabular-nums"] }}>{planCounts(t, plan)}</Muted>
+            {skipped > 0 && <Muted className="text-[13px] leading-[19px]">{skippedText(t, skipped)}</Muted>}
         </View>
         <Group label={t("New or updated", "Neu oder geändert")} count={plan.matched.length} open={expanded.includes("matched")} onToggle={() => toggle("matched")}>
             {entryRows(plan.matched, entry => entry.before === null)}
@@ -284,11 +296,11 @@ function EntryRow({ title, line }: { title: string, line: string }) {
     </View>
 }
 
-function Summary({ t, plan, result }: { t: Translate, plan: ImportPlan, result: ApplyResult }) {
+function Summary({ t, plan, result, failedAfter }: { t: Translate, plan: ImportPlan, result: ApplyResult, failedAfter?: number }) {
     const missing = notFoundList(plan.notFound)
     return <View className="gap-3">
         <Text className="text-[15px] font-semibold">
-            {importResultText(t, result)}
+            {importResultText(t, result, failedAfter)}
         </Text>
         {result.failed.length > 0 && <View className="gap-1">
             <Text className="text-[15px] text-sm-danger">{t(`${result.failed.length} could not be written:`, `${result.failed.length} konnten nicht geschrieben werden:`)}</Text>

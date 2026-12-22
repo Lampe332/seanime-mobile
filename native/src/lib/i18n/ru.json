@@ -2928,6 +2928,20 @@
   "this device": "это устройство",
   "The file could not be read.": "Не удалось прочитать файл.",
   "Import list (MAL XML)": "Импорт списка (MAL XML)",
+  "1 entry without a MAL number is skipped.": "1 запись без номера MAL пропущена.",
+  "{0} entries without a MAL number are skipped.": {
+    "one": "{0} запись без номера MAL пропущена.",
+    "few": "{0} записи без номера MAL пропущены.",
+    "many": "{0} записей без номера MAL пропущено."
+  },
+  "The import failed before any title was imported. Try again.": "Импорт не удался, ни одно название не перенесено. Попробуйте ещё раз.",
+  "The import failed after 1 title. Titles already written stay.": "Импорт прервался после 1 названия. Уже записанные остаются.",
+  "The import failed after {0} titles. Titles already written stay.": {
+    "one": "Импорт прервался после {0} названия. Уже записанные остаются.",
+    "few": "Импорт прервался после {0} названий. Уже записанные остаются.",
+    "many": "Импорт прервался после {0} названий. Уже записанные остаются."
+  },
+  "Stopped before any title was imported.": "Остановлено, ни одно название не перенесено.",
   "From MyAnimeList, Shikimori, Kitsu, Anime-Planet or SIMKL.": "Из MyAnimeList, Shikimori, Kitsu, Anime-Planet или SIMKL.",
   "Your list could not be loaded. Check the connection and try again.": "Не удалось загрузить твой список. Проверь соединение и попробуй снова.",
   "Import into {0}": "Импорт в {0}",

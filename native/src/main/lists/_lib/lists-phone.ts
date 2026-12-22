@@ -284,6 +284,22 @@ export function formatScore(t: Translate, score: number) {
     return t(text, text.replace(".", ","))
 }
 
+/** One character of the line under a cover (12dp type) and the room a tile around the cover takes, estimated */
+const META_CHAR = 5.6
+const META_INSET = 12
+
+/**
+ * The line under a series group's cover: "★ 8.7 · 3 parts", the average (0..10) of the user's own scores first. A card
+ * too narrow for both keeps the average; the edges behind the cover still show that it is a series.
+ */
+export function groupMetaText(t: Translate, parts: number, average: number | null, width: number, fontScale = 1) {
+    const count = t(`${parts} parts`, `${parts} Teile`)
+    if (average === null) return count
+    const score = formatMeanScore(t, average * 10)
+    const both = `${score} · ${count}`
+    return both.length * META_CHAR * fontScale <= width - META_INSET ? both : score
+}
+
 export type FacetCount = { value: string, count: number }
 
 /** Values found anywhere in the type's lists, each with how many entries of the shown list carry it. */

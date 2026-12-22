@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ImportPlan } from "@/core/list-import/plan"
-import { changeText, importResultText, notFoundList, planCounts, statusText } from "./list-import-text"
+import { changeText, importResultText, notFoundList, planCounts, skippedText, statusText } from "./list-import-text"
 
 const en = (english: string) => english
 const de = (_: string, german: string) => german
@@ -44,5 +44,22 @@ describe("list import texts", () => {
         expect(importResultText(en, { applied: 3, waiting: 0, aborted: false })).toBe("3 titles imported.")
         expect(importResultText(en, { applied: 2, waiting: 5, aborted: false })).toBe("2 titles imported. 5 waiting to be sent.")
         expect(importResultText(de, { applied: 0, waiting: 4, aborted: true })).toBe("Nach 4 Titeln abgebrochen. 4 warten noch auf das Senden.")
+    })
+
+    it("says that nothing was imported instead of counting to 0", () => {
+        const none = { applied: 0, waiting: 0, aborted: true }
+        expect(importResultText(en, none)).toBe("Stopped before any title was imported.")
+        expect(importResultText(en, none, 0)).toBe("The import failed before any title was imported. Try again.")
+        expect(importResultText(de, none, 0)).toBe("Der Import ist fehlgeschlagen, bevor ein Titel übernommen wurde. Versuch es noch mal.")
+    })
+
+    it("names how far an import came that failed on the way", () => {
+        expect(importResultText(en, { applied: 0, waiting: 0, aborted: true }, 7)).toBe("The import failed after 7 titles. Titles already written stay.")
+    })
+
+    it("names the file's entries without a MAL number, only when there are some", () => {
+        expect(skippedText(en, 0)).toBeNull()
+        expect(skippedText(en, 1)).toBe("1 entry without a MAL number is skipped.")
+        expect(skippedText(de, 3)).toBe("3 Einträge ohne MAL-Nummer werden übersprungen.")
     })
 })

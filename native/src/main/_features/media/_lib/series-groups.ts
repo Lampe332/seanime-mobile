@@ -137,6 +137,44 @@ export function groupSeries<E extends SeriesEntry>(entries: readonly E[], relati
     })
 }
 
+/** Titles one AniList request asks the relations of */
+export const RELATIONS_PER_REQUEST = 50
+
+/**
+ * The relations of the titles that are answered; `linksOf` is undefined while a title still waits for its answer. A
+ * waiting title joins nothing yet, so the groups around it stay. Null while more titles wait than one request asks (the
+ * first fill): grouping then would move the lists with every answer.
+ */
+export function settledRelations(ids: readonly number[], linksOf: (id: number) => readonly number[] | undefined): SeriesRelations | null {
+    const settled = new Map<number, readonly number[]>()
+    for (const id of ids) {
+        const links = linksOf(id)
+        if (links) settled.set(id, links)
+    }
+    if (ids.length - settled.size > RELATIONS_PER_REQUEST) return null
+    return new Map([...settled].map(([id, links]) => [id, links.filter(other => settled.has(other))]))
+}
+
+/** A title whose relations could not be loaded: when it was last tried and how often */
+export type SeriesFailure = { at: number, tries: number }
+
+const RETRY_FIRST_MS = 30 * 1000
+const RETRY_MAX_MS = 30 * 60 * 1000
+
+/**
+ * The titles to ask AniList about now: new ones, and failed ones after a wait that doubles with each try (30 s up to half
+ * an hour); `online` (the phone just got its connection back) skips the wait.
+ */
+export function seriesToAsk(ids: readonly number[], state: {
+    known: { has: (id: number) => boolean }, asking: { has: (id: number) => boolean }, failed: ReadonlyMap<number, SeriesFailure>
+}, now: number, online = false): number[] {
+    return ids.filter(id => {
+        if (state.known.has(id) || state.asking.has(id)) return false
+        const failure = state.failed.get(id)
+        return !failure || online || now - failure.at >= Math.min(RETRY_FIRST_MS * 2 ** (failure.tries - 1), RETRY_MAX_MS)
+    })
+}
+
 /**
  * The mean of the user's own scores of the parts that count (score above 0, not in `excludedIds`), or null when none
  * does. The scale is the entries' (POINT_100 in this app's lists).

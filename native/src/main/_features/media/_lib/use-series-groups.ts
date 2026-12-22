@@ -1,20 +1,22 @@
 import { anilist } from "@/lib/airing/anilist-public"
 import { atomWithStorage, storage } from "@/lib/storage"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
+import NetInfo from "@react-native-community/netinfo"
+import { useFocusEffect } from "expo-router"
 import { useAtom } from "jotai/react"
 import React from "react"
-import { groupSeries, type SeriesEdge, type SeriesEntry, type SeriesItem, seriesLinks } from "./series-groups"
+import { groupSeries, RELATIONS_PER_REQUEST, type SeriesEdge, type SeriesEntry, type SeriesFailure, type SeriesItem, seriesLinks, seriesToAsk, settledRelations } from "./series-groups"
 
 /*
  * The relations series groups are made of (series-groups.ts), asked of AniList publicly for up to 50 titles a request
  * (like cover-season's askRelations), one request after another. They are kept on the device for two weeks: a new sequel
- * names its prequel itself, so an older title's kept relations need not know it. A failed request leaves its titles
- * without relations for this run of the app, so the lists stop waiting; the next run asks again.
+ * names its prequel itself, so an older title's kept relations need not know it. A failed request ends the
+ * run and leaves its titles without relations, so the lists stop waiting; they are asked again when the phone is back
+ * online, or when My lists is opened or refreshed after a wait (seriesToAsk).
  */
 
 const STORE_KEY = "sea-series-relations"
 const KEEP_MS = 14 * 24 * 60 * 60 * 1000
-const PER_REQUEST = 50
 const PAUSE_MS = 700
 
 const RELATIONS = `query SeriesRelations($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids) {
@@ -23,7 +25,7 @@ const RELATIONS = `query SeriesRelations($ids: [Int]) { Page(perPage: 50) { medi
 type Kept = { l: number[], t: number }
 
 const known = new Map<number, Kept>()
-const failed = new Set<number>()
+const failed = new Map<number, SeriesFailure>()
 const asking = new Set<number>()
 const listeners = new Set<() => void>()
 let version = 0
@@ -66,36 +68,50 @@ function subscribe(listener: () => void) {
     }
 }
 
-const isSettled = (id: number) => known.has(id) || failed.has(id)
+/** A title's relations: none after a failed request (also while it is asked again), undefined while it waits for its first answer */
+const linksOf = (id: number) => known.get(id)?.l ?? (failed.has(id) ? [] : undefined)
 
 type Answer = { Page?: { media?: { id: number, relations?: { edges?: SeriesEdge[] | null } | null }[] | null } | null }
 
 async function ask(ids: number[]) {
-    for (let start = 0; start < ids.length; start += PER_REQUEST) {
+    for (let start = 0; start < ids.length; start += RELATIONS_PER_REQUEST) {
         if (start > 0) await new Promise(resolve => setTimeout(resolve, PAUSE_MS))
-        const batch = ids.slice(start, start + PER_REQUEST)
+        const batch = ids.slice(start, start + RELATIONS_PER_REQUEST)
         try {
             const data = await anilist<Answer>(RELATIONS, { ids: batch })
             const byId = new Map((data.Page?.media ?? []).map(media => [media.id, media]))
             const now = Date.now()
-            for (const id of batch) known.set(id, { l: seriesLinks(byId.get(id)?.relations?.edges), t: now })
+            for (const id of batch) {
+                known.set(id, { l: seriesLinks(byId.get(id)?.relations?.edges), t: now })
+                failed.delete(id)
+                asking.delete(id)
+            }
             save()
         }
         catch {
-            batch.forEach(id => failed.add(id))
+            // offline or too many requests: the titles after these would fail alike
+            const at = Date.now()
+            for (const id of ids.slice(start)) {
+                failed.set(id, { at, tries: (failed.get(id)?.tries ?? 0) + 1 })
+                asking.delete(id)
+            }
+            break
         }
-        batch.forEach(id => asking.delete(id))
-        changed()
     }
+    // told once at the end, so a long first fill does not move the lists with every answer
+    changed()
 }
 
-/** The kept relations as groupSeries takes them */
-function relationsOf(ids: readonly number[]): Map<number, readonly number[]> {
-    return new Map(ids.map(id => [id, known.get(id)?.l ?? []]))
+function askMissing(ids: readonly number[], online = false) {
+    load()
+    const missing = seriesToAsk(ids, { known, asking, failed }, Date.now(), online)
+    if (!missing.length) return
+    missing.forEach(id => asking.add(id))
+    void ask(missing)
 }
 
 export type SeriesGroupsState<E extends SeriesEntry> = {
-    /** Groups and single entries; all single while the setting is off or relations are still loading */
+    /** Groups and single entries; all single while the setting is off or the relations load for the first time */
     items: SeriesItem<E>[]
     /** True once the items are grouped */
     grouped: boolean
@@ -110,30 +126,38 @@ function singles<E extends SeriesEntry>(entries: readonly E[]): SeriesItem<E>[] 
 /**
  * My Lists' entries with the parts of each series grouped (setting groupSeriesInLists). Pass all entries of all status
  * lists of one type (not the custom lists) and filter `items` by `status` for a tab: a group holds parts of one status.
- * `listed` are the same lists before search and filters, whose titles still join the parts that are left.
+ * `listed` are the same lists before search and filters, whose titles still join the parts that are left. `updatedAt` is
+ * when the lists were last loaded: a refresh asks failed titles again. For a screen, as opening it does too.
  */
-export function useSeriesGroups<E extends SeriesEntry>(entries: readonly E[], listed: readonly E[] = entries): SeriesGroupsState<E> {
+export function useSeriesGroups<E extends SeriesEntry>(entries: readonly E[], listed: readonly E[] = entries, updatedAt = 0): SeriesGroupsState<E> {
     const enabled = !!useThemeSettings().groupSeriesInLists
     const ids = React.useMemo(() => [...new Set([...listed, ...entries].flatMap(entry => {
         const id = entry.media?.id
         return typeof id === "number" && id > 0 ? [id] : []
     }))], [entries, listed])
 
+    useFocusEffect(React.useCallback(() => {
+        if (enabled) askMissing(ids)
+        // updatedAt: the lists were refreshed
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [enabled, ids, updatedAt]))
+
     React.useEffect(() => {
         if (!enabled) return
-        load()
-        const missing = ids.filter(id => !isSettled(id) && !asking.has(id))
-        if (!missing.length) return
-        missing.forEach(id => asking.add(id))
-        void ask(missing)
+        let offline = false
+        return NetInfo.addEventListener(state => {
+            const was = offline
+            offline = state.isConnected === false
+            if (was && !offline) askMissing(ids, true)
+        })
     }, [enabled, ids])
 
     const seen = React.useSyncExternalStore(subscribe, () => version)
     return React.useMemo(() => {
         if (enabled) load()
-        const ready = enabled && ids.every(isSettled)
-        if (!ready) return { items: singles(entries), grouped: false, loading: enabled && ids.some(id => asking.has(id)) }
-        return { items: groupSeries(entries, relationsOf(ids), listed), grouped: true, loading: false }
+        const relations = enabled ? settledRelations(ids, linksOf) : null
+        if (!relations) return { items: singles(entries), grouped: false, loading: enabled && ids.some(id => asking.has(id)) }
+        return { items: groupSeries(entries, relations, listed), grouped: true, loading: ids.some(id => asking.has(id)) }
         // seen: the store changed
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [enabled, entries, listed, ids, seen])

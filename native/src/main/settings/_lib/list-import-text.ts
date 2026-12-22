@@ -4,7 +4,7 @@ import type { ListKind } from "@/core/anilist/store"
 import type { FuzzyDate } from "@/core/mal/mapping"
 import type { ApplyResult } from "@/core/list-import/apply"
 import type { FieldChange, ImportPlan } from "@/core/list-import/plan"
-import type { Translate } from "@/lib/app-language"
+import { plural, type Translate } from "@/lib/app-language"
 
 /*
  * The words of the list import sheet: one line per title saying what changes ("Progress 3 → 12, Watching → Completed"),
@@ -58,14 +58,28 @@ export function planCounts(t: Translate, plan: ImportPlan): string {
         `${plan.matched.length} neu oder geändert, ${plan.uncertain.length} unsicher, ${plan.notFound.length} nicht gefunden, ${plan.unchanged.length} unverändert`)
 }
 
+/** The file's entries that name no MAL number (ImportFile.skipped), or null without any */
+export function skippedText(t: Translate, skipped: number): string | null {
+    if (skipped <= 0) return null
+    return plural(t, skipped, ["1 entry without a MAL number is skipped.", "{0} entries without a MAL number are skipped."],
+        ["1 Eintrag ohne MAL-Nummer wird übersprungen.", "{0} Einträge ohne MAL-Nummer werden übersprungen."])
+}
+
 /** The titles nobody found, one per line with their MAL number, to paste elsewhere */
 export function notFoundList(titles: readonly { malId: number, title: string }[]): string {
     return titles.map(({ malId, title }) => `${title || "?"} (MAL ${malId})`).join("\n")
 }
 
 
-/** The import's outcome: titles written, and those kept in the queue until the list service answers again */
-export function importResultText(t: Translate, result: Pick<ApplyResult, "applied" | "waiting" | "aborted">): string {
+/**
+ * The import's outcome: titles written, and those kept in the queue until the list service answers again. `failedAfter`:
+ * the import itself failed after so many titles (not a stop by the user).
+ */
+export function importResultText(t: Translate, result: Pick<ApplyResult, "applied" | "waiting" | "aborted">, failedAfter?: number): string {
+    if (failedAfter === 0) return t("The import failed before any title was imported. Try again.", "Der Import ist fehlgeschlagen, bevor ein Titel übernommen wurde. Versuch es noch mal.")
+    if (failedAfter !== undefined) return plural(t, failedAfter, ["The import failed after 1 title. Titles already written stay.", "The import failed after {0} titles. Titles already written stay."],
+        ["Der Import ist nach 1 Titel fehlgeschlagen. Schon geschriebene Titel bleiben.", "Der Import ist nach {0} Titeln fehlgeschlagen. Schon geschriebene Titel bleiben."])
+    if (result.aborted && result.applied + result.waiting === 0) return t("Stopped before any title was imported.", "Abgebrochen, bevor ein Titel übernommen wurde.")
     const head = result.aborted ? t(`Stopped after ${result.applied + result.waiting} titles.`, `Nach ${result.applied + result.waiting} Titeln abgebrochen.`)
         : t(`${result.applied} titles imported.`, `${result.applied} Titel importiert.`)
     if (result.waiting === 0) return head
