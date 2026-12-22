@@ -4,8 +4,8 @@ import { FloatingBackHead, useFloatingTop } from "@/components/shared/floating-h
 import { HEAD_ACTION_SIZE } from "@/components/shared/page-head"
 import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
-import { AnimeEntryBanner, AnimeEntryBannerVeil, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
+import { animeHeadSlots, headProgressTotal } from "@/main/entry/_lib/anime-head"
+import { AnimeEntryBanner, AnimeEntryBannerVeil, ClassicTopRow, NewEntryHeader } from "@/main/entry/_containers/anime-entry-head"
 import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
 import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
 import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatus, useToggleAnimeEntrySilenceStatus } from "@/api/hooks/anime_entries.hooks"
@@ -28,7 +28,7 @@ import { usePalette, useThemeColors } from "@/lib/theme/appearance"
 import { accentGlow, type GlowStop, type Palette } from "@/lib/theme/palette"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { AnilistMediaEntryButton } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
-import { MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
+import { formatLabel, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { listStatusLabel } from "@/main/discover/_lib/discover-phone"
 import { EntryFacts } from "@/main/entry/_components/entry-facts"
@@ -92,7 +92,6 @@ import Bell from "lucide-react-native/icons/bell"
 import BellOff from "lucide-react-native/icons/bell-off"
 import CalendarDays from "lucide-react-native/icons/calendar-days"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
-import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
 import Info from "lucide-react-native/icons/info"
@@ -547,7 +546,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
     const title = media.title?.userPreferred || media.title?.romaji || media.title?.english || "Anime"
     const cover = media.coverImage?.extraLarge || media.coverImage?.large
     const coverWidth = wide ? (width >= 1400 ? 208 : 176) : tablet ? 136 : 88
-    const progressTotal = media.episodes
+    const progressTotal = headProgressTotal(media.episodes, media.nextAiringEpisode?.episode, listData?.progress ?? 0)
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
     const [aboutOpen, setAboutOpen] = React.useState(foreign)
     // the tapped cover flies into this one (cover-flight.tsx); hidden until it lands
@@ -570,7 +569,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
             </View>
             <View className={cn("min-w-0", !wide && "min-w-[160px] flex-1")}>
                 <Text accessibilityRole="header" numberOfLines={4} className={cn("font-bold text-sm-text", tablet ? "text-[28px] leading-[35px] tracking-[-0.56px]" : "text-[22px] leading-[28px] tracking-[-0.44px]")}>{title}</Text>
-                <Muted className="mt-1.5">{[airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" ·\u00a0")}</Muted>
+                <Muted className="mt-1.5">{[media.format === "MOVIE" && formatLabel(t, media.format), airingPeriod(t, media), status, foreign && "TVmaze"].filter(Boolean).join(" ·\u00a0")}</Muted>
                 {!!average && <View className="mt-2 flex-row">
                     <View accessibilityLabel={t(`Average score ${average}`, `Durchschnittswertung ${average}`)}
                         className="h-7 flex-row items-center gap-1 rounded-full bg-sm-surface-raised px-2.5">
@@ -596,14 +595,14 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
                     </View>}
                     <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white")}>
                         {listData?.progress ?? 0}
-                        <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", (!listData?.progress || listData.progress !== progressTotal) && (light ? "text-sm-text-muted" : "text-white/60"))}>/{progressTotal || "-"}</Text>
+                        <Text className={cn("text-xl font-bold", light ? "text-sm-text" : "text-white", (!listData?.progress || listData.progress !== progressTotal) && (light ? "text-sm-text-muted" : "text-white/60"))}>{progressTotal ? `/${progressTotal}` : ""}</Text>
                     </Text>
                 </View>
             </View>
             <AnilistMediaEntryButton media={media} listData={listData} type="anime" />
             {!!listData?.status && <Muted className="w-full">{listStatusLabel(t, "anime", listData.status)}{listData.repeat ? ` · ${plural(t, listData.repeat, ["1 rewatch", "{0} rewatches"], ["1 Wiederholung", "{0} Wiederholungen"])}` : ""}</Muted>}
         </View>}
-        {foreign && <OwnShowBar mediaId={media.id} progress={listData?.progress ?? 0} total={progressTotal ?? undefined} marginTop={gaps?.progress} />}
+        {foreign && <OwnShowBar mediaId={media.id} progress={listData?.progress ?? 0} total={media.episodes ?? undefined} marginTop={gaps?.progress} />}
 
         {/* the upright tablet too: as wide as the progress, About and the actions around it (was tablet.css's 18rem pill) */}
         {!!onEpisodes && <Pressable accessibilityRole="button" onPress={onEpisodes}
@@ -645,19 +644,6 @@ function AboutAnime({ entry, title, details, more }: { entry: Anime_Entry, title
         <EntryAboutLinks onOpen={openInAppBrowser}
             anilistUrl={isCustomSource(entry.mediaId) || isTvmazeId(entry.mediaId) ? undefined : `https://anilist.co/anime/${entry.mediaId}`}
             trailerUrl={media.trailer?.id && media.trailer.site === "youtube" ? `https://www.youtube.com/watch?v=${media.trailer.id}` : undefined} />
-    </View>
-}
-
-/** R18 (V4): Classic's phone head row, Back on the left and the anime's More on the right, in More's round buttons */
-function ClassicTopRow({ onBack, more }: { onBack: () => void, more?: React.ReactNode }) {
-    const colors = useThemeColors()
-    const t = useTr()
-    return <View className="-mt-2 flex-row items-center justify-between">
-        <Pressable accessibilityRole="button" accessibilityLabel={t("Back", "Zurück")} onPress={onBack}
-            className="h-12 w-12 items-center justify-center rounded-full bg-sm-surface-raised active:bg-sm-accent-soft">
-            <ChevronLeft size={24} color={colors.smText} />
-        </Pressable>
-        {more}
     </View>
 }
 

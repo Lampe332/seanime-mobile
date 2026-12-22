@@ -56,7 +56,7 @@ import { FloatingBackHead, RoundButton } from "@/components/shared/floating-head
 import { entryBannerAtom, entryBannerShown } from "@/lib/theme/ui-settings"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { animeHeadSlots } from "@/main/entry/_lib/anime-head"
-import { AnimeEntryBanner, AnimeEntryColumnVeil } from "@/main/entry/_containers/anime-entry-head"
+import { AnimeEntryBanner, AnimeEntryColumnVeil, ClassicTopRow } from "@/main/entry/_containers/anime-entry-head"
 import { NewMangaHeader } from "@/main/manga/_containers/manga-entry-head"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { __manga_selectedChapterAtom } from "@/main/manga/_lib/handle-chapter-reader"
@@ -218,7 +218,13 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
 
     // wide: tablet.css's header column (identity margin + the header's 1rem gap); the phone keeps the plain 1rem gap
     const gaps = wide ? entryColumnGaps("manga") : null
+    const more = <Pressable accessibilityRole="button" accessibilityLabel={t("More for this manga", "Mehr zu diesem Manga")} onPress={onMore}
+        className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
+        <EllipsisVertical size={tablet ? 18 : 22} color={tablet ? colors.smText : colors.smTextMuted} />
+        {tablet && <Text className="text-sm font-semibold">{t("More", "Mehr")}</Text>}
+    </Pressable>
     return <View className={gaps ? undefined : "gap-4"}>
+        {!tablet && <ClassicTopRow onBack={() => router.back()} more={more} />}
         <View className={cn(wide ? "items-start gap-4" : "flex-row flex-wrap items-end gap-4")}>
             <View ref={coverRef} collapsable={false} style={{ width: coverWidth, aspectRatio: tablet ? 23 / 33 : 88 / 124, elevation: 10, shadowColor: "#000", shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 12 } }}
                 className="items-center justify-center overflow-hidden rounded-surface-sm border border-white/5 bg-sm-surface-control">
@@ -271,11 +277,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore }: {
         </View>
 
         <View className="flex-row flex-wrap items-center gap-2" style={gaps ? { marginTop: gaps.actions } : undefined}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("More for this manga", "Mehr zu diesem Manga")} onPress={onMore}
-                className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>
-                <EllipsisVertical size={tablet ? 18 : 22} color={tablet ? colors.smText : colors.smTextMuted} />
-                {tablet && <Text className="text-sm font-semibold">{t("More", "Mehr")}</Text>}
-            </Pressable>
+            {tablet && more}
             {/* once in the top bar; the tablet keeps its word (TabletLabel) */}
             <Pressable accessibilityRole="button" accessibilityLabel={t("Manga downloads", "Manga-Downloads")} onPress={() => router.push("/android-downloads?kind=manga")}
                 className={cn("h-12 flex-row items-center justify-center gap-2 rounded-full bg-sm-surface-raised active:bg-sm-accent-soft", tablet ? "pl-3.5 pr-[18px]" : "w-12")}>

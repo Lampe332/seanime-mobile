@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"
-import { animeHeadSlots, continuesWatching, hexToRgb, scoreRankParts, primaryAction } from "./anime-head"
+import { animeHeadSlots, continuesWatching, headProgressTotal, hexToRgb, scoreRankParts, primaryAction } from "./anime-head"
 
 describe("animeHeadSlots (part anime-header)", () => {
     it("keeps the Classic head unchanged", () => {
@@ -65,5 +65,17 @@ describe("primaryAction (CA6, CA17, VT2): the big button says and does one thing
         expect(primaryAction(base)).toEqual({ kind: "episodes" })
         expect(primaryAction({ ...base, progress: 12 })).toEqual({ kind: "episodes" })
         expect(primaryAction({ ...base, progress: 3, canStream: false })).toEqual({ kind: "episodes" })
+    })
+})
+
+describe("headProgressTotal", () => {
+    it("counts a running anime without a known length against the episodes out so far, like the cards", () => {
+        expect(headProgressTotal(null, 9, 6)).toBe(8)
+        expect(headProgressTotal(undefined, 9, 9)).toBe(9)
+    })
+    it("keeps the anime's own length, and names no total when nothing is known", () => {
+        expect(headProgressTotal(12, 9, 6)).toBe(12)
+        expect(headProgressTotal(null, null, 6)).toBeNull()
+        expect(headProgressTotal(0, 1, 0)).toBeNull()
     })
 })

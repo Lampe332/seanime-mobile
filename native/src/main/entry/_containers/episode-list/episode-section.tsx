@@ -19,7 +19,7 @@ import { accentInput } from "@/lib/theme/tokens"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
-import { episodeListSlots, episodeRowLine, episodeTitleText, firstOpenPage, pageRange, pageWithin } from "@/main/entry/_lib/episode-row"
+import { episodeListSlots, episodeRowLine, episodeTitleText, firstOpenPage, ownEpisodeTitle, pageRange, pageWithin } from "@/main/entry/_lib/episode-row"
 import { parseISO } from "date-fns/parseISO"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHasTorrentProvider, useServerStatus } from "@/main/_hooks/use-server-status"
@@ -215,13 +215,15 @@ export function UpNextRow({ episodes, entry, watchHistory, onPlay }: {
             const image = episode.episodeMetadata?.image || backdropImageOf(episode.baseAnime, entry.fanartImage)
             const percent = getEpisodePercentageComplete(watchHistory, entry.mediaId, episode.episodeNumber)
             const minutes = getEpisodeMinutesRemaining(watchHistory, entry.mediaId, episode.episodeNumber)
+            const name = episodeTitleText(t, episode.displayTitle, entry.media?.format)
+            const own = ownEpisodeTitle(episode.displayTitle, episode.episodeTitle, episode.episodeNumber)
             return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !onPlay }} disabled={!onPlay} onPress={() => onPlay?.(episode)}
-                accessibilityLabel={`${t("Play", "Abspielen")}: ${episodeTitleText(t, episode.displayTitle)}${episode.episodeTitle ? ` · ${episode.episodeTitle}` : ""}`}
+                accessibilityLabel={`${t("Play", "Abspielen")}: ${name}${own ? ` · ${own}` : ""}`}
                 style={{ width: cardWidth }} className="aspect-video justify-end overflow-hidden rounded-surface bg-sm-surface-control">
                 {!!image && <Image cachePolicy="memory-disk" source={getImageUrl(image)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
                 <View className="px-3 pb-3 pt-8" style={{ backgroundImage: "linear-gradient(180deg, rgba(12,12,14,0) 0%, rgba(12,12,14,0.85) 60%)" }}>
-                    {!!episode.episodeTitle && <Text numberOfLines={1} className={cn("text-[13px]", light ? "text-white/75" : "text-sm-text-muted")}>{episode.episodeTitle}</Text>}
-                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{episodeTitleText(t, episode.displayTitle)}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
+                    {!!own && <Text numberOfLines={1} className={cn("text-[13px]", light ? "text-white/75" : "text-sm-text-muted")}>{own}</Text>}
+                    <Text className={cn("text-[15px] font-semibold", light && "text-white")}>{name}{minutes ? `  ·  ${t(`${minutes} min left`, `${minutes} Min. übrig`)}` : ""}</Text>
                 </View>
                 {!!percent && <View className="absolute bottom-0 left-0 h-1 w-full bg-white/10"><View style={{ width: `${Math.min(100, percent)}%` }} className="h-full bg-brand-500" /></View>}
             </Pressable>
@@ -262,7 +264,7 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
     const glass = useGlassParts()
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: media.id, episodeNumber, watchedProgress })
     const words = episodeRowLine({ title, episodeTitle, length, episodeNumber, watchedProgress, isWatched })
-    const line = { ...words, label: episodeTitleText(t, words.label) }
+    const line = { ...words, label: episodeTitleText(t, words.label, media.format) }
     // Stresstest 5 (Nick): a hidden episode picture shows the anime's cover sharp, not its own picture blurred
     const shown = (spoiler.blurImage ? null : image) || posterImageOf(media.coverImage)
     const playable = !!onPress
@@ -311,7 +313,7 @@ function EpisodeRowNew({ media, image, title, episodeTitle, isWatched, isInvalid
 }
 
 /** Classic: one hairline row of the episode list (EpisodeGridItem, mobile-anime.css): the whole row plays, the actions sit on the right */
-function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress,
+function EpisodeRowClassic({ media, image, title, episodeTitle: given, isWatched, isInvalid, isFiller, length, percentageComplete, episodeNumber, watchedProgress,
     mobileEntry, onPress, action, children }: EpisodeRowProps) {
     const light = usePalette().mode === "light"
     const t = useTr()
@@ -321,9 +323,12 @@ function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInv
     // Stresstest 5 (Nick): a hidden episode picture shows the anime's cover sharp, not its own picture blurred
     const shown = (spoiler.blurImage ? null : image) || posterImageOf(media.coverImage)
     const playable = !!onPress
+    const name = episodeTitleText(t, title, media.format)
+    const episodeTitle = ownEpisodeTitle(title, given, episodeNumber)
+    const minutes = given && length ? `   ${length} ${t("min", "Min.")}` : ""
     return <View className="flex-row items-center border-b border-sm-line py-[11px] pl-1 pr-1">
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: !playable }} disabled={!playable} onPress={onPress}
-            accessibilityLabel={`${t("Play", "Abspielen")}: ${title}${episodeTitle && !spoiler.blurTitle ? ` · ${episodeTitle}` : ""}`}
+            accessibilityLabel={`${t("Play", "Abspielen")}: ${name}${episodeTitle && !spoiler.blurTitle ? ` · ${episodeTitle}` : ""}`}
             className="min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80">
             <View className={cn("h-14 w-24 overflow-hidden rounded-[8px] bg-sm-surface-control", isInvalid && "border-2 border-sm-danger", isFiller && "border-2 border-sm-warning")}>
                 {/* memory-disk (r19): a row drawn again keeps its decoded thumbnail instead of reading the disk cache again */}
@@ -336,9 +341,9 @@ function EpisodeRowClassic({ media, image, title, episodeTitle, isWatched, isInv
             <View className="min-w-0 flex-1">
                 {isInvalid && <Text className="text-[13px] text-sm-danger">{t("Unidentified", "Nicht erkannt")}</Text>}
                 <Text numberOfLines={2} className={cn(episodeTitle ? "text-xs leading-[17px] text-sm-text-subtle" : "text-[15px] font-semibold")}>
-                    {episodeTitleText(t, title).replaceAll("`", "'")}{!!episodeTitle && !!length && `   ${length} ${t("min", "Min.")}`}
+                    {name.replaceAll("`", "'")}{!!minutes && <Text className="text-xs font-normal text-sm-text-subtle">{minutes}</Text>}
                 </Text>
-                {!!episodeTitle && episodeTitle !== title && (spoiler.blurTitle
+                {!!episodeTitle && (spoiler.blurTitle
                     // only the episode number stays readable (4.5.1, Nick); Stresstest 5: said plainly, not as grey bars
                     ? <HiddenTitle />
                     : <Text numberOfLines={2} className="text-[15px] font-medium leading-[21px]">
@@ -454,8 +459,9 @@ const EpisodeItem = React.memo(function EpisodeItem({ episode, media, isWatched,
 export function EpisodeInfoDialog({ episode, onClose }: { episode: Anime_Episode, onClose: () => void }) {
     const t = useTr()
     const summary = (episode.episodeMetadata?.summary || episode.episodeMetadata?.overview)?.replaceAll("`", "'")?.replace(/source:.*/gi, "")
-    return <Dialog title={episodeTitleText(t, episode.displayTitle)} open onOpenChange={open => !open && onClose()}>
-        {!!episode.episodeTitle && <Text className="text-lg font-semibold">{episode.episodeTitle.replaceAll("`", "'")}</Text>}
+    const own = ownEpisodeTitle(episode.displayTitle, episode.episodeTitle, episode.episodeNumber)
+    return <Dialog title={episodeTitleText(t, episode.displayTitle, episode.baseAnime?.format)} open onOpenChange={open => !open && onClose()}>
+        {!!own && <Text className="text-lg font-semibold">{own.replaceAll("`", "'")}</Text>}
         <Muted>{episode.episodeMetadata?.airDate || t("Unknown airing date", "Sendedatum unbekannt")} - {t(`${episode.episodeMetadata?.length || "N/A"} minutes`, `${episode.episodeMetadata?.length || "N/A"} Minuten`)}</Muted>
         <Text className="text-sm-text-muted">{summary || t("No summary", "Keine Zusammenfassung")}</Text>
         <View className="h-px bg-sm-line" />

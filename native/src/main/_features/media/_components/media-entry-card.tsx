@@ -100,7 +100,7 @@ export const MediaEntryCard = React.memo(function MediaEntryCard({ media, type, 
     const glass = tiled || look.fresh ? null : glassParts
     // the box's top padding counts in its height (pt-2 / pt-3)
     const room = cardTextRoom(look, compact, { note: !!note, seasonTop })
-    // the own score ends the season line, which gives up its year before the two run into each other (px-2 on the carrier)
+    // the own score ends the season line, which gives up its season before the two run into each other (px-2 on the carrier)
     const fontScale = useWindowDimensions().fontScale
     const lineRoom = width - (glass ? 16 : 0), ownScore = score ? String(score / 10) : null
     // a compact card's progress stands in this line, not on the cover; Aired recently keeps its episode there and its time here

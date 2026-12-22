@@ -17,7 +17,7 @@ import { AnilistMediaEntryButton, AnilistMediaEntrySheet } from "@/main/_feature
 import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_features/media/_lib/media-labels"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { genreLabel, listStatusLabel } from "@/main/discover/_lib/discover-phone"
-import { hexToRgb, primaryAction, scoreRankParts } from "@/main/entry/_lib/anime-head"
+import { headProgressTotal, hexToRgb, primaryAction, scoreRankParts } from "@/main/entry/_lib/anime-head"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { airingYears, rankingBadges, rankingLabel } from "@/main/entry/_lib/anime-meta"
 import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
@@ -29,6 +29,7 @@ import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
 import { isTallHero } from "@/lib/helpers/media-images"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
+import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
 import Clapperboard from "lucide-react-native/icons/clapperboard"
 import Heart from "lucide-react-native/icons/heart"
@@ -41,6 +42,19 @@ import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reani
 import { ENTRY_COLUMN_VEIL, footScrim } from "@/main/_features/home/home-hero-model"
 
 type Media = NonNullable<Anime_Entry["media"]>
+/** R18 (V4): Classic's phone head row (the manga page uses it too), Back on the left and the page's More on the right, in More's round buttons */
+export function ClassicTopRow({ onBack, more }: { onBack: () => void, more?: React.ReactNode }) {
+    const colors = useThemeColors()
+    const t = useTr()
+    return <View className="-mt-2 flex-row items-center justify-between">
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Back", "Zurück")} onPress={onBack}
+            className="h-12 w-12 items-center justify-center rounded-full bg-sm-surface-raised active:bg-sm-accent-soft">
+            <ChevronLeft size={24} color={colors.smText} />
+        </Pressable>
+        {more}
+    </View>
+}
+
 /** the banner needs only the pictures (the manga page uses it too, R16) */
 type BannerMedia = { bannerImage?: string | null, coverImage?: { color?: string | null, extraLarge?: string | null, large?: string | null } | null }
 
@@ -167,6 +181,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     const meta = [format, airingYears(t, media), status].filter(Boolean).join(" · ")
     const total = media.episodes
     const progress = listData?.progress ?? 0
+    const shownTotal = headProgressTotal(total, media.nextAiringEpisode?.episode, progress)
     const libraryNext = view === "library" && IN_APP_PLAYER_READY && !entry._isNakamaEntry
         ? episodesToWatch.find(e => e.progressNumber > progress) ?? episodesToWatch[0] : undefined
     const streamView = view !== "library" ? view : STREAM_VIEWS.find(v => sources.some(s => s.value === v))
@@ -256,11 +271,11 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
         {/* r10c: the progress as legible as Classic's (the number large, the status, a bar) with a clear Edit beside it */}
         {!!listData?.status && <View className="flex-row items-center gap-4">
             <Pressable accessibilityRole="button" onPress={() => setEditOpen(true)} className="min-w-0 flex-1 gap-2 active:opacity-70"
-                accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${total ? `/${total}` : ""}, ${listStatusLabel(t, "anime", listData.status)}`}
+                accessibilityLabel={`${t("Your progress", "Dein Fortschritt")}: ${progress}${shownTotal ? `/${shownTotal}` : ""}, ${listStatusLabel(t, "anime", listData.status)}`}
                 accessibilityHint={t("Edit your list entry", "Listeneintrag bearbeiten")}>
                 <View className="flex-row items-center gap-2.5">
                     <Text className="text-[24px] font-bold leading-[30px] text-sm-text" style={{ fontVariant: ["tabular-nums"] }}>
-                        {progress}{!!total && <Text className="text-[24px] font-bold text-sm-text-muted">/{total}</Text>}
+                        {progress}{!!shownTotal && <Text className="text-[24px] font-bold text-sm-text-muted">/{shownTotal}</Text>}
                     </Text>
                     <Text numberOfLines={1} className="shrink text-[15px] font-medium text-sm-text-muted">{listStatusLabel(t, "anime", listData.status)}</Text>
                     {!!listData.score && <View className="flex-row items-center gap-1">

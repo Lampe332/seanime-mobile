@@ -27,8 +27,9 @@ const BARS_SHOWN = 5
  * The AniList stats of the chosen type (lists-phone-stats.tsx; Anime | Manga above switches it): key facts, highlights and
  * ranked bars, with the desktop stats' data and math.
  *
- * "Started anime" is AniList's own total, which leaves Planning out; the planned titles stand next to it, so the list's
- * "336 anime" and the stats' "312" add up instead of looking like a bug (2.0.33, see lists-phone.ts `getListFacts`).
+ * "Started anime" leaves Planning out; the planned titles stand next to it, so the list's "336 anime" and the stats' "312"
+ * add up instead of looking like a bug (2.0.33). Both and the statuses are counted from the list as its tabs show it
+ * (lists-phone.ts `getStatsView`); episodes, days, genres and scores stay AniList's own sums.
  */
 export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: ListType, typeSwitch: React.ReactNode, actions: React.ReactNode, onRefresh: () => Promise<unknown> }) {
     const t = useTr()
@@ -42,13 +43,14 @@ export function ListsStats({ type, typeSwitch, actions, onRefresh }: { type: Lis
     const mangaQuery = useGetRawAnilistMangaCollection()
     const rawLists = (type === "anime" ? animeQuery : mangaQuery).data?.MediaListCollection?.lists
     const [openedAt] = React.useState(() => Date.now()) // the planned count does not depend on the time
-    const listFacts = React.useMemo(() => rawLists ? getListFacts(type, getPhoneLists(rawLists, showAdult), openedAt) : undefined,
-        [type, rawLists, showAdult, openedAt])
+    const lists = React.useMemo(() => rawLists ? getPhoneLists(rawLists, showAdult) : undefined, [rawLists, showAdult])
+    const listFacts = React.useMemo(() => lists ? getListFacts(type, lists, openedAt) : undefined, [type, lists, openedAt])
     const listPlanned = listFacts?.planned
     // V7: finished per year from the list, the way "Your year" counts, so both pages show the same number
     const finished = React.useMemo(() => rawLists ? { thisYear: finishedCount(rawLists, thisYear, { showAdult }), lastYear: finishedCount(rawLists, thisYear - 1, { showAdult }) } : undefined,
         [rawLists, thisYear, showAdult])
-    const view = React.useMemo(() => stats ? getStatsView(type, stats, thisYear, listPlanned, finished) : null, [type, stats, thisYear, listPlanned, finished])
+    const view = React.useMemo(() => stats ? getStatsView(type, stats, thisYear, listPlanned, finished, lists) : null,
+        [type, stats, thisYear, listPlanned, finished, lists])
     // A finished request without stats shows the empty state, not an endless load.
     const loading = query.isPending
     const failed = query.isError && !query.data

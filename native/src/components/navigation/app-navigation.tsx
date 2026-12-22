@@ -147,7 +147,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
                 {incognito && (
                     <View pointerEvents="none" style={{ backgroundColor: colors.smAccent }}
                         className="absolute -right-2.5 -top-1.5 h-[17px] w-[17px] items-center justify-center rounded-full border border-black/40">
-                        <MobileIcon name="incognito" size={11} color="#ffffff" />
+                        <MobileIcon name="incognito" size={11} color={colors.background} />
                     </View>
                 )}
             </IconBox>

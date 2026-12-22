@@ -215,8 +215,9 @@ export function chainSeason(media: BadgeMedia, lookup: (id: number) => BadgeMedi
 }
 
 /**
- * The top right tab of an anime's cover, never empty: "S<n>" for a series (by the prequel chain, else by the title, else
- * S1), MOV, SPC, OVA and MV for the other formats, TV when AniList names no format.
+ * The top right tab of an anime's cover, never empty: "S<n>" for a series (by the whole prequel chain, else by the title),
+ * MOV, SPC, OVA and MV for the other formats, TV when AniList names no format. A chain known only in part gives no number
+ * (TV): its count would grow with every anime page opened (S2, then S3).
  */
 export function coverBadge(media: BadgeMedia, lookup: (id: number) => BadgeMedia | undefined): string {
     const format = media.format
@@ -224,17 +225,19 @@ export function coverBadge(media: BadgeMedia, lookup: (id: number) => BadgeMedia
     if (!format || !SERIES.has(format)) return "TV"
     const chain = chainSeason(media, lookup)
     if (chain.complete) return `S${chain.season}`
-    return `S${coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred]) ?? Math.max(chain.season, 1)}`
+    const named = coverSeason([media.title?.english, media.title?.romaji, media.title?.userPreferred])
+    return named ? `S${named}` : "TV"
 }
 
 /**
  * The top right tab of a series group (My lists, 4.6.0): the seasons of its series parts ("S1-3", one season "S2", with a
- * season in another list "S1-2+4"), else (only films, specials, OVAs) the tab of its first part. `parts` by start date, as
- * the group keeps them.
+ * season in another list "S1-2+4"), else (only films, specials, OVAs) the tab of its first part; TV until the season of
+ * every series part is known. `parts` by start date, as the group keeps them.
  */
 export function groupBadge(parts: readonly BadgeMedia[], lookup: (id: number) => BadgeMedia | undefined): string {
-    const seasons = parts.map(part => coverBadge(part, lookup))
-        .flatMap(tab => /^S(\d+)$/.exec(tab) ? [Number(tab.slice(1))] : [])
+    const tabs = parts.map(part => coverBadge(part, lookup))
+    if (parts.some((part, i) => SERIES.has(part.format ?? "") && tabs[i] === "TV")) return "TV"
+    const seasons = tabs.flatMap(tab => /^S(\d+)$/.exec(tab) ? [Number(tab.slice(1))] : [])
     if (!seasons.length) return parts.length ? coverBadge(parts[0]!, lookup) : "TV"
     const runs: [number, number][] = []
     for (const season of [...new Set(seasons)].sort((a, b) => a - b)) {

@@ -76,3 +76,13 @@ export function primaryAction({ fileProgress, progress, total, airingEpisode, ca
     if (airingEpisode && number >= airingEpisode) return { kind: "wait", number }
     return canStream ? { kind: "stream", number } : { kind: "episodes" }
 }
+
+/**
+ * What the list progress of the head counts against: the anime's length, else the episodes out so far ("6/8", as the cards'
+ * cardProgressLabel), else null and the progress stands alone.
+ */
+export function headProgressTotal(episodes: number | null | undefined, nextEpisode: number | null | undefined, progress: number): number | null {
+    if (episodes) return episodes
+    const aired = nextEpisode && nextEpisode > 1 ? nextEpisode - 1 : 0
+    return aired ? Math.max(aired, progress) : null
+}

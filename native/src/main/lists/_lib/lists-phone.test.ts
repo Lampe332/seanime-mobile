@@ -221,6 +221,19 @@ describe("phone list cards", () => {
         expect(getStatsView("anime", { count: 312, statuses: [] } as unknown as AL_AnimeStats, 2026).planned).toBe(0)
     })
 
+    // S22: "Planned 48" on the tab, "50" in the stats: AniList counts the 18+ titles the lists hide
+    it("counts the stats' statuses like the list's tabs, without the hidden 18+ titles", () => {
+        const stats = { count: 6, statuses: [{ status: "CURRENT", count: 3 }, { status: "COMPLETED", count: 3 }, { status: "PLANNING", count: 9 }] } as unknown as AL_AnimeStats
+        for (const showAdult of [false, true]) {
+            const lists = getPhoneLists(raw as any[], showAdult)
+            const own = lists.filter(list => !list.custom && list.entries.length)
+            const view = getStatsView("anime", stats, 2026, undefined, undefined, lists)
+            expect(Object.fromEntries(view.statuses.map(row => [row.key, row.count]))).toEqual(Object.fromEntries(own.map(list => [list.status, list.entries.length])))
+            expect(view.statuses.find(row => row.key === "CURRENT")?.count).toBe(showAdult ? 3 : 2)
+            expect(view.count + view.planned).toBe(own.reduce((sum, list) => sum + list.entries.length, 0))
+        }
+    })
+
     it("formats times, scores and list data like the desktop card", () => {
         expect([formatIn(en, 45 * 60_000), formatIn(en, 5 * 3_600_000), formatIn(de, 2 * DAY), formatIn(de, DAY), formatIn(en, 30_000)])
             .toEqual(["45 min", "5 h", "2 Tagen", "1 Tag", "1 min"])

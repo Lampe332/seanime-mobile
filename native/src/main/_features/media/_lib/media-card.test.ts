@@ -152,11 +152,12 @@ describe("coverFit", () => {
 })
 
 describe("ownScoreLine", () => {
-    it("sets the own score beside the season, then without the year, then alone", () => {
+    it("sets the own score beside the season, then beside the year alone, then alone", () => {
         expect(ownScoreLine("Fall 2023", "8.5", 140)).toEqual({ meta: "Fall 2023", score: "8.5" })
-        expect(ownScoreLine("Herbst 2023", "8,5", 79)).toEqual({ meta: "Herbst", score: "8,5" })
-        expect(ownScoreLine("Herbst 2023", "8,5", small)).toEqual({ meta: "", score: "8,5" })
-        expect(ownScoreLine("Abgebrochen · 2023", "8,5", small)).toEqual({ meta: "", score: "8,5" })
+        expect(ownScoreLine("Herbst 2023", "8,5", 79)).toEqual({ meta: "2023", score: "8,5" })
+        expect(ownScoreLine("Abgebrochen · 2023", "8,5", 79)).toEqual({ meta: "2023", score: "8,5" })
+        expect(ownScoreLine("Herbst 2023", "8,5", small)).toEqual({ meta: "2023", score: "8,5" })
+        expect(ownScoreLine("Abgebrochen · 2023", "8,5", 60)).toEqual({ meta: "", score: "8,5" })
     })
     it("never pushes out when the next episode comes", () => {
         expect(ownScoreLine("Folge 7 in 2 Tagen", "8,5", 109)).toEqual({ meta: "Folge 7 in 2 Tagen", score: null })
@@ -180,9 +181,9 @@ describe("the width of a card's texts", () => {
             expect(markWidth(text, 11)).toBeLessThan(real * 1.05)
         }
     })
-    it("gives up the year beside the own score on a card three across (S22, 109dp), and an airing time its episode", () => {
+    it("gives up the season beside the own score on a card three across (S22, 109dp), and an airing time its episode", () => {
         expect(ownScoreLine("Herbst 2026", "10", 109)).toEqual({ meta: "Herbst 2026", score: "10" })
-        expect(ownScoreLine("Sommer 2024", "10", 109)).toEqual({ meta: "Sommer", score: "10" })
+        expect(ownScoreLine("Sommer 2024", "10", 109)).toEqual({ meta: "2024", score: "10" })
         expect(ownScoreLine("Folge 12 in 5 Tagen", null, 109)).toEqual({ meta: "in 5 Tagen", score: null })
         expect(ownScoreLine("Folge 9 in 3 Tagen", null, 109)).toEqual({ meta: "Folge 9 in 3 Tagen", score: null })
     })
@@ -214,7 +215,7 @@ describe("compactCardLine", () => {
     })
     it("leaves the line as it was without progress", () => {
         expect(compactCardLine("Herbst 2023", null, null, small)).toEqual({ meta: "Herbst 2023", score: null })
-        expect(compactCardLine("Herbst 2023", null, "8,5", 79)).toEqual({ meta: "Herbst", score: "8,5" })
+        expect(compactCardLine("Herbst 2023", null, "8,5", 79)).toEqual({ meta: "2023", score: "8,5" })
     })
     it("keeps the progress of a running series, the next episode stands there without one", () => {
         expect(compactCardLine("Ep 7 in 2 d", "6/12", null, small)).toEqual({ meta: "6/12", score: null })

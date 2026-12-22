@@ -1,7 +1,7 @@
 import { Manga_CollectionList } from "@/api/generated/types"
 import { MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
-import { getMangaGenreCounts, getMangaStatusTabs, MANGA_PHONE_SORTING_OPTIONS, pickMangaStatus } from "./manga-library-phone"
+import { getMangaGenreCounts, getMangaStatusTabs, MANGA_PHONE_SORTING_OPTIONS, pickMangaStatus, withoutAdultManga } from "./manga-library-phone"
 
 function list(type: Manga_CollectionList["type"], genres: string[][]): Manga_CollectionList {
     return { type, status: type, entries: genres.map((g, i) => ({ mediaId: i + 1, media: { id: i + 1, genres: g } as any })) }
@@ -46,5 +46,20 @@ describe("phone manga filter sheet", () => {
     it("offers the settings' sorting options, each with a German label", () => {
         expect(MANGA_PHONE_SORTING_OPTIONS.map(o => o.value)).toEqual(MANGA_COLLECTION_SORTING_OPTIONS.map(o => o.value))
         for (const option of MANGA_PHONE_SORTING_OPTIONS) expect(option.de).not.toBe(option.en)
+    })
+})
+
+describe("withoutAdultManga", () => {
+    const adult = { mediaId: 9, media: { id: 9, genres: ["Ecchi"], isAdult: true } as any }
+    it("leaves out the 18+ titles that My lists hides, so both pages count alike", () => {
+        const lists = [{ ...raw[0]!, entries: [...raw[0]!.entries!, adult] }, raw[1]!]
+        const shown = withoutAdultManga({ lists }, false)
+        expect(getMangaStatusTabs(shown?.lists, shown?.lists).map(t => t.count)).toEqual([2, 1])
+        expect(withoutAdultManga({ lists }, true)?.lists?.[0]?.entries).toHaveLength(3)
+    })
+    it("hands back the same collection when nothing is hidden", () => {
+        const collection = { lists: raw }
+        expect(withoutAdultManga(collection, false)).toBe(collection)
+        expect(withoutAdultManga(undefined, false)).toBeUndefined()
     })
 })

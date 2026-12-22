@@ -15,7 +15,7 @@ export function episodeListSlots(variant: "classic" | "new"): EpisodeListSlots {
 export type EpisodeRowLine = {
     /** "Episode 8" */
     label: string
-    /** the episode's own title, null when it only repeats the label */
+    /** the episode's own title, null when it only repeats the label (ownEpisodeTitle) */
     heading: string | null
     /** whole minutes, null when unknown */
     minutes: number | null
@@ -27,6 +27,14 @@ export type EpisodeRowLine = {
 
 const plain = (s: string) => s.replaceAll("`", "'")
 
+/** The episode's own title; null without one, when it repeats the label or is the placeholder "Episode 8" of that number */
+export function ownEpisodeTitle(title: string, episodeTitle?: string | null, episodeNumber?: number): string | null {
+    if (!episodeTitle || episodeTitle === title) return null
+    const placeholder = /^(?:episode|folge|ep\.?)\s*(\d+)\.?$/i.exec(episodeTitle.trim())
+    const number = episodeNumber ?? Number(/\d+/.exec(title)?.[0])
+    return placeholder && Number(placeholder[1]) === number ? null : episodeTitle
+}
+
 export function episodeRowLine({ title, episodeTitle, length, episodeNumber, watchedProgress, isWatched }: {
     title: string
     episodeTitle?: string | null
@@ -36,10 +44,11 @@ export function episodeRowLine({ title, episodeTitle, length, episodeNumber, wat
     isWatched?: boolean
 }): EpisodeRowLine {
     const n = Number(length)
+    const own = ownEpisodeTitle(title, episodeTitle, episodeNumber)
     const known = typeof watchedProgress === "number"
     return {
         label: plain(title),
-        heading: episodeTitle && episodeTitle !== title ? plain(episodeTitle) : null,
+        heading: own && plain(own),
         minutes: Number.isFinite(n) && n > 0 ? Math.round(n) : null,
         upNext: !isWatched && known && episodeNumber === watchedProgress + 1,
         status: isWatched ? "watched" : known ? "open" : null,
@@ -51,8 +60,9 @@ export function pageWithin(page: number, pages: number): number {
     return Math.min(Math.max(1, page), Math.max(1, pages))
 }
 
-/** "Episode 8" of the episode data in the app's language ("Folge 8"); every other title stays (VT3) */
-export function episodeTitleText(t: (en: string, de: string) => string, title: string): string {
+/** "Episode 8" of the episode data in the app's language ("Folge 8"), a film's one episode "Film"; every other title stays (VT3) */
+export function episodeTitleText(t: (en: string, de: string) => string, title: string, format?: string | null): string {
+    if (format === "MOVIE" && title === "Episode 1") return t("Movie", "Film")
     return title.replace(/^Episode (?=\d)/, `${t("Episode", "Folge")} `)
 }
 

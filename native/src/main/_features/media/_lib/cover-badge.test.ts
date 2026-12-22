@@ -102,13 +102,29 @@ describe("coverBadge", () => {
         expect(coverBadge({ id: 10, format: null, title: { romaji: "Unknown" } }, library())).toBe("TV")
         expect(coverBadge({ id: 11 }, library())).toBe("TV")
     })
-    it("before the chain is known the title decides, else S1", () => {
+    it("before the chain is known the title decides, else TV: never a guessed number", () => {
         const bare = (format: string, romaji: string): BadgeMedia => ({ id: 12, format, title: { romaji } })
         expect(coverBadge(bare("TV", "Black Clover 2nd Season"), library())).toBe("S2")
         expect(coverBadge(bare("TV", "Mushoku Tensei III"), library())).toBe("S3")
-        expect(coverBadge(bare("ONA", "Koori no Jouheki"), library())).toBe("S1")
+        expect(coverBadge(bare("ONA", "Koori no Jouheki"), library())).toBe("TV")
         expect(coverBadge(bare("TV", "Diamond no Ace: act II"), library())).toBe("S2")
         expect(coverBadge(bare("TV", "Overlord Third Season"), library())).toBe("S3")
+    })
+})
+
+describe("a chain that is still being asked for", () => {
+    const zero = anime(10087, "TV", "Fate/Zero")
+    const zero2 = anime(11741, "TV", "Fate/Zero 2nd Season", [{ id: 10087, format: "TV" }])
+    const ubw = anime(19603, "TV", "Fate/stay night: Unlimited Blade Works", [{ id: 11741, format: "TV" }])
+    it("shows no season it takes back later (S2, then S3)", () => {
+        expect(coverBadge({ ...ubw, relations: null }, library())).toBe("TV")
+        expect(coverBadge(ubw, library())).toBe("TV")
+        expect(coverBadge(ubw, library(zero2))).toBe("TV")
+        expect(coverBadge(ubw, library(zero2, zero))).toBe("S3")
+    })
+    it("leaves a group without a span until all its series are known", () => {
+        expect(groupBadge([zero, ubw], library(zero2))).toBe("TV")
+        expect(groupBadge([zero, ubw], library(zero2, zero))).toBe("S1+3")
     })
 })
 

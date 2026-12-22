@@ -336,7 +336,7 @@ function Reader({ source }: { source: MangaReaderSource }) {
             {/* right to left: the first page sits at the right end. `.reader-page-slider`: .5rem + the 32px input + .25rem =
                 44dp, the knob's middle 24dp from the top; the 48dp touch row reaches 4dp into the bar below */}
             {pageCount > 1 && <View style={{ height: 44 }} className="bg-[rgba(20,20,22,0.9)] px-4">
-                <Slider min={0} max={pageCount - 1} step={1}
+                <Slider min={0} max={pageCount - 1} step={1} fromRight={reversed}
                     value={reversed ? pageCount - 1 - Math.min(currentPageIndex, pageCount - 1) : Math.min(currentPageIndex, pageCount - 1)}
                     onValueChange={value => changePage(reversed ? pageCount - 1 - value : value)}
                     accessibilityLabel={`${t(`Page ${currentPageIndex + 1}`, `Seite ${currentPageIndex + 1}`)} / ${pageCount}`} />

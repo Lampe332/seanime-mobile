@@ -193,7 +193,7 @@ function PhoneSchedule(props: PhoneScheduleProps) {
             : view === "week" ? `${episodes(weekCount)} · ${weekLabel}`
                 : `${episodes(monthCount)} · ${date(currentDate, "month")}`
 
-    const statusSummary = isAllAnime ? t("All anime, regardless of your list", "Alle Anime, unabhängig von deiner Liste")
+    const statusSummary = isAllAnime ? t("Regardless of your list", "Unabhängig von deiner Liste")
         : statuses.length === STATUS_FILTERS.length ? t("All statuses", "Alle Status")
             : statuses.length === 0 ? t("No status selected", "Kein Status gewählt")
                 : STATUS_FILTERS.filter(f => statuses.includes(f.value)).map(f => t(f.en, f.de)).join(", ")

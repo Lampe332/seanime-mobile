@@ -455,12 +455,17 @@ const byCount = <T extends { count: number }>(a: T, b: T) => b.count - a.count
 /**
  * `listPlanned` = the Planning titles of the list itself (`getListFacts`). The server's stats query carries no `statuses`
  * (seen on the S22: `statuses: []`), so without it the "N planned" next to AniList's count stayed empty.
+ * `lists` = the lists as My lists shows them (`getPhoneLists`): the statuses and totals are then counted from them, so the
+ * tabs and the stats name the same numbers. AniList's own counts hold the 18+ titles that the tabs leave out.
  */
-export function getStatsView(type: ListType, stats: UserStats, thisYear: number, listPlanned?: number, finished?: { thisYear: number, lastYear: number }) {
+export function getStatsView(type: ListType, stats: UserStats, thisYear: number, listPlanned?: number, finished?: { thisYear: number, lastYear: number },
+    lists?: PhoneList[]) {
     const anime = type === "anime" ? stats as AL_AnimeStats : null
     const scores = (stats.scores ?? []).filter(item => (item.score ?? 0) > 0 && item.count > 0)
     const scale = scoreScale(scores)
-    const statuses = (stats.statuses ?? []).filter(item => !!item.status && item.count > 0)
+    const statuses = (lists
+        ? LIST_STATUSES.map(status => ({ status, count: lists.reduce((sum, list) => !list.custom && list.status === status ? sum + list.entries.length : sum, 0) }))
+        : stats.statuses ?? []).filter(item => !!item.status && item.count > 0)
     const genres = (stats.genres ?? []).filter(item => !!item.genre && item.count > 0).sort(byCount)
     const startYears = (stats.startYears ?? []).filter(item => !!item.startYear && item.count > 0)
     const releaseYears = (stats.releaseYears ?? []).filter(item => !!item.releaseYear && item.count > 0)
@@ -472,10 +477,10 @@ export function getStatsView(type: ListType, stats: UserStats, thisYear: number,
     const peak = [...startYears].sort(byCount)[0]
 
     return {
-        /** AniList's total: every entry except Planning (the list header counts those too) */
-        count: stats.count ?? 0,
+        /** Every entry except Planning (the list header counts those too); without the lists AniList's own total */
+        count: lists ? started : stats.count ?? 0,
         /** Planned titles, which `count` leaves out; shown next to it so the two totals add up */
-        planned: listPlanned ?? planning,
+        planned: lists ? planning : listPlanned ?? planning,
         minutes: anime?.minutesWatched ?? 0,
         episodes: anime?.episodesWatched ?? 0,
         chapters: (stats as AL_MangaStats).chaptersRead ?? 0,

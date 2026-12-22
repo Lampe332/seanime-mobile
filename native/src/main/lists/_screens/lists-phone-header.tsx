@@ -7,7 +7,7 @@ import { useThemeColors } from "@/lib/theme/appearance"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { useIsFocused } from "expo-router"
 import React from "react"
-import { Pressable, View } from "react-native"
+import { Pressable, useWindowDimensions, View } from "react-native"
 import Animated, { cancelAnimation, Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated"
 
 type Icon = React.ComponentType<{ size?: number, color?: string }>
@@ -46,7 +46,7 @@ function Spinning({ active: refreshing, children }: { active: boolean, children:
  * `.ps-icon-button` with its TabletLabel: a 48dp icon on the phone, icon and word as one pill on the tablet. `pressed`
  * (the stats switch) takes the accent; `square` is the 56dp tile beside Anime | Manga (`.pl-switch > .ps-icon-button`).
  */
-export function ListsAction({ icon: IconComponent, label, accessibilityLabel, accessibilityHint, onPress, pressed, disabled, dot, spinning, square, labeled }: {
+export function ListsAction({ icon: IconComponent, label, accessibilityLabel, accessibilityHint, onPress, pressed, disabled, dot, spinning, square, labeled: wantsLabel }: {
     icon: Icon
     label: string
     accessibilityLabel?: string
@@ -61,6 +61,9 @@ export function ListsAction({ icon: IconComponent, label, accessibilityLabel, ac
     /** V8: shows the word on the phone too, for actions whose icon alone does not say where it leads (Year, Stats) */
     labeled?: boolean
 }) {
+    // in a large font the words would squeeze Anime | Manga beside them to "Ani.." (PB19)
+    const { fontScale } = useWindowDimensions()
+    const labeled = !!wantsLabel && fontScale <= 1.15
     const colors = useThemeColors()
     const { rail } = useTabletLayout()
     // the tablet shows the word in the tile beside Anime | Manga too (2.0.33: "Stats" there), the tile then grows to fit

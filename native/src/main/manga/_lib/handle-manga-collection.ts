@@ -4,11 +4,13 @@ import { useGetMangaCollection, useGetMangaLatestChapterNumbersMap } from "@/api
 import { CollectionParams, DEFAULT_COLLECTION_PARAMS, filterCollectionEntries, filterMangaCollectionEntries } from "@/lib/helpers/filtering"
 import { useRouter } from "@/lib/navigation"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
+import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { atomWithImmer } from "jotai-immer"
 import { useAtom } from "jotai/react"
 import { atomWithStorage } from "@/lib/storage"
 import React from "react"
 import { MangaEntryFilters, useStoredMangaFilters, useStoredMangaProviders } from "./handle-manga-selected-provider"
+import { withoutAdultManga } from "./manga-library-phone"
 
 export const MANGA_LIBRARY_DEFAULT_PARAMS: CollectionParams<"manga"> = {
     ...DEFAULT_COLLECTION_PARAMS,
@@ -40,7 +42,9 @@ export const __mangaLibrary_latestChapterNumbersAtom = atomWithImmer<{
 export function useHandleMangaCollection(options: { redirectOnError?: boolean, keepGenresOnUnreadToggle?: boolean } = {}) {
     const { redirectOnError = true, keepGenresOnUnreadToggle = false } = options
     const router = useRouter()
-    const { data, isLoading, isError, refetch } = useGetMangaCollection()
+    const { data: allManga, isLoading, isError, refetch } = useGetMangaCollection()
+    const showAdult = !!useServerStatus()?.settings?.anilist?.enableAdultContent
+    const data = React.useMemo(() => withoutAdultManga(allManga, showAdult), [allManga, showAdult])
 
     const { data: latestChapterNumbers } = useGetMangaLatestChapterNumbersMap()
     const { data: _extensions } = useListMangaProviderExtensions()

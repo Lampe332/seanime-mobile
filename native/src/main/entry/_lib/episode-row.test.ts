@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { episodeListSlots, episodeRowLine, pageWithin } from "./episode-row"
+import { episodeListSlots, episodeRowLine, episodeTitleText, ownEpisodeTitle, pageWithin } from "./episode-row"
 
 describe("episodeListSlots (part episode-list)", () => {
     it("keeps the Classic rows unchanged", () => {
@@ -33,5 +33,30 @@ describe("pageWithin", () => {
         expect(pageWithin(3, 1)).toBe(1)
         expect(pageWithin(3, 2)).toBe(2)
         expect(pageWithin(3, 0)).toBe(1)
+    })
+})
+
+describe("ownEpisodeTitle", () => {
+    it("drops a placeholder that only repeats the number", () => {
+        expect(ownEpisodeTitle("Folge 1", "Episode 1", 1)).toBeNull()
+        expect(ownEpisodeTitle("Folge 7", "Ep. 07", 7)).toBeNull()
+        expect(ownEpisodeTitle("Episode 3", "Folge 3")).toBeNull()
+        expect(ownEpisodeTitle("Ganzer Film", "Episode 1", 1)).toBeNull()
+        expect(episodeRowLine({ title: "Folge 1", episodeTitle: "Episode 1", episodeNumber: 1 }).heading).toBeNull()
+    })
+    it("keeps real titles and another number", () => {
+        expect(ownEpisodeTitle("Folge 1", "Episode of Bardock", 1)).toBe("Episode of Bardock")
+        expect(ownEpisodeTitle("Folge 1", "Episode 13", 1)).toBe("Episode 13")
+        expect(ownEpisodeTitle("Folge 1", "1", 1)).toBe("1")
+        expect(ownEpisodeTitle("Folge 1", null, 1)).toBeNull()
+    })
+})
+
+describe("episodeTitleText", () => {
+    const de = (_: string, german: string) => german
+    it("calls a film's one episode by its format", () => {
+        expect(episodeTitleText(de, "Episode 1")).toBe("Folge 1")
+        expect(episodeTitleText(de, "Episode 1", "MOVIE")).toBe("Film")
+        expect(episodeTitleText(de, "Special 1", "MOVIE")).toBe("Special 1")
     })
 })

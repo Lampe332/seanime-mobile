@@ -1,4 +1,4 @@
-import { Manga_CollectionList } from "@/api/generated/types"
+import { Manga_Collection, Manga_CollectionList } from "@/api/generated/types"
 import { MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 
 /** The phone library's list tabs. Rereading arrives inside Reading: the server merges it into that list. */
@@ -13,6 +13,12 @@ export const MANGA_PHONE_STATUSES = [
 export type MangaPhoneStatus = typeof MANGA_PHONE_STATUSES[number]["value"]
 
 export type MangaStatusTab = typeof MANGA_PHONE_STATUSES[number] & { count: number }
+
+/** The collection without its 18+ titles while they are turned off, as My lists hides them, so both pages count alike */
+export function withoutAdultManga(collection: Manga_Collection | undefined, showAdult: boolean): Manga_Collection | undefined {
+    if (showAdult || !collection?.lists?.some(list => list.entries?.some(entry => entry.media?.isAdult))) return collection
+    return { ...collection, lists: collection.lists.map(list => ({ ...list, entries: list.entries?.filter(entry => !entry.media?.isAdult) })) }
+}
 
 /**
  * One tab per status that holds manga. `count` comes from the filtered lists, so it matches the grid;

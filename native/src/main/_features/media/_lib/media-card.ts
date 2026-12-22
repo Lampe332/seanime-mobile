@@ -189,7 +189,7 @@ const besideScore = (score: string, room: number, fontScale: number) => room - S
 
 /**
  * The line under a cover with the user's own score at its end ("Fall 2023   ★ 8.5"), `room` dp wide: without room for both
- * a season or list status gives up its year, then goes; a line that says when the next episode comes stays instead, too long
+ * a season or list status leaves its year alone, then goes too; a line that says when the next episode comes stays instead, too long
  * for the card with its time alone ("in 5 Tagen").
  */
 export function ownScoreLine(text: string, score: string | null, room: number, fontScale = 1): { meta: string, score: string | null } {
@@ -198,9 +198,8 @@ export function ownScoreLine(text: string, score: string | null, room: number, f
     const left = besideScore(score, room, fontScale)
     const fits = (part: string) => lineWidth(part, fontScale) <= left
     if (fits(meta)) return { meta, score }
-    const front = /^(.*\S)\s+(?:19|20)\d{2}$/.exec(meta)?.[1]?.replace(/\s*·$/, "")
-    if (front == null) return /^(?:19|20)\d{2}$/.test(meta) ? { meta: "", score } : { meta, score: null }
-    return { meta: fits(front) ? front : "", score }
+    const year = /(?:^|\s)((?:19|20)\d{2})$/.exec(meta)?.[1]
+    return year == null ? { meta, score: null } : { meta: fits(year) ? year : "", score }
 }
 
 /** "Ep 7 in 2 d" ("第7話は2日後"): an episode and its time, no count ("Ch. 5 / 120") and no year */

@@ -16,6 +16,8 @@ export type SliderProps = {
     onValueChange: (value: number) => void
     /** called once when the finger lets go */
     onValueCommit?: (value: number) => void
+    /** the filled part starts at the right end (a manga read right to left) */
+    fromRight?: boolean
     min?: number
     max?: number
     step?: number
@@ -26,7 +28,7 @@ export type SliderProps = {
 
 const KNOB = 20
 
-export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100, step = 1, disabled, accessibilityLabel, className }: SliderProps) {
+export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100, step = 1, disabled, accessibilityLabel, className, fromRight }: SliderProps) {
     const [width, setWidth] = React.useState(0)
     // the last value sent, so a drag reports each step once; it follows the prop after every render (refs are not
     // written while rendering)
@@ -108,7 +110,7 @@ export function Slider({ value, onValueChange, onValueCommit, min = 0, max = 100
                 >
                     <SliderPrimitive.Track className={partClass(!!glass, "sliderTrack")} style={glass?.track}>
                         <SliderPrimitive.Range asChild>
-                            <View className={partClass(!!glass, "sliderRange")} style={[{ width: `${ratio * 100}%` }, glass?.range]} />
+                            <View className={partClass(!!glass, "sliderRange")} style={[fromRight ? { width: `${(1 - ratio) * 100}%`, marginLeft: `${ratio * 100}%` } : { width: `${ratio * 100}%` }, glass?.range]} />
                         </SliderPrimitive.Range>
                     </SliderPrimitive.Track>
                     <SliderPrimitive.Thumb asChild>

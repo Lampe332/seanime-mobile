@@ -487,13 +487,13 @@ export function PhoneSection({ title, count, action, note, titleClassName, child
 }) {
     return (
         <View className={cn("gap-3", className)}>
-            {/* CSS centres the one wrapped line in the min-height (align-content: normal); Yoga would put it at the top */}
-            <View className="min-h-9 flex-row flex-wrap items-center justify-between gap-x-3" style={{ alignContent: "center" }}>
+            {/* one line: a long title wraps beside the action instead of pushing it under itself */}
+            <View className="min-h-9 flex-row items-center justify-between gap-x-3">
                 <SectionTitle className={cn("min-w-0 shrink", titleClassName)}>
                     {title}
                     {count != null && count !== "" && <Text className="text-sm font-medium text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{"  "}{count}</Text>}
                 </SectionTitle>
-                {!!action && <View className="-mr-2 ml-auto">{action}</View>}
+                {!!action && <View className="-mr-2 ml-auto shrink-0">{action}</View>}
             </View>
             {!!note && <Text className="-mt-1.5 text-[13px] leading-[19.5px] text-sm-text-muted">{note}</Text>}
             {children}
@@ -542,8 +542,9 @@ export function ChipRow({ label, chips, selected, onSelect, multiple, fill, link
     const roll = () => {
         const place = first ? places.current.get(first) : undefined
         if (!place || !rowWidth || !contentWidth) return
-        const x = Math.max(0, Math.min(contentWidth - rowWidth, place.x + place.width / 2 - rowWidth / 2))
-        if (Math.abs(x - offset.current) > 1) scroll.current?.scrollTo({ x, animated: true })
+        // the first chip rests at the row's very start; asked again there too, since the offset lags behind a running roll
+        const x = first === chips[0]?.value ? 0 : Math.max(0, Math.min(contentWidth - rowWidth, place.x + place.width / 2 - rowWidth / 2))
+        if (x === 0 || Math.abs(x - offset.current) > 1) scroll.current?.scrollTo({ x, animated: true })
     }
     React.useEffect(roll, [first, rowWidth, contentWidth])
     // #19: the fade's clear end is the ground itself at alpha 0 (a "#rrggbb00" suffix breaks on rgb()/short hex grounds)
