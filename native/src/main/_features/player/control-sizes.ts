@@ -11,6 +11,9 @@ export type ControlSizes = {
     play: number
     playIcon: number
     seek: number
+    /** previous and next episode, at the ends of the centre row */
+    episode: number
+    episodeIcon: number
     centerGap: number
     padX: number
     padTop: number
@@ -28,7 +31,7 @@ export const TABLET_CONTROLS_MIN_WIDTH = 1000
 
 export function controlSizes(width: number): ControlSizes {
     if (width >= TABLET_CONTROLS_MIN_WIDTH) {
-        return { button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16 }
+        return { button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, episode: 56, episodeIcon: 26, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16 }
     }
     const wide = width >= 560
     return {
@@ -37,12 +40,13 @@ export function controlSizes(width: number): ControlSizes {
         play: wide ? 76 : 60,
         playIcon: wide ? 34 : 27,
         seek: wide ? 60 : 48,
+        episode: wide ? 48 : 40,
+        episodeIcon: wide ? 22 : 18,
         centerGap: wide ? 40 : 20,
         padX: wide ? 14 : 6,
         padTop: wide ? 10 : 4,
         padBottom: wide ? 6 : 2,
         timeText: wide ? 14 : 12,
-        // the title shows from 560dp only (`.vc-title`), at `--vc-text` + 1
         titleText: 14,
         track: wide ? 4 : 3,
         thumb: wide ? 14 : 12,
@@ -80,7 +84,7 @@ export const BOX_COMPACT_HEIGHT = 300
 export function boxControlSizes(width: number, height: number): ControlSizes {
     const sizes = controlSizes(width)
     if (height >= BOX_COMPACT_HEIGHT) return sizes
-    return { ...sizes, play: 48, playIcon: 22, seek: 40, centerGap: 16 }
+    return { ...sizes, play: 48, playIcon: 22, seek: 40, episode: 40, episodeIcon: 18, centerGap: 16 }
 }
 
 /** The box's bars: 8dp of scrim over the bottom row and under the top row instead of 28/24 (the box is ~214dp high). */
@@ -137,20 +141,87 @@ export function boxBarsSubtitleMarginY(width: number, height: number, bars: numb
     return Math.max(resting, Math.min(raised, Math.floor(room)))
 }
 
-/** The smallest bar button: 36dp plus the 4dp hit slop on each side is still a 44dp target. */
-export const MIN_BAR_BUTTON = 36
+/** The skip button's height */
+export const SKIP_HEIGHT = 48
 
-/**
- * A full top row (close, previous, next, settings, quality, subtitles, audio, cast, PiP, volume: up to 11 on an online
- * stream) does not fit 44dp buttons on an upright phone (412dp); the old CSS let flex items shrink, so here the buttons get
- * narrower, never under 36dp. `room` is the row's width inside its padding.
- */
-export function fitBarButton(size: number, count: number, room: number) {
-    if (count <= 0) return size
-    return Math.min(size, Math.max(MIN_BAR_BUTTON, Math.floor(room / count)))
+/** Where the top of two subtitle lines over the bars is, in dp from the picture's bottom edge */
+function raisedSubtitleTop(height: number, bars: number, fontSize: number | null) {
+    return (barsSubtitleMarginY(height, bars) + TWO_SUB_LINES * Math.max(NORMAL_SUB_FONT, fontSize ?? 0)) / 720 * height
 }
 
-/** A bar button drawn under 48dp (44dp, or narrowed by fitBarButton) still takes 48dp of touch: its hit slop makes up the rest. */
+/**
+ * How far fullscreen's centre row goes up from the middle so that two subtitle lines over the bars stay under the play
+ * button (a landscape phone with very large captions: they covered it by 22dp). Never into the top bar (`top` dp).
+ * `skipUnder`: upright the skip button stands between the lines and the row (skipPlace), which leaves it its place too.
+ */
+export function centreLift({ height, top, bars, play, fontSize, skipUnder = false }: {
+    height: number, top: number, bars: number, play: number, fontSize: number | null, skipUnder?: boolean
+}) {
+    const over = height / 2 + play / 2 + (skipUnder ? SKIP_HEIGHT + 17 : 8) - (height - raisedSubtitleTop(height, bars, fontSize))
+    const room = height / 2 - play / 2 - top - 4
+    return Math.round(Math.max(0, Math.min(over, room)))
+}
+
+const MIN_CENTRE_GAP = 12
+
+/** The centre row: back, play, forward; with the episode buttons one more at each end */
+export function centreRowWidth(sizes: ControlSizes, episodes: boolean, gap: number) {
+    return sizes.play + sizes.seek * 2 + gap * 2 + (episodes ? (sizes.episode + gap) * 2 : 0)
+}
+
+/** The gap in the centre row: the size's own, less where the row would not fit `width` or, centred, reach `side` dp at the right. */
+export function centreGap(sizes: ControlSizes, episodes: boolean, width: number, side = 0) {
+    const room = width - Math.max(sizes.padX, side && side + 8) * 2
+    const fits = Math.floor((room - centreRowWidth(sizes, episodes, 0)) / (episodes ? 4 : 2))
+    return Math.max(MIN_CENTRE_GAP, Math.min(sizes.centerGap, fits))
+}
+
+/** About the width of a semibold text, to choose a layout before it is drawn */
+export function textRoom(text: string, fontSize: number, fontScale = 1) {
+    return Math.ceil(text.length * fontSize * 0.55 * fontScale)
+}
+
+/** The labelled buttons beside the time (languages, quality, speed) */
+export const PILL_HEIGHT = 36
+export const PILL_FONT = 13
+export const PILL_ICON = 16
+export const PILL_PAD = 11
+export const PILL_GAP = 8
+
+/**
+ * What the labelled buttons show in `room` dp: where they do not fit, the names go first (the speed keeps its value),
+ * then the quality (`quality` null = nothing to choose).
+ */
+export function pillLayout({ room, texts, fontScale = 1 }: { room: number, texts: { languages: string, quality: string | null, speed: string }, fontScale?: number }) {
+    const pill = (text: string | null) => PILL_PAD * 2 + 2 + PILL_ICON + (text ? 6 + textRoom(text, PILL_FONT, fontScale) : 0)
+    const row = (labels: boolean, quality: boolean) => pill(labels ? texts.languages : null) + PILL_GAP + pill(texts.speed)
+        + (quality ? pill(labels ? texts.quality : null) + PILL_GAP : 0)
+    const quality = texts.quality !== null
+    if (row(true, quality) <= room) return { labels: true, quality }
+    return { labels: false, quality: quality && row(false, true) <= room }
+}
+
+/**
+ * The skip button in fullscreen, `right` dp from the edge: over two raised subtitle lines, so it never covers them and does
+ * not move when the bars come and go. A landscape phone has it beside the centre row (`row` wide, down to `centreBottom`):
+ * where the whole name (`long` dp) would touch the row, the short one stands; without room for either it goes to the bars.
+ */
+export function skipPlace({ width, height, right, bars, fontSize, row, centreBottom, long, short }: {
+    width: number, height: number, right: number, bars: number, fontSize: number | null, row: number, centreBottom: number, long: number, short: number
+}) {
+    const bottom = Math.ceil(raisedSubtitleTop(height, bars, fontSize)) + 8
+    const beside = (pill: number) => (width + row) / 2 + 4 <= width - right - pill
+    if (bottom + SKIP_HEIGHT <= height - centreBottom || beside(long)) return { bottom, short: false }
+    return beside(short) ? { bottom, short: true } : { bottom: bars + 12, short: true }
+}
+
+/** The card's subtitle while the skip button stands there without the bars: over the button (`top` dp up), so it never covers a line. */
+export function skipSubtitleMarginY(width: number, height: number, top: number) {
+    if (height <= 0) return SUB_MARGIN_Y
+    return Math.max(boxSubtitleMarginY(width, height), Math.ceil((top + 2) / height * 720))
+}
+
+/** A bar button drawn under 48dp still takes 48dp of touch: its hit slop makes up the rest. */
 export function barButtonHitSlop(size: number) {
     return Math.max(4, Math.ceil((48 - size) / 2))
 }

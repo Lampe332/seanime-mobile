@@ -25,6 +25,7 @@ import { useTr } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
+import { LoadingDisc } from "@/main/_features/player/torrent-stream-overlay"
 import { atomWithStorage } from "@/lib/storage"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
@@ -93,7 +94,7 @@ import Search from "lucide-react-native/icons/search"
 import Settings from "lucide-react-native/icons/settings"
 import { backdropImageOf } from "@/lib/helpers/media-images"
 import React from "react"
-import { ActivityIndicator, Pressable, View } from "react-native"
+import { Pressable, View } from "react-native"
 import { Tabs } from "@/components/ui/tabs/tabs"
 
 /*
@@ -119,9 +120,6 @@ const onlineEpisodeKey = (episode: Onlinestream_Episode) => `${episode.number}-$
 /** EpisodeRow with a two-line title: 11 + 56 + 11 dp and the line below (only until the first rows were measured) */
 const ONLINE_ROW_ESTIMATE = 80
 
-
-/** The soft dark ground behind the loading words over the episode picture (Kritik 11) */
-const LOADING_GROUND = "radial-gradient(ellipse 70% 60% at 50% 50%, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0) 100%)"
 export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry, bottomSection?: React.ReactNode }) {
     const colors = useThemeColors()
     const t = useTr()
@@ -788,7 +786,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     // New: the box is the 16:9 player place once the episode loads or plays; before that a compact card (r10a)
     const boxOpen = playing || episodeLoading
-    const heading = currentEpisodeNumber !== null ? t(`Episode ${currentEpisodeNumber}`, `Folge ${currentEpisodeNumber}`) : t("Episodes", "Episoden")
+    const slotLoading = episodeLoading || (playing && !url && !shownError)
+    const heading = currentEpisodeNumber !== null ? t(`Episode ${currentEpisodeNumber}`, `Folge ${currentEpisodeNumber}`) : t("Episodes", "Folgen")
     const card = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : currentEpisode?.image || currentEpisode?.metadata?.episodeMetadata?.image) || backdropImageOf(media, entry.fanartImage)
 
     return <View className="min-w-0">
@@ -856,10 +855,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 onPress={() => currentEpisodeNumber !== null && selectEpisode(currentEpisodeNumber)}
                 className="flex-1 active:opacity-90">
                 {!!card && !playerOver && <Image source={getImageUrl(card)} contentFit="cover" style={{ position: "absolute", inset: 0 }} accessibilityIgnoresInvertColors />}
-                {/* Kritik 11: the picture at full colour; only the loading words get a soft dark ground behind them */}
-                <View className="flex-1 items-center justify-center gap-3 px-6" style={episodeLoading || (playing && !url && !shownError) ? { experimental_backgroundImage: LOADING_GROUND } : undefined}>
-                    {episodeLoading || (playing && !url && !shownError) ? <>
-                        <ActivityIndicator color="#fff" size="large" />
+                {/* full colour to start from; while it loads as dark as the player's own loading picture, which follows it */}
+                <View className={cn("flex-1 items-center justify-center gap-2 px-6", slotLoading && "bg-black/50")}>
+                    {slotLoading ? <>
+                        <LoadingDisc />
                         <Text className="text-center text-[15px] text-white/80">{cycler.isTrying ? t("Trying sources …", "Quellen werden probiert …") : t("Loading stream", "Stream wird geladen")}</Text>
                     </> : <View className="h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-black/45">
                         <Play size={28} color="#fff" fill="#fff" />

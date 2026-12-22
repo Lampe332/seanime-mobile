@@ -290,7 +290,7 @@ index 5a8262d..dd50a7d 100644
      }
  }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt
-index e79213b..97145c0 100644
+index e79213b..c48f999 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt
 @@ -5,8 +5,10 @@ import android.app.NotificationChannel
@@ -379,6 +379,15 @@ index e79213b..97145c0 100644
              .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                  position, if (playing) player.sessionSpeed else 0f)
              .build())
+@@ -185,7 +220,7 @@ class ExpoMpvPlaybackService : Service() {
+             .setStyle(Notification.MediaStyle().setMediaSession(session.sessionToken).setShowActionsInCompactView(0))
+             .addAction(Notification.Action.Builder(
+                 if (playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
+-                if (playing) "Pause" else "Play", action(if (playing) "pause" else "play")
++                getString(if (playing) R.string.expo_mpv_pip_pause else R.string.expo_mpv_pip_play), action(if (playing) "pause" else "play")
+             ).build())
+         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
+             val pending = PendingIntent.getActivity(this, 0, launch,
 @@ -287,6 +322,7 @@ class ExpoMpvPlaybackService : Service() {
              owner = null
          }

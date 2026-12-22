@@ -266,3 +266,19 @@ export function progressFraction(position: number, duration: number) {
     if (!(duration > 0) || !Number.isFinite(position)) return 0
     return Math.max(0, Math.min(1, position / duration))
 }
+
+/** How long the skip button shows by itself when an opening or ending begins; after that it comes and goes with the bars */
+export const SKIP_ALONE_MS = 8000
+
+/** What is left of that time for the part starting at `start`; `seen` = the part last shown and how long it played with the button. */
+export function skipAloneLeft(seen: { start: number, spent: number } | null, start: number): number {
+    return Math.max(0, SKIP_ALONE_MS - (seen?.start === start ? seen.spent : 0))
+}
+
+/**
+ * The episode's picture over the black video while it loads. `started` = the video reported a time since its file opened:
+ * with that the picture goes even if the video itself stays black.
+ */
+export function loadingPicture({ started, failed, small }: { started: boolean, failed: boolean, small: boolean }): boolean {
+    return !started && !failed && !small
+}

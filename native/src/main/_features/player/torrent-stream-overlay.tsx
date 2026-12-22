@@ -12,12 +12,22 @@ import { streamStateLines } from "./torrent-stream-state"
 /** White text on the picture: a soft dark shadow keeps it readable on a bright scene (PL2) */
 export const PICTURE_TEXT_SHADOW = { textShadowColor: colors.smScrim, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 }
 
+/** The spinner on a dark disc, like the play button's (no blur) */
+export function LoadingDisc() {
+    return (
+        <View className="items-center justify-center rounded-full bg-black/40" style={{ width: 60, height: 60 }}>
+            <ActivityIndicator color="#fff" size="large" />
+        </View>
+    )
+}
+
 /**
- * The player's loading screen: the spinner with the core's step text, and for a torrent stream its stage and numbers
- * (torrent-stream-state.ts). Mid-stream (`midStream`, the buffer ran empty) only one small line under the spinner.
+ * The player's loading state: the spinner in the play button's place, under it (`below` dp from the middle) the core's step
+ * text, for a torrent stream its stage and numbers (torrent-stream-state.ts), else "Loading stream". Mid-stream
+ * (`midStream`, the buffer ran empty) at most one small line.
  * Re-reads the clock every second so a state that stopped coming is dropped.
  */
-export function PlayerLoading({ loadingState, torrent, midStream }: { loadingState: string | null, torrent: boolean, midStream: boolean }) {
+export function PlayerLoading({ loadingState, torrent, midStream, below }: { loadingState: string | null, torrent: boolean, midStream: boolean, below: number }) {
     const t = useTr()
     const heard = useAtomValue(player_torrentStateAtom)
     const [now, setNow] = React.useState(() => Date.now())
@@ -30,23 +40,20 @@ export function PlayerLoading({ loadingState, torrent, midStream }: { loadingSta
     const lines = torrent ? streamStateLines(heard, Math.max(now, heard?.at ?? 0), midStream, t) : null
 
     return (
-        <View pointerEvents="none" className="absolute inset-0 items-center justify-center gap-3">
-            {/* a dark disc behind the spinner, like the play button's (no blur) */}
-            <View className="items-center justify-center rounded-full bg-black/40" style={{ width: 60, height: 60 }}>
-                <ActivityIndicator color="#fff" size="large" />
-            </View>
-            {lines && midStream ? (
-                <Text className="px-8 text-center text-[13px] text-white/70" style={{ fontVariant: ["tabular-nums"], ...PICTURE_TEXT_SHADOW }}>
-                    {`${lines.stage} · ${lines.detail}`}
-                </Text>
-            ) : lines ? (
-                <View className="items-center gap-1 px-8">
+        <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
+            <LoadingDisc />
+            <View className="absolute left-0 right-0 items-center gap-1 px-8" style={{ top: "50%", marginTop: below }}>
+                {lines && midStream ? (
+                    <Text className="text-center text-[13px] text-white/70" style={{ fontVariant: ["tabular-nums"], ...PICTURE_TEXT_SHADOW }}>
+                        {`${lines.stage} · ${lines.detail}`}
+                    </Text>
+                ) : lines ? <>
                     <Text className="text-center text-[15px] text-white/80" style={PICTURE_TEXT_SHADOW}>{lines.stage}</Text>
                     <Text className="text-center text-[13px] text-white/60" style={{ fontVariant: ["tabular-nums"], ...PICTURE_TEXT_SHADOW }}>{lines.detail}</Text>
-                </View>
-            ) : loadingState ? (
-                <Text className="px-8 text-center text-[15px] text-white/80" style={PICTURE_TEXT_SHADOW}>{loadingState}</Text>
-            ) : null}
+                </> : loadingState || !midStream ? (
+                    <Text className="text-center text-[15px] text-white/80" style={PICTURE_TEXT_SHADOW}>{loadingState || t("Loading stream", "Stream wird geladen")}</Text>
+                ) : null}
+            </View>
         </View>
     )
 }

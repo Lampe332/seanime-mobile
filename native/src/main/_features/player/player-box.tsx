@@ -287,5 +287,5 @@ export function PlayerMediaBox({ mediaId }: { mediaId: number }) {
     const now = useAtomValue(player_nowAtom)
     const owner = `media:${mediaId}`
     if (now?.owner !== owner) return null
-    return <PlayerBoxSlot owner={owner} active className="mb-4 aspect-video w-full bg-black" />
+    return <PlayerBoxSlot owner={owner} active className="mb-4 aspect-video w-full overflow-hidden rounded-surface bg-black" />
 }

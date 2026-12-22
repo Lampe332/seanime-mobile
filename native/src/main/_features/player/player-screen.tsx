@@ -10,7 +10,15 @@ import { openWithWatchedAsk } from "@/lib/external-player-link/watched-after-pla
 import { colors } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { showsRail } from "@/lib/tablet-ui"
-import { barButtonHitSlop, barsSubtitleMarginY, BOX_BAR_FADE, boxBarsSubtitleMarginY, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, SUB_MARGIN_Y, topPad } from "./control-sizes"
+import { backdropImageOf } from "@/lib/helpers/media-images"
+import { getImageUrl } from "@/lib/server/assets"
+import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
+import { useThemeSettings } from "@/lib/theme/theme-hooks"
+import {
+    barButtonHitSlop, barsSubtitleMarginY, BOX_BAR_FADE, boxBarsSubtitleMarginY, bottomPad, boxControlSizes, boxSubtitleMarginY, centreGap, centreLift, centreRowWidth,
+    controlSizes, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pillLayout, SKIP_HEIGHT, skipPlace, skipSubtitleMarginY, SUB_MARGIN_Y,
+    TABLET_CONTROLS_MIN_WIDTH, textRoom, TIME_BAR_ROW, topPad,
+} from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { getSkipChapters } from "@/main/_features/media-core/media-core-chapters"
 import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
@@ -33,13 +41,14 @@ import {
 import { ExpoMpvView, type ExpoMpvViewProps, type ExpoMpvViewRef } from "expo-mpv"
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler"
 import { scheduleOnRN } from "react-native-worklets"
+import { Image } from "expo-image"
 import { useKeepAwake } from "expo-keep-awake"
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
 import Captions from "lucide-react-native/icons/captions"
 import Cast from "lucide-react-native/icons/cast"
 import Film from "lucide-react-native/icons/film"
-import Headphones from "lucide-react-native/icons/headphones"
+import Gauge from "lucide-react-native/icons/gauge"
 import Maximize from "lucide-react-native/icons/maximize"
 import Minimize from "lucide-react-native/icons/minimize"
 import PictureInPicture2 from "lucide-react-native/icons/picture-in-picture-2"
@@ -56,7 +65,7 @@ import Animated, { Easing, FadeIn, FadeOut, type SharedValue, useAnimatedProps, 
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Path, Text as SvgText } from "react-native-svg"
 import { type MenuAnchor, PlayerMenu, type PlayerMenuPage } from "./player-menu"
-import { assStyleCount, colourProperties, landscapeMenuPlacement, languageTrack, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
+import { assStyleCount, colourProperties, landscapeMenuPlacement, subtitleKind, subtitleLookProperties, timeBarPieces, type TimeBarPiece } from "./player-menu-logic"
 import { mpvVolume, VolumeButton, VolumePanel } from "./player-volume"
 import { PICTURE_TEXT_SHADOW, PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
 import { miniPlayerTitle, offersOtherTorrent } from "./torrent-stream-state"
@@ -136,6 +145,7 @@ import { endPlayerOrientation, setVideoFullscreenOrientation, turnForView } from
 import {
     boxFrame, boxOwner, isScrollDrag, askPlayOnLoad, loadStart, MINI_BAR, MINI_CARD, type MiniFrame, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, takePlayOnLoad, type PlaceEvent, placeStep, rotationStep,
     HUD_PLACE, playerView, progressFraction,
+    loadingPicture, SKIP_ALONE_MS, skipAloneLeft,
 } from "./player-chrome"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { isMediaServerEpisode, mediaServerStreamError } from "@/main/entry/_lib/media-server-play"
@@ -174,6 +184,8 @@ const BAR_OUT_MS = 140
 const BAR_EASE = Easing.bezier(0.23, 1, 0.32, 1)
 const POP_IN = FadeIn.duration(150).easing(BAR_EASE)
 const POP_OUT = FadeOut.duration(120)
+/** The loading picture gives way to the video's first one */
+const PICTURE_OUT = FadeOut.duration(180).easing(BAR_EASE)
 // the time over the picture: a soft dark shadow under the white digits
 const TIME_SHADOW = PICTURE_TEXT_SHADOW
 
@@ -270,6 +282,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const [loaded, setLoaded] = React.useState(false)
     const [playing, setPlaying] = React.useState(false)
     const [buffering, setBuffering] = React.useState(true)
+    // the video reported a time since its file opened: its first picture is there (loadingPicture)
+    const [started, setStarted] = React.useState(false)
+    const openedId = React.useRef<string | undefined>(undefined)
     // position and buffer live outside React state: the 500 ms ticks redraw the time, the bar and the mini bar only
     const [timeStore] = React.useState(createPlayerTimeStore)
     const setPosition = React.useCallback((value: number) => timeStore.set({ position: value }), [timeStore])
@@ -288,6 +303,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         setLoaded(false)
         setPlaying(false)
         setBuffering(true)
+        setStarted(false)
         timeStore.set({ position: 0, buffered: 0 }, true)
         setDuration(0)
         setTracks([])
@@ -887,7 +903,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         if (closed !== undefined && playbackRef.current !== closed) return
         events.terminated()
         onClose()
-    }, [events, onClose, saveOffline, hideBars])
+    }, [events, onClose, saveOffline, hideBars, setMenuOpen])
     // The player can also go without close(): another stream takes its place (server stream over an online or saved
     // episode) or the server aborts the start. A fullscreen lock must not outlive it.
     React.useEffect(() => () => {
@@ -1062,7 +1078,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const edge = box ? { top: 0, bottom: 0, left: 0, right: 0 } : insets
     // --vc-* of media-core-controls.css by the player's width (control-sizes.ts); from 1000dp the tablet's values
     const vc = box ? boxControlSizes(frameWidth, box.geometry.content.height) : controlSizes(window.width)
-    const barIcon = vc.icon
+    const barIcon = box ? Math.max(22, vc.icon) : vc.icon
     const hasVideo = !!source && loaded
     const title = playerEpisodeTitle(info?.episode?.displayTitle, progressNumber, t)
     const animeTitle = info?.media?.title?.userPreferred ?? ""
@@ -1134,35 +1150,80 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
 
     // the box has no screen edges inside it: its bars sit at its own edges (2.0.x inline: [data-vc-inline="true"])
     const fillsScreen = !!box || landscape
-    // the top row's buttons, narrowed when they would not fit (control-sizes fitBarButton); the box leaves out the volume
-    // (the phone's keys), its bars stay inside the page
+    // the box leaves out the volume (the phone's keys)
     const showVolume = !box
-    const topButtons = [playlist.hasPreviousEpisode, playlist.hasNextEpisode, true, (online?.qualities?.length ?? 0) > 1,
-        tracks.some(track => track.type === "sub"), tracks.filter(track => track.type === "audio").length > 1,
-        playerCast.available && !pip, canEnterPip(casting, hasVideo), showVolume].filter(Boolean).length
-    const topButton = fitBarButton(vc.button, topButtons, frameWidth - edge.left - edge.right - vc.padX * 2 - (topButtons - 1) * 2)
     const barFadeTop = box ? BOX_BAR_FADE : 24
     const barFadeBottom = box ? BOX_BAR_FADE : 28
     // the bottom bar's height (row + time bar + room under it): the centre buttons sit between the bars in the box
-    const bottomBarHeight = barFadeBottom + vc.button + 44 + bottomPad(frameWidth, !mini && !box, edge.bottom)
+    const upright = window.height > window.width
+    // an upright phone in fullscreen: the labelled buttons have a row of their own over the time
+    const pillRow = fullscreen && upright && window.width < 560
+    const barHeight = vc.button + (pillRow ? TIME_BAR_ROW : 0) + TIME_BAR_ROW + bottomPad(frameWidth, !mini && !box, edge.bottom)
+    const topBarHeight = topPad(frameWidth, fillsScreen, edge.top) + vc.button
+
+    // the labelled buttons: what fits beside the time (control-sizes pillLayout)
+    const timeWidth = textRoom(`-${formatTime(Math.max(duration, 600))} / ${formatTime(Math.max(duration, 600))}`, vc.timeText, window.fontScale) + 16
+    const speedText = `${speed.toFixed(2)}x`
+    const pills = pillLayout({
+        room: frameWidth - edge.left - edge.right - vc.padX * 2 - (pillRow ? 0 : timeWidth + vc.button + PILL_GAP * 2),
+        texts: { languages: t("Languages", "Sprachen"), quality: (online?.qualities?.length ?? 0) > 1 ? t("Quality", "Qualität") : null, speed: speedText },
+        fontScale: window.fontScale,
+    })
+
+    const pillButtons = <>
+        <PillButton icon={Captions} label={t("Languages", "Sprachen")} text={pills.labels ? t("Languages", "Sprachen") : null} disabled={!hasVideo} onPress={button => openMenu("languages", button)} />
+        {pills.quality && (
+            <PillButton icon={Film} label={t("Quality", "Qualität")} text={pills.labels ? t("Quality", "Qualität") : null} disabled={!source} onPress={button => openMenu("quality", button)} />
+        )}
+        <PillButton icon={Gauge} label={`${t("Speed", "Geschwindigkeit")} ${speedText}`} text={speedText} onPress={button => openMenu("speed", button)} />
+    </>
+
+    // the centre row: the online page has its own episode arrows over the card, every other card keeps them here
+    const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
+    // PL5 2: the landscape phone's side menu covered half the play button; while it is open the centre stands in the free
+    // room to its left
+    const centreRight = menuOpen && !box && !isTablet && !upright ? window.width - landscapeMenuPlacement(window, null, false, insets).left : 0
+    const skipText = (label: string) => t(`Skip ${label}`, `${label} überspringen`)
+    const skipShort = t("Skip", "Überspringen")
+    const skipWidth = (text: string) => textRoom(text, 14, window.fontScale) + 34
+    // a landscape phone has the skip button beside the centre row, which keeps that place free from the start
+    const skipSide = fullscreen && !upright && window.width < TABLET_CONTROLS_MIN_WIDTH && !centreRight ? edge.right + vc.padX + skipWidth(skipText("Opening")) : 0
+    const rowGap = centreGap(vc, episodeButtons, frameWidth - centreRight, skipSide)
+    const lift = fullscreen ? centreLift({ height: window.height, top: topBarHeight, bars: barHeight, play: vc.play, fontSize: subFontSize, skipUnder: upright }) : 0
+
+    // Skip opening/ending: by itself for eight seconds when the part begins, then with the bars
+    const skipPart = autoSkip || countdown !== null || errorText || mini || pip ? null : skipSegment
+    const skipAlone = useSkipAlone(skipPart, playing)
+    // the card: in the row of the time, beside the size button
+    const boxSkipBottom = bottomPad(frameWidth, false, 0) + TIME_BAR_ROW - 6
+    const boxSkipRight = vc.padX + vc.button + 8
+    const skipFull = skipWidth(skipText(skipPart?.label ?? ""))
+    const skipAt = box
+        ? { right: boxSkipRight, bottom: boxSkipBottom, short: skipFull > frameWidth - boxSkipRight - vc.padX - timeWidth }
+        : { right: edge.right + vc.padX, ...skipPlace({
+            width: window.width, height: window.height, right: edge.right + vc.padX, bars: barHeight, fontSize: subFontSize,
+            row: centreRowWidth(vc, episodeButtons, rowGap), centreBottom: window.height / 2 - lift + vc.play / 2, long: skipFull, short: skipWidth(skipShort),
+        }) }
+    const skipSubMarginY = box && skipAlone ? skipSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, boxSkipBottom + SKIP_HEIGHT) : null
+
     // PL1: in fullscreen with the bars shown the subtitle line goes over the time bar, down again when they fade; PL4: in
     // the box too, over the row with the time. Only sub-margin-y, set when the bars change (never per frame); after
     // applySubtitleStyle, which sets the resting margin
-    const barsSubMarginY = box ? boxBarsSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, bottomBarHeight - barFadeBottom, subFontSize)
-        : fullscreen ? barsSubtitleMarginY(window.height, bottomBarHeight - barFadeBottom) : null
+    const barsSubMarginY = box ? boxBarsSubtitleMarginY(box.geometry.content.width, box.geometry.content.height, barHeight, subFontSize)
+        : fullscreen ? barsSubtitleMarginY(window.height, barHeight) : null
     React.useEffect(() => {
         if (!loaded || barsSubMarginY === null) return
         const place = (margin: number) => void mpv.current?.setPropertyString("sub-margin-y", String(margin)).catch(() => {})
         const resting = Math.round(subMarginY)
-        const follow = () => place(bars.get() ? barsSubMarginY : resting)
-        if (bars.get()) follow()
+        // the card's skip button without the bars: the line stands over it
+        const follow = () => place(bars.get() ? barsSubMarginY : skipSubMarginY ?? resting)
+        if (bars.get() || skipSubMarginY !== null) follow()
         const stop = bars.subscribe(follow)
         return () => {
             stop()
-            if (bars.get()) place(resting)
+            if (bars.get() || skipSubMarginY !== null) place(resting)
         }
-    }, [bars, barsSubMarginY, loaded, subMarginY, applySubtitleStyle])
-    const topBarHeight = topPad(frameWidth, fillsScreen, edge.top) + vc.button
+    }, [bars, barsSubMarginY, skipSubMarginY, loaded, subMarginY, applySubtitleStyle])
     // Mini player (player-chrome miniFrame): a bar above the phone's navigation bar, 2.0.33's card beside the tablet's rail
     const navBar = useNavBarHeight()
     const miniBox = miniFrame({ width: window.width, rail: showsRail(isTablet, window), navBar, insets })
@@ -1248,6 +1309,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     events.pip(nativeEvent.isActive)
                 }}
                 onLoad={({ nativeEvent }) => {
+                    openedId.current = info?.id
                     setLoaded(true)
                     setBuffering(false)
                     // "Auto play" only decides for the card on a page (PL1 A2: an episode there started without a tap);
@@ -1274,6 +1336,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 onProgress={({ nativeEvent }) => {
                     const { position: p, duration: d, bufferedPosition } = nativeEvent
                     timeRef.current = { ...timeRef.current, currentTime: p, duration: d }
+                    // mpv also sends the time once the first picture is ready, paused too; a late one of the last file does not count
+                    if (!started && openedId.current === info?.id) setStarted(true)
                     // the seek landed: from here mpv's own time counts again
                     if (pendingSeek.current && Math.abs(p - pendingSeek.current.time) < 1) pendingSeek.current = null
                     // picture in picture shows only the picture: no re-render of hidden bars per tick (r22 PiP)
@@ -1339,6 +1403,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 />
             ) : pip ? null : (
                 <>
+                    {loadingPicture({ started, failed: !!errorText, small: mini || pip }) && (
+                        <Animated.View pointerEvents="none" exiting={reduceMotion ? undefined : PICTURE_OUT} style={StyleSheet.absoluteFill}>
+                            <EpisodePicture info={info} />
+                        </Animated.View>
+                    )}
+
                     {/* The video surface: taps, double taps, swipes; in the box a vertical drag scrolls the page. The long
                         press is the native gesture around it (hold) */}
                     <GestureDetector gesture={hold}>
@@ -1355,10 +1425,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             <PictureButton bars={bars} onToggle={() => (bars.get() ? hideBars() : showBars())} />
                         </View>
                     </GestureDetector>
-
-                    {(buffering || !source) && !errorText && (
-                        <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={loaded && !!source} />
-                    )}
 
                     {!!errorText && (
                         <View className="absolute inset-0 items-center justify-center gap-4 bg-black/80 px-8">
@@ -1406,10 +1472,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         backgroundImage: "linear-gradient(to bottom, rgba(0,0,0,0.62), rgba(0,0,0,0.26) 62%, transparent)",
                     }}>
                         {/* 2.0.32's row (video-core.tsx VideoCoreMobileControlBar), PL1: top left the way out (fullscreen
-                            becomes small like Back, the card closes), then the title from 560dp; episode buttons, settings,
-                            quality, subtitles, audio, cast, picture in picture and volume on the right. */}
-                        <BarSizeContext value={topButton}><BarDiscContext value>
-                        <View className="flex-row items-center gap-0.5" style={{ minHeight: vc.button }}>
+                            becomes small like Back, the card closes), then in fullscreen the title; on the right cast, picture
+                            in picture, volume and settings, on the card picture in picture, languages and settings. What needs
+                            the video has its place from the start, dimmed until then. */}
+                        <BarSizeContext value={vc.button}><BarDiscContext value>
+                        <View className="flex-row items-center gap-1" style={{ minHeight: vc.button }}>
                             {fullscreen ? (
                                 <BarButton label={t("Minimize player", "Player verkleinern")} onPress={() => movePlace({ kind: "back", overlayOpen: false })}>
                                     <ChevronDown size={barIcon} color="#fff" />
@@ -1418,43 +1485,31 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                 <BarButton label={t("Close player", "Player schließen")} onPress={() => void close()}><X size={barIcon} color="#fff" /></BarButton>
                             )}
                             <View className="min-w-0 flex-1 px-2" pointerEvents="none">
-                                {frameWidth >= 560 && <View style={{ maxWidth: frameWidth * 0.46 }}>
+                                {!box && <View style={frameWidth >= 560 ? { maxWidth: frameWidth * 0.46 } : undefined}>
                                     {!!animeTitle && <Text numberOfLines={1} className="text-white/70" style={{ fontSize: vc.titleText * 0.9 }}>{animeTitle}</Text>}
                                     {!!title && <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: vc.titleText + 1 }}>{title}</Text>}
                                 </View>}
                             </View>
-                            {playlist.hasPreviousEpisode && (
-                                <BarButton label={t("Previous episode", "Vorige Folge")} onPress={() => switchEpisode("previous")}><SkipBack size={barIcon} color="#fff" /></BarButton>
-                            )}
-                            {playlist.hasNextEpisode && (
-                                <BarButton label={t("Next episode", "Nächste Folge")} onPress={() => switchEpisode("next")}><SkipForward size={barIcon} color="#fff" /></BarButton>
-                            )}
-                            <BarButton label={t("Settings", "Einstellungen")} onPress={button => openMenu("main", button)}><Settings size={barIcon} color="#fff" /></BarButton>
-                            {(online?.qualities?.length ?? 0) > 1 && (
-                                <BarButton label={t("Quality", "Qualität")} onPress={button => openMenu("quality", button)}><Film size={barIcon} color="#fff" /></BarButton>
-                            )}
-                            {tracks.some(track => track.type === "sub") && (
-                                <BarButton label={t("Subtitles", "Untertitel")} onPress={button => openMenu("subtitles", button)}><Captions size={barIcon} color="#fff" /></BarButton>
-                            )}
-                            {tracks.filter(track => track.type === "audio").length > 1 && (
-                                <BarButton label={t("Audio", "Ton")} onPress={button => openMenu("audio", button)}><Headphones size={barIcon} color="#fff" /></BarButton>
-                            )}
-                            {playerCast.available && !pip && (
+                            {!box && playerCast.available && (
                                 <BarButton label={playerCast.casting ? t("Playing on TV", "Läuft auf dem Fernseher") : t("Cast to a TV", "Auf Fernseher übertragen")}
                                     onPress={() => playerCast.setOpen(true)}>
                                     <Cast size={barIcon} color={playerCast.casting ? colors.smAccent : "#fff"} />
                                 </BarButton>
                             )}
-                            {canEnterPip(casting, hasVideo) && (
-                                <BarButton label={t("Picture in picture", "Bild im Bild")} onPress={() => void mpv.current?.enterPictureInPicture()}>
+                            {!casting && (
+                                <BarButton label={t("Picture in picture", "Bild im Bild")} disabled={!canEnterPip(casting, hasVideo)} onPress={() => void mpv.current?.enterPictureInPicture()}>
                                     <PictureInPicture2 size={barIcon} color="#fff" />
                                 </BarButton>
                             )}
-                            {showVolume && <VolumeButton volume={volume} muted={muted} open={volumeOpen} iconSize={barIcon} size={topButton} onToggle={() => {
+                            {!!box && (
+                                <BarButton label={t("Languages", "Sprachen")} disabled={!hasVideo} onPress={button => openMenu("languages", button)}><Captions size={barIcon} color="#fff" /></BarButton>
+                            )}
+                            {showVolume && <VolumeButton volume={volume} muted={muted} open={volumeOpen} iconSize={barIcon} size={vc.button} onToggle={() => {
                                 if (volumeOpen) scheduleHide()
                                 else if (hideTimer.current) clearTimeout(hideTimer.current)
                                 setVolumeOpen(!volumeOpen)
                             }} />}
+                            <BarButton label={t("Settings", "Einstellungen")} onPress={button => openMenu("main", button)}><Settings size={barIcon} color="#fff" /></BarButton>
                         </View>
                         </BarDiscContext></BarSizeContext>
                     </BarsLayer>
@@ -1476,40 +1531,53 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         </Animated.View>
                     )}
 
-                    {/* Centre: −5, play/pause, +10 */}
-                    {!!source && !errorText && (
+                    {/* Centre: previous episode, −5, play/pause, +10, next episode. The box: between its bars (the 214dp box has no
+                        room for them to overlap the centre); fullscreen: over two subtitle lines (centreLift) */}
+                    {!errorText && (
                         <View pointerEvents="box-none" style={{
-                            // the box: between its bars (the 214dp box has no room for them to overlap the centre)
-                            // PL5 2: the landscape phone's side menu covered half the play button; while it is open the
-                            // centre stands in the free room to its left
-                            position: "absolute", left: 0, top: box ? topBarHeight : 0, bottom: box ? bottomBarHeight - barFadeBottom : 0,
-                            right: menuOpen && !box && !isTablet && window.width > window.height
-                                ? window.width - landscapeMenuPlacement(window, null, false, insets).left : 0,
-                            alignItems: "center", justifyContent: "center",
+                            position: "absolute", left: 0, top: box ? topBarHeight : 0, bottom: box ? barHeight : lift * 2,
+                            right: centreRight, alignItems: "center", justifyContent: "center",
                         }}>
                             {/* only the row is the fading layer: over the whole picture it cost a screen of texture */}
-                            <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ flexDirection: "row", alignItems: "center", gap: vc.centerGap }}>
-                                <CenterSeek seconds={-seekStep(seekBack, SEEK_BACK_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={playing ? t("Pause", "Pause") : t("Play", "Abspielen")}
-                                    onPress={() => { togglePlay(); showBars() }}
-                                    className="items-center justify-center rounded-full border border-white/20 bg-black/40 active:bg-black/55"
-                                    style={({ pressed }) => ({ width: vc.play, height: vc.play, transform: [{ scale: pressed ? 0.92 : 1 }] })}
-                                >
-                                    <PlayPauseIcon playing={playing} size={vc.playIcon} />
-                                </Pressable>
-                                <CenterSeek seconds={seekStep(seekForward, SEEK_FORWARD_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
+                            <BarSizeContext value={vc.episode}><BarDiscContext value>
+                            <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide} style={{ flexDirection: "row", alignItems: "center", gap: rowGap }}>
+                                {episodeButtons && (
+                                    <BarButton label={t("Previous episode", "Vorige Folge")} disabled={!playlist.hasPreviousEpisode} onPress={() => switchEpisode("previous")}>
+                                        <SkipBack size={vc.episodeIcon} color="#fff" />
+                                    </BarButton>
+                                )}
+                                {/* until the file is open the spinner stands here; the row keeps its width */}
+                                {hasVideo ? <>
+                                    <CenterSeek seconds={-seekStep(seekBack, SEEK_BACK_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        accessibilityLabel={playing ? t("Pause", "Pause") : t("Play", "Abspielen")}
+                                        onPress={() => { togglePlay(); showBars() }}
+                                        className="items-center justify-center rounded-full border border-white/20 bg-black/40 active:bg-black/55"
+                                        style={({ pressed }) => ({ width: vc.play, height: vc.play, transform: [{ scale: pressed ? 0.92 : 1 }] })}
+                                    >
+                                        {!buffering && <PlayPauseIcon playing={playing} size={vc.playIcon} />}
+                                    </Pressable>
+                                    <CenterSeek seconds={seekStep(seekForward, SEEK_FORWARD_SECONDS)} size={vc.seek} onSeek={s => { seekBy(s); showBars() }} />
+                                </> : <View style={{ width: vc.seek * 2 + vc.play + rowGap * 2, height: vc.play }} />}
+                                {episodeButtons && (
+                                    <BarButton label={t("Next episode", "Nächste Folge")} disabled={!playlist.hasNextEpisode} onPress={() => switchEpisode("next")}>
+                                        <SkipForward size={vc.episodeIcon} color="#fff" />
+                                    </BarButton>
+                                )}
                             </BarsLayer>
+                            </BarDiscContext></BarSizeContext>
+                            {(buffering || !hasVideo) && (
+                                <PlayerLoading loadingState={loadingState} torrent={torrentStream} midStream={hasVideo} below={vc.play / 2 + 8} />
+                            )}
                         </View>
                     )}
 
-                    {/* Skip intro/outro and the auto next countdown sit above the bottom bar */}
-                    {/* in line with the bar's right edge (its padding and the screen's inset), 12dp above its row of buttons, so
-                        it never touches the size button (S22 4.3.1: "Skip Ending" sat right on top of "Exit fullscreen") */}
-                    {countdown !== null ? (
+                    {/* The auto next countdown: in line with the bar's right edge (its padding and the screen's inset), 12dp above its
+                        row of buttons, so it never touches the size button */}
+                    {countdown !== null && (
                         <Animated.View entering={pop} exiting={unpop} className="absolute flex-row items-center gap-2 rounded-full bg-black/70 py-1.5 pl-4 pr-1.5"
-                            style={{ right: edge.right + vc.padX, bottom: bottomBarHeight - barFadeBottom + (box ? 4 : 12) }}>
+                            style={{ right: edge.right + vc.padX, bottom: barHeight + (box ? 4 : 12) }}>
                             <Text className="text-sm font-semibold text-white">{t(`Next episode in ${countdown}`, `Nächste Folge in ${countdown}`)}</Text>
                             {/* 36dp pills, 48dp to touch */}
                             <Pressable accessibilityRole="button" onPress={() => setCountdown(null)} hitSlop={6} className="rounded-full px-3 py-2 active:bg-white/15">
@@ -1519,15 +1587,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                 <Text className="text-sm font-semibold text-black">{t("Play now", "Jetzt abspielen")}</Text>
                             </Pressable>
                         </Animated.View>
-                    ) : (!!skipSegment && !autoSkip && !box && (
-                        <BarsLayer bars={bars} fade={fadeStyle} onTouchStart={scheduleHide}
-                            style={{ position: "absolute", right: edge.right + vc.padX, bottom: bottomBarHeight - barFadeBottom + 12 }}>
-                            <Pressable accessibilityRole="button" onPress={() => seekTo(skipSegment.end)}
-                                className="min-h-12 justify-center rounded-full border border-white/25 bg-black/70 px-4 active:bg-black/85">
-                                <Text className="text-sm font-semibold text-white">{t(`Skip ${skipSegment.label}`, `${skipSegment.label} überspringen`)}</Text>
-                            </Pressable>
-                        </BarsLayer>
-                    ))}
+                    )}
 
                     {/* Bottom bar: full fills the screen ([data-vc-inline="false"]), upright too: the 1.25rem room under it; the box
                         ([data-vc-inline="true"]) only its own padding */}
@@ -1537,9 +1597,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                         backgroundImage: "linear-gradient(to top, rgba(0,0,0,0.72), rgba(0,0,0,0.3) 62%, transparent)",
                     }}>
                         <BarSizeContext value={vc.button}>
-                        <View className="flex-row items-center gap-0.5" style={{ minHeight: vc.button }}>
-                            <Pressable accessibilityRole="button" onPress={flipRemaining}
-                                accessibilityHint={t("Switches between elapsed and remaining time", "Wechselt zwischen vergangener und verbleibender Zeit")} className="justify-center px-2" style={{ minHeight: vc.button }}>
+                        {pillRow && <View className="flex-row items-center" style={{ height: TIME_BAR_ROW, gap: PILL_GAP }}>{pillButtons}</View>}
+                        <View className="flex-row items-center" style={{ minHeight: vc.button, gap: PILL_GAP }}>
+                            {/* no "0:00 / 0:00" before the length is known; its place stays */}
+                            <Pressable accessibilityRole="button" onPress={flipRemaining} disabled={!duration} importantForAccessibility={duration ? "auto" : "no-hide-descendants"}
+                                accessibilityHint={t("Switches between elapsed and remaining time", "Wechselt zwischen vergangener und verbleibender Zeit")} className="justify-center px-2" style={{ minHeight: vc.button, opacity: duration ? 1 : 0 }}>
                                 {/* a shadow keeps the white time readable on a bright picture (the box's bar fade is short) */}
                                 <Text className="font-semibold text-white" style={{ fontSize: vc.timeText, fontVariant: ["tabular-nums"], ...TIME_SHADOW }}>
                                     <LiveTimeText timeStore={barsTime} duration={duration} remainingMode={remainingMode} />
@@ -1547,13 +1609,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                 </Text>
                             </Pressable>
                             <View className="flex-1" />
-                            {/* the box (~214dp) has no room above its bar: "Skip" sits in the row, beside the size button */}
-                            {!!box && !!skipSegment && !autoSkip && countdown === null && (
-                                <Pressable accessibilityRole="button" onPress={() => seekTo(skipSegment.end)} hitSlop={6}
-                                    className="mr-1 justify-center rounded-full border border-white/25 bg-black/60 px-3 active:bg-black/80" style={{ height: 36 }}>
-                                    <Text numberOfLines={1} className="text-[13px] font-semibold text-white">{t(`Skip ${skipSegment.label}`, `${skipSegment.label} überspringen`)}</Text>
-                                </Pressable>
-                            )}
+                            {fullscreen && !pillRow && pillButtons}
                             {/* r22: on every device (tablets too): fullscreen <-> the box on the anime page (else the mini player) */}
                             <BarButton label={fullscreen ? t("Exit fullscreen", "Vollbild beenden") : t("Fullscreen", "Vollbild")} onPress={toggleFullscreen}>
                                 {fullscreen ? <Minimize size={barIcon} color="#fff" /> : <Maximize size={barIcon} color="#fff" />}
@@ -1580,9 +1636,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                             }}
                         />
                     </BarsLayer>
+
+                    {/* over the bottom bar: on the card it stands in its row */}
+                    {!!skipPart && (
+                        <SkipPill bars={bars} alone={skipAlone} still={reduceMotion} right={skipAt.right} bottom={skipAt.bottom}
+                            label={skipText(skipPart.label)} text={skipAt.short ? skipShort : skipText(skipPart.label)}
+                            onTouchStart={() => { if (bars.get()) scheduleHide() }} onSkip={() => seekTo(skipPart.end)} />
+                    )}
                 </>
             )}
             {closing && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: "#000" }]} />}
+            {!!box && !pip && <BoxCorners />}
         </Animated.View>
         </View>
 
@@ -1602,16 +1666,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 subId={subId}
                 onAudio={track => selectAudio(track)}
                 onSubtitle={pickSubtitle}
-                onLanguage={(type, codes) => {
-                    // the track list is not read yet: the start applies the setting (loadTracks)
-                    if (!tracks.length) return true
-                    const track = languageTrack(tracks.filter(tr => tr.type !== "sub" || !translation.translatedIds.has(tr.id)), type, codes,
-                        type === "sub" ? subId : audioId, settings.preferredSubtitleBlacklist)
-                    if (!track) return false
-                    if (type === "sub") pickSubtitle(track)
-                    else selectAudio(track)
-                    return true
-                }}
                 onTranslateSettings={translation.onSettingsChange}
                 speed={speed}
                 onSpeed={setSpeed}
@@ -1683,7 +1737,7 @@ const BarSizeContext = React.createContext(44)
 /** PL5 6: the top row's icons get the centre's quiet dark disc (0fbe912c), so they read on a bright scene; no blur */
 const BarDiscContext = React.createContext(false)
 
-function BarButton({ label, onPress, children }: { label: string, onPress: (button: ViewRef | null) => void, children: React.ReactNode }) {
+function BarButton({ label, disabled = false, onPress, children }: { label: string, disabled?: boolean, onPress: (button: ViewRef | null) => void, children: React.ReactNode }) {
     const ref = React.useRef<ViewRef>(null)
     const size = React.use(BarSizeContext)
     const disc = React.use(BarDiscContext)
@@ -1692,14 +1746,114 @@ function BarButton({ label, onPress, children }: { label: string, onPress: (butt
             ref={ref}
             accessibilityRole="button"
             accessibilityLabel={label}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
             onPress={() => onPress(ref.current)}
             hitSlop={barButtonHitSlop(size)}
             className={disc ? "items-center justify-center rounded-full bg-black/30 active:bg-black/45" : "items-center justify-center rounded-full active:bg-white/15"}
-            style={({ pressed }) => ({ width: size, height: size, transform: [{ scale: pressed ? 0.92 : 1 }] })}
+            style={({ pressed }) => ({ width: size, height: size, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] })}
         >
             {children}
         </Pressable>
     )
+}
+
+/** A labelled button of fullscreen's bottom bar; without room its `text` goes (pillLayout), the icon and TalkBack's name stay */
+function PillButton({ icon: Icon, label, text, disabled = false, onPress }: {
+    icon: typeof Captions, label: string, text: string | null, disabled?: boolean, onPress: (button: ViewRef | null) => void
+}) {
+    const ref = React.useRef<ViewRef>(null)
+    return (
+        <Pressable
+            ref={ref}
+            accessibilityRole="button"
+            accessibilityLabel={label}
+            accessibilityState={{ disabled }}
+            disabled={disabled}
+            onPress={() => onPress(ref.current)}
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+            className="flex-row items-center justify-center rounded-full border border-white/25 bg-black/30 active:bg-black/45"
+            style={({ pressed }) => ({ height: PILL_HEIGHT, paddingHorizontal: PILL_PAD, gap: 6, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
+        >
+            <Icon size={PILL_ICON} color="#fff" />
+            {!!text && <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: PILL_FONT, fontVariant: ["tabular-nums"] }}>{text}</Text>}
+        </Pressable>
+    )
+}
+
+/** Whether the skip button of this part still stands by itself (SKIP_ALONE_MS of playing); leaving the part starts it anew. */
+function useSkipAlone(part: SkipSegment | null | undefined, playing: boolean) {
+    const start = part?.start ?? null
+    const seen = React.useRef<{ start: number, spent: number } | null>(null)
+    const [over, setOver] = React.useState<number | null>(null)
+    if (start === null && over !== null) setOver(null)
+    React.useEffect(() => {
+        if (start === null) {
+            seen.current = null
+            return
+        }
+        if (!playing) return
+        const left = skipAloneLeft(seen.current, start)
+        const since = Date.now()
+        const timer = setTimeout(() => setOver(start), left)
+        return () => {
+            clearTimeout(timer)
+            seen.current = { start, spent: SKIP_ALONE_MS - left + Date.now() - since }
+        }
+    }, [start, playing])
+    return start !== null && over !== start
+}
+
+/** "Skip Opening": its own small layer, shown while it stands `alone` or with the bars */
+function SkipPill({ bars, alone, still, right, bottom, label, text, onSkip, onTouchStart }: {
+    bars: BarsStore, alone: boolean, still: boolean, right: number, bottom: number, label: string, text: string, onSkip: () => void, onTouchStart: () => void
+}) {
+    const barsShown = useBarsShown(bars)
+    const shown = alone || barsShown
+    const fade = useAnimatedStyle(() => ({
+        opacity: withTiming(shown ? 1 : 0, { duration: still ? 0 : shown ? BAR_IN_MS : BAR_OUT_MS, easing: BAR_EASE }),
+    }), [shown, still])
+    return (
+        <Animated.View entering={still ? undefined : POP_IN} exiting={still ? undefined : POP_OUT} pointerEvents="box-none" style={{ position: "absolute", right, bottom }}>
+            <Animated.View pointerEvents={shown ? "box-none" : "none"} importantForAccessibility={shown ? "auto" : "no-hide-descendants"} onTouchStart={onTouchStart} style={fade}>
+                <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onSkip}
+                    className="justify-center rounded-full border border-white/25 bg-black/70 px-4 active:bg-black/85" style={{ height: SKIP_HEIGHT }}>
+                    <Text numberOfLines={1} className="text-sm font-semibold text-white">{text}</Text>
+                </Pressable>
+            </Animated.View>
+        </Animated.View>
+    )
+}
+
+/** The episode's picture, darkened, while its video loads; a hidden spoiler picture gives way to the anime's */
+function EpisodePicture({ info }: { info: NativePlayer_PlaybackInfo | null | undefined }) {
+    const ts = useThemeSettings()
+    const spoiler = useEpisodeSpoilerState(ts, {
+        mediaId: info?.media?.id, episodeNumber: info?.episode?.progressNumber, watchedProgress: info?.entryListData?.progress,
+    })
+    const picture = (spoiler.isSpoiler && ts.hideAnimeSpoilerThumbnails ? "" : info?.episode?.episodeMetadata?.image) || (info?.media ? backdropImageOf(info.media) : "")
+    if (!picture) return null
+    return <>
+        <Image source={getImageUrl(picture)} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
+        <View style={StyleSheet.absoluteFill} className="bg-black/50" />
+    </>
+}
+
+const BOX_CORNERS: ViewStyle[] = [
+    { left: 0, top: 0 },
+    { right: 0, top: 0, transform: [{ rotate: "90deg" }] },
+    { right: 0, bottom: 0, transform: [{ rotate: "180deg" }] },
+    { left: 0, bottom: 0, transform: [{ rotate: "270deg" }] },
+]
+
+/** The card's round corners (`rounded-surface`, 16dp): the video's own surface ignores a clip, so the page's ground covers them */
+function BoxCorners() {
+    const ground = useThemeColors().background
+    return BOX_CORNERS.map((place, index) => (
+        <View key={index} pointerEvents="none" style={[{ position: "absolute", width: 16, height: 16 }, place]}>
+            <Svg width={16} height={16}><Path d="M0 0H16A16 16 0 0 0 0 16Z" fill={ground} /></Svg>
+        </View>
+    ))
 }
 
 // Material "replay" / "forward" arrows with the seconds inside (media-core-control-bar.tsx)
@@ -1714,6 +1868,7 @@ function CenterSeek({ seconds, size, onSeek }: { seconds: number, size: number, 
             accessibilityRole="button"
             accessibilityLabel={back ? t(`Back ${-seconds} seconds`, `${-seconds} Sekunden zurück`) : t(`Forward ${seconds} seconds`, `${seconds} Sekunden vor`)}
             onPress={() => onSeek(seconds)}
+            hitSlop={barButtonHitSlop(size)}
             // PL2: a quiet dark disc keeps the white arrow readable on a bright scene (the play button has its own)
             className="items-center justify-center rounded-full bg-black/30 active:bg-black/45"
             style={({ pressed }) => ({ width: size, height: size, transform: [{ scale: pressed ? 0.92 : 1 }] })}

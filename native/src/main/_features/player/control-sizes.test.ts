@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { barButtonHitSlop, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, controlSizes, fitBarButton, MIN_BAR_BUTTON, SUB_MARGIN_Y, TIME_BAR_ROW, topPad } from "./control-sizes"
+import {
+    barButtonHitSlop, barsSubtitleMarginY, BOX_BAR_FADE, bottomPad, boxControlSizes, boxSubtitleMarginY, centreGap, centreLift, centreRowWidth, controlSizes, pillLayout,
+    skipPlace, skipSubtitleMarginY, SUB_MARGIN_Y, textRoom, TIME_BAR_ROW, topPad,
+} from "./control-sizes"
 
 describe("boxSubtitleMarginY", () => {
     it("lifts the subtitle over the box's whole bottom bar (E-F3)", () => {
@@ -35,21 +38,6 @@ describe("boxSubtitleMarginY", () => {
     })
 })
 
-describe("fitBarButton", () => {
-    it("keeps 44dp while the row fits", () => {
-        expect(fitBarButton(44, 9, 412 - 12)).toBe(44)
-        expect(fitBarButton(48, 10, 1280 - 48)).toBe(48)
-    })
-
-    it("narrows a full upright row, never under 36dp", () => {
-        // S22 upright: close + prev + next + settings + subs + audio + cast + PiP + volume + one more = 10 → 40dp
-        expect(fitBarButton(44, 10, 400)).toBe(40)
-        expect(fitBarButton(44, 11, 400)).toBe(MIN_BAR_BUTTON)
-        expect(fitBarButton(44, 20, 400)).toBe(MIN_BAR_BUTTON)
-        expect(fitBarButton(44, 0, 400)).toBe(44)
-    })
-})
-
 describe("controlSizes", () => {
     it("uses the portrait values below 560dp", () => {
         expect(controlSizes(384)).toMatchObject({ button: 44, icon: 20, play: 60, seek: 48, centerGap: 20, padX: 6, padTop: 4, padBottom: 2, timeText: 12, track: 3, thumb: 12 })
@@ -62,7 +50,7 @@ describe("controlSizes", () => {
 
     it("uses media-core-controls.css's 1000px tier on a tablet", () => {
         expect(controlSizes(1280)).toEqual({
-            button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16,
+            button: 48, icon: 24, play: 88, playIcon: 38, seek: 68, episode: 56, episodeIcon: 26, centerGap: 64, padX: 24, padTop: 14, padBottom: 8, timeText: 15, titleText: 15, track: 5, thumb: 16,
         })
     })
 })
@@ -99,7 +87,7 @@ describe("topPad", () => {
 
 describe("barButtonHitSlop", () => {
     it("makes every bar button a 48dp target, never less than the old 4dp slop", () => {
-        for (const size of [MIN_BAR_BUTTON, 40, 44, 48, 56]) expect(size + barButtonHitSlop(size) * 2).toBeGreaterThanOrEqual(48)
+        for (const size of [36, 40, 44, 48, 56]) expect(size + barButtonHitSlop(size) * 2).toBeGreaterThanOrEqual(48)
         expect(barButtonHitSlop(44)).toBe(4)
         expect(barButtonHitSlop(36)).toBe(6)
         expect(barButtonHitSlop(56)).toBe(4)
@@ -164,5 +152,124 @@ describe("large subtitles in the box with its bars shown", () => {
     it("never goes under the resting margin, however large the font", async () => {
         const { boxBarsSubtitleMarginY } = await import("./control-sizes")
         expect(boxBarsSubtitleMarginY(412, 232, barsOf(412, 232), 14 * 7.2)).toBe(boxSubtitleMarginY(412, 232))
+    })
+})
+
+// the player's sizes the rules must hold for: small and usual phones both ways, S22, tablet both ways
+const SCREENS = [[320, 640], [360, 780], [412, 915], [640, 320], [640, 360], [780, 360], [915, 412], [800, 1280], [1280, 800]]
+/** "Very large" captions in mpv's 720-line units */
+const VERY_LARGE = 50.4
+
+/** the bars of a fullscreen player as player-screen lays them out (no system insets) */
+function fullscreen(width: number, height: number) {
+    const sizes = controlSizes(width)
+    const ownRow = height > width && width < 560
+    const bars = sizes.button + (ownRow ? TIME_BAR_ROW : 0) + TIME_BAR_ROW + bottomPad(width, true, 0)
+    return { sizes, ownRow, bars, top: topPad(width, true, 0) + sizes.button }
+}
+
+describe("centre row with the episode buttons", () => {
+    it("fits every screen with room to touch between the buttons", () => {
+        for (const [width] of SCREENS) {
+            const sizes = controlSizes(width)
+            const gap = centreGap(sizes, true, width)
+            expect(gap).toBeGreaterThanOrEqual(12)
+            expect(gap).toBeLessThanOrEqual(sizes.centerGap)
+            expect(centreRowWidth(sizes, true, gap)).toBeLessThanOrEqual(width - sizes.padX * 2)
+        }
+    })
+
+    it("fits the card on a narrow phone", () => {
+        for (const width of [288, 328, 380]) {
+            const sizes = boxControlSizes(width, width * 9 / 16)
+            expect(centreRowWidth(sizes, true, centreGap(sizes, true, width))).toBeLessThanOrEqual(width - sizes.padX * 2)
+        }
+    })
+
+    it("keeps the usual gap without episode buttons", () => {
+        expect(centreGap(controlSizes(412), false, 412)).toBe(controlSizes(412).centerGap)
+    })
+
+    it("moves closer together beside the skip button", () => {
+        const sizes = controlSizes(780)
+        const side = sizes.padX + 188
+        const gap = centreGap(sizes, true, 780, side)
+        expect(gap).toBeLessThan(sizes.centerGap)
+        expect(390 + centreRowWidth(sizes, true, gap) / 2).toBeLessThanOrEqual(780 - side)
+    })
+})
+
+describe("centre row over the raised subtitles in fullscreen", () => {
+    it("clears two very large lines and stays under the top bar", () => {
+        for (const [width, height] of SCREENS) {
+            const { sizes, bars, top } = fullscreen(width, height)
+            for (const font of [null, 28.8, 36, VERY_LARGE]) {
+                const lift = centreLift({ height, top, bars, play: sizes.play, fontSize: font })
+                const subTop = height - barsSubtitleMarginY(height, bars) / 720 * height - 2.1 * Math.max(36, font ?? 36) / 720 * height
+                expect(lift).toBeGreaterThanOrEqual(0)
+                expect(height / 2 + sizes.play / 2 - lift).toBeLessThanOrEqual(subTop)
+                expect(height / 2 - sizes.play / 2 - lift).toBeGreaterThanOrEqual(top)
+            }
+        }
+    })
+
+    it("stays in the middle where there is room", () => {
+        for (const [width, height] of [[360, 780], [412, 915], [1280, 800]]) {
+            const { sizes, bars, top } = fullscreen(width, height)
+            expect(centreLift({ height, top, bars, play: sizes.play, fontSize: VERY_LARGE })).toBe(0)
+        }
+    })
+})
+
+describe("pillLayout", () => {
+    const german = { languages: "Sprachen", quality: "Qualität", speed: "1.00x" }
+    const russian = { languages: "Языки и субтитры", quality: "Качество видео", speed: "1.00x" }
+
+    it("names every button on a phone, upright in a row of its own", () => {
+        for (const width of [320, 360, 412]) expect(pillLayout({ room: width - 12, texts: german })).toEqual({ labels: true, quality: true })
+        for (const width of [780, 915, 1280]) expect(pillLayout({ room: width - 28 - 130 - 50, texts: german })).toEqual({ labels: true, quality: true })
+    })
+
+    it("drops the names first, then the quality", () => {
+        expect(pillLayout({ room: 308, texts: russian })).toEqual({ labels: false, quality: true })
+        expect(pillLayout({ room: 160, texts: russian })).toEqual({ labels: false, quality: false })
+        expect(pillLayout({ room: 308, texts: { ...german, quality: null } })).toEqual({ labels: true, quality: false })
+    })
+
+    it("counts a large system font", () => {
+        expect(pillLayout({ room: 308, texts: german, fontScale: 1.3 })).toEqual({ labels: false, quality: true })
+    })
+})
+
+describe("skip button's place", () => {
+    const long = textRoom("Opening überspringen", 14) + 34
+    const short = textRoom("Überspringen", 14) + 34
+
+    it("in fullscreen never lies on two raised subtitle lines, the centre row or the bars", () => {
+        for (const [width, height] of SCREENS) {
+            const { sizes, bars, top } = fullscreen(width, height)
+            const upright = height > width
+            const side = upright || width >= 1000 ? 0 : sizes.padX + long
+            const row = centreRowWidth(sizes, true, centreGap(sizes, true, width, side))
+            const lift = centreLift({ height, top, bars, play: sizes.play, fontSize: VERY_LARGE, skipUnder: upright })
+            const place = skipPlace({ width, height, right: sizes.padX, bars, fontSize: VERY_LARGE, row, centreBottom: height / 2 - lift + sizes.play / 2, long, short })
+            const subTop = barsSubtitleMarginY(height, bars) / 720 * height + 2.1 * VERY_LARGE / 720 * height
+            expect(place.bottom).toBeGreaterThanOrEqual(subTop)
+            expect(place.bottom + 48).toBeLessThanOrEqual(height - top)
+            const left = width - sizes.padX - (place.short ? short : long)
+            const under = height - place.bottom - 48 >= height / 2 - lift + sizes.play / 2
+            expect(height / 2 - lift - sizes.play / 2).toBeGreaterThanOrEqual(top)
+            expect(under || left >= width / 2 + row / 2).toBe(true)
+        }
+    })
+
+    it("lifts the card's subtitle over the button", () => {
+        for (const [width, height] of [[288, 162], [328, 184], [380, 214]]) {
+            const margin = skipSubtitleMarginY(width, height, 86)
+            expect(margin / 720 * height).toBeGreaterThanOrEqual(86)
+            expect(margin / 720 * height + 2.1 * VERY_LARGE / 720 * height).toBeLessThanOrEqual(height)
+        }
+        // a tablet's card already keeps its subtitle above the bar
+        expect(skipSubtitleMarginY(960, 540, 92)).toBe(boxSubtitleMarginY(960, 540))
     })
 })

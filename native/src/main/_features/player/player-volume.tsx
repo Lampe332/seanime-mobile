@@ -1,5 +1,6 @@
 import { useTr } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
+import { barButtonHitSlop } from "./control-sizes"
 import Volume from "lucide-react-native/icons/volume"
 import Volume1 from "lucide-react-native/icons/volume-1"
 import Volume2 from "lucide-react-native/icons/volume-2"
@@ -40,8 +41,8 @@ export function VolumeButton({ volume, muted, open, iconSize, size = 44, onToggl
     const t = useTr()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={t("Volume", "Lautstärke")} accessibilityState={{ expanded: open }}
-            onPress={onToggle} hitSlop={4}
-            className="items-center justify-center rounded-full active:bg-white/15"
+            onPress={onToggle} hitSlop={barButtonHitSlop(size)}
+            className="items-center justify-center rounded-full bg-black/30 active:bg-black/45"
             style={({ pressed }) => ({ width: size, height: size, transform: [{ scale: pressed ? 0.92 : 1 }] })}>
             <VolumeIcon volume={volume} muted={muted} size={iconSize} />
         </Pressable>

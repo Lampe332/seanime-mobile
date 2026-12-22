@@ -1,5 +1,6 @@
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
+import { selectStartOffset } from "@/components/ui/select/select-start"
 import { Slider } from "@/components/ui/slider/slider"
 import { type Translate, useTr } from "@/lib/app-language"
 import { ANDROID_PLAYER_PRESETS } from "@/lib/external-player-link/android-player-presets"
@@ -40,6 +41,7 @@ import FastForward from "lucide-react-native/icons/fast-forward"
 import FileText from "lucide-react-native/icons/file-text"
 import FolderCheck from "lucide-react-native/icons/folder-check"
 import FolderDown from "lucide-react-native/icons/folder-down"
+import Film from "lucide-react-native/icons/film"
 import Gauge from "lucide-react-native/icons/gauge"
 import Paintbrush from "lucide-react-native/icons/paintbrush"
 import Palette from "lucide-react-native/icons/palette"
@@ -52,7 +54,7 @@ import Type from "lucide-react-native/icons/type"
 import Volume2 from "lucide-react-native/icons/volume-2"
 import XIcon from "lucide-react-native/icons/x"
 import React from "react"
-import { BackHandler, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native"
+import { BackHandler, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, TextInput, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, Keyframe, ReduceMotion, useAnimatedStyle, withTiming } from "react-native-reanimated"
 import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
@@ -70,10 +72,11 @@ import {
     listSummary,
     menuGroupLayout,
     type MenuOption,
+    missingLanguage,
     narrowRows,
     optionLabel,
     optionText,
-    PHONE_LANGUAGES,
+    rememberedCodes,
     ROW_LABEL_STYLE,
     rowValueMaxWidth,
     shortValue,
@@ -100,7 +103,7 @@ import {
 } from "./player-menu-logic"
 import { usePatchSetting } from "@/api/hooks/settings.hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { trackDisplayName } from "./track-names"
+import { trackChoices } from "./track-names"
 
 const SLEEP_MINUTES = [15, 30, 45, 60, 90]
 /** media-core-volume-boost VOLUME_BOOST_OPTIONS */
@@ -109,16 +112,16 @@ const FITS: VideoCoreFit[] = ["contain", "cover", "fill"]
 const DELAYS = [-2, -1, -0.5, 0, 0.5, 1, 2]
 
 export type PlayerMenuPage =
-    | "main" | "audio" | "subtitles" | "quality"
+    | "main" | "quality"
     | "speed" | "fit" | "boost" | "sleep" | "languages" | "delay" | "appearance" | "advanced" | "skipPatterns" | "blacklist" | "external"
     | "translate" | "translateBaseUrl" | "translateModel" | "translateKey"
     | "style" | "styleSize" | "styleColor" | "styleOutline" | "styleShadow"
     | "caption" | "captionSize" | "captionColor" | "captionBackground" | "captionShadow"
 
-/** Where Back goes from a page; the bar's own menus (audio, subtitles, quality) close instead */
+/** Where Back goes from a page; the page the menu was opened on (the bar's own buttons) closes instead */
 const PARENT: Partial<Record<PlayerMenuPage, PlayerMenuPage>> = {
-    speed: "main", fit: "main", boost: "main", sleep: "main", languages: "main", delay: "main", appearance: "main", advanced: "main",
-    external: "main", style: "main", caption: "main", skipPatterns: "advanced", blacklist: "advanced", translate: "advanced",
+    quality: "main", speed: "main", fit: "main", boost: "main", sleep: "main", languages: "main", delay: "languages", appearance: "main", advanced: "main",
+    external: "main", style: "languages", caption: "languages", skipPatterns: "advanced", blacklist: "advanced", translate: "advanced",
     translateBaseUrl: "translate", translateModel: "translate", translateKey: "translate",
     styleSize: "style", styleColor: "style", styleOutline: "style", styleShadow: "style",
     captionSize: "caption", captionColor: "caption", captionBackground: "caption", captionShadow: "caption",
@@ -161,8 +164,8 @@ const pageFromRight = new Keyframe({ 0: { opacity: 0, transform: [{ translateX: 
  * "Player settings" as in 2.0.32 (video-core-settings-menu.tsx PhoneSettingsHome + video-core-phone-settings.css): a
  * popover, no backdrop; a tap beside it or Back closes it (Back first steps one page up). Portrait docks it to the bottom
  * edge across the width (the player sits high there), landscape hangs it under the tapped button, up to 50rem wide, with
- * the groups side by side; the title row with its X shows in both. The bar's audio, subtitle and quality buttons open their own menu in
- * the same surface. Native extras without a 2.0.32 template (another player, saving an online episode) sit in "More".
+ * the groups side by side; the title row with its X shows in both. The bar's language and quality buttons open their own page in the
+ * same surface. Native extras without a 2.0.32 template (another player, saving an online episode) sit in "More".
  */
 export function PlayerMenu(props: {
     open: boolean
@@ -177,8 +180,6 @@ export function PlayerMenu(props: {
     subtitleKind: SubtitleKind | null
     onAudio: (track: PlayerTrack) => void
     onSubtitle: (track: PlayerTrack | null) => void
-    /** a language chosen on the "Languages" page: switches the running stream's track, false when the stream lacks it */
-    onLanguage: (type: "audio" | "sub", codes: string) => boolean
     speed: number
     onSpeed: (speed: number) => void
     onExternal: (packageName: string) => void
@@ -196,7 +197,14 @@ export function PlayerMenu(props: {
     onTranslateSettings?: () => void
 }) {
     const colors = useThemeColors()
-    const { open, onOpenChange, page, onPageChange, anchor } = props
+    const { open, onOpenChange, onPageChange, anchor } = props
+    // audio and subtitles share one window
+    const page = props.page
+    // the page the menu was opened on: it has nothing above it
+    const [entry, setEntry] = React.useState<PlayerMenuPage | null>(null)
+    if (open && !entry) setEntry(page)
+    if (!open && entry) setEntry(null)
+    const parent = page === entry ? undefined : PARENT[page]
     const t = useTr()
     const windowSize = useWindowDimensions()
     // the size the menu really has: the window's dimensions can still be the portrait ones right after the turn into
@@ -213,10 +221,9 @@ export function PlayerMenu(props: {
         onOpenChange(false)
     }, [onOpenChange])
     const back = React.useCallback(() => {
-        const parent = PARENT[page]
         if (parent) onPageChange(parent)
         else close()
-    }, [page, onPageChange, close])
+    }, [parent, onPageChange, close])
 
     // Back steps one page up before it closes (onEscapeKeyDown); registered last, so it runs before the player's own
     React.useEffect(() => {
@@ -229,7 +236,7 @@ export function PlayerMenu(props: {
     }, [open, back])
 
     // the surface's room and place; a tablet keeps it 16dp off the screen edges (media-core-menu.tsx `collisionPadding`)
-    const placed = landscapeMenuPlacement(window, anchor, isTablet, insets)
+    const placed = landscapeMenuPlacement(window, anchor, isTablet, insets, page === "languages")
     const width = landscape ? placed.width : window.width
     const { top } = placed
     const left = landscape ? placed.left : 0
@@ -260,7 +267,7 @@ export function PlayerMenu(props: {
                         title and Back in view, never at the scroll position of the page before (S22 4.3.1 sleep timer) */}
                     <MenuRoom value={room - 8 - padBottom}>
                         <Animated.View key={page} entering={page === "main" ? pageFromLeft : pageFromRight}>
-                            <MenuPages {...props} back={back} close={close} landscape={landscape} width={width} />
+                            <MenuPages {...props} page={page} back={back} canGoBack={!!parent} close={close} landscape={landscape} width={width} />
                         </Animated.View>
                     </MenuRoom>
                 </Animated.View>
@@ -269,9 +276,10 @@ export function PlayerMenu(props: {
     )
 }
 
-function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, onAudio, onSubtitle, onLanguage, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality,
-    onSave, saving, onKeep, keepState, onTranslateSettings, open, back, close, landscape, width }: React.ComponentProps<typeof PlayerMenu> & {
+function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, onAudio, onSubtitle, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality,
+    onSave, saving, onKeep, keepState, onTranslateSettings, open, back, canGoBack, close, landscape, width }: React.ComponentProps<typeof PlayerMenu> & {
     back: () => void
+    canGoBack: boolean
     close: () => void
     landscape: boolean
     width: number
@@ -283,8 +291,6 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
     const [autoSkip, setAutoSkip] = useAtom(vc_autoSkipOPEDAtom)
     const [sleepTimer, setSleepTimer] = useAtom(vc_sleepTimerAtom)
     const [sleepPick, setSleepPick] = useAtom(player_sleepPickAtom)
-    // "Languages": the group whose last choice the running stream does not offer
-    const [missingLanguage, setMissingLanguage] = React.useState<"audio" | "sub" | null>(null)
     const [boost, setBoost] = useAtom(vc_storedVolumeBoostAtom)
     const [fit, setFit] = useAtom(vc_videoFitAtom)
     const [highlight, setHighlight] = useAtom(vc_highlightOPEDChaptersAtom)
@@ -300,7 +306,6 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
 
     const audio = tracks.filter(tr => tr.type === "audio")
     const subs = tracks.filter(tr => tr.type === "sub")
-    const trackName = (track: PlayerTrack) => trackDisplayName(track, t)
     // the clock for "n min left", read when the menu opens and every 15 s while it is open
     const [now, setNow] = React.useState(0)
     React.useEffect(() => {
@@ -318,7 +323,6 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
         ? t("End of episode", "Ende der Folge")
         : remaining !== null ? t(`${Math.max(1, Math.ceil(remaining / 60000))} min left`, `noch ${Math.max(1, Math.ceil(remaining / 60000))} min`) : t("Off", "Aus")
     const boostLabel = boost <= 1 ? t("Off", "Aus") : `${Math.round(boost * 100)}%`
-    const hasSubs = subs.length > 0
 
     // Subtitle translation lives in the server settings (2.0.x): one PATCH per value, each after the previous one, so
     // every request sees the one before; other settings stay untouched. The key itself is never shown.
@@ -340,6 +344,9 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
         const keepRow = keepRowOf(!!onKeep, keepState ?? "idle", t)
         const groups = [
             <MenuGroup key="playback" width={groupWidth} title={t("Playback", "Wiedergabe")}>
+                <LinkRow icon={Captions} label={t("Languages", "Sprachen")} onPress={() => onPageChange("languages")}
+                    value={languageSummary(subs.find(track => track.id === subId), audio.find(track => track.id === audioId) ?? audio[0], t)} />
+                {(qualities?.length ?? 0) > 1 && <LinkRow icon={Film} label={t("Quality", "Qualität")} value={quality} onPress={() => onPageChange("quality")} />}
                 <LinkRow icon={Gauge} label={t("Speed", "Geschwindigkeit")} value={`${speed.toFixed(2)}x`} onPress={() => onPageChange("speed")} />
                 <LinkRow icon={Ratio} label={t("Picture", "Bildformat")} value={fitLabel(fit, t)} onPress={() => onPageChange("fit")} />
                 <SwitchRow icon={CirclePlay} label={t("Play as soon as it opens", "Sofort beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
@@ -347,12 +354,6 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                 <SwitchRow icon={Redo2} label={t("Skip OP/ED", "OP/ED überspringen")} checked={autoSkip} onChange={setAutoSkip} />
                 <LinkRow icon={Volume2} label={t("Volume boost", "Lautstärke-Boost")} value={boostLabel} onPress={() => onPageChange("boost")} />
                 <LinkRow icon={Timer} label={t("Sleep timer", "Sleep-Timer")} value={sleepLabel} onPress={() => onPageChange("sleep")} />
-            </MenuGroup>,
-            <MenuGroup key="language" width={groupWidth} title={t("Language & subtitles", "Sprache & Untertitel")}>
-                <LinkRow icon={Captions} label={t("Languages", "Sprachen")} value={languageSummary(settings, t)} onPress={() => onPageChange("languages")} />
-                {hasSubs && <LinkRow icon={Clock} label={t("Delay", "Versatz")} value={`${delay.toFixed(1)} s`} onPress={() => onPageChange("delay")} />}
-                {subtitleKind === "ass" && <LinkRow icon={Captions} label={t("Style", "Stil")} value={sub.enabled ? t("On", "An") : t("Off", "Aus")} onPress={() => onPageChange("style")} />}
-                {subtitleKind === "text" && <LinkRow icon={Captions} label={t("Caption style", "Untertitel-Stil")} onPress={() => onPageChange("caption")} />}
             </MenuGroup>,
             <MenuGroup key="display" width={groupWidth} title={t("Display", "Darstellung")}>
                 <LinkRow icon={TvMinimalPlay} label={t("Player appearance", "Player-Darstellung")} onPress={() => onPageChange("appearance")} />
@@ -371,10 +372,7 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
             <MenuScroll head={
                 <View className="mb-1 flex-row items-center">
                     <Text className="mx-2 flex-1 text-base font-semibold leading-[21px]">{t("Player settings", "Player-Einstellungen")}</Text>
-                    <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={close} hitSlop={4}
-                        className="size-11 items-center justify-center rounded-full active:bg-white/10">
-                        <XIcon size={20} color={colors.smText} />
-                    </Pressable>
+                    <CloseButton onPress={close} />
                 </View>
             }>
                 {twoColumns
@@ -388,35 +386,6 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
     }
 
     switch (page) {
-        case "audio":
-            return (
-                <MenuScroll head={<MenuTitle>{t("Audio", "Ton")}</MenuTitle>}>
-                    {audio.map(track => <OptionRow key={track.id} checked={track.id === audioId} label={trackName(track)} onPress={() => {
-                        onAudio(track)
-                        close()
-                    }} />)}
-                </MenuScroll>
-            )
-        case "subtitles":
-            return (
-                <MenuScroll head={<MenuTitle action={subtitleKind ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={t("Subtitle style", "Untertitel-Stil")} hitSlop={4}
-                        onPress={() => onPageChange(subtitleKind === "ass" ? "style" : "caption")}
-                        className="h-10 w-10 items-center justify-center rounded-lg active:bg-white/10">
-                        <Paintbrush size={18} color={colors.smTextMuted} />
-                    </Pressable>
-                ) : undefined}>{t("Subtitles", "Untertitel")}</MenuTitle>}>
-                    {/* a picked track closes the menu (like most players); the style pages stay open */}
-                    <OptionRow checked={subId <= 0} label={t("Off", "Aus")} onPress={() => {
-                        onSubtitle(null)
-                        close()
-                    }} />
-                    {subs.map(track => <OptionRow key={track.id} checked={track.id === subId} label={trackName(track)} onPress={() => {
-                        onSubtitle(track)
-                        close()
-                    }} />)}
-                </MenuScroll>
-            )
         case "quality":
             if (qualityTexts?.length) return (
                 <MenuScroll head={<MenuTitle>{t("Streams", "Streams")}</MenuTitle>}>
@@ -478,31 +447,26 @@ function MenuPages({ page, onPageChange, tracks, audioId, subId, subtitleKind, o
                     <OptionRow checked={sleepTimer === "episode"} label={t("End of episode", "Ende der Folge")} onPress={() => setSleepTimer("episode")} />
                 </Page>
             )
-        case "languages": {
-            const missing = (
-                <Para className="px-2 pt-2">{t("This stream does not offer this language.", "Dieser Stream bietet diese Sprache nicht an.")}</Para>
-            )
+        case "languages":
             return (
-                <Page title={t("Languages", "Sprachen")} onBack={back}>
-                    <Para>{t("Switches this episode right away. The next ones start with it if the stream offers it.",
-                        "Gilt sofort für diese Folge. Die nächsten starten damit, wenn der Stream sie anbietet.")}</Para>
-                    <PageLabel>{t("Subtitles", "Untertitel")}</PageLabel>
-                    {PHONE_LANGUAGES.map(l => <OptionRow key={l.codes} checked={settings.preferredSubtitleLanguage === l.codes} label={t(l.en, l.de)}
-                        onPress={() => {
-                            setSettings({ ...settings, preferredSubtitleLanguage: l.codes })
-                            setMissingLanguage(onLanguage("sub", l.codes) ? null : "sub")
-                        }} />)}
-                    {missingLanguage === "sub" && missing}
-                    <PageLabel>{t("Audio", "Audio")}</PageLabel>
-                    {PHONE_LANGUAGES.map(l => <OptionRow key={l.codes} checked={settings.preferredAudioLanguage === l.codes} label={t(l.en, l.de)}
-                        onPress={() => {
-                            setSettings({ ...settings, preferredAudioLanguage: l.codes })
-                            setMissingLanguage(onLanguage("audio", l.codes) ? null : "audio")
-                        }} />)}
-                    {missingLanguage === "audio" && missing}
-                </Page>
+                <LanguagesWindow landscape={landscape} onBack={canGoBack ? back : undefined} onClose={close}
+                    audio={audio} audioId={audioId} subs={subs} subId={subId}
+                    missingAudio={missingLanguage(tracks, "audio", settings.preferredAudioLanguage, t)}
+                    missingSubtitles={missingLanguage(tracks, "sub", settings.preferredSubtitleLanguage, t)}
+                    // a pick counts for this episode and is the language the next ones start with; "Off" stays with this anime
+                    onAudio={track => {
+                        const codes = rememberedCodes(track)
+                        if (codes) setSettings({ ...settings, preferredAudioLanguage: codes })
+                        onAudio(track)
+                    }}
+                    onSubtitle={track => {
+                        const codes = track && rememberedCodes(track)
+                        if (codes) setSettings({ ...settings, preferredSubtitleLanguage: codes })
+                        onSubtitle(track)
+                    }}
+                    delay={`${delay.toFixed(1)} s`} onDelay={() => onPageChange("delay")}
+                    onStyle={subtitleKind ? () => onPageChange(subtitleKind === "ass" ? "style" : "caption") : undefined} />
             )
-        }
         case "delay":
             return (
                 <Page title={t("Subtitle delay", "Untertitel-Versatz")} onBack={back}>
@@ -897,13 +861,157 @@ function Page({ title, onBack, children }: { title: string, onBack: () => void, 
     )
 }
 
-/** `menu-title` of the bar's own menus (Audio, Subtitles, Quality) */
-function MenuTitle({ children, action }: { children: React.ReactNode, action?: React.ReactNode }) {
+/** `menu-title` of the bar's own quality menu */
+function MenuTitle({ children }: { children: React.ReactNode }) {
     return (
         <View className="mb-1 min-h-12 flex-row items-center px-2 pb-3 pt-1.5">
             <Text className="flex-1 text-base font-semibold">{children}</Text>
-            {action}
         </View>
+    )
+}
+
+function CloseButton({ onPress }: { onPress: () => void }) {
+    const t = useTr()
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={onPress} hitSlop={4}
+            className="size-11 items-center justify-center rounded-full active:bg-white/10">
+            <XIcon size={20} color={colors.smText} />
+        </Pressable>
+    )
+}
+
+/**
+ * Subtitles and audio in one window: the running stream's own tracks, side by side in landscape and under each other in
+ * portrait, each list with its own scroll area; delay and subtitle style stay in view below. It stays open after a pick,
+ * so both can be set in one go.
+ */
+function LanguagesWindow({ landscape, onBack, onClose, audio, audioId, subs, subId, missingAudio, missingSubtitles, onAudio, onSubtitle, delay, onDelay, onStyle }: {
+    landscape: boolean
+    /** absent when the window was opened from the player's bar */
+    onBack?: () => void
+    onClose: () => void
+    audio: PlayerTrack[]
+    audioId: number
+    subs: PlayerTrack[]
+    subId: number
+    /** the remembered language when the stream does not have it */
+    missingAudio: string | null
+    missingSubtitles: string | null
+    onAudio: (track: PlayerTrack) => void
+    onSubtitle: (track: PlayerTrack | null) => void
+    delay: string
+    onDelay: () => void
+    /** absent while no subtitle plays */
+    onStyle?: () => void
+}) {
+    const t = useTr()
+    const room = React.use(MenuRoom)
+    // portrait: the shorter list keeps its rows, the longer one gives way and scrolls
+    const keep = landscape ? null : subs.length + 1 > audio.length ? "audio" : "sub"
+    const listStyle = (type: "audio" | "sub") => landscape ? undefined : keep === type ? { flexShrink: 0, maxHeight: room * 0.4 } : { flexShrink: 1 }
+    const subtitleRows: TrackRow[] = trackChoices(subs, t).map(({ track, name }) => ({ key: track.id, name, checked: track.id === subId, onPress: () => onSubtitle(track) }))
+    const audioRows: TrackRow[] = trackChoices(audio, t).map(({ track, name }) => ({
+        key: track.id, name, checked: track.id === audioId || audio.length === 1, onPress: () => onAudio(track),
+    }))
+    return (
+        <View style={{ maxHeight: room }}>
+            <View className="mb-1 flex-row items-center">
+                {!!onBack && (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Back", "Zurück")} onPress={onBack}
+                        className="size-12 items-center justify-center rounded-full active:bg-white/10">
+                        <ChevronLeft size={20} color={colors.smText} />
+                    </Pressable>
+                )}
+                <View className={cn("min-w-0 flex-1", onBack ? "mr-2" : "mx-3")}>
+                    <Text accessibilityRole="header" className="text-base font-semibold leading-[21px]">{t("Languages", "Sprachen")}</Text>
+                    <Text className="text-[13px] leading-[18px] text-sm-text-muted">{t("Applies now and to the next episodes.", "Gilt sofort und für die nächsten Folgen.")}</Text>
+                </View>
+                <CloseButton onPress={onClose} />
+            </View>
+            <View className={landscape ? "flex-row" : ""} style={{ flexShrink: 1, columnGap: 8, rowGap: 8 }}>
+                <TrackList key={`sub-${landscape}`} title={t("Subtitles", "Untertitel")} missing={missingSubtitles} fill={landscape} style={listStyle("sub")}
+                    empty={t("No subtitles to choose in this stream.", "Dieser Stream bietet keine Untertitel zur Auswahl.")}
+                    rows={subs.length ? [{ key: 0, name: t("Off", "Aus"), checked: subId <= 0, onPress: () => onSubtitle(null) }, ...subtitleRows] : []} />
+                <TrackList key={`audio-${landscape}`} title={t("Audio", "Ton")} missing={missingAudio} fill={landscape} style={listStyle("audio")}
+                    empty={t("No audio tracks to choose in this stream.", "Dieser Stream bietet keine Tonspuren zur Auswahl.")} rows={audioRows} />
+            </View>
+            {subs.length > 0 && (
+                <View className="mt-2 flex-row flex-wrap gap-2 border-t border-sm-line-strong pt-2">
+                    <FooterButton icon={Clock} label={t("Delay", "Versatz")} value={delay} onPress={onDelay} />
+                    <FooterButton icon={Captions} label={t("Subtitle style", "Untertitel-Stil")} onPress={onStyle} />
+                </View>
+            )}
+        </View>
+    )
+}
+
+type TrackRow = { key: number, name: string, checked: boolean, onPress: () => void }
+
+// a slow drag starts on a row; claimed here, the scroll view still takes it over (select.tsx)
+const claimTouch = () => true
+
+/** One of the window's lists, opening with its chosen row in view */
+function TrackList({ title, missing, empty, rows, fill, style }: {
+    title: string
+    missing: string | null
+    empty: string
+    rows: TrackRow[]
+    fill: boolean
+    style?: { flexShrink: number, maxHeight?: number }
+}) {
+    const t = useTr()
+    const colors = useThemeColors()
+    const scroll = React.useRef<ScrollViewInstance>(null)
+    const place = React.useRef<{ visible?: number, row?: { y: number, height: number }, done?: boolean }>({})
+    const showChosen = () => {
+        const { visible, row, done } = place.current
+        if (done || !visible || !row) return
+        place.current.done = true
+        const y = selectStartOffset({ ...row, content: Infinity, visible })
+        if (y > 0) scroll.current?.scrollTo({ y, animated: false })
+    }
+    return (
+        <View className={fill ? "min-w-0 flex-1" : ""} style={style}>
+            <Text accessibilityRole="header" className="mx-3 mb-1 mt-1 text-[13px] font-medium text-sm-text-muted">{title}</Text>
+            {!!missing && (
+                <Text className="mx-3 mb-1 text-[13px] leading-[18px] text-sm-text-muted">{t(`This stream does not offer ${missing}.`, `${missing} bietet dieser Stream nicht an.`)}</Text>
+            )}
+            {!rows.length && <Text className="mx-3 my-2 text-sm leading-[20px] text-sm-text-muted">{empty}</Text>}
+            <ScrollView ref={scroll} className="grow-0" style={{ flexShrink: 1 }} nestedScrollEnabled overScrollMode="never"
+                onLayout={e => {
+                    place.current.visible = e.nativeEvent.layout.height
+                    showChosen()
+                }}>
+                <View accessibilityRole="radiogroup" onStartShouldSetResponder={claimTouch} style={{ rowGap: 2 }}>
+                    {rows.map(row => (
+                        <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: row.checked }} accessibilityLabel={`${title}, ${row.name}`}
+                            onPress={row.onPress}
+                            onLayout={row.checked ? e => {
+                                place.current.row = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height }
+                                showChosen()
+                            } : undefined}
+                            className={cn("min-h-12 flex-row items-center gap-2 rounded-surface-sm px-3 py-2", row.checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
+                            <Text numberOfLines={3} className={cn("min-w-0 flex-1", row.checked ? "font-semibold" : "font-medium")}>{row.name}</Text>
+                            <View className="w-5 flex-none">{row.checked && <Check size={18} color={colors.smAccent} />}</View>
+                        </Pressable>
+                    ))}
+                </View>
+            </ScrollView>
+        </View>
+    )
+}
+
+/** The window's lower buttons, side by side; a long label or a large font puts them under each other */
+function FooterButton({ icon: ButtonIcon, label, value, onPress }: { icon: Icon, label: string, value?: string, onPress?: () => void }) {
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} accessibilityState={{ disabled: !onPress }} disabled={!onPress} onPress={onPress}
+            className="min-h-12 min-w-[150px] flex-1 flex-row items-center gap-2 rounded-surface-sm bg-sm-surface-control px-3 py-2 active:bg-white/20"
+            style={{ opacity: onPress ? 1 : 0.5 }}>
+            <ButtonIcon size={18} color={colors.smTextMuted} />
+            <Text numberOfLines={2} className="min-w-0 flex-1 text-sm font-medium">{label}</Text>
+            {!!value && <Text className="text-sm text-sm-text-muted" style={{ fontVariant: ["tabular-nums"] }}>{value}</Text>}
+            <ChevronRight size={16} color={colors.smTextMuted} />
+        </Pressable>
     )
 }
 

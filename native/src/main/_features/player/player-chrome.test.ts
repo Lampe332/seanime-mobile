@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     boxSlotMeasures, HUD_PLACE, sameRect, VIEWPORT_REMEASURE_MS,
     askPlayOnLoad, boxFrame, measuredScroll, scrollIsStale, type BoxGeometry, boxOwner, boxVisible, isScrollDrag, loadStart, MINI_BAR, MINI_CARD, miniFrame, type MiniOrigin, miniOriginAfter, miniPlayCommand, miniPlayerShown, takePlayOnLoad,
-    pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, viewTurn,
+    loadingPicture, pageBottomPad, placeStep, playlistButtonBottom, rotationStep, orientationTarget, type PlayerView, playerView, progressFraction, scrollTarget, SKIP_ALONE_MS, skipAloneLeft, viewTurn,
 } from "./player-chrome"
 import { BOX_COMPACT_HEIGHT, boxControlSizes, controlSizes } from "./control-sizes"
 
@@ -296,5 +296,30 @@ describe("rotationStep (PL2 A3)", () => {
     it("a tablet and the mini player do not move", () => {
         expect(rotationStep("box", true, true, false)).toBeNull()
         expect(rotationStep("mini", false, true, false)).toBeNull()
+    })
+})
+
+describe("skip button by itself", () => {
+    it("stays eight seconds of playing, a pause does not count", () => {
+        expect(SKIP_ALONE_MS).toBe(8000)
+        expect(skipAloneLeft(null, 90)).toBe(8000)
+        expect(skipAloneLeft({ start: 90, spent: 3000 }, 90)).toBe(5000)
+        expect(skipAloneLeft({ start: 90, spent: 9000 }, 90)).toBe(0)
+    })
+
+    it("starts again for another part", () => {
+        expect(skipAloneLeft({ start: 90, spent: 8000 }, 1300)).toBe(8000)
+    })
+})
+
+describe("loading picture", () => {
+    it("stands until the video's first picture, also while the file is open already", () => {
+        expect(loadingPicture({ started: false, failed: false, small: false })).toBe(true)
+        expect(loadingPicture({ started: true, failed: false, small: false })).toBe(false)
+    })
+
+    it("gives way to an error and never shows in the mini player or picture in picture", () => {
+        expect(loadingPicture({ started: false, failed: true, small: false })).toBe(false)
+        expect(loadingPicture({ started: false, failed: false, small: true })).toBe(false)
     })
 })

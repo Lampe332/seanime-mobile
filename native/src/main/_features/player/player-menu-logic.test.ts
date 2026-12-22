@@ -13,8 +13,11 @@ import {
     languageSummary,
     languageTrack,
     listSummary,
+    missingLanguage,
     narrowRows,
     mpvColor,
+    PHONE_LANGUAGES,
+    rememberedCodes,
     ROW_LABEL_STYLE,
     rowValueMaxWidth,
     shortValue,
@@ -41,9 +44,11 @@ const TABLET = { width: 800, height: 1280 }
 const props = (list: [string, string][]) => Object.fromEntries(list)
 
 describe("player settings summaries", () => {
-    it("names the default languages, a custom list as Custom", () => {
-        expect(languageSummary(settings(), en)).toBe("English / Japanese")
-        expect(languageSummary(settings({ preferredSubtitleLanguage: "de,ger,deu,german", preferredAudioLanguage: "fr" }), en)).toBe("German / Custom")
+    it("names what is playing, subtitles first", () => {
+        const track = (type: string, lang: string, title = ""): PlayerTrack => ({ id: 1, type, lang, title })
+        expect(languageSummary(track("sub", "ger", "Signs"), track("audio", "jpn"), en)).toBe("German / Japanese")
+        expect(languageSummary(undefined, track("audio", "pt-BR"), en)).toBe("Off / Portuguese")
+        expect(languageSummary(track("sub", "", "Signs"), undefined, en)).toBe("Signs")
     })
 
     it("counts list entries", () => {
@@ -226,6 +231,50 @@ describe("narrowRows", () => {
     })
 })
 
+describe("languages window: what a tapped track is remembered as", () => {
+    const track = (lang: string, title = "", external = false): PlayerTrack => ({ id: 1, type: "sub", lang, title, external })
+
+    it("takes the settings' own lists for their three languages, whatever code the track carries", () => {
+        for (const language of PHONE_LANGUAGES) expect(rememberedCodes(track(language.codes.split(",")[0]!))).toBe(language.codes)
+        expect(rememberedCodes(track("en-US"))).toBe("en,eng,english")
+        expect(rememberedCodes(track("", "German Signs"))).toBe("de,ger,deu,german")
+    })
+
+    it("builds the list of any other language, the regional tag first", () => {
+        expect(rememberedCodes(track("fre"))).toBe("fre,fr,fra,french")
+        expect(rememberedCodes(track("pt-BR"))).toBe("pt-br,pt,por,portuguese")
+        expect(rememberedCodes(track("xyz"))).toBe("xyz")
+    })
+
+    it("finds the tapped track again in the next episode", () => {
+        const tracks = [{ ...track("por", "Portuguese"), id: 1 }, { ...track("pt-BR"), id: 2 }, { ...track("fre"), id: 3 }]
+        expect(languageTrack(tracks, "sub", rememberedCodes(tracks[2]!)!, 0)?.id).toBe(3)
+    })
+
+    it("nothing for a track without a language and for a translated one", () => {
+        expect(rememberedCodes(track("", "Signs"))).toBeNull()
+        expect(rememberedCodes(track("fr", "French (translated)", true))).toBeNull()
+        expect(rememberedCodes(track("fr", "French (translated)"))).toBe("fr,fre,fra,french")
+    })
+})
+
+describe("languages window: the remembered language the stream lacks", () => {
+    const tracks: PlayerTrack[] = [{ id: 1, type: "audio", lang: "jpn", title: "" }, { id: 1, type: "sub", lang: "eng", title: "" }]
+
+    it("names it", () => {
+        expect(missingLanguage(tracks, "sub", "de,ger,deu,german", en)).toBe("German")
+        expect(missingLanguage(tracks, "audio", "fre,fr,fra,french", en)).toBe("French")
+    })
+
+    it("stays quiet when it is there, when none is wanted and when the stream says nothing about languages", () => {
+        expect(missingLanguage(tracks, "sub", "en,eng,english", en)).toBeNull()
+        expect(missingLanguage(tracks, "sub", "none", en)).toBeNull()
+        expect(missingLanguage(tracks, "sub", "", en)).toBeNull()
+        expect(missingLanguage(tracks.slice(0, 1), "sub", "de,ger,deu,german", en)).toBeNull()
+        expect(missingLanguage([{ id: 1, type: "sub", lang: "und", title: "Signs" }], "sub", "de,ger,deu,german", en)).toBeNull()
+    })
+})
+
 describe("landscapeMenuPlacement", () => {
     const gear = { x: 1100, y: 14, width: 48, height: 48 }
 
@@ -241,6 +290,14 @@ describe("landscapeMenuPlacement", () => {
         // the gear's place does not move it; a camera cutout and the navigation bar stay free
         const inset = landscapeMenuPlacement({ width: 823, height: 384 }, { x: 0, y: 4, width: 44, height: 44 }, false, { top: 0, right: 48, bottom: 24, left: 32 })
         expect(inset).toEqual({ width: 370, top: 8, left: 405, maxHeight: 352, side: true })
+    })
+
+    it("widens a phone's side panel for the two columns of the languages window", () => {
+        const phone = landscapeMenuPlacement({ width: 823, height: 384 }, null, false, undefined, true)
+        expect(phone).toEqual({ width: 527, top: 8, left: 288, maxHeight: 368, side: true })
+        expect(landscapeMenuPlacement({ width: 568, height: 320 }, null, false, undefined, true).width).toBe(480)
+        expect(landscapeMenuPlacement({ width: 1000, height: 420 }, null, false, undefined, true).width).toBe(560)
+        expect(landscapeMenuPlacement({ width: 1280, height: 800 }, null, true, undefined, true).width).toBe(800)
     })
 
     it("drops a gear measured in portrait before the turn and hangs the sheet from the top (S22: sheet went off screen)", () => {

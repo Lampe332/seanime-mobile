@@ -3,7 +3,7 @@ import { isTabletScreen, type Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { deviceScreen } from "./device-screen"
 import { languageList, type PlayerTrack, type SkipSegment } from "./player-logic"
-import { trackLanguageName } from "./track-names"
+import { trackDisplayName, trackLanguage, trackLanguageName } from "./track-names"
 
 /*
  * Values and mappings of the 2.0.32 player settings (video-core-settings-menu.tsx) for the native player: the option
@@ -17,17 +17,38 @@ export const PHONE_LANGUAGES = [
     { en: "English", de: "Englisch", codes: "en,eng,english" },
 ]
 
-/** "Japanese / English" (subtitles / audio), "Custom" for a list that is none of the three */
-export function languageSummary(settings: Pick<VideoCoreSettings, "preferredSubtitleLanguage" | "preferredAudioLanguage">, t: Translate) {
-    const name = (codes: string) => {
-        const match = PHONE_LANGUAGES.find(l => l.codes === codes)
-        return match ? t(match.en, match.de) : t("Custom", "Eigene")
+/** What is playing, for the menu's "Languages" row: "German / Japanese" (subtitles / audio), "Off / Japanese" */
+export function languageSummary(sub: PlayerTrack | undefined, audio: PlayerTrack | undefined, t: Translate) {
+    const name = (track: PlayerTrack) => {
+        const language = trackLanguage(track)
+        return language ? t(language.en, language.de) : trackDisplayName(track, t)
     }
-    return `${name(settings.preferredSubtitleLanguage)} / ${name(settings.preferredAudioLanguage)}`
+    const subtitles = sub ? name(sub) : t("Off", "Aus")
+    return audio ? `${subtitles} / ${name(audio)}` : subtitles
 }
 
 /**
- * The running stream's track for a language chosen on the "Languages" page, null when the stream has none. Unlike pickTrack
+ * The language list a tapped track is remembered as for the next episodes (the player settings' own format: codes, then
+ * the English name); null when there is no language to remember. A translated subtitle is not one the next stream offers.
+ */
+export function rememberedCodes(track: PlayerTrack) {
+    const language = trackLanguage(track)
+    if (!language || (track.external && track.title.endsWith(" (translated)"))) return null
+    const choice = PHONE_LANGUAGES.find(entry => entry.en === language.en)
+    if (choice) return choice.codes
+    return [...new Set([track.lang.trim().toLowerCase(), ...language.codes, language.en.toLowerCase()])].filter(Boolean).join(",")
+}
+
+/** The name of the remembered language when the running stream has tracks with languages, but none in this one */
+export function missingLanguage(tracks: PlayerTrack[], type: "audio" | "sub", codes: string, t: Translate) {
+    const wanted = languageList(codes)
+    const known = tracks.some(track => track.type === type && trackLanguage(track))
+    if (!known || !wanted.length || wanted.includes("none") || languageTrack(tracks, type, codes, 0)) return null
+    return trackLanguageName(wanted[0], t) || null
+}
+
+/**
+ * The running stream's track for a language of the player settings, null when the stream has none. Unlike pickTrack
  * it knows no remembered track and no fallback: the choice is explicit. A playing track of that language stays, and a
  * blacklisted subtitle is only taken when the language has no other. The title counts for tracks without a language code.
  */
@@ -67,11 +88,13 @@ export function narrowRows(groupWidth: number | undefined) {
  * also comes off the height it may take (Radix's available height), never more than the screen less 1rem.
  */
 export function landscapeMenuPlacement(screen: { width: number, height: number }, givenAnchor: { x: number, y: number, width: number, height: number } | null, isTablet: boolean,
-    insets: { top: number, right: number, bottom: number, left: number } = { top: 0, right: 0, bottom: 0, left: 0 }) {
+    insets: { top: number, right: number, bottom: number, left: number } = { top: 0, right: 0, bottom: 0, left: 0 }, wide = false) {
     // PL2 A4: a landscape phone (about 360dp high) cut the popover off at the bottom and laid it over the player's head;
     // there the menu is a side panel at the right edge, inside the safe area, as high as the screen and scrolling
     if (!isTablet) {
-        const width = Math.min(420, Math.max(300, Math.round(screen.width * 0.45)), screen.width - 16)
+        // `wide`: the languages window, two columns of track names side by side
+        const share = wide ? Math.min(560, Math.max(480, Math.round(screen.width * 0.64))) : Math.min(420, Math.max(300, Math.round(screen.width * 0.45)))
+        const width = Math.min(share, screen.width - 16)
         const top = Math.max(8, insets.top)
         const left = screen.width - width - Math.max(8, insets.right)
         return { width, top, left, maxHeight: screen.height - top - Math.max(8, insets.bottom), side: true }
@@ -93,7 +116,7 @@ export function landscapeMenuPlacement(screen: { width: number, height: number }
 export const MENU_GROUP_MIN_WIDTH = 232
 
 /**
- * The main page's groups (Playback, Language, Display, More with "Keep in library"): one column in portrait (phone and
+ * The main page's groups (Playback, Display, More with "Keep in library"): one column in portrait (phone and
  * tablet: the menu docks across the width), side by side in landscape, as many as fit at 14.5rem with 8dp between.
  * `width` is the menu's own width (landscapeMenuPlacement or the window).
  */
