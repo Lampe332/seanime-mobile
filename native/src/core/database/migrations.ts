@@ -531,7 +531,8 @@ export async function bringUpToDate(driver: SqlDriver, now: number, steps: Schem
             await driver("COMMIT", [], "run")
         }
         catch (error) {
-            await driver("ROLLBACK", [], "run")
+            // SQLite may have rolled back by itself (a full disk): why the step failed is what counts
+            await driver("ROLLBACK", [], "run").catch(() => undefined)
             throw error
         }
         takenNow.push(step.step)

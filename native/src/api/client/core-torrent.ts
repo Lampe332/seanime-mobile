@@ -374,6 +374,10 @@ let session: Promise<TorrentClient> | null = null
 let saveFolder = ""
 /** Whether that place is the app's cache (and not a folder the user chose) */
 let saveInCache = true
+/** What the notice says while the download service holds the process for torrents; null while it does not */
+let kept: string | null = null
+/** Whether the app's return to the front renews that service */
+let renewing = false
 /** Torrents whose start is logged once per second: how each listening ends */
 const starting = new Map<string, () => void>()
 
@@ -384,8 +388,14 @@ export function torrentLoaded(): boolean {
 
 /** The module is loaded when the session is first asked for, so an app that never uses torrents never touches it */
 export function deviceTorrent(): Promise<TorrentClient> {
-    device ??= import("../../../modules/core-torrent").then(module => createTorrentClient(module.default))
-    return device
+    if (device) return device
+    const loading = import("../../../modules/core-torrent").then(module => createTorrentClient(module.default))
+    device = loading
+    // a failed loading is tried again with the next request
+    loading.catch(() => {
+        if (device === loading) device = null
+    })
+    return loading
 }
 
 /**
@@ -457,7 +467,7 @@ export function torrentDeviceFor(
             if (hasStarted(mine) || waited >= START_LOG_MS) endStartLog(infoHash)
         }))
     }
-    const open = () => session ??= (async () => {
+    const start = async () => {
         const [torrent, files] = await Promise.all([client(), folders()])
         saveFolder = plainPath(`${files.cacheDirectory}core-torrent-streams`)
         saveInCache = true
@@ -475,15 +485,22 @@ export function torrentDeviceFor(
         }
         catch (error) {
             // a session that runs already (a check of the test app started it) is the one to use
-            if (!(error instanceof TorrentError) || !error.message.includes("running already")) {
-                session = null
-                throw error
-            }
+            if (!(error instanceof TorrentError) || !error.message.includes("running already")) throw error
         }
         told = ""
         await tellLimits(torrent)
         return torrent
-    })()
+    }
+    const open = () => {
+        if (session) return session
+        const opening = start()
+        session = opening
+        // whatever failed (the module, the folders, the session): the next request tries again
+        opening.catch(() => {
+            if (session === opening) session = null
+        })
+        return opening
+    }
     const call = <Args extends unknown[], Result>(work: (torrent: TorrentClient, ...args: Args) => Promise<Result>) =>
         watch.waiting(async (...args: Args) => work(await open(), ...args), "torrent")
     return {
@@ -551,6 +568,16 @@ export function torrentDeviceFor(
         // phase 6f: the download module's service holds the process while the torrent client downloads
         keepRunning: watch.waiting(async (on: boolean, title: string) => {
             const module = (await import("../../../modules/core-download")).default
+            kept = on ? title : null
+            if (on && !renewing) {
+                // Android ends the service after some hours and its lock runs out too: with the app in front again both
+                // may start anew (the client asks only once while it downloads)
+                renewing = true
+                const { AppState } = await import("react-native")
+                AppState.addEventListener("change", state => {
+                    if (state === "active" && kept !== null) void module.keepTorrents(true, kept).catch(() => false)
+                })
+            }
             const done = await module.keepTorrents(on, title).catch(() => false)
             log.info(`torrent: process ${on ? (done ? "held in front" : "could not be held (app in the background)") : "released"}`)
             return done

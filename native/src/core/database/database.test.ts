@@ -108,6 +108,20 @@ describe("schema steps", () => {
         expect(await bringUpToDate(driver(), 2000)).toEqual(SCHEMA_STEPS.map(step => step.step))
     })
 
+    it("tell why a step failed, also when SQLite has rolled back by itself (full disk)", async () => {
+        const real = driver()
+        const full: typeof real = async (statement, parameters, method) => {
+            if (statement.startsWith("CREATE TABLE late")) {
+                await real("ROLLBACK", [], "run")
+                throw new Error("database or disk is full")
+            }
+            return real(statement, parameters, method)
+        }
+        const steps: SchemaStep[] = [{ step: 1, name: "late", statements: ["CREATE TABLE late (id INTEGER)"] }]
+        await expect(bringUpToDate(full, 1000, steps)).rejects.toThrow("disk is full")
+        expect(await tableNames()).toEqual(["schema_steps"])
+    })
+
     it("refuse a database written by a newer app and do not touch it", async () => {
         await bringUpToDate(driver(), 1000)
         await driver()("INSERT INTO schema_steps (step, name, applied_at) VALUES (99, 'from the future', 1)", [], "run")

@@ -24,6 +24,9 @@ type Listener = (event: CastEvent) => void
 
 type GoogleSession = { device: Device, name: string, title: string, artworkUrl: string }
 
+/** A video on its way to a TV; `aborted` rejects at a cancel, `done`: nothing of it is under way any more */
+type Connecting = { google: boolean, abort: () => void, aborted: Promise<never>, done: Promise<void> }
+
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 function password() {
@@ -53,6 +56,12 @@ class CastController {
     private statusSub: { remove(): void } | null = null
     private pendingDiscover: { dlna?: DlnaCastDevice[], google?: Device[] } | null = null
 
+    private connecting: Connecting | null = null
+    // a cancelled Google Cast session ends; the next one starts only then
+    private ending: Promise<void> = Promise.resolve()
+    // ends a Google Cast session that starts although it was cancelled
+    private late: { remove(): void } | null = null
+
     subscribe(listener: Listener) {
         this.listeners.add(listener)
         return () => {
@@ -64,6 +73,7 @@ class CastController {
         if (event.state === "started" || event.state === "connecting") {
             if (event.kind !== "googlecast") this.dlnaActive = { device: event.device, kind: event.kind }
         }
+        if (event.state === "started") this.connecting = null
         if (event.state === "stopped" || event.state === "idle") this.dlnaActive = null
         this.listeners.forEach(listener => listener(event))
     }
@@ -151,44 +161,120 @@ class CastController {
         this.scan = null
     }
 
-    /** Gives up connecting: ends the scan (the half-made Google Cast selection ends with it). */
-    cancel() {
-        this.endScan()
+    /**
+     * Gives up connecting (the panel's "Cancel"): the listeners hear `idle` at once, no error follows, and nothing starts
+     * on the TV any more. The found TVs stay listed. Without a TV being connected it only ends the scan.
+     */
+    async cancel(): Promise<void> {
+        const mine = this.connecting
+        if (!mine) return this.endScan()
+        const ended = this.giveUp(mine)
+        this.emit({ state: "idle" })
+        await ended
+    }
+
+    /** The TV and the forwarder let go of a video on its way; `connect` ends by itself then */
+    private giveUp(mine: Connecting): Promise<void> {
+        this.connecting = null
+        mine.abort()
+        if (!mine.google) return dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStop, { resume: false }).then(() => undefined, () => undefined)
+        this.google = null
+        this.statusSub?.remove()
+        this.statusSub = null
+        this.ending = (async () => {
+            await GoogleCast.getSessionManager().endCurrentSession(true).catch(() => undefined)
+            // a forward asked for before the cancel is open only now
+            await mine.done
+            await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastForwardClose).catch(() => undefined)
+        })()
+        return this.ending
+    }
+
+    /** One video on its way to a TV: ends quietly once it was cancelled, or another one took its place */
+    private async connect(google: boolean, work: (mine: Connecting) => Promise<void>) {
+        if (this.connecting) void this.giveUp(this.connecting)
+        let abort = () => {}
+        let over = () => {}
+        const mine: Connecting = {
+            google,
+            abort: () => abort(),
+            aborted: new Promise<never>((_resolve, reject) => {
+                abort = () => reject(new Cancelled())
+            }),
+            done: new Promise<void>(resolve => {
+                over = resolve
+            }),
+        }
+        mine.aborted.catch(() => undefined)
+        this.connecting = mine
+        try {
+            await this.ending
+            this.goOn(mine)
+            await work(mine)
+        }
+        catch (error) {
+            if (!(error instanceof Cancelled)) throw error
+        }
+        finally {
+            if (this.connecting === mine) this.connecting = null
+            over()
+        }
+    }
+
+    /** After every wait on the way to the TV */
+    private goOn(mine: Connecting) {
+        if (this.connecting !== mine) throw new Cancelled()
     }
 
     async start(id: string, url: string, title: string, positionMs: number, artworkUrl: string) {
         const known = this.devices().find(device => device.id === id)
         if (!known) return this.fail("gone")
+        await this.connect(known.kind === "googlecast", mine => this.startOn(mine, known, url, title, positionMs, artworkUrl))
+    }
+
+    private async startOn(mine: Connecting, known: CastDevice, url: string, title: string, positionMs: number, artworkUrl: string) {
+        const id = known.id
         await this.stopNow()
+        this.goOn(mine)
         if (known.kind !== "googlecast") {
-            await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStart, { deviceId: id, url, title, positionMs, artworkUrl }).catch(() => this.fail("rejected"))
+            await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStart, { deviceId: id, url, title, positionMs, artworkUrl }).catch(() => {
+                this.goOn(mine)
+                this.fail("rejected")
+            })
             return
         }
         this.emit({ state: "connecting", device: known.name, kind: "googlecast" })
         // the route as it is now; selecting a vanished one does nothing
         const fresh = (await GoogleCast.getDiscoveryManager().getDevices().catch(() => [] as Device[]))
             .find(device => GOOGLE_PREFIX + device.deviceId === id)
+        this.goOn(mine)
         if (!fresh) return this.fail("gone")
         let castUrl: string
         try {
             castUrl = (await this.forward(fresh, url))!
         }
         catch (error) {
+            this.goOn(mine)
             return this.fail(forwardCode(error))
         }
+        this.goOn(mine)
         try {
-            const session = await this.startSession(fresh.deviceId)
+            const session = await this.startSession(mine, fresh.deviceId)
+            this.goOn(mine)
             this.endScan()
-            await this.loadInto(session, castUrl, title, artworkUrl, positionMs)
+            await Promise.race([this.loadInto(session, castUrl, title, artworkUrl, positionMs), mine.aborted])
+            this.goOn(mine)
             this.google = { device: fresh, name: known.name, title, artworkUrl }
             this.lastPositionMs = positionMs
             this.watchStatus(session)
             this.emit({ state: "started", device: known.name, kind: "googlecast" })
         }
         catch (error) {
+            this.goOn(mine)
             this.endScan()
             await GoogleCast.getSessionManager().endCurrentSession(true).catch(() => undefined)
             await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastForwardClose).catch(() => undefined)
+            this.goOn(mine)
             this.fail(error instanceof TimeoutError ? "no-answer" : "rejected")
         }
     }
@@ -201,12 +287,34 @@ class CastController {
         return dlna<string>(API_ENDPOINTS.DLNA_CAST.DlnaCastForward, { host: device.ipAddress.replace(/^\//, ""), url })
     }
 
-    /** The first answer wins: started, failed or the timeout. */
-    private startSession(deviceId: string): Promise<CastSession> {
+    /** A TV that answers the selection only after the cancel: its session ends as soon as it starts */
+    private endLateSession() {
         const sessions = GoogleCast.getSessionManager()
+        this.late?.remove()
+        const sub = sessions.onSessionStarted(() => {
+            this.late?.remove()
+            void sessions.endCurrentSession(true).catch(() => undefined)
+        })
+        const timer = setTimeout(() => this.late?.remove(), CONNECT_TIMEOUT_MS)
+        this.late = {
+            remove: () => {
+                this.late = null
+                clearTimeout(timer)
+                sub.remove()
+            },
+        }
+    }
+
+    /** The first answer wins: started, failed, the timeout or a cancel. */
+    private startSession(mine: Connecting, deviceId: string): Promise<CastSession> {
+        const sessions = GoogleCast.getSessionManager()
+        this.late?.remove()
         return new Promise<CastSession>((resolve, reject) => {
             const subs: { remove(): void }[] = []
+            let settled = false
             const done = (run: () => void) => {
+                if (settled) return
+                settled = true
                 clearTimeout(timer)
                 subs.forEach(sub => sub.remove())
                 run()
@@ -214,6 +322,10 @@ class CastController {
             const timer = setTimeout(() => done(() => reject(new TimeoutError())), CONNECT_TIMEOUT_MS)
             subs.push(sessions.onSessionStarted(session => done(() => resolve(session))))
             subs.push(sessions.onSessionStartFailed((_session, error) => done(() => reject(new Error(error ?? "cast session failed")))))
+            mine.aborted.catch(error => done(() => {
+                this.endLateSession()
+                reject(error)
+            }))
             sessions.startSession(deviceId).catch(error => done(() => reject(error)))
         })
     }
@@ -291,19 +403,31 @@ class CastController {
         const current = this.google
         if (!current) {
             if (!this.dlnaActive) return this.fail("not-connected")
-            await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastLoad, { url, title, positionMs, artworkUrl }).catch(() => this.fail("rejected"))
+            await this.connect(false, async mine => {
+                await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastLoad, { url, title, positionMs, artworkUrl }).catch(() => {
+                    this.goOn(mine)
+                    this.fail("rejected")
+                })
+            })
             return
         }
+        await this.connect(true, mine => this.loadOn(mine, current, url, title, positionMs, artworkUrl))
+    }
+
+    private async loadOn(mine: Connecting, current: GoogleSession, url: string, title: string, positionMs: number, artworkUrl: string) {
         this.emit({ state: "connecting", device: current.name, kind: "googlecast" })
         try {
             const session = await this.googleSession()
             if (!session) throw new Error("no cast session")
             const castUrl = (await this.forward(current.device, url))!
-            await this.loadInto(session, castUrl, title, artworkUrl, positionMs)
+            this.goOn(mine)
+            await Promise.race([this.loadInto(session, castUrl, title, artworkUrl, positionMs), mine.aborted])
         }
         catch (error) {
+            this.goOn(mine)
             return this.fail(error instanceof TimeoutError ? "no-answer" : "rejected")
         }
+        this.goOn(mine)
         // ended while loading
         if (this.google !== current) return
         this.google = { ...current, title, artworkUrl }
@@ -316,7 +440,7 @@ class CastController {
         const current = this.google
         if (!current) {
             if (this.dlnaActive) await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStatus).catch(() => undefined)
-            else this.emit({ state: "idle" })
+            else if (!this.connecting) this.emit({ state: "idle" })
             return
         }
         const session = await this.googleSession()
@@ -343,6 +467,7 @@ class CastController {
 
     /** Ends casting; with resume the phone continues where the TV was. */
     async stop(resume: boolean) {
+        if (this.connecting) return this.cancel()
         const current = this.google
         if (!current) {
             if (this.dlnaActive) await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastStop, { resume }).catch(() => undefined)
@@ -375,6 +500,13 @@ class CastController {
             await GoogleCast.getSessionManager().endCurrentSession(true).catch(() => undefined)
             await dlna(API_ENDPOINTS.DLNA_CAST.DlnaCastForwardClose).catch(() => undefined)
         }
+    }
+}
+
+/** Ends the way to a TV without an error for the panel */
+class Cancelled extends Error {
+    constructor() {
+        super("cancelled")
     }
 }
 

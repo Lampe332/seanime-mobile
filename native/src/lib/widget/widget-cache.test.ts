@@ -47,6 +47,17 @@ describe("widget cache", () => {
         expect(cache.entries()).toHaveLength(1)
     })
 
+    it("keeps nothing of the user who signed out", () => {
+        const store = memory()
+        const cache = createWidgetCache(store, () => 1_800_000_000_000)
+        cache.save([entry(1, 7200)], "mika")
+        cache.forgetUser()
+        expect(cache.entries()).toEqual([])
+        expect(cache.hasValidCache()).toBe(false)
+        expect(cache.savedAt()).toBe(0)
+        expect(store.contains("widget.user")).toBe(false)
+    })
+
     it("pauses fetching for 15 minutes after an error, until the refresh button", () => {
         let now = 1_800_000_000_000
         const cache = createWidgetCache(memory(), () => now)

@@ -24,25 +24,36 @@ export function rememberUser(name: string) {
     if (name && name !== knownUser()) storage.set(USER_KEY, name)
 }
 
+/** After signing out: the next check no longer reads the old account's list */
+export function forgetUser() {
+    storage.remove(USER_KEY)
+}
+
 /**
- * The AniList user of the core's own status (none for the simulated user): the core answers it, no HTTP (phase 5c-1).
+ * The AniList user of the core's own status: null when nobody is signed in (the simulated user), undefined when the
+ * status could not be read. The core answers it, no HTTP (phase 5c-1).
  * Until stage 8a-2 this asked the app's own server with several attempts while it booted; it is no longer in the app.
  */
-export async function serverUser(): Promise<string | null> {
+export async function serverUser(): Promise<string | null | undefined> {
     const { buildSeaQuery } = await import("@/api/client/requests")
     const status = await buildSeaQuery<{ user?: { isSimulated?: boolean, viewer?: { name?: unknown } } }>({ endpoint: "/api/v1/status", method: "GET" }).catch(() => undefined)
     const user = status?.user
-    return user && !user.isSimulated && typeof user.viewer?.name === "string" && user.viewer.name ? user.viewer.name : null
+    if (!user) return undefined
+    return !user.isSimulated && typeof user.viewer?.name === "string" && user.viewer.name ? user.viewer.name : null
 }
 
-/** The user to read the list of: the core's (remembered), else the last one; without either NoAniListUserError. */
+/**
+ * The user to read the list of: the core's (remembered), or the last one while the status cannot be read. Without
+ * either, and after signing out, NoAniListUserError.
+ */
 export async function resolveUser(): Promise<string> {
-    const known = knownUser()
     const name = await serverUser()
     if (name) {
         rememberUser(name)
         return name
     }
+    if (name === null) forgetUser()
+    const known = knownUser()
     if (known) return known
     throw new NoAniListUserError()
 }

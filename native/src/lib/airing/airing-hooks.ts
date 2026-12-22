@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query"
 import { useAtom } from "jotai"
 import React from "react"
 import { rememberUser } from "./anilist-public"
-import { airingNotificationsAtom, checkAiring, postTestAiring, setAiringEnabled, syncAiringTask } from "./airing-notifier"
+import { airingNotificationsAtom, checkAiring, forgetAiring, postTestAiring, setAiringEnabled, syncAiringTask } from "./airing-notifier"
 import * as Notifications from "expo-notifications"
 import { chapterNotificationsAtom, checkChaptersInBackground, writeChapterNotifyEnabled } from "@/lib/updates/chapter-check"
 
@@ -36,11 +36,12 @@ export function useTestAiringNotification() {
 
 /**
  * At the app root: once the server reports the AniList user, remember it (the widget and background checks read the
- * public list with it) and plan the announcements; again when the user changes.
+ * public list with it) and plan the announcements; again when the user changes. Signed out, nothing of them stays.
  */
 export function useAiringScheduler() {
     const user = useCurrentUser()
     const name = user && !user.isSimulated ? user.viewer?.name : undefined
+    const signedOut = user?.isSimulated === true
     React.useEffect(() => {
         void syncAiringTask().catch(() => undefined)
     }, [])
@@ -51,4 +52,7 @@ export function useAiringScheduler() {
         // new chapters: at most every few hours, also at start (lib/updates/chapter-check.ts)
         void checkChaptersInBackground().catch(() => undefined)
     }, [name])
+    React.useEffect(() => {
+        if (signedOut) void forgetAiring().catch(() => undefined)
+    }, [signedOut])
 }

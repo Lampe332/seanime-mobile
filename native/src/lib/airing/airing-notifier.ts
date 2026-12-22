@@ -7,7 +7,7 @@ import { AndroidImportance } from "expo-notifications"
 import * as TaskManager from "expo-task-manager"
 import { Platform } from "react-native"
 import { aired, AiringNext, Announced, ANNOUNCE_DELAY_SECONDS, nextCheck, shownByAndroid, toSchedule } from "./airing-policy"
-import { AIRING_QUERY, AiringFetch, anilist, listMedia, resolveUser, userId } from "./anilist-public"
+import { AIRING_QUERY, AiringFetch, anilist, forgetUser, listMedia, NoAniListUserError, resolveUser, userId } from "./anilist-public"
 import { checkChaptersInBackground, isChapterNotifyEnabled } from "@/lib/updates/chapter-check"
 
 /*
@@ -108,7 +108,8 @@ async function runCheck(force: boolean, attempts: number) {
     try {
         fresh = await fetchNext(attempts)
     }
-    catch {
+    catch (error) {
+        if (error instanceof NoAniListUserError) await clearPlans()
         storage.set(NEXT_CHECK_KEY, now + RETRY_SECONDS)
         return
     }
@@ -151,6 +152,20 @@ async function cancelPlanned() {
     const scheduled = readJSON<Announced>(SCHEDULED_KEY, {})
     await Promise.all(Object.keys(scheduled).map(id => Notifications.cancelScheduledNotificationAsync(identifier(Number(id))).catch(() => undefined)))
     writeJSON(SCHEDULED_KEY, {})
+}
+
+/** What was planned and announced for an account that is no longer signed in */
+async function clearPlans() {
+    await cancelPlanned()
+    storage.remove(NEXT_KEY)
+    storage.remove(ANNOUNCED_KEY)
+}
+
+/** After signing out: no announcement of the old account any more, also not from a check that is still under way */
+export async function forgetAiring() {
+    forgetUser()
+    await running?.catch(() => undefined)
+    await clearPlans()
 }
 
 /** Background checks run only while the episode or the chapter notifications are on (the same job does both). */

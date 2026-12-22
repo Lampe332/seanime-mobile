@@ -31,13 +31,21 @@ const CACHE_DURATION = 3 * 60 * 60 * 1000
 // a failed fetch is not repeated by every redraw, only by the refresh button or after this
 const ERROR_PAUSE = 15 * 60 * 1000
 
+/** All that belongs to one user's list */
+const LIST_KEYS = [KEY_DATA, KEY_TIMESTAMP, KEY_NEXT_AIRING, KEY_ERROR, KEY_ERROR_TIMESTAMP]
+
 export function createWidgetCache(store: KeyValue, clock: () => number = Date.now) {
     return {
         /** The app's user: another one's list (or one of an unknown user) is dropped, so that the next look fetches */
         takeUser(user: string) {
             if (store.getString(KEY_USER) === user) return
-            for (const key of [KEY_DATA, KEY_TIMESTAMP, KEY_NEXT_AIRING, KEY_ERROR, KEY_ERROR_TIMESTAMP]) store.remove(key)
+            for (const key of LIST_KEYS) store.remove(key)
             store.set(KEY_USER, user)
+        },
+
+        /** Signed out: nothing of the user's list stays; the next look asks for the login */
+        forgetUser() {
+            for (const key of [...LIST_KEYS, KEY_USER]) store.remove(key)
         },
 
         save(entries: FetchedEntry[], user: string) {

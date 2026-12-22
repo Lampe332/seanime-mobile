@@ -1,4 +1,3 @@
-import { LoadingOverlayWithLogo } from "@/components/shared/loading-overlay-with-logo"
 import { Button } from "@/components/ui/button/button"
 import { Card } from "@/components/ui/card/card"
 import { Text } from "@/components/ui/text/text"
@@ -7,6 +6,7 @@ import { MobileAnilistLogin } from "@/main/_features/navigation/anilist-login-mo
 import { MobileGettingStarted } from "@/main/_features/getting-started/getting-started-mobile"
 import { showIntroPreview, useIntroPreview } from "@/main/_features/getting-started/intro-preview"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { StartScreen } from "@/main/start-problem"
 import type { Status } from "@/api/generated/types"
 import { Image } from "expo-image"
 import React from "react"
@@ -14,14 +14,14 @@ import { BackHandler, StyleSheet, View } from "react-native"
 
 /*
  * The screen part of server-data-wrapper.tsx (its data part lives in client-providers.tsx): the logo until the core's
- * status is there, the first start while it has no settings, then the app.
+ * status is there (start-problem.tsx: a card when it cannot be read), the first start while it has no settings, then the app.
  * Not taken over: the password page (the app's own server on 127.0.0.1 never has a password) and the auth callback
  * route (the AniList sheet logs in directly).
  */
 export function ServerDataWrapper({ children }: { children: React.ReactNode }) {
     const serverStatus = useServerStatus()
 
-    if (!serverStatus) return <LoadingOverlayWithLogo />
+    if (!serverStatus) return <StartScreen />
 
     if (!serverStatus.settings) return <MobileGettingStarted status={serverStatus} />
 

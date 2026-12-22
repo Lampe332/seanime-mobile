@@ -74,6 +74,51 @@ let sharing = false
 /** A track switch reopens the video on the TV in use: its Stop is no stop from outside */
 let switching = false
 
+/** A video on its way to a TV; `done`: over in every way (it plays, failed, or was cancelled and the TV told to stop) */
+type Connecting = { device: DeviceDescription, cancelled: boolean, stopping: Promise<unknown>, done: Promise<void> }
+let connecting: Connecting | null = null
+
+/** After every wait on the way to the TV: a cancelled one goes no further */
+function goOn(mine: Connecting) {
+    if (mine.cancelled) throw new Error("cancelled")
+}
+
+/** One video on its way to `device`; a cancelled one (`stop`, or another video meanwhile) ends quietly with false */
+async function connect(environment: CastEnvironment, device: DeviceDescription, work: (mine: Connecting) => Promise<boolean>): Promise<boolean> {
+    const before = connecting
+    let over = () => {}
+    const mine: Connecting = {
+        device,
+        cancelled: false,
+        stopping: Promise.resolve(),
+        done: new Promise(resolve => {
+            over = resolve
+        }),
+    }
+    connecting = mine
+    try {
+        if (before) {
+            // its Stop must not reach the TV after this video started
+            before.cancelled = true
+            await before.done
+            goOn(mine)
+        }
+        return await work(mine)
+    }
+    catch (error) {
+        if (!mine.cancelled) throw error
+        // what was under way at the cancel may have reached the TV after its Stop
+        await mine.stopping
+        await soap(environment, device.avTransport!, "Stop", [["InstanceID", 0]]).catch(() => undefined)
+        await unshare(environment)
+        return false
+    }
+    finally {
+        if (connecting === mine) connecting = null
+        over()
+    }
+}
+
 function emit(payload: Record<string, unknown>) {
     emitCoreEvent("dlna-cast", payload)
 }
@@ -211,7 +256,10 @@ async function addressFor(environment: Sharing, source: CastSource, toward: stri
     if (!environment.castOutlet) throw new CoreError(NO_OUTLET, 503)
     const outlet = await environment.castOutlet()
     sharing = true
-    return source.kind === "file" ? outlet.shareFile(source.path, toward) : outlet.shareTorrent(source.infoHash, source.index, toward)
+    const address = await (source.kind === "file" ? outlet.shareFile(source.path, toward) : outlet.shareTorrent(source.infoHash, source.index, toward))
+    // a cancel may have closed the shares before this one was there: it is still to be closed
+    sharing = true
+    return address
 }
 
 /** Every share into the network ends (the outlet's port closes) */
@@ -259,7 +307,7 @@ async function readStatus(environment: CastEnvironment, current: Session) {
 async function sendStatus(environment: CastEnvironment): Promise<boolean> {
     const current = session
     if (!current) {
-        emit({ state: "idle" })
+        if (!connecting) emit({ state: "idle" })
         return false
     }
     try {
@@ -309,13 +357,15 @@ function watchStatus(environment: CastEnvironment, current: Session) {
 }
 
 /** The video plays on the TV; the answer is why it did not jump to `positionMs` (null when it did, or needed not) */
-async function open(environment: CastEnvironment, device: DeviceDescription, url: string, title: string, positionMs: number, artworkUrl: string): Promise<string | null> {
+async function open(mine: Connecting, environment: CastEnvironment, device: DeviceDescription, url: string, title: string, positionMs: number, artworkUrl: string): Promise<string | null> {
     const transport = device.avTransport!
     // a TV that still plays something else takes a new address only after Stop on some models
     await soap(environment, transport, "Stop", [["InstanceID", 0]]).catch(() => undefined)
+    goOn(mine)
     await soap(environment, transport, "SetAVTransportURI", [["InstanceID", 0], ["CurrentURI", url], ["CurrentURIMetaData", didlLite(url, title, artworkUrl)]])
     const until = Date.now() + PLAY_WAIT_MS
     for (;;) {
+        goOn(mine)
         try {
             await soap(environment, transport, "Play", [["InstanceID", 0], ["Speed", "1"]])
             break
@@ -325,7 +375,8 @@ async function open(environment: CastEnvironment, device: DeviceDescription, url
             await new Promise(resolve => setTimeout(resolve, 1000))
         }
     }
-    return positionMs > 1000 ? seekOnceShown(environment, transport, positionMs) : null
+    goOn(mine)
+    return positionMs > 1000 ? seekOnceShown(mine, environment, transport, positionMs) : null
 }
 
 /**
@@ -333,7 +384,7 @@ async function open(environment: CastEnvironment, device: DeviceDescription, url
  * refuses or forgets a Seek until then, so the core asks for PLAYING first and checks where the TV is afterwards.
  * Null when the TV got there, else why not (the video plays on from its start).
  */
-async function seekOnceShown(environment: CastEnvironment, transport: ServiceAddress, positionMs: number): Promise<string | null> {
+async function seekOnceShown(mine: Connecting, environment: CastEnvironment, transport: ServiceAddress, positionMs: number): Promise<string | null> {
     const target = upnpTime(positionMs)
     const until = Date.now() + SEEK_WAIT_MS
     let why = ""
@@ -341,6 +392,7 @@ async function seekOnceShown(environment: CastEnvironment, transport: ServiceAdd
         try {
             const state = (await soap(environment, transport, "GetTransportInfo", [["InstanceID", 0]])).CurrentTransportState ?? ""
             if (state === "PLAYING") {
+                goOn(mine)
                 await soap(environment, transport, "Seek", [["InstanceID", 0], ["Unit", "REL_TIME"], ["Target", target]])
                 // LG (14.11.2026) takes a Seek in the first seconds, reports the target at once and still plays on from
                 // the start: only where it is a moment later tells
@@ -357,6 +409,7 @@ async function seekOnceShown(environment: CastEnvironment, transport: ServiceAdd
         catch (error) {
             why = errorText(error)
         }
+        goOn(mine)
         if (Date.now() >= until) {
             const problem = `seek to ${target} failed: ${why}`
             console.warn(`[Core] warn cast: ${problem}`)
@@ -369,7 +422,8 @@ async function seekOnceShown(environment: CastEnvironment, transport: ServiceAdd
 /** POST /dlna-cast/start `{ deviceId, url, title, positionMs, artworkUrl }` */
 export async function start(request: { body: unknown }, environment: CastEnvironment): Promise<boolean> {
     const device = known.get(text(request.body, "deviceId"))
-    if (!device?.avTransport) {
+    const transport = device?.avTransport
+    if (!device || !transport) {
         // the panel hears why; the request itself ends well, so the app does not report a second error
         fail("gone", "this TV is not in the last search")
         return false
@@ -378,27 +432,33 @@ export async function start(request: { body: unknown }, environment: CastEnviron
     const title = text(request.body, "title")
     const artworkUrl = text(request.body, "artworkUrl")
     const positionMs = Math.max(0, number(request.body, "positionMs"))
-    await stopSession(environment)
-    await unshare(environment)
-    const url = await addressFor(environment, source, hostOf(device.avTransport!.controlUrl))
-    const kind = kindOf(device)
-    const name = listed(device).name
-    emit({ state: "connecting", device: name, kind })
-    let missed: string | null
-    try {
-        missed = await open(environment, device, url, title, positionMs, artworkUrl)
-    }
-    catch (error) {
+    return connect(environment, device, async mine => {
+        await stopSession(environment)
         await unshare(environment)
-        fail("no-answer", errorText(error))
-        return false
-    }
-    session = { device, kind, url, title, artworkUrl, positionMs, misses: 0, shown: false, timer: null }
-    emit({ state: "started", device: name, kind })
-    // the video plays, from its start: the panel says where the TV did not jump to (the session stays)
-    if (missed) fail("seek-failed", missed, positionMs)
-    watchStatus(environment, session)
-    return true
+        goOn(mine)
+        const url = await addressFor(environment, source, hostOf(transport.controlUrl))
+        goOn(mine)
+        const kind = kindOf(device)
+        const name = listed(device).name
+        emit({ state: "connecting", device: name, kind })
+        let missed: string | null
+        try {
+            missed = await open(mine, environment, device, url, title, positionMs, artworkUrl)
+            goOn(mine)
+        }
+        catch (error) {
+            if (mine.cancelled) throw error
+            await unshare(environment)
+            fail("no-answer", errorText(error))
+            return false
+        }
+        session = { device, kind, url, title, artworkUrl, positionMs, misses: 0, shown: false, timer: null }
+        emit({ state: "started", device: name, kind })
+        // the video plays, from its start: the panel says where the TV did not jump to (the session stays)
+        if (missed) fail("seek-failed", missed, positionMs)
+        watchStatus(environment, session)
+        return true
+    })
 }
 
 function running(): Session {
@@ -452,8 +512,24 @@ async function stopSession(environment: CastEnvironment): Promise<number> {
     return positionMs
 }
 
-/** POST /dlna-cast/stop `{ resume }`: the phone continues where the TV was when resume is set */
+/**
+ * POST /dlna-cast/stop `{ resume }`: the phone continues where the TV was when resume is set. While a video is still on
+ * its way to the TV this cancels it: `idle` is told at once, and nothing starts on the TV any more.
+ */
 export async function stop(request: { body: unknown }, environment: CastEnvironment): Promise<boolean> {
+    if (connecting) {
+        const mine = connecting
+        // only a change of the track has a session here
+        const was = session
+        mine.cancelled = true
+        stopStatus()
+        session = null
+        emit(was ? { state: "stopped", positionMs: was.positionMs, resume: body(request.body).resume === true } : { state: "idle" })
+        // at once, not only when the request under way has ended (`connect` sends its own then)
+        mine.stopping = soap(environment, mine.device.avTransport!, "Stop", [["InstanceID", 0]]).catch(() => undefined)
+        await mine.done
+        return true
+    }
     if (!session) {
         await unshare(environment)
         return true
@@ -475,56 +551,70 @@ export async function load(request: { body: unknown }, environment: CastEnvironm
     const title = text(request.body, "title")
     const artworkUrl = text(request.body, "artworkUrl")
     const positionMs = Math.max(0, number(request.body, "positionMs"))
-    stopStatus()
-    session = null
-    // the last video's share ends with it
-    await unshare(environment)
-    const name = listed(was.device).name
-    emit({ state: "connecting", device: name, kind: was.kind })
-    let missed: string | null
-    try {
-        const url = await addressFor(environment, source, hostOf(was.device.avTransport!.controlUrl))
-        missed = await open(environment, was.device, url, title, positionMs, artworkUrl)
-        session = { ...was, url, title, artworkUrl, positionMs, misses: 0, shown: false, timer: null }
-    }
-    catch (error) {
+    return connect(environment, was.device, async mine => {
+        stopStatus()
+        session = null
+        // the last video's share ends with it
         await unshare(environment)
-        fail("rejected", errorText(error))
-        return false
-    }
-    emit({ state: "started", device: name, kind: was.kind })
-    if (missed) fail("seek-failed", missed, positionMs)
-    watchStatus(environment, session!)
-    return true
+        goOn(mine)
+        const name = listed(was.device).name
+        emit({ state: "connecting", device: name, kind: was.kind })
+        let missed: string | null
+        try {
+            const url = await addressFor(environment, source, hostOf(was.device.avTransport!.controlUrl))
+            goOn(mine)
+            missed = await open(mine, environment, was.device, url, title, positionMs, artworkUrl)
+            goOn(mine)
+            session = { ...was, url, title, artworkUrl, positionMs, misses: 0, shown: false, timer: null }
+        }
+        catch (error) {
+            if (mine.cancelled) throw error
+            await unshare(environment)
+            fail("rejected", errorText(error))
+            return false
+        }
+        emit({ state: "started", device: name, kind: was.kind })
+        if (missed) fail("seek-failed", missed, positionMs)
+        watchStatus(environment, session)
+        return true
+    })
 }
 
 /** POST /dlna-cast/switch-stream `{ url }`: the same video with another track, from where the TV is */
 export async function switchStream(request: { body: unknown }, environment: CastEnvironment): Promise<boolean> {
     const was = running()
     const source = sourceOf(request.body)
-    const positionMs = await soap(environment, was.device.avTransport!, "GetPositionInfo", [["InstanceID", 0]]).then(values => upnpTimeMs(values.RelTime), () => was.positionMs)
-    stopStatus()
-    await unshare(environment)
-    let url = ""
-    let missed: string | null
-    switching = true
-    try {
-        url = await addressFor(environment, source, hostOf(was.device.avTransport!.controlUrl))
-        missed = await open(environment, was.device, url, was.title, positionMs, was.artworkUrl)
-    }
-    catch (error) {
-        session = null
-        await unshare(environment)
-        fail("track-failed", errorText(error))
-        return false
-    }
-    finally {
-        switching = false
-    }
-    session = { ...was, url, positionMs, misses: 0, shown: false, timer: null }
-    if (missed) fail("seek-failed", missed, positionMs)
-    watchStatus(environment, session)
-    return true
+    return connect(environment, was.device, async mine => {
+        // a change of the track that this one replaces has stopped the TV: where it was is known from before
+        const positionMs = await soap(environment, was.device.avTransport!, "GetPositionInfo", [["InstanceID", 0]]).then(values => upnpTimeMs(values.RelTime) || was.positionMs, () => was.positionMs)
+        goOn(mine)
+        stopStatus()
+        let url = ""
+        let missed: string | null
+        switching = true
+        try {
+            await unshare(environment)
+            goOn(mine)
+            url = await addressFor(environment, source, hostOf(was.device.avTransport!.controlUrl))
+            goOn(mine)
+            missed = await open(mine, environment, was.device, url, was.title, positionMs, was.artworkUrl)
+            goOn(mine)
+        }
+        catch (error) {
+            if (mine.cancelled) throw error
+            session = null
+            await unshare(environment)
+            fail("track-failed", errorText(error))
+            return false
+        }
+        finally {
+            switching = false
+        }
+        session = { ...was, url, positionMs, misses: 0, shown: false, timer: null }
+        if (missed) fail("seek-failed", missed, positionMs)
+        watchStatus(environment, session)
+        return true
+    })
 }
 
 /**
@@ -547,6 +637,8 @@ export async function forwardClose(environment: Sharing): Promise<boolean> {
 export function resetCast() {
     stopStatus()
     session = null
+    if (connecting) connecting.cancelled = true
+    connecting = null
     sharing = false
     switching = false
     known.clear()

@@ -6,13 +6,18 @@ const google = vi.hoisted(() => ({
     devices: [{ deviceId: "tv1", friendlyName: "Living room", ipAddress: "/192.168.1.20" }],
     session: null as null | Record<string, unknown>,
     sessionStarted: null as null | ((session: unknown) => void),
+    // the TV answers the selection only when the test says so
+    slow: false,
+    loads: 0,
+    ended: 0,
 }))
-const server = vi.hoisted(() => ({ calls: [] as string[] }))
+const server = vi.hoisted(() => ({ calls: [] as string[], start: Promise.resolve() as Promise<void> }))
 
 vi.mock("react-native", () => ({ Platform: { OS: "android" } }))
 vi.mock("@/api/client/requests", () => ({
     buildSeaQuery: async ({ endpoint }: { endpoint: string }) => {
         server.calls.push(endpoint)
+        if (endpoint.endsWith("/dlna-cast/start")) await server.start
         return endpoint.endsWith("/forward") ? "http://192.168.1.5:40000/abc" : true
     },
 }))
@@ -29,13 +34,17 @@ vi.mock("react-native-google-cast", () => {
             getSessionManager: () => ({
                 onSessionStarted: (handler: (session: unknown) => void) => {
                     google.sessionStarted = handler
-                    return sub
+                    return {
+                        remove: () => {
+                            if (google.sessionStarted === handler) google.sessionStarted = null
+                        },
+                    }
                 },
                 onSessionStartFailed: () => sub,
                 startSession: async () => {
                     google.session = {
                         client: {
-                            loadMedia: async () => undefined,
+                            loadMedia: async () => void google.loads++,
                             onMediaStatusUpdated: () => sub,
                             getMediaStatus: async () => ({ playerState: "playing", streamPosition: 754, mediaInfo: { streamDuration: 1440 } }),
                             getStreamPosition: async () => 754,
@@ -43,11 +52,12 @@ vi.mock("react-native-google-cast", () => {
                         },
                         getVolume: async () => 0.5,
                     }
-                    queueMicrotask(() => google.sessionStarted?.(google.session))
+                    if (!google.slow) queueMicrotask(() => google.sessionStarted?.(google.session))
                 },
                 getCurrentCastSession: async () => google.session,
                 endCurrentSession: async () => {
                     google.session = null
+                    google.ended++
                 },
             }),
         },
@@ -89,4 +99,59 @@ describe("cast controller (Google Cast)", () => {
         await castController.status()
         expect(events.slice(count)).toEqual([{ state: "idle" }])
     }, 10_000)
+})
+
+describe("giving up while connecting", () => {
+    beforeEach(() => {
+        server.calls = []
+        google.slow = false
+        google.loads = 0
+        google.ended = 0
+    })
+
+    it("ends a Google Cast session that starts after the cancel, and the next try works", async () => {
+        const events: CastEvent[] = []
+        google.slow = true
+        const starting = startGoogleCast(events)
+        for (let i = 0; i < 400 && !google.sessionStarted; i++) await new Promise(resolve => setTimeout(resolve, 10))
+        expect(events.at(-1)).toMatchObject({ state: "connecting" })
+        const cancelling = castController.cancel()
+        expect(events.at(-1)).toEqual({ state: "idle" })
+        expect(castController.casting).toBe(false)
+        await Promise.all([starting, cancelling])
+        expect(server.calls.at(-1)).toBe("/api/v1/dlna-cast/forward-close")
+        // the TV was slow: its session starts only now
+        const ended = google.ended
+        google.sessionStarted?.({})
+        expect(google.ended).toBe(ended + 1)
+        expect(google.loads).toBe(0)
+        expect(events.at(-1)).toEqual({ state: "idle" })
+        expect(events.some(event => event.state === "started" || event.state === "error")).toBe(false)
+
+        google.slow = false
+        await castController.start("cast:tv1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
+        expect(events.at(-1)).toMatchObject({ state: "started", kind: "googlecast" })
+        await castController.stop(false)
+    }, 10_000)
+
+    it("cancels a DLNA start in the core and tells no error", async () => {
+        const events: CastEvent[] = []
+        castController.subscribe(event => events.push(event))
+        castController.onDlnaEvent({ state: "devices", devices: [{ id: "uuid:tv-1", name: "Test TV", kind: "dlna" }] } as never)
+        let refuse = (_error: Error) => {}
+        server.start = new Promise((_resolve, reject) => {
+            refuse = reject
+        })
+        const starting = castController.start("uuid:tv-1", "http://127.0.0.1:8080/x", "Episode 1", 0, "")
+        await new Promise(resolve => setTimeout(resolve, 0))
+        castController.onDlnaEvent({ state: "connecting", device: "Test TV", kind: "dlna" } as never)
+        expect(castController.casting).toBe(true)
+        await castController.cancel()
+        refuse(new Error("cancelled"))
+        await starting
+        expect(server.calls).toEqual(["/api/v1/dlna-cast/start", "/api/v1/dlna-cast/stop"])
+        expect(events.at(-1)).toEqual({ state: "idle" })
+        expect(events.some(event => event.state === "error")).toBe(false)
+        expect(castController.casting).toBe(false)
+    })
 })

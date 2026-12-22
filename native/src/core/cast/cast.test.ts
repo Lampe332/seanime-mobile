@@ -79,6 +79,31 @@ function fakeTv(options: { manufacturer?: string, failPlay?: number, deadAfterSt
     return { environment, calls, searches, actions: () => calls.map(call => call.action), stopFromOutside }
 }
 
+/** The TV answers this action only once it is let go; until then `held` calls wait */
+function holding(environment: CastEnvironment, action: string) {
+    let letGo = () => {}
+    const gate = new Promise<void>(resolve => {
+        letGo = resolve
+    })
+    let asked = () => {}
+    const reached = new Promise<void>(resolve => {
+        asked = resolve
+    })
+    let held = false
+    const slow: CastEnvironment = {
+        ...environment,
+        fetch: async (url, init) => {
+            if (!held && init.headers?.SOAPAction?.endsWith(`#${action}"`)) {
+                held = true
+                asked()
+                await gate
+            }
+            return environment.fetch(url, init)
+        },
+    }
+    return { environment: slow, reached, letGo: () => letGo() }
+}
+
 /** A Stop at the TV that keeps its place (some TVs stop at the end of the video this way) */
 async function soapStop(tv: ReturnType<typeof fakeTv>) {
     await tv.environment.fetch("http://192.0.2.10:1400/av", { method: "POST", headers: { SOAPAction: "\"urn:schemas-upnp-org:service:AVTransport:1#Stop\"" }, body: "", signal: new AbortController().signal })
@@ -105,6 +130,107 @@ beforeEach(() => {
 afterEach(() => {
     stopListening()
     resetCast()
+})
+
+describe("giving up while a video is on its way to the TV", () => {
+    const VIDEO = { deviceId: "uuid:tv-1", url: "http://192.0.2.5/e1.mp4", title: "Episode 1", positionMs: 0 }
+
+    it("asks the TV no longer to play, tells idle at once and no error", async () => {
+        const tv = fakeTv({ failPlay: 100 })
+        await found(tv)
+        const starting = start({ body: VIDEO }, tv.environment)
+        for (let i = 0; i < 100 && !tv.actions().includes("Play"); i++) await settle(5)
+        events = []
+        const stopping = stop({ body: { resume: false } }, tv.environment)
+        await settle(0)
+        expect(events).toEqual([{ state: "idle" }])
+        await stopping
+        expect(await starting).toBe(false)
+        expect(tv.actions().filter(action => action === "Play")).toHaveLength(1)
+        expect(tv.actions().at(-1)).toBe("Stop")
+        expect(events).toEqual([{ state: "idle" }])
+        expect(await current()).toBeNull()
+        const calls = tv.calls.length
+        await settle(1200)
+        expect(tv.calls).toHaveLength(calls)
+    })
+
+    it("stops the TV again when the Play under way reached it after the cancel", async () => {
+        const tv = fakeTv()
+        await found(tv)
+        const slow = holding(tv.environment, "Play")
+        const { outlet, shares } = fakeOutlet()
+        const environment = { ...slow.environment, castOutlet: async () => outlet }
+        const starting = start({ body: { ...VIDEO, url: "file:///data/app/files/e.mkv" } }, environment)
+        await slow.reached
+        expect(shares.size).toBe(1)
+        const stopping = stop({ body: {} }, environment)
+        await settle()
+        // at once, although the TV has not answered yet
+        expect(tv.actions().at(-1)).toBe("Stop")
+        slow.letGo()
+        await Promise.all([starting, stopping])
+        await settle()
+        expect(tv.actions().slice(-2)).toEqual(["Play", "Stop"])
+        expect(shares.size).toBe(0)
+        expect(events.some(event => event.state === "started" || event.state === "error")).toBe(false)
+    })
+
+    it("sends nothing to the TV when it is cancelled while the share is made, and closes that share", async () => {
+        const tv = fakeTv()
+        await found(tv)
+        const { outlet, shares } = fakeOutlet()
+        let letGo = () => {}
+        const gate = new Promise<void>(resolve => {
+            letGo = resolve
+        })
+        const slow: CastOutlet = { ...outlet, shareFile: async (path, toward) => (await gate, outlet.shareFile(path, toward)) }
+        const environment = { ...tv.environment, castOutlet: async () => slow }
+        const starting = start({ body: { ...VIDEO, url: "file:///data/app/files/e.mkv" } }, environment)
+        await settle()
+        const stopping = stop({ body: {} }, environment)
+        await settle()
+        letGo()
+        await Promise.all([starting, stopping])
+        expect(tv.actions().filter(action => action !== "Stop")).toEqual([])
+        expect(shares.size).toBe(0)
+    })
+
+    it("lets the next video play that is sent right after", async () => {
+        const tv = fakeTv()
+        await found(tv)
+        const slow = holding(tv.environment, "Play")
+        const first = start({ body: VIDEO }, slow.environment)
+        await slow.reached
+        const stopping = stop({ body: {} }, slow.environment)
+        const second = start({ body: { ...VIDEO, url: "http://192.0.2.5/e2.mp4" } }, slow.environment)
+        slow.letGo()
+        await stopping
+        expect(await first).toBe(false)
+        expect(await second).toBe(true)
+        await settle()
+        expect(tv.actions().slice(-3)).toEqual(["Stop", "SetAVTransportURI", "Play"])
+        expect(tv.calls.findLast(call => call.action === "SetAVTransportURI")?.body).toContain("e2.mp4")
+        expect(events.filter(event => event.state === "started")).toHaveLength(1)
+        expect(await current()).toMatchObject({ device: "Test TV" })
+    })
+
+    it("ends the session when it is stopped while the track changes", async () => {
+        const tv = fakeTv()
+        await found(tv)
+        await start({ body: VIDEO }, tv.environment)
+        const slow = holding(tv.environment, "Play")
+        const switching = switchStream({ body: { url: "http://192.0.2.5/e1-de.mp4" } }, slow.environment)
+        await slow.reached
+        const stopping = stop({ body: { resume: true } }, slow.environment)
+        slow.letGo()
+        await stopping
+        expect(await switching).toBe(false)
+        await settle()
+        expect(events.at(-1)).toMatchObject({ state: "stopped", resume: true })
+        expect(tv.actions().at(-1)).toBe("Stop")
+        expect(await current()).toBeNull()
+    })
 })
 
 describe("area cast", () => {

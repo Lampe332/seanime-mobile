@@ -33,6 +33,16 @@ function safetyFile(): File {
     return new File(folder, "before-restore.json")
 }
 
+/** Removes a half-written file; when even that fails, the error of the writing is still the one to tell */
+function discard(file: File) {
+    try {
+        if (file.exists) file.delete()
+    }
+    catch {
+        // stays behind
+    }
+}
+
 export async function makeBackupFile(): Promise<BackupFile> {
     return coreMakeBackup({ appVersion: Application.nativeApplicationVersion ?? "", preferences: appPreferences() })
 }
@@ -60,9 +70,16 @@ export async function saveBackupToDevice(fileName: string): Promise<{ folder: st
         if (error instanceof Error && /cancel/i.test(error.message)) return null
         throw error
     }
-    const backup = await makeBackupFile()
+    // made before the file exists: a backup that fails leaves no empty file behind, and neither does a full device
+    const text = JSON.stringify(await makeBackupFile())
     const target = folder.createFile(fileName, "application/json")
-    target.write(JSON.stringify(backup))
+    try {
+        target.write(text)
+    }
+    catch (error) {
+        discard(target)
+        throw error
+    }
     return { folder: folder.name, file: target.name }
 }
 
@@ -100,8 +117,18 @@ export async function restoreBackupFile(file: BackupFile, mode: RestoreMode): Pr
 
 /** The current state into the safety file ("Undo last restore"); also before an import from the account */
 export async function writeSafetyBackup(): Promise<void> {
-    const before = await makeBackupFile()
-    safetyFile().write(JSON.stringify(before))
+    const text = JSON.stringify(await makeBackupFile())
+    const safety = safetyFile()
+    // the last one stays whole until the new one is
+    const part = new File(safety.parentDirectory, `${safety.name}.part`)
+    try {
+        part.write(text)
+        await part.move(safety, { overwrite: true })
+    }
+    catch (error) {
+        discard(part)
+        throw error
+    }
 }
 
 /** Preferences from a backup or the account into the app's store; `removed`: keys the account's sync knows as removed */

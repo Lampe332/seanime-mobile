@@ -67,9 +67,13 @@ function fetchIntoCache(): Promise<void> {
         cache.setLoading(true)
         fetching = listOfUser(resolveUser, fetchUpcoming)
             .then(fresh => cache.save(fresh.list, fresh.user))
-            .catch(error => cache.setError(error instanceof NoAniListUserError
-                ? tr("Open Seanime Mobile and log in to AniList, then refresh.", "Seanime Mobile öffnen und bei AniList anmelden, dann aktualisieren.")
-                : tr("No connection. The list updates once you are online.", "Keine Verbindung. Die Liste wird mit Internet aktualisiert.")))
+            .catch(error => {
+                const signedOut = error instanceof NoAniListUserError
+                if (signedOut) cache.forgetUser()
+                cache.setError(signedOut
+                    ? tr("Open Seanime Mobile and log in to AniList, then refresh.", "Seanime Mobile öffnen und bei AniList anmelden, dann aktualisieren.")
+                    : tr("No connection. The list updates once you are online.", "Keine Verbindung. Die Liste wird mit Internet aktualisiert."))
+            })
             .finally(() => {
                 fetching = null
             })
@@ -109,6 +113,7 @@ export async function widgetTaskHandler({ widgetInfo, widgetAction, clickAction,
 export async function refreshUpcomingWidget({ force = false }: { force?: boolean } = {}) {
     const user = await serverUser()
     if (user) cache.takeUser(user)
+    else if (user === null) cache.forgetUser()
     if (force || needsFetch()) await fetchIntoCache()
     await redrawAll()
 }

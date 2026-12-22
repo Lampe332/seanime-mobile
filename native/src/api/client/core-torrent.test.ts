@@ -310,6 +310,21 @@ describe("the device's side: the start in numbers and cleaning up (phase 6b-3)",
         ])
     })
 
+    it("starts again after the module or the folders could not be had once", async () => {
+        const { native, calls } = fakeNative({ addMagnet: HASH })
+        let failures = 1
+        const device = torrentDeviceFor(watch, async () => {
+            if (failures-- > 0) throw new Error("the module could not be loaded")
+            return createTorrentClient(native)
+        }, foldersWith([]).folders)
+        await logged(async () => {
+            await expect(device.addMagnet(`magnet:?xt=urn:btih:${HASH}`)).rejects.toThrow("could not be loaded")
+            expect(await device.addMagnet(`magnet:?xt=urn:btih:${HASH}`)).toBe(HASH)
+            await device.stop()
+        })
+        expect(calls.map(call => call.name)).toEqual(["start", "addMagnet", "stop"])
+    })
+
     it("leaves a folder the user chose alone", async () => {
         const { native } = fakeNative({ addMagnet: HASH })
         const { deleted, folders } = foldersWith(["Show"])

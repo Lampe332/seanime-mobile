@@ -26,17 +26,36 @@ class TorrentKeepService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val title = intent?.getStringExtra("title") ?: "Torrent download"
-        val notice = synchronized(guard) {
-            running = true
-            // started again while it runs: the progress shown last stays
-            last ?: LoaderNotice.build(this, title, -1L, 0L)
+        // started again while it runs: the progress shown last stays
+        val notice = synchronized(guard) { last } ?: LoaderNotice.build(this, title, -1L, 0L)
+        // in every case first: Android ends the app when a service started by startForegroundService never gets here
+        val shown = try {
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTICE, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            else startForeground(NOTICE, notice)
+            true
+        } catch (failure: Exception) {
+            // refused (Android 15: the day's hours are used up); the next start in front tries again
+            false
         }
-        if (Build.VERSION.SDK_INT >= 29) startForeground(NOTICE, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        else startForeground(NOTICE, notice)
-        if (lock == null) {
-            val power = getSystemService(Context.POWER_SERVICE) as PowerManager
-            lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "seanime:torrent-client").also { it.acquire(LOCK_MS) }
+        val stays = synchronized(guard) {
+            if (pending > 0) pending--
+            running = shown && wanted
+            running
         }
+        if (!stays) {
+            // `keep(false)` came before this start did, or Android refused it
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        // each start renews the lock's time (not counted: one release ends it)
+        val held = lock ?: (getSystemService(Context.POWER_SERVICE) as PowerManager)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "seanime:torrent-client")
+            .also {
+                it.setReferenceCounted(false)
+                lock = it
+            }
+        held.acquire(LOCK_MS)
         // the process was ended by the system: the core starts the service again when it resumes its torrents
         return START_NOT_STICKY
     }
@@ -62,10 +81,14 @@ class TorrentKeepService : Service() {
         /** The longest a wake lock is held without being renewed by a new start */
         private const val LOCK_MS = 6L * 60L * 60L * 1000L
 
-        /** Guards `running` and `last`: the module's thread updates, the main thread starts and ends the service */
+        /** Guards the four below: the module's thread updates, the main thread starts and ends the service */
         private val guard = Any()
         /** Whether the service holds the process now; only then `update` shows anything */
         private var running = false
+        /** Whether the core wants the service; a start that arrives after `keep(false)` ends itself */
+        private var wanted = false
+        /** Starts asked for whose `onStartCommand` has not run yet: a stop now would end the whole app */
+        private var pending = 0
         /** The notice `update` showed last, for a start of the service while it runs */
         private var last: Notification? = null
 
@@ -73,19 +96,31 @@ class TorrentKeepService : Service() {
             val intent = Intent(context, TorrentKeepService::class.java).putExtra("title", title)
             if (!on) {
                 // no update after this one shows the notice again
-                synchronized(guard) {
+                val starting = synchronized(guard) {
+                    wanted = false
                     running = false
                     last = null
+                    pending > 0
                 }
-                val stopped = context.stopService(intent)
+                // a start under way must reach startForeground first; it ends the service itself then
+                val stopped = starting || context.stopService(intent)
                 (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NOTICE)
                 return stopped
+            }
+            synchronized(guard) {
+                wanted = true
+                pending++
             }
             return try {
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent) else context.startService(intent)
                 true
             } catch (failure: Exception) {
                 // Android 12 and later refuse a start from the background; the next start in front does it
+                synchronized(guard) {
+                    if (pending > 0) pending--
+                    // one that runs already goes on
+                    wanted = running || pending > 0
+                }
                 false
             }
         }
