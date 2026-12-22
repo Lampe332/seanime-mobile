@@ -43,9 +43,11 @@ export function NewMangaHeader({ entry, details, wide, tablet, about, aboutOpen,
     about: React.ReactNode
     /** kept by the page: turning the tablet builds the head anew, the open text and the edit sheet stay */
     aboutOpen: boolean
-    onAbout: () => void
+    /** closing it says where the text starts in the window */
+    onAbout: (textTop?: number) => void
     onEdit: () => void
 }) {
+    const aboutRef = React.useRef<React.ComponentRef<typeof View>>(null)
     const t = useTr()
     const colors = useThemeColors()
     const router = useRouter()
@@ -136,7 +138,8 @@ export function NewMangaHeader({ entry, details, wide, tablet, about, aboutOpen,
             </RoundButton>
         </View>}
 
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout} className="gap-0.5">
+        <Pressable ref={aboutRef} accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} className="gap-0.5"
+            onPress={() => aboutOpen ? aboutRef.current?.measureInWindow((_x, y) => onAbout(y)) : onAbout()}>
             <Text className="text-[15px] leading-[21px] text-sm-text-muted" numberOfLines={aboutOpen ? undefined : 2}>{synopsis}</Text>
             <Text className="min-h-8 text-[14px] font-semibold text-sm-text">{aboutOpen ? t("Less", "Weniger") : t("More", "Mehr")}</Text>
         </Pressable>

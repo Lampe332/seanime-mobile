@@ -144,7 +144,14 @@ export function MangaEntryPage() {
     </View>
     if (!entry?.media || !mediaId) return null
 
-    const headState = { aboutOpen, onAbout: () => setAboutOpen(open => !open), onEdit: () => setEditOpen(true) }
+    // the same top as every page (page-top.ts) + `[data-mobile-anime]`'s 1rem (on the phone the head's `pt-4`)
+    const contentTop = top + (rail ? 16 : 0) + (fresh ? headSlots.topRoom : 0)
+    const toggleAbout = (textTop?: number) => {
+        // "Less" stands below a long text: its start comes back into view, else the page would stand at the chapters
+        if (!wide && textTop !== undefined && textTop < contentTop) scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + textTop - contentTop), animated: false })
+        setAboutOpen(open => !open)
+    }
+    const headState = { aboutOpen, onAbout: toggleAbout, onEdit: () => setEditOpen(true) }
     const header = fresh
         ? <NewMangaHeader {...headState} entry={entry} details={details} wide={wide} tablet={rail}
             about={<AboutManga entry={entry} title={entry.media.title?.userPreferred || entry.media.title?.romaji || entry.media.title?.english || "Manga"} details={details} tablet={rail} more />} />
@@ -158,9 +165,8 @@ export function MangaEntryPage() {
         <MangaRecommendations entry={entry} details={details} loading={detailsLoading} />
     </View>
 
-    // the same top as every page (page-top.ts) + `[data-mobile-anime]`'s 1rem (on the phone the head's `pt-4`)
     const scrollPadding = {
-        paddingTop: top + (rail ? 16 : 0) + (fresh ? headSlots.topRoom : 0),
+        paddingTop: contentTop,
         paddingBottom: pageBottom,
     }
 
@@ -280,7 +286,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore, abo
         </Pressable>}
 
         <View className="border-b border-sm-line" style={gaps ? { marginTop: gaps.about } : undefined}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => onAbout()} className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                 {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                 <Text className="text-[15px] font-semibold">{t("About this manga", "Über diesen Manga")}</Text>
             </Pressable>

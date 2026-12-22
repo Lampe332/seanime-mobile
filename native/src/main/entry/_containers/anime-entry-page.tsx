@@ -478,9 +478,14 @@ export function AnimeEntryPage() {
     // R19 (Nick): the banner can be turned off in Settings › UI; the head then stands on the calm page ground
     const banner = entryBannerShown(fresh, bannerOn)
     const Head = fresh ? NewEntryHeader : EntryHeader
+    const toggleAbout = (textTop?: number) => {
+        // "Less" stands below a long text: its start comes back into view, else the page would stand somewhere further down
+        if (!wide && textTop !== undefined && textTop < contentTop) scrollRef.current?.scrollTo({ y: Math.max(0, pageScroll.get() + textTop - contentTop), animated: false })
+        setAboutPicked(!(aboutPicked ?? foreign))
+    }
     const inlineSwitch = !wide && tabs.length > 0 && <Animated.View ref={tabsAnchor} collapsable={false} onLayout={measureTabs} style={fresh ? inlineTabs : undefined}>{tabsRow}</Animated.View>
     const header = <Head entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} foreign={foreign}
-        aboutOpen={aboutPicked ?? foreign} onAbout={() => setAboutPicked(!(aboutPicked ?? foreign))} onEdit={() => setEditOpen(true)}
+        aboutOpen={aboutPicked ?? foreign} onAbout={toggleAbout} onEdit={() => setEditOpen(true)}
         onEpisodes={wide ? undefined : () => toEpisodes(!reduceMotion)}
         view={pageView} sources={tabs} onPickView={pickView}
         topRow={fresh || rail ? undefined : <ClassicTopRow onBack={() => trail.length > 0 ? trailBack() : router.back()}
@@ -678,7 +683,7 @@ function EntryHeader({ entry, details, detailsLoading, wide, tablet, foreign, on
         </Pressable>}
 
         <View className="border-b border-sm-line" style={gaps ? { marginTop: gaps.about } : undefined}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={onAbout}
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: aboutOpen }} onPress={() => onAbout()}
                 className="min-h-12 flex-row items-center gap-1.5 py-3 active:opacity-70">
                 {aboutOpen ? <ChevronDown size={16} color={colors.smTextSubtle} /> : <ChevronRight size={16} color={colors.smTextSubtle} />}
                 <Text className="text-[15px] font-semibold">{t("About this anime", "Über diesen Anime")}</Text>
