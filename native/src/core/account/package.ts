@@ -11,6 +11,7 @@ import type { CoreEnvironment } from "../registry"
 import { type PackageBinding, decryptPackage, encryptPackage, toB64 } from "./crypto"
 import { isAccountKey } from "./session"
 import type { Sodium } from "./sodium"
+import { type ListCollection, storedAnswer } from "../anilist/store"
 
 /*
  * The sync package: the backup file (backup.ts makeBackup) PLUS the secrets the file backup leaves out, because the
@@ -96,8 +97,15 @@ async function rawRows(database: CoreDatabase, name: SecretTable): Promise<Json[
 
 /** The package of this device: the backup, its stripped columns with their secrets, the preferences and the secured storage */
 export async function makePackage(environment: PackageEnvironment, app: AppSide): Promise<SyncPackage> {
-    const file = withoutDeviceTables(await makeBackup(environment, { appVersion: app.appVersion, preferences: app.preferences }))
+    const backup = await makeBackup(environment, { appVersion: app.appVersion, preferences: app.preferences })
+    const file = withoutDeviceTables(backup)
     const database = await environment.database()
+    // lists the user took the last title out of still have their heads: they stay in the package, so that each title's
+    // removal does. Lists never filled, or forgotten with an account, have none and remove nothing on other devices.
+    for (const kind of backup.emptyLists ?? []) {
+        const heads = await storedAnswer(database, `collection/${kind}`)
+        if (Array.isArray(heads) && heads.length > 0) file.localLists = { ...file.localLists, [kind]: listsFrom({}, kind) }
+    }
     for (const name of Object.keys(SECRET_TABLES) as SecretTable[]) file.tables[name] = await rawRows(database, name)
     const secrets: Record<string, string> = {}
     for (const name of SYNCED_SECRETS) {
@@ -209,6 +217,7 @@ const OWN_NUMBER: Partial<Record<string, string>> = { playlists: "dbId", metadat
 const HOME = "t/homeItems"
 const SECRET_PART = "s/"
 const PREFERENCE_PART = "p/"
+const LISTS_PART = "l/"
 
 /*
  * Rows and preferences whose fields two devices change apart (a switch each on one settings page, an extension's
@@ -243,6 +252,8 @@ const OBJECT = "{}"
 
 const tableOf = (key: string) => key.split("/")[1]!
 const isField = (key: string) => key.startsWith(FIELD_PART)
+/** A title of the lists kept on the device: a part of its own, so two devices' progress on different titles both stay */
+const isListTitle = (key: string) => key.startsWith(FIELD_PART + LISTS_PART)
 /** The row or preference a field part belongs to */
 const containerOf = (key: string) => key.slice(FIELD_PART.length, key.indexOf(FIELD))
 const fieldOf = (key: string) => key.slice(key.indexOf(FIELD) + 1)
@@ -255,6 +266,33 @@ function objectIn(text: string): Json | null {
     catch {
         return null
     }
+}
+
+/** The titles of a list collection by media id, each with the lists it stands in */
+type ListPlace = { list: Json, entry: Json }
+function listTitles(collection: unknown): Record<string, ListPlace[]> {
+    const titles: Record<string, ListPlace[]> = {}
+    for (const { entries, ...list } of (collection as ListCollection).MediaListCollection?.lists ?? []) {
+        for (const entry of (entries ?? []) as Json[]) {
+            const id = isRecord(entry.media) ? entry.media.id : undefined
+            if (typeof id === "number") (titles[id] ??= []).push({ list, entry })
+        }
+    }
+    return titles
+}
+
+/** Without titles one head stays, by which the device that gets them knows them as emptied (makePackage) */
+function listsFrom(titles: Json, kind: string): ListCollection {
+    if (Object.keys(titles).length === 0) {
+        return { MediaListCollection: { lists: [{ name: kind === "MANGA" ? "Reading" : "Watching", status: "CURRENT", isCustomList: false, entries: [] }] } }
+    }
+    const lists = new Map<string, Json & { entries: Json[] }>()
+    for (const { list, entry } of (Object.values(titles) as ListPlace[][]).flat()) {
+        const name = JSON.stringify([list.isCustomList === true, list.status, list.name])
+        if (!lists.has(name)) lists.set(name, { ...list, entries: [] })
+        lists.get(name)!.entries.push(entry)
+    }
+    return { MediaListCollection: { lists: [...lists.values()] } } as unknown as ListCollection
 }
 
 /** Every part of a package by its key: `t/<table>/<row key>`, `x/<extension file>`, `d/<disabled extension>`, `l/<list kind>`, `p/<preference>`, `s/<secret>`, `f/<row or preference>\u001f<field>` */
@@ -286,7 +324,10 @@ export function packageItems(pkg: SyncPackage): Map<string, unknown> {
     if ((pkg.tables.homeItems?.length ?? 0) > 0) items.set(HOME, pkg.tables.homeItems)
     for (const [name, text] of Object.entries(pkg.extensions.files)) items.set(`x/${name}`, text)
     for (const id of pkg.extensions.disabled) items.set(`d/${id}`, true)
-    for (const [kind, collection] of Object.entries(pkg.localLists ?? {})) items.set(`l/${kind}`, collection)
+    for (const [kind, collection] of Object.entries(pkg.localLists ?? {})) {
+        items.set(LISTS_PART + kind, OBJECT)
+        putFields(LISTS_PART + kind, listTitles(collection))
+    }
     for (const [key, text] of Object.entries(pkg.preferences)) {
         const fields = FIELD_PREFERENCES.has(key) ? objectIn(text) : null
         items.set(PREFERENCE_PART + key, fields ? OBJECT : text)
@@ -322,6 +363,7 @@ function isEmptyRow(key: string, value: unknown): boolean {
 /** A row or preference with its field parts put back (as the device's database or store holds it); any other part as it is */
 function wholeOf(key: string, value: unknown, fields: Json = {}): unknown {
     if (key.startsWith(PREFERENCE_PART)) return FIELD_PREFERENCES.has(key.slice(PREFERENCE_PART.length)) && value === OBJECT ? JSON.stringify(fields) : value
+    if (key.startsWith(LISTS_PART)) return value === OBJECT ? listsFrom(fields, key.slice(LISTS_PART.length)) : value
     const column = key.startsWith("t/") ? FIELD_COLUMNS[tableOf(key) as RowTable] : undefined
     const filled = isEmptyRow(key, value) && Object.keys(fields).length > 0
     return column && isRecord(value) && (value[column] === undefined || filled) ? { ...value, [column]: fields } : value
@@ -343,7 +385,7 @@ function packageFrom(base: SyncPackage, items: Map<string, unknown>, stamps: Sta
         if (key.startsWith("t/")) tables[tableOf(key) as RowTable]!.push(wholeOf(key, value, fields.get(key)) as Json)
         else if (key.startsWith("x/")) files[name] = value as string
         else if (key.startsWith("d/")) disabled.push(name)
-        else if (key.startsWith("l/")) lists[name] = value
+        else if (key.startsWith(LISTS_PART)) lists[name] = wholeOf(key, value, fields.get(key))
         else if (key.startsWith(PREFERENCE_PART)) preferences[name] = wholeOf(key, value, fields.get(key)) as string
         else if (key.startsWith(SECRET_PART)) secrets[name] = value as string
     }
@@ -360,6 +402,8 @@ function packageFrom(base: SyncPackage, items: Map<string, unknown>, stamps: Sta
 
 /** A part's content as text, the same on every device: without the number its database gave the row */
 function contentOf(key: string, value: unknown): string {
+    // a title's names and airing times are AniList's, refreshed by the app: no change the user made
+    if (isListTitle(key)) return JSON.stringify(canonical((value as ListPlace[]).map(({ list, entry: { media: _media, ...entry } }) => ({ list, entry }))))
     const own = key.startsWith("t/") ? OWN_NUMBER[tableOf(key)] : undefined
     if (!own || !isRecord(value)) return JSON.stringify(canonical(value))
     const { [own]: _own, ...content } = value
@@ -375,6 +419,7 @@ function ownTime(key: string, value: unknown): number {
 
 /** The time a part carries itself: a row's own, for a field its row's */
 function timeOf(key: string, items: Map<string, unknown>): number {
+    if (isListTitle(key)) return Math.max(0, ...((items.get(key) ?? []) as ListPlace[]).map(({ entry }) => typeof entry.updatedAt === "number" ? entry.updatedAt * 1000 : 0))
     const row = isField(key) ? containerOf(key) : key
     return ownTime(row, items.get(row))
 }
@@ -385,7 +430,7 @@ function timeOf(key: string, items: Map<string, unknown>): number {
  */
 function stampsOf(pkg: SyncPackage, items = packageItems(pkg)): Stamps {
     const changed: Record<string, number> = {}
-    for (const key of items.keys()) changed[key] = pkg.stamps?.changed[key] ?? (isField(key) ? pkg.stamps?.changed[containerOf(key)] : undefined) ?? timeOf(key, items)
+    for (const key of items.keys()) changed[key] = pkg.stamps?.changed[key] ?? (isField(key) && !isListTitle(key) ? pkg.stamps?.changed[containerOf(key)] : undefined) ?? timeOf(key, items)
     const deleted = Object.fromEntries(Object.entries(pkg.stamps?.deleted ?? {}).filter(([key]) => !items.has(key)))
     return { changed, deleted }
 }
@@ -440,31 +485,44 @@ export function stampChanges(before: Ledger | null, items: Map<string, unknown>,
             continue
         }
         const container = isField(key) ? containerOf(key) : key
-        const whole = !known || container === key ? unchangedWhole(container) : undefined
+        if (key.startsWith(LISTS_PART)) {
+            ledger.items[key] = [hash, known?.[1] ?? settling?.changed[key] ?? 0]
+            continue
+        }
+        const own = timeOf(key, items)
+        // a title carries the time of the user's last change: never older than that, nor as new as another title of its lists
+        const dated = isListTitle(key) && own > 0 && own <= now
+        const whole = !dated && (!known || container === key) ? unchangedWhole(container) : undefined
         if (whole) {
             ledger.items[key] = [hash, whole[1]]
             continue
         }
         const brought = settling?.changed[key]
-        if (typeof brought === "number") {
+        if (typeof brought === "number" && !(dated && own > brought)) {
             ledger.items[key] = [hash, brought]
             continue
         }
-        const own = timeOf(key, items)
         if (!before) {
             ledger.items[key] = [hash, own]
             continue
         }
-        const last = Math.max(known?.[1] ?? before.items[container]?.[1] ?? 0, before.deleted[key] ?? 0)
+        const last = Math.max(known?.[1] ?? (isListTitle(key) ? 0 : before.items[container]?.[1]) ?? 0, before.deleted[key] ?? 0)
         ledger.items[key] = [hash, own > last && own <= now ? own : Math.max(now, last + 1)]
     }
     const goneWithItsRow = (key: string) => isField(key) && !items.has(containerOf(key))
     for (const [key, time] of Object.entries(before?.deleted ?? {})) if (!items.has(key) && !goneWithItsRow(key)) ledger.deleted[key] = time
     for (const [key, known] of Object.entries(before?.items ?? {})) {
-        if (items.has(key) || goneWithItsRow(key)) continue
+        // lists gone as a whole went with an account (makePackage): that removes nothing elsewhere
+        if (items.has(key) || goneWithItsRow(key) || key.startsWith(LISTS_PART)) continue
         const removed = settling?.deleted[key]
         if (typeof removed === "number") ledger.deleted[key] = removed
-        else if (typeof settling?.changed[key] !== "number") ledger.deleted[key] = Math.max(now, known[1] + 1)
+        // a list is written in one piece, so a title it had and lacks was removed by the user, not by an apply that stopped
+        else if (typeof settling?.changed[key] !== "number" || isListTitle(key)) ledger.deleted[key] = Math.max(now, known[1] + 1, (settling?.changed[key] ?? 0) + 1)
+    }
+    // builds that take the lists as a whole go by this time alone
+    for (const [key, time] of [...Object.entries(ledger.items).map(([key, known]) => [key, known[1]] as const), ...Object.entries(ledger.deleted)]) {
+        const lists = isListTitle(key) ? ledger.items[containerOf(key)] : undefined
+        if (lists && lists[1] < time) ledger.items[containerOf(key)] = [lists[0], time]
     }
     return ledger
 }
@@ -562,6 +620,15 @@ export function mergePackages(local: SyncPackage, remote: SyncPackage): MergedPa
             else if (sideStamps.deleted[key] !== undefined) stamps.deleted[key] = sideStamps.deleted[key]
         }
     }
+    // a device of 4.6.0 compares the lists as a whole: merged ones that differ from the package's have to be newer than it
+    for (const lists of ["l/ANIME", "l/MANGA"]) {
+        const [time, theirTime] = [stamps.changed[lists], theirStamps.changed[lists]]
+        if (time === undefined || theirTime === undefined || time > theirTime) continue
+        const titles = [...items.keys(), ...theirs.keys()].filter(key => isField(key) && containerOf(key) === lists)
+        if (titles.every(key => items.has(key) && theirs.has(key) && contentOf(key, items.get(key)) === contentOf(key, theirs.get(key)))) continue
+        stamps.changed[lists] = theirTime + 1
+        ahead = true
+    }
     return { pkg: packageFrom(local, items, stamps), ahead }
 
     function mergePart(key: string) {
@@ -582,7 +649,7 @@ export function mergePackages(local: SyncPackage, remote: SyncPackage): MergedPa
             }
         }
         else if (here) {
-            if (theirTime !== undefined && theirTime > myTime!) {
+            if (theirTime !== undefined && theirTime > myTime! && !key.startsWith(LISTS_PART)) {
                 // removed elsewhere later: gone here too, except a secret, which stays here and is not sent back
                 if (secret) keep(key, mine.get(key), myTime!)
                 else stamps.deleted[key] = theirTime
@@ -593,7 +660,7 @@ export function mergePackages(local: SyncPackage, remote: SyncPackage): MergedPa
             }
         }
         else if (there) {
-            if (myTime !== undefined && myTime >= theirTime!) {
+            if (myTime !== undefined && myTime >= theirTime! && !key.startsWith(LISTS_PART)) {
                 stamps.deleted[key] = won(myTime, theirTime)
                 if (!secret) ahead = true
             }
@@ -616,6 +683,7 @@ function lifted(stamps: Stamps, items: Map<string, unknown>): Stamps {
         const container = isField(key) ? containerOf(key) : undefined
         if (container !== undefined && items.has(container)) changed[container] = Math.max(changed[container]!, changed[key]!)
     }
+    for (const [key, time] of Object.entries(stamps.deleted)) if (isListTitle(key) && items.has(containerOf(key))) changed[containerOf(key)] = Math.max(changed[containerOf(key)]!, time)
     return { changed, deleted: stamps.deleted }
 }
 
