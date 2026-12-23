@@ -16,8 +16,8 @@ import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
 import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import {
-    assSubtitlePos, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes,
-    controlSizes, headerPills, NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, PILL_FONT, PILL_GAP, PILL_HEIGHT, PILL_ICON, PILL_PAD, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipShortened, SUB_MARGIN_X,
+    assSubtitlePos, BAR_GAP, barButtonHitSlop, barsHeight, barsSubtitleMargin, BOX_BAR_FADE, BOX_SKIP_HEIGHT, bottomPad, boxControlSizes,
+    controlSizes, NARROW_SUB_LINES, narrowSubtitle, narrowSubtitleScale, pictureArea, restingSubtitleMargin, sideSubtitleMargin, SKIP_HEIGHT, skipShortened, SUB_MARGIN_X,
     textRoom, topPad,
 } from "./control-sizes"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
@@ -46,8 +46,6 @@ import { Image } from "expo-image"
 import { useKeepAwake } from "expo-keep-awake"
 import { useGlobalSearchParams, usePathname, useRouter } from "expo-router"
 import { useAtom, useAtomValue, useSetAtom } from "jotai"
-import Captions from "lucide-react-native/icons/captions"
-import Film from "lucide-react-native/icons/film"
 import Maximize from "lucide-react-native/icons/maximize"
 import Minimize from "lucide-react-native/icons/minimize"
 import Settings from "lucide-react-native/icons/settings"
@@ -106,7 +104,6 @@ import {
     pickTrack,
     type PlayerTrack,
     ofOpenEpisode,
-    runningQuality,
     rememberLanguage,
     rememberTrack,
     SCRUB_IDLE,
@@ -144,6 +141,7 @@ import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
 import { SHEET_PICTURE_TOP, sheetPictureAlign } from "./player-window-layout"
+import { SubtitlesAudioIcon } from "./subtitles-audio-icon"
 import { useRealWindow } from "./page-window"
 import { castTitle, playerCastUrl } from "./player-cast"
 import { CastPill, CastSheet, usePlayerCast } from "./player-cast-panel"
@@ -1334,37 +1332,17 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const barFadeTop = box ? BOX_BAR_FADE : 24
     // the scrub time stands over the row inside this layer, which cuts off what leaves it
     const barFadeBottom = 28
-    // an upright phone in fullscreen: the labelled buttons have a row of their own under the title
-    const pillRow = fullscreen && window.width < 560
     const barHeight = barsHeight(frameWidth, !mini && !box, edge.bottom)
-    const topBarHeight = topPad(frameWidth, fillsScreen, edge.top) + vc.button + (pillRow ? PILL_GAP + PILL_HEIGHT : 0)
+    const topBarHeight = topPad(frameWidth, fillsScreen, edge.top) + vc.button
 
-    // the labelled buttons, all in the picture (control-sizes headerPills); a small card has only the languages and the
-    // settings, its title stands on the page and the menu has the rest
+    // a small card has no title in the picture, it stands on the page
     const smallCard = !!box && frameWidth < 560
     const manyQualities = (online?.qualities?.length ?? 0) > 1
-    const qualityNow = runningQuality(online?.quality, online?.qualityTexts)
-    const qualityText = !smallCard && manyQualities ? qualityNow ?? t("Quality", "Qualität") : null
     const languagesText = t("Subtitles & audio", "Untertitel & Ton")
     const settingsText = t("Settings", "Einstellungen")
     const barRoom = frameWidth - edge.left - edge.right - vc.padX * 2
     // beside the X: the online page has its own episode arrows over the card, every other card keeps them here
     const episodeButtons = (fullscreen || owner !== "online") && (playlist.hasPreviousEpisode || playlist.hasNextEpisode)
-    const headRoom = barRoom - (vc.button + PILL_GAP) * (episodeButtons ? 3 : 1)
-    const rowTexts = { languages: languagesText, quality: qualityText }
-    const headWords = headerPills({
-        room: headRoom, title: !smallCard, fontScale: window.fontScale,
-        texts: pillRow ? { languages: null, quality: null, settings: settingsText } : { ...rowTexts, settings: settingsText },
-    })
-    const rowWords = pillRow ? headerPills({ room: barRoom, title: false, texts: { ...rowTexts, settings: null }, fontScale: window.fontScale }) : headWords
-    const inPicture = { quality: qualityText !== null }
-
-    const pillButtons = <>
-        <PillButton icon={Captions} label={languagesText} text={rowWords.languages ? languagesText : null} disabled={!hasVideo} onPress={button => openMenu("languages", button)} />
-        {qualityText !== null && (
-            <PillButton icon={Film} label={`${t("Quality", "Qualität")} ${qualityNow ?? ""}`.trim()} text={rowWords.quality ? qualityText : null} disabled={!source} onPress={button => openMenu("quality", button)} />
-        )}
-    </>
 
     const skipText = (label: string) => t(`Skip ${label}`, `${label} überspringen`)
     const skipShort = t("Skip", "Überspringen")
@@ -1759,10 +1737,10 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     }}>
                         {/* Top left the X, which closes the player in every size (small again: the size button or Back), the episode
                             before and after (Nick, 22.12.), the title,
-                            then the labelled buttons; an upright phone has them in a second row. Picture in picture, the TV and the
-                            volume are in the menu. What needs the video has its place from the start, dimmed until then. */}
+                            then subtitles and audio, and the settings (Nick, 23.12.: two icons without words). Quality, speed, picture in
+                            picture, the TV and the volume are in the settings. What needs the video has its place from the start, dimmed until then. */}
                         <BarSizeContext value={vc.button}><BarDiscContext value>
-                        <View className="flex-row items-center" style={{ minHeight: vc.button, gap: PILL_GAP }}>
+                        <View className="flex-row items-center" style={{ minHeight: vc.button, gap: BAR_GAP }}>
                             <BarButton label={t("Close player", "Player schließen")} onPress={() => void close()}><X size={barIcon} color="#fff" /></BarButton>
                             {episodeButtons && <>
                                 <BarButton label={t("Previous episode", "Vorherige Folge")} disabled={!playlist.hasPreviousEpisode} onPress={() => switchEpisode("previous")}>
@@ -1778,10 +1756,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                                     {!!title && <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: vc.titleText + 1 }}>{title}</Text>}
                                 </>}
                             </View>
-                            {!pillRow && pillButtons}
-                            <PillButton icon={Settings} label={settingsText} text={headWords.settings ? settingsText : null} onPress={button => openMenu("main", button)} />
+                            <BarButton label={languagesText} disabled={!hasVideo} onPress={button => openMenu("languages", button)}>
+                                <SubtitlesAudioIcon size={barIcon} color="#fff" />
+                            </BarButton>
+                            <BarButton label={settingsText} onPress={button => openMenu("main", button)}><Settings size={barIcon} color="#fff" /></BarButton>
                         </View>
-                        {pillRow && <View className="flex-row items-center" style={{ marginTop: PILL_GAP, paddingLeft: 4, gap: PILL_GAP }}>{pillButtons}</View>}
                         </BarDiscContext></BarSizeContext>
                     </BarsLayer>
 
@@ -1962,7 +1941,6 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     setMenuOpen(false)
                     playerCast.setOpen(true)
                 } : undefined}
-                inPicture={inPicture}
                 qualities={online?.qualities}
                 quality={online?.quality}
                 qualityTexts={online?.qualityTexts}
@@ -2048,29 +2026,6 @@ function BarButton({ label, disabled = false, onPress, children }: { label: stri
             style={({ pressed }) => ({ width: size, height: size, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.92 : 1 }] })}
         >
             {children}
-        </Pressable>
-    )
-}
-
-/** A labelled button of the top bar; without room its `text` goes (headerPills), the icon and TalkBack's name stay */
-function PillButton({ icon: Icon, label, text, disabled = false, onPress }: {
-    icon: typeof Captions, label: string, text: string | null, disabled?: boolean, onPress: (button: ViewRef | null) => void
-}) {
-    const ref = React.useRef<ViewRef>(null)
-    return (
-        <Pressable
-            ref={ref}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            accessibilityState={{ disabled }}
-            disabled={disabled}
-            onPress={() => onPress(ref.current)}
-            hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
-            className="flex-row items-center justify-center rounded-full border border-white/25 bg-black/30 active:bg-black/45"
-            style={({ pressed }) => ({ height: PILL_HEIGHT, paddingHorizontal: PILL_PAD, gap: 6, opacity: disabled ? 0.4 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}
-        >
-            <Icon size={PILL_ICON} color="#fff" />
-            {!!text && <Text numberOfLines={1} className="font-semibold text-white" style={{ fontSize: PILL_FONT, fontVariant: ["tabular-nums"] }}>{text}</Text>}
         </Pressable>
     )
 }

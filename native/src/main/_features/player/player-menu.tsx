@@ -55,7 +55,6 @@ import {
     CAPTION_BACKGROUND_OPACITIES,
     CAPTION_SHADOWS,
     captionLook,
-    landscapeMenuPlacement,
     type MenuOption,
     optionText,
     rememberedCodes,
@@ -78,10 +77,16 @@ import {
 } from "./player-menu-logic"
 import { sliderFromVolume, volumeFromSlider } from "./player-volume"
 import {
+    CARD_PAD,
+    CHIP_FONT,
+    CHIP_GAP,
+    chipColumns,
     HEIGHT_MAX,
     HEIGHT_MIN,
     languageRows,
     LOOK_COLORS,
+    LOOK_GAP,
+    lookLayout,
     lookRows,
     type MenuEntry,
     menuEntries,
@@ -93,6 +98,8 @@ import {
     stepDelay,
     stepHeight,
     stepPercent,
+    switchRoom,
+    valueWidth,
     WINDOW_GAP,
     WINDOW_HEAD,
     WINDOW_PAD,
@@ -148,7 +155,7 @@ const pageFromRight = new Keyframe({ 0: { opacity: 0, transform: [{ translateX: 
     .duration(150).reduceMotion(ReduceMotion.System)
 
 /*
- * The player's two windows, "Subtitles & audio" and "Settings", and the small lists of the quality and speed pills. No
+ * The player's two windows, "Subtitles & audio" and "Settings", made of the same blocks: rows on cards, chips, steppers. No
  * backdrop, so the picture and its subtitle stay to be seen; a tap beside it, the X or Back closes (Back in a choice first
  * goes back to the settings). Landscape and tablet: one area at the top (player-window-layout menuWindow); portrait: a
  * sheet at the bottom edge.
@@ -189,8 +196,6 @@ export function PlayerMenu(props: {
     volume?: { value: number, set: (value: number) => void }
     onPictureInPicture?: () => void
     onCast?: () => void
-    /** what already stands as a pill in the picture and is left out here */
-    inPicture?: { quality: boolean }
 }) {
     const colors = useThemeColors()
     const { open, onOpenChange, onPageChange, anchor, page } = props
@@ -237,15 +242,15 @@ export function PlayerMenu(props: {
     }, [open, back, windowSize.width, windowSize.height])
 
     const still = useMotionMode() === "reduced"
-    const area = menuWindow({ screen: window, insets, isTablet, keyboard, languages: page === "languages" })
-    // the list of the quality pill hangs under its pill
-    const popover = landscape && !canGoBack && page === "quality"
-    const placed = popover ? landscapeMenuPlacement(window, anchor, isTablet, insets) : null
-    const padBottom = landscape ? (placed ? 8 : 4) : keyboard ? 12 : Math.max(12, insets.bottom)
-    const padTop = area.kind === "sheet" || placed ? 8 : 4
-    const height = placed ? placed.maxHeight - keyboard : area.height
-    const { left, top, width } = placed ?? area
-    const originX = placed?.side ? width : anchor ? Math.min(width, Math.max(0, anchor.x + anchor.width / 2 - left)) : width / 2
+    const area = menuWindow({
+        screen: window, insets, isTablet, keyboard, languages: page === "languages", fontScale: windowSize.fontScale,
+        // "More" is the longest column: another player and Advanced are always there
+        rows: 2 + [props.onPictureInPicture, props.onCast, props.onSave, props.onKeep].filter(Boolean).length,
+    })
+    const padTop = area.kind === "sheet" ? 8 : 4
+    const padBottom = landscape ? 8 : keyboard ? 12 : Math.max(12, insets.bottom)
+    const { left, top, width, height } = area
+    const originX = anchor ? Math.min(width, Math.max(0, anchor.x + anchor.width / 2 - left)) : width / 2
 
     return (
         <View pointerEvents="box-none" style={StyleSheet.absoluteFill} onLayout={e => {
@@ -264,7 +269,7 @@ export function PlayerMenu(props: {
                             ? { position: "absolute", top, left, width, borderRadius: 20, transformOrigin: `${originX}px 0px` }
                             : { position: "absolute", left: 0, right: 0, bottom: keyboard, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
                         // the window keeps its size from page to page; a sheet is as high as its page, up to its limit
-                        !placed && (landscape || page === "languages") ? { height } : null,
+                        landscape || page === "languages" ? { height } : null,
                         { backgroundColor: colors.smSurface, paddingHorizontal: WINDOW_PAD, paddingTop: padTop, paddingBottom: padBottom, elevation: 16 },
                     ]}
                 >
@@ -274,7 +279,7 @@ export function PlayerMenu(props: {
                         <Animated.View key={page} entering={still ? undefined : page === "main" ? pageFromLeft : pageFromRight}>
                             {page === "languages"
                                 ? <LanguagesWindow {...props} close={close} area={area} />
-                                : <MenuPages {...props} back={canGoBack ? back : undefined} close={close} wide={area.kind === "wide" && !placed} width={width} />}
+                                : <MenuPages {...props} back={canGoBack ? back : undefined} close={close} wide={area.kind === "wide"} width={width} />}
                         </Animated.View>
                     </MenuRoom>
                 </Animated.View>
@@ -288,7 +293,7 @@ type MenuProps = React.ComponentProps<typeof PlayerMenu>
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
 function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality, onSave, saving, onKeep, keepState,
-    onTranslateSettings, volume, onPictureInPicture, onCast, inPicture, open, back, close, wide, width }: MenuProps & {
+    onTranslateSettings, volume, onPictureInPicture, onCast, open, back, close, wide, width }: MenuProps & {
     /** absent on the page the menu was opened on */
     back?: () => void
     close: () => void
@@ -344,23 +349,23 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
     if (page === "main") {
         const keepRow = keepRowOf(!!onKeep, keepState ?? "idle", t)
         const entries = menuEntries({
-            wide, inPicture, qualities: qualities?.length ?? 0, volume: !!volume, pip: !!onPictureInPicture, cast: !!onCast, save: !!onSave, keep: !!keepRow && !!onKeep,
+            wide, qualities: qualities?.length ?? 0, volume: !!volume, pip: !!onPictureInPicture, cast: !!onCast, save: !!onSave, keep: !!keepRow && !!onKeep,
         })
         const leave = (action?: () => void) => () => {
             close()
             action?.()
         }
+        // speed and quality: rows on top of their columns, or the two fields above the groups
+        const Setting = wide ? LinkRow : FieldButton
         const row = (entry: MenuEntry) => {
             switch (entry) {
-                case "speed": return <LinkRow key={entry} label={t("Speed", "Tempo")} value={speedName(speed)} onPress={() => onPageChange("speed")} />
-                case "quality": return <LinkRow key={entry} label={t("Quality", "Qualität")} value={runningQuality(quality, qualityTexts) ?? (qualityTexts?.length ? undefined : quality)} onPress={() => onPageChange("quality")} />
+                case "speed": return <Setting key={entry} label={t("Speed", "Tempo")} value={speedName(speed)} onPress={() => onPageChange("speed")} />
+                case "quality": return <Setting key={entry} label={t("Quality", "Qualität")} value={runningQuality(quality, qualityTexts) ?? (qualityTexts?.length ? undefined : quality)} onPress={() => onPageChange("quality")} />
                 case "skip": return <SwitchRow key={entry} label={t("Auto skip", "Auto überspringen")} checked={autoSkip} onChange={setAutoSkip} />
                 case "autoNext": return <SwitchRow key={entry} label={t("Auto next", "Nächste Folge automatisch")} checked={autoNext} onChange={setAutoNext} />
                 case "sleep": return <LinkRow key={entry} label={t("Sleep timer", "Sleep-Timer")} value={sleepLabel} onPress={() => onPageChange("sleep")} />
                 case "autoPlay": return <SwitchRow key={entry} label={t("Play as soon as it opens", "Beim Öffnen abspielen")} checked={autoPlay} onChange={setAutoPlay} />
-                case "advanced": return wide
-                    ? <ActionRow key={entry} icon={SlidersHorizontal} label={t("Advanced", "Erweitert")} chevron onPress={() => onPageChange("advanced")} />
-                    : <LinkRow key={entry} label={t("Advanced", "Erweitert")} onPress={() => onPageChange("advanced")} />
+                case "advanced": return <ActionRow key={entry} icon={SlidersHorizontal} label={t("Advanced", "Erweitert")} chevron onPress={() => onPageChange("advanced")} />
                 case "volume": return volume ? <VolumeRow key={entry} value={volume.value} onChange={volume.set} /> : null
                 case "boost": return <LinkRow key={entry} label={t("Volume boost", "Lautstärke-Boost")} value={boostLabel} onPress={() => onPageChange("boost")} />
                 case "fit": return <LinkRow key={entry} label={t("Picture", "Bildformat")} value={fitLabel(fit, t)} onPress={() => onPageChange("fit")} />
@@ -390,8 +395,8 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                     <View className="absolute right-0"><CloseButton onPress={close} /></View>
                 </View>
             }>
-                <View className="flex-row items-start" style={{ columnGap: WINDOW_GAP }}>
-                    {groups.map(group => <View key={group.title} className="min-w-0 flex-1">{group.rows}</View>)}
+                <View className="flex-row items-stretch" style={{ columnGap: WINDOW_GAP }}>
+                    {groups.map(group => <View key={group.title} className={cn(CARD, "min-w-0 flex-1")}><Group>{group.rows}</Group></View>)}
                 </View>
             </MenuScroll>
         )
@@ -402,21 +407,15 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
                     <CloseButton onPress={close} />
                 </View>
             }>
-                {entries.fields.length > 0 && (
-                    <View className="mb-2 flex-row gap-2">
-                        {entries.fields.map(entry => <View key={entry} className="min-w-0 flex-1 overflow-hidden rounded-surface bg-sm-surface-raised">{row(entry)}</View>)}
-                    </View>
-                )}
-                <View style={{ rowGap: 10 }}>
-                    {groups.map((group, index) => (
-                        <View key={group.title}>
-                            <Text accessibilityRole="header" className="mx-3 mb-1 text-[13px] font-medium leading-[17px] text-sm-text-subtle">{group.title}</Text>
-                            <View className="overflow-hidden rounded-surface bg-sm-surface-raised">
-                                {index === 2 && paired ? <Pairs>{group.rows}</Pairs> : group.rows}
-                            </View>
-                        </View>
-                    ))}
+                <View className="flex-row" style={{ columnGap: WINDOW_GAP }}>
+                    {entries.fields.map(entry => <View key={entry} className={cn(CARD, "min-w-0 flex-1")}>{row(entry)}</View>)}
                 </View>
+                {groups.map((group, index) => (
+                    <View key={group.title}>
+                        <CardTitle>{group.title}</CardTitle>
+                        <View className={CARD}>{index === 2 && paired ? <Pairs lines>{group.rows}</Pairs> : <Group>{group.rows}</Group>}</View>
+                    </View>
+                ))}
             </MenuScroll>
         )
     }
@@ -426,10 +425,10 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         case "quality":
             if (qualityTexts?.length) return (
                 <Page title={t("Quality", "Qualität")} {...head}>
-                    {qualityTexts.map(choice => <StreamOptionRow key={choice.quality} checked={choice.quality === quality} choice={choice} onPress={() => {
+                    <Choices>{qualityTexts.map(choice => <StreamOptionRow key={choice.quality} checked={choice.quality === quality} choice={choice} onPress={() => {
                         onQuality?.(choice.quality)
                         close()
-                    }} />)}
+                    }} />)}</Choices>
                 </Page>
             )
             return (
@@ -445,19 +444,17 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         case "speed":
             return (
                 <Page title={t("Playback speed", "Tempo")} {...head}>
-                    <Text className="mt-2 text-center font-semibold" style={{ fontVariant: ["tabular-nums"] }}>{speedName(speed)}</Text>
-                    <View className="mt-1 flex-row items-center gap-1.5">
-                        <GrayButton label="-" accessibilityLabel={t("Decrease playback speed", "Langsamer")} disabled={speed <= SPEED_MIN}
-                            onPress={() => onSpeed(stepSpeed(speed, -SPEED_STEP))} className="w-14 flex-none" />
-                        <View className="flex-1">
-                            <Slider value={speed} min={SPEED_MIN} max={SPEED_MAX} step={SPEED_STEP} onValueChange={v => onSpeed(Math.round(v * 100) / 100)}
-                                accessibilityLabel={t("Playback speed", "Tempo")} />
+                    <View className={cn(CARD, "py-2")} style={{ paddingHorizontal: CARD_PAD }}>
+                        <View className="flex-row items-center justify-center gap-3">
+                            <RoundButton icon={Minus} label={t("Decrease playback speed", "Langsamer")} disabled={speed <= SPEED_MIN} onPress={() => onSpeed(stepSpeed(speed, -SPEED_STEP))} />
+                            <Text accessibilityLiveRegion="polite" className="text-center text-[26px] font-semibold leading-[32px]"
+                                style={{ minWidth: 88 * fontScale, fontVariant: ["tabular-nums"] }}>{speedName(speed)}</Text>
+                            <RoundButton icon={Plus} label={t("Increase playback speed", "Schneller")} disabled={speed >= SPEED_MAX} onPress={() => onSpeed(stepSpeed(speed, SPEED_STEP))} />
                         </View>
-                        <GrayButton label="+" accessibilityLabel={t("Increase playback speed", "Schneller")} disabled={speed >= SPEED_MAX}
-                            onPress={() => onSpeed(stepSpeed(speed, SPEED_STEP))} className="w-14 flex-none" />
-                    </View>
-                    <View className="mt-3 flex-row items-center gap-1.5">
-                        {SPEED_PRESETS.map(p => <GrayButton key={p} label={speedName(p)} checked={p === speed} onPress={() => onSpeed(p)} className="flex-1" />)}
+                        <Slider value={speed} min={SPEED_MIN} max={SPEED_MAX} step={SPEED_STEP} onValueChange={v => onSpeed(Math.round(v * 100) / 100)}
+                            accessibilityLabel={t("Playback speed", "Tempo")} />
+                        <ChipRow label={t("Playback speed", "Tempo")} width={width - 2 * WINDOW_PAD - 2 * CARD_PAD} value={speed} onChange={onSpeed}
+                            options={SPEED_PRESETS.map(value => ({ value, name: speedName(value) }))} />
                     </View>
                 </Page>
             )
@@ -505,26 +502,28 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
         case "advanced":
             return (
                 <Page title={t("Advanced", "Erweitert")} {...head}>
-                    <SwitchRow label={t("Mark skippable parts on the seek bar", "Überspringbare Stellen auf der Zeitleiste markieren")} checked={highlight} onChange={setHighlight} />
-                    <TextField
-                        label={t("Skip patterns", "Muster zum Überspringen")}
-                        help={t("Regular expressions for extra chapters to skip, separated by commas. Upper and lower case don't matter. Opening and ending rules stay active.",
-                            "Reguläre Ausdrücke für weitere Kapitel, die übersprungen werden, mit Kommas getrennt. Groß- und Kleinschreibung ist egal. Die Regeln für Opening und Ending bleiben aktiv.")}
-                        placeholder="^Intro$,^Outro$,^Preview$"
-                        value={preferences.skipPatterns}
-                        validate={getSkipPatternError}
-                        onApply={value => setPreferences(current => ({ ...current, skipPatterns: value.trim() }))}
-                    />
-                    <TextField
-                        label={t("Ignored subtitles", "Ignorierte Untertitel")}
-                        help={t("Subtitle tracks with these names are not chosen automatically. Separate names with commas.",
-                            "Untertitelspuren mit diesen Namen werden nicht automatisch gewählt. Trenne die Namen mit Kommas.")}
-                        placeholder="signs & songs,signs/songs"
-                        value={settings.preferredSubtitleBlacklist}
-                        onApply={value => setSettings({ ...settings, preferredSubtitleBlacklist: value })}
-                    />
+                    <View className={CARD}><Group>
+                        <SwitchRow label={t("Mark skippable parts on the seek bar", "Überspringbare Stellen auf der Zeitleiste markieren")} checked={highlight} onChange={setHighlight} />
+                        <TextField
+                            label={t("Skip patterns", "Muster zum Überspringen")}
+                            help={t("Regular expressions for extra chapters to skip, separated by commas. Upper and lower case don't matter. Opening and ending rules stay active.",
+                                "Reguläre Ausdrücke für weitere Kapitel, die übersprungen werden, mit Kommas getrennt. Groß- und Kleinschreibung ist egal. Die Regeln für Opening und Ending bleiben aktiv.")}
+                            placeholder="^Intro$,^Outro$,^Preview$"
+                            value={preferences.skipPatterns}
+                            validate={getSkipPatternError}
+                            onApply={value => setPreferences(current => ({ ...current, skipPatterns: value.trim() }))}
+                        />
+                        <TextField
+                            label={t("Ignored subtitles", "Ignorierte Untertitel")}
+                            help={t("Subtitle tracks with these names are not chosen automatically. Separate names with commas.",
+                                "Untertitelspuren mit diesen Namen werden nicht automatisch gewählt. Trenne die Namen mit Kommas.")}
+                            placeholder="signs & songs,signs/songs"
+                            value={settings.preferredSubtitleBlacklist}
+                            onApply={value => setSettings({ ...settings, preferredSubtitleBlacklist: value })}
+                        />
+                    </Group></View>
                     {!!mediaPlayer && (
-                        <View className="mt-3">
+                        <View className={cn(CARD, "pb-2")} style={{ marginTop: WINDOW_GAP }}>
                             <SwitchRow label={t("Translate subtitles", "Untertitel übersetzen")} checked={translate.enabled}
                                 onChange={value => patchMediaPlayer([["vcTranslate", value]])} />
                             <Para className="mx-3 mb-1">{t("Automatically translates subtitle tracks into the chosen language.", "Übersetzt Untertitelspuren automatisch in die gewählte Sprache.")}</Para>
@@ -638,41 +637,43 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
     if (area.kind === "wide") return (
         <View style={{ height: room }}>
             <View className="flex-row items-center" style={{ height: WINDOW_HEAD, columnGap: WINDOW_GAP }}>
-                <ColumnTitle className="flex-1 pl-2">{title.sub}</ColumnTitle>
-                <ColumnTitle className="flex-1 pl-2">{title.audio}</ColumnTitle>
+                <ColumnTitle className="flex-1">{title.sub}</ColumnTitle>
+                <ColumnTitle className="flex-1">{title.audio}</ColumnTitle>
                 <View className="flex-row items-center" style={{ width: area.lookWidth }}>
-                    <ColumnTitle className="flex-1" flush>{title.look}</ColumnTitle>
+                    <ColumnTitle className="flex-1">{title.look}</ColumnTitle>
                     {reset}
                     <CloseButton onPress={close} />
                 </View>
             </View>
             <View className="min-h-0 flex-1 flex-row" style={{ columnGap: WINDOW_GAP }}>
-                <View className="min-w-0 flex-1">{subtitles}</View>
-                <View className="min-w-0 flex-1">{audio}</View>
-                <MenuScrollArea style={{ width: area.lookWidth }}>{look}</MenuScrollArea>
+                <View className={cn(CARD, "min-w-0 flex-1")}>{subtitles}</View>
+                <View className={cn(CARD, "min-w-0 flex-1")}>{audio}</View>
+                <View className={CARD} style={{ width: area.lookWidth }}><MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></View>
             </View>
         </View>
     )
 
-    const lists = <View className="flex-row" style={{ height: 4 * WINDOW_ROW, columnGap: 8 }}>
-        <View className="min-w-0 flex-1">{subtitles}</View>
-        <View className="min-w-0 flex-1">{audio}</View>
+    const lists = <View className="flex-row" style={{ columnGap: WINDOW_GAP }}>
+        {[{ name: title.sub, list: subtitles }, { name: title.audio, list: audio }].map(({ name, list }) => (
+            <View key={name} className="min-w-0 flex-1">
+                <CardTitle className="mt-0">{name}</CardTitle>
+                <View className={CARD} style={{ height: 4 * WINDOW_ROW + 8 }}>{list}</View>
+            </View>
+        ))}
     </View>
-    const lookHead = <View className="flex-row items-center" style={{ minHeight: WINDOW_HEAD }}>
-        <ColumnTitle className="flex-1 pl-2">{title.look}</ColumnTitle>
-        <BoldSwitch settings={settings} onChange={setSettings} kind={subtitleKind} disabled={!lookRows(subtitleKind, subId > 0, assStyles).style} />
+    const lookHead = <View className="mt-1 flex-row items-center" style={{ minHeight: WINDOW_HEAD }}>
+        <CardTitle className="mb-0 mt-0 min-w-0 flex-1">{title.look}</CardTitle>
         {reset}
     </View>
     return (
         <View style={{ height: room }}>
             <View className="flex-row items-center" style={{ height: WINDOW_HEAD }}>
-                <ColumnTitle className="flex-1 pl-2">{title.sub}</ColumnTitle>
-                <ColumnTitle className="flex-1 pl-2">{title.audio}</ColumnTitle>
-                <View className="absolute right-0"><CloseButton onPress={close} /></View>
+                <ColumnTitle className="flex-1">{t("Subtitles & audio", "Untertitel & Ton")}</ColumnTitle>
+                <CloseButton onPress={close} />
             </View>
             {area.kind === "sheet"
-                ? <>{lists}{lookHead}<MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></>
-                : <MenuScrollArea style={{ flex: 1 }}>{lists}{lookHead}{look}</MenuScrollArea>}
+                ? <>{lists}{lookHead}<View className={cn(CARD, "min-h-0 flex-1")}><MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></View></>
+                : <MenuScrollArea style={{ flex: 1 }}>{lists}{lookHead}<View className={CARD}>{look}</View></MenuScrollArea>}
         </View>
     )
 }
@@ -700,7 +701,7 @@ function TrackList({ title, rows, foot }: { title: string, rows: TrackRow[], foo
                 place.current.visible = e.nativeEvent.layout.height
                 showChosen()
             }}>
-            <View accessibilityRole="radiogroup" accessibilityLabel={title} onStartShouldSetResponder={claimTouch}>
+            <View accessibilityRole="radiogroup" accessibilityLabel={title} onStartShouldSetResponder={claimTouch} className="p-1">
                 {rows.map(row => (
                     <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: row.checked }}
                         accessibilityLabel={[title, row.name, row.note].filter(Boolean).join(", ")}
@@ -718,7 +719,7 @@ function TrackList({ title, rows, foot }: { title: string, rows: TrackRow[], foo
                     </Pressable>
                 ))}
             </View>
-            {!!foot && <Text className="mx-2 my-2 text-xs leading-[16px] text-sm-text-muted">{foot}</Text>}
+            {!!foot && <Text className="mx-3 mb-3 mt-1 text-xs leading-[16px] text-sm-text-muted">{foot}</Text>}
         </ScrollView>
     )
 }
@@ -734,7 +735,7 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
     const t = useTr()
     const language = useAtomValue(appLanguageAtom)
     const wide = area.kind === "wide"
-    const labelWidth = area.lookWidth === 440 || area.width < 400 ? 80 : 96
+    const { fontScale } = useRealWindow()
     const works = lookRows(kind, playing, assStyles)
     const ass = kind === "ass"
     const caption = captionLook(settings)
@@ -755,7 +756,15 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
     const setHeight = (value: number | null) => value !== null && onChange({ ...settings, subtitleHeight: value })
     const delay = settings.subtitleDelay ?? 0
 
-    const labels = { size: t("Size", "Größe"), height: t("Subtitle height", "Höhe"), delay: t("Delay", "Versatz") }
+    const labels = { size: t("[subtitle] Size", "Größe"), height: t("Subtitle height", "Höhe"), delay: t("Delay", "Versatz") }
+    const text = {
+        colour: t("Text color", "Textfarbe"), background: t("[subtitle] Background", "Hintergrund"), shadow: ass ? t("Outline", "Kontur") : t("Shadow", "Schatten"),
+        bold: t("Bold", "Fett"), none: t("None", "Ohne"),
+    }
+    const layout = lookLayout({
+        labels: { size: labels.size, height: labels.height, rows: [labels.delay, text.colour, text.background, text.shadow] },
+        width: (wide ? area.lookWidth : area.width - 2 * WINDOW_PAD) - 2 * CARD_PAD, wide, fontScale,
+    })
     const size = (
         <Stepper value={`${percent} %`} disabled={!works.size}
             down={{ icon: Minus, label: `${labels.size}, ${smaller ?? percent} %`, disabled: smaller === null, onPress: () => setPercent(smaller) }}
@@ -767,69 +776,68 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
             up={{ icon: ArrowUp, label: `${labels.height}, ${higher ?? HEIGHT_MAX}`, disabled: higher === null, onPress: () => setHeight(higher) }} />
     )
     const delayStep = (step: number) => {
-        const text = `${step < 0 ? "−" : "+"}${formatNumber(Math.abs(step), language, 1)}`
-        return (
-            <Pressable key={step} accessibilityRole="button" accessibilityLabel={`${labels.delay}, ${text} s`} disabled={!works.place}
-                onPress={() => onChange({ ...settings, subtitleDelay: stepDelay(delay, step) })} className="h-12 min-w-12 flex-1 justify-center px-0.5 active:opacity-60">
-                <View className="h-9 items-center justify-center rounded-lg bg-sm-surface-control">
-                    <Text className="text-sm font-medium" style={{ fontVariant: ["tabular-nums"] }}>{text}</Text>
-                </View>
-            </Pressable>
-        )
+        const name = `${step < 0 ? "−" : "+"}${formatNumber(Math.abs(step), language, 1)}`
+        return <Chip key={step} name={name} label={`${labels.delay}, ${name} s`} disabled={!works.place} style={{ flex: 1 }}
+            onPress={() => onChange({ ...settings, subtitleDelay: stepDelay(delay, step) })} />
     }
 
     // a line on its own box has no shadow (mpv)
     const noShadow = !works.style || (!ass && caption.backgroundOpacity > 0)
+    const shadowWidth = layout.control - (wide ? switchRoom(text.bold, fontScale) : 0)
+    const names = <T extends number>(options: MenuOption<T>[]) => options.map(option => ({ value: option.value, name: option.value === 0 ? text.none : optionText(option, t) }))
     const shadow = ass
-        ? <Segments label={t("Outline", "Kontur")} options={SUBTITLE_OUTLINES} value={style.enabled ? style.outline : null} disabled={!works.style} onChange={outline => setStyle({ outline })} />
-        : <Segments label={t("Text shadow", "Textschatten")} options={CAPTION_SHADOWS} value={caption.textShadow} disabled={noShadow} onChange={textShadow => setCaption({ textShadow })} />
+        ? <ChipRow label={text.shadow} width={shadowWidth} options={names(SUBTITLE_OUTLINES)} value={style.enabled ? style.outline : null} disabled={!works.style} onChange={outline => setStyle({ outline })} />
+        : <ChipRow label={t("Text shadow", "Textschatten")} width={shadowWidth} options={names(CAPTION_SHADOWS)} value={caption.textShadow} disabled={noShadow} onChange={textShadow => setCaption({ textShadow })} />
     const colour = ass ? (style.enabled ? style.primaryColor : null) : caption.textColor
+    const bold = <BoldSwitch settings={settings} onChange={onChange} kind={kind} disabled={!works.style} row={!wide} />
     return (
-        <>
-            {wide ? (
-                <View className="flex-row items-center justify-between" style={{ minHeight: WINDOW_ROW, columnGap: 8 }}>
-                    <LookLabel style={area.lookWidth === 440 ? {} : { width: labelWidth }} disabled={!works.size}>{labels.size}</LookLabel>
+        <Group>
+            {layout.size !== null ? (
+                <View className="flex-row items-center" style={{ minHeight: WINDOW_ROW, columnGap: LOOK_GAP, paddingHorizontal: CARD_PAD }}>
+                    <LookLabel style={{ width: layout.size }} disabled={!works.size}>{labels.size}</LookLabel>
                     {size}
                     <LookLabel style={{ flex: 1, textAlign: "right" }} disabled={!works.place}>{labels.height}</LookLabel>
                     {place}
                 </View>
-            ) : (
-                <>
-                    <LookRow label={labels.size} inset disabled={!works.size} end>{size}</LookRow>
-                    <LookRow label={labels.height} inset disabled={!works.place} end>{place}</LookRow>
-                </>
-            )}
-            <LookRow label={labels.delay} width={labelWidth} inset={!wide} disabled={!works.place}>
-                {[-0.5, -0.1].map(delayStep)}
-                <Text accessibilityLiveRegion="polite" className="w-12 text-center text-sm" style={{ fontVariant: ["tabular-nums"] }}>{formatNumber(delay, language, 1).replace("-", "−")} s</Text>
-                {[0.1, 0.5].map(delayStep)}
+            ) : [
+                <LookRow key="size" label={labels.size} disabled={!works.size} end>{size}</LookRow>,
+                <LookRow key="height" label={labels.height} disabled={!works.place} end>{place}</LookRow>,
+            ]}
+            <LookRow label={labels.delay} width={layout.label} disabled={!works.place}>
+                <View className="min-w-0 flex-1 flex-row items-center" style={{ columnGap: CHIP_GAP }}>
+                    {[-0.5, -0.1].map(delayStep)}
+                    <Text accessibilityLiveRegion="polite" className="text-center text-sm font-semibold" style={{ width: valueWidth(fontScale), fontVariant: ["tabular-nums"] }}>{formatNumber(delay, language, 1).replace("-", "−")} s</Text>
+                    {[0.1, 0.5].map(delayStep)}
+                </View>
             </LookRow>
-            <LookRow label={t("Text color", "Textfarbe")} width={labelWidth} inset={!wide} disabled={!works.style}>
+            <LookRow label={text.colour} width={layout.label} disabled={!works.style}>
                 <View accessibilityRole="radiogroup" className="flex-1 flex-row flex-wrap">
                     {LOOK_COLORS.map(option => (
-                        <ColourField key={option.value} color={option.value} label={optionText(option, t)} width={wide ? "12.5%" : "25%"}
+                        <ColourField key={option.value} color={option.value} label={optionText(option, t)} width={layout.control >= 8 * 38 ? "12.5%" : "25%"}
                             checked={colour?.toUpperCase() === option.value} disabled={!works.style}
                             onPress={() => ass ? setStyle({ primaryColor: option.value }) : setCaption({ textColor: option.value })} />
                     ))}
                 </View>
             </LookRow>
             {works.background && (
-                <LookRow label={t("Background", "Hintergrund")} width={labelWidth} inset={!wide} disabled={!works.style}>
-                    <Segments label={t("Background", "Hintergrund")} options={CAPTION_BACKGROUND_OPACITIES} value={caption.backgroundOpacity} disabled={!works.style}
-                        text={option => option.value === 0 ? t("None", "Ohne") : `${Math.round(option.value * 100)} %`} onChange={backgroundOpacity => setCaption({ backgroundOpacity })} />
+                <LookRow label={text.background} width={layout.label} disabled={!works.style}>
+                    <ChipRow label={text.background} width={layout.control} value={caption.backgroundOpacity} disabled={!works.style}
+                        options={CAPTION_BACKGROUND_OPACITIES.map(({ value }) => ({ value, name: value === 0 ? text.none : `${Math.round(value * 100)} %` }))}
+                        onChange={backgroundOpacity => setCaption({ backgroundOpacity })} />
                 </LookRow>
             )}
-            <LookRow label={ass ? t("Outline", "Kontur") : t("Shadow", "Schatten")} width={labelWidth} inset={!wide} disabled={!works.style}>
-                <View className="min-w-0 flex-1 flex-row" style={{ opacity: noShadow && works.style ? 0.4 : 1 }}>{shadow}</View>
-                {wide && <BoldSwitch settings={settings} onChange={onChange} kind={kind} disabled={!works.style} />}
+            <LookRow label={text.shadow} width={layout.label} disabled={!works.style}>
+                <View className="min-w-0 flex-1" style={{ opacity: noShadow && works.style ? 0.4 : 1 }}>{shadow}</View>
+                {wide && bold}
             </LookRow>
+            {!wide && bold}
             {works.own && (
-                <Text className="my-1 text-[13px] leading-[18px] text-sm-text-muted" style={{ marginHorizontal: wide ? 0 : 8 }}>
+                <Text className="my-2 text-[13px] leading-[18px] text-sm-text-muted" style={{ marginHorizontal: CARD_PAD }}>
                     {t("This episode has its own subtitle look. Size, height and delay still work.",
                         "Diese Folge bringt ihr eigenes Aussehen mit. Größe, Höhe und Versatz wirken trotzdem.")}
                 </Text>
             )}
-        </>
+        </Group>
     )
 }
 
@@ -837,62 +845,84 @@ function LookLabel({ children, disabled, style }: { children: React.ReactNode, d
     return <Text numberOfLines={2} className="text-sm leading-[17px] text-sm-text-muted" style={[style, { opacity: disabled ? 0.4 : 1 }]}>{children}</Text>
 }
 
-/** A labelled row of the look; `width` = label in its own column, `end` = the control at the right edge, `inset` = in line with the sheet's titles */
-function LookRow({ label, width, inset, disabled, end, children }: { label: string, width?: number, inset?: boolean, disabled?: boolean, end?: boolean, children: React.ReactNode }) {
+/** A labelled row of the look; `width` = label in its own column (null = above the control), `end` = the control at the right edge */
+function LookRow({ label, width, disabled, end, children }: { label: string, width?: number | null, disabled?: boolean, end?: boolean, children: React.ReactNode }) {
+    const above = !end && width === null
     return (
-        <View className="flex-row items-center" style={{ minHeight: WINDOW_ROW, columnGap: 6, paddingLeft: inset ? 8 : 0 }}>
-            <LookLabel style={end ? { flex: 1 } : { width }} disabled={disabled}>{label}</LookLabel>
-            <View className={cn("flex-row items-center", !end && "min-w-0 flex-1")} style={{ opacity: disabled ? 0.4 : 1 }}>{children}</View>
+        <View className={above ? "pt-2" : "flex-row items-center"} style={{ minHeight: WINDOW_ROW, columnGap: LOOK_GAP, paddingHorizontal: CARD_PAD }}>
+            <LookLabel style={end ? { flex: 1 } : above ? {} : { width: width ?? undefined }} disabled={disabled}>{label}</LookLabel>
+            <View className={cn("flex-row items-center", !end && !above && "min-w-0 flex-1")} style={{ opacity: disabled ? 0.4 : 1 }}>{children}</View>
         </View>
     )
 }
 
-type StepperSide = { icon: Icon, label: string, disabled: boolean, onPress: () => void }
+type RoundButtonProps = { icon: Icon, label: string, disabled: boolean, onPress: () => void }
 
-/** − value +: the buttons say the value they lead to */
-function Stepper({ value, down, up, disabled }: { value: string, down: StepperSide, up: StepperSide, disabled?: boolean }) {
+/** One step down or up */
+function RoundButton({ icon: StepIcon, label, disabled, onPress }: RoundButtonProps) {
     const colors = useThemeColors()
-    const button = ({ icon: StepIcon, label, disabled: end, onPress }: StepperSide) => (
-        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: end || !!disabled }} disabled={end || disabled} onPress={onPress}
-            className="size-12 items-center justify-center active:opacity-60" style={end || disabled ? { opacity: 0.4 } : undefined}>
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress}
+            className="size-12 items-center justify-center active:opacity-60" style={disabled ? { opacity: 0.4 } : undefined}>
             <View className="size-9 items-center justify-center rounded-full bg-sm-surface-control"><StepIcon size={18} color={colors.smText} /></View>
         </Pressable>
     )
+}
+
+/** − value +: the buttons say the value they lead to */
+function Stepper({ value, down, up, disabled }: { value: string, down: RoundButtonProps, up: RoundButtonProps, disabled?: boolean }) {
+    const { fontScale } = useRealWindow()
     return (
         <View className="flex-row items-center">
-            {button(down)}
-            <Text accessibilityLiveRegion="polite" className="w-12 text-center text-sm font-semibold" style={{ fontVariant: ["tabular-nums"], opacity: disabled ? 0.4 : 1 }}>{value}</Text>
-            {button(up)}
+            <RoundButton {...down} disabled={down.disabled || !!disabled} />
+            <Text accessibilityLiveRegion="polite" className="text-center text-sm font-semibold"
+                style={{ width: valueWidth(fontScale), fontVariant: ["tabular-nums"], opacity: disabled ? 0.4 : 1 }}>{value}</Text>
+            <RoundButton {...up} disabled={up.disabled || !!disabled} />
         </View>
     )
 }
 
-/** One of a few values, side by side in one bar */
-function Segments<T extends number>({ label, options, value, disabled, text, onChange }: {
+/** A value to tap, 36dp high in its 48dp; the chosen one is tinted with an accent line. Without `checked` it is a button */
+function Chip({ name, label, checked, disabled, style, onPress }: {
+    name: string
     label: string
-    options: MenuOption<T>[]
+    checked?: boolean
+    disabled?: boolean
+    style?: { flex?: number, flexGrow?: number, width?: number }
+    onPress: () => void
+}) {
+    const colors = useThemeColors()
+    const choice = checked !== undefined
+    return (
+        <Pressable accessibilityRole={choice ? "radio" : "button"} accessibilityState={choice ? { checked, disabled: !!disabled } : { disabled: !!disabled }}
+            accessibilityLabel={label} disabled={disabled} onPress={onPress} className="h-12 justify-center active:opacity-60" style={[{ minWidth: 40 }, style]}>
+            <View className={cn("h-9 items-center justify-center rounded-lg", checked ? "bg-sm-accent-soft" : "bg-sm-surface-control")}
+                style={{ borderWidth: 1.5, borderColor: checked ? colors.smAccentStrong : "transparent", paddingHorizontal: 6 }}>
+                <Text numberOfLines={1} className={checked ? "font-semibold" : "font-medium"} style={{ fontSize: CHIP_FONT, fontVariant: ["tabular-nums"] }}>{name}</Text>
+            </View>
+        </Pressable>
+    )
+}
+
+/** One of a few values in `width` dp: side by side, or in even columns where a word would be cut (chipColumns) */
+function ChipRow<T extends number>({ label, options, value, disabled, width, onChange }: {
+    label: string
+    options: { value: T, name: string }[]
     /** null = none of them is in effect */
     value: T | null
     disabled?: boolean
-    text?: (option: MenuOption<T>) => string
+    width: number
     onChange: (value: T) => void
 }) {
-    const t = useTr()
+    const { fontScale } = useRealWindow()
+    const columns = chipColumns(options.map(option => option.name), width, fontScale)
+    const single = columns === options.length
     return (
-        <View accessibilityRole="radiogroup" accessibilityLabel={label} className="min-w-0 flex-1 flex-row">
-            {options.map((option, index) => {
-                const checked = option.value === value
-                const name = text?.(option) ?? (option.value === 0 ? t("None", "Ohne") : optionText(option, t))
-                return (
-                    <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked, disabled: !!disabled }} accessibilityLabel={`${label}, ${name}`} disabled={disabled}
-                        onPress={() => onChange(option.value)} className="h-12 min-w-0 flex-1 justify-center active:opacity-60">
-                        <View className={cn("h-9 items-center justify-center bg-sm-surface-control", index === 0 && "rounded-l-lg", index === options.length - 1 && "rounded-r-lg",
-                            checked && "bg-sm-accent-strong")}>
-                            <Text numberOfLines={1} className={cn("text-[13px]", checked ? "font-semibold text-white" : "font-medium")}>{name}</Text>
-                        </View>
-                    </Pressable>
-                )
-            })}
+        <View accessibilityRole="radiogroup" accessibilityLabel={label} className={cn("flex-row", !single && "flex-wrap")} style={{ width, columnGap: CHIP_GAP }}>
+            {options.map(option => (
+                <Chip key={option.value} name={option.name} label={`${label}, ${option.name}`} checked={option.value === value} disabled={disabled}
+                    style={single ? { flexGrow: 1 } : { width: Math.floor((width - CHIP_GAP * (columns - 1)) / columns) }} onPress={() => onChange(option.value)} />
+            ))}
         </View>
     )
 }
@@ -909,14 +939,15 @@ function ColourField({ color, label, checked, disabled, width, onPress }: { colo
     )
 }
 
-function BoldSwitch({ settings, onChange, kind, disabled }: LookProps & { disabled: boolean }) {
+/** `row` = a row of its own, else small behind the shadow */
+function BoldSwitch({ settings, onChange, kind, disabled, row }: LookProps & { disabled: boolean, row: boolean }) {
     const t = useTr()
     const style = subtitleLook(settings)
     const checked = kind === "ass" ? style.enabled && !!style.bold : captionLook(settings).bold
     return (
         <Pressable accessibilityRole="switch" accessibilityLabel={t("Bold", "Fett")} accessibilityState={{ checked, disabled }} disabled={disabled}
             onPress={() => onChange(kind === "ass" ? withSubtitleLook(settings, { bold: !checked, enabled: true }) : withCaptionLook(settings, { bold: !checked }))}
-            className="h-12 flex-row items-center gap-2 px-2 active:opacity-60" style={disabled ? { opacity: 0.4 } : undefined}>
+            className={cn("h-12 flex-row items-center gap-2 active:opacity-60", row ? "justify-between px-3" : "pl-2")} style={disabled ? { opacity: 0.4 } : undefined}>
             <Text className="text-sm text-sm-text-muted">{t("Bold", "Fett")}</Text>
             <Toggle checked={checked} />
         </Pressable>
@@ -927,7 +958,7 @@ function ResetButton({ onPress }: { onPress: () => void }) {
     const t = useTr()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={`${t("Subtitle look", "Aussehen")}: ${t("Reset", "Zurücksetzen")}`} onPress={onPress}
-            className="h-12 justify-center px-1 active:opacity-60">
+            hitSlop={4} className="h-10 justify-center px-1 active:opacity-60">
             <View className="h-8 justify-center rounded-full bg-sm-surface-control px-3">
                 <Text numberOfLines={1} className="text-[13px] font-medium">{t("Reset", "Zurücksetzen")}</Text>
             </View>
@@ -941,10 +972,42 @@ type Icon = React.ComponentType<{ size?: number, color?: string }>
 
 const ROW = "min-h-12 w-full flex-row items-center gap-2 rounded-surface-sm px-3 py-1 active:bg-sm-surface-control"
 const ROW_LABEL = "min-w-0 flex-1 text-[15px] leading-[19px]"
+const CARD = "overflow-hidden rounded-surface bg-sm-surface-raised"
+
+/** Between two rows of a card; takes no height */
+function Divider() {
+    const colors = useThemeColors()
+    return <View pointerEvents="none" className="absolute top-0" style={{ left: CARD_PAD, right: CARD_PAD, height: 1, backgroundColor: colors.smLine }} />
+}
+
+/** Rows of a card, a fine line between them */
+function Group({ children }: { children: React.ReactNode }) {
+    return <>{React.Children.toArray(children).map((child, index) => <View key={index}>{child}{index > 0 && <Divider />}</View>)}</>
+}
+
+/** Above a card */
+function CardTitle({ children, className }: { children: React.ReactNode, className?: string }) {
+    return <Text accessibilityRole="header" className={cn("mx-3 mb-1 mt-3 text-[13px] font-medium leading-[17px] text-sm-text-muted", className)}>{children}</Text>
+}
+
+/** What is changed most, as a field of its own: label, below it the value */
+function FieldButton({ label, value, onPress }: { label: string, value?: string, onPress: () => void }) {
+    const colors = useThemeColors()
+    return (
+        <Pressable accessibilityRole="button" accessibilityLabel={value ? `${label}, ${value}` : label} onPress={onPress}
+            className="w-full flex-row items-center gap-2 px-3 py-2 active:bg-sm-surface-control" style={{ minHeight: 60 }}>
+            <View className="min-w-0 flex-1">
+                <Text className="text-[13px] leading-[17px] text-sm-text-muted">{label}</Text>
+                {!!value && <Text numberOfLines={1} className="text-[17px] font-semibold leading-[23px]" style={{ fontVariant: ["tabular-nums"] }}>{value}</Text>}
+            </View>
+            <ChevronRight size={16} color={colors.smTextSubtle} />
+        </Pressable>
+    )
+}
 
 /** A title of the window's columns */
-function ColumnTitle({ children, className, flush }: { children: React.ReactNode, className?: string, flush?: boolean }) {
-    return <Text accessibilityRole="header" numberOfLines={1} className={cn("min-w-0 text-base font-semibold leading-[21px]", !flush && "pl-3", className)}>{children}</Text>
+function ColumnTitle({ children, className }: { children: React.ReactNode, className?: string }) {
+    return <Text accessibilityRole="header" numberOfLines={1} className={cn("min-w-0 pl-3 text-base font-semibold leading-[21px]", className)}>{children}</Text>
 }
 
 /** Opens a choice: its value and a chevron on the right */
@@ -1045,10 +1108,10 @@ function Page({ title, onBack, onClose, children }: { title: string, onBack?: ()
     const t = useTr()
     return (
         <MenuScroll head={
-            <View className="flex-row items-center">
+            <View className="flex-row items-center" style={{ minHeight: WINDOW_HEAD }}>
                 {onBack ? (
-                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Back: ${title}`, `Zurück: ${title}`)} onPress={onBack}
-                        className="min-h-12 min-w-0 flex-1 flex-row items-center rounded-lg px-1 active:bg-white/10">
+                    <Pressable accessibilityRole="button" accessibilityLabel={t(`Back: ${title}`, `Zurück: ${title}`)} onPress={onBack} hitSlop={4}
+                        className="min-h-10 min-w-0 flex-1 flex-row items-center rounded-lg px-1 active:bg-white/10">
                         <View className="w-8"><ChevronLeft size={20} color={colors.smText} /></View>
                         <Text className="min-w-0 flex-1 text-base font-semibold">{title}</Text>
                     </Pressable>
@@ -1066,20 +1129,24 @@ function CloseButton({ onPress }: { onPress: () => void }) {
     const t = useTr()
     return (
         <Pressable accessibilityRole="button" accessibilityLabel={t("Close", "Schließen")} onPress={onPress} hitSlop={4}
-            className="size-11 items-center justify-center rounded-full active:bg-white/10">
+            className="size-10 items-center justify-center rounded-full active:bg-white/10">
             <XIcon size={20} color={colors.smText} />
         </Pressable>
     )
 }
 
-/** Rows two by two */
-function Pairs({ children }: { children: React.ReactNode }) {
-    return <View className="flex-row flex-wrap">{React.Children.map(children, child => child ? <View style={{ width: "50%" }}>{child}</View> : null)}</View>
+/** Rows two by two; `lines` = a fine line between them */
+function Pairs({ lines, children }: { lines?: boolean, children: React.ReactNode }) {
+    return (
+        <View className="flex-row flex-wrap">
+            {React.Children.toArray(children).map((child, index) => <View key={index} style={{ width: "50%" }}>{child}{lines && index > 1 && <Divider />}</View>)}
+        </View>
+    )
 }
 
-/** The rows of a choice: two by two where the window is wide */
-function Choices({ wide, children }: { wide: boolean, children: React.ReactNode }) {
-    return wide ? <Pairs>{children}</Pairs> : <>{children}</>
+/** The rows of a choice on their card: two by two where the window is wide */
+function Choices({ wide, children }: { wide?: boolean, children: React.ReactNode }) {
+    return <View className={cn(CARD, "p-1")}>{wide ? <Pairs>{children}</Pairs> : children}</View>
 }
 
 /** The chosen one is tinted with a check at its end, as in the languages (TrackList) */
@@ -1087,7 +1154,7 @@ function OptionRow({ checked, label, onPress }: { checked: boolean, label: strin
     const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress}
-            className={cn("min-h-12 flex-row items-center gap-1 rounded-surface-sm px-3 py-2", checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
+            className={cn("min-h-12 flex-row items-center gap-1 rounded-surface-sm px-2 py-2", checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
             <Text numberOfLines={2} className={cn("min-w-0 flex-1", checked ? "font-semibold" : "font-medium")}>{label}</Text>
             {checked && <Check size={18} color={colors.smAccent} />}
         </Pressable>
@@ -1099,12 +1166,12 @@ function StreamOptionRow({ checked, choice, onPress }: { checked: boolean, choic
     const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress}
-            className="min-h-12 flex-row rounded-surface-sm px-3 py-2.5 active:bg-white/10">
-            <View className="w-8 flex-none pt-0.5">{checked && <Check size={18} color={colors.smAccent} />}</View>
+            className={cn("min-h-12 flex-row items-center gap-2 rounded-surface-sm px-2 py-2.5", checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
             <View className="min-w-0 flex-1 gap-1">
-                <Text className="font-medium">{choice.name}</Text>
+                <Text className={checked ? "font-semibold" : "font-medium"}>{choice.name}</Text>
                 {!!choice.description && <Text className="text-[13px] leading-[18px] text-sm-text-muted">{choice.description}</Text>}
             </View>
+            {checked && <Check size={18} color={colors.smAccent} />}
         </Pressable>
     )
 }
@@ -1113,15 +1180,10 @@ function StreamOptionRow({ checked, choice, onPress }: { checked: boolean, choic
 function Chips<T extends string>({ label, options, value, onChange }: { label: string, options: MenuOption<T>[], value: string, onChange: (value: T) => void }) {
     const t = useTr()
     return (
-        <View accessibilityRole="radiogroup" accessibilityLabel={label} className="mx-3 flex-row flex-wrap gap-2">
+        <View accessibilityRole="radiogroup" accessibilityLabel={label} className="mx-3 flex-row flex-wrap" style={{ columnGap: CHIP_GAP }}>
             {options.map(option => {
-                const checked = option.value === value
-                return (
-                    <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked }} onPress={() => onChange(option.value)}
-                        className={cn("min-h-12 justify-center rounded-lg px-3.5 active:opacity-60", checked ? "bg-sm-accent-strong" : "bg-sm-surface-control")}>
-                        <Text className={cn("text-sm", checked ? "font-semibold text-white" : "font-medium")}>{optionText(option, t)}</Text>
-                    </Pressable>
-                )
+                const name = optionText(option, t)
+                return <Chip key={option.value} name={name} label={name} checked={option.value === value} onPress={() => onChange(option.value)} />
             })}
         </View>
     )
@@ -1134,26 +1196,7 @@ function Para({ children, className }: { children: React.ReactNode, className: s
 
 /** `.vc-phone-page-label` */
 function PageLabel({ children }: { children: React.ReactNode }) {
-    return <Text className="mx-3 mb-1 mt-3 text-[13px] font-medium text-sm-text-subtle">{children}</Text>
-}
-
-/** The web's gray-subtle button */
-function GrayButton({ label, accessibilityLabel, onPress, disabled, checked, className }: {
-    label: string
-    accessibilityLabel?: string
-    onPress: () => void
-    disabled?: boolean
-    /** the value in effect */
-    checked?: boolean
-    className?: string
-}) {
-    return (
-        <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: !!disabled, selected: !!checked }} disabled={disabled} onPress={onPress}
-            className={cn("min-h-12 items-center justify-center rounded-lg px-1 active:opacity-60", checked ? "bg-sm-accent-strong" : "bg-sm-surface-control", className)}
-            style={{ opacity: disabled ? 0.5 : 1 }}>
-            <Text className={cn("text-[15px]", checked ? "font-semibold text-white" : "font-medium")}>{label}</Text>
-        </Pressable>
-    )
+    return <Text className="mx-3 mb-1 mt-3 text-[13px] font-medium text-sm-text-muted">{children}</Text>
 }
 
 /** A text setting on its page: edits a draft, written only on Apply; Cancel brings the stored value back */
@@ -1184,7 +1227,7 @@ function TextField({ label, help, placeholder, value, validate, onApply, secret 
         onApply(draft)
     }
     return (
-        <View className="mx-3 mt-3">
+        <View className="mx-3 my-3">
             <Text className="text-[15px] font-medium">{label}</Text>
             <Para className="mt-0.5">{help}</Para>
             <TextInput {...accentInput}
@@ -1207,13 +1250,13 @@ function TextField({ label, help, placeholder, value, validate, onApply, secret 
             {!!error && <Text accessibilityRole="alert" className="mt-1.5 text-sm" style={{ color: "rgb(252, 165, 165)" }}>{error}</Text>}
             {editing && (
                 <View className="mt-2 flex-row flex-wrap gap-2">
-                    <Pressable accessibilityRole="button" className="min-h-12 flex-1 items-center justify-center rounded-lg active:bg-white/20"
+                    <Pressable accessibilityRole="button" className="min-h-12 flex-1 items-center justify-center rounded-lg bg-sm-surface-control active:opacity-60"
                         onPress={() => {
                             setDraft(value)
                             setEditing(false)
                         }}
-                        style={{ backgroundColor: "rgba(243, 244, 246, 0.1)", minWidth: 128 }}>
-                        <Text className="font-medium text-gray-100">{t("Cancel", "Abbrechen")}</Text>
+                        style={{ minWidth: 128 }}>
+                        <Text className="font-medium">{t("Cancel", "Abbrechen")}</Text>
                     </Pressable>
                     <Pressable accessibilityRole="button" disabled={!!error} onPress={apply}
                         className="min-h-12 flex-1 items-center justify-center rounded-lg bg-brand-500 active:bg-brand-600" style={{ minWidth: 128, opacity: error ? 0.5 : 1 }}>

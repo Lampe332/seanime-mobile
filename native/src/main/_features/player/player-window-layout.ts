@@ -1,6 +1,6 @@
 import type { Size } from "@/lib/tablet-ui"
 import type { VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
-import { controlSizes, textRoom } from "./control-sizes"
+import { textRoom } from "./control-sizes"
 import { languageList, type PlayerTrack } from "./player-logic"
 import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"
 import { languageChoice, trackLanguage } from "./track-names"
@@ -12,16 +12,18 @@ import { languageChoice, trackLanguage } from "./track-names"
 
 type Insets = { top: number, right: number, bottom: number, left: number }
 
-/** Head row, five rows and the padding: leaves 112dp under it for the subtitle on a 412dp high phone */
+/** Head row, five rows and the padding (4 above, 8 below): leaves 112dp under it for the subtitle on a 412dp high phone */
 export const WINDOW_HEIGHT = 292
-export const WINDOW_HEAD = 44
+export const WINDOW_HEAD = 40
 export const WINDOW_ROW = 48
-export const WINDOW_GAP = 12
+/** Between the cards */
+export const WINDOW_GAP = 8
 export const WINDOW_PAD = 8
+/** Inside a card, beside its rows */
+export const CARD_PAD = 12
 const WINDOW_MAX_WIDTH = 900
-/** Four rows under the head; a lower tablet lets the window cover the play button instead */
-const TABLET_WINDOW_MIN = 240
-const SHEET_LANGUAGES = 642
+/** Every row of the look without scrolling, where the picture leaves the room */
+const SHEET_LANGUAGES = 712
 const SHEET_SETTINGS = 772
 /** On the card the page brings the picture up to this y while a sheet is open */
 export const SHEET_PICTURE_TOP = 40
@@ -30,12 +32,15 @@ export const SHEET_PICTURE_TOP = 40
 export type MenuWindow = { kind: "wide" | "narrow" | "sheet", top: number, left: number, width: number, height: number, lookWidth: number }
 
 /** Room a landscape window or a sheet takes; the keyboard comes off its height */
-export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages }: {
+export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages, rows = 5, fontScale = 1 }: {
     screen: Size
     insets: Insets
     isTablet: boolean
     keyboard?: number
     languages: boolean
+    /** of the settings' longest column */
+    rows?: number
+    fontScale?: number
 }): MenuWindow {
     if (screen.width <= screen.height) {
         const most = screen.height - Math.max(48, insets.top + 8) - keyboard
@@ -51,9 +56,11 @@ export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages }
     // the same steps as the screen's width, less what a cut-out takes
     const room = width + 2 * edge
     const top = isTablet ? insets.top + 66 : Math.max(8, insets.top)
-    // a tablet keeps the centre row in view beside its window: the window ends over the play button
-    const overPlay = Math.floor(screen.height / 2 - controlSizes(screen.width).play / 2) - 12 - top
-    const most = isTablet && overPlay >= TABLET_WINDOW_MIN ? Math.min(WINDOW_HEIGHT, overPlay) : WINDOW_HEIGHT
+    // a tablet has the room to show every row: with large text the settings' labels take two lines, the look more rows
+    const lines = Math.max(5, rows)
+    const wrapped = languages ? (fontScale > 1 ? 3 * WINDOW_ROW : 0)
+        : lines * Math.max(WINDOW_ROW, Math.ceil(38 * fontScale) + 8) - 5 * WINDOW_ROW
+    const most = WINDOW_HEIGHT + (isTablet ? wrapped : 0)
     const height = Math.max(120, Math.min(most, screen.height - top - 8 - keyboard))
     return {
         kind: room < 720 ? "narrow" : "wide",
@@ -127,6 +134,60 @@ export const HEIGHT_MAX = 5
 const COLOUR_ORDER = ["White", "Yellow", "Cyan", "Lime", "Pink", "Purple", "Gray", "Black"]
 export const LOOK_COLORS = COLOUR_ORDER.flatMap(name => STYLE_COLORS.filter(option => "en" in option && option.en === name))
 
+/** The number between − and + of a stepper */
+export const valueWidth = (fontScale = 1) => Math.ceil(48 * Math.max(1, fontScale))
+/** A 48dp button on each side of it */
+const stepperWidth = (fontScale: number) => 96 + valueWidth(fontScale)
+export const LOOK_GAP = 8
+export const CHIP_GAP = 4
+export const CHIP_FONT = 13
+/** Border and padding on both sides of a chip's word */
+const CHIP_PAD = 16
+
+/** Room a label takes on at most two lines; a word is never broken */
+export function labelRoom(text: string, fontSize: number, fontScale = 1) {
+    const words = text.split(" ")
+    return Math.min(...words.map((_, index) => Math.max(
+        textRoom(words.slice(0, index + 1).join(" "), fontSize, fontScale),
+        textRoom(words.slice(index + 1).join(" "), fontSize, fontScale),
+    )))
+}
+
+/**
+ * The look's rows in `width` dp: `label` = their label column (null = the label stands over its control), `control` = what is
+ * left for the control, `size` = the label's width where size and height share a row (null = a row each).
+ */
+export function lookLayout({ labels, width, wide, fontScale = 1 }: {
+    labels: { size: string, height: string, rows: string[] }
+    width: number
+    wide: boolean
+    fontScale?: number
+}): { label: number | null, control: number, size: number | null } {
+    const sizeRoom = labelRoom(labels.size, 14, fontScale)
+    const column = Math.max(...labels.rows.map(label => labelRoom(label, 14, fontScale)), wide ? sizeRoom : 0)
+    // the delay needs the most: four buttons of 40dp and its number
+    const beside = width - column - LOOK_GAP >= 4 * 40 + 4 * CHIP_GAP + valueWidth(fontScale)
+    const rest = width - 2 * stepperWidth(fontScale) - 3 * LOOK_GAP - labelRoom(labels.height, 14, fontScale)
+    return {
+        label: beside ? column : null,
+        control: beside ? width - column - LOOK_GAP : width,
+        size: wide ? [column, sizeRoom].find(room => room <= rest) ?? null : null,
+    }
+}
+
+/** A small switch behind its word, with the gap in front */
+export const switchRoom = (label: string, fontScale = 1) => LOOK_GAP + textRoom(label, 14, fontScale) + 8 + 38
+
+/** How many chips stand in a row so that no word is cut: all of them, each as wide as its word, or even columns below each other */
+export function chipColumns(names: string[], width: number, fontScale = 1) {
+    const rooms = names.map(name => textRoom(name, CHIP_FONT, fontScale) + CHIP_PAD)
+    const count = names.length
+    if (rooms.reduce((sum, room) => sum + room, 0) + CHIP_GAP * (count - 1) <= width) return count
+    const longest = Math.max(...rooms)
+    return [2, 3].map(part => Math.ceil(count / part))
+        .find(columns => (width - CHIP_GAP * (columns - 1)) / columns >= longest) ?? 1
+}
+
 /** Which rows work for the playing subtitle; `own` = it brings several styles, which mpv leaves as they are */
 export function lookRows(kind: SubtitleKind | null, playing: boolean, assStyles: number) {
     const own = playing && kind === "ass" && assStyles > 1
@@ -173,13 +234,12 @@ export type MenuEntry = "speed" | "quality" | "skip" | "autoNext" | "sleep" | "a
     | "volume" | "boost" | "fit" | "colours" | "pip" | "cast" | "external" | "save" | "keep"
 
 /**
- * What the settings menu lists. The quality only where the picture has no pill for it. Speed and quality are
- * two fields on top of a sheet and rows in the columns of the wide window, where "Advanced" stands under "More": five rows fit.
+ * What the settings menu lists. Speed and quality come first: two fields on top of a sheet, the top rows of their columns in
+ * the wide window, where five rows fit.
  */
-export function menuEntries({ wide, qualities, inPicture, volume, pip, cast, save, keep }: {
+export function menuEntries({ wide, qualities, volume, pip, cast, save, keep }: {
     wide: boolean
     qualities: number
-    inPicture?: { quality: boolean }
     volume: boolean
     pip: boolean
     cast: boolean
@@ -187,11 +247,11 @@ export function menuEntries({ wide, qualities, inPicture, volume, pip, cast, sav
     keep: boolean
 }): { fields: MenuEntry[], playback: MenuEntry[], picture: MenuEntry[], more: MenuEntry[] } {
     const only = (shown: boolean, entry: MenuEntry): MenuEntry[] => shown ? [entry] : []
-    const quality = only(qualities > 1 && !inPicture?.quality, "quality")
+    const quality = only(qualities > 1, "quality")
     return {
         fields: wide ? [] : ["speed", ...quality],
-        playback: wide ? ["speed", "skip", "autoNext", "sleep", "autoPlay"] : ["skip", "autoNext", "sleep", "autoPlay", "advanced"],
+        playback: [...(wide ? ["speed" as const] : []), "skip", "autoNext", "sleep", "autoPlay"],
         picture: [...(wide ? quality : []), ...only(volume, "volume"), "boost", "fit", "colours"],
-        more: [...only(pip, "pip"), ...only(cast, "cast"), "external", ...only(save, "save"), ...only(keep, "keep"), ...only(wide, "advanced")],
+        more: [...only(pip, "pip"), ...only(cast, "cast"), "external", ...only(save, "save"), ...only(keep, "keep"), "advanced"],
     }
 }

@@ -66,7 +66,18 @@ describe("the player's layout", () => {
 
     it("gives the menu what left the bars: volume, picture in picture, the TV", () => {
         const menu = code.slice(code.indexOf("<PlayerMenu"))
-        for (const prop of ["volume={{", "onPictureInPicture={", "onCast={", "inPicture={inPicture}"]) expect(menu).toContain(prop)
+        for (const prop of ["volume={{", "onPictureInPicture={", "onCast={"]) expect(menu).toContain(prop)
+    })
+
+    it("has two icons without words at the top right: subtitles and audio, then the settings", () => {
+        const bar = code.slice(code.indexOf("{/* Top bar */}"), code.indexOf("</BarDiscContext>"))
+        const right = bar.slice(bar.indexOf("{title}</Text>}"))
+        expect(right.match(/<BarButton /g)).toHaveLength(2)
+        expect(right.indexOf('openMenu("languages", button)')).toBeGreaterThan(0)
+        expect(right.indexOf('openMenu("main", button)')).toBeGreaterThan(right.indexOf('openMenu("languages", button)'))
+        expect(right).toContain("label={languagesText}")
+        expect(right).toContain("label={settingsText}")
+        expect(bar).not.toContain('openMenu("quality"')
     })
 
     it("moves the subtitles with the bars outside React's state", () => {

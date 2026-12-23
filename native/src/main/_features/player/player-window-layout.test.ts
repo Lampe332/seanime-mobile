@@ -1,12 +1,12 @@
-import { type AppLanguage, translate } from "@/lib/app-language"
+import { APP_LANGUAGES, type AppLanguage, translate } from "@/lib/app-language"
 import { vc_initialSettings, type VideoCoreSettings } from "@/main/_features/video-core/video-core.atoms"
 import { describe, expect, it } from "vitest"
 import { textRoom } from "./control-sizes"
 import type { PlayerTrack } from "./player-logic"
-import { captionLook, PHONE_LANGUAGES, subtitleLook, subtitleLookProperties, withCaptionLook, withSubtitleLook } from "./player-menu-logic"
+import { CAPTION_BACKGROUND_OPACITIES, CAPTION_SHADOWS, captionLook, optionText, PHONE_LANGUAGES, subtitleLook, subtitleLookProperties, withCaptionLook, withSubtitleLook } from "./player-menu-logic"
 import {
-    HEIGHT_MAX, HEIGHT_MIN, languageRows, LOOK_COLORS, lookRows, menuEntries, menuWindow, pairsFit, resetLook, SHEET_PICTURE_TOP, sheetPictureAlign, sizePercent, stepDelay,
-    stepHeight, stepPercent, withSizePercent,
+    CARD_PAD, chipColumns, HEIGHT_MAX, HEIGHT_MIN, labelRoom, languageRows, LOOK_COLORS, lookLayout, lookRows, menuEntries, menuWindow, pairsFit, resetLook, SHEET_PICTURE_TOP, sheetPictureAlign, sizePercent, stepDelay,
+    stepHeight, stepPercent, switchRoom, WINDOW_HEAD, WINDOW_HEIGHT, WINDOW_PAD, WINDOW_ROW, withSizePercent,
 } from "./player-window-layout"
 
 const none = { top: 0, right: 0, bottom: 0, left: 0 }
@@ -14,6 +14,8 @@ const phone = { width: 412, height: 915 }
 const settings: VideoCoreSettings = { ...vc_initialSettings }
 const track = (id: number, type: "audio" | "sub", lang: string, title = ""): PlayerTrack => ({ id, type, lang, title, isDefault: false }) as PlayerTrack
 const codesOf = (name: string) => PHONE_LANGUAGES.find(language => language.en === name)?.codes ?? ""
+
+const languages: AppLanguage[] = APP_LANGUAGES.map(language => language.value)
 
 describe("menuWindow", () => {
     const at = (width: number, height: number, more: Partial<Parameters<typeof menuWindow>[0]> = {}) =>
@@ -36,11 +38,20 @@ describe("menuWindow", () => {
     })
     it("stands under the top bar at the right on a tablet", () => {
         const area = at(1280, 800, { isTablet: true })
-        expect(area).toMatchObject({ kind: "wide", top: 66, width: 900, height: 278 })
+        expect(area).toMatchObject({ kind: "wide", top: 66, width: 900, height: 292 })
         expect(area.left + area.width).toBe(1280 - 24)
-        // over the 88dp play button in the middle
-        expect(area.top + area.height).toBeLessThanOrEqual(400 - 44 - 12)
-        expect(at(960, 600, { isTablet: true }).height).toBe(292)
+    })
+    it("shows five whole rows on every tablet, with large text too (stress test 23.12.: the fifth was cut in half)", () => {
+        for (const [width, height] of [[1280, 800], [1280, 752], [960, 600]]) for (const fontScale of [1, 1.15, 1.3]) {
+            const area = at(width, height, { isTablet: true, languages: false, fontScale })
+            // a label of two lines with its padding
+            const row = Math.max(WINDOW_ROW, 2 * 19 * fontScale + 8)
+            expect(area.height).toBeGreaterThanOrEqual(4 + WINDOW_HEAD + 5 * row + 8)
+            expect(area.top + area.height).toBeLessThanOrEqual(height - 8)
+        }
+        // a torrent episode in the library brings a sixth row
+        expect(at(1280, 800, { isTablet: true, languages: false, rows: 6 }).height).toBeGreaterThanOrEqual(4 + WINDOW_HEAD + 6 * WINDOW_ROW + 8)
+        expect(at(915, 412, { fontScale: 1.3, rows: 6 }).height).toBe(WINDOW_HEIGHT)
     })
     it("is a sheet in portrait that never covers the picture above it", () => {
         for (const [width, height] of [[412, 915], [412, 800], [360, 740], [800, 1280]]) {
@@ -49,7 +60,7 @@ describe("menuWindow", () => {
             expect(area.top + area.height).toBe(height)
             expect(area.top).toBeGreaterThanOrEqual(SHEET_PICTURE_TOP + Math.round(width * 9 / 16))
         }
-        expect(at(412, 915).height).toBe(642)
+        expect(at(412, 915).height).toBe(643)
         expect(at(412, 915, { languages: false }).height).toBe(772)
         expect(at(360, 640, { languages: false }).height).toBe(592)
     })
@@ -114,12 +125,12 @@ describe("languageRows", () => {
 })
 
 describe("pairsFit", () => {
-    const APP_LANGUAGES: AppLanguage[] = ["en", "de", "es", "ru", "zh-Hans", "pt-BR", "fr", "ja", "ko"]
     const rowsIn = (language: AppLanguage) => [
         { label: translate(language, "Picture in picture", "Bild im Bild") },
         { label: translate(language, "Cast to a TV", "Auf Fernseher übertragen") },
         { label: translate(language, "Open in another player", "In anderem Player öffnen"), chevron: true },
         { label: translate(language, "Save this episode", "Diese Folge speichern") },
+        { label: translate(language, "Advanced", "Erweitert"), chevron: true },
     ]
 
     it("gives each row the full width on a phone where a label would wrap (H1-O1)", () => {
@@ -129,10 +140,10 @@ describe("pairsFit", () => {
     })
     it("keeps the pairs where every label fits: short words, an upright tablet", () => {
         expect(pairsFit([{ label: "Bild im Bild" }, { label: "Speichern", chevron: true }], 412)).toBe(true)
-        for (const language of APP_LANGUAGES) expect(pairsFit(rowsIn(language), 800, 1.3)).toBe(true)
+        for (const language of languages) expect(pairsFit(rowsIn(language), 800, 1.3)).toBe(true)
     })
     it("never wraps a label, in any app language, with large text too", () => {
-        for (const language of APP_LANGUAGES) for (const width of [360, 412, 480, 600, 800]) for (const scale of [1, 1.3]) {
+        for (const language of languages) for (const width of [360, 412, 480, 600, 800]) for (const scale of [1, 1.3]) {
             const rows = rowsIn(language)
             const longest = Math.max(...rows.map(row => textRoom(row.label, 15, scale) + (row.chevron ? 24 : 0)))
             // 8 beside the window, 12 beside the row, icon 20 with its gap of 8
@@ -227,6 +238,54 @@ describe("subtitle look", () => {
     })
 })
 
+describe("the look's rows", () => {
+    const layoutIn = (language: AppLanguage, width: number, wide: boolean, fontScale: number) => {
+        const say = (en: string, de: string) => translate(language, en, de)
+        const rows = [say("Delay", "Versatz"), say("Text color", "Textfarbe"), say("Background", "Hintergrund"), say("Shadow", "Schatten"), say("Outline", "Kontur")]
+        const layout = lookLayout({ labels: { size: say("Size", "Größe"), height: say("Subtitle height", "Höhe"), rows }, width, wide, fontScale })
+        const background = CAPTION_BACKGROUND_OPACITIES.map(option => option.value === 0 ? say("None", "Ohne") : `${option.value * 100} %`)
+        const shadow = CAPTION_SHADOWS.map(option => option.value === 0 ? say("None", "Ohne") : optionText(option, say))
+        const shadowRoom = layout.control - (wide ? switchRoom(say("Bold", "Fett"), fontScale) : 0)
+        const chips = [{ names: background, room: layout.control }, { names: shadow, room: shadowRoom }]
+        const lines = chips.map(({ names, room }) => names.length / chipColumns(names, room, fontScale))
+        return { layout, rows, chips, lines: (wide && layout.size !== null ? 1 : 2) + 2 + lines[0] + lines[1] }
+    }
+
+    it("cuts no word of a chip or a label, in any app language, with large text too", () => {
+        for (const language of languages) for (const fontScale of [1, 1.3]) {
+            for (const [width, wide] of [[360 - 40, false], [412 - 40, false], [800 - 40, false], [440 - 24, true], [500 - 24, true]] as const) {
+                const { layout, rows, chips } = layoutIn(language, width, wide, fontScale)
+                if (layout.label !== null) for (const row of rows) expect(labelRoom(row, 14, fontScale), `${language} ${row}`).toBeLessThanOrEqual(layout.label)
+                for (const { names, room } of chips) {
+                    const columns = chipColumns(names, room, fontScale)
+                    const words = names.map(name => textRoom(name, 13, fontScale) + 16)
+                    if (columns === names.length) expect(words.reduce((sum, word) => sum + word + 4, -4), language).toBeLessThanOrEqual(room)
+                    else expect(Math.max(...words), `${language} ${width} ${fontScale} ${names}`).toBeLessThanOrEqual((room - 4 * (columns - 1)) / columns)
+                }
+            }
+        }
+    })
+    it("shows every row on a tablet without scrolling", () => {
+        const over: string[] = []
+        for (const language of languages) for (const fontScale of [1, 1.3]) {
+            const area = menuWindow({ screen: { width: 1280, height: 800 }, insets: none, isTablet: true, languages: true, fontScale })
+            const { lines, layout } = layoutIn(language, area.lookWidth - 2 * CARD_PAD, true, fontScale)
+            const fits = layout.label !== null && 4 + WINDOW_HEAD + lines * WINDOW_ROW + WINDOW_PAD <= area.height
+            if (!fits) over.push(`${language} ${fontScale}: ${lines} ${JSON.stringify(layout)}`)
+        }
+        expect(over).toEqual([])
+    })
+    it("keeps a label to two lines and never breaks a word", () => {
+        expect(labelRoom("Subtitle height", 14)).toBe(textRoom("Subtitle", 14))
+        expect(labelRoom("Hintergrund", 14)).toBe(textRoom("Hintergrund", 14))
+    })
+    it("gives chips fewer columns before it cuts a word", () => {
+        expect(chipColumns(["a", "b", "c", "d"], 300)).toBe(4)
+        expect(chipColumns(["Nessuno", "25 %", "50 %", "70 %", "80 %", "100 %"], 250)).toBe(3)
+        expect(chipColumns(["Very long word", "b", "c", "d"], 120)).toBe(1)
+    })
+})
+
 describe("menuEntries", () => {
     const all = { wide: true, qualities: 3, volume: true, pip: true, cast: true, save: true, keep: true }
 
@@ -237,17 +296,17 @@ describe("menuEntries", () => {
                 "keep", "pip", "quality", "save", "skip", "sleep", "speed", "volume"])
         }
     })
-    it("leaves out what the picture shows, and fits five rows a column in the wide window", () => {
-        const { fields, playback, picture, more } = menuEntries({ ...all, keep: false, inPicture: { quality: true } })
+    it("puts speed and quality first, and fits five rows a column in the wide window", () => {
+        const { fields, playback, picture, more } = menuEntries({ ...all, keep: false })
         expect(fields).toEqual([])
         expect(playback).toEqual(["speed", "skip", "autoNext", "sleep", "autoPlay"])
-        expect(picture).toEqual(["volume", "boost", "fit", "colours"])
+        expect(picture).toEqual(["quality", "volume", "boost", "fit", "colours"])
         expect(more).toEqual(["pip", "cast", "external", "save", "advanced"])
     })
     it("lists only what is available", () => {
         const few = menuEntries({ wide: false, qualities: 1, volume: false, pip: false, cast: false, save: false, keep: false })
         expect(few.fields).toEqual(["speed"])
-        expect(few.more).toEqual(["external"])
+        expect(few.more).toEqual(["external", "advanced"])
         expect(few.picture).not.toContain("volume")
     })
 })

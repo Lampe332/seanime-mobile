@@ -37,8 +37,8 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
     }
     if (failed || !chosen || !rows.length) {
         return <SheetGroup title={t("Files", "Dateien")}>
-            <Notice text={t("The file list didn't load, so you can't choose files. The whole torrent is downloaded.",
-                "Die Dateiliste wurde nicht geladen, deshalb kannst du keine Dateien wählen. Der ganze Torrent wird heruntergeladen.")}>
+            <Notice text={t("The file list didn't load, so you can't choose files right now.",
+                "Die Dateiliste wurde nicht geladen, deshalb kannst du gerade keine Dateien wählen.")}>
                 {failed && <TextAction label={t("Try again", "Erneut versuchen")} onPress={onRetry} />}
             </Notice>
         </SheetGroup>

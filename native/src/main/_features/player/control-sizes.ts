@@ -160,36 +160,8 @@ export function textRoom(text: string, fontSize: number, fontScale = 1) {
     return Math.ceil(Math.round(letters * fontSize * fontScale * 1000) / 1000)
 }
 
-/** The labelled buttons in the top bar (subtitles and audio, quality, settings; the speed is in the settings, Nick 22.12.) */
-export const PILL_HEIGHT = 36
-export const PILL_FONT = 13
-export const PILL_ICON = 16
-export const PILL_PAD = 11
-export const PILL_GAP = 8
-
-/** The title beside the labelled buttons gets at least this much */
-export const TITLE_ROOM = 110
-
-/** The labelled buttons of one row: their words, null = the button is not in it */
-export type HeaderPillTexts = { languages: string | null, quality: string | null, settings: string | null }
-
-/**
- * Which labelled buttons show their word in `room` dp (without the X, the episode buttons and the gaps after them); the others are only their
- * icon. The settings lose theirs first, then the languages, then the quality.
- */
-export function headerPills({ room, title, texts, fontScale = 1 }: { room: number, title: boolean, texts: HeaderPillTexts, fontScale?: number }) {
-    const pill = (text: string | null, word: boolean) => text === null ? 0
-        : PILL_GAP + PILL_PAD * 2 + 2 + PILL_ICON + (word ? 6 + textRoom(text, PILL_FONT, fontScale) : 0)
-    const steps = [
-        { settings: true, languages: true, quality: true },
-        { settings: false, languages: true, quality: true },
-        { settings: false, languages: false, quality: true },
-        { settings: false, languages: false, quality: false },
-    ]
-    const free = room - (title ? TITLE_ROOM : 0)
-    return steps.find(step => pill(texts.languages, step.languages) + pill(texts.quality, step.quality)
-        + pill(texts.settings, step.settings) <= free) ?? steps[steps.length - 1]
-}
+/** Between the buttons of the top bar */
+export const BAR_GAP = 8
 
 /**
  * "Skip Opening" stands alone at the left over the time bar (Nick, 22.12.; "Auto skip" is in the player's settings).

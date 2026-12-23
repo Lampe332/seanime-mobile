@@ -57,36 +57,6 @@ export function listSummary(value: string, t: Translate) {
     return count ? String(count) : t("None", "Keine")
 }
 
-/**
- * Where the landscape menu sits (video-core-phone-settings.css + media-core-menu.tsx): up to 50rem wide, centred under the
- * tapped button 4dp below it, shifted back inside the screen; a tablet keeps 16dp to the edges (`collisionPadding`), which
- * also comes off the height it may take (Radix's available height), never more than the screen less 1rem.
- */
-export function landscapeMenuPlacement(screen: { width: number, height: number }, givenAnchor: { x: number, y: number, width: number, height: number } | null, isTablet: boolean,
-    insets: { top: number, right: number, bottom: number, left: number } = { top: 0, right: 0, bottom: 0, left: 0 }, wide = false) {
-    // PL2 A4: a landscape phone (about 360dp high) cut the popover off at the bottom and laid it over the player's head;
-    // there the menu is a side panel at the right edge, inside the safe area, as high as the screen and scrolling
-    if (!isTablet) {
-        // `wide`: the languages window, two columns of track names side by side
-        const share = wide ? Math.min(560, Math.max(480, Math.round(screen.width * 0.64))) : Math.min(420, Math.max(300, Math.round(screen.width * 0.45)))
-        const width = Math.min(share, screen.width - 16)
-        const top = Math.max(8, insets.top)
-        const left = screen.width - width - Math.max(8, insets.right)
-        return { width, top, left, maxHeight: screen.height - top - Math.max(8, insets.bottom), side: true }
-    }
-    // a gear measured before a turn (opened in portrait, then landscape) can lie below or right of the screen: the sheet
-    // then went off screen; such an anchor is dropped and the sheet hangs from the top
-    const anchor = givenAnchor && givenAnchor.x + givenAnchor.width <= screen.width && givenAnchor.y + givenAnchor.height <= screen.height / 2
-        ? givenAnchor : null
-    const edge = isTablet ? 16 : 0
-    const width = Math.min(800, screen.width - 16)
-    const top = anchor ? anchor.y + anchor.height + 4 : 8
-    const center = anchor ? anchor.x + anchor.width / 2 : screen.width / 2
-    const left = Math.min(Math.max(edge, center - width / 2), screen.width - width - edge)
-    const maxHeight = Math.min(screen.height - top - edge, screen.height - 16)
-    return { width, top, left, maxHeight, side: false }
-}
-
 /* ── Speed ─────────────────────────────────────────────────────────────── */
 
 export const SPEED_MIN = 0.25
