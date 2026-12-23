@@ -2,7 +2,7 @@
 
 **Für wen:** jeden, der am eigenen Kern (`native/src/core/`) baut oder ihn prüft.
 **Stand:** 13.11.2026, Stufe 0 gebaut auf Branch `eigener-kern` (ab `d59d183`, nicht veröffentlicht).
-Gesamtplan mit allen Stufen, Risiken und Entscheidungen (für Nick): `<home>\Desktop\aktuelle projekte\md fiels\Seanime_Eigener_Kern_Plan.md`.
+Gesamtplan mit allen Stufen, Risiken und Entscheidungen (für Lampe): ein eigenes Dokument, das nicht im Repo liegt.
 Karte des nativen Umbaus bis 3.0: `docs/NATIVE-UMBAU.md`.
 
 ---
@@ -1846,7 +1846,7 @@ Stand: Folgen, die der Server fertig geladen hat, zeigt der Kern mit Bereich `of
 3. Neue APK, Bereiche `extensions`, `streams`, `offline`, `manga` an: Downloads-Seite „1 Anime · 1 episode · 310 MB“ mit Cover aus `mobile-offline/artwork` (`snapshot answered by the core`). Folge abgespielt (12 s, Bild und Untertitel sichtbar): logcat `file://…/files/mobile-offline/episodes/<id>/video.ts` und `sub-0…8.vtt`, **0 Anfragen `/mobile-offline/file`**; Player und Mini-Player geschlossen. `files/core-offline/episodes/` leer: nichts kopiert.
 4. Bereiche aus → `none`, Downloads-Seite vom Server „1 Anime · 1 episode · 310 MB“; `video.ts` unverändert (Größe, Zeit 05:16), Items in `queue.json` feldgleich mit der Kopie vor dem Umzug.
 
-Offen: Löschen der Server-Folge über die Oberfläche am Ende (Aufruf-Budget), Manga-Übernahme, „Download bei gesperrtem Bildschirm“ (am Gerät nicht prüfbar ohne Nicks Entsperren).
+Offen: Löschen der Server-Folge über die Oberfläche am Ende (Aufruf-Budget), Manga-Übernahme, „Download bei gesperrtem Bildschirm“ (am Gerät nicht prüfbar ohne Lampes Entsperren).
 
 APK scratch 125 448 462 → 125 457 814 Bytes.
 
@@ -2062,7 +2062,7 @@ Bereich **`library`** (wie 5a-1). Neue Dateien `library/local-files.ts` (Tabelle
 
 **Abgeleitete Formen (nicht aufgezeichnet, aus Typen und App-Code):** `Anime_LocalFile` (`parsedInfo` = Felder von `Anime_LocalFileParsedData`, Bereiche nur bei mehr als einem Wert); `libraryData` = `allFilesLocked` (alle gesperrt), `sharedPath` (gemeinsamer Ordner), `unwatchedCount` (Hauptfolgen nach dem Fortschritt), `mainFileCount`; Anime-Seite: `episodes` = je Datei eine Folge (Hauptfolge mit den Metadaten ihrer Nummer, sonst eigene Zeile), `nextEpisode` = erste Hauptfolge mit Datei nach dem Fortschritt (beim Wiederholen die erste), Folgen mit eigener Datei nicht mehr in `episodesToDownload`. Home: Listen nur mit Anime, die Dateien haben (`REPEATING` unter `CURRENT`), `unmatchedGroups` je Ordner (`suggestions` leer), `stats` aus den Dateien, `continueWatchingList` = nächste Hauptfolge auf dem Gerät der laufenden Anime. Formen von Eintrag und Home gegen `library.recorded.json`/`home.recorded.json` geprüft (alle Felder des Kerns aufgezeichnet, gleiche Arten).
 
-**Abweichungen vom Server:** `DELETE /library/local-files` entfernte bis 4.3.0 nur die Einträge, nie die Dateien. Die Dialoge sagten aber „wird von diesem Gerät gelöscht“, und der nächste Scan brachte die Dateien zurück. **Seit 4.3.1 (Nicks Entscheidung, 21.11.2026)** löscht der Kern die Datei wirklich, so wie der Dialog es sagt: nur eine Datei, die in `local_files` steht und in einem Bibliotheksordner liegt, nie einen Ordner, keinen Pfad mit `..`. Was nicht gelöscht werden kann, behält seinen Eintrag, und die Antwort ist ein Fehler. Manuelle Zuordnung sperrt die Dateien (ein neuer Scan überschreibt sie dann nicht). Keine AniDB-/Offline-Datenbank (`enhanceWithOfflineDatabase` wird nicht gelesen), keine Vorschläge für unzugeordnete Ordner, kein Ordner-Wächter (`library-watcher-*`, `auto-scan-*`), kein `DELETE /library/empty-directories`, kein `explorer/file-tree`, kein `suggestions` (offen, 5b-2). Ein `GET /library/local-files` gibt es in der App nicht. Abspielen: nur über den eingebauten Player (Weg `directstream/play/localfile`); externe Player-Links und Umwandlung (`mediastream`) bleiben beim Server.
+**Abweichungen vom Server:** `DELETE /library/local-files` entfernte bis 4.3.0 nur die Einträge, nie die Dateien. Die Dialoge sagten aber „wird von diesem Gerät gelöscht“, und der nächste Scan brachte die Dateien zurück. **Seit 4.3.1 (Lampes Entscheidung, 21.11.2026)** löscht der Kern die Datei wirklich, so wie der Dialog es sagt: nur eine Datei, die in `local_files` steht und in einem Bibliotheksordner liegt, nie einen Ordner, keinen Pfad mit `..`. Was nicht gelöscht werden kann, behält seinen Eintrag, und die Antwort ist ein Fehler. Manuelle Zuordnung sperrt die Dateien (ein neuer Scan überschreibt sie dann nicht). Keine AniDB-/Offline-Datenbank (`enhanceWithOfflineDatabase` wird nicht gelesen), keine Vorschläge für unzugeordnete Ordner, kein Ordner-Wächter (`library-watcher-*`, `auto-scan-*`), kein `DELETE /library/empty-directories`, kein `explorer/file-tree`, kein `suggestions` (offen, 5b-2). Ein `GET /library/local-files` gibt es in der App nicht. Abspielen: nur über den eingebauten Player (Weg `directstream/play/localfile`); externe Player-Links und Umwandlung (`mediastream`) bleiben beim Server.
 
 **Testweg:** `library/scan.test.ts` (14 Tests): Namen deuten, Punktwerte und Staffel, Folgen-Arten; Scan mit Unterordner, Nicht-Video, versteckter Datei, Ereignisse (0 → 100, aufsteigend), Pausen; erweitert mit AniList-Suche → unbekannter Anime; unlesbarer Ordner lässt die Tabelle stehen; gesperrt behalten/neu deuten, verschwundene Datei weg; Zusammenfassungen; Eintrag und Home in der aufgezeichneten Form; Sperren/Ignorieren/Lösen/alle/je Anime; manuelle Zuordnung; Löschen lässt die Datei; Abspielen → `native-player` „watch“ mit `file://` (Leerzeichen escaped), Fehler für unzugeordnete und unbekannte Pfade.
 
@@ -2456,7 +2456,7 @@ Nicht drin: `debridInstantAvailability` in der Suche (bleibt `null`), Batch-Verl
 
 **Größe:** APK der Test-App vorher 115 157 065, nachher **115 210 085 Bytes** (+53 020: Debrid-Code im JS-Bündel).
 
-**Offen:** 8-ms-Stücke der einfachen Suche (13,4/24,5 ms, s. o.); Debrid mit echtem Konto (nur unter vitest mit den Antwort-Formen der Doku belegt; Nick hat kein Konto); Debrid-Download in den Ordner im Kern; Sofort-Verfügbarkeit in der Suche; Torrent-Client im Kern (Modul: Pause/Fortsetzen, dauerhafte Torrents).
+**Offen:** 8-ms-Stücke der einfachen Suche (13,4/24,5 ms, s. o.); Debrid mit echtem Konto (nur unter vitest mit den Antwort-Formen der Doku belegt; Lampe hat kein Konto); Debrid-Download in den Ordner im Kern; Sofort-Verfügbarkeit in der Suche; Torrent-Client im Kern (Modul: Pause/Fortsetzen, dauerhafte Torrents).
 
 **Testweg:** `core/debrid/debrid.test.ts` (30 Tests: Einstellungen und Schlüssel-Ablage, Mitgeben an den Server, Schalter aus; Fehler ohne Anbieter/Schlüssel sofort und ohne Netz, abgelehnter Schlüssel und kein Netz ohne Schlüssel im Text; je Anbieter Liste in App-Form, Stream bis zur direkten Adresse, Datei nach `fileId`, Zeitgrenze, Abbrechen mit Löschen; Datei-Vorschau; Datei-Wahl).
 
@@ -2713,7 +2713,7 @@ Bewusst nicht in 7c-1: Wiedergabe auf dem Fernseher (nicht freigegeben), WLAN-Au
 
 Prüfzahlen: `npx tsc --noEmit` 0 Fehler; `npx vitest run` 157 Dateien / 1533 Tests grün (im ersten Lauf während des Builds 3 zeitabhängige Fehlschläge in `manage.test.ts` / `notice-behavior.test.ts`, allein und im zweiten Gesamtlauf grün); `npx expo lint` 0 Fehler, 341 Warnungen.
 
-**Offen:** LG eingeschaltet suchen und lesend abfragen; Wiedergabe am LG nach Nicks Freigabe; WLAN-Ausgang (7b) und Google Cast darüber (7c-2).
+**Offen:** LG eingeschaltet suchen und lesend abfragen; Wiedergabe am LG nach Lampes Freigabe; WLAN-Ausgang (7b) und Google Cast darüber (7c-2).
 
 ### Phase 7b: Ausgang im WLAN
 
@@ -2766,7 +2766,7 @@ Prüfzahlen: `npx tsc --noEmit` 0 Fehler; `npx vitest run` 157 Dateien / 1540 Te
 
 **Tests:** `cast/cast.test.ts` (Quelle unterscheiden, Google Cast teilen und schließen, DLNA-Start/`switch-stream`/`load`/`stop` mit Freigabe und Ende, `tv-off` beendet die Freigabe, Fehler vor jeder Frage an den Fernseher), `core-torrent.test.ts` (Hülle: Pfad, Form der Adresse, `unshare`), `app-links.test.ts`. Der C++-Teil ist am Gerät über den Prüf-Link belegt.
 
-**Offen für 7c-2:** Wiedergabe am LG über den Ausgang (nach Nicks Freigabe), Google Cast mit echtem Gerät, Untertitel als eigene Freigabe neben dem Video, Online-Streams mit Kopfzeilen (eigener Weiterleiter), Tonspur-Wahl ohne Server-Remux, IPv6.
+**Offen für 7c-2:** Wiedergabe am LG über den Ausgang (nach Lampes Freigabe), Google Cast mit echtem Gerät, Untertitel als eigene Freigabe neben dem Video, Online-Streams mit Kopfzeilen (eigener Weiterleiter), Tonspur-Wahl ohne Server-Remux, IPv6.
 
 ### 8-ms-Sammellauf (14.11.)
 
@@ -2988,7 +2988,7 @@ Folge: Sobald 4.0.0 veröffentlicht ist, bietet 2.0.33 nur noch 4.0.0 an (das Ne
 
 **Prüfzahlen:** `npx tsc --noEmit` 0 Fehler; `npx vitest run` 155 Dateien / 1460 Tests grün (+2); `npx expo lint` 0 Fehler, 340 Warnungen.
 
-**Offen:** Name der App (README nennt „Yomimi“, App-Name unverändert), `server-url.ts` in Player/Untertiteln/Cast mit Wiedergabe-Test, Ruckeln (8b-2), scratch-Rundgang am Tablet; Release erst auf Nicks Go.
+**Offen:** Name der App (README nennt „Yomimi“, App-Name unverändert), `server-url.ts` in Player/Untertiteln/Cast mit Wiedergabe-Test, Ruckeln (8b-2), scratch-Rundgang am Tablet; Release erst auf Lampes Go.
 
 ### Stufe 8b-5 (14.11.2026): Name in der App, Leerlauf je Bild
 
@@ -3011,7 +3011,7 @@ Folge: Sobald 4.0.0 veröffentlicht ist, bietet 2.0.33 nur noch 4.0.0 an (das Ne
 
 **Prüfzahlen:** `npx tsc --noEmit` 0 Fehler; `npx vitest run` 156 Dateien / 1471 Tests grün; `npx expo lint` 0 Fehler, 340 Warnungen; `npx patch-package --check` ✔ für alle drei Patches; Test-APK 67,6 MB, Bau-Prüfung „PASS“; S22 `install -r`, Play Protect „Nicht senden“, `am start -W` 595 ms. Keine Wiedergabe.
 
-**Offen:** Beleg „Schleife stoppt im Leerlauf“ an der scratch-App mit simpleperf (Tablet, wie 8b-2); Ruckeln gegen Stufe 0; `server-url.ts`; Release erst auf Nicks Go.
+**Offen:** Beleg „Schleife stoppt im Leerlauf“ an der scratch-App mit simpleperf (Tablet, wie 8b-2); Ruckeln gegen Stufe 0; `server-url.ts`; Release erst auf Lampes Go.
 
 ### Stufe 8c-1 (14.11.2026): Tablet – Leerlauf je Bild und Ruckeln
 
@@ -3029,7 +3029,7 @@ Commit `6fd61ebf`. Kein Code baut mehr eine Adresse auf den gelöschten Server (
 
 **Prüfzahlen:** tsc 0; vitest 155 Dateien / 1465 Tests grün (vorher 156 / 1471, gelöschte Tests); lint 0 Fehler / 340 Warnungen. S22 Test-App gebaut + installiert, Dr. STONE Folge 1 online ~9 s mit Untertiteln, Medientaste-Pause, × des Mini-Players; keine heruntergeladene Folge vorhanden; logcat der App-PID 0 Treffer auf 127.0.0.1:4321 / ECONNREFUSED / „needs the server“.
 
-**Offen:** `serverPort` in `native/app-variants.json` und dessen Ausgabe in `native/scripts/build-android.ps1` sind tot; Cast von Torrent-/Offline-Dateien über den Kern-Ausgang (`core/cast`) im Player (7c-2) – braucht Nicks Go; `castTrackNumbers`/`castUrlWithTracks` bleiben dafür, getestet, im Player ungenutzt.
+**Offen:** `serverPort` in `native/app-variants.json` und dessen Ausgabe in `native/scripts/build-android.ps1` sind tot; Cast von Torrent-/Offline-Dateien über den Kern-Ausgang (`core/cast`) im Player (7c-2) – braucht Lampes Go; `castTrackNumbers`/`castUrlWithTracks` bleiben dafür, getestet, im Player ungenutzt.
 
 ### Stufe 8c-3 (14.11.2026): Reanimated-Mapper nur bei Bedarf, `serverPort` weg
 
@@ -3039,7 +3039,7 @@ Commits `cacb9ece`, `51a32278`. **Ursache der Leerlauf-Schleife im UI-Runtime:**
 
 **`serverPort`:** niemand liest ihn mehr (auch kein Kotlin); entfernt aus `native/app-variants.json`, `native/scripts/build-android.ps1`, Kommentar `native/src/lib/app-variant.ts`.
 
-**Prüfzahlen:** tsc 0; vitest 155 / 1465 grün; lint 0 Fehler / 340 Warnungen; scratch-Build PASS, läuft am Tablet. **Offen:** Fabric-Bildtakt (eigener Auftrag, nur auf Nicks Wunsch); Test-App mit Patch nicht gebaut/gemessen.
+**Prüfzahlen:** tsc 0; vitest 155 / 1465 grün; lint 0 Fehler / 340 Warnungen; scratch-Build PASS, läuft am Tablet. **Offen:** Fabric-Bildtakt (eigener Auftrag, nur auf Lampes Wunsch); Test-App mit Patch nicht gebaut/gemessen.
 
 ### Stufe 8c-4 (14.11.2026): Animationen mit dem Mapper-Patch (Prüfer, Tablet)
 
@@ -3051,7 +3051,7 @@ scratch mit `cacb9ece`, Bildschirm-Mitschnitt + Einzelbilder, Belege `D:\SNB\ker
 
 Commit `45e6083d`. `player-cast.ts:31` `playerCastUrl()`: an den Fernseher gehen nur Gerätedateien (`file://`/Pfad) und der Kern-Torrent-Stream (`127.0.0.1/<32hex>/<40hex>/<idx>/<name>`); Online-Streams, Dateien mit Kopfzeilen (Nakama) und andere Adressen → null (unverändert kein Cast). `player-screen.tsx:815-826` übergibt `castUrl` statt null. `castUrlWithTracks` bewusst nicht genutzt: der Ausgang (7b) packt keine Tonspuren um, `core/cast` lehnt Adressen mit Anhang (`?audioTrack=`) ab → TV spielt die Standard-Spuren.
 
-**Am LG belegt** (S22 Test-App, Torrent Dr. STONE Folge 1, Nicks Freigabe 14.11.): Panel zeigt „[LG] webOS TV OLED65B59LA · direct (DLNA)“; UPnP vom PC gelesen: TRANSITIONING → PLAYING 0:02/0:04/0:08 (Dauer 24:06, Datei über Ausgangs-Port mit Token) → per App pausiert PAUSED_PLAYBACK 0:20 → „Stop casting“ STOPPED; Kern-Log „outlet: shares into the network ended“, Port danach zu. Keine Abfrage am TV. Prüfzahlen: tsc 0; vitest 155 / 1469 grün; lint 0 Fehler.
+**Am LG belegt** (S22 Test-App, Torrent Dr. STONE Folge 1, Lampes Freigabe 14.11.): Panel zeigt „[LG] webOS TV OLED65B59LA · direct (DLNA)“; UPnP vom PC gelesen: TRANSITIONING → PLAYING 0:02/0:04/0:08 (Dauer 24:06, Datei über Ausgangs-Port mit Token) → per App pausiert PAUSED_PLAYBACK 0:20 → „Stop casting“ STOPPED; Kern-Log „outlet: shares into the network ended“, Port danach zu. Keine Abfrage am TV. Prüfzahlen: tsc 0; vitest 155 / 1469 grün; lint 0 Fehler.
 
 **Offen:** TV startet bei 0:00 statt an der Handy-Position (4:47) – Sprung nach Play in `core/cast/cast.ts` greift am LG nicht, Fehler werden verschluckt; Offline-Datei und Google Cast am Gerät ungetestet; Untertitel als eigene Freigabe, Online-Streams mit Kopfzeilen (Weiterleiter).
 
@@ -3558,9 +3558,9 @@ Prüfzahlen am Ende (HEAD `952bb849`): tsc 0 · vitest 157 Dateien / 1501 Tests 
 
 - **Block 1 TV/Cast** (`5672b5c6`): „Stop casting“ im Querformat im festen Fuß des Panels; Sitzung endet, wenn der TV nach dem Spielen STOPPED/NO_MEDIA_PRESENT meldet (Port zu, Panel zeigt Geräteliste; nicht am Folgenende, nicht beim Spurwechsel; `core/cast/cast.ts` `sendStatus`); eigener Fehler `seek-failed` mit Zielposition („Playing on the TV, but it could not jump to …“). **Nicht am TV belegt:** der LG war ab ~01:40 aus (Ping 100 % Verlust), deshalb fehlen Gerätebelege, die Offline-Folge am TV, die Untertitelspur am TV (nicht begonnen) und `lgtv.py off` (TV war schon aus; `off` weiter nie ausgeführt).
 - **Block 2 Flüssigkeit:** Umschalter Anime|Manga sprang mit UND ohne Reanimated-Patch (0 Zwischenbilder) – Ursache `lists-phone.tsx:136` `key={type}` baut den Umschalter neu, `glide.tsx` las die alte Pillen-Lage einen Wechsel zu spät; Fix `9e0b5454` (`glide.leave()` beim Tipp), danach 3–11 Zwischenbilder. Local|Online gleitet mit/ohne Patch, verliert aber bei 2–3 von 6 Wechseln den Anfang (UI-Faden durch Aufbau blockiert, offen). S22 mit Patch (Build `5672b5c6`): Leerlauf CPU 8,8 % (vorher 10,5 %, Stufe 0 11,4 %), Haupt-Faden 8,1 % (10,1 %), Aufwacher 133/s, Ruckeln Black Clover Ø 1,20 % (1,43 %, Stufe 0 1,06 %). Player: Untertitel-Blatt und Einblenden gleiten; Mini-Player erscheint/verschwindet ohne Gleiten, Steuerleiste blendet in ~120 ms praktisch ohne Übergang aus (offen).
-- **Block 3 kleine Fehler:** Playlist-Knopf sitzt über dem Mini-Player (`player-chrome.ts` `playlistButtonBottom`), Standard-Playlist-Quelle kennt jetzt Online (`mobile-playlist-state.ts` `defaultPlaylistWatchType`) – `bb27fa4f`. Nakama auf Home: nicht nachstellbar (Gast am Tablet nicht eingerichtet; Home baut „Continue watching“ nur aus AniList-Listen, `core/library/home.ts:100-112`) – Entscheidung Nick. 8-ms-Reste: nur ein Treffer (`manga/downloads` 16,4 ms bei gleichzeitigen Anfragen), kein klarer Rest. Torrent-Datei-Wahl in Sammlungen: es gibt kein Datei-Auswahl-Blatt (größer, offen). mangadex und Sperrbildschirm-Download nicht angefasst.
+- **Block 3 kleine Fehler:** Playlist-Knopf sitzt über dem Mini-Player (`player-chrome.ts` `playlistButtonBottom`), Standard-Playlist-Quelle kennt jetzt Online (`mobile-playlist-state.ts` `defaultPlaylistWatchType`) – `bb27fa4f`. Nakama auf Home: nicht nachstellbar (Gast am Tablet nicht eingerichtet; Home baut „Continue watching“ nur aus AniList-Listen, `core/library/home.ts:100-112`) – Entscheidung Lampe. 8-ms-Reste: nur ein Treffer (`manga/downloads` 16,4 ms bei gleichzeitigen Anfragen), kein klarer Rest. Torrent-Datei-Wahl in Sammlungen: es gibt kein Datei-Auswahl-Blatt (größer, offen). mangadex und Sperrbildschirm-Download nicht angefasst.
 - **Block 4 Aufräumen:** Test-Konto leer (öffentliche API 0/0, auch nach allen Tests); `backend/codegen/generated/hooks.mdx` gelöscht; `git fsck --full` Exit 0 (nur dangling) → `D:\SNB\git-pack-backup-2026-11-14` gelöscht.
-- **Block 5 App-Test:** Prüfliste `docs/APP-TEST-4.0.md` (6 Läufe, ~330 Zeilen Tablet + S22). Behoben: Blätter scrollen bei langsamem Wischen (`sheet.tsx`: Inhalt nimmt Berührungen zwischen Bedien-Elementen selbst an), „Pick the best torrent“ gespeichert, Texte (`0056778e`); Cache-only über den Kern (`core/anilist/cache-only.ts`, Route `anilist/cache-layer/status`), externer Player abwählbar, veraltete Texte (`e40d0504`); Logs & cache ohne Server-Abfragen, „Cache leeren“ über `core/cache-bucket.ts`, Download-Blatt eine Schnellwahl (`b11019f2`); Leser vor/zurück im gleichen Strang (`9096c21f`); Batch-Markierung unter 500 MiB ignoriert, „1 seeder“, Reiter der Anime-Seite gemerkt, Debrid nur mit Anbieter (`952bb849`). MangaFire-Kapitelnummern kommen falsch aus der Erweiterung selbst (`chapter` = „0“, „0.001“, „0.232“).
+- **Block 5 App-Test:** Prüfliste `docs/internal/APP-TEST-4.0.md` (6 Läufe, ~330 Zeilen Tablet + S22). Behoben: Blätter scrollen bei langsamem Wischen (`sheet.tsx`: Inhalt nimmt Berührungen zwischen Bedien-Elementen selbst an), „Pick the best torrent“ gespeichert, Texte (`0056778e`); Cache-only über den Kern (`core/anilist/cache-only.ts`, Route `anilist/cache-layer/status`), externer Player abwählbar, veraltete Texte (`e40d0504`); Logs & cache ohne Server-Abfragen, „Cache leeren“ über `core/cache-bucket.ts`, Download-Blatt eine Schnellwahl (`b11019f2`); Leser vor/zurück im gleichen Strang (`9096c21f`); Batch-Markierung unter 500 MiB ignoriert, „1 seeder“, Reiter der Anime-Seite gemerkt, Debrid nur mit Anbieter (`952bb849`). MangaFire-Kapitelnummern kommen falsch aus der Erweiterung selbst (`chapter` = „0“, „0.001“, „0.232“).
 
 ## 10. Änderungsprotokoll
 
@@ -3646,10 +3646,10 @@ Prüfzahlen am Ende (HEAD `952bb849`): tsc 0 · vitest 157 Dateien / 1501 Tests 
 | 14.11.2026 | Phase 7c-2 (§4r): Cast aus dem Player (Torrent + Gerätedateien) über den Kern-Ausgang (`45e6083d`), am LG belegt (PLAYING, Stop → STOPPED, Port zu); Start-Position am TV fehlt noch. |
 | 15.11.2026 | Phase 7c-2b (§4r): Start-Sprung beim Cast wartet auf PLAYING, prüft und meldet Fehler (`64d538f8`); LG springt trotzdem nicht („Funktion nicht verfügbar“) – Ursache vermutlich fehlendes `DLNA.ORG_OP` im DIDL-`protocolInfo`. |
 | 15.11.2026 | Phase 7c-2c (§4r): DLNA-Kennung im DIDL-`protocolInfo` (`42ae1c40`) – LG startet an der Handy-Position (4:00 → 3:59); offen: Untertitelspur am TV, Panel im Querformat ohne Stop, Panel-Zustand nach Stop. |
-| 15.11.2026 | Nachtlauf Blöcke 1–5 (§9 „Nachtlauf 15.11.2026“): Cast-Panel Stop/Zustand/Sprung-Hinweis (`5672b5c6`, TV aus → ohne Gerätebeleg); Umschalter Anime\|Manga gleitet (`9e0b5454`, Ursache nicht der Reanimated-Patch); S22 Leerlauf 10,5 → 8,8 %; Playlist-Knopf/Quelle (`bb27fa4f`); Test-Konto leer, Pack-Sicherung gelöscht; App-Test `docs/APP-TEST-4.0.md` + Fixes `0056778e`, `e40d0504`, `b11019f2`, `9096c21f`, `952bb849`; tsc 0, vitest 157/1501, lint 0 Fehler. |
-| 15.11.2026 | Nicks Entscheidungen zum Nachtlauf: Seanime-Desktop-Version aus Einstellungen/Über-Seite entfernt, nur „Yomimi 4.0.0“ (`84ec5aa8`); S22 Test-App Bibliotheks-Ordner gesetzt (Dr. STONE 1–4 lokal gefunden); Tablet scratch als Nakama-Gast zum PC (Home zeigt Gastgeber-Bibliothek über Abschnitt „Anime library“, ohne Code-Änderung); MangaFire-Nummern bleiben (Daten der Quelle); Debrid-Anbieter-Zeile bleibt sichtbar; Internet-Archive-Erweiterung erkennt „Sub 2“ (eigenes Repo, lokaler Commit `0d8b2c5`, nicht veröffentlicht). |
+| 15.11.2026 | Nachtlauf Blöcke 1–5 (§9 „Nachtlauf 15.11.2026“): Cast-Panel Stop/Zustand/Sprung-Hinweis (`5672b5c6`, TV aus → ohne Gerätebeleg); Umschalter Anime\|Manga gleitet (`9e0b5454`, Ursache nicht der Reanimated-Patch); S22 Leerlauf 10,5 → 8,8 %; Playlist-Knopf/Quelle (`bb27fa4f`); Test-Konto leer, Pack-Sicherung gelöscht; App-Test `docs/internal/APP-TEST-4.0.md` + Fixes `0056778e`, `e40d0504`, `b11019f2`, `9096c21f`, `952bb849`; tsc 0, vitest 157/1501, lint 0 Fehler. |
+| 15.11.2026 | Lampes Entscheidungen zum Nachtlauf: Seanime-Desktop-Version aus Einstellungen/Über-Seite entfernt, nur „Yomimi 4.0.0“ (`84ec5aa8`); S22 Test-App Bibliotheks-Ordner gesetzt (Dr. STONE 1–4 lokal gefunden); Tablet scratch als Nakama-Gast zum PC (Home zeigt Gastgeber-Bibliothek über Abschnitt „Anime library“, ohne Code-Änderung); MangaFire-Nummern bleiben (Daten der Quelle); Debrid-Anbieter-Zeile bleibt sichtbar; Internet-Archive-Erweiterung erkennt „Sub 2“ (eigenes Repo, lokaler Commit `0d8b2c5`, nicht veröffentlicht). |
 | 15.11.2026 | Release-Vorbereitung 4.0.0: Erststart auf einen Schritt + AniList-Blatt mit einem Haupt-Knopf je Schritt, Token-Erkennung aus Zwischenablage, Vorschau-Link `…://dev/intro` nur test/scratch (`8c929dd7`); Marktplatz hinzufügen per Link einfügen → Vorschau → Hinzufügen, zuletzt genutzte Marktplätze ein Tipp (`828e4f0c`); Durchsicht-Fixes Tablet (`b618b785`) und Handy (`37e69278`, Toasts unter dem Kopf); Kern wartet einmal auf AniLists Rate-Limit (30/min), wenn nichts gespeichert ist – Zeitplan scheiterte nach vollem Start (`f13ccbe2`, am Gerät nicht belegt); Release-APK `-Release` erstmals gebaut und geprüft (com.seanime.app.local 4.0.0/40000, Zertifikat = 3.0.0, ohne libseanime), Notes `docs/RELEASE-4.0-DRAFT.md` (`5d159cd9`); vitest 159/1528. Nicht veröffentlicht. |
-| 15.11.2026 | Name zurück auf Seanime Mobile (Nick 15.11.): App-Texte, Release-Name (`app-variants.json`), README, Release-Notes; Ladewort „S e a n i m e“; „Export library data“ entfernt (brauchte den Server, Sicherung ersetzt es). |
+| 15.11.2026 | Name zurück auf Seanime Mobile (Lampe 15.11.): App-Texte, Release-Name (`app-variants.json`), README, Release-Notes; Ladewort „S e a n i m e“; „Export library data“ entfernt (brauchte den Server, Sicherung ersetzt es). |
 | 15.11.2026 | Nachmittag: A1 ohne AniList (Sync-Hinweis, Senden bei Start/Netz/Vordergrund, Listen des lokalen Kontos, `5f0373eb`), A3 Widget „Continue watching“ (`1e3957ad`), A2 Sicherung/Wiederherstellen + „Upload local lists“ (`91cca5ed`), `docs/BUILD.md` (`e9660f56`), Name zurück auf Seanime Mobile (`de565bbc`), „Export library data“ weg (`f083b59c`), F6 (`3c594764` Sicherung über Ordner-Wahl, `ca5ce995` kein Doppel in Weiterschauen, `618e09fb` Suchtastatur); ungenutzter Hook `use-save-server-file.ts` gelöscht (`0cb052bc`); Release-APK neu (com.seanime.app.local 4.0.0/40000, „Seanime Mobile“, 71 244 948 Bytes, Zertifikat = 3.0.0, ohne libseanime); README + Release-Notes ergänzt; tsc 0, vitest 161/1552, eslint 0 Fehler / 340 Warnungen. Nicht veröffentlicht. |
 | 15.11.2026 | Abend: Scan + Plan → B1 `5dc480f6`/`61fe4604`/`03ae3ec5`, B2 `de7f90ff`/`1e66eb34`/`e956b120`, E `20b1d8a2`, B3 `c0705845`, B4a `77f03a1d`/`b4cb09ba`, P3 `713e17b7`, B4b `df2b5520`; Abschluss-Lauf: Verlauf-Titel (Details-Form ohne Titel zählte als gefunden → Titel/Cover per AniList `HISTORY_TITLES`, gemerkt unter `history-title/<id>`, offline aus dem Gemerkten; `66a92950`, `aaf3476b`, S22 zeigt Dr. STONE/Black Clover statt „Anime“), vorab geladene Folgen je Auftrag nur WLAN (`OfflineItem.wifiOnly`, unabhängig vom Schalter; `66a92950`), eslint `DeviceLoader`; tsc 0, vitest 172/1623, eslint 0 Fehler (339 Warnungen); Release-APK neu (71 351 444 Bytes, Zertifikat gleich 3.0.0, 0 `libseanime.so`). |
 | 25.11.2026 | Scanner-Regeln wirksam (`library.scannerConfig`, Schema des Originals config.go/matcher.go/hydrator.go): `core/library/scanner-config.ts` liest tolerant (höchstens 200 Regeln, Muster ≤ 500 Zeichen, `(?i)` → Flag i, Rechnungen ohne eval), `scan.ts` wendet Zuordnung (Regex auf vollen Pfad, fremde ID per AniList-Leseabfrage `ENTRY_MEDIA`) und Ergänzung (Regex auf Dateiname, `$1`, Summen, `{calc()}`) an, Log „Matched by rule“/„Episode from rule“; Prüfung in den Einstellungen mit demselben Leser (Commit 5bc219ca). |

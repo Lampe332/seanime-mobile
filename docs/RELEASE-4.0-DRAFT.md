@@ -1,6 +1,6 @@
 # Release-Text 4.0.0 (final, nicht veröffentlicht)
 
-Stand 15.11.2026 abends, HEAD `61c8d142` (Quellen: `git log d59d183..HEAD`, `docs/EIGENER-KERN.md` §4s, §9 „Nachtlauf 15.11.2026“, `docs/APP-TEST-4.0.md`). Letzter Code-Commit `61c8d142` (tote eingebaute Manga-Quelle „Local“ entfernt), der Text gilt für diesen Code-Stand. Kein Tag, kein Upload, Veröffentlichung nur auf Nicks Go.
+Stand 15.11.2026 abends, HEAD `61c8d142` (Quellen: `git log d59d183..HEAD`, `docs/EIGENER-KERN.md` §4s, §9 „Nachtlauf 15.11.2026“, `docs/internal/APP-TEST-4.0.md`). Letzter Code-Commit `61c8d142` (tote eingebaute Manga-Quelle „Local“ entfernt), der Text gilt für diesen Code-Stand. Kein Tag, kein Upload, Veröffentlichung nur auf Lampes Go.
 
 **Vor dem Veröffentlichen prüfen:**
 - Asset-Name genau `Seanime-Mobile-4.0.0.apk` (nur diesen Namen bieten die In-App-Updater an), Tag `v4.0.0`, kein Pre-Release, kein Entwurf; GitHub muss eine SHA-256 zum Asset zeigen (ohne lädt 3.0.0 nichts).

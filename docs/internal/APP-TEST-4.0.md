@@ -1,6 +1,6 @@
 # App-Test Yomimi 4.0 (Block 5, Nachtlauf 15.11.2026)
 
-Kompletter Bedien-Test auf Pixel Tablet (scratch-App, Test-Konto, schreibende Tests erlaubt) und Galaxy S22 (Test-App, Nicks echtes AniList-Konto, nur lesend). Sechs Läufe, je Gerät einer gleichzeitig, danach fünf Fix-Läufe. Belege liegen nur lokal unter `D:\SNB\belege\2026-11-15\` (nicht im Repo).
+Kompletter Bedien-Test auf Pixel Tablet (scratch-App, Test-Konto, schreibende Tests erlaubt) und Galaxy S22 (Test-App, Lampes echtes AniList-Konto, nur lesend). Sechs Läufe, je Gerät einer gleichzeitig, danach fünf Fix-Läufe. Belege liegen nur lokal unter `D:\SNB\belege\2026-11-15\` (nicht im Repo).
 
 ## Ergebnis
 
@@ -28,11 +28,11 @@ Zahlen aus den Berichten der Läufe. AniList: S22-Konto unverändert (Dr. STONE 
 | `9096c21f` | Manga-Leser vor/zurück sprang in andere Übersetzung | Tablet (F5) |
 | `952bb849` | Einzelfolgen als „Batch“ (Erweiterung meldet es, App glaubt es unter 500 MiB nicht); „1 seeders“; Anime-Seite merkt den Reiter; Debrid nur mit Anbieter an (Anbieter-Zeile jetzt immer sichtbar – kleine optische Änderung); Übersichtstext Cache | S22 (F4), Batch nur per Test |
 
-## Offen – braucht Nicks Entscheidung
+## Offen – braucht Lampes Entscheidung
 
 - Versionsanzeige „Seanime 3.10.4 · App 4.0.0“ / Über-Seite „Seanime 3.10.4 Saisei“ statt Yomimi (`settings-phone.tsx:76`).
 - Home zeigt Nakama-Bibliothek nicht: Nakama-Einträge in „Continue watching“ aufnehmen oder „Anime library“ in der Anordnung einschalten? Gast am Tablet nicht eingerichtet (Passcode von Denshi nötig).
-- Dr. STONE Folgen 1–4 liegen als Dateien am S22, erscheinen nicht: Bibliotheks-Ordner steht auf „Not set“ (Nicks Einstellung).
+- Dr. STONE Folgen 1–4 liegen als Dateien am S22, erscheinen nicht: Bibliotheks-Ordner steht auf „Not set“ (Lampes Einstellung).
 - MangaFire-Kapitelnummern („Z=1“ → 0, „Z=232“ → 0.232): falsch geliefert von der Erweiterung; Kern könnte Nummer aus dem Titel lesen (geraten) – Entscheidung.
 - Batch-Torrents: kein Datei-Auswahl-Blatt (Stream spielt sofort Folge 1, Download nimmt ganzen Torrent) – größerer Umbau.
 
@@ -376,7 +376,7 @@ AniList Dr. STONE Fortschritt: **vorher 24/24 Completed** (`01_anime_top.png`) �
 | Anime-Seite | Link MyAnimeList (Custom Tab MAL Dr. Stone) | S22 | OK | 08_link_mal.png |
 | Anime-Seite | „Filler and specials“-Blatt | S22 | Fehler: Blatt leer (nur Titel + ×) | 09_filler_specials.png, 09b_filler_specials_after4s.png |
 | Anime-Seite | „Download a torrent“-Blatt (Provider, Filter, Sprachen, Ergebnisliste) | S22 | OK (nichts geladen); Kleinkram s. Fehler 5 | 10_download_torrent_sheet.png, 11_download_torrent_results.png |
-| Anime-Seite | Schalter Tabs (Torrent/Debrid/Online streaming) im More-Blatt | S22 | nicht geprüft: Gerätesetting von Nick, Debrid nur angesehen („Off in the settings“) | 05_more_menu.png |
+| Anime-Seite | Schalter Tabs (Torrent/Debrid/Online streaming) im More-Blatt | S22 | nicht geprüft: Gerätesetting von Lampe, Debrid nur angesehen („Off in the settings“) | 05_more_menu.png |
 | Anime-Seite | Teilen-Knopf | S22 | nicht vorhanden (kein Share auf der Seite gefunden, nur externe Links) | 05_more_menu.png |
 | Anime-Seite | Reiter Online | S22 | OK | 01_anime_top.png |
 | Anime-Seite | Reiter Torrent (Auto-Pick-Schalter, Karussell, Liste) | S22 | OK | 20_torrent_tab.png, 22_torrent_episodes.png |
@@ -418,7 +418,7 @@ AniList Dr. STONE Fortschritt: **vorher 24/24 Completed** (`01_anime_top.png`) �
 | Downloads | Reiter Torrents (leer) | S22 | OK; Hinweistext führt falsch (s. Fehler 6) | 42_downloads_torrents.png |
 | Downloads | Warteschlange / Einträge / Löschen-Dialog | S22 | nicht prüfbar: keine Einträge vorhanden | 40_downloads.png |
 | Downloads | Dr. STONE 1–4 (Dateien in Android/data/…/SeanimeNativeTest) | S22 | Fehler (bekannt): nicht in Downloads/Bibliothek; Library folder „Not set“ | 40_downloads.png, 25_library_tab.png |
-| Einstellungen | Local library (Library folder Not set, Add folder, Auto-Scan aus, Scan bei Start aus, Legacy, Scanner rules) | S22 | OK; Scan-Knopf erst nach gesetztem Ordner – Ordner NICHT gesetzt (Cancel), da Konfig-Änderung an Nicks App | 44_local_library.png, 45_library_folder_tap.png |
+| Einstellungen | Local library (Library folder Not set, Add folder, Auto-Scan aus, Scan bei Start aus, Legacy, Scanner rules) | S22 | OK; Scan-Knopf erst nach gesetztem Ordner – Ordner NICHT gesetzt (Cancel), da Konfig-Änderung an Lampes App | 44_local_library.png, 45_library_folder_tap.png |
 | Cast | Cast-Panel Hoch/Quer, Geräteliste, „Stop casting“, „No TV found“ | S22 | nicht prüfbar: Cast-Knopf erscheint nur bei lokaler Datei/Torrent-Stream (`player-cast.ts:36`, online → null); lokale Dateien nicht in Bibliothek, Torrent-Wiedergabe nicht in diesem Lauf | 26_player_open.png |
 | Allgemein | Logcat (Fehler/Exceptions) | S22 | OK – keine Treffer am Ende | – |
 
@@ -430,7 +430,7 @@ AniList Dr. STONE Fortschritt: **vorher 24/24 Completed** (`01_anime_top.png`) �
 4. **Zurück im Vollbild-Player mit offenem Lautstärke-Regler** (klein, nicht reproduziert): Zurück + Tipp → Suchseite mit Mini-Player, Anime-Seite übersprungen. Normales Zurück ohne Popup minimiert korrekt (37).
 5. **Torrent-Ergebnisse**: Einzelfolgen (~150 MiB „Sub 2“) als „Batch“ markiert; „1 seeders“ statt „1 seeder“ (klein). `11_download_torrent_results.png`.
 6. **Downloads → Torrents Hinweistext** „choose Download → a torrent“ – der Download-Knopf öffnet aber das Online-Download-Blatt; der Weg ist ⋮ → „Download a torrent“ (klein).
-7. **Lokale Dr.-STONE-Dateien unsichtbar** (bekannt, groß für Offline): Library folder ist „Not set“; Scanner kann ohne Ordner nicht laufen. Ein Scan-Weg existiert erst nach Setzen des Ordners (Settings → Local library → Library folder, Vorschlag `/storage/emulated/0/Anime`); `Android/data/…` müsste als Ordner gewählt werden (Zugriff fraglich). Nicht gesetzt, da Konfig-Änderung – Entscheidung Nick.
+7. **Lokale Dr.-STONE-Dateien unsichtbar** (bekannt, groß für Offline): Library folder ist „Not set“; Scanner kann ohne Ordner nicht laufen. Ein Scan-Weg existiert erst nach Setzen des Ordners (Settings → Local library → Library folder, Vorschlag `/storage/emulated/0/Anime`); `Android/data/…` müsste als Ordner gewählt werden (Zugriff fraglich). Nicht gesetzt, da Konfig-Änderung – Entscheidung Lampe.
 8. **Animationen** (klein, bestätigt): Mini-Player ohne Gleiten; Steuerleiste blendet in ~120 ms aus.
 
 #### Nicht geschafft / Hinweise
