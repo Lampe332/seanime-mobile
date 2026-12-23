@@ -18,7 +18,7 @@ import { haptic, successFeedback } from "@/lib/feedback"
 import { usePalette } from "@/lib/theme/appearance"
 import { toHex } from "@/lib/theme/palette"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
-import { bowFinger, bowOpens, bowPull, cut, fingerFor, flapFall, grabAt, hop, LAST_PAUSE, lean, loosePlace, OFF, parcelPoint, pulledFor, REVEAL, runOut, scrapPlace, scrapStart, slipPlace, stripAt, tearsOff, unwrapPlan, wobble, type Side } from "@/lib/winter/gift-motion"
+import { afterTear, bowFinger, bowOpens, bowPull, cut, fingerFor, flapFall, grabAt, hop, LAST_PAUSE, lean, loosePlace, OFF, parcelPoint, pulledFor, REVEAL, runOut, scrapPlace, scrapStart, slipPlace, stripAt, tearsOff, unwrapPlan, wobble, type Side } from "@/lib/winter/gift-motion"
 import { GIFT, GIFT_PICTURES, giftHeight, peel, stripBounds } from "@/lib/winter/gift-shapes"
 import { SHAKE_REST, shakeStep } from "@/lib/winter/shake"
 import { GiftBow, GiftCap, GiftCover, GiftFlapSheet, GiftFold, GiftLooseRibbon, GiftRibbon, GiftScrap, GiftSlip, GiftSnowLip, GiftStrip, GiftTag, GiftTear } from "./gift-art"
@@ -110,7 +110,7 @@ function Flare({ width }: { width: number }) {
             <Defs>
                 <RadialGradient id="gift-flare" cx="50%" cy="50%" rx="50%" ry="50%">
                     <Stop offset="0" stopColor={color} stopOpacity={1} />
-                    <Stop offset=".5" stopColor={color} stopOpacity={.55} />
+                    <Stop offset="0.5" stopColor={color} stopOpacity={.55} />
                     <Stop offset="1" stopColor={color} stopOpacity={0} />
                 </RadialGradient>
             </Defs>
@@ -127,7 +127,7 @@ function Sheen({ width }: { width: number }) {
             <Defs>
                 <LinearGradient id="gift-sheen" x1="0" y1="0" x2="1" y2="0">
                     <Stop offset="0" stopColor="#ffffff" stopOpacity={0} />
-                    <Stop offset=".55" stopColor="#ffffff" stopOpacity={.5} />
+                    <Stop offset="0.55" stopColor="#ffffff" stopOpacity={.5} />
                     <Stop offset="1" stopColor="#ffffff" stopOpacity={0} />
                 </LinearGradient>
             </Defs>
@@ -239,8 +239,8 @@ function Parcel({ ref, width, cover, title, tag, hints, active, onBow, onOpened,
         "worklet"
         const before = gone.get()
         if (before[index]) return
-        const after = before.map((v, i) => i === index ? 1 : v), count = after.reduce((n, v) => n + v, 0), strip = strips[index], pulled = strip.pulled.get()
-        gone.set(after)
+        const after = afterTear(before, index), count = after.count, strip = strips[index], pulled = strip.pulled.get()
+        gone.set(after.gone)
         if (held.get() === index) held.set(-1)
         if (pulled < 1) strip.side.set(side)
         strip.pulled.set(withTiming(width * 2, { duration: runOut(pulled, speed, width), easing: speed > 0 ? E_LET_GO : E_IN_OUT }))

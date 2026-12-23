@@ -171,6 +171,19 @@ export function loosePlace(width: number) {
     return at(width, 6, 34, -7)
 }
 
+/**
+ * The strips after `index` went too, and how many are gone. Here and not in the component: the React Compiler moves a small
+ * callback without captures (a reduce's) out of a component's worklet, and calling it on the UI thread ends the app.
+ */
+export function afterTear(gone: number[], index: number): { gone: number[], count: number } {
+    "worklet"
+    const after = gone.slice()
+    after[index] = 1
+    let count = 0
+    for (const one of after) count += one
+    return { gone: after, count }
+}
+
 /** What the button does, and when, in ms from now */
 export function unwrapPlan(bowOpen: boolean, gone: number[]): { bow: number | null, strips: { index: number, at: number, side: Side }[] } {
     const left = Array.from({ length: GIFT.strips }, (_, i) => i).filter(i => !gone[i]), first = bowOpen ? 0 : 390

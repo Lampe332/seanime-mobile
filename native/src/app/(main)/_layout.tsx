@@ -294,6 +294,7 @@ function MainFrame() {
                 <TabTrigger name="schedule" href="/schedule" />
                 <TabTrigger name="history" href="/history" />
                 <TabTrigger name="wrapped" href="/wrapped" />
+                <TabTrigger name="gift" href="/gift" />
                 <TabTrigger name="updates" href="/updates" />
                 <TabTrigger name="settings" href="/settings" />
                 <TabTrigger name="manga/index" href="/manga" />

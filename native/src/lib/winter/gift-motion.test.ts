@@ -1,6 +1,6 @@
 // geschrieben nach: eigener Entwurf (Winter-Special "Das Geschenk")
 import { describe, expect, it } from "vitest"
-import { bowFinger, bowOpens, bowPull, cut, fingerFor, flapFall, grabAt, hop, LAST_PAUSE, lean, loosePlace, parcelPoint, pulledFor, REVEAL, runOut, scrapPlace, scrapStart, slipPlace, stripAt, tearsOff, unwrapPlan, wobble } from "./gift-motion"
+import { afterTear, bowFinger, bowOpens, bowPull, cut, fingerFor, flapFall, grabAt, hop, LAST_PAUSE, lean, loosePlace, parcelPoint, pulledFor, REVEAL, runOut, scrapPlace, scrapStart, slipPlace, stripAt, tearsOff, unwrapPlan, wobble } from "./gift-motion"
 import { giftHeight } from "./gift-shapes"
 
 const WIDTHS = [180, 250, 320]
@@ -186,5 +186,14 @@ describe("unwrapping by itself", () => {
     it("pulls to alternating sides", () => {
         const [a, b] = unwrapPlan(false, [0, 0, 0, 0]).strips
         expect(a.side).toBe(-b.side)
+    })
+})
+
+describe("afterTear", () => {
+    it("counts the strips that are gone and leaves the old list alone", () => {
+        const before = [0, 1, 0, 0]
+        expect(afterTear(before, 2)).toEqual({ gone: [0, 1, 1, 0], count: 2 })
+        expect(before).toEqual([0, 1, 0, 0])
+        expect(afterTear([1, 1, 1, 0], 3).count).toBe(4)
     })
 })

@@ -101,7 +101,7 @@ export function GiftBackdrop({ width, height, foot, giftWidth }: { width: number
                 <Defs>
                     <RadialGradient id="gift-moon" cx="50%" cy="50%" rx="50%" ry="50%">
                         <Stop offset="0" stopColor={light ? "#ffffff" : "#b9d2ff"} stopOpacity={light ? .85 : palette.amoled ? .16 : .25} />
-                        <Stop offset=".45" stopColor={light ? "#ffffff" : "#9dbcf5"} stopOpacity={light ? .34 : .08} />
+                        <Stop offset="0.45" stopColor={light ? "#ffffff" : "#9dbcf5"} stopOpacity={light ? .34 : .08} />
                         <Stop offset="1" stopColor={light ? "#ffffff" : "#8fb0ee"} stopOpacity={0} />
                     </RadialGradient>
                 </Defs>
@@ -255,7 +255,7 @@ export function GiftCover({ width, x = 0, y = 0, uri, title, snow = true, style 
                 <Defs>
                     <RadialGradient id="gift-glow" cx="50%" cy="50%" rx="50%" ry="50%">
                         <Stop offset="0" stopColor={glow} stopOpacity={light ? .34 : .5} />
-                        <Stop offset=".55" stopColor={glow} stopOpacity={light ? .16 : .24} />
+                        <Stop offset="0.55" stopColor={glow} stopOpacity={light ? .16 : .24} />
                         <Stop offset="1" stopColor={glow} stopOpacity={0} />
                     </RadialGradient>
                 </Defs>
