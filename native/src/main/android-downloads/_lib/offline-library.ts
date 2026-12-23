@@ -213,6 +213,19 @@ export function sheetQuality(selected: Set<number>, currentEpisode: number | nul
     return height > 0 ? t(`${qualityName(height)} preferred`, `${qualityName(height)} bevorzugt`) : "Auto"
 }
 
+/** The heights the download sheet offers; each means "up to": the source may only have a smaller one (core offline/hls.ts) */
+export const DOWNLOAD_HEIGHTS = [1080, 720, 480, 360] as const
+
+/** The quality to ask for: the one picked in the sheet, which stays for the next downloads, else the player's */
+export function downloadWish(picked: string | undefined, player: string | null): string | null {
+    const height = heightOf(picked ?? "")
+    // the player's own label finds the very stream it plays (core offline/quality.ts chooseSource)
+    return !height || height === heightOf(player ?? "") ? player : qualityName(height)
+}
+
+/** The height the sheet marks as chosen; a wish without one is loaded up to 1080p */
+export const wishedHeight = (wish: string | null): number => heightOf(wish ?? "") || DOWNLOAD_HEIGHTS[0]
+
 export type OfflineNotice =
     | { kind: "finished", item: OfflineItem }
     | { kind: "failed", item: OfflineItem }

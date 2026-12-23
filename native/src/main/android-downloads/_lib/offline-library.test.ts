@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare } from "./offline-library"
+import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -158,6 +158,12 @@ describe("episode picker", () => {
         expect(sheetQuality(new Set([3]), 3, "1080p", "480p", en)).toBe("1080p")
         expect(sheetQuality(new Set([3, 4]), 3, "1080p", "480p", en)).toBe("480p preferred")
         expect(sheetQuality(new Set([4]), 3, "1080p", "480p", de)).toBe("480p bevorzugt")
+        // the pick of the sheet wins over the player's; the same height keeps the label of the stream that plays
+        expect(downloadWish("720p", "VidMoly - 480p")).toBe("720p")
+        expect(downloadWish("480p", "VidMoly - 480p")).toBe("VidMoly - 480p")
+        expect(downloadWish(undefined, "480p")).toBe("480p")
+        expect(downloadWish("1080p", null)).toBe("1080p")
+        expect([wishedHeight("VidMoly - 480p"), wishedHeight(null), wishedHeight("Auto")]).toEqual([480, 1080, 1080])
         expect(sheetQuality(new Set([3]), 3, null, "480p", en)).toBe("480p preferred")
         expect(sheetQuality(new Set([3]), 3, null, "auto", en)).toBe("Auto")
         expect(sheetQuality(new Set(), null, null, null, en)).toBe("Auto")

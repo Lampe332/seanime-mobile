@@ -39,6 +39,9 @@ export const __onlinestream_selectedServerAtom = atomWithStorage<string | undefi
 
 export const __onlinestream_qualityAtom = atomWithStorage<string | undefined>("sea-onlinestream-quality", undefined)
 
+/** The quality picked in the download sheet (Nick, 23.12.); without one a download takes the player's */
+export const __onlinestream_downloadQualityAtom = atomWithStorage<string | undefined>("sea-onlinestream-download-quality", undefined)
+
 /**
  * Sub and dub episode counts seen on an anime's page (4.5.1), by media id: from the provider that was chosen there. The cards
  * show "DUB" for an anime whose dub is known this way.

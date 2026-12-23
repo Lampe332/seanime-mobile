@@ -13,11 +13,13 @@ import { plural, useTr } from "@/lib/app-language"
 import { successFeedback } from "@/lib/feedback"
 import { useRouter } from "@/lib/navigation"
 import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-notifications"
-import { activePreset, batchRequest, downloadPresets, sheetQuality, storedEpisodes } from "@/main/android-downloads/_lib/offline-library"
+import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, sheetQuality, storedEpisodes, wishedHeight } from "@/main/android-downloads/_lib/offline-library"
 import { ShowAllEpisodes } from "@/main/entry/_containers/episode-list/episode-section"
 import { useStagedCount } from "@/main/entry/_lib/staged-count"
 import { episodeWindow } from "@/main/onlinestream/_lib/episode-window"
+import { __onlinestream_downloadQualityAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { Image } from "expo-image"
+import { useAtom } from "jotai"
 import Download from "lucide-react-native/icons/download"
 import React from "react"
 import { Pressable, View } from "react-native"
@@ -53,6 +55,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
     const router = useRouter()
     const [open, setOpen] = React.useState(false)
     const [selected, setSelected] = React.useState<Set<number>>(new Set())
+    const [picked, setPicked] = useAtom(__onlinestream_downloadQualityAtom)
+    const wish = downloadWish(picked, quality ?? null)
     const [existing, setExisting] = React.useState<Set<number>>(new Set())
     const { data: snapshot } = useGetMobileOfflineSnapshot()
     const { mutate: queue, isPending: busy } = useMobileOfflineBatch()
@@ -78,7 +82,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
 
     const submit = () => {
         if (!provider || !selected.size) return
-        queue(batchRequest(media, all, selected, { provider, server: server ?? null, quality: quality ?? null, dubbed }), {
+        queue(batchRequest(media, all, selected, { provider, server: server ?? null, quality: wish, dubbed }), {
             onSuccess: added => {
                 if (added) successFeedback()
                 toast.success(added
@@ -129,7 +133,19 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
                     {!!cover && <Image source={cover} contentFit="cover" style={{ width: 48, height: 68, borderRadius: 8 }} accessibilityIgnoresInvertColors />}
                     <View className="min-w-0 flex-1 gap-0.5">
                         <Text numberOfLines={2} className="text-[15px] font-semibold">{media.title?.userPreferred || media.title?.romaji}</Text>
-                        <Muted className="text-[13px]">{[plural(t, all.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]), dubbed ? "Dub" : t("Original audio", "Originalton"), providerName ?? provider, sheetQuality(selected, currentEpisode, sureQuality ?? null, quality ?? null, t)].filter(Boolean).join(" · ")}</Muted>
+                        <Muted className="text-[13px]">{[plural(t, all.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]), dubbed ? "Dub" : t("Original audio", "Originalton"), providerName ?? provider, sheetQuality(selected, currentEpisode, wish === (quality ?? null) ? sureQuality ?? null : null, wish, t)].filter(Boolean).join(" · ")}</Muted>
+                    </View>
+                </View>
+                <View className="gap-2">
+                    <Text className="text-[15px] font-semibold">{t("Quality", "Qualität")}</Text>
+                    <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={t("Quality", "Qualität")}>
+                        {DOWNLOAD_HEIGHTS.map(height => {
+                            const on = height === wishedHeight(wish)
+                            return <Pressable key={height} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: busy }} disabled={busy} onPress={() => setPicked(`${height}p`)}
+                                className={cn("min-h-12 justify-center rounded-full px-4", on ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+                                <Text className={cn("text-sm", on ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{`${height}p`}</Text>
+                            </Pressable>
+                        })}
                     </View>
                 </View>
                 <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Quick selection", "Schnellauswahl")}>
