@@ -6,11 +6,18 @@
 - ⚡️ Player: Fewer buttons. Play and seek sit in the exact middle, previous and next episode are beside the X at the top left
   - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
 - ⚡️ Player: The video pauses when the screen turns off
+- ⚡️ Player: The subtitle window says so when an episode has no subtitles to choose
 - ⚡️ Player: Subtitles sit smaller and lower. Language, size, height and delay are in one window with the audio track, and the subtitle stays visible while you change it
 - ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
 - ⚡️ Player: The change between the small player and fullscreen is cleaner, also when you turn a phone or tablet
 - ⚡️ Lists: Importing a list or uploading your local lists sends far fewer requests to AniList. 200 titles should take around 8 minutes instead of almost an hour
+- ⚡️ Home: Continue watching plays the episode you downloaded, also without a connection
 - ⚡️ Home: New episodes are marked, Continue watching shows the time left, and tablets use the full width. Home no longer waits for AniList before it shows your saved lists
+- ⚡️ My lists: Hold a title to edit its status, progress and score or to remove it
+- ⚡️ Anime and manga pages: Add to list opens the choice of status right away
+- ⚡️ Online streaming: The episode list shows how far you are in an episode you started
+- ⚡️ Search: Best matches puts titles that contain your words before titles that only have them as another name
+- ⚡️ Manga: New installs save your progress at the end of a chapter. If you already use the app, your setting stays as it is
 - ⚡️ First start: The tour opens the marketplace for you and picks up where you left off until you have a source
 - ⚡️ Error messages: Rewritten in plain words, and most now say what you can do next
 - ⚡️ Pages: Discover, Manga, studio and staff pages reload when you pull down. Pages that failed offline load again once the network is back
@@ -31,6 +38,7 @@
 - 🦺 Player: Continue no longer starts an episode after you have already left the page
 - 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes
 - 🦺 Player: The last picture of the old episode no longer shows before the next one starts
+- 🦺 Player: Without a connection the player says so instead of suggesting another server
 - 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
 - 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
 - 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
@@ -40,6 +48,8 @@
 - 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
   - Unfinished downloads from 4.6.0 start over once after the update
 - 🦺 Downloads: Fixed the progress bar staying near 0% until the download was finished
+- 🦺 Home: Fixed Continue watching leaving out an anime that is set to Planning
+- 🦺 Downloads: A downloaded episode and its stream now share one position
 - 🦺 Downloads: Fixed 480p loading the biggest file when a source doesn't say how large its streams are
 - 🦺 Downloads: The list and the header no longer count episodes that are still loading as saved
 - 🦺 Torrent downloads: Fixed Only missing episodes picking the wrong season out of a batch, and a second pick replacing the first
