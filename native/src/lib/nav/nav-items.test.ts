@@ -248,6 +248,8 @@ describe("which entry the bar and the rail light up", () => {
     it("lights the entry a page without one is opened from", () => {
         expect(navHighlight(items, "/wrapped", false)).toBe("lists")
         expect(navHighlight(items, "/wrapped", true)).toBe("menu")
+        // the winter gift stands on Home
+        expect(navHighlight(items, "/gift", false)).toBe("home")
         // custom sources open from Extensions, a page of More, or its own entry when the bar holds it
         expect(navHighlight(items, "/custom-sources", false)).toBe("menu")
         const withExtensions = [...items, { id: "extensions", href: "/extensions", label: "Extensions", matchExact: false, placement: "nav" as const }]

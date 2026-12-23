@@ -153,9 +153,9 @@ export function navHighlight(items: NavItem[], pathname: string, menuOpen: boole
 
 /**
  * Pages without an entry of their own and the page they are opened from: Search floats in the heads of Discover, the
- * yearly review opens from My Lists, the custom sources from Extensions. An anime's, staff's or studio's page has none.
+ * yearly review opens from My Lists, the custom sources from Extensions, the winter gift stands on Home. An anime's, staff's or studio's page has none.
  */
-const PARENT_PAGES: Record<string, string> = { "/search": "/discover", "/wrapped": "/lists", "/custom-sources": "/extensions" }
+const PARENT_PAGES: Record<string, string> = { "/gift": "/", "/search": "/discover", "/wrapped": "/lists", "/custom-sources": "/extensions" }
 
 /**
  * New (pill, rail): the entry that stays lit as iOS 27 does it. A page without an entry of its own keeps the one it was

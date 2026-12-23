@@ -76,6 +76,7 @@ import { HomeScheduleCalendar } from "./home-schedule-calendar"
 import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, showsEmptyHome, withCurrentSchema } from "./home-layout"
 import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
 import { __home_settingsModalOpen, HomeSettingsSheet } from "./home-settings-sheet"
+import { HomeGift } from "./home-gift"
 import { HomeWinter } from "./home-winter"
 import { MyShowsRow } from "./my-shows-row"
 import { FeatureBones } from "@/components/shared/phone-cards"
@@ -226,6 +227,7 @@ export function HomeScreen() {
                 </View>
             </ScrollView>
             <HomeWinter />
+            <HomeGift scroll={heroScroll} />
             {overlay}
             <HomeSettingsSheet />
             <UnmatchedPhoneSheet unmatchedGroups={library.unmatchedGroups} />

@@ -92,7 +92,7 @@ const STARS = [[.09, .19, .9, .55], [.17, .43, .6, .35], [.24, .08, .7, .4], [.3
 export function GiftBackdrop({ width, height, foot, giftWidth }: { width: number, height: number, foot: number, giftWidth: number }) {
     const palette = usePalette(), light = palette.mode === "light"
     const ground = placePicture("ground", giftWidth, width / 2, foot)
-    const wide = Math.max(1, width / ground.width), sky = foot - 40
+    const sky = foot - 40
     const top = accentRgba(light ? .20 : palette.amoled ? .10 : .20, palette), low = accentRgba(light ? .07 : palette.amoled ? .05 : .13, palette)
     return (
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: "hidden", backgroundColor: palette.js.background }]}>
@@ -108,9 +108,29 @@ export function GiftBackdrop({ width, height, foot, giftWidth }: { width: number
                 <Ellipse cx={width * .08} cy={-20} rx={width * .95} ry={foot * .85} fill="url(#gift-moon)" />
                 {light ? null : STARS.map(([x, y, r, a]) => <Circle key={x} cx={x * width} cy={y * sky} r={r} fill="#e6edff" fillOpacity={a} />)}
             </Svg>
-            <Picture source={GROUND[palette.mode]} frame={{ ...ground, left: width / 2 - ground.width * wide / 2, width: ground.width * wide }} />
+            <Ground source={GROUND[palette.mode]} frame={ground} width={width} />
         </View>
     )
+}
+
+/** The share of the ground on either side of its middle. The middle has a gap for the parcel and always keeps its size. */
+const GROUND_SIDE = .3
+
+/** The ground over the whole width: on a wider screen only its two sides are stretched, else the gap would show beside the parcel. */
+function Ground({ source, frame, width }: { source: number, frame: Frame, width: number }) {
+    if (width <= frame.width) return <Picture source={source} frame={frame} />
+    const round = (dp: number) => PixelRatio.roundToNearestPixel(dp)
+    const from = round(frame.left + frame.width * GROUND_SIDE), to = round(frame.left + frame.width * (1 - GROUND_SIDE))
+    const slice = (left: number, right: number, stretch: number, start: number) => (
+        <View style={[styles.part, { left, top: frame.top, width: right - left, height: frame.height, overflow: "hidden" }]}>
+            <Picture source={source} frame={{ left: -frame.width * stretch * start, top: 0, width: frame.width * stretch, height: frame.height }} />
+        </View>
+    )
+    return <>
+        {slice(0, from, from / (frame.width * GROUND_SIDE), 0)}
+        {slice(to, width, (width - to) / (frame.width * GROUND_SIDE), 1 - GROUND_SIDE)}
+        {slice(from, to, 1, GROUND_SIDE)}
+    </>
 }
 
 /** The snow before the lower edge. Parcel and cover sink into it. */

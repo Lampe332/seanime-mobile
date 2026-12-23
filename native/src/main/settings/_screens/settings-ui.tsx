@@ -333,7 +333,7 @@ function ScreenGroup({ t }: { t: Translate }) {
             note={t("A short sound with the start animation. Only on this device.",
                 "Ein kurzer Ton zur Startanimation. Nur auf diesem Gerät.")} />
         <View {...nextDay}>
-            <LocalSwitch label={t("Snow on Home", "Schnee auf der Startseite")} checked={snow} onCheckedChange={next => !jumped.current && setSnow(next)} defaultChecked
+            <LocalSwitch label={t("Winter on Home", "Winter auf der Startseite")} checked={snow} onCheckedChange={next => !jumped.current && setSnow(next)} defaultChecked
                 note={t("From December 21 to January 6. Only on this device.", "Vom 21. Dezember bis 6. Januar. Nur auf diesem Gerät.")} />
         </View>
     </SettingsGroup>
