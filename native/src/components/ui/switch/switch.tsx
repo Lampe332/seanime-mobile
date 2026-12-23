@@ -72,15 +72,18 @@ export function Switch({ checked, onCheckedChange, disabled, accessibilityLabel,
 /**
  * `.ps-check`: a whole row toggles (min 52dp, label and optional note left, the switch right); pressed, the row lights up.
  */
-export function SwitchRow({ label, description, checked, onCheckedChange, disabled, className }: {
+export function SwitchRow({ label, description, checked, onCheckedChange, disabled, className, plain }: {
     label: string
     description?: string
     checked: boolean
     onCheckedChange: (checked: boolean) => void
     disabled?: boolean
     className?: string
+    /** between rows that are not glass (the reader's settings): no glass pane of its own */
+    plain?: boolean
 }) {
-    const glass = useGlassParts()
+    const parts = useGlassParts()
+    const glass = plain ? null : parts
     return (
         <Pressable
             accessibilityRole="switch"

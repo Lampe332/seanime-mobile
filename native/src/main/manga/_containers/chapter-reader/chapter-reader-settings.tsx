@@ -239,5 +239,5 @@ function ReaderStepper({ t, label, value, display, onChange, min, max, step, onR
 }
 
 function ReaderSwitch({ label, checked, onChange }: { label: string, checked: boolean, onChange: (value: boolean) => void }) {
-    return <SwitchRow label={label} checked={checked} onCheckedChange={onChange} />
+    return <SwitchRow plain className="px-3" label={label} checked={checked} onCheckedChange={onChange} />
 }
