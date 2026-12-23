@@ -55,7 +55,7 @@ describe("the host's password before a backup file replaces the settings", () =>
             folder: { names: async () => [], read: async () => null, write: async () => undefined, remove: async () => undefined, stamp: async () => null },
             serverCache: async () => null, serverCacheStamp: async () => null, writeServerCache: async () => undefined,
         }) } as unknown as Parameters<typeof restoreBackup>[0]
-        const changed = JSON.parse(JSON.stringify(await makeBackup(environment, { appVersion: "4.6.1", preferences: {} })))
+        const changed = JSON.parse(JSON.stringify(await makeBackup(environment, { appVersion: "4.6.1", preferences: {} }))) as { tables: { settings: { section: string, content: Record<string, unknown> }[] } }
         for (const one of changed.tables.settings) if (one.section === "nakama") one.content.remoteServerURL = "https://other.example"
         const backup = readBackup(JSON.stringify(changed))
         await forgetPasswordForOtherHost(backup.tables.settings, at.environment)

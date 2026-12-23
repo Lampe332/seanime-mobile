@@ -7,6 +7,10 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
 - 🎉 App language: Italian, Polish, Turkish, Indonesian, Vietnamese, Thai and Arabic are new, which makes 16 languages. Arabic text reads right to left, the layout stays as it is
 - 🎉 Downloads: Pick the quality before you download episodes from an online source. The app remembers it for the next ones
+- 🎉 Home: Snow falls once a day for a few seconds from December 21 to January 6 and stays on the bottom bar
+  - It gets a bit higher every day and melts at the end. Turn it off with Winter on Home under Settings → Appearance → Screen
+- 🎉 Home: From December 24 to January 6, a small present sits in the snow. Inside is a title from your list that you planned and never started
+  - Shake it for hints, pull the ribbon and tear off the paper. Then open the title, swap it, or wrap a favorite for the person next to you. Your list doesn't change, and Winter on Home turns this off too
 - ⚡️ Player: Fewer buttons. Play and seek sit in the exact middle, previous and next episode are beside the X at the top left
   - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
 - ⚡️ Player: The video pauses when the screen turns off
@@ -66,6 +70,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Manga: The phone no longer stays sideways if you close the app while reading, and saved manga show their title and cover offline
 - 🦺 Manga: Pages wait when AniList is busy instead of showing an error
 - 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
+- 🦺 Media server and Nakama: A backup file or another device can no longer send your media server sign-in or your Nakama host password to a different address
 - 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
 - 🦺 Anime and manga pages: Fixed the description staying open on the next title. In the New layout, Less now takes you back to the start of the text instead of leaving you further down the page
 - 🦺 Covers: Fixed covers staying empty after turning the phone
