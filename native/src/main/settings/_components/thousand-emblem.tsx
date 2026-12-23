@@ -1,4 +1,5 @@
 import { enterEase, POP_EASE } from "@/lib/motion"
+import { useDrawSteps } from "@/main/settings/_lib/sakura-steps"
 import {
     breathAt,
     type CrownStar,
@@ -19,6 +20,7 @@ import {
     trailAt,
     VIEW,
     waveAt,
+    WAVES,
 } from "@/main/settings/_lib/thousand-stars"
 import React from "react"
 import { StyleSheet, View } from "react-native"
@@ -43,6 +45,9 @@ import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg"
  * The stars fly in small swarms, one SVG each. At rest only the glow, four waves and the three layers of sparkle change,
  * all on the one clock of the scene. Every animation starts once per opening: a new layout (turning the device) only
  * changes the places.
+ * On Android an SVG is drawn anew in every frame its parents move in, and hundreds of round lights take far longer than a
+ * frame. So every picture lies in a layer of its own (renderToHardwareTextureAndroid): drawn once, then only its texture
+ * moves. They are drawn one per frame while the lights are still dark.
  */
 const popEase = Easing.bezier(...POP_EASE)
 const gatherEase = Easing.bezier(...GATHER_EASE)
@@ -64,6 +69,8 @@ export const Emblem = React.memo(function Emblem({ label, layout, picture, scatt
     still: boolean
     isTablet: boolean
 }) {
+    // one picture per frame: the waves, the glow, the swarms, the sparkle
+    const step = useDrawSteps(WAVES + 1 + flights.length + GLINTS, still)
     const pulse = useSharedValue(1)
     const flash = useSharedValue(0)
     React.useEffect(() => {
@@ -86,14 +93,15 @@ export const Emblem = React.memo(function Emblem({ label, layout, picture, scatt
     const round = { position: "absolute", left: 0, top: middle - width / 2, width, height: width, borderRadius: width / 2 } as const
     return <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width, height: emblemHeight }}>
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <Glow glow={glow} clock={clock} shape={picture.glow} width={width} middle={middle} numberTop={numberTop} still={still} />
+            <Glow glow={glow} clock={clock} shape={picture.glow} width={width} middle={middle} numberTop={numberTop} still={still} drawn={step > WAVES} />
             {!still && <Animated.View style={[round, { experimental_backgroundImage: NIGHT.flash }, flashStyle]} />}
             {!still && <Animated.View style={[round, { borderWidth: 1.5, borderColor: "#ffe3a0" }, ringStyle]} />}
             <Animated.View style={[{ position: "absolute", left: 0, top: numberTop, width, height: numberHeight }, pulseStyle]}>
-                {picture.waves.map((d, k) => <Wave key={k} index={k} d={d} size={picture.size} from={scatter[k]!} clock={clock} width={width} height={numberHeight} still={still} />)}
+                {picture.waves.map((d, k) => <Wave key={k} index={k} d={d} size={picture.size} from={scatter[k]!} clock={clock} width={width} height={numberHeight} still={still} drawn={step > k} />)}
             </Animated.View>
-            {flights.map((flight, i) => <Swarm key={i} flight={flight} still={still} isTablet={isTablet} />)}
-            {!still && Array.from({ length: GLINTS }, (_, group) => <Glint key={group} group={group} stars={stars} clock={clock} width={width} height={numberTop} />)}
+            {flights.map((flight, i) => <Swarm key={i} flight={flight} still={still} isTablet={isTablet} drawn={step > WAVES + 1 + i} />)}
+            {!still && Array.from({ length: GLINTS }, (_, group) => <Glint key={group} group={group} stars={stars} clock={clock} width={width} height={numberTop}
+                drawn={step > WAVES + 1 + flights.length + group} />)}
         </View>
     </View>
 })
@@ -102,27 +110,27 @@ export const Emblem = React.memo(function Emblem({ label, layout, picture, scatt
 const BLOOM = Array.from({ length: 18 }, (_, i) => ({ wide: 3.7 - i * 0.16, opacity: 0.01 + i * 0.0011 }))
 
 /** The light of the number: a wide halo and a soft bloom in the shape of the digits, brighter with every wave, then breathing. */
-function Glow({ glow, clock, shape, width, middle, numberTop, still }: {
-    glow: SharedValue<number>, clock: SharedValue<number>, shape: NumberPicture["glow"], width: number, middle: number, numberTop: number, still: boolean
+const Glow = React.memo(function Glow({ glow, clock, shape, width, middle, numberTop, still, drawn }: {
+    glow: SharedValue<number>, clock: SharedValue<number>, shape: NumberPicture["glow"], width: number, middle: number, numberTop: number, still: boolean, drawn: boolean
 }) {
     const style = useAnimatedStyle(() => ({ opacity: still ? glow.get() : glow.get() * breathAt(clock.get()) }))
     const unit = width / VIEW.width
     const haloWidth = width * 1.9
     return <Animated.View style={[StyleSheet.absoluteFill, style]}>
         <View style={{ position: "absolute", left: (width - haloWidth) / 2, top: middle - width * 0.62, width: haloWidth, height: width * 1.24, experimental_backgroundImage: NIGHT.halo }} />
-        <View style={{ position: "absolute", left: -PAD * unit, top: numberTop - PAD * unit }}>
+        {drawn && <View renderToHardwareTextureAndroid style={{ position: "absolute", left: -PAD * unit, top: numberTop - PAD * unit }}>
             <Svg width={(VIEW.width + 2 * PAD) * unit} height={(VIEW.height + 2 * PAD) * unit}
                 viewBox={`${-PAD} ${-PAD} ${VIEW.width + 2 * PAD} ${VIEW.height + 2 * PAD}`}>
                 {BLOOM.map(({ wide, opacity }) => <Path key={wide} d={shape.d} stroke="#ffb84c" strokeOpacity={opacity} strokeWidth={shape.thickness * wide}
                     strokeLinecap="round" strokeLinejoin="round" fill="none" />)}
             </Svg>
-        </View>
+        </View>}
     </Animated.View>
-}
+})
 
 /** A tenth of the lights: they come out of the dark spread over the sky and gather into the number; some waves shimmer there. */
-function Wave({ index, d, size, from, clock, width, height, still }: {
-    index: number, d: string, size: number, from: Scatter, clock: SharedValue<number>, width: number, height: number, still: boolean
+const Wave = React.memo(function Wave({ index, d, size, from, clock, width, height, still, drawn }: {
+    index: number, d: string, size: number, from: Scatter, clock: SharedValue<number>, width: number, height: number, still: boolean, drawn: boolean
 }) {
     const p = useSharedValue(still ? 1 : -0.1)
     React.useEffect(() => {
@@ -142,15 +150,15 @@ function Wave({ index, d, size, from, clock, width, height, still }: {
             transform: [{ translateX: at.x }, { translateY: at.y }, { rotate: `${at.rotate}deg` }, { scale: at.scale }],
         }
     })
-    return <Animated.View style={[StyleSheet.absoluteFill, style]}>
-        <Svg width={width} height={height} viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}>
+    return <Animated.View renderToHardwareTextureAndroid style={[StyleSheet.absoluteFill, style]}>
+        {drawn && <Svg width={width} height={height} viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}>
             <Path d={d} stroke={LIGHT_TONES[index]} strokeWidth={size} strokeLinecap="round" fill="none" />
-        </Svg>
+        </Svg>}
     </Animated.View>
-}
+})
 
 /** A few neighbouring stars on their way in, each with a trail of light and its point ahead; they stay in the crown. */
-function Swarm({ flight, still, isTablet }: { flight: StarFlight, still: boolean, isTablet: boolean }) {
+const Swarm = React.memo(function Swarm({ flight, still, isTablet, drawn }: { flight: StarFlight, still: boolean, isTablet: boolean, drawn: boolean }) {
     const p = useSharedValue(still ? 1 : 0)
     const { delay, flight: duration } = flight
     React.useEffect(() => {
@@ -179,19 +187,21 @@ function Swarm({ flight, still, isTablet }: { flight: StarFlight, still: boolean
                 }} />
             })}
         </Animated.View>}
-        <Svg width={halfWidth * 2} height={halfHeight * 2} viewBox={`${left} ${top} ${halfWidth * 2} ${halfHeight * 2}`}>
+        {/* the trails reach out of the box, so only the stars lie in the layer */}
+        {drawn && <View renderToHardwareTextureAndroid style={StyleSheet.absoluteFill}><Svg width={halfWidth * 2} height={halfHeight * 2} viewBox={`${left} ${top} ${halfWidth * 2} ${halfHeight * 2}`}>
             <StarLight id="thousand-star" />
             {stars.map((star, i) => <React.Fragment key={i}>
                 <Circle cx={star.x} cy={star.y} r={star.size * HALO} fill="url(#thousand-star)" />
                 <Path d={SPARK_PATH} fill={star.color} transform={sparkAt(star, 1)} />
                 <Path d={SPARK_PATH} fill="#fffdf5" transform={sparkAt(star, 0.5)} />
             </React.Fragment>)}
-        </Svg>
+        </Svg></View>}
     </Animated.View>
-}
+})
 
 /** The halo around a star reaches this many star sizes from its middle. */
 const HALO = 1.3
+const GLINT_HALO = 1.1
 /** The spark (viewBox 0 0 24 24) in the middle of a star, `part` of its size. */
 const sparkAt = ({ x, y, size }: CrownStar, part: number) => `translate(${x - size * part / 2} ${y - size * part / 2}) scale(${size * part / 24})`
 
@@ -206,15 +216,22 @@ function StarLight({ id }: { id: string }) {
 }
 
 /** Sparkle over the finished crown: every sixth star flares up for a moment, then the next group. One layer per group. */
-function Glint({ group, stars, clock, width, height }: { group: number, stars: CrownStar[], clock: SharedValue<number>, width: number, height: number }) {
+const Glint = React.memo(function Glint({ group, stars, clock, width, height, drawn }: {
+    group: number, stars: CrownStar[], clock: SharedValue<number>, width: number, height: number, drawn: boolean
+}) {
     const style = useAnimatedStyle(() => ({ opacity: glintAt(clock.get(), group) }))
-    return <Animated.View style={[{ position: "absolute", left: 0, top: 0 }, style]}>
-        <Svg width={width} height={height}>
+    // the light of the outer stars reaches beyond the emblem
+    const room = Math.max(...stars.map(star => star.size)) * GLINT_HALO
+    const box = { width: width + 2 * room, height: height + 2 * room }
+    return <Animated.View renderToHardwareTextureAndroid style={[{ position: "absolute", left: -room, top: -room, ...box }, style]}>
+        {drawn && <Svg {...box} viewBox={`${-room} ${-room} ${box.width} ${box.height}`}>
             <StarLight id="thousand-glint" />
             {stars.filter((_, i) => i % (GLINTS * 2) === group * 2).map((star, i) => <React.Fragment key={i}>
-                <Circle cx={star.x} cy={star.y} r={star.size * 1.1} fill="url(#thousand-glint)" />
-                <Path d={SPARK_PATH} fill="#fffdf5" transform={sparkAt(star, 1.35)} />
+                <Circle cx={star.x} cy={star.y} r={star.size * GLINT_HALO} fill="url(#thousand-glint)" />
+                {/* gold at the edge: half faded over the night, white alone turns grey */}
+                <Path d={SPARK_PATH} fill="#ffcf5c" transform={sparkAt(star, 1.35)} />
+                <Path d={SPARK_PATH} fill="#fffdf5" transform={sparkAt(star, 1.05)} />
             </React.Fragment>)}
-        </Svg>
+        </Svg>}
     </Animated.View>
-}
+})
