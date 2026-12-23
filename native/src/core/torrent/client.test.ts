@@ -248,6 +248,28 @@ describe("torrent client in the core", () => {
         expect(await list()).toBeNull()
     })
 
+    it("a torrent whose files are still being deleted is gone from the list, not failed; it is back when the removal fails", async () => {
+        await download()
+        await download({ torrents: [{ name: "Single", infoHash: SINGLE }] })
+        let finish: (error?: Error) => void = () => undefined
+        // the session forgets the torrent at once, the disk answers later
+        const run = current
+        current = {
+            ...run, status: async hash => {
+                if (hash === BATCH) throw new Error("ERR_TORRENT: the session has no such torrent")
+                return run.status(hash)
+            },
+            remove: () => new Promise<void>((resolve, reject) => { finish = error => error ? reject(error) : resolve() }),
+        }
+        const removal = act(BATCH, "remove").catch(error => error)
+        await settled()
+        await settled()
+        expect((await list())!.map(torrent => torrent.hash)).toEqual([SINGLE])
+        finish(new Error("the disk is busy"))
+        expect(await removal).toMatchObject({ message: "the torrent could not be removed: the disk is busy" })
+        expect((await list())!.map(torrent => torrent.hash)).toContain(BATCH)
+    })
+
     it("deleted with its files: the title's empty folder goes too, never a library folder nor one still in use", async () => {
         const opened = await environment.database()
         await opened.insert(settingsSections).values({ section: "library", content: { libraryPath: "/storage/Anime", libraryPaths: ["/storage/Anime/Films/Old"] }, changedAt: clock })

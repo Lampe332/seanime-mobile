@@ -164,12 +164,19 @@ export function canSmartSelect(torrents: Pick<HibikeTorrent_AnimeTorrent, "isBat
         && (media?.episodes ?? 0) > 1 && missing.length > 0 && missing.length !== media?.episodes
 }
 
-/** torrent-download-file-selection.tsx: next to the anime's files, else a folder named after it in the library */
+const SEASON_FOLDER = /^(?:season|staffel|s)\s*\d+$|^specials?$/i
+
+/**
+ * torrent-download-file-selection.tsx: next to the anime's files, else a folder named after it in the library. Files in
+ * a torrent's own folder below that one (no season's folder): the anime's folder, else each torrent went into the last.
+ */
 export function getDefaultDestination(entry: Pick<Anime_Entry, "localFiles" | "media">, libraryPath?: string): string {
     const files = entry.localFiles ?? []
     const fPath = files.length ? files[files.length - 1]?.path : undefined
     const newPath = libraryPath ? upath.join(libraryPath, sanitizeDirectoryName(entry.media?.title?.romaji || "")) : ""
-    return fPath ? upath.normalize(upath.dirname(fPath)) : newPath
+    if (!fPath) return newPath
+    const beside = upath.normalize(upath.dirname(fPath))
+    return newPath && beside.startsWith(`${newPath}/`) && !SEASON_FOLDER.test(upath.basename(beside)) ? newPath : beside
 }
 
 export function sanitizeDirectoryName(input: string): string {

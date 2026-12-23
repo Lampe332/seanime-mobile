@@ -105,6 +105,8 @@ let ends = endWatch()
 let shown: ReturnType<typeof noticeThrottle> | null = null
 /** Torrents whose files are chosen once their file list is there (it was not within the download's request) */
 let choosing = new Set<string>()
+/** Torrents out of the session whose files the disk still deletes: no longer in the list, else they stood there as failed */
+const removing = new Set<string>()
 
 /** Tests: nothing listens, nothing is held, the next run resumes again */
 export function forgetTorrentClient() {
@@ -116,6 +118,7 @@ export function forgetTorrentClient() {
     ends = endWatch()
     shown = null
     choosing = new Set()
+    removing.clear()
 }
 
 /** The notices of the device (api/client/core-torrent.ts); the type of the device in torrent.ts does not name them */
@@ -308,7 +311,7 @@ export function clientTorrentOf(row: ClientRow, status: TorrentDeviceStatus | nu
 
 /** GET /api/v1/torrent-client/list → the client's torrents, `null` without any (as recorded) */
 export async function torrentClientList(_request: CoreRequest, environment: CoreEnvironment): Promise<Json[] | null> {
-    const rows = await clientRows(environment)
+    const rows = (await clientRows(environment)).filter(row => !removing.has(row.hash))
     if (rows.length === 0) return null
     const device = await deviceOf(environment)
     const list: Json[] = []
@@ -356,16 +359,21 @@ export async function torrentClientAction(request: CoreRequest, environment: Cor
         await device.setPaused(hash, action === "pause")
     }
     else {
+        removing.add(hash)
         try {
             await device.remove(hash, action === "remove")
+            await keep(environment, `${PREFIX}${hash}`, null)
         }
         catch (error) {
             // a torrent the session lost is only forgotten; anything else stays and is told
             const text = error instanceof Error ? error.message : String(error)
             if (!/no such torrent/.test(text)) throw new CoreError(`the torrent could not be removed: ${text}`)
+            await keep(environment, `${PREFIX}${hash}`, null)
+        }
+        finally {
+            removing.delete(hash)
         }
         choosing.delete(hash)
-        await keep(environment, `${PREFIX}${hash}`, null)
         // an empty folder left behind is no reason to call the removal failed
         if (action === "remove") await removeTitleFolder(environment, row.destination).catch(() => undefined)
     }

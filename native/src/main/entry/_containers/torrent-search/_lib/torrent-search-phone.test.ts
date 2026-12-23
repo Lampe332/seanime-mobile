@@ -156,6 +156,12 @@ describe("getDefaultDestination", () => {
         expect(getDefaultDestination({ localFiles: [{ path: "/lib/Show/a.mkv" }, { path: "/lib/Show/b.mkv" }] as never, media: undefined }, "/lib")).toBe("/lib/Show")
         expect(getDefaultDestination({ localFiles: [], media: { title: { romaji: "Re:Zero / Season: 2" } } as never }, "/lib")).toBe("/lib/Re Zero Season 2")
         expect(getDefaultDestination({ localFiles: [], media: undefined }, "")).toBe("")
+        // a file in the folder of another torrent: beside that folder, not in it; a season's folder is kept
+        const at = (path: string) => getDefaultDestination({ localFiles: [{ path }] as never, media: { title: { romaji: "Show" } } as never }, "/lib")
+        expect(at("/lib/Show/[Group] Show (01-12)/01.mkv")).toBe("/lib/Show")
+        expect(at("/lib/Show/[Group] A/[Group] B/01.mkv")).toBe("/lib/Show")
+        expect(at("/lib/Show/Season 2/01.mkv")).toBe("/lib/Show/Season 2")
+        expect(at("/lib/Other/01.mkv")).toBe("/lib/Other")
     })
     it("cleans folder names", () => {
         expect(sanitizeDirectoryName("..a<b>c..")).toBe("a b c")

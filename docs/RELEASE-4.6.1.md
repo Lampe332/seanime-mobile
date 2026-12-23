@@ -1,7 +1,11 @@
 ## What's new?
 
 - 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
-- ⚡️ Player: Fewer buttons, with play, seek and previous or next episode in the exact middle of the screen. Everything else is in one settings menu
+- 🎉 App language: Italian, Polish, Turkish, Indonesian, Vietnamese, Thai and Arabic are new, which makes 16 languages. Arabic text reads right to left, the layout stays as it is
+- 🎉 Downloads: Pick the quality before you download episodes from an online source. The app remembers it for the next ones
+- ⚡️ Player: Fewer buttons. Play and seek sit in the exact middle, previous and next episode are beside the X at the top left
+  - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
+- ⚡️ Player: The video pauses when the screen turns off
 - ⚡️ Player: Subtitles sit smaller and lower. Language, size, height and delay are in one window with the audio track, and the subtitle stays visible while you change it
 - ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
 - ⚡️ Player: The change between the small player and fullscreen is cleaner, also when you turn a phone or tablet
@@ -12,12 +16,14 @@
 - ⚡️ Pages: Discover, Manga, studio and staff pages reload when you pull down. Pages that failed offline load again once the network is back
 - ⚡️ Backup: The file now includes your titles from TVmaze and your APK repos
 - ⚡️ Settings: Forms with unsaved changes ask before you leave them
-- ⚡️ Texts: Every text was reread, shortened where possible and updated in all nine languages. The same thing now has the same name everywhere
+- ⚡️ Texts: Every text was reread, shortened where possible and updated in every language. The same thing now has the same name everywhere
 - 🦺 AniList: Fixed uploading local lists or importing a list overwriting better entries, for example a higher progress. Only better or missing values are set now, on MyAnimeList too
   - 4.6.0 has this bug. If you uploaded or imported a list with it, please check your entries. The update can't bring back values that were already replaced
   - An upload you started in 4.6.0 that is still waiting when you update can still overwrite entries
 - 🦺 AniList: Fixed watched episodes not reaching AniList. New installs save progress by default again. If you have it turned off, the app asks you once
 - 🦺 AniList: Fixed a higher progress from another device being set back. Changes wait on your device while AniList turns requests away
+- 🦺 Tracking: Progress for AniList, MyAnimeList, Trakt and SIMKL waits and is sent later when the service turns it away
+- 🦺 My lists: Sorting by audience score works
 - 🦺 My lists: Tabs and Stats count titles the same way, and a series is only grouped within its own list
 - 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
 - 🦺 Player: Next episode skips episodes that are missing instead of stopping there
@@ -28,11 +34,19 @@
 - 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
 - 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
 - 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
+- 🦺 Debrid: Torrents your service has to load first no longer give up after 90 seconds
+- 🦺 Extensions: Saving an extension's settings no longer asks whether to discard them
 - 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version
 - 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
   - Unfinished downloads from 4.6.0 start over once after the update
 - 🦺 Downloads: Fixed the progress bar staying near 0% until the download was finished
+- 🦺 Downloads: Fixed 480p loading the biggest file when a source doesn't say how large its streams are
+- 🦺 Downloads: The list and the header no longer count episodes that are still loading as saved
+- 🦺 Torrent downloads: Fixed Only missing episodes picking the wrong season out of a batch, and a second pick replacing the first
+  - One torrent that fails no longer holds up the others, and the list keeps moving after you swipe the app away and open it again
 - 🦺 Notifications: Episodes that came out while the phone was off should now be announced, and moved episodes at their new time
+- 🦺 Manga: Next chapter goes the right way when a source lists the newest chapter first
+- 🦺 Manga: Sources with the same name, such as MANGA Plus, now say their language
 - 🦺 Manga: Each manga keeps its own source and reader settings, and the reader is readable in light mode
 - 🦺 Manga: The phone no longer stays sideways if you close the app while reading, and saved manga show their title and cover offline
 - 🦺 Manga: Pages wait when AniList is busy instead of showing an error
