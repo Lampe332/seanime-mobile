@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help with installing and updating
+    url: https://seanimemobile.com/help
+    about: Step by step help and fixes for common problems
+  - name: Questions and chat on Discord
+    url: https://discord.gg/dxJdj5Dqt9
+    about: Ask here when you need help with the setup or are not sure it is a bug
+  - name: Report a security problem
+    url: https://seanimemobile.com/security
+    about: Please report these privately, not as an issue

@@ -63,6 +63,7 @@ Parameters:
 | `-Variant test\|scratch` | Which variant; default `test` |
 | `-Release` | The release variant. Needs the release signing key, which is read at build time from a `seanime-mobile-signing` folder next to the repository or from `SEANIME_SIGNING_STORE`, `SEANIME_SIGNING_PASSWORD` and `SEANIME_SIGNING_ALIAS`. Refused together with `-Variant scratch` or `-Debuggable` |
 | `-Debuggable` | A debuggable build of the test variant |
+| `-WithoutAniyomi` | Leaves out the host for APK extensions. The file name then ends in `-noaniyomi.apk`. See [APK-EXTENSIONS.md](APK-EXTENSIONS.md) |
 | `-WorkDirectory <path>` | Where the build runs and the APK lands; default `D:\SNB`. Must be outside the repository. Keep it short: ninja on Windows fails on object paths over 260 characters |
 
 What the script does:

@@ -1,65 +1,51 @@
 # Development
 
-> **Outdated (stage 8a-2):** this guide describes the old app (`app/`, `backend/`, `Build.ps1`, `tests/`), which left the repo; it is kept until the README and name are redone in stage 8b. The current app is `native/` (Expo/React Native with its own core, no server); see `docs/EIGENER-KERN.md` (German) and build with `native/scripts/build-android.ps1`.
+A short map for people who want to change the code. How to build an APK is in [docs/BUILD.md](docs/BUILD.md), and how to send a change is in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Guide for contributors to Seanime Mobile, the Android app that bundles the Seanime server and UI.
+## Where things are
 
-## Repository layout
-
-| Path | Contents |
+| Path | What it is |
 |---|---|
-| `app/` | Android app (Kotlin): WebView shell, `SeanimeService`, offline player, downloads, in-app updater |
-| `app/src/main/jniLibs/<abi>/libseanime.so` | Prebuilt Go backend, packaged as an executable native library |
-| `backend/` | Seanime server (Go), an Android-only fork of Seanime 3.10.4 |
-| `backend/seanime-web/` | React UI, embedded into `backend/web` by the release build |
-| `tests/` | Python/Playwright UI harnesses and helpers |
-| `docs/` | Build guide, README images, the original Android port's README |
-| `Build.ps1` | Release build script (Windows/PowerShell) |
-| `CHANGELOG.md` | App changelog |
+| `native/` | The app: React Native and Expo in TypeScript |
+| `native/src/main/` | The screens |
+| `native/src/core/` | The app's own core: extensions, streams, library, downloads, torrents, trackers, account and more. It answers the screens on the device |
+| `native/src/core/extensions/contract/` | Seanime's extension contract (`.d.ts` files). Do not edit it |
+| `native/src/lib/` | Shared helpers: languages, updates, theme, navigation, backup |
+| `native/src/lib/i18n/` | One JSON file per language, except English and German |
+| `native/modules/` | Native modules for torrents, casting, downloads, encryption, extensions and Liquid Glass |
+| `native/patches/` | Patches for npm packages, applied by `npm ci` |
+| `account-server/` | The server for the optional account, a Cloudflare Worker. See its [README](account-server/README.md) |
+| `licenses/` | License texts of the bundled libraries |
+| `docs/` | Guides. The [index](docs/README.md) says which ones are for you |
 
-## Building
+The player is mpv through the npm package `expo-mpv`.
 
-See **[docs/BUILD.md](docs/BUILD.md)**. Kotlin-only changes need just the Android SDK (`.\gradlew.bat :app:assembleDebug`); UI or backend changes need `.\Build.ps1 -RebuildBackend`.
+## Set up and check
 
-## UI
+You need Node 24. The tests need no device and no Android SDK.
 
-The UI lives in `backend/seanime-web/src` and only targets the Android app, on phones and tablets:
-
-- screens build on the shared phone kit in `app/(main)/_features/phone-screen` (`phone-screen.tsx`, `phone-screen.css`),
-- a tablet (smaller screen side of 600 CSS px or more) gets `html[data-layout="tablet"]` from `src/lib/tablet-ui.ts`, and `src/app/tablet.css` lays the same screens out for its width.
-
-Reuse the phone kit instead of adding screen-specific styling. The Kotlin injections (`UIBottomNav.kt`, `UIHomePatch.kt`, `VideoControlInjector.kt`) read data attributes and classes of the React DOM, so check them before renaming one.
-
-## Checks
-
-Run from `backend/seanime-web` (after `npm ci`):
-
-```powershell
-npx tsc --noEmit
-npx vitest run
+```
+cd native
+npm ci
+npm run typecheck
+npm test
+npm run lint
 ```
 
-UI harnesses in `tests/` need Python with Playwright (`python -m pip install playwright`, `python -m playwright install chromium`) and the `node_modules` from `backend/seanime-web`. Run them from the repository root:
+The workflow [`native-check.yml`](.github/workflows/native-check.yml) runs the same commands on every push and pull request that touches `native/`.
 
-```powershell
-python tests/<name>.py [screenshot-dir]
+## Texts and languages
+
+English and German stand next to each other in the code, as `t("English", "Deutsch")`. The other languages are JSON files in `native/src/lib/i18n/`, with the English text as the key. After you add or change a text, run this in `native/`:
+
+```
+node scripts/i18n-extract.mjs
 ```
 
-Most harnesses (`mobile_*.py` with a matching `mobile_*_bundle.cjs`) bundle the real page with stubs via esbuild, load it in headless Chromium and save screenshots to the optional directory. They take the app's CSS from a local `npm run build` (`backend/seanime-web/out`) or, without one, from the committed `backend/web` (`tests/web_build.py`). A few scripts differ: `mobile_navigation.py` takes an optional repository root instead, and `*_device.py` scripts need a connected phone.
+It adds new texts to every language file with an empty value and keeps the existing translations. An empty value shows the English text. The words to use for recurring terms are in [`GLOSSARY.md`](native/src/lib/i18n/GLOSSARY.md). With `--check` it writes nothing and fails when a file is out of step.
 
-Before a pull request, also run `.\gradlew.bat :app:lintRelease` for Kotlin changes.
+## Releases
 
-## Versioning
-
-`app/build.gradle.kts` defines the version:
-
-- `versionCode` defaults to its literal fallback, overridable with `-PseanimeBaselineCode=...`.
-- `versionName` defaults to its literal fallback, overridable with `-PseanimeBaselineVersion=...`.
-
-`Build.ps1` names its output after the literal `versionName` fallback, so bump both literals for a release. `versionCode` must always increase.
-
-Release versions must use the form `X.Y.Z`: the in-app updater (`app/src/main/java/com/seanime/app/AppReleasePolicy.kt`) only accepts release tags `X.Y.Z` (optionally `vX.Y.Z`) and assets named `Seanime-Mobile-X.Y.Z.apk`.
-
-## Changelog and release notes
-
-Changelog entries and GitHub release notes follow the style defined in **[AGENTS.md](AGENTS.md)** (English, `## What's new?`, fixed emoji markers per change type). Read it before editing `CHANGELOG.md` or preparing a release.
+- The version is in `native/app.json`, and the tag is the same number with a `v`, for example `v4.6.0`.
+- The APK in the release must be named `Seanime-Mobile-X.Y.Z.apk`. The in-app updater looks for that name.
+- Release notes and new changelog entries follow the style in [AGENTS.md](AGENTS.md).
