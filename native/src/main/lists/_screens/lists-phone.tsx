@@ -40,6 +40,7 @@ import {
     formatIn,
     formatInSpoken,
     formatScore,
+    listDataOf,
     getCardInfo,
     getListFacts,
     getPhoneLists,
@@ -59,6 +60,7 @@ import { ListsFilterSheet } from "@/main/lists/_screens/lists-phone-filters"
 import { pickRandom } from "@/main/lists/_lib/random-pick"
 import { ListsAction, ListsHeader } from "@/main/lists/_screens/lists-phone-header"
 import { usePageHead } from "@/components/shared/floating-head"
+import { AnilistMediaEntrySheet } from "@/main/_features/media/_containers/anilist-media-entry-sheet"
 import { AnilistSyncBar } from "@/main/_features/anilist-sync/anilist-sync"
 import { ListsStats } from "@/main/lists/_screens/lists-phone-stats"
 import { __mangaLibrary_latestChapterNumbersAtom } from "@/main/manga/_lib/handle-manga-collection"
@@ -340,6 +342,8 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
     [grouped, custom, groupItems, status, entries])
     const [openGroup, setOpenGroup] = React.useState<SeriesGroup<ListEntry> | null>(null)
     const closeGroup = React.useCallback(() => setOpenGroup(null), [])
+    // a card's "Edit": the sheet stands here, as its card is recycled and leaves the list with a new status
+    const [editEntry, setEditEntry] = React.useState<ListEntry | null>(null)
     const { excluded } = useSeriesAverageExclusions()
     // "Random": a title of the shown list (after filter and search), never the same one twice in a row
     const pickable = React.useMemo(() => entries.flatMap(entry => entry?.media?.id ? [entry.media.id] : []), [entries])
@@ -559,7 +563,7 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
                     // Only covers of running shows need the clock ("Ep 7 in 2 h").
                     now={type === "anime" && (item.entry.media as AL_BaseAnime).nextAiringEpisode ? now : 0}
                     library={type === "anime" ? libraryOf.get(item.entry.media!.id) : undefined} showUnwatched={showUnwatched}
-                    unread={type === "manga" && item.entry.status === "CURRENT" ? unreadOf(item.entry) : 0} onContinue={onContinue} />}</ListTile>
+                    unread={type === "manga" && item.entry.status === "CURRENT" ? unreadOf(item.entry) : 0} onContinue={onContinue} onEdit={setEditEntry} />}</ListTile>
         </Animated.View>
     ), [gap, rowGap, swapStyle, tilePad, glass, type, coverWidth, blurAdult, now, excluded, libraryOf, showUnwatched, unreadOf, onContinue])
 
@@ -596,6 +600,8 @@ function ListsCollection({ type, typeSwitch, refreshButton, statsButton, swapOnM
             </View>
             {overlay}
             <SeriesSheet type={type} group={openGroup} onClose={closeGroup} />
+            {!!editEntry?.media && <AnilistMediaEntrySheet key={editEntry.media.id} media={editEntry.media} listData={listDataOf(editEntry)} type={type} open
+                onOpenChange={open => { if (!open) setEditEntry(null) }} />}
             <ListsFilterSheet open={sheetOpen} onOpenChange={setSheetOpen} type={type} lists={lists} status={status}
                 statusName={selectedTab ? t(...selectedTab.label) : null} filters={filters} setFilters={setFilters} sort={sort} onSort={setSort} tagMap={tagMap}
                 showAdult={showAdult} resultCount={entries.length} canReset={activeFilters > 0 || !!search} onReset={resetFilters} />
@@ -649,13 +655,14 @@ type CardProps = {
     /** Unread chapters (manga being read), 0 when unknown */
     unread: number
     onContinue: (mediaId: number) => void
+    onEdit: (entry: ListEntry) => void
 }
 
 /**
  * One cover: progress bar and tag; as badge the new episodes of a running show, unread chapters or the theme's
  * unwatched count; the next airing, release status or season under the title with the user's score; the library mark for titles with local files.
  */
-const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdult, library, showUnwatched, unread, onContinue }: CardProps) {
+const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdult, library, showUnwatched, unread, onContinue, onEdit }: CardProps) {
     const t = useTr()
     const media = entry.media!
     const info = getCardInfo(type, entry, now)
@@ -670,9 +677,10 @@ const ListCard = React.memo(function ListCard({ type, entry, width, now, blurAdu
     [info.canContinue, media.id, onContinue, t])
     // "+1 episode/chapter" and, for manga, "Continue reading" from this entry (card-list-actions.ts)
     const listEntry = React.useMemo(() => ({ status: entry.status, progress: entry.progress }), [entry.status, entry.progress])
+    const edit = React.useCallback(() => onEdit(entry), [entry, onEdit])
 
     return <PhoneCoverCard reserveTitle media={media as AL_BaseAnime | AL_BaseManga} type={type} width={width} blurAdult={blurAdult} progress={info.progress} badge={badge}
-        badgeFirst={info.fresh > 0 || unread > 0} ownScore={info.score > 0 ? formatScore(t, info.score) : undefined} tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry}
+        badgeFirst={info.fresh > 0 || unread > 0} ownScore={info.score > 0 ? formatScore(t, info.score) : undefined} tag={info.tag} meta={cardMeta(t, info.meta, media)} inLibrary={!!library?.local} menuItems={menuItems} onList listEntry={listEntry} onEdit={edit}
         label={cardLabel(t, type, entry, info, { unread, unwatched: info.fresh > 0 ? 0 : unwatched, local: !!library?.local })} />
 })
 

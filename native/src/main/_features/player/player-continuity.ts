@@ -51,6 +51,8 @@ export function usePlayerContinuity(playbackId: Nullish<string>, mediaId: Nullis
         })
         return () => {
             alive = false
+            // closed or the next one: the bars and remaining times on the pages below show where it was left
+            void qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] })
         }
     }, [playbackId, qc])
 

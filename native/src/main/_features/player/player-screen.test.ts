@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest"
 const source = readFileSync(join(__dirname, "player-screen.tsx"), "utf8")
 
 describe("player screen", () => {
+    it("offers Skip only once the picture is there, not over the loading picture", () => {
+        expect(source).toContain("const skipRowOn = started && countdown === null")
+    })
+
     it("holds the extension host only while a stream of its sources plays, from one effect on a yes/no value; adds a source's audio files", () => {
         expect(source).toContain('import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"')
         expect(source).toContain("const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)")

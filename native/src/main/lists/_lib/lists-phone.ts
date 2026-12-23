@@ -269,11 +269,11 @@ export function adultFilter(adult: boolean, tags: string[]): Pick<ListsFilters, 
     return { adult, tags: adult ? tags : tags.filter(tag => !ADULT_TAGS.has(tag)) }
 }
 
-/** List data for DOM plugins, shaped like MediaEntryCard's data-list-data. */
+/** List data shaped like MediaEntryCard's data-list-data, for the list entry's sheet. */
 export function listDataOf(entry: ListEntry) {
     const date = (value?: { year?: number, month?: number, day?: number }) =>
         value?.year ? new Date(value.year, (value.month || 1) - 1, value.day || 1).toISOString() : undefined
-    return { progress: entry.progress, score: entry.score, status: entry.status, startedAt: date(entry.startedAt), completedAt: date(entry.completedAt) }
+    return { progress: entry.progress, score: entry.score, repeat: entry.repeat, status: entry.status, startedAt: date(entry.startedAt), completedAt: date(entry.completedAt) }
 }
 
 /** From a day on the calendar counts, as next to a weekday on the anime page (formatAiringDistance) */

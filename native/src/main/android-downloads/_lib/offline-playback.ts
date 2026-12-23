@@ -1,12 +1,12 @@
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { Continuity_UpdateWatchHistoryItemOptions, Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { offlineArtworkUrl, offlineFileUrl } from "@/api/hooks/mobile_offline.helpers"
 import { COMPLETION_RATIO } from "@/main/_features/player/player-logic"
 import type { OfflineItem } from "./offline-library"
 
 /*
  * Playing a saved episode in the app's player (E3, mpv) instead of the old OfflineActivity/ExoPlayer. The files come from
- * GET /api/v1/mobile-offline/file/{id}/{name}; the position is the offline library's own (POST …/position), as in the old
- * app, which never reported offline playback to AniList or the server's continuity.
+ * GET /api/v1/mobile-offline/file/{id}/{name}. The position goes to the offline library (POST …/position) and to the watch
+ * continuity, where streams keep theirs, so a download and its stream are one episode: the newer of the two counts.
  */
 
 export type OfflineSubtitle = { url: string, label: string, language: string, default: boolean }
@@ -32,6 +32,43 @@ export const canPlayOffline = (item: OfflineItem) => item.ready && !!item.files?
  */
 export function offlineStartSeconds(item: OfflineItem): number {
     return item.position > 0 ? item.position / 1000 : 0
+}
+
+/** Sub or Dub as the stream's switch means it: Japanese is Sub, German is Dub, any other language goes by the download's flag */
+const inAudio = (item: OfflineItem, dubbed: boolean) =>
+    (item.audioLanguage === "ja" ? false : item.audioLanguage === "de" ? true : item.dubbed) === dubbed
+
+/**
+ * The saved episode that plays instead of the stream: with a network only in the audio chosen for the anime, without one
+ * in the other audio too, as the stream could not start at all.
+ */
+export function savedEpisodeToPlay(items: OfflineItem[], mediaId: number, episode: number, { dubbed, online }: {
+    dubbed: boolean
+    online: boolean
+}): OfflineItem | undefined {
+    const saved = items.filter(item => item.mediaId === mediaId && Number(item.episode) === episode && canPlayOffline(item))
+    return saved.find(item => inAudio(item, dubbed)) ?? (online ? undefined : saved[0])
+}
+
+// as getEpisodeContinuitySeekTo: a stream left behind this share starts over
+const FINISHED_RATIO = 0.9
+
+/** Start position of a saved episode: the newer of its own and the one the watch continuity has for this episode. */
+export function newerStartSeconds(item: OfflineItem, history: Continuity_WatchHistoryItem | null | undefined): number {
+    const own = offlineStartSeconds(item)
+    if (!history?.duration || history.mediaId !== item.mediaId || history.episodeNumber !== Number(item.episode)) return own
+    if (item.positionAt && !(Date.parse(history.timeUpdated ?? "") > item.positionAt)) return own
+    return history.currentTime / history.duration > FINISHED_RATIO ? 0 : history.currentTime
+}
+
+/**
+ * What the watch continuity gets when a saved episode's position is stored; null when the anime, its episode or the length
+ * is not known. As "onlinestream": the download is that stream's episode, and "download next episodes" counts on from it.
+ */
+export function watchPositionToSave(item: OfflineItem, seconds: number, ended: boolean, duration: number): Continuity_UpdateWatchHistoryItemOptions | null {
+    const episodeNumber = Number(item.episode)
+    if (!item.mediaId || !Number.isInteger(episodeNumber) || episodeNumber <= 0 || !(duration > 0)) return null
+    return { kind: "onlinestream", mediaId: item.mediaId, episodeNumber, currentTime: ended ? duration : Math.max(0, seconds), duration }
 }
 
 /** Whether the episode counts as watched when the player stops (its end, or the 80 % that sets AniList's progress) */

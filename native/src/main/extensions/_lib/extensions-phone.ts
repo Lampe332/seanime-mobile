@@ -47,11 +47,12 @@ export function extensionLanguageLabel(lang: string | undefined, t: Translate) {
     return LANGUAGES_LIST[lang.toLowerCase()]?.nativeName || lang.toUpperCase()
 }
 
-/** One line under the name: version, author and content language, or "Built-in". */
+/** One line under the name: version, author and content language, or "Built-in". A plugin for no one language leaves it out. */
 export function extensionMeta(extension: Extension_Extension | undefined, t: Translate) {
     if (!extension) return ""
     if (extension.manifestURI === "builtin") return t("Built-in", "Eingebaut")
-    const lang = extension.lang && extension.lang.toLowerCase() !== "multi" ? extensionLanguageLabel(extension.lang, t) : ""
+    const several = !extension.lang || extension.lang.toLowerCase() === "multi"
+    const lang = several && extension.type === "plugin" ? "" : extensionLanguageLabel(extension.lang, t)
     return [extension.version, extension.author, lang].filter(Boolean).join(" · ")
 }
 

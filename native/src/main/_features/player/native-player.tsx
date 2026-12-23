@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { MobileOffline_Item, NativePlayer_PlaybackInfo, NativePlayer_ServerEvent } from "@/api/generated/types"
+import type { Continuity_WatchHistoryItem, MobileOffline_Item, NativePlayer_PlaybackInfo, NativePlayer_ServerEvent } from "@/api/generated/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"
@@ -12,7 +12,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useAtom, useSetAtom } from "jotai"
 import React from "react"
 import { player_miniAtom, player_offlineItemAtom, player_torrentStateAtom } from "./player.atoms"
-import { PlayerScreen } from "./player-screen"
+import { type OfflinePosition, PlayerScreen } from "./player-screen"
 import { dropPlayOnLoad } from "./player-chrome"
 import { playerErrorText } from "./player-error"
 import { latestStreamStart, type StreamStart } from "./player-restart"
@@ -20,7 +20,9 @@ import { heardStreamState } from "./torrent-stream-state"
 import { acceptWatch, createPlayerOpenGate, openRequested, playerClosed, requestEnded } from "./player-open-gate"
 import { useGetMobileOfflineSnapshot, useMobileOfflinePosition } from "@/api/hooks/mobile_offline.hooks"
 import { followingEpisode } from "@/main/android-downloads/_lib/offline-library"
-import { offlinePlayback, offlinePlaybackInfo } from "@/main/android-downloads/_lib/offline-playback"
+import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useUpdateContinuityWatchHistoryItem } from "@/api/hooks/continuity.hooks"
+import { newerStartSeconds, offlinePlayback, offlinePlaybackInfo, offlinePositionToSave, watchPositionToSave } from "@/main/android-downloads/_lib/offline-playback"
 import { player_onlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 
 const log = logger("NATIVE PLAYER")
@@ -202,12 +204,14 @@ export function NativePlayer() {
 
 /**
  * A saved episode (OfflineActivity.kt): the file from the Go server, the stored position, auto next to the next saved
- * episode of the anime. The position goes to POST /mobile-offline/position only.
+ * episode of the anime. The position goes to POST /mobile-offline/position and to the watch continuity, as a stream's.
  */
 function OfflinePlayer({ item, onClose }: { item: MobileOffline_Item, onClose: () => void }) {
     const setOfflineItem = useSetAtom(player_offlineItemAtom)
     const { data: snapshot } = useGetMobileOfflineSnapshot()
     const { mutate: savePosition } = useMobileOfflinePosition()
+    const { mutate: saveWatchPosition } = useUpdateContinuityWatchHistoryItem()
+    const keepsContinuity = !!useServerStatus()?.settings?.library?.enableWatchContinuity
     const info = React.useMemo(() => offlinePlaybackInfo(item), [item])
     const playback = React.useMemo(() => offlinePlayback(item), [item])
     const next = followingEpisode(snapshot?.items ?? [], item)
@@ -215,8 +219,12 @@ function OfflinePlayer({ item, onClose }: { item: MobileOffline_Item, onClose: (
         playback,
         hasNext: !!next,
         playNext: () => { if (next) setOfflineItem(next) },
-        savePosition: (positionMs: number, watched?: boolean, playing?: boolean) =>
-            savePosition({ id: item.id, positionMs, ...(watched ? { watched } : {}), ...(playing ? { playing } : {}) }),
-    }), [playback, next, item.id, setOfflineItem, savePosition])
+        startSeconds: (history: Continuity_WatchHistoryItem | undefined) => newerStartSeconds(item, history),
+        savePosition: ({ seconds, duration, ended, watched, playing }: OfflinePosition) => {
+            savePosition({ id: item.id, positionMs: offlinePositionToSave(seconds, ended), ...(watched ? { watched } : {}), ...(playing ? { playing } : {}) })
+            const options = keepsContinuity ? watchPositionToSave(item, seconds, ended, duration) : null
+            if (options) saveWatchPosition({ options })
+        },
+    }), [playback, next, item, setOfflineItem, savePosition, saveWatchPosition, keepsContinuity])
     return <PlayerScreen info={info} loadingState={null} playbackError={null} onClose={onClose} offline={offline} />
 }

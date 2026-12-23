@@ -149,6 +149,7 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
                             </Pressable>
                         })}
                     </View>
+                    <Muted className="text-[13px]">{t("If the source doesn't have this quality, the nearest available one is loaded.", "Gibt es die Qualität bei der Quelle nicht, wird die nächstliegende verfügbare geladen.")}</Muted>
                 </View>
                 <View className="flex-row flex-wrap gap-2" accessibilityLabel={t("Quick selection", "Schnellauswahl")}>
                     {chips.map(chip => {
@@ -188,7 +189,7 @@ function EpisodePickRow({ mediaId, episode, progress, saved, checked, onPress }:
 }) {
     const t = useTr()
     const spoiler = useEpisodeSpoilerState(useThemeSettings(), { mediaId, episodeNumber: episode.number, watchedProgress: progress })
-    const title = pickerEpisodeTitle(episode, spoiler.blurTitle, t)
+    const title = pickerEpisodeTitle(episode, spoiler.blurTitle, t).replaceAll("`", "'")
     if (!saved) return <PickRow checked={checked} onPress={onPress} label={`${episode.number} · ${title}`} />
     return <View className="min-h-[52px] flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 opacity-70">
         <Text className="w-[22px] text-center text-sm text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{episode.number}</Text>

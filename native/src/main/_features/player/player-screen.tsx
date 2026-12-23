@@ -1,5 +1,5 @@
 import { GlassFill, useGlass } from "@/components/ui/glass/glass-surface"
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { streamFileAddress } from "@/lib/server/without-server"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
@@ -65,6 +65,7 @@ import { assStyleCount, colourProperties, subtitleKind, subtitleLookProperties, 
 import { mpvVolume } from "./player-volume"
 import { PICTURE_TEXT_SHADOW, PlayerLoading, usePickAnotherTorrent } from "./torrent-stream-overlay"
 import { miniPlayerTitle, suggestsOtherTorrent } from "./torrent-stream-state"
+import { useIsOnline } from "./player-connection"
 import { endedEarlyText, playerErrorText, playingKind } from "./player-error"
 import type { StreamStart } from "./player-restart"
 import {
@@ -153,7 +154,7 @@ import {
 } from "./player-chrome"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { usePlayerPlaylist } from "./use-player-playlist"
-import { type OfflinePlayback, offlinePositionToSave, offlineWatched } from "@/main/android-downloads/_lib/offline-playback"
+import { type OfflinePlayback, offlineWatched } from "@/main/android-downloads/_lib/offline-playback"
 import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-notifications"
 import { useMobileOfflineDownload } from "@/api/hooks/mobile_offline.hooks"
 import { successFeedback } from "@/lib/feedback"
@@ -229,14 +230,17 @@ class MpvHost extends React.Component<ExpoMpvViewProps & { player: React.Ref<Exp
 }
 const AnimatedMpvView = Animated.createAnimatedComponent(MpvHost)
 
-/** An episode of the offline library (android-downloads/_lib/offline-playback.ts): own position, no server channel. */
+/** Where the player stands in a saved episode, in seconds; watched: it counts as watched now (end or 80 %) */
+export type OfflinePosition = { seconds: number, duration: number, ended: boolean, watched: boolean, playing: boolean }
+
+/** An episode of the offline library (android-downloads/_lib/offline-playback.ts): no server channel. */
 export type PlayerOffline = {
     playback: OfflinePlayback
     hasNext: boolean
     playNext: () => void
-    /** stores where the player stopped, in ms (0 after the end) */
-    /** watched: it counts as watched now (end or 80 % when closed) */
-    savePosition: (positionMs: number, watched?: boolean, playing?: boolean) => void
+    /** where it starts: the newer of its own position and the watch history's */
+    startSeconds: (history: Continuity_WatchHistoryItem | undefined) => number
+    savePosition: (position: OfflinePosition) => void
 }
 
 // The offline position is stored this often while playing, and on pause, close and end (OfflineActivity.kt savePosition)
@@ -294,7 +298,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // IntroDB adds to AniSkip (recaps, gaps, TVmaze titles); not asked when the file has chapters or the switch is off
     const introDbOn = useAtomValue(vc_introDbSkipAtom)
     const { data: introDbData } = useIntroDbSkip(mediaId, progressNumber, introDbOn && !(info?.mkvMetadata?.chapters?.length))
-    const continuity = usePlayerContinuity(info?.id, offline ? undefined : mediaId)
+    const continuity = usePlayerContinuity(info?.id, mediaId)
     const serverPlaylist = usePlayerPlaylist(offline || online ? null : info)
     const playlistManager = usePlaylistManager()
     // offline: the next saved episode of the anime, no previous (OfflinePlayerView.kt auto next)
@@ -508,7 +512,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const historyItem = continuity.watchHistory?.item
     // an online stream that changed quality/server/provider carries on where it was (web previousState → initialState)
     const retryStart = online && !online.pageGone ? null : retry.at
-    const offlineStart = retryStart ?? offline?.playback.startSeconds ?? online?.startSeconds
+    const offlineStart = retryStart ?? offline?.startSeconds(continuity.shouldWaitForWatchHistory ? historyItem : undefined) ?? online?.startSeconds
     const startPosition = React.useMemo(() => {
         if (offlineStart !== undefined) return offlineStart
         if (!info || !progressNumber || !historyItem?.duration) return 0
@@ -556,8 +560,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     // the host's idle unbind counts (its image server still answers busy while it serves). Any other stream holds nothing
     const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)
     React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])
-    // offline episodes do not wait for the watch history; every mode waits for the open options (preroll, E3 device fix)
-    const source = info?.streamUrl && (offline || !waiting) && mpvOptionsSet ? info.streamUrl : undefined
+    // every mode waits for the watch history (a saved episode too: its stream may have been left later) and for the open
+    // options (preroll, E3 device fix)
+    const source = info?.streamUrl && !waiting && mpvOptionsSet ? info.streamUrl : undefined
 
     // ── Server channel (not for offline episodes) ──
     const commands = React.useRef<PlayerCommands>(null)
@@ -575,7 +580,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         // an episode whose file is not open yet keeps the position it has
         if (!offline || !ofOpenEpisode(openedId.current, info?.id)) return
         savedAtRef.current = seconds
-        offline.savePosition(offlinePositionToSave(seconds, ended), watched, playing)
+        offline.savePosition({ seconds, duration: timeRef.current.duration, ended, watched, playing })
     }, [offline, info?.id])
 
     // ── "Save this episode" (online streams): the Go server downloads from the provider URL (no app token in it) ──
@@ -1267,7 +1272,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     }, [takesBack, window.width, window.height])
     const errorText = playbackError ?? videoError
     // the reason in the user's words; errorText itself stays the reason (suggestsOtherTorrent reads it)
-    const errorShown = errorText ? playerErrorText(errorText, kind, t) : null
+    const isOnline = useIsOnline()
+    const errorShown = errorText ? playerErrorText(errorText, kind, t, isOnline) : null
     // a server stream that is or may become a torrent stream (before "watch" the kind is not known): its state is shown
     const torrentStream = !offline && !online && (!info || info.streamType === "torrent")
     const pickAnotherTorrent = usePickAnotherTorrent()
@@ -1349,7 +1355,8 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const skipWidth = (text: string) => textRoom(text, smallCard ? 13 : 14, window.fontScale) + (smallCard ? 26 : 34)
 
     // Skip opening/ending: by itself for eight seconds when the part begins, then with the bars
-    const skipRowOn = countdown === null && !errorText && !mini && !pip
+    // not before the picture: it lay on "Loading the stream"
+    const skipRowOn = started && countdown === null && !errorText && !mini && !pip
     const skipPart = !autoSkip && skipRowOn ? skipSegment : null
     const skipAlone = useSkipAlone(skipPart, playing)
     const skipFull = skipWidth(skipText(skipPart?.label ?? ""))

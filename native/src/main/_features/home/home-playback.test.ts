@@ -25,4 +25,16 @@ describe("Home resume routing", () => {
         expect(select).not.toHaveBeenCalled()
         expect(push).not.toHaveBeenCalled()
     })
+    it("plays the saved episode instead of opening the stream's page", () => {
+        const select = vi.fn(), push = vi.fn(), playSaved = vi.fn(() => true)
+        resumeHomeEpisode(episode, select, push, undefined, playSaved)
+        expect(playSaved).toHaveBeenCalledExactlyOnceWith(209983, 11)
+        expect(select).not.toHaveBeenCalled()
+        expect(push).not.toHaveBeenCalled()
+    })
+    it("goes on to the stream when the episode is not saved", () => {
+        const push = vi.fn()
+        resumeHomeEpisode(episode, (_, ready) => ready(), push, undefined, () => false)
+        expect(push).toHaveBeenCalledExactlyOnceWith("/entry?id=209983&episode=11")
+    })
 })

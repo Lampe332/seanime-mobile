@@ -35,6 +35,13 @@ describe("why the chosen episode does not play", () => {
         expect(onlineSourceFailure({ ...none, playbackError: "broken" }, en)).toBe("broken")
         expect(onlineSourceFailure(none, en)).toBeNull()
     })
+    it("without a connection says that instead of advising another server or source", () => {
+        const offline = "No internet connection, so the episodes could not be loaded."
+        expect(onlineSourceFailure({ ...none, sourceError: true, online: false }, en)).toBe(offline)
+        expect(onlineSourceFailure({ ...none, noPlayableSource: true, online: false }, en)).toBe(offline)
+        expect(onlineSourceFailure({ ...none, playbackError: "Try another server or provider.", online: false }, en)).toBe(offline)
+        expect(onlineSourceFailure({ ...none, online: false }, en)).toBeNull()
+    })
 })
 
 describe("Retry source", () => {

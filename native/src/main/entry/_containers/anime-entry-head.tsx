@@ -18,6 +18,7 @@ import { FORMAT_LABELS, MEDIA_STATUS_LABELS, plainDescription } from "@/main/_fe
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { genreLabel, listStatusLabel } from "@/main/discover/_lib/discover-phone"
 import { headProgressTotal, hexToRgb, primaryAction, scoreRankParts } from "@/main/entry/_lib/anime-head"
+import { usePlaySavedEpisode } from "@/main/android-downloads/_lib/offline-start"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { airingYears, rankingBadges, rankingLabel } from "@/main/entry/_lib/anime-meta"
 import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
@@ -173,6 +174,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     const { episodesToWatch } = useHandleEpisodeSection({ entry })
     const { playMediaFile } = useHandlePlayMedia()
     const setPlayRequest = useSetAtom(playRequestAtom)
+    const playSaved = usePlaySavedEpisode()
 
     const status = media.status && MEDIA_STATUS_LABELS[media.status] ? t(...MEDIA_STATUS_LABELS[media.status]) : media.status
     const format = media.format && FORMAT_LABELS[media.format] ? t(...FORMAT_LABELS[media.format]) : media.format
@@ -226,6 +228,8 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
     const plays = !!next || primary.kind === "stream"
     const onPrimary = () => {
         if (next) playMediaFile({ path: next.localFile?.path ?? "", mediaId: entry.mediaId, episode: next })
+        // without a network the saved file, no stream could start
+        else if (primary.kind === "stream" && playSaved(entry.mediaId, primary.number, { onlyOffline: true })) return
         else if (primary.kind === "stream" && streamView) {
             if (streamView !== view) onPickView(streamView)
             setPlayRequest({ mediaId: entry.mediaId, episode: primary.number, view: streamView })

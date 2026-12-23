@@ -28,7 +28,7 @@ export const isHls = (source: Labelled): boolean => source.type === "m3u8" || so
 
 /**
  * The source for the wanted quality, of the wanted server when it has one: the same label, else the same height, else
- * "auto"/"default", else the nearest height (the highest below the wanted one, then the lowest above it).
+ * "auto"/"default" without a height of its own, else the nearest height (the highest below the wanted one, then the lowest above it).
  */
 export function chooseSource<T extends Labelled>(sources: T[], server: string, quality: string): T | undefined {
     const usable = sources.filter(source => text(source.url) !== "")
@@ -38,7 +38,7 @@ export function chooseSource<T extends Labelled>(sources: T[], server: string, q
     const height = heightOf(quality)
     const named = pool.find(source => text(source.quality).toLowerCase() === label)
         ?? (height > 0 ? pool.find(source => heightOf(text(source.quality)) === height) : undefined)
-        ?? pool.find(source => /auto|default/i.test(text(source.quality)))
+        ?? pool.find(source => /auto|default/i.test(text(source.quality)) && (height === 0 || heightOf(text(source.quality)) === 0))
     if (named || height === 0) return named ?? pool[0]
     const heights = pool.map(source => heightOf(text(source.quality))).filter(other => other > 0)
     const below = heights.filter(other => other < height)

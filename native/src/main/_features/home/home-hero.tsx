@@ -28,6 +28,7 @@ import Animated, { type SharedValue, useAnimatedStyle, useSharedValue } from "re
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { type HeroPage, heroFade, heroHeadFade, heroPages, heroWordsOpacity, homeHeadSlots } from "./home-hero-model"
 import { homeHeroColorAtom, useHomeGround } from "./home-ground"
+import { usePlaySavedEpisode } from "@/main/android-downloads/_lib/offline-start"
 import { resumeHomeEpisode } from "./home-playback"
 import { useFreshLabel } from "./resume-tile-parts"
 
@@ -169,6 +170,7 @@ function HeroSlide({ page, width, height, topPad, fade, near, position, watchHis
     const t = useTr()
     const router = useRouter()
     const { setPlayNext } = usePlayNext()
+    const playSaved = usePlaySavedEpisode()
     const ts = useThemeSettings()
     const { media } = page
     // R6c: a tall hero (the phone) shows the extraLarge cover's upper part and asks ani.zip nothing; a wide one (a tablet
@@ -194,7 +196,7 @@ function HeroSlide({ page, width, height, topPad, fade, near, position, watchHis
     const resume = page.resume && !page.resume.isInvalid ? page.resume : null
     const action = resume ? t(`Continue with episode ${page.episode}`, `Weiter mit Folge ${page.episode}`) : t("Open series", "Serie öffnen")
     const onAction = () => resume
-        ? resumeHomeEpisode(resume, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
+        ? resumeHomeEpisode(resume, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url), undefined, playSaved)
         : router.push(`/entry?id=${media.id}`)
 
     return (

@@ -189,7 +189,8 @@ export const getDefaultSettings = (data: z.infer<typeof gettingStartedSchema>): 
     },
     manga: {
         defaultMangaProvider: "",
-        mangaAutoUpdateProgress: false,
+        // a new installation saves the progress, like anime; who has the setting off keeps it
+        mangaAutoUpdateProgress: true,
         mangaLocalSourceDirectory: "",
     },
     mediaPlayer: {

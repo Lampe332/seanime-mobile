@@ -20,14 +20,16 @@ import BookOpen from "lucide-react-native/icons/book-open"
 import ListChecks from "lucide-react-native/icons/list-checks"
 import ListPlus from "lucide-react-native/icons/list-plus"
 import Plus from "lucide-react-native/icons/plus"
+import SquarePen from "lucide-react-native/icons/square-pen"
 import React from "react"
 
 /*
  * The list items of a cover's long-press menu (rules in card-list-actions.ts). The changes go through the same core
  * routes as the page (list entry edit, progress update), so offline they wait in the core's AniList queue. My lists reads
- * the raw collections, which the shared hooks do not refresh: they are refreshed here after a change.
+ * the raw collections, which the shared hooks do not refresh: they are refreshed here after a change. `onEdit` opens the
+ * list entry; the sheet belongs to the screen, as the menu (and with it this hook) is gone once an item is tapped.
  */
-export function useCardListItems(media: AL_BaseAnime | AL_BaseManga, type: "anime" | "manga", open: (href: string) => void, listEntry?: CardListState): CardMenuItem[] {
+export function useCardListItems(media: AL_BaseAnime | AL_BaseManga, type: "anime" | "manga", open: (href: string) => void, listEntry?: CardListState, onEdit?: () => void): CardMenuItem[] {
     const t = useTr()
     const user = useCurrentUser()
     const queryClient = useQueryClient()
@@ -40,6 +42,7 @@ export function useCardListItems(media: AL_BaseAnime | AL_BaseManga, type: "anim
     const setContinueIntent = useSetAtom(__manga_continueIntentAtom)
 
     const actions = cardListActions({ type, signedIn: !!user, listData, media: media as AL_BaseAnime & AL_BaseManga, onListScreen: !!listEntry })
+        .filter(action => action.id !== "edit" || !!onEdit)
     const key = actions.map(action => action.id === "increment" ? `${action.id}:${action.progress}` : action.id).join(",")
 
     return React.useMemo(() => {
@@ -84,9 +87,11 @@ export function useCardListItems(media: AL_BaseAnime | AL_BaseManga, type: "anim
                             open(mediaEntryHref("manga", media.id))
                         },
                     }
+                case "edit":
+                    return { id: action.id, label: t("Edit list, progress and score", "Liste, Fortschritt und Bewertung bearbeiten"), icon: SquarePen, onPress: () => onEdit?.() }
             }
         })
         // `key` stands for `actions`, which is new on every render
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key, media.id, media.idMal, type, t, open, editEntry, animeProgress, mangaProgress, setContinueIntent, queryClient])
+    }, [key, media.id, media.idMal, type, t, open, onEdit, editEntry, animeProgress, mangaProgress, setContinueIntent, queryClient])
 }

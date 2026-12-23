@@ -40,6 +40,7 @@ import ArrowDownWideNarrow from "lucide-react-native/icons/arrow-down-wide-narro
 import ArrowRight from "lucide-react-native/icons/arrow-right"
 import ArrowUpNarrowWide from "lucide-react-native/icons/arrow-up-narrow-wide"
 import BookOpen from "lucide-react-native/icons/book-open"
+import Check from "lucide-react-native/icons/check"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
 import Download from "lucide-react-native/icons/download"
 import EllipsisVertical from "lucide-react-native/icons/ellipsis-vertical"
@@ -254,7 +255,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
     }, [continueIntent, readingChapter, chapterContainer, chapterContainerError, preferencesHydrated, mediaId, open, setContinueIntent])
     React.useEffect(() => () => setContinueIntent(null), [setContinueIntent])
 
-    const [sourceSheet, setSourceSheet] = React.useState<"menu" | "match" | null>(null)
+    const [sourceSheet, setSourceSheet] = React.useState<"menu" | "match" | "sources" | null>(null)
 
     const extensionsReady = MENU_ENTRIES.some(e => e.id === "extensions" && e.ready)
     const multi = selectedExtension?.settings?.supportsMultiLanguage || selectedExtension?.settings?.supportsMultiScanlator
@@ -311,6 +312,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
         {online && !!selectedExtension && (chapterContainerLoading ? <View className="items-center py-8"><ActivityIndicator color={colors.smTextMuted} /></View>
             : chapterContainerNoMatch ? <PhoneEmpty title={t("No match in this source", "Kein Treffer in dieser Quelle")}
                 text={t("This source has no match for this title. Try \"Match by hand\" or choose another source above.", "Diese Quelle hat keinen Treffer für diesen Titel. Probiere „Von Hand zuordnen“ oder wähle oben eine andere Quelle.")}>
+                {providerOptions.length > 1 && <Button intent="secondary" disabled={sourceRefreshRunning} leftIcon={<Puzzle size={18} color={colors.smText} />} onPress={() => setSourceSheet("sources")}>{t("Other source", "Andere Quelle")}</Button>}
                 <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setSourceSheet("match")}>{t("Match by hand", "Von Hand zuordnen")}</Button>
             </PhoneEmpty>
             : chapterContainerError ? <PhoneEmpty title={t("Chapters could not be loaded", "Kapitel konnten nicht geladen werden")}
@@ -433,6 +435,17 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                     note={t("Choose the right title at this source yourself", "Wähle selbst den passenden Titel bei der Quelle")}
                     // one sheet at a time, as on the anime page's "More": the menu leaves as the match sheet comes in
                     onPress={() => setSourceSheet("match")} />
+            </RowGroup>
+        </Sheet>
+        {/* the source field's choices, one tap from "No match in this source" */}
+        <Sheet title={t("Source", "Quelle")} open={sourceSheet === "sources"} onOpenChange={value => { if (!value) setSourceSheet(null) }}>
+            <RowGroup>
+                {providerOptions.map(option => <ActionRow key={option.value} label={option.label}
+                    trailing={option.value === selectedProvider ? <Check size={20} color={colors.smAccent} /> : undefined}
+                    onPress={() => {
+                        setSourceSheet(null)
+                        setSelectedProvider({ mId: mediaId, provider: option.value })
+                    }} />)}
             </RowGroup>
         </Sheet>
         <MangaManualMappingSheet entry={entry} noMatch={!!chapterContainerNoMatch} open={sourceSheet === "match"} onOpenChange={value => { if (!value) setSourceSheet(null) }} />

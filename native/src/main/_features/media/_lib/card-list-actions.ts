@@ -9,6 +9,7 @@
  * - On the list: "On your list" (opens the page; left out on My lists, where every card is), "+1 episode/chapter" while
  *   the title is not completed and the next one is out (anime: AniList's next airing episode is not out yet), and on My
  *   lists for manga "Continue reading" (the manga page opens its reading chapter, manga-continue.ts).
+ * - On My lists, last: "Edit" opens the list entry (status, progress, score, removal: anilist-media-entry-sheet.tsx).
  */
 
 export type CardListState = { status?: string | null, progress?: number | null } | null | undefined
@@ -24,6 +25,7 @@ export type CardListAction =
     | { id: "on-list" }
     | { id: "increment", progress: number, total: number }
     | { id: "continue-reading" }
+    | { id: "edit" }
 
 const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
 
@@ -39,7 +41,7 @@ export function cardListActions({ type, signedIn, listData, media, onListScreen 
     signedIn: boolean
     listData: CardListState
     media: CardListMedia
-    /** My lists: every card is on the list, so "On your list" is left out and manga get "Continue reading" */
+    /** My lists: every card is on the list, so "On your list" is left out, manga get "Continue reading" and all "Edit" */
     onListScreen?: boolean
 }): CardListAction[] {
     if (!signedIn) return []
@@ -52,5 +54,6 @@ export function cardListActions({ type, signedIn, listData, media, onListScreen 
         actions.push({ id: "increment", progress: progress + 1, total: whole(type === "anime" ? media.episodes : media.chapters) })
     }
     if (onListScreen && type === "manga" && open) actions.push({ id: "continue-reading" })
+    if (onListScreen) actions.push({ id: "edit" })
     return actions
 }

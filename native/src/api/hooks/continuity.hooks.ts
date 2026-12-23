@@ -1,9 +1,10 @@
-import { useServerQuery } from "@/api/client/requests"
-import { GetContinuityWatchHistoryItem_Variables } from "@/api/generated/endpoint.types"
+import { useServerMutation, useServerQuery } from "@/api/client/requests"
+import { GetContinuityWatchHistoryItem_Variables, UpdateContinuityWatchHistoryItem_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { Continuity_WatchHistory, Continuity_WatchHistoryItemResponse, Nullish } from "@/api/generated/types"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { logger } from "@/lib/helpers/debug"
+import { useQueryClient } from "@tanstack/react-query"
 
 function useGetContinuityWatchHistoryItem(mediaId: Nullish<number | string>) {
     const serverStatus = useServerStatus()
@@ -21,6 +22,18 @@ export function useGetContinuityWatchHistory() {
         method: API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.methods[0],
         queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key],
         enabled: true,
+    })
+}
+
+/** Keeps where a saved episode was left (streams tell it through the player's own channel); the remaining times follow. */
+export function useUpdateContinuityWatchHistoryItem() {
+    const queryClient = useQueryClient()
+    return useServerMutation<boolean, UpdateContinuityWatchHistoryItem_Variables>({
+        endpoint: API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.endpoint,
+        method: API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.methods[0],
+        mutationKey: [API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.key],
+        // not the item's own query: a running player takes its start position from it
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] }),
     })
 }
 

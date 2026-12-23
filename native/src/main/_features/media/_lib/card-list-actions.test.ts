@@ -31,13 +31,13 @@ describe("card list actions (long press)", () => {
             .toEqual({ id: "increment", progress: 5, total: 24 })
     })
 
-    it("on My lists leaves out On your list and gives manga Continue reading", () => {
+    it("on My lists leaves out On your list, gives manga Continue reading and every title Edit", () => {
         expect(ids(cardListActions({ type: "manga", signedIn: true, listData: { status: "CURRENT", progress: 7 }, media: { chapters: 50 }, onListScreen: true })))
-            .toEqual(["increment", "continue-reading"])
+            .toEqual(["increment", "continue-reading", "edit"])
         expect(ids(cardListActions({ type: "anime", signedIn: true, listData: { status: "CURRENT", progress: 7 }, media: anime, onListScreen: true })))
-            .toEqual(["increment"])
+            .toEqual(["increment", "edit"])
         expect(ids(cardListActions({ type: "manga", signedIn: true, listData: { status: "COMPLETED", progress: 50 }, media: { chapters: 50 }, onListScreen: true })))
-            .toEqual([])
+            .toEqual(["edit"])
     })
 
     it("reaches anime up to the last aired episode, manga up to the known chapters", () => {

@@ -240,8 +240,8 @@ describe("phone list cards", () => {
         expect([formatInSpoken(en, 2 * DAY), formatInSpoken(de, 3_600_000), formatInSpoken(en, 60_000), formatInSpoken(de, 45 * 60_000)])
             .toEqual(["2 days", "1 Stunde", "1 minute", "45 Minuten"])
         expect([formatScore(en, 8.5), formatScore(de, 8.5), formatScore(en, 8)]).toEqual(["8.5", "8,5", "8"])
-        expect(listDataOf(entry(anime(1, "a"), "COMPLETED", 3, { score: 70, startedAt: { year: 2024, month: 2 } })))
-            .toMatchObject({ progress: 3, score: 70, status: "COMPLETED", startedAt: new Date(2024, 1, 1).toISOString(), completedAt: undefined })
+        expect(listDataOf(entry(anime(1, "a"), "COMPLETED", 3, { score: 70, repeat: 2, startedAt: { year: 2024, month: 2 } })))
+            .toMatchObject({ progress: 3, score: 70, repeat: 2, status: "COMPLETED", startedAt: new Date(2024, 1, 1).toISOString(), completedAt: undefined })
     })
 
     it("counts days by the calendar, as the anime page does (H2-3)", () => {

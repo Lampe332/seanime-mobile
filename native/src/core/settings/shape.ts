@@ -102,7 +102,7 @@ export const SETTINGS_SHAPE: Record<SettingsSection, Fields> = {
     },
     manga: {
         defaultMangaProvider: "",
-        mangaAutoUpdateProgress: false,
+        mangaAutoUpdateProgress: true,
         mangaLocalSourceDirectory: "",
     },
     anilist: {

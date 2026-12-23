@@ -27,6 +27,7 @@ import Clock from "lucide-react-native/icons/clock"
 import Play from "lucide-react-native/icons/play"
 import React from "react"
 import { Pressable, useWindowDimensions, View } from "react-native"
+import { usePlaySavedEpisode } from "@/main/android-downloads/_lib/offline-start"
 import { resumeHomeEpisode } from "./home-playback"
 import { airingToday, carouselVariables, clockTime, countdownParts, type HomeRowKind, PLAY_KNOB, TOP_TEN } from "./home-rows"
 import { FreshChip, useFreshLabel, useResumeTileFit } from "./resume-tile-parts"
@@ -94,6 +95,7 @@ const ResumeStill = React.memo(function ResumeStill({ episode, width, spoilerAct
     const serverStatus = useServerStatus()
     const router = useRouter()
     const { setPlayNext } = usePlayNext()
+    const playSaved = usePlaySavedEpisode()
     const anime = episode.baseAnime
     const spoiler = useEpisodeSpoilerState(ts, { mediaId: anime?.id, episodeNumber: episode.episodeNumber, spoilerMode: "replace", spoilerActive })
     const image = episode.episodeMetadata?.image || backdropImageOf(anime, episode.fanartImage)
@@ -109,7 +111,7 @@ const ResumeStill = React.memo(function ResumeStill({ episode, width, spoilerAct
     // the time chip: what is left of the episode, else its length; an unplayable episode says so
     const chip = invalid ? t("Unavailable", "Nicht verfügbar") : minutesLeft ? t(`${minutesLeft} min left`, `noch ${minutesLeft} Min.`)
         : length ? t(`${length} min`, `${length} Min.`) : ""
-    const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
+    const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url), undefined, playSaved)
     return (
         <Pressable accessibilityRole="button" accessibilityState={{ disabled: invalid }} disabled={invalid} onPress={resume}
             accessibilityLabel={[t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`), fresh, chip].filter(Boolean).join(", ")}

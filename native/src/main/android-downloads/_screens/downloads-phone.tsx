@@ -540,7 +540,7 @@ const EpisodeRow = React.memo(function EpisodeRow({ item, width, size, onAction,
             <View className="min-w-0 flex-1 gap-0.5">
                 {!!item.episodeTitle && <Text numberOfLines={1} className="text-xs text-sm-text-subtle">{t("Episode", "Folge")} {item.episode}</Text>}
                 <Text numberOfLines={2} className={cn("text-[15px] font-semibold leading-5", !item.ready && "text-sm-text-muted")}>
-                    {item.episodeTitle || t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
+                    {item.episodeTitle?.replaceAll("`", "'") || t(`Episode ${item.episode}`, `Folge ${item.episode}`)}
                 </Text>
                 {showsProgress(item) && <ProgressLine value={downloadPercent(item)} label={t(`Episode ${item.episode} download`, `Download Folge ${item.episode}`)} />}
                 <Text className={cn("text-[13px]", item.status === "failed" ? "text-sm-danger" : "text-sm-text-muted")} style={{ fontVariant: ["tabular-nums"] }}>{meta}</Text>

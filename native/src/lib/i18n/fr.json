@@ -1377,6 +1377,7 @@
   "Subtitle look": "Apparence",
   "From the next episode that has it": "Dès le prochain épisode qui l'a",
   "This episode has no subtitles to choose. With Sub they are usually part of the picture.": "Cet épisode n'a pas de sous-titres à choisir. Avec Sub, ils font généralement partie de l'image.",
+  "If the source doesn't have this quality, the nearest available one is loaded.": "Si la source n'a pas cette qualité, la plus proche disponible est téléchargée.",
   "not in this episode": "absent de cet épisode",
   "Also applies to the next episodes.": "Vaut aussi pour les épisodes suivants.",
   "Subtitles & audio": "Sous-titres et audio",

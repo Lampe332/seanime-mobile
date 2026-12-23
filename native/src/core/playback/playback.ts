@@ -23,8 +23,9 @@ import { tellUnsavedEpisode } from "./progress-question"
  * pause/seek (where), video-completed once at 80 % played (player-logic.ts), video-terminated (closed). With the area
  * on, the core hears these instead of the server (tellPlayer): it keeps where each anime was left in `watch_positions`
  * (the table the move filled from the server's watch history, §4c; a title of TVmaze under its negative id, §4t), and once an episode counts as watched it sets the
- * AniList progress the way the app's own "mark as watched" does. Offline episodes tell nothing (use-player-server.ts
- * `enabled`), their position stays the offline area's (`mobile-offline/position`), which hands a watched one to `offlineWatched`.
+ * AniList progress the way the app's own "mark as watched" does. Offline episodes tell nothing here (use-player-server.ts
+ * `enabled`): their position goes to the offline area (`mobile-offline/position`), which hands a watched one to
+ * `offlineWatched`, and through PATCH continuity/item into `watch_positions` too.
  */
 
 type Json = Record<string, unknown>

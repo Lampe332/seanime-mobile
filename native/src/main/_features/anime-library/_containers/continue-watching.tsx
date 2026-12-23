@@ -17,6 +17,7 @@ import React from "react"
 import { PixelRatio, Pressable, View } from "react-native"
 import { useRouter } from "@/lib/navigation"
 import { usePlayNext } from "@/main/_atoms/playback.atoms"
+import { usePlaySavedEpisode } from "@/main/android-downloads/_lib/offline-start"
 import { resumeHomeEpisode } from "@/main/_features/home/home-playback"
 import { FreshChip, useFreshLabel, useResumeTileFit } from "@/main/_features/home/resume-tile-parts"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
@@ -112,13 +113,14 @@ const ResumeTile = React.memo(function ResumeTile({ episode, width, compact, spo
     const title = anime?.title?.userPreferred || episode.episodeTitle || ""
     const router = useRouter()
     const { setPlayNext } = usePlayNext()
+    const playSaved = usePlaySavedEpisode()
     const progressShown = !!serverStatus?.settings?.library?.enableWatchContinuity && !!percent
     // glass (package 5): the compact tile stands on a quiet carrier like the template's resume cards (lg.css .cw.lt2)
     const glass = useGlassParts()
     const fresh = useFreshLabel(episode, !!percent)
     const left = minutesLeft ? t(`${minutesLeft} min left`, `noch ${minutesLeft} Min.`) : ""
     const label = [t(`Continue: ${title}, episode ${episode.episodeNumber}`, `Fortsetzen: ${title}, Folge ${episode.episodeNumber}`), fresh, left].filter(Boolean).join(", ")
-    const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url))
+    const resume = () => resumeHomeEpisode(episode, IN_APP_PLAYER_READY ? setPlayNext : (_id, ready) => ready(), url => router.push(url), undefined, playSaved)
 
     if (compact) {
         // one short line: the episode and what is left of it (else its length); an unplayable episode says so instead

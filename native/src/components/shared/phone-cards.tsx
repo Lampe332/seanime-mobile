@@ -140,6 +140,8 @@ export type CoverCardProps = {
     onList?: boolean
     /** My lists: the card's list entry, for "+1" and "Continue reading" without asking the collections (use-card-list-items.ts) */
     listEntry?: CardListState
+    /** My lists: "Edit" in the long-press menu; the screen opens the list entry's sheet */
+    onEdit?: () => void
     /** My lists' series groups: the number of parts, drawn as the edges of the covers stacked behind this one */
     stack?: number
     /** My lists' series groups: the parts by start date, for the seasons tab top right ("S1-3") */
@@ -157,7 +159,7 @@ export type CoverCardProps = {
 /** Part "cards" (4.6.0, 10c): the one switch point of the cards' look, Classic or New (card-look.ts) */
 export const useCardLook = (): CardLook => cardLook(usePart("cards"))
 
-export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width: outerWidth, blurAdult, progress, badge, badgeFirst = true, ownScore, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, stack = 0, group, onOpen, reserveTitle }: CoverCardProps) {
+export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, width: outerWidth, blurAdult, progress, badge, badgeFirst = true, ownScore, tag, meta, metaTone, label, metaIcon, inLibrary, menuItems, onList, listEntry, onEdit, stack = 0, group, onOpen, reserveTitle }: CoverCardProps) {
     const t = useTr()
     // New brings its own tile unless the screen set one (Discover, Downloads New); the card inside is the tile's inner width
     const look = useCardLook()
@@ -209,7 +211,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
             className="gap-1"
         >
             {!foreign && !!menuAt && <CoverCardMenu anchor={menuAt} title={title} onClose={closeMenu} media={media} type={type}
-                menuItems={menuItems} onList={onList} listEntry={listEntry} openEntry={openEntry} />}
+                menuItems={menuItems} onList={onList} listEntry={listEntry} onEdit={onEdit} openEntry={openEntry} />}
             {/* only the progress line needs the clip; the picture and the veil carry the radius themselves */}
             <View ref={coverRef} collapsable={false} className="aspect-[2/3] w-full bg-sm-surface-control" style={{ borderRadius: coverRadius, marginBottom: look.titleGap - 4 }}>
                 {/* a series group: two cover edges peek out above, behind the head's cover (no corner of its own) */}
@@ -264,7 +266,7 @@ export const PhoneCoverCard = React.memo(function PhoneCoverCard({ media, type, 
  * The long-press menu of a cover card, mounted only while it is open: its list, playlist and plugin items (and their
  * subscriptions) cost nothing for the many closed cards of a scrolling grid.
  */
-function CoverCardMenu({ anchor, title, onClose, media, type, menuItems, onList, listEntry, openEntry }: {
+function CoverCardMenu({ anchor, title, onClose, media, type, menuItems, onList, listEntry, onEdit, openEntry }: {
     anchor: CardMenuAnchor
     title: string
     onClose: () => void
@@ -273,6 +275,7 @@ function CoverCardMenu({ anchor, title, onClose, media, type, menuItems, onList,
     menuItems?: CardMenuItem[]
     onList?: boolean
     listEntry?: CardListState
+    onEdit?: () => void
     openEntry: (href: string) => void
 }) {
     const t = useTr()
@@ -281,8 +284,8 @@ function CoverCardMenu({ anchor, title, onClose, media, type, menuItems, onList,
     const libraryEntry = useAtomValue(getAnimeLibraryEntryAtom(media.id))
     const playlistItem = usePlaylistMenuItem(media.id, type, { local: !!libraryEntry?.libraryData || !!libraryEntry?.nakamaLibraryData, onList: onList ?? !!libraryEntry?.listData })
     const pluginItems = usePluginCardMenuItems(type, media)
-    // "Add to list" / "On your list", "+1", My lists' "Continue reading" (card-list-actions.ts)
-    const listItems = useCardListItems(media, type, openEntry, listEntry)
+    // "Add to list" / "On your list", "+1", My lists' "Continue reading" and "Edit" (card-list-actions.ts)
+    const listItems = useCardListItems(media, type, openEntry, listEntry, onEdit)
     return <CardMenu anchor={anchor} title={title} onClose={onClose}
         items={[{ id: "preview", label: t("Preview", "Vorschau"), icon: Eye, onPress: () => setPreviewModalMediaId(media.id, type) },
             ...(menuItems ?? []), ...listItems, ...(playlistItem ? [playlistItem] : []), ...pluginItems]} />

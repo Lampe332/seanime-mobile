@@ -1,6 +1,6 @@
 import type { Extension_Extension } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { filterMarketplace, getInstalledOverview, installedCount, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
+import { extensionMeta, filterMarketplace, getInstalledOverview, installedCount, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
 
 const source = (id: string, lang: string, name = id) => ({
     id, name, type: "onlinestream-provider", version: "1.0.0", manifestURI: "https://example.com/" + id + ".json", language: "javascript", lang,
@@ -8,6 +8,21 @@ const source = (id: string, lang: string, name = id) => ({
 }) as Extension_Extension
 const all = { type: "all", language: "all", search: "" } as const
 const ids = (list: Extension_Extension[]) => list.map(extension => extension.id)
+
+describe("line under the name", () => {
+    const de = (_en: string, text: string) => text
+
+    it("names the content language of every source, also several or none given", () => {
+        expect(extensionMeta(source("a", "de"), de)).toBe("1.0.0 · a · Deutsch")
+        expect(extensionMeta(source("a", "multi"), de)).toBe("1.0.0 · a · Mehrere Sprachen")
+        expect(extensionMeta(source("a", ""), de)).toBe("1.0.0 · a · Mehrere Sprachen")
+    })
+
+    it("leaves a plugin without one language as it is", () => {
+        expect(extensionMeta({ ...source("a", "multi"), type: "plugin" }, de)).toBe("1.0.0 · a")
+        expect(extensionMeta({ ...source("a", "en"), type: "plugin" }, de)).toBe("1.0.0 · a · English")
+    })
+})
 
 describe("language comparison", () => {
     it("reduces regional and script variants to one key", () => {

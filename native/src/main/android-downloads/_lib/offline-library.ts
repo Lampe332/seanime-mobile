@@ -12,6 +12,8 @@ import { formatNumber, numberRun } from "@/lib/i18n/format"
 export type OfflineItem = MobileOffline_Item & {
     /** when the episode was watched to the end (or the player's 80 %) */
     watchedAt?: number
+    /** when `position` was saved last; missing on rows saved before it was kept */
+    positionAt?: number
     /** when a waiting download tries again; only while it waits */
     retryAt?: number
 }

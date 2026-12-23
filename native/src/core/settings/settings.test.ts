@@ -5,7 +5,7 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { CoreError } from "../errors"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import recording from "./settings.recorded.json"
-import { APPEARANCE_APP_ONLY, APPEARANCE_FIRST_START } from "./shape"
+import { APPEARANCE_APP_ONLY, APPEARANCE_FIRST_START, SETTINGS_SHAPE } from "./shape"
 import { SERVER_PART_WITHOUT_SERVER, USER_WITHOUT_ACCOUNT } from "../start/without-server"
 
 /*
@@ -310,6 +310,17 @@ describe("what no recording shows (the core's own decisions)", () => {
         // 4.3.1: an emptied Home is [] (no sections), not null (never arranged, the default sections)
         await ask("POST", "/api/v1/status/home-items", { items: [] })
         expect(await ask("GET", "/api/v1/status/home-items")).toEqual([])
+    })
+
+    it("saves manga progress by default, but never turns it on for a user who has it off", async () => {
+        expect(SETTINGS_SHAPE.manga.mangaAutoUpdateProgress).toBe(true)
+        const mangaAfter = async (manga: Json) => {
+            await ask("POST", "/api/v1/start", { ...steps[0].body as Json, manga })
+            return (await status()).settings!.manga as Json
+        }
+        expect((await mangaAfter({ mangaAutoUpdateProgress: true })).mangaAutoUpdateProgress).toBe(true)
+        expect((await mangaAfter({ mangaAutoUpdateProgress: false })).mangaAutoUpdateProgress).toBe(false)
+        expect((await mangaAfter({})).mangaAutoUpdateProgress).toBe(false)
     })
 
     it("keeps both changes when two arrive at the same time", async () => {

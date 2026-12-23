@@ -22,6 +22,10 @@ import { usePart } from "@/lib/theme/use-ui-settings"
 import SlidersHorizontal from "lucide-react-native/icons/sliders-horizontal"
 import List from "lucide-react-native/icons/list"
 import { Muted, Text } from "@/components/ui/text/text"
+import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { usePlaySavedEpisode } from "@/main/android-downloads/_lib/offline-start"
+import { noConnectionText, useIsOnline } from "@/main/_features/player/player-connection"
+import { startedPercent } from "@/main/onlinestream/_lib/episode-progress"
 import { useTr, type Translate } from "@/lib/app-language"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
 import { useRouter } from "@/lib/navigation"
@@ -453,10 +457,17 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     }
 
 
+    const isOnline = useIsOnline()
+    // without a network a saved episode plays from the device, no source could answer
+    const playSavedEpisode = usePlaySavedEpisode()
+    const playSavedOffline = useLatestFunction((number: number) => playSavedEpisode(mediaId, number, { onlyOffline: true }))
+
     // Home "Continue" opened this anime: play once the episode is picked
     const { playNext, resetPlayNext } = usePlayNext()
     const playWanted = useLatestFunction(() => {
         resetPlayNext()
+        const wanted = wantedEpisode({ mediaId, progress, total: media.episodes, urlEpisode })
+        if (wanted !== null && playSavedOffline(wanted)) return
         const lacking = missingWantedEpisode({ mediaId, numbers: episodeNumbers, progress, total: media.episodes, urlEpisode })
         if (lacking === null) play("full")
         // openLinkedEpisode says it for the episode of a link
@@ -472,6 +483,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
 
     const selectEpisode = (number: number) => {
         setMissing(null)
+        if (playSavedOffline(number)) return
         if (number === currentEpisodeNumber) {
             play()
             return
@@ -683,6 +695,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const onlyTorrents = torrents.length > 0
     // said in the language asked for: the player keeps it past this page (OnlinePlayback playbackError)
     const failureIn = React.useCallback((t: Translate) => onlineSourceFailure({
+        online: isOnline,
         noPlayableSource,
         sourceError: episodeSourceError || missingHere,
         onlyTorrents,
@@ -690,7 +703,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             : episodeSourceErrorValue instanceof TimeLimitError ? episodeSourceErrorValue.message
             : sourceErrorInAppLanguage((episodeSourceErrorValue as AxiosError<{ error: string }> | null)?.response?.data?.error, t),
         playbackError,
-    }, t), [noPlayableSource, episodeSourceError, missingHere, onlyTorrents, currentEpisodeNumber, episodeSourceErrorValue, playbackError])
+    }, t), [isOnline, noPlayableSource, episodeSourceError, missingHere, onlyTorrents, currentEpisodeNumber, episodeSourceErrorValue, playbackError])
     const sourceFailure = failureIn(t)
     const shownError = cycler.isTrying ? null : sourceFailure
     const info = React.useMemo<NativePlayer_PlaybackInfo>(() => {
@@ -773,10 +786,12 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const openEpisodeMenu = React.useCallback((anchor: CardMenuAnchor, episode: Onlinestream_Episode, title: string) =>
         setPluginMenu({ anchor, episode, title }), [])
     const hasEpisodeMenu = pluginItems.length > 0
+    const { data: watchHistory } = useGetContinuityWatchHistory()
     const renderEpisodeRow = React.useCallback((episode: Onlinestream_Episode) => <OnlineEpisodeRow episode={episode} media={media}
         selected={episode.number === currentEpisodeNumber} progress={progress}
+        percent={startedPercent(watchHistory, mediaId, episode.number, progress)}
         hasMenu={hasEpisodeMenu} onSelect={selectEpisodeStable} onMenu={openEpisodeMenu} />,
-    [media, currentEpisodeNumber, progress, hasEpisodeMenu, selectEpisodeStable, openEpisodeMenu])
+    [media, mediaId, currentEpisodeNumber, progress, watchHistory, hasEpisodeMenu, selectEpisodeStable, openEpisodeMenu])
 
     // ── Page ──
     const playing =useAtomValue(player_onlineAtom)?.events === eventsRef && active
@@ -793,23 +808,23 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     })
     // the page's own notice lies below its head, so a tap there gets its answer as a toast too
     const sayNoList = useLatestFunction((episode: number) => {
-        if (provider) toast.warning(episodeListError ? t("Source error", "Fehler bei der Quelle") : missingText(episode))
+        if (provider) toast.warning(!isOnline ? noConnectionText(t) : episodeListError ? t("Source error", "Fehler bei der Quelle") : missingText(episode))
     })
     const listGivesNothing = provider ? episodeListFailed || (episodeListFetched && !episodes?.length) : extensionsReady
     React.useEffect(() => {
         if (requested === null) return
         if (listGivesNothing) {
             setPlayRequest(null)
-            sayNoList(requested)
+            if (!playSavedOffline(requested)) sayNoList(requested)
         } else if (provider && episodes?.length && initializedMedia === mediaId) startRequested(requested)
-    }, [requested, listGivesNothing, provider, episodes, initializedMedia, mediaId, setPlayRequest, startRequested, sayNoList])
+    }, [requested, listGivesNothing, provider, episodes, initializedMedia, mediaId, setPlayRequest, startRequested, sayNoList, playSavedOffline])
     // Home "Continue" the same: with an empty list playWanted never runs
     const wantedFromEmpty = mediaId && playNext === mediaId && listGivesNothing ? urlEpisode ?? (progress ?? 0) + 1 : null
     React.useEffect(() => {
         if (wantedFromEmpty === null) return
         resetPlayNext()
-        sayNoList(wantedFromEmpty)
-    }, [wantedFromEmpty, resetPlayNext, sayNoList])
+        if (!playSavedOffline(wantedFromEmpty)) sayNoList(wantedFromEmpty)
+    }, [wantedFromEmpty, resetPlayNext, sayNoList, playSavedOffline])
     // r10a: New's anime page (part "anime-header"): compact glass controls and the next episode as a small card
     const fresh = usePart("anime-header") === "new"
     const [optionsOpen, setOptionsOpen] = React.useState(false)
@@ -955,7 +970,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             text={t("Install a streaming source under Extensions to watch here.", "Installiere unter Erweiterungen eine Streaming-Quelle, um hier zu schauen.")}>
             <SetupSourceButton animeId={mediaId} />
         </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Fehler bei der Quelle")}
-            text={listTimedOut
+            text={!isOnline ? noConnectionText(t) : listTimedOut
                 ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuche es erneut oder wähle oben eine andere Quelle.")
                 : marketplaceLoadFailure(episodeListFailure) === "unreachable"
                     ? t("The source could not be reached. Try again or choose another source above.", "Die Quelle ist nicht erreichbar. Versuche es erneut oder wähle oben eine andere Quelle.")
@@ -1099,18 +1114,20 @@ type OnlineEpisodeRowProps = {
     media: NonNullable<Anime_Entry["media"]>
     selected: boolean
     progress: number
+    /** how far a started episode is, for the bar */
+    percent: number | undefined
     hasMenu: boolean
     onSelect: (number: number) => void
     onMenu: (anchor: CardMenuAnchor, episode: Onlinestream_Episode, title: string) => void
 }
 
 /** One list row; memo: a fetch state of the page leaves rows with the same props alone */
-const OnlineEpisodeRow = React.memo(function OnlineEpisodeRow({ episode, media, selected, progress, hasMenu, onSelect, onMenu }: OnlineEpisodeRowProps) {
+const OnlineEpisodeRow = React.memo(function OnlineEpisodeRow({ episode, media, selected, progress, percent, hasMenu, onSelect, onMenu }: OnlineEpisodeRowProps) {
     const t = useTr()
     const title = media.format === "MOVIE" ? t("Full movie", "Ganzer Film") : t(`Episode ${episode.number}`, `Folge ${episode.number}`)
     return <EpisodeRow mobileEntry selected={selected} media={media} image={episode.image} title={title} episodeTitle={episode.title}
         isWatched={progress ? episode.number <= progress : undefined} isFiller={episode.isFiller}
-        episodeNumber={episode.number} watchedProgress={progress}
+        episodeNumber={episode.number} watchedProgress={progress} percentageComplete={percent}
         onPress={() => onSelect(episode.number)}
         action={hasMenu ? <IconAction icon={Ellipsis} label={t("Episode options", "Optionen der Folge")}
             onPress={anchor => onMenu(anchor, episode, title)} /> : undefined} />

@@ -756,6 +756,14 @@ describe("watched episodes (Delete watched episodes, incognito mode)", () => {
         expect(await itemOf("105333-1-sub")).toBeUndefined()
     })
 
+    it("keeps when a position was saved, so the newer one of the download and the stream can be told", async () => {
+        await start({})
+        await settle([1])
+        expect((await itemOf("105333-1-sub"))?.positionAt).toBeUndefined()
+        await offlinePosition(environment(), { id: "105333-1-sub", positionMs: 81_000 })
+        expect(await itemOf("105333-1-sub")).toMatchObject({ position: 81_000, positionAt: now })
+    })
+
     it("\"watched\": the watched episode goes, the others stay", async () => {
         await start({ deleteWatchedEpisodes: "watched" })
         await settle([1, 2])
@@ -799,6 +807,7 @@ describe("watched episodes (Delete watched episodes, incognito mode)", () => {
         await watched(1)
         const item = await itemOf("105333-1-sub")
         expect(item?.position).toBe(0)
+        expect(item?.positionAt).toBeUndefined()
         expect(item?.watchedAt).toBeUndefined()
         expect(t.removed).toEqual([])
     })

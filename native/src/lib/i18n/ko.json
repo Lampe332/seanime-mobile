@@ -1332,6 +1332,7 @@
   "Subtitle look": "자막 모양",
   "From the next episode that has it": "지원하는 다음 화부터",
   "This episode has no subtitles to choose. With Sub they are usually part of the picture.": "이 에피소드에는 선택할 수 있는 자막이 없습니다. Sub에서는 보통 자막이 영상에 포함되어 있습니다.",
+  "If the source doesn't have this quality, the nearest available one is loaded.": "소스에 이 화질이 없으면 사용할 수 있는 가장 가까운 화질로 다운로드합니다.",
   "not in this episode": "이 화에 없음",
   "Also applies to the next episodes.": "다음 화에도 적용돼요.",
   "Subtitles & audio": "자막 및 음성",

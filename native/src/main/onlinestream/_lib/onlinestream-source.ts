@@ -3,6 +3,7 @@ import type { StremioTorrent } from "@/api/hooks/stremio.hooks"
 import type { MobileOfflineDownload_Variables } from "@/api/generated/endpoint.types"
 import type { AL_BaseAnime, Onlinestream_EpisodeSource, Onlinestream_Episode, Onlinestream_VideoSource } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
+import { noConnectionText } from "@/main/_features/player/player-connection"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
 import { findPreferredSubtitleTrack, isDefaultSubtitleTrack } from "./onlinestream-subtitle-preference"
 
@@ -217,7 +218,10 @@ export function onlineSourceFailure(s: {
     playbackError: string | null
     /** an addon found torrents only: they are played from the list below */
     onlyTorrents?: boolean
+    /** false: the device has no connection */
+    online?: boolean
 }, t: Translate): string | null {
+    if (s.online === false && (s.noPlayableSource || s.sourceError || s.playbackError)) return noConnectionText(t)
     if (s.noPlayableSource && s.onlyTorrents) return t("The add-on found only torrents. Play one with debrid or as a torrent.", "Das Addon hat nur Torrents gefunden. Spiele einen mit Debrid oder als Torrent ab.")
     if (s.noPlayableSource) return t("No playable source. Choose another server or source.", "Keine abspielbare Quelle. Wähle einen anderen Server oder eine andere Quelle.")
     if (s.sourceError) {

@@ -84,6 +84,8 @@ export type OfflineItem = {
     episodeImageAsset?: string
     /** Every picture the episode names is saved on the device */
     metadataSaved: boolean
+    /** When `position` was saved last: the player takes the newer of this and the stream's watch position */
+    positionAt?: number
     /** When the episode was last watched to its 80 % or end (position with `watched`); "Delete watched episodes" reads it */
     watchedAt?: number
     /** When a waiting episode tries again after a failure; only in the snapshot, the row itself keeps it (Row) */
@@ -987,6 +989,7 @@ async function enqueue(s: Service, wanted: NewEpisode, source: Source): Promise<
         progress: 0,
         bytes: 0,
         position: known?.item.position ?? 0,
+        ...(known?.item.positionAt ? { positionAt: known.item.positionAt } : {}),
         files: {},
         order,
         metadataSaved: false,
@@ -1197,8 +1200,11 @@ export async function offlinePosition(environment: OfflineEnvironment, body: unk
     const position = typeof request.positionMs === "number" && Number.isFinite(request.positionMs) ? Math.max(0, Math.round(request.positionMs)) : 0
     const watched = request.watched === true
     const playing = request.playing === true
-    row.item = { ...row.item, position, ...(watched ? { watchedAt: s.environment.core.now() } : {}) }
+    const now = s.environment.core.now()
+    row.item = { ...row.item, position, positionAt: now, ...(watched ? { watchedAt: now } : {}) }
     await store(s, row)
+    // the app starts a saved episode from its snapshot: without this it knew the place of the last time only
+    tell(s)
     if (watched) {
         const episodeNumber = Number(row.item.episode)
         const known = handedOn.has(row.item.id)
