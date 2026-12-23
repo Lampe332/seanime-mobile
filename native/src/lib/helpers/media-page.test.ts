@@ -49,3 +49,12 @@ describe("listRowState", () => {
         expect(listRowState({ data, ...idle }, mediaPage(data))).toBe("items")
     })
 })
+
+describe("mediaPage", () => {
+    it("puts titles without a cover last, else AniList's order", () => {
+        const cover = (large?: string) => ({ coverImage: { large } })
+        const none = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/default.jpg"
+        const media = [{ id: 1, ...cover(none) }, { id: 2, ...cover("https://x/bx2.jpg") }, { id: 3 }, { id: 4, ...cover(none) }, { id: 5, ...cover("https://x/default-hero.jpg") }]
+        expect(mediaPage<{ id: number }>({ Page: { media } } as never)?.map(m => m.id)).toEqual([2, 3, 5, 1, 4])
+    })
+})

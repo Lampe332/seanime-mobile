@@ -30,6 +30,7 @@ import {
     searchVariables,
     searchYears,
     switchSearchType,
+    titleMatchesFirst,
     uniqueMedia,
     unseenCount,
     withSearchFilters,
@@ -347,5 +348,24 @@ describe("freshSearchState (R17, Stresstest 22)", () => {
     })
     it("keeps a link's own title", () => {
         expect(freshSearchState(last, "bleach")).toBe(last)
+    })
+})
+
+describe("titleMatchesFirst", () => {
+    const page = (...media: { id: number, title: { romaji: string, english?: string } }[]) => ({ Page: { media } }) as never
+    const ids = (pages: unknown) => (pages as { Page: { media: { id: number }[] } }[]).map(p => p.Page.media.map(m => m.id))
+    it("puts a title that says the words before one found by another name, page by page", () => {
+        const pages = [
+            page({ id: 1, title: { romaji: "Onigiri" } }, { id: 2, title: { romaji: "Kimetsu no Yaiba: Mugen Ressha-hen", english: "Demon Slayer -Kimetsu no Yaiba- The Movie" } },
+                { id: 3, title: { romaji: "Kimetsu no Yaiba", english: "Demon Slayer: Kimetsu no Yaiba" } }),
+            page({ id: 4, title: { romaji: "Other" } }, { id: 5, title: { romaji: "X", english: "The Demon Slayer" } }),
+        ]
+        expect(ids(titleMatchesFirst(pages, "demon slayer"))).toEqual([[2, 3, 1], [5, 4]])
+        expect(ids(titleMatchesFirst(pages, " Demon  Slay"))).toEqual([[2, 3, 1], [5, 4]])
+    })
+    it("keeps AniList's order for a short name nobody's title says, and without a title", () => {
+        const pages = [page({ id: 1, title: { romaji: "Shingeki no Kyojin" } }, { id: 2, title: { romaji: "Other" } })]
+        expect(ids(titleMatchesFirst(pages, "aot"))).toEqual([[1, 2]])
+        expect(titleMatchesFirst(pages, "  ")).toBe(pages)
     })
 })

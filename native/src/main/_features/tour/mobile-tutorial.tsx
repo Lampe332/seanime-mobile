@@ -437,12 +437,14 @@ export function MobileTutorialListener() {
     const screenFree = !loginModalOpen && !!serverStatus?.settings && !!serverStatus?.user
     const putOff = useAtomValue(tutorialPutOffAtom)
     const ready = tutorialAutoStarts({ seen, putOff, loaded: isSuccess, hasStreamingSource, screenFree })
+    const { otherWay } = useSetupState()
     const anilistAction = anilistPromptAction({
         pending: anilistPromptPending,
         loaded: isSuccess && !!serverStatus?.settings && !!serverStatus?.user,
         signedIn: !!serverStatus?.user && !serverStatus.user.isSimulated,
         tourActive: active,
-        tutorialWillStart: !seen && !putOff && !hasStreamingSource,
+        // put off: "Set up sources" is the next step on Home, the sign-in comes once there is something to watch
+        tutorialWillStart: !hasStreamingSource && (putOff ? !otherWay : !seen),
         onHome,
     })
     const accountAction = accountTourAction({ tutorialSeen: seen, accountTourSeen, accountLoaded: account.loaded, signedIn: account.signedIn })

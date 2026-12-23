@@ -354,6 +354,25 @@ export function nextSearchPage(lastPage: SearchPage<unknown>, pages: unknown[]) 
     return lastPage?.Page?.pageInfo?.currentPage && lastPage.Page.pageInfo.hasNextPage ? pages.length + 1 : undefined
 }
 
+const words = (text: string | null | undefined) => ` ${(text ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `
+
+/**
+ * The best matches of each page: titles that say the searched words themselves come before those AniList found by
+ * another name ("Onigiri", also called "Demon Slayer", stood before Demon Slayer). Else AniList's order.
+ */
+export function titleMatchesFirst<T extends { title?: { romaji?: string | null, english?: string | null, native?: string | null, userPreferred?: string | null } | null }>(
+    pages: SearchPage<T>[] | undefined, search: string,
+): SearchPage<T>[] | undefined {
+    const wanted = words(search).trimEnd()
+    if (!wanted.trim()) return pages
+    const says = (item: T | null | undefined) => [item?.title?.romaji, item?.title?.english, item?.title?.native, item?.title?.userPreferred].some(title => words(title).includes(wanted))
+    return pages?.map(page => {
+        const media = page?.Page?.media
+        if (!media) return page
+        return { ...page, Page: { ...page.Page, media: [...media.filter(says), ...media.filter(item => !says(item))] } } as SearchPage<T>
+    })
+}
+
 /** Every loaded result once: AniList repeats titles across pages when the order shifts between requests. */
 export function uniqueMedia<T extends { id: number }>(pages: SearchPage<T>[] | undefined): T[] {
     const seen = new Set<number>()

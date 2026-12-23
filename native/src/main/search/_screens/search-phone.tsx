@@ -54,6 +54,7 @@ import {
     selectSearchSort,
     switchSearchType,
     type TitleSort,
+    titleMatchesFirst,
     uniqueMedia,
     unseenCount,
     withSearchFilters,
@@ -176,7 +177,8 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
     // While a new search of the same type loads, the previous results stay (dimmed) instead of bones.
     const shown = current ?? (last?.type === queryState.type && !results.isError ? last : undefined)
     const stale = !current && !!shown
-    const items = React.useMemo(() => uniqueMedia<Media>(shown?.pages as never), [shown?.pages])
+    const items = React.useMemo(() => uniqueMedia<Media>((activeSearchSort(queryState) === "SEARCH_MATCH"
+        ? titleMatchesFirst<Media>(shown?.pages as never, queryState.title) : shown?.pages) as never), [shown?.pages, queryState])
     const canLoadMore = !stale && !!results.hasNextPage && !results.isFetchNextPageError
 
     // A search is remembered when it is sent with Enter or when the screen is left over its results (a result opened)

@@ -77,7 +77,9 @@ export function AnilistMediaEntryButton({ media, listData, type = "anime", varia
     if (shown === "add" || !listData) {
         // a list icon with its words: a bare "+" beside the progress read as "+1 episode"
         const addLabel = tr("Add to list", "Zur Liste")
-        const add = () => mutate({ mediaId: media?.id || 0, status: "PLANNING", score: 0, progress: 0, startedAt: undefined, completedAt: undefined, type })
+        // on the list as planned at once; the sheet opens over it, "Watching" and the progress are one tap away
+        const add = () => mutate({ mediaId: media?.id || 0, status: "PLANNING", score: 0, progress: 0, startedAt: undefined, completedAt: undefined, type },
+            { onSuccess: () => onEdit ? onEdit() : setOpen(true) })
         if (variant === "action") {
             return <Button intent="secondary" leftIcon={<ListPlus size={18} color={colors.smText} />} onPress={add} disabled={isEditing}
                 accessibilityLabel={tr("Add to list", "Zur Liste hinzufügen")}>

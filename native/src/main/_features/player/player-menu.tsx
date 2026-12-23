@@ -629,7 +629,10 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
             ...missing.map(wishRow),
         ]
     }
-    const subtitles = <TrackList key="sub" title={title.sub} rows={rowsOf("sub")} />
+    // tracks known and none is a subtitle: "German: not in this episode" alone read as "no subtitles at all"
+    const noSubtitles = tracks.length > 0 && !tracks.some(track => track.type === "sub")
+    const subtitles = <TrackList key="sub" title={title.sub} rows={rowsOf("sub")}
+        head={noSubtitles ? t("This episode has no subtitles to choose. With Sub they are usually part of the picture.", "Diese Folge hat keine wählbaren Untertitel. Bei Sub sind sie meist fest im Bild.") : undefined} />
     const audio = <TrackList key="audio" title={title.audio} rows={rowsOf("audio")} foot={t("Also applies to the next episodes.", "Gilt auch für die nächsten Folgen.")} />
     const look = <LookRows area={area} settings={settings} onChange={setSettings} kind={subtitleKind} playing={subId > 0} assStyles={assStyles} />
     const reset = <ResetButton onPress={() => setSettings(resetLook(settings))} />
@@ -684,7 +687,7 @@ type TrackRow = { key: string, name: string, note?: string, checked: boolean, on
 const claimTouch = () => true
 
 /** One of the window's lists, opening with its chosen row in view */
-function TrackList({ title, rows, foot }: { title: string, rows: TrackRow[], foot?: string }) {
+function TrackList({ title, rows, head, foot }: { title: string, rows: TrackRow[], head?: string, foot?: string }) {
     const colors = useThemeColors()
     const scroll = React.useRef<ScrollViewInstance>(null)
     const place = React.useRef<{ visible?: number, row?: { y: number, height: number }, done?: boolean }>({})
@@ -701,6 +704,7 @@ function TrackList({ title, rows, foot }: { title: string, rows: TrackRow[], foo
                 place.current.visible = e.nativeEvent.layout.height
                 showChosen()
             }}>
+            {!!head && <Text className="mx-3 mb-1 mt-3 text-xs leading-[16px] text-sm-text-muted">{head}</Text>}
             <View accessibilityRole="radiogroup" accessibilityLabel={title} onStartShouldSetResponder={claimTouch} className="p-1">
                 {rows.map(row => (
                     <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: row.checked }}
