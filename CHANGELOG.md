@@ -4,13 +4,15 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 
 ## 4.6.1 (versionCode 40601)
 
-- 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
-- 🎉 App language: Italian, Polish, Turkish, Indonesian, Vietnamese, Thai and Arabic are new, which makes 16 languages. Arabic text reads right to left, the layout stays as it is
-- 🎉 Downloads: Pick the quality before you download episodes from an online source. The app remembers it for the next ones
-- 🎉 Home: Snow falls once a day for a few seconds from December 21 to January 6 and stays on the bottom bar
+🎄 **Merry Christmas, everyone!** It's snowing on your Home screen, and there's a small present in the snow. The rest of this update is less festive: mostly bug fixes, some of them straight from your reports on Discord.
+
+- 🎉 Home: Merry Christmas! Snow falls once a day for a few seconds from December 21 to January 6 and stays on the bottom bar
   - It gets a bit higher every day and melts at the end. Turn it off with Winter on Home under Settings → Appearance → Screen
 - 🎉 Home: From December 24 to January 6, a small present sits in the snow. Inside is a title from your list that you planned and never started
   - Shake it for hints, pull the ribbon and tear off the paper. Then open the title, swap it, or wrap a favorite for the person next to you. Your list doesn't change, and Winter on Home turns this off too
+- 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
+- 🎉 App language: Italian, Polish, Turkish, Indonesian, Vietnamese, Thai and Arabic are new, which makes 16 languages. Arabic text reads right to left, the layout stays as it is
+- 🎉 Downloads: Pick the quality before you download episodes from an online source. The app remembers it for the next ones
 - ⚡️ Player: Fewer buttons. Play and seek sit in the exact middle, previous and next episode are beside the X at the top left
   - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
 - ⚡️ Player: The video pauses when the screen turns off
@@ -41,6 +43,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 My lists: Sorting by audience score works
 - 🦺 My lists: Tabs and Stats count titles the same way, and a series is only grouped within its own list
 - 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
+- 🦺 Player: Picking another language changes the episode you're watching right away, not only the next one. Languages the episode doesn't have are marked
 - 🦺 Player: Next episode skips episodes that are missing instead of stopping there
 - 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
 - 🦺 Player: Continue no longer starts an episode after you have already left the page
@@ -52,6 +55,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
 - 🦺 Torrents and debrid: In a torrent with several seasons, the second season no longer plays an episode of the first one, and a special no longer plays in place of the episode
 - 🦺 Debrid: Torrents your service has to load first no longer give up after 90 seconds
+- 🦺 Dropdown lists: Fixed long lists barely scrolling, and the first tap on an entry doing nothing while the keyboard was open
 - 🦺 Extensions: Saving an extension's settings no longer asks whether to discard them
 - 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version
 - 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
@@ -79,6 +83,10 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Covers: Fixed covers staying empty after turning the phone
 - 🦺 Tablet: Turning the device keeps your chapter filter, the open description and an entry you are editing
 - 🦺 App language: Your choice stays after a restart of the phone. On some devices it could go back to the system language
+
+🎁 Thank you to everyone who sent in a bug this month. Every feature should work now. If you find one that doesn't, tell me on [Discord](https://discord.gg/dxJdj5Dqt9) or [open an issue](https://github.com/Lampe332/seanime-mobile/issues/new/choose), even if it's something small.
+
+Happy holidays, and a good start into 2027! ❄️
 
 ## 4.6.0 (versionCode 40600)
 
