@@ -604,6 +604,8 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
     const listWaiting = choosing && fileList.isLoading
     const listed = choosing && !!chosen && rows.length > 0
     const chosenSize = listed ? chosenBytes(rows, chosen) : 0
+    // a no-break space: when the button needs a second line, the size stays whole
+    const startSize = sizeText(chosenSize, language).replace(" ", "\u00A0")
     const free = listed ? readFreeSpace() : null
     const noRoom = listed && spaceStateOf(chosenSize, free) === "full"
     const toDownloads = () => {
@@ -631,12 +633,22 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
     }
 
     return <Sheet title={t("Download", "Herunterladen")} open={!!shown} onOpenChange={open => !open && onBack()}
-        footer={<>
-            <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={onBack}>{t("Back", "Zurück")}</Button>
-            <Button size="lg" wrapperClassName="flex-[2]" loading={isPending || isAddingToDebrid}
-                disabled={!destination || isPending || isAddingToDebrid || listWaiting || (listed && (chosen.size === 0 || noRoom))}
-                onPress={start}>{listed && chosenSize > 0 ? t(`Download · ${sizeText(chosenSize)}`, `Herunterladen · ${sizeText(chosenSize)}`) : t("Start download", "Download starten")}</Button>
-        </>}>
+        footer={<View className="flex-1 gap-2">
+            {/* why the button is off, right above it: under a long file list nobody saw it */}
+            {!destination && <Notice text={t("Pick a library folder first. Downloads are saved there and show up on the anime page.",
+                "Wähle zuerst einen Bibliotheksordner. Downloads werden dort gespeichert und erscheinen auf der Anime-Seite.")}>
+                {settingsReady && <TextAction label={t("Choose a folder", "Ordner wählen")} onPress={() => {
+                    onDone()
+                    router.push("/settings?tab=library")
+                }} />}
+            </Notice>}
+            <View className="flex-row gap-2">
+                <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={onBack}>{t("Back", "Zurück")}</Button>
+                <Button size="lg" wrapperClassName="flex-[2]" labelLines={2} loading={isPending || isAddingToDebrid}
+                    disabled={!destination || isPending || isAddingToDebrid || listWaiting || (listed && (chosen.size === 0 || noRoom))}
+                    onPress={start}>{listed && chosenSize > 0 ? t(`Download · ${startSize}`, `Herunterladen · ${startSize}`) : t("Start download", "Download starten")}</Button>
+            </View>
+        </View>}>
         <SheetGroup title={torrents.length === 1 ? t("Torrent", "Torrent") : t(`${torrents.length} torrents`, `${torrents.length} Torrents`)}>
             <RowGroup>
                 {torrents.map(torrent => <TorrentCard key={torrentKey(torrent)} torrent={torrent} parsed={readOf(torrent)} t={t} language={language} mode="show" />)}
@@ -660,22 +672,14 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
                 <PickRow radio checked={!onlyMissing} onPress={() => setOnlyMissing(false)} label={t("Everything in the torrent", "Alles im Torrent")} />
             </RowGroup>
         </SheetGroup>}
-        <SheetGroup title={t("Saved to", "Speicherort")}
+        {!!destination && <SheetGroup title={t("Saved to", "Speicherort")}
             note={debrid
                 ? t("The debrid service downloads the torrent, then the files are saved here. Progress is under Downloads › Torrents.",
                     "Der Debrid-Dienst lädt den Torrent, danach werden die Dateien hier gespeichert. Den Fortschritt siehst du unter Downloads › Torrents.")
                 : t("Torrents download over your connection. On mobile data the app asks first. Progress is under Downloads › Torrents.",
                     "Torrents laden über deine Verbindung. Bei mobilen Daten fragt die App vorher. Den Fortschritt siehst du unter Downloads › Torrents.")}>
-            {destination
-                ? <View className="rounded-surface-sm bg-sm-surface-raised px-4 py-3"><Text className="text-sm leading-[20px]">{destination}</Text></View>
-                : <Notice text={t("Pick a library folder first. Downloads are saved there and show up on the anime page.",
-                    "Wähle zuerst einen Bibliotheksordner. Downloads werden dort gespeichert und erscheinen auf der Anime-Seite.")}>
-                    {settingsReady && <TextAction label={t("Choose a folder", "Ordner wählen")} onPress={() => {
-                        onDone()
-                        router.push("/settings?tab=library")
-                    }} />}
-                </Notice>}
-        </SheetGroup>
+            <View className="rounded-surface-sm bg-sm-surface-raised px-4 py-3"><Text className="text-sm leading-[20px]">{destination}</Text></View>
+        </SheetGroup>}
         {metered.dialog}
     </Sheet>
 }

@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, plainText, resumeAction, savedQuality, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
+import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, resumeAction, savedQuality, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
 
 const en = (en: string) => en
 const de = (_en: string, de: string) => de
@@ -50,6 +50,22 @@ describe("offline library", () => {
         expect(stateLabel({ ...waiting, retryAt: 16_000 }, en, 1000)).toBe("Next try soon")
         expect(stateLabel({ ...waiting, retryAt: 16_000 }, de, 1000)).toBe("Neuer Versuch gleich")
         expect(stateLabel(waiting, en, 1000 + 5 * 60000)).toBe("Queued")
+    })
+
+    it("keeps the line of a moving download short: the bar and the heading already say what it does", () => {
+        const loading = item("1", { status: "downloading", ready: false, progress: 0.28 })
+        expect(pendingMeta(loading, de)).toBe("28\u00A0% · Sub")
+        expect(pendingMeta({ ...loading, dubbed: true }, en)).toBe("28% · Dub")
+        expect(pendingMeta({ ...loading, progress: 0 }, de)).toBe("0\u00A0% · Sub")
+        // a stopped one says why it does not move
+        expect(pendingMeta({ ...loading, status: "paused" }, de)).toBe("Pausiert · 28\u00A0% · Sub")
+        expect(pendingMeta({ ...loading, status: "queued", progress: 0 }, en)).toBe("Queued · Sub")
+    })
+
+    it("counts only finished episodes as saved", () => {
+        const loading = item("3", { status: "downloading", ready: false, progress: 0.5, bytes: 150 * 1024 ** 2, mediaId: 2, title: "Apothecary" })
+        expect(savedSummary([item("1"), item("2"), loading])).toEqual({ anime: 1, episodes: 2, bytes: 600 * 1024 ** 2 })
+        expect(savedSummary([loading])).toEqual({ anime: 0, episodes: 0, bytes: 0 })
     })
 
     it("pauses moving downloads, resumes paused ones and retries failed ones", () => {
@@ -123,6 +139,14 @@ describe("episode picker", () => {
         ]
         expect([...storedEpisodes(items, 1, false)].sort()).toEqual([1, 2, 5])
         expect([...storedEpisodes(items, 1, true)]).toEqual([4])
+    })
+
+    it("names an episode by its number while its title is a spoiler", () => {
+        const episode: Onlinestream_Episode = { number: 3, title: "The Hero Dies" }
+        expect(pickerEpisodeTitle(episode, false, de)).toBe("The Hero Dies")
+        expect(pickerEpisodeTitle(episode, true, de)).toBe("Folge 3")
+        expect(pickerEpisodeTitle({ number: 3, metadata: { episodeTitle: "Meta" } as Onlinestream_Episode["metadata"] }, false, en)).toBe("Meta")
+        expect(pickerEpisodeTitle({ number: 3 }, false, en)).toBe("Episode 3")
     })
 
     it("offers season, from the current episode and this episode", () => {

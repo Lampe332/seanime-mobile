@@ -37,12 +37,16 @@ const hasFileList = (status: TorrentDeviceStatus) => status.hasMetadata && statu
 /** The progress in whole percent; 100 only when everything is there */
 export const percentOf = (progress: number) => progress >= 1 ? 100 : Math.min(99, Math.round(Math.max(0, progress) * 100))
 
-/** Seconds until the wanted bytes are there; null: not known (not loading, nothing comes in), 0: nothing left */
-function secondsLeft(status: TorrentDeviceStatus): number | null {
+/** A longer time left is only a speed near nothing ("75063 h left") and is not told */
+const LONGEST_LEFT_S = 24 * 3600
+
+/** Seconds until the wanted bytes are there; null: not known (not loading, hardly anything comes in), 0: nothing left */
+export function secondsLeft(status: TorrentDeviceStatus): number | null {
     const left = Math.max(0, status.bytesWanted - status.bytesDone)
     if (left === 0) return 0
     if (status.state !== "downloading" || status.downRate <= 0) return null
-    return Math.ceil(left / status.downRate)
+    const seconds = Math.ceil(left / status.downRate)
+    return seconds > LONGEST_LEFT_S ? null : seconds
 }
 
 function leftText(seconds: number, t: Translate): string {

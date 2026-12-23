@@ -7,7 +7,7 @@ import { ChipRow, PhoneEmpty } from "@/components/shared/phone-cards"
 import { Button } from "@/components/ui/button/button"
 import { Sheet, SheetGroup } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
-import { plural, useTr } from "@/lib/app-language"
+import { plural, useAppLanguage, useTr } from "@/lib/app-language"
 import { upath } from "@/lib/helpers/upath"
 import { useThemeColors } from "@/lib/theme/appearance"
 import { UnmatchedPhoneSheet } from "@/main/_features/anime-library/_screens/library-phone"
@@ -62,6 +62,7 @@ export function LibraryExplorerPhone() {
 function ExplorerSheet() {
     const colors = useThemeColors()
     const t = useTr()
+    const language = useAppLanguage()
     const [open, setOpen] = useAtom(libraryExplorer_drawerOpenAtom)
     const [openDirectory, setOpenDirectory] = useAtom(libraryExplorer_openDirectoryAtom)
     const { data: tree, isLoading, isError, refetch } = useGetLibraryExplorerFileTree()
@@ -202,7 +203,7 @@ function ExplorerSheet() {
                             label: t("Status", "Status"), value: !local ? t("Not scanned yet", "Noch nicht gescannt") : local.ignored ? t("Ignored", "Ignoriert")
                                 : local.locked ? t("Locked", "Gesperrt") : t("Not locked", "Nicht gesperrt"),
                         },
-                        ...(file.size ? [{ label: t("Size", "Größe"), value: formatSize(file.size) }] : []),
+                        ...(file.size ? [{ label: t("Size", "Größe"), value: formatSize(file.size, language) }] : []),
                         { label: t("Folder", "Ordner"), value: <Text className="w-full text-sm font-medium">{upath.dirname(file.path)}</Text> },
                     ]} />
                     {!!local && (

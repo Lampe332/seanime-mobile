@@ -12,8 +12,10 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { plural, useTr } from "@/lib/app-language"
 import { successFeedback } from "@/lib/feedback"
 import { useRouter } from "@/lib/navigation"
+import { useEpisodeSpoilerState } from "@/lib/theme/anime-spoilers"
+import { useThemeSettings } from "@/lib/theme/theme-hooks"
 import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-notifications"
-import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, sheetQuality, storedEpisodes, wishedHeight } from "@/main/android-downloads/_lib/offline-library"
+import { activePreset, batchRequest, DOWNLOAD_HEIGHTS, downloadPresets, downloadWish, pickerEpisodeTitle, sheetQuality, storedEpisodes, wishedHeight } from "@/main/android-downloads/_lib/offline-library"
 import { ShowAllEpisodes } from "@/main/entry/_containers/episode-list/episode-section"
 import { useStagedCount } from "@/main/entry/_lib/staged-count"
 import { episodeWindow } from "@/main/onlinestream/_lib/episode-window"
@@ -163,14 +165,8 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
                     <Button intent="text" disabled={busy || !selected.size} onPress={() => setSelected(new Set())}>{t("Clear selection", "Auswahl aufheben")}</Button>
                 </View>
                 <RowGroup>
-                    {listed.map(episode => existing.has(episode.number)
-                        ? <View key={episode.number} className="min-h-[52px] flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 opacity-70">
-                            <Text className="w-[22px] text-center text-sm text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{episode.number}</Text>
-                            <Text numberOfLines={1} className="min-w-0 flex-1 text-[15px] text-sm-text-muted">{episode.title || episode.metadata?.episodeTitle || t(`Episode ${episode.number}`, `Folge ${episode.number}`)}</Text>
-                            <Text className="text-[13px] text-sm-accent">{t("Saved", "Gespeichert")}</Text>
-                        </View>
-                        : <PickRow key={episode.number} checked={selected.has(episode.number)} onPress={() => toggle(episode.number)}
-                            label={`${episode.number} · ${episode.title || episode.metadata?.episodeTitle || t(`Episode ${episode.number}`, `Folge ${episode.number}`)}`} />)}
+                    {listed.map(episode => <EpisodePickRow key={episode.number} mediaId={media.id} episode={episode} progress={progress}
+                        saved={existing.has(episode.number)} checked={selected.has(episode.number)} onPress={() => toggle(episode.number)} />)}
                 </RowGroup>
                 {!showAll && windowed.length < all.length && <ShowAllEpisodes count={all.length} onPress={() => setShowAll(true)} />}
                 <Muted accessibilityLiveRegion="polite" className="text-[13px]">
@@ -179,4 +175,24 @@ export function EpisodeDownloadButton({ media, episodes, provider, providerName,
             </View>
         </Sheet>
     </>
+}
+
+/** One episode to pick. Its title follows the spoiler setting, by the episode list's own rule. */
+function EpisodePickRow({ mediaId, episode, progress, saved, checked, onPress }: {
+    mediaId: number
+    episode: Onlinestream_Episode
+    progress: number
+    saved: boolean
+    checked: boolean
+    onPress: () => void
+}) {
+    const t = useTr()
+    const spoiler = useEpisodeSpoilerState(useThemeSettings(), { mediaId, episodeNumber: episode.number, watchedProgress: progress })
+    const title = pickerEpisodeTitle(episode, spoiler.blurTitle, t)
+    if (!saved) return <PickRow checked={checked} onPress={onPress} label={`${episode.number} · ${title}`} />
+    return <View className="min-h-[52px] flex-row items-center gap-3.5 bg-sm-surface-raised px-4 py-2.5 opacity-70">
+        <Text className="w-[22px] text-center text-sm text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>{episode.number}</Text>
+        <Text numberOfLines={1} className="min-w-0 flex-1 text-[15px] text-sm-text-muted">{title}</Text>
+        <Text className="text-[13px] text-sm-accent">{t("Saved", "Gespeichert")}</Text>
+    </View>
 }

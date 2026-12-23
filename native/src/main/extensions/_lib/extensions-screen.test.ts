@@ -2,7 +2,7 @@ import type { Extension_Extension, ExtensionRepo_AllExtensions } from "@/api/gen
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, linkOffer, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "./extensions-screen"
+import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, linkOffer, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigChanged, userConfigReloaded, userConfigValues } from "./extensions-screen"
 
 const ext = (id: string, type: string, extra: Partial<Extension_Extension> = {}) => ({
     id, name: id.toUpperCase(), type, version: "1.0.0", manifestURI: `https://x/${id}.json`, language: "javascript", lang: "en",
@@ -199,5 +199,13 @@ describe("userConfigChanged", () => {
         expect(userConfigChanged(fields, { a: "2" }, { a: "2" })).toBe(false)
         expect(userConfigChanged(fields, { a: "2" }, { a: "3" })).toBe(true)
         expect(userConfigChanged(fields, { a: "2" }, { a: "" })).toBe(true)
+    })
+})
+
+describe("userConfigReloaded", () => {
+    it("takes the saved values and keeps what was typed while saving", () => {
+        expect(userConfigReloaded({ a: "2", b: "x" }, { a: "3", b: "x" }, { a: "3", b: "x" })).toEqual({ a: "3", b: "x" })
+        expect(userConfigReloaded({ a: "2", b: "x" }, { a: "3", b: "x" }, { a: "4", b: "x" })).toEqual({ a: "4", b: "x" })
+        expect(userConfigReloaded({ a: "2" }, { a: "5" }, { a: "2" })).toEqual({ a: "5" })
     })
 })

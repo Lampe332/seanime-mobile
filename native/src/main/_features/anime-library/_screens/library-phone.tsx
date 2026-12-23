@@ -14,7 +14,8 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { toast } from "@/components/ui/toast/toast-store"
 import { Muted, Text } from "@/components/ui/text/text"
 import { useDebounce } from "@/hooks/use-debounce"
-import { plural, type Translate, useTr } from "@/lib/app-language"
+import { plural, type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
 import { useRouter } from "@/lib/navigation"
 import { __anilist_userAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
@@ -142,6 +143,7 @@ export function LibraryPhoneAttention() {
  */
 export function LibraryPhoneSheet() {
     const t = useTr()
+    const language = useAppLanguage()
     const router = useRouter()
     const serverStatus = useServerStatus()
     const [open, setOpen] = useAtom(__scanner_modalIsOpen)
@@ -226,7 +228,7 @@ export function LibraryPhoneSheet() {
                     ...(stats ? [{
                         label: t("Anime", "Anime"),
                         value: String(stats.totalEntries),
-                        note: `${plural(t, stats.totalFiles, ["1 file", "{0} files"], ["1 Datei", "{0} Dateien"])} · ${stats.totalSize}`,
+                        note: `${plural(t, stats.totalFiles, ["1 file", "{0} files"], ["1 Datei", "{0} Dateien"])} · ${localSize(stats.totalSize, language)}`,
                     }] : []),
                 ]} />}
 

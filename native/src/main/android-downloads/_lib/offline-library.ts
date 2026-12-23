@@ -84,6 +84,16 @@ export function collapsedEpisodes(items: OfflineItem[], limit: number): OfflineI
 /** "Dub" or "Sub": both can be saved of the same episode */
 export const audioLabel = (item: OfflineItem, t: Translate) => item.dubbed ? t("Dub", "Dub") : t("Sub", "Sub")
 
+/**
+ * The line under a download that is not finished. A moving one says only how far it is: its bar and the heading above
+ * already say "Downloading", and with the word the line broke into three on a phone.
+ */
+export function pendingMeta(item: OfflineItem, t: Translate): string {
+    const moving = item.status === "downloading"
+    const percent = moving || showsProgress(item) ? t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`) : ""
+    return [moving ? "" : stateLabel(item, t), percent, audioLabel(item, t)].filter(Boolean).join(" · ")
+}
+
 /** Saved episodes with a stored position, for the "Continue offline" row. */
 export const startedItems = (items: OfflineItem[]) => items.filter(isStarted)
 
@@ -115,6 +125,12 @@ export const clock = (positionMs: number) =>
 export const plainText = (value?: string) => (value ?? "").replace(/<br\s*\/?\s*>/gi, " ").replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").trim()
 
 export const totalBytes = (items: OfflineItem[]) => items.reduce((sum, item) => sum + item.bytes, 0)
+
+/** What is really on the phone; an episode still loading is not saved yet */
+export function savedSummary(items: OfflineItem[]): { anime: number, episodes: number, bytes: number } {
+    const saved = items.filter(item => item.ready)
+    return { anime: new Set(saved.map(animeKey)).size, episodes: saved.length, bytes: totalBytes(saved) }
+}
 
 /** Bytes in folders (expo-file-system's Directory.size, the saved manga chapters); a missing or unreadable folder counts 0 */
 export function folderBytes(folders: { readonly size: number | null }[]): number {
@@ -258,4 +274,9 @@ export function offlineNotices(previous: MobileOffline_Snapshot | undefined, nex
 export function noticeName(item: OfflineItem, t: Translate): string {
     return [item.title || t("Anime episode", "Anime-Folge"), item.episode ? t(`Episode ${item.episode}`, `Folge ${item.episode}`) : null]
         .filter(Boolean).join(" · ")
+}
+
+/** An episode in the download sheet: its title, or only its number while the title is hidden as a spoiler (as in the episode list) */
+export function pickerEpisodeTitle(episode: Onlinestream_Episode, hidden: boolean, t: Translate): string {
+    return (!hidden && (episode.title || episode.metadata?.episodeTitle)) || t(`Episode ${episode.number}`, `Folge ${episode.number}`)
 }

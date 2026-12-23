@@ -1,6 +1,6 @@
 import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
-import { dateFnsLocale, intlLanguage } from "@/lib/i18n/format"
+import { dateFnsLocale, intlLanguage, localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"
 import { atomWithStorage, readStoredJSON, storage } from "@/lib/storage"
 import { isProviderBatch, type TorrentLanguage } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
@@ -114,7 +114,7 @@ export function torrentMeta(torrent: HibikeTorrent_AnimeTorrent, t: Translate, l
         isProviderBatch(torrent) ? "Batch" : "",
         torrent.releaseGroup || "",
         torrent.resolution || "",
-        torrent.formattedSize || "",
+        localSize(torrent.formattedSize, language),
         // Providers without seeder counts send -1
         torrent.seeders > 0 ? (torrent.seeders === 1 ? t("1 seeder", "1 Seeder") : t(`${torrent.seeders} seeders`, `${torrent.seeders} Seeder`))
             : torrent.seeders < 0 ? t("Seeders unknown", "Seeder unbekannt") : t("No seeders", "Keine Seeder"),

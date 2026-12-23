@@ -11,6 +11,7 @@ describe("player screen", () => {
         expect(source).toContain("const holdsHost = holdsHostNow(!!online && isHostProvider(online.params.provider), playing, mini)")
         expect(source).toContain("React.useEffect(() => holdHostWhilePlaying(holdsHost, holdHost, releaseHost), [holdsHost])")
         expect(source).toContain("React.useMemo(() => JSON.parse(audioFilesKey) as { url: string; language: string }[], [audioFilesKey])")
+        expect(source).toContain('view.addAudio(offlineFiles.audioUrl, "select", offlineFiles.audioTitle, offlineFiles.audioLanguage)')
         expect(source).toMatch(/for \(const \[index, track\] of audioFiles\.entries\(\)\) \{\s+await view\.addAudio\(track\.url, index === 0 \? "select" : "auto"/)
     })
 

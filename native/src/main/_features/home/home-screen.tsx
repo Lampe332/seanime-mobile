@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from "@/components/ui/popover/popover"
 import { SectionTitle, Text } from "@/components/ui/text/text"
-import { useTr } from "@/lib/app-language"
+import { useAppLanguage, useTr } from "@/lib/app-language"
+import { localSize } from "@/lib/i18n/format"
 import { listRowState, mediaPage } from "@/lib/helpers/media-page"
 import { useClock } from "@/lib/use-clock"
 import { useRouter } from "@/lib/navigation"
@@ -690,11 +691,12 @@ function LocalAnimeLibrary({ library }: { library: HandleLibraryCollectionProps 
 /** The local library's numbers as one group under a heading: 3 columns on phones, 6 on tablets. */
 function LocalLibraryStats({ isNakamaLibrary }: { isNakamaLibrary: boolean }) {
     const t = useTr()
+    const language = useAppLanguage()
     const { rail } = useTabletLayout()
     const { data } = useGetLibraryCollection()
     const stats = data?.stats
     const facts: [string, React.ReactNode][] = [
-        ...(isNakamaLibrary ? [] : [[t("Size", "Größe"), stats?.totalSize] as [string, React.ReactNode]]),
+        ...(isNakamaLibrary ? [] : [[t("Size", "Größe"), stats && localSize(stats.totalSize, language)] as [string, React.ReactNode]]),
         [t("Files", "Dateien"), stats?.totalFiles],
         [t("Entries", "Einträge"), stats?.totalEntries],
         [t("TV shows", "Serien"), stats?.totalShows],

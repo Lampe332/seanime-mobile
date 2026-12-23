@@ -1,4 +1,5 @@
 import type { Anime_LocalFile, LibraryExplorer_FileTreeNodeJSON } from "@/api/generated/types"
+import { formatNumber, numberRun } from "@/lib/i18n/format"
 
 /** Pure parts of the phone library explorer (library-explorer-phone.tsx, here and on the web): the tree walk, the filters, sizes. */
 
@@ -8,11 +9,11 @@ export type ExplorerNode = LibraryExplorer_FileTreeNodeJSON
 /** A path compared case-blind with forward slashes and no trailing slash. */
 export const normPath = (path: string) => path.replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase()
 
-export function formatSize(bytes?: number) {
+export function formatSize(bytes: number | undefined, language: string) {
     if (!bytes) return ""
     const units = ["B", "KB", "MB", "GB", "TB"]
     const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
-    return `${(bytes / 1024 ** i).toFixed(i < 2 ? 0 : 1)} ${units[i]}`
+    return numberRun(`${formatNumber(bytes / 1024 ** i, language, i < 2 ? 0 : 1)} ${units[i]}`, language)
 }
 
 /** Every file under a node. */

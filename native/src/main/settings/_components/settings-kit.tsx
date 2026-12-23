@@ -711,8 +711,8 @@ export function ConfirmSheet({ open, onOpenChange, title, text, action, cancel, 
     const Frame = compact ? Dialog : Sheet
     return <Frame title={title} open={open} onOpenChange={onOpenChange}
         footer={<>
-            <Button intent="secondary" wrapperClassName={compact ? undefined : "flex-1"} onPress={() => onOpenChange(false)}>{cancel ?? t("Cancel", "Abbrechen")}</Button>
-            <Button intent={danger ? "danger" : "primary"} wrapperClassName={compact ? undefined : "flex-1"} onPress={() => {
+            <Button intent="secondary" labelLines={2} wrapperClassName={compact ? undefined : "flex-1"} onPress={() => onOpenChange(false)}>{cancel ?? t("Cancel", "Abbrechen")}</Button>
+            <Button intent={danger ? "danger" : "primary"} labelLines={2} wrapperClassName={compact ? undefined : "flex-1"} onPress={() => {
                 onOpenChange(false)
                 onConfirm()
             }}>{action}</Button>

@@ -177,6 +177,11 @@ export function userConfigValues(fields: { name: string, default?: string }[] | 
     return values
 }
 
+/** The form's values when the saved ones change under it: the new saved ones, and what was typed meanwhile */
+export function userConfigReloaded(before: Record<string, string> | undefined, saved: Record<string, string> | undefined, typed: Record<string, string>) {
+    return { ...saved, ...Object.fromEntries(Object.entries(typed).filter(([name, value]) => value !== before?.[name])) }
+}
+
 /** The form holds something "Save" would change: a value typed and taken back, or the default itself, counts as unchanged */
 export function userConfigChanged(fields: { name: string, default?: string }[] | undefined, saved: Record<string, string> | undefined, typed: Record<string, string>) {
     const before = userConfigValues(fields, saved ?? {})

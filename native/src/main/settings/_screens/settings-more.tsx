@@ -3,10 +3,11 @@ import { useNakamaReconnectToHost } from "@/api/hooks/nakama.hooks"
 import { TMDB_TOKEN_INVALID, useSaveTmdbToken, useTmdbStatus } from "@/api/hooks/tmdb.hooks"
 import { Notice } from "@/components/shared/phone-kit"
 import { toast } from "@/components/ui/toast/toast-store"
-import { type Translate } from "@/lib/app-language"
+import { type Translate, useAppLanguage } from "@/lib/app-language"
 import { openTab } from "@/lib/helpers/browser"
 import { useNakamaStatus } from "@/main/_features/nakama/nakama-manager"
 import { useStoredMangaProviders } from "@/main/manga/_lib/handle-manga-selected-provider"
+import { mangaSourceOptions } from "@/main/manga/_lib/manga-source-name"
 import {
     ConfirmSheet,
     LinkRow,
@@ -46,9 +47,11 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
     const [history, setHistory] = useAtom(storedProvidersHistoryAtom)
     const [confirm, setConfirm] = React.useState(false)
     const defaultExtension = extensions?.find(extension => extension.id === defaultProvider)
+    const sources = mangaSourceOptions(extensions, t, useAppLanguage())
+    const defaultName = sources.find(source => source.value === defaultProvider)?.label
     const options = [
         { value: "-", label: t("Automatic", "Automatisch") },
-        ...(extensions ?? []).map(extension => ({ value: extension.id, label: extension.name })).sort((a, b) => a.label.localeCompare(b.label)),
+        ...sources,
         // the chosen source is gone or switched off: the row says so instead of showing its id
         ...(extensions && defaultProvider && !defaultExtension ? [{ value: defaultProvider, label: t("Unavailable extension", "Nicht verfügbare Erweiterung") }] : []),
     ]
@@ -67,7 +70,7 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
             <SelectRow label={t("Default source", "Standardquelle")} value={defaultProvider || "-"} options={options} defaultValue="-"
                 note={t("Used for every manga you open for the first time.", "Gilt für jeden Manga, den du zum ersten Mal öffnest.")}
                 onChange={value => void save("manga.defaultMangaProvider", value === "-" ? "" : value)} />
-            {!!defaultExtension && <LinkRow label={t(`Use ${defaultExtension.name} for every manga`, `${defaultExtension.name} für jeden Manga nutzen`)}
+            {!!defaultExtension && <LinkRow label={t(`Use ${defaultName} for every manga`, `${defaultName} für jeden Manga nutzen`)}
                 note={t("Replaces the source you chose for each manga you opened.", "Ersetzt die Quelle, die du für jeden geöffneten Manga gewählt hast.")}
                 onPress={() => setConfirm(true)} />}
             {!!history && <LinkRow label={t("Undo: restore the previous sources", "Rückgängig: vorherige Quellen wiederherstellen")}
@@ -79,8 +82,8 @@ export function SettingsMangaSection({ t }: { t: Translate }) {
                 }} />}
         </SettingsGroup>
         <ConfirmSheet open={confirm} onOpenChange={setConfirm} title={t("Replace all sources?", "Alle Quellen ersetzen?")}
-            text={t(`Every manga you opened will use ${defaultExtension?.name}. You can undo this until the app closes.`,
-                `Jeder geöffnete Manga nutzt dann ${defaultExtension?.name}. Du kannst das rückgängig machen, bis du die App schließt.`)}
+            text={t(`Every manga you opened will use ${defaultName}. You can undo this until the app closes.`,
+                `Jeder geöffnete Manga nutzt dann ${defaultName}. Du kannst das rückgängig machen, bis du die App schließt.`)}
             action={t("Replace", "Ersetzen")}
             onConfirm={() => {
                 if (!defaultExtension) return

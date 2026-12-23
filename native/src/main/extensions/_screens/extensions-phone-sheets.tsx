@@ -52,7 +52,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react
 import {
     extensionLanguageLabel, extensionMeta, extensionTypeLabel, invalidReasonLabel, isExtensionIconUrl, parsePermissionDescription, sortExtensions,
 } from "../_lib/extensions-phone"
-import { isInsecureAddress, lineDiff, linkOffer, normalizeDiffCode, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "../_lib/extensions-screen"
+import { isInsecureAddress, lineDiff, linkOffer, normalizeDiffCode, repositoryInstallOutcome, userConfigChanged, userConfigReloaded, userConfigValues } from "../_lib/extensions-screen"
 import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
 
 /*
@@ -593,10 +593,12 @@ export function ExtensionPreferencesSheet({ t, open, onOpenChange, extension, us
     const { mutate: save, isPending } = useSaveExtensionUserConfig()
     // Per extension: the form starts from what this extension saved, never from another one's typed values
     const [values, setValues] = React.useState<Record<string, string>>({})
-    const [loaded, setLoaded] = React.useState<typeof data>()
-    if (data && loaded !== data) {
-        setLoaded(data)
-        setValues({ ...data.savedUserConfig?.values })
+    const [loaded, setLoaded] = React.useState<{ id: string, data: typeof data }>()
+    if (data && loaded?.data !== data) {
+        setLoaded({ id: extension.id, data })
+        // just saved: what was typed while saving stays
+        const before = loaded?.id === extension.id ? loaded.data?.savedUserConfig?.values : undefined
+        setValues(prev => loaded?.id === extension.id ? userConfigReloaded(before, data.savedUserConfig?.values, prev) : { ...data.savedUserConfig?.values })
     }
     const setValue = (name: string, value: string) => setValues(prev => ({ ...prev, [name]: value }))
     const guard = useDiscardGuard(!!data && userConfigChanged(data.userConfig?.fields, data.savedUserConfig?.values, values), () => {

@@ -1,12 +1,12 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import type { Manga_MangaSourceRefreshJob } from "@/api/generated/types"
-import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useStartMangaSourceRefresh, useStopMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { plural, type Translate, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
+import { useHandleMangaProviderExtensions } from "@/main/manga/_lib/handle-manga-providers"
 import { __manga_preferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { useAtomValue } from "jotai"
 import ChevronDown from "lucide-react-native/icons/chevron-down"
@@ -25,7 +25,8 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
     const t = useTr()
     const router = useRouter()
     const hydrated = useAtomValue(__manga_preferencesHydratedAtom)
-    const { data: providers } = useListMangaProviderExtensions()
+    const { providerExtensions: providers, providerOptions } = useHandleMangaProviderExtensions()
+    const sourceName = (id: string) => providerOptions.find(option => option.value === id)?.label ?? id
     const { mutate: startRefresh, isPending: isStarting } = useStartMangaSourceRefresh()
     const { mutate: stopRefresh, isPending: isStopping } = useStopMangaSourceRefresh()
     const [issuesOpen, setIssuesOpen] = React.useState(false)
@@ -105,7 +106,7 @@ export function MangaSourceRefreshSheet({ open, onOpenChange, job }: { open: boo
                     <Text className="text-sm font-semibold text-sm-accent">{issue.title}</Text>
                     <Muted>{issue.kind === "not_found"
                         ? job.mode === "refresh_selected" ? t("The saved source returned no chapters.", "Die gespeicherte Quelle hat keine Kapitel geliefert.") : t("No matching source was found.", "Keine passende Quelle gefunden.")
-                        : t("At least one source failed.", "Mindestens eine Quelle hat nicht funktioniert.")}{issue.providers?.length ? ` ${issue.providers.join(", ")}` : ""}</Muted>
+                        : t("At least one source failed.", "Mindestens eine Quelle hat nicht funktioniert.")}{issue.providers?.length ? ` ${issue.providers.map(sourceName).join(", ")}` : ""}</Muted>
                 </Pressable>)}
             </View>}
         </View> : <View className="gap-4">

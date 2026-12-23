@@ -691,7 +691,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         const stillCurrent = () => mpv.current === view && trackLoadCurrent(trackLoad, run, episodeKeyRef.current)
         // A saved episode's own files: its separate audio track (HLS downloads) is the episode's sound, the subtitles
         // are offered like embedded ones
-        if (offlineFiles?.audioUrl) await view.addAudio(offlineFiles.audioUrl, "select").catch(() => {})
+        if (offlineFiles?.audioUrl) await view.addAudio(offlineFiles.audioUrl, "select", offlineFiles.audioTitle, offlineFiles.audioLanguage).catch(() => {})
         for (const [index, track] of audioFiles.entries()) {
             await view.addAudio(track.url, index === 0 ? "select" : "auto", track.language || undefined, track.language || undefined).catch(() => {})
         }

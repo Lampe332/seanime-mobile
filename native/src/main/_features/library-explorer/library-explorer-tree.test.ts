@@ -28,6 +28,6 @@ describe("phone library explorer", () => {
     })
 
     it("writes sizes like the old sheet", () => {
-        expect([formatSize(0), formatSize(512), formatSize(2048), formatSize(1.5 * 1024 ** 3)]).toEqual(["", "512 B", "2 KB", "1.5 GB"])
+        expect([formatSize(0, "en"), formatSize(512, "en"), formatSize(2048, "en"), formatSize(1.5 * 1024 ** 3, "en"), formatSize(1.5 * 1024 ** 3, "de")]).toEqual(["", "512 B", "2 KB", "1.5 GB", "1,5 GB"])
     })
 })

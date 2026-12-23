@@ -2,7 +2,7 @@ import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/p
 import { cn } from "@/components/ui/core/styling"
 import { SheetGroup } from "@/components/ui/sheet/sheet"
 import { Text } from "@/components/ui/text/text"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
 import { episodeTitleText } from "@/main/entry/_lib/episode-row"
 import { chosenBytes, type FileRow, spaceStateOf, toggledFile } from "@/main/entry/_containers/torrent-search/_lib/file-choice"
 import { sizeText } from "@/main/entry/_containers/torrent-search/_lib/torrent-facts"
@@ -28,6 +28,7 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
     /** The phone's free bytes; null when it cannot say */
     free: number | null
 }) {
+    const language = useAppLanguage()
     if (loading) {
         return <SheetGroup title={t("Files", "Dateien")}
             intro={t("Getting the file list from the people sharing this torrent. This can take up to a minute.",
@@ -48,14 +49,14 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
     const space = spaceStateOf(bytes, free)
     const all = chosen.size === rows.length
     const count = t(`${chosen.size} of ${rows.length} files`, `${chosen.size} von ${rows.length} Dateien`)
-    const summary = [count, sizeText(bytes), free !== null ? t(`${sizeText(free)} free`, `${sizeText(free)} frei`) : ""].filter(Boolean).join(" · ")
+    const summary = [count, sizeText(bytes, language), free !== null ? t(`${sizeText(free, language)} free`, `${sizeText(free, language)} frei`) : ""].filter(Boolean).join(" · ")
 
     return <SheetGroup title={t("Files", "Dateien")}
         action={<TextAction label={all ? t("Clear selection", "Auswahl aufheben") : t("Select all", "Alle auswählen")}
             onPress={() => onChange(new Set(all ? [] : rows.map(row => row.index)))} />}>
         <Text accessibilityLiveRegion="polite" className={cn("-mt-1 text-[13px] leading-[19px]", space === "full" ? "text-sm-danger" : "text-sm-text-muted")} style={DIGITS}>
             {space === "full"
-                ? t(`Not enough free space: ${sizeText(bytes)} chosen, ${sizeText(free ?? 0)} free.`, `Nicht genug freier Speicher: ${sizeText(bytes)} gewählt, ${sizeText(free ?? 0)} frei.`)
+                ? t(`Not enough free space: ${sizeText(bytes, language)} chosen, ${sizeText(free ?? 0, language)} free.`, `Nicht genug freier Speicher: ${sizeText(bytes, language)} gewählt, ${sizeText(free ?? 0, language)} frei.`)
                 : summary}
         </Text>
         <RowGroup>
@@ -66,7 +67,7 @@ export function TorrentFileChoice({ t, rows, chosen, onChange, loading, failed, 
 
 function FileChoiceRow({ row, checked, onPress }: { row: FileRow, checked: boolean, onPress: () => void }) {
     const title = episodeTitleText(useTr(), row.title)
-    const size = sizeText(row.size)
+    const size = sizeText(row.size, useAppLanguage())
     return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={[title, row.title !== row.name ? row.name : "", size].filter(Boolean).join(", ")}
         onPress={onPress} className="min-h-14 flex-row items-center gap-3 bg-sm-surface-raised px-4 py-2.5 active:bg-sm-surface-control">
         <PickBox checked={checked} />

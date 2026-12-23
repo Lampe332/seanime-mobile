@@ -1,3 +1,4 @@
+import { localSize } from "@/lib/i18n/format"
 import type { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import { readStoredJSON } from "@/lib/storage"
 import { createStore } from "jotai"
@@ -90,6 +91,15 @@ describe("torrentMeta", () => {
         expect(torrentMeta(single, en, "en", false, "Internet Archive", NOW)).toBe("Internet Archive · 151.7 MiB · 1 seeder · 3 days ago")
         const pack = torrent({ name: "Dr. Stone En latino", isBatch: true, size: 9_340_000_000, formattedSize: "8.7 GiB", releaseGroup: "", resolution: "", seeders: 1 })
         expect(torrentMeta(pack, en, "en", false, "Internet Archive", NOW)).toBe("Internet Archive · Batch · 8.7 GiB · 1 seeder · 3 days ago")
+    })
+
+    it("writes the provider's size in the app's number format", () => {
+        expect(torrentMeta(torrent({ formattedSize: "151.7 MiB" }), de, "de", false, "", NOW)).toBe("Group · 1080p · 151,7 MiB · 12 Seeder · vor 3 Tagen")
+        expect(localSize("6.2 GiB", "ru")).toBe("6,2 GiB")
+        expect(localSize("6.2 GiB", "en")).toBe("6.2 GiB")
+        // not a plain number and unit: as the provider wrote it
+        expect(localSize("1,024.5 MiB", "de")).toBe("1,024.5 MiB")
+        expect(localSize("", "de")).toBe("")
     })
 })
 

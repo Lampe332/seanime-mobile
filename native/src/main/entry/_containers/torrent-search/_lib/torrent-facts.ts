@@ -1,5 +1,6 @@
 import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
+import { formatNumber, localSize, numberRun } from "@/lib/i18n/format"
 import { type AutoSelectProfile, type FoundTorrent, chooseTorrent, decodeEntities, isMovieRelease, isOtherShow, readTorrent, yearsIn } from "@/core/torrent/autoselect"
 import { magnetOf } from "@/core/torrent/torrent"
 import { CODECS, isBatchRelease, SOURCES, TEN_BIT } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
@@ -77,8 +78,8 @@ export function seedIconBox(fontSize: number, lineHeight: number): { size: numbe
     return { size, top: Math.round(baseline - size * 20 / 24) }
 }
 
-/** Binary units like the providers write them: "1.4 GiB", "700 MiB"; "" for an unknown size (0) */
-export function sizeText(bytes: number): string {
+/** Binary units like the providers write them, in the app's number format: "1.4 GiB", "1,4 GiB"; "" for an unknown size (0) */
+export function sizeText(bytes: number, language: string): string {
     if (!(bytes > 0)) return ""
     const units = ["B", "KiB", "MiB", "GiB", "TiB"]
     let value = bytes
@@ -87,7 +88,7 @@ export function sizeText(bytes: number): string {
         value /= 1024
         unit++
     }
-    return `${value >= 100 || unit === 0 ? Math.round(value) : value.toFixed(1).replace(/\.0$/, "")} ${units[unit]}`
+    return numberRun(`${formatNumber(value, language, value >= 100 || unit === 0 ? 0 : 1)} ${units[unit]}`, language)
 }
 
 export function seedHealth(seeders: number): SeedHealth {
@@ -200,7 +201,7 @@ export function torrentFacts(torrent: HibikeTorrent_AnimeTorrent, parsed: Habari
                 : seeders === 1 ? t("1 seeder", "1 Seeder") : t(`${seeders} seeders`, `${seeders} Seeder`),
         leechers: seeders < 0 || !(torrent.leechers >= 0) ? ""
             : torrent.leechers === 1 ? t("1 leecher", "1 Leecher") : t(`${torrent.leechers} leechers`, `${torrent.leechers} Leecher`),
-        size: torrent.formattedSize || sizeText(torrent.size),
+        size: localSize(torrent.formattedSize, language) || sizeText(torrent.size, language),
         age: ago(torrent.date, language, options.now),
         provider: options.provider ?? "",
         tech,

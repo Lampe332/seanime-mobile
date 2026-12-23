@@ -13,6 +13,7 @@ import { TourOverlay } from "@/main/_features/tour/tour-overlay"
 import { AppLockScreen } from "@/main/_features/app-lock/app-lock-screen"
 import { useAppLocked } from "@/lib/app-lock/app-lock"
 import { appContentAccessibility } from "@/lib/app-lock/app-lock-rule"
+import { followAppState } from "@/main/app-focus"
 import { WebsocketProvider } from "@/main/websocket-provider"
 import { initEntryPreloader } from "@/lib/entry-preloader"
 import { pingUsageIfDue } from "@/lib/account/usage-ping-app"
@@ -104,15 +105,12 @@ export function ClientProviders({ children }: { children: React.ReactNode }) {
     // app was in the background (the server's foreground service keeps the process alive), and the update check's
     // refetchOnWindowFocus never ran. The app state is that signal.
     React.useEffect(() => {
-        const sub = AppState.addEventListener("change", state => {
-            focusManager.setFocused(state === "active")
-            if (state === "active") {
-                void pingUsageIfDue()
-                // "Refresh the library automatically": the core looks at the folders at most every 10 minutes and scans
-                // only when their files changed (core/library/folders.ts scanWhenBack)
-                if (store.get(serverStatusAtom)?.settings?.library?.autoScan) {
-                    void buildSeaQuery({ endpoint: "/api/v1/library/auto-scan", method: "POST" }).catch(() => undefined)
-                }
+        const sub = followAppState(AppState, focusManager, () => {
+            void pingUsageIfDue()
+            // "Refresh the library automatically": the core looks at the folders at most every 10 minutes and scans
+            // only when their files changed (core/library/folders.ts scanWhenBack)
+            if (store.get(serverStatusAtom)?.settings?.library?.autoScan) {
+                void buildSeaQuery({ endpoint: "/api/v1/library/auto-scan", method: "POST" }).catch(() => undefined)
             }
         })
         // the anonymous daily count waits until the start is done (usage-ping.ts)

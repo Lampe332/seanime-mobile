@@ -1,6 +1,6 @@
 import type { MobileOffline_Item } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
-import { canPlayOffline, offlinePlaybackInfo, offlinePositionToSave, offlineStartSeconds } from "./offline-playback"
+import { canPlayOffline, offlinePlayback, offlinePlaybackInfo, offlinePositionToSave, offlineStartSeconds } from "./offline-playback"
 
 const item = (values: Partial<MobileOffline_Item> = {}): MobileOffline_Item => ({
     id: "abc", key: "k", status: "ready", ready: true, mediaId: 9, provider: "p", episode: "4", dubbed: false, quality: "", server: "", audioLanguage: "ja",
@@ -8,6 +8,13 @@ const item = (values: Partial<MobileOffline_Item> = {}): MobileOffline_Item => (
 })
 
 describe("offline playback", () => {
+    it("names the sound of a saved episode by its language, else Sub or Dub, never by its file", () => {
+        const files = { video: "video.mp4", audio: "audio.m4a" }
+        expect(offlinePlayback(item({ files }))).toMatchObject({ audioTitle: "ja", audioLanguage: "ja" })
+        expect(offlinePlayback(item({ files, audioLanguage: "", dubbed: true }))).toMatchObject({ audioTitle: "Dub", audioLanguage: undefined })
+        expect(offlinePlayback(item({ files, audioLanguage: "" }))).toMatchObject({ audioTitle: "Sub", audioLanguage: undefined })
+    })
+
     it("plays only saved episodes with a video file", () => {
         expect(canPlayOffline(item())).toBe(true)
         expect(canPlayOffline(item({ ready: false, status: "downloading" }))).toBe(false)

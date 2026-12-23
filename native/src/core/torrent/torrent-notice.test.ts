@@ -24,6 +24,14 @@ describe("the torrent client's notice", () => {
         expect(ongoingNoticeOf([torrent("a", "Show", { state: "checking", progress: 0.2 })], en)).toEqual({ title: "Show", text: "20 % · Checking files…", done: 20, total: 100 })
     })
 
+    it("hardly anything comes in: no time left instead of thousands of hours", () => {
+        // the stress test's "75063 h 24 min left": 2.2 GB at 8 B/s
+        expect(ongoingNoticeOf([torrent("a", "Show", { downRate: 8 })], en)?.text).toBe("45 % · ↓ 8 B/s")
+        const at = (seconds: number) => ongoingNoticeOf([torrent("a", "Show", { bytesDone: 0, bytesWanted: seconds * 1000, downRate: 1000 })], en)?.text
+        expect(at(24 * 3600)).toContain("24 h")
+        expect(at(24 * 3600 + 1)).not.toContain("left")
+    })
+
     it("without a file list yet: a bar without end and \"Getting file list…\"", () => {
         expect(ongoingNoticeOf([torrent("a", "Show", { state: "metadata", hasMetadata: false, progress: 0, bytesDone: 0, bytesWanted: 0 })], en))
             .toEqual({ title: "Show", text: "Getting file list…", done: 0, total: 0 })

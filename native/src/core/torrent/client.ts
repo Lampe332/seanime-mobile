@@ -5,6 +5,7 @@ import { inOrder } from "../database/database"
 import { torrentKept } from "../database/schema"
 import { CoreError } from "../errors"
 import { refreshAfterDownload } from "../library/folders"
+import { libraryFolders } from "../library/scan"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import {
     addTorrent,
@@ -31,6 +32,7 @@ import {
     type NoticeTorrent,
     noticeThrottle,
     ongoingNoticeOf,
+    secondsLeft,
     spaceText,
     type Translate,
     type TorrentNoticeHost,
@@ -262,9 +264,8 @@ export function resumeClientAtStart(environment: CoreEnvironment): void {
 
 /** The time left in the words the screen reads ("3 hours left", "No ETA") */
 export function etaOf(status: TorrentDeviceStatus): string {
-    const left = Math.max(0, status.bytesWanted - status.bytesDone)
-    if (status.state !== "downloading" || status.downRate <= 0 || left === 0) return "No ETA"
-    const seconds = Math.ceil(left / status.downRate)
+    const seconds = status.state === "downloading" ? secondsLeft(status) : null
+    if (!seconds) return "No ETA"
     if (seconds < 60) return `${seconds} seconds left`
     if (seconds < 3600) return `${Math.floor(seconds / 60)} minutes left`
     return `${Math.floor(seconds / 3600)} hours left`
@@ -318,6 +319,20 @@ export async function torrentClientList(_request: CoreRequest, environment: Core
 
 /* ---- POST /api/v1/torrent-client/action ---- */
 
+/**
+ * The title's folder of a torrent deleted with its files, once nothing is left in it: only below a library folder,
+ * never the library folder itself nor one that another torrent loads into. The device looks again whether it is empty.
+ */
+async function removeTitleFolder(environment: CoreEnvironment, folder: string) {
+    const inside = folder.replace(/\/+$/, "")
+    const roots = await libraryFolders(environment)
+    if (!environment.localFolders || roots.includes(inside) || !roots.some(root => inside.startsWith(`${root}/`))) return
+    // also a folder that holds another torrent's or another library folder
+    const used = [...(await clientRows(environment)).map(row => row.destination.replace(/\/+$/, "")), ...roots]
+    if (used.some(path => path === inside || path.startsWith(`${inside}/`))) return
+    await (await environment.localFolders()).removeEmptyFolder(inside)
+}
+
 /** POST /api/v1/torrent-client/action: pause, resume, remove (with its files), remove-keep-files → true */
 export async function torrentClientAction(request: CoreRequest, environment: CoreEnvironment): Promise<true> {
     const body = isRecord(request.body) ? request.body : {}
@@ -351,6 +366,8 @@ export async function torrentClientAction(request: CoreRequest, environment: Cor
         }
         choosing.delete(hash)
         await keep(environment, `${PREFIX}${hash}`, null)
+        // an empty folder left behind is no reason to call the removal failed
+        if (action === "remove") await removeTitleFolder(environment, row.destination).catch(() => undefined)
     }
     await watchClient(device, environment)
     return true

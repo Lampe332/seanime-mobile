@@ -36,8 +36,8 @@ import X from "lucide-react-native/icons/x"
 import React from "react"
 import { ActivityIndicator, Pressable, ScrollView, View } from "react-native"
 import {
-    animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, isStarted, nextEpisode, offlineColumns,
-    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, downloadPercent, showsProgress, startedItems, stateLabel, totalBytes, watchedShare,
+    animeKey, audioLabel, canResume, clock, type DownloadFilter, filterGroups, folderBytes, formatSize, groupItems, isActive, isStarted, nextEpisode, offlineColumns, pendingMeta,
+    type OfflineGroup, type OfflineItem, plainText, resumeAction, savedQuality, savedSummary, downloadPercent, showsProgress, startedItems, totalBytes, watchedShare,
 } from "../_lib/offline-library"
 import { usePlayOffline } from "../_lib/use-offline"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
@@ -131,10 +131,11 @@ export function DownloadsPhone({ kind, animeKey: selectedKey, mangaId = 0 }: {
     const overview = kind === "manga" ? !mangaId : !selectedKey
     const noManga = useNoMangaDownloads(kind === "manga")
     // nothing saved yet: one plain line instead of "0 Anime · 0 episodes · 0 MB" (S22 15.11.); the Manga tab the same
+    const saved = savedSummary(items)
     const facts = kind === "manga" && noManga ? t("No manga downloaded yet", "Noch keine Manga heruntergeladen")
         : kind === "anime" && snapshot
-        ? items.length === 0 ? t("No anime downloaded yet", "Noch keine Anime heruntergeladen")
-            : `${t(`${groups.length} anime`, `${groups.length} Anime`)} · ${plural(t, items.length, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(totalBytes(items))}`
+        ? saved.episodes === 0 ? t("No anime downloaded yet", "Noch keine Anime heruntergeladen")
+            : `${t(`${saved.anime} anime`, `${saved.anime} Anime`)} · ${plural(t, saved.episodes, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(saved.bytes)}`
         : kind === "torrents" ? t("Saved to your library folder", "In deinem Bibliotheksordner gespeichert") : t("Saved on this device", "Auf diesem Gerät gespeichert")
 
     let body: React.ReactNode
@@ -216,10 +217,6 @@ function ToggleButton({ item, onAction }: { item: OfflineItem, onAction: (item: 
             : t(`Pause episode ${item.episode}`, `Folge ${item.episode} pausieren`)}>
         {item.status === "failed" ? <RefreshCw size={20} color={colors.smTextMuted} /> : resume ? <Play size={20} color={colors.smTextMuted} /> : <Pause size={20} color={colors.smTextMuted} />}
     </Button>
-}
-
-function pendingMeta(item: OfflineItem, t: Translate) {
-    return `${stateLabel(item, t)}${showsProgress(item) ? ` · ${t(`${downloadPercent(item)}%`, `${downloadPercent(item)} %`)}` : ""} · ${audioLabel(item, t)}`
 }
 
 function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, picked, setPicked, onSelect, onDeletePicked, onOpen, onAction, onPlay, onRemove, onSearch }: {
@@ -359,9 +356,9 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                                 </View>}
                             </View>
                             <Text numberOfLines={2} className="text-[13px] font-medium leading-[18px]">{item.title}</Text>
-                            <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
-                                {[ready ? plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"]) : null, size(totalBytes(group.items))].filter(Boolean).join(" · ")}
-                            </Text>
+                            {ready > 0 && <Text className="text-xs text-sm-text-subtle" style={{ fontVariant: ["tabular-nums"] }}>
+                                {`${plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(savedSummary(group.items).bytes)}`}
+                            </Text>}
                             {pending > 0 && <Text className="text-xs text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
                             {failed > 0 && <Text className="text-xs text-sm-danger">{t("Failed", "Fehlgeschlagen")}</Text>}
                         </Pressable>
@@ -469,7 +466,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
     const items = group.items
     const media = items.find(item => item.coverAsset) ?? items[0]
     const next = nextEpisode(items)
-    const saved = items.filter(item => item.ready).length
+    const saved = savedSummary(items)
     const description = plainText(media.description)
     const facts = [media.year, media.format, media.duration ? t(`${media.duration} min`, `${media.duration} Min.`) : null, media.score ? `★ ${formatAverageScore(media.score, t("en", "de") === "de")}` : null].filter(Boolean).join(" · ")
     // OfflineActivity.kt: one column on phones, a grid from 600dp (tablets, landscape foldables)
@@ -491,9 +488,9 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
             <View className="min-h-12 flex-row flex-wrap items-center justify-between gap-x-3 border-y border-sm-line py-2.5" style={{ alignContent: "center" }}>
                 <View className="flex-row items-center gap-1.5">
                     <Check size={16} color={colors.smAccent} />
-                    <Text className="text-sm font-semibold">{plural(t, saved, ["1 episode saved", "{0} episodes saved"], ["1 Folge gespeichert", "{0} Folgen gespeichert"])}</Text>
+                    <Text className="text-sm font-semibold">{plural(t, saved.episodes, ["1 episode saved", "{0} episodes saved"], ["1 Folge gespeichert", "{0} Folgen gespeichert"])}</Text>
                 </View>
-                <Muted className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{size(totalBytes(items))}</Muted>
+                <Muted className="text-sm" style={{ fontVariant: ["tabular-nums"] }}>{size(saved.bytes)}</Muted>
             </View>
             {next && <Button size="lg" leftIcon={<Play size={18} color="#ffffff" fill="#ffffff" />} onPress={() => onPlay(next)}>
                 {isStarted(next) ? t(`Resume episode ${next.episode} at ${clock(next.position)}`, `Folge ${next.episode} bei ${clock(next.position)} fortsetzen`)

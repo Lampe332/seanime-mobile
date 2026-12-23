@@ -231,7 +231,7 @@ export function MobilePlaylists() {
             : step === "episodes" || step === "anime"
                 ? <Button size="lg" wrapperClassName="flex-1" onPress={() => setStep("editor")}>{`${t("Review selection", "Auswahl prüfen")} · ${draft.episodes.length}`}</Button>
                 : step === "discard" ? <>
-                    <Button intent="secondary" size="lg" wrapperClassName="flex-1" onPress={() => setStep("editor")}>{t("Keep editing", "Weiter bearbeiten")}</Button>
+                    <Button intent="secondary" size="lg" labelLines={2} wrapperClassName="flex-1" onPress={() => setStep("editor")}>{t("Keep editing", "Weiter bearbeiten")}</Button>
                     <Button intent="danger" size="lg" wrapperClassName="flex-1" onPress={() => setStep("list")}>{t("Discard", "Verwerfen")}</Button>
                 </> : <>
                     <Button intent="secondary" size="lg" wrapperClassName="flex-1" disabled={busy} onPress={back}>{t("Cancel", "Abbrechen")}</Button>

@@ -248,6 +248,29 @@ describe("torrent client in the core", () => {
         expect(await list()).toBeNull()
     })
 
+    it("deleted with its files: the title's empty folder goes too, never a library folder nor one still in use", async () => {
+        const opened = await environment.database()
+        await opened.insert(settingsSections).values({ section: "library", content: { libraryPath: "/storage/Anime", libraryPaths: ["/storage/Anime/Films/Old"] }, changedAt: clock })
+        const asked: string[] = []
+        const withFolders = { ...environment, localFolders: async () => ({ removeEmptyFolder: async (path: string) => !!asked.push(path) }) } as unknown as CoreEnvironment
+        const post = (endpoint: string, body: Json) => coreAnswerFor("POST", `/api/v1/torrent-client/${endpoint}`)!({ query: undefined, body } as never, withFolders)
+        const load = (infoHash: string, destination: string) => post("download", { torrents: [{ name: "T", infoHash }], destination, smartSelect: { enabled: false, missingEpisodeNumbers: [] } })
+        const away = (hash: string, action = "remove") => post("action", { hash, action })
+        // another torrent still loads into it
+        await load(BATCH, "/storage/Anime/Show")
+        await load(SINGLE, "/storage/Anime/Show")
+        await away(BATCH)
+        expect(asked).toEqual([])
+        await away(SINGLE)
+        expect(asked).toEqual(["/storage/Anime/Show"])
+        // the library folder itself, a folder outside of it, one above another library folder, and files that stay
+        for (const [folder, action] of [["/storage/Anime", "remove"], ["/storage/Download/Show", "remove"], ["/storage/Anime/Films", "remove"], ["/storage/Anime/Show", "remove-keep-files"]] as const) {
+            await load(BATCH, folder)
+            await away(BATCH, action)
+        }
+        expect(asked).toEqual(["/storage/Anime/Show"])
+    })
+
     it("refuses what the phone cannot do and torrents it does not have", async () => {
         await download()
         await expect(act(BATCH, "open")).rejects.toMatchObject({ status: 400, message: "opening a folder is not available on the phone" })
@@ -289,6 +312,9 @@ describe("torrent client in the core", () => {
         expect(etaOf({ ...base, bytesWanted: 600_000 })).toBe("10 minutes left")
         expect(etaOf({ ...base, bytesWanted: 7_200_000 })).toBe("2 hours left")
         expect(etaOf({ ...base, downRate: 0 })).toBe("No ETA")
+        // as in the notice: over a day is no time worth telling
+        expect(etaOf({ ...base, bytesWanted: 86_400_000 })).toBe("24 hours left")
+        expect(etaOf({ ...base, bytesWanted: 86_401_000 })).toBe("No ETA")
         for (const [state, word] of [["metadata", "other"], ["finished", "seeding"], ["seeding", "seeding"], ["paused", "paused"], ["checking", "other"]]) {
             expect(clientStatusOf({ ...base, state })).toBe(word)
             expect(STATUSES).toContain(word)

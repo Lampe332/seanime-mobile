@@ -17,6 +17,9 @@ export type OfflinePlayback = {
     startSeconds: number
     /** a separate audio file (HLS downloads with their own audio track) */
     audioUrl?: string
+    /** its name in the player's menu: the language as far as it is known, else Sub or Dub; without one mpv names the file */
+    audioTitle?: string
+    audioLanguage?: string
     subtitles: OfflineSubtitle[]
 }
 
@@ -46,6 +49,8 @@ export function offlinePlayback(item: OfflineItem): OfflinePlayback {
         itemId: item.id,
         startSeconds: offlineStartSeconds(item),
         audioUrl: item.files.audio ? offlineFileUrl(item.id, item.files.audio) : undefined,
+        audioTitle: item.audioLanguage || (item.dubbed ? "Dub" : "Sub"),
+        audioLanguage: item.audioLanguage || undefined,
         subtitles: (item.files.subtitles ?? []).map(sub => ({
             url: offlineFileUrl(item.id, sub.file),
             label: sub.label,

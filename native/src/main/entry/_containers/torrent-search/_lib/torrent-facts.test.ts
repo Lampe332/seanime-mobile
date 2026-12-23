@@ -112,8 +112,9 @@ describe("torrentFacts", () => {
         const facts = torrentFacts(torrent(SUBSPLEASE, { date: "", size: 0, formattedSize: "" }), read(SUBSPLEASE), en, "en", { now: NOW })
         expect(factsLine(facts)).toBe("332 seeders · 18 leechers")
         expect(torrentFacts(torrent(SUBSPLEASE, { formattedSize: "", size: 1_503_238_554 }), undefined, en, "en").size).toBe("1.4 GiB")
-        expect(sizeText(734_003_200)).toBe("700 MiB")
-        expect(sizeText(0)).toBe("")
+        expect(sizeText(734_003_200, "en")).toBe("700 MiB")
+        expect(sizeText(0, "en")).toBe("")
+        expect(sizeText(1_503_238_554, "de")).toBe("1,4 GiB")
     })
 
     it("still shows the provider's facts before the name is read", () => {
@@ -125,7 +126,7 @@ describe("torrentFacts", () => {
     it("speaks German and counts seeders and leechers", () => {
         const facts = torrentFacts(torrent(SUBSPLEASE, { seeders: 1, leechers: 1 }), read(SUBSPLEASE), de, "de", { now: NOW })
         expect(factsHead(facts)).toBe("SubsPlease · S2 · Folge 5")
-        expect(factsLine(facts)).toBe("1 Seeder · 1 Leecher · 1.4 GiB · vor 3 Tagen")
+        expect(factsLine(facts)).toBe("1 Seeder · 1 Leecher · 1,4 GiB · vor 3 Tagen")
         expect(torrentFacts(torrent(SUBSPLEASE, { seeders: 0 }), read(SUBSPLEASE), de, "de").seeders).toBe("Keine Seeder")
     })
 

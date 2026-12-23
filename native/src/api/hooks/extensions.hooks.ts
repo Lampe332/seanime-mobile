@@ -222,12 +222,15 @@ export function useGetExtensionUserConfig(id: string) {
 }
 
 export function useSaveExtensionUserConfig() {
+    const queryClient = useQueryClient()
     return useServerMutation<boolean, SaveExtensionUserConfig_Variables>({
         endpoint: API_ENDPOINTS.EXTENSIONS.SaveExtensionUserConfig.endpoint,
         method: API_ENDPOINTS.EXTENSIONS.SaveExtensionUserConfig.methods[0],
         mutationKey: [API_ENDPOINTS.EXTENSIONS.SaveExtensionUserConfig.key],
-        onSuccess: async () => {
-            // DEVNOTE: No need to refetch, the websocket listener will do it
+        onSuccess: async (_, { id, version, values }) => {
+            // the core sends no event after saving: without this the open form still counts as changed ("Discard changes?")
+            queryClient.setQueryData<ExtensionRepo_ExtensionUserConfig>([API_ENDPOINTS.EXTENSIONS.GetExtensionUserConfig.key, id],
+                old => old && { ...old, savedUserConfig: { version, values } })
             toast.success(tr("Settings saved", "Einstellungen gespeichert"))
         },
     })
