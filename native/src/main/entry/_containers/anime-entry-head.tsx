@@ -24,7 +24,7 @@ import { SubDubCounts } from "@/main/onlinestream/_components/sub-dub-counts"
 import type { AnimeEntryView } from "@/main/entry/_lib/anime-entry-view"
 import { useHandleEpisodeSection } from "@/main/entry/_lib/handle-episode-section"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
+import { formatAiringDistance } from "@/lib/helpers/date"
 import { Image } from "expo-image"
 import { useSetAtom } from "jotai"
 import { isTallHero } from "@/lib/helpers/media-images"
@@ -215,7 +215,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
         : primary.kind === "stream" ? t(`Continue with episode ${primary.number}`, `Weiter mit Folge ${primary.number}`)
         : primary.kind === "wait" ? (airing?.airingAt && airing.episode === primary.number
             ? ((when: string) => t(`Episode ${primary.number} airs ${when}`, `Folge ${primary.number} erscheint ${when}`))(
-                formatDistanceToNow(new Date(airing.airingAt * 1000), { addSuffix: true, ...dateFnsLocale(language) }))
+                formatAiringDistance(new Date(airing.airingAt * 1000), dateFnsLocale(language)))
             : t(`Episode ${primary.number} isn't out yet`, `Folge ${primary.number} ist noch nicht erschienen`))
         : t("Episodes & playback", "Folgen & Wiedergabe")
     const plays = !!next || primary.kind === "stream"

@@ -60,6 +60,8 @@ export type ButtonProps = Omit<PressableProps, "children"> & VariantProps<typeof
     leftIcon?: React.ReactNode
     rightIcon?: React.ReactNode
     loading?: boolean
+    /** a long label may take this many lines instead of being cut (1) */
+    labelLines?: number
 }
 
 /** The size a Button takes when it sets none: a sheet's footer makes its buttons 52dp (`.ps-sheet-actions > *`) */
@@ -68,7 +70,7 @@ export const ButtonSizeContext = React.createContext<"md" | "lg">("md")
 export function Button(props: ButtonProps) {
     const colors = useThemeColors()
     const contextSize = React.useContext(ButtonSizeContext)
-    const { intent = "primary", size = contextSize, className, wrapperClassName, labelClassName, children, leftIcon, rightIcon, loading, disabled, onPressIn, onPressOut, accessibilityLabel, style, ...rest } = props
+    const { intent = "primary", size = contextSize, className, wrapperClassName, labelClassName, children, leftIcon, rightIcon, loading, labelLines = 1, disabled, onPressIn, onPressOut, accessibilityLabel, style, ...rest } = props
     // `Save ({n} / {total})` comes as several parts: they are one label too
     const parts = React.Children.toArray(children)
     const text = parts.length > 0 && parts.every(part => typeof part === "string" || typeof part === "number") ? parts.join("") : null
@@ -100,7 +102,7 @@ export function Button(props: ButtonProps) {
             >
                 {loading ? <ActivityIndicator size="small" color={resolvedIntent === "text" ? colors.smAccent : colors[SPINNER_COLOR[resolvedIntent]]} /> : leftIcon}
                 {text !== null
-                    ? <Text numberOfLines={1} className={cn(ButtonAnatomy.label({ intent }), labelClassName)} style={glass && resolvedIntent === "secondary" ? { color: glass.label } : undefined}>{text}</Text>
+                    ? <Text numberOfLines={labelLines} className={cn(ButtonAnatomy.label({ intent }), labelLines > 1 && "shrink", labelClassName)} style={glass && resolvedIntent === "secondary" ? { color: glass.label } : undefined}>{text}</Text>
                     : children ? <View>{children}</View> : null}
                 {rightIcon}
             </Pressable>

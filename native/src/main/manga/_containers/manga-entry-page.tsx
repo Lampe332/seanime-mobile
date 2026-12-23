@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { plural, useTr } from "@/lib/app-language"
 import { copyToClipboard, openInAppBrowser } from "@/lib/helpers/browser"
 import { useRouter } from "@/lib/navigation"
+import { usePageTrail } from "@/lib/nav/use-page-trail"
 import { getImageUrl } from "@/lib/server/assets"
 import { getCustomSourceMediaSiteUrl, isCustomSource } from "@/lib/server/utils"
 import { entryColumnGaps, entryColumnWidth, WIDE_MIN_WIDTH } from "@/lib/tablet-ui"
@@ -85,6 +86,9 @@ export function MangaEntryPage() {
     const router = useRouter()
     const params = useLocalSearchParams<{ id?: string }>()
     const mediaId = params.id ? params.id : null
+    // a manga opened from this page takes over the same page; Back goes back through them
+    const { trail, trailBack } = usePageTrail(mediaId)
+    const onBack = () => trail.length > 0 ? trailBack() : router.back()
     const { data: entry, isLoading, isError, refetch, isFetching } = useGetMangaEntry(mediaId)
     const { data: details, isLoading: detailsLoading } = useGetMangaEntryDetails(mediaId)
     const { downloadData, downloadDataLoading } = useHandleMangaDownloadData(mediaId)
@@ -155,7 +159,7 @@ export function MangaEntryPage() {
     const header = fresh
         ? <NewMangaHeader {...headState} entry={entry} details={details} wide={wide} tablet={rail}
             about={<AboutManga entry={entry} title={entry.media.title?.userPreferred || entry.media.title?.romaji || entry.media.title?.english || "Manga"} details={details} tablet={rail} more />} />
-        : <MangaHeader {...headState} entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
+        : <MangaHeader onBack={onBack} {...headState} entry={entry} details={details} detailsLoading={detailsLoading} wide={wide} tablet={rail} onMore={() => setMoreOpen(true)} />
     const chapters = <View onLayout={event => { chaptersY.current = event.nativeEvent.layout.y }} className={wide ? "min-w-0" : rail ? "pt-4" : "p-4"}>
         <ChapterList key={mediaId} mediaId={mediaId} entry={entry} downloadData={downloadData} downloadDataLoading={downloadDataLoading} onJumpTo={jumpTo} />
         <PluginWebviewSlot slot="after-manga-entry-chapter-list" />
@@ -194,7 +198,7 @@ export function MangaEntryPage() {
                 <View className={wide || rail ? "" : "px-4"}><PluginWebviewSlot slot="manga-entry-screen-bottom" /></View>
             </Animated.ScrollView>
         </View>
-        {fresh && <FloatingBackHead onBack={() => router.back()} edgeStyle={edgeStyle}
+        {fresh && <FloatingBackHead onBack={onBack} edgeStyle={edgeStyle}
             actions={<RoundButton label={t("More for this manga", "Mehr zu diesem Manga")} onPress={() => setMoreOpen(true)}>
                 <EllipsisVertical size={22} color={colors.smText} />
             </RoundButton>} />}
@@ -204,12 +208,13 @@ export function MangaEntryPage() {
 }
 
 /** mobile-anime-header.tsx for manga: identity, progress with Edit, the read action, About, More */
-function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore, aboutOpen, onAbout, onEdit }: {
+function MangaHeader({ entry, details, detailsLoading, wide, tablet, onBack, onMore, aboutOpen, onAbout, onEdit }: {
     entry: Manga_Entry
     details?: AL_MangaDetailsById_Media
     detailsLoading: boolean
     wide: boolean
     tablet: boolean
+    onBack: () => void
     onMore: () => void
     /** kept by the page: turning the tablet builds the head anew, the open text and the edit sheet stay */
     aboutOpen: boolean
@@ -241,7 +246,7 @@ function MangaHeader({ entry, details, detailsLoading, wide, tablet, onMore, abo
         {tablet && <Text className="text-sm font-semibold">{t("More", "Mehr")}</Text>}
     </Pressable>
     return <View className={gaps ? undefined : "gap-4"}>
-        {!tablet && <ClassicTopRow onBack={() => router.back()} more={more} />}
+        {!tablet && <ClassicTopRow onBack={onBack} more={more} />}
         <View className={cn(wide ? "items-start gap-4" : "flex-row flex-wrap items-end gap-4")}>
             <View ref={coverRef} collapsable={false} style={{ width: coverWidth, aspectRatio: tablet ? 23 / 33 : 88 / 124, elevation: 10, shadowColor: "#000", shadowOpacity: 0.8, shadowRadius: 14, shadowOffset: { width: 0, height: 12 } }}
                 className="items-center justify-center overflow-hidden rounded-surface-sm border border-white/5 bg-sm-surface-control">

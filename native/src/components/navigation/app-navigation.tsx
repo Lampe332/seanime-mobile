@@ -31,7 +31,7 @@ import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
-import { NAV_PILL, NAV_PILL_CAPSULE, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navPillLabels } from "@/lib/nav/nav-pill"
+import { NAV_PILL, NAV_PILL_CAPSULE, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navBarLabelRoom, navLabelSize, navPillLabelRoom, navPillLabels } from "@/lib/nav/nav-pill"
 import { DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, PHONE_EASE, SCALE, SHEET_EASE_IN, SHEET_EASE_OUT, type SheetMotion } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -59,7 +59,7 @@ type NavProps = {
     onMenu: () => void
 }
 
-function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, onPressOut, onLayout, standIn, liquid, pill, shrink, growing, neutral, showLabel = true }: {
+function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, onPressOut, onLayout, standIn, liquid, pill, shrink, growing, neutral, showLabel = true, labelSize }: {
     item: NavItem
     active: boolean
     dense: boolean
@@ -82,6 +82,8 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
     neutral?: boolean
     /** the pill's overflow rule (navPillLabels): false shows the icon alone */
     showLabel?: boolean
+    /** the bar's one label size in dp, the system's text size included (navLabelSize); the rail sets none */
+    labelSize?: number
 }) {
     const colors = useThemeColors()
     const iconShift = useAnimatedStyle(() => ({ transform: [{ translateY: showLabel ? (shrink?.value ?? 0) * PILL_ICON_SHIFT : 0 }] }))
@@ -161,13 +163,15 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
                 minimumFontScale={pill ? NAV_PILL_CAPSULE.minFontScale : 0.88}
                 // Rest 6: a large system font let the label run out under the capsule, so it grows 10 % at most
                 maxFontSizeMultiplier={pill ? 1.1 : undefined}
+                allowFontScaling={labelSize === undefined}
                 className={cn(
                     "font-semibold leading-[1.2]",
                     dense && !rail ? "text-[10px] tracking-[-0.1px]" : "text-[11px] tracking-[-0.22px]",
                     active ? "text-nav-active-label" : "text-nav-item",
                 )}
                 // readability stays local on the liquid glass: a soft shadow right behind each glyph, the swaths around it
-                style={lq ? { color: lq.color, textShadowColor: lq.shadow, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0.5 } } : pillActive ? { color: pillActive } : undefined}
+                style={[labelSize !== undefined && { fontSize: labelSize, lineHeight: Math.ceil(labelSize * 1.2) },
+                    lq ? { color: lq.color, textShadowColor: lq.shadow, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0.5 } } : pillActive ? { color: pillActive } : undefined]}
             >
                 {label}
             </Text>)}
@@ -248,9 +252,14 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
     const round = pill ? undefined : "rounded-nav"
     const capsuleStyle = pill ? [capsule, { borderRadius: NAV_PILL_CAPSULE.radius }] : capsule
     // the pill's frame (centred, at most 480 dp in landscape) and its overflow rule: only the active label when crowded
-    const frame = navPillFrame(useWindowDimensions().width)
+    const { width: windowWidth, fontScale } = useWindowDimensions()
+    const frame = navPillFrame(windowWidth)
     const language = useAtomValue(appLanguageAtom)
-    const labels = pill ? navPillLabels(items.map(item => navItemTabLabel(item, language)), items.findIndex(item => item.id === lit), frame.width) : null
+    const names = items.map(item => navItemTabLabel(item, language))
+    const labels = pill ? navPillLabels(names, items.findIndex(item => item.id === lit), frame.width) : null
+    // H2-7: every name of the bar in the size its widest one needs (the pill's grow 10 % at most, Rest 6)
+    const labelSize = navLabelSize(labels ? names.filter((_, i) => labels[i]) : names,
+        pill ? navPillLabelRoom(items.length, frame.width) : navBarLabelRoom(items.length, windowWidth, dense), dense ? 10 : 11, pill ? Math.min(fontScale, 1.1) : fontScale)
     const entries = items.map((item, i) => (
         <NavEntry
             key={item.id}
@@ -262,6 +271,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
             shrink={pill ? shrink : undefined}
             growing={pill ? growing : undefined}
             showLabel={labels ? labels[i] : true}
+            labelSize={labelSize}
             railHeight={0}
             // the one lit entry (navHighlight): More while its panel is open, else the page's entry
             active={item.id === lit}
@@ -311,6 +321,7 @@ export function NavBar({ items, pathname, menuOpen, onNavigate, onMenu, blurTarg
                         rail={false}
                         liquid={liquid}
                         neutral={!!capsule}
+                        labelSize={labelSize}
                         railHeight={0}
                         // the one lit entry (navHighlight): More while its panel is open, else the page's entry
                         active={item.id === lit}

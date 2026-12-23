@@ -1,3 +1,5 @@
+// geschrieben nach: eigenem Verhalten (Stresstest 23.12.2026: zwei Aufrufe für dieselbe Erweiterung zugleich); kein Server-Quelltext
+
 /** The last call per extension: installing, updating and removing one share its files */
 const running = new Map<string, Promise<unknown>>()
 

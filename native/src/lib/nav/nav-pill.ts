@@ -74,6 +74,23 @@ export function navLabelWidth(text: string, fontSize = 11): number {
     return em * fontSize - 0.22 * Math.max(0, [...text].length - 1)
 }
 
+/** A label's room (dp) on the pill with `n` entries */
+export const navPillLabelRoom = (n: number, pillWidth: number) => (pillWidth - 2 * PILL_PADDING) / n - ENTRY_MARGIN - 2 * NAV_PILL_CAPSULE.labelInset
+
+/** The same on Classic's full-width bar: its side padding, then each entry's margin and padding (NavBar, NavEntry) */
+export const navBarLabelRoom = (n: number, width: number, dense: boolean) => dense ? (width - 12) / n - 1 : (width - 8) / n - 4
+
+/**
+ * H2-7: one size (dp) for every label of a bar, the one its widest label needs; shrinking each on its own set "Meine
+ * Listen" smaller than its neighbours. `base` is the size without the system's text size, `fontScale` that text size;
+ * never under 80 % of `base`.
+ */
+export function navLabelSize(shown: readonly string[], room: number, base: number, fontScale: number): number {
+    const widest = Math.max(0, ...shown.map(label => navLabelWidth(label, base)))
+    const fits = widest > 0 ? Math.max(base * 0.8, base * room / widest) : Infinity
+    return Math.floor(Math.min(base * fontScale, fits) * 10 + 1e-6) / 10
+}
+
 /**
  * The overflow rule (plan, decision 1): with 6 or more entries, or when any label does not fit its entry even shrunk to
  * 88 % (a long language, a narrow screen), only the active entry keeps its label and the others show their icon alone.
@@ -82,7 +99,7 @@ export function navLabelWidth(text: string, fontSize = 11): number {
 export function navPillLabels(labels: readonly string[], active: number, pillWidth: number): boolean[] {
     const n = labels.length
     if (!n) return []
-    const room = (pillWidth - 2 * PILL_PADDING) / n - ENTRY_MARGIN - 2 * NAV_PILL_CAPSULE.labelInset
+    const room = navPillLabelRoom(n, pillWidth)
     const fits = n < PILL_LABELS_MAX_ENTRIES && labels.every(label => navLabelWidth(label) * LABEL_MIN_SCALE <= room)
     return labels.map((_, i) => fits || i === active)
 }

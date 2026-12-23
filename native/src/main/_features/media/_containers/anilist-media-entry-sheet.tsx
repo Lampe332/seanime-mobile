@@ -175,10 +175,11 @@ export function AnilistMediaEntrySheet({ media, listData, type, open, onOpenChan
     const body = <View className="gap-4">
         <View className="gap-4" renderToHardwareTextureAndroid={!still}>
         <View accessibilityRole="radiogroup" accessibilityLabel={t("Status", "Status")} className="flex-row flex-wrap gap-1.5">
+            {/* H2-2: each as wide as its word (a fixed 100dp column broke "Abgeschlossen" at a large text size) */}
             {listStatusOptions(t, type, released).map(option => {
                 const checked = form.status === option.value
                 return <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked }} onPress={() => setForm(f => chooseListStatus(f, option.value, media, type, new Date()))}
-                    className={cn("min-h-12 grow basis-[100px] items-center justify-center rounded-full px-2 py-1", checked ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
+                    className={cn("min-h-12 min-w-[88px] max-w-full grow items-center justify-center rounded-full px-2 py-1", checked ? "bg-sm-accent-soft" : "bg-sm-surface-raised active:bg-sm-surface-control")}>
                     <Text className={cn("text-[13px]", checked ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}>{option.label}</Text>
                 </Pressable>
             })}

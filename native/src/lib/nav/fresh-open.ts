@@ -3,7 +3,7 @@ import React from "react"
 import { navPillOpenAt, navPillScrolled } from "@/lib/nav/nav-pill"
 
 /*
- * fresh-open.ts (Vollprüfung V3): every page is a tab that stays mounted (backBehavior "history"), so a page opened anew
+ * fresh-open.ts (Vollprüfung V3): every page is a tab that stays mounted (PAGE_BACK_BEHAVIOR), so a page opened anew
  * showed the scroll offset of its last visit. A page that comes to the front while the tab history got shorter was reached
  * with Back and keeps its place; any other way there (a push, a bar tap, the More menu) opens it at the top.
  */

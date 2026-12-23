@@ -955,7 +955,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         </PhoneEmpty></View> : !episodeListLoading && !episodes?.length ? <View accessibilityRole="summary"><PhoneEmpty title={t("No episodes from this source", "Keine Folgen bei dieser Quelle")}
             text={isStremioProvider(provider) ? t("Choose another source above.", "Wähle oben eine andere Quelle.")
                 : t("The source may know this title under another name. Match it by hand or choose another source above.", "Die Quelle kennt den Titel vielleicht unter einem anderen Namen. Ordne ihn von Hand zu oder wähle oben eine andere Quelle.")}>
-            {cycler.showButton && !cycler.isTrying && <Button leftIcon={<RefreshCw size={18} color={colors.onBrand} />} onPress={tryAllSources}>
+            {cycler.showButton && !cycler.isTrying && <Button labelLines={2} wrapperClassName="max-w-full" className="py-1.5" leftIcon={<RefreshCw size={18} color={colors.onBrand} />} onPress={tryAllSources}>
                 {t("Try all available sources", "Alle verfügbaren Quellen probieren")}</Button>}
             {!isStremioProvider(provider) && <Button intent="secondary" leftIcon={<Search size={18} color={colors.smText} />} onPress={() => setMatchOpen(true)}>
                 {t("Match by hand", "Von Hand zuordnen")}</Button>}
@@ -1155,9 +1155,9 @@ function QuietAction({ icon: Icon, label, tone, disabled, onPress }: {
     const colors = useThemeColors()
     const color = tone === "warning" ? colors.smWarning : colors.smTextMuted
     return <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
-        className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-2 active:bg-sm-surface-raised", disabled && "opacity-45")}>
+        className={cn("min-h-12 shrink flex-row items-center gap-1.5 rounded-full px-2 active:bg-sm-surface-raised", disabled && "opacity-45")}>
         {!!Icon && <Icon size={18} color={color} />}
-        <Text className="text-[13px] font-medium" style={{ color }}>{label}</Text>
+        <Text className="shrink text-[13px] font-medium" style={{ color }}>{label}</Text>
     </Pressable>
 }
 

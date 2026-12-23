@@ -14,7 +14,7 @@ export type Pair = readonly [en: string, de: string]
  * The index notes them on the rows; a hit is offered only while each holds. A condition missing here is not checked.
  */
 export const SEARCH_CONDITIONS = [
-    "SettingsUISection:!tablet",
+    "SettingsUISection:bannerWorks",
     "BannerGroup:!!shown",
     "SpoilerGroup:hideSpoilers",
     "SettingsAppSection:adult",

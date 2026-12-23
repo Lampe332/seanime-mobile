@@ -1,3 +1,5 @@
+import { headSlots } from "@/components/shared/page-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
 import { type Translate } from "@/lib/app-language"
 import { ANIME_COLLECTION_SORTING_OPTIONS, CONTINUE_WATCHING_SORTING_OPTIONS, MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 import { __navigationPreloadModeAtom, type NavigationPreloadMode } from "@/lib/navigation-preload-settings"
@@ -83,6 +85,9 @@ const SORTING_DE: Record<string, string> = {
 export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean }) {
     // R19 (V9): the layout kit lives in Settings › UI only; Appearance links there instead of showing it a second time
     const router = useRouter()
+    // only Home's classic phone head shows the banner picture (E1-3): no choice without an effect
+    const newHead = headSlots(usePart("headers")).floating
+    const bannerWorks = !tablet && !newHead
     return <>
         <SettingsGroup title={t("Layout", "Layout")}>
             <LinkRow label={t("Layout, glass and motion", "Layout, Glas und Bewegung")}
@@ -91,7 +96,7 @@ export function SettingsUISection({ t, tablet }: { t: Translate, tablet: boolean
         </SettingsGroup>
         {<>
         <ColorsGroup t={t} />
-        {!tablet && <BannerGroup t={t} />}
+        {bannerWorks && <BannerGroup t={t} />}
         <SortingGroup t={t} />
         <SettingsGroup title={t("Cards and episodes", "Karten und Folgen")}>
             <CardSizeRow t={t} />

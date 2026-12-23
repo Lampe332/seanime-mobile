@@ -1,3 +1,5 @@
+import { PAGE_BACK_BEHAVIOR } from "@/lib/nav/page-trail"
+import { useTidyHistory } from "@/lib/nav/use-tidy-history"
 import { useRefreshAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { type MoreMenuProps, NavBar, NavMenu, type NavMenuAction, NavRail, useNavBarHeight, useNavItems } from "@/components/navigation/app-navigation"
@@ -83,6 +85,7 @@ function MainFrame() {
     const ground = accentGlow(TABLET_GROUND, undefined, usePalette())
     const items = useNavItems()
     const [menuOpen, setMenuOpen] = React.useState(false)
+    useTidyHistory(pathname)
     // a page opened from outside (a notification, a link) must not lie under the More panel; one entry page after another
     // keeps the path and changes only the id
     const { id: pageId } = useGlobalSearchParams<{ id?: string }>()
@@ -220,8 +223,8 @@ function MainFrame() {
     }
 
     return (
-        // Back goes to the page the user came from (the old app's WebView history), not always to Home
-        <Tabs style={{ flex: 1 }} options={{ backBehavior: "history" }}>
+        // Back goes through every page in reverse order, each with its own title (the old app's WebView history; page-trail.ts)
+        <Tabs style={{ flex: 1 }} options={{ backBehavior: PAGE_BACK_BEHAVIOR }}>
             <PagesUnderPlayer
                 ground={rail && ground ? ground : undefined}
                 blurSource={glassSource}

@@ -392,7 +392,7 @@ export async function restoreBackup(environment: Environment, file: BackupFile, 
     // the local account had no lists when the file was made (undoing a restore that brought some): none again
     if (mode === "replace" && file.emptyLists && await withoutAnilistAccount(environment)) {
         for (const kind of file.emptyLists) {
-            if (entryCount(await storedCollection(database, kind)) > 0) await keepCollection(database, kind, { MediaListCollection: { lists: [] } }, environment.now())
+            if (!file.localLists?.[kind] && entryCount(await storedCollection(database, kind)) > 0) await keepCollection(database, kind, { MediaListCollection: { lists: [] } }, environment.now())
         }
     }
 

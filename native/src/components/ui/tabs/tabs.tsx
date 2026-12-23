@@ -28,13 +28,15 @@ export type TabsProps = {
     /** R7b (N1): a narrow row (the anime page's pinned switch in New): each segment as wide as its label plus an even share
      *  of the rest, one 13 px size and weight for the whole row, so no label is set smaller than its neighbour */
     fit?: boolean
+    /** H2-6: a label too long for its segment takes a second line instead of being cut */
+    wrap?: boolean
 }
 
 /** The chosen option's bubble; with glass the accent capsule (package 4c) */
 const bubble = (variant: "segment" | "pills", on: boolean) => partClass(on, variant === "segment" ? "segmentBubble" : "pillBubble")
 
-function TabTrigger({ item, selected, variant, onLayout, glide, glass, fit }: {
-    item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide, glass: GlassParts | null, fit?: boolean
+function TabTrigger({ item, selected, variant, onLayout, glide, glass, fit, wrap }: {
+    item: TabItem, selected: boolean, variant: "segment" | "pills", onLayout: (event: LayoutChangeEvent) => void, glide: Glide, glass: GlassParts | null, fit?: boolean, wrap?: boolean
 }) {
     const tone = glass ? { color: selected ? glass.capsuleLabel : glass.labelMuted } : undefined
     const tourRef = useTourTarget(item.tourTarget ?? null)
@@ -55,10 +57,10 @@ function TabTrigger({ item, selected, variant, onLayout, glide, glass, fit }: {
             <GlideStandIn glide={glide} optionKey={item.value} className={bubble(variant, !!glass)} style={glass?.capsule} />
             {/* N1: every label of a row in one size; a label too long for its room is cut, never set smaller */}
             <Text
-                numberOfLines={1}
+                numberOfLines={wrap ? 2 : 1}
                 style={tone}
                 className={variant === "segment"
-                    ? cn(fit ? "text-[13px] font-semibold" : "text-[15px]", selected ? cn(!fit && "font-semibold", "text-sm-text") : cn(!fit && "font-medium", "text-sm-text-muted"))
+                    ? cn(fit ? "text-[13px] font-semibold" : "text-[15px]", wrap && "shrink text-center", selected ? cn(!fit && "font-semibold", "text-sm-text") : cn(!fit && "font-medium", "text-sm-text-muted"))
                     : cn("text-sm", selected ? "font-semibold text-sm-accent" : "font-medium text-sm-text-muted")}
             >
                 {item.label}
@@ -72,11 +74,11 @@ function TabTrigger({ item, selected, variant, onLayout, glide, glass, fit }: {
     )
 }
 
-export function Tabs({ value, onValueChange, items, variant = "segment", className, children, glideMemory, fit }: TabsProps) {
+export function Tabs({ value, onValueChange, items, variant = "segment", className, children, glideMemory, fit, wrap }: TabsProps) {
     const glide = useGlide(items.some(item => item.value === value) ? value : null, glideMemory)
     const glass = useGlassParts()
     const triggers = items.map(item => <TabTrigger key={item.value} item={item} selected={item.value === value} variant={variant}
-        onLayout={glide.onOptionLayout(item.value)} glide={glide} glass={glass} fit={fit} />)
+        onLayout={glide.onOptionLayout(item.value)} glide={glide} glass={glass} fit={fit} wrap={wrap} />)
 
     return (
         <TabsPrimitive.Root value={value} onValueChange={next => {

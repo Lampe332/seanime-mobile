@@ -54,14 +54,14 @@ export function UpdatesPhone() {
     // the page may be built ahead, hidden (page-warmup.ts), and stays mounted when it is left: each time it comes to the
     // front is a visit with its check
     const inFront = React.useContext(PageFocusContext)
+    const [visiting, setVisiting] = React.useState(false)
+    if (visiting !== inFront) {
+        setVisiting(inFront)
+        if (inFront) setSince(visitSince(items, since, lastVisit, now))
+    }
     React.useEffect(() => {
-        if (!inFront) return
-        const at = Date.now()
-        setSince(visitSince(items, since, lastVisit, at))
-        setLastVisit(at)
-        // only on opening
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [inFront])
+        if (inFront) setLastVisit(Date.now())
+    }, [inFront, setLastVisit])
     // the check of this visit runs from the start; without manga it never shows. A check that could not start (the
     // manga list did not load) counts as a failed part of the page; one source that fails is only skipped.
     const [checking, setChecking] = React.useState(true)

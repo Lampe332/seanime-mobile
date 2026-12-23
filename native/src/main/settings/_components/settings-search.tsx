@@ -1,3 +1,5 @@
+import { headSlots } from "@/components/shared/page-head"
+import { usePart } from "@/lib/theme/use-ui-settings"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
@@ -46,6 +48,8 @@ function searchDocs(language: AppLanguage, sections: readonly SearchSection[]) {
 
 /** The states the pages show rows under (SEARCH_CONDITIONS), read as the pages read them */
 function useSearchConditions(tablet: boolean): SearchConditions {
+    const newHead = headSlots(usePart("headers")).floating
+    const bannerWorks = !tablet && !newHead
     const banner = !!resolveBanner(useThemeValue("libraryScreenCustomBannerImage"), BANNER_PRESET_ASSETS)
     const hideSpoilers = useThemeValue("hideAnimeSpoilers")
     const adult = useSettingValue("anilist.enableAdultContent", false)
@@ -64,7 +68,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const lastSync = useAtomValue(lastSyncAtom)
     const importAvailable = useAtomValue(accountAtom).signedIn && lastSync?.state === "import-available"
     return React.useMemo(() => ({
-        "SettingsUISection:!tablet": !tablet,
+        "SettingsUISection:bannerWorks": bannerWorks,
         "BannerGroup:!!shown": banner,
         "SpoilerGroup:hideSpoilers": !!hideSpoilers,
         "SettingsAppSection:adult": !!adult,
@@ -80,7 +84,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
         "SettingsTrackersSection:trakt.available": traktAvailable,
         "TraktAttributionGroup:shown": traktNotice,
         "Overview:lastSync?.state === \"import-available\"": importAvailable,
-    }), [tablet, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice, importAvailable])
+    }), [bannerWorks, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice, importAvailable])
 }
 
 export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, tablet = false, children }: {

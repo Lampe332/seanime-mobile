@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { markWidth } from "@/main/_features/media/_lib/media-card"
 import { describe, expect, it } from "vitest"
 import { utf8ToBase64 } from "@/lib/helpers/base64"
 import {
@@ -300,5 +303,29 @@ describe("listEntryDirty", () => {
         const form = listEntryDefaults(listData)
         expect(listEntryDirty({ ...form, progress: 4 }, 1, listData)).toBe(false)
         expect(listEntryDirty(listEntryDefaults({ ...listData, repeat: 0 }), null, { ...listData, repeat: 0 })).toBe(false)
+    })
+})
+
+describe("the sheet's status choices (H2-2)", () => {
+    const folder = resolve(__dirname, "../../../../lib/i18n")
+    const names = ["Watching", "Reading", "Completed", "Planning", "Paused", "Dropped", "Rewatching", "Rereading"]
+    const labels = [
+        ...listStatusOptions((en, de) => de, "anime", true).map(option => option.label),
+        ...listStatusOptions((en, de) => de, "manga", true).map(option => option.label),
+        ...readdirSync(folder).filter(file => file.endsWith(".json")).flatMap(file => {
+            const catalog = JSON.parse(readFileSync(resolve(folder, file), "utf8")) as Record<string, string>
+            return names.map(name => catalog[name] || name)
+        }),
+    ]
+    // 13 dp text at the large text size, 8 dp padding on both sides
+    const chip = (label: string) => markWidth(label, 13, 1.3) + 16
+
+    it("every name stands on one line in a 360 dp wide sheet at text size 1.3", () => {
+        for (const label of labels) expect(chip(label), label).toBeLessThanOrEqual(360 - 32)
+    })
+
+    it("the old column of a third of the row was too narrow for the German one", () => {
+        expect(labels).toContain("Abgeschlossen")
+        expect(chip("Abgeschlossen")).toBeGreaterThan((360 - 32 - 12) / 3)
     })
 })

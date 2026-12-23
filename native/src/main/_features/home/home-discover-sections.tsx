@@ -18,7 +18,7 @@ import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { CAROUSEL_AUTOPLAY_MS, nextCarouselPlace } from "@/lib/motion"
 import { FlashList, type FlashListRef } from "@shopify/flash-list"
 import { addSeconds } from "date-fns/addSeconds"
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
+import { formatAiringDistance } from "@/lib/helpers/date"
 import { Image } from "expo-image"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { useIsFocused } from "expo-router"
@@ -256,7 +256,7 @@ const UpcomingCard = React.memo(function UpcomingCard({ item, width, spoilerActi
     const title = anime?.title?.userPreferred ?? ""
     // the airing time itself: the seconds left are those of the moment the list was loaded
     const at = item.airingAt ? new Date(item.airingAt * 1000) : addSeconds(new Date(), item.timeUntilAiring ?? 0)
-    const when = formatDistanceToNow(at, { addSuffix: true, ...dateFnsLocale(language) })
+    const when = formatAiringDistance(at, dateFnsLocale(language))
     // the still narrows into the page's cover and cross-fades into it (cover-flight.tsx); a blurred one does not fly
     const shownUri = shown ? getImageUrl(shown) : ""
     const { coverRef, onLoad, hidden, open } = useCoverFlightSource(item.mediaId, veiled ? "" : shownUri,

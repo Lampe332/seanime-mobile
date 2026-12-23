@@ -242,8 +242,8 @@ describe("settings search index", () => {
         expect([...conditions].sort()).toEqual([...SEARCH_CONDITIONS].sort())
         expect(row("Show the next episode")?.when).toEqual(["SpoilerGroup:hideSpoilers"])
         expect(row("Preload the next episode")?.when).toEqual(["StreamingGroup:enabled"])
-        expect(row("Banner image")?.when).toEqual(["SettingsUISection:!tablet"])
-        expect(row("Banner position")?.when).toEqual(["SettingsUISection:!tablet", "BannerGroup:!!shown"])
+        expect(row("Banner image")?.when).toEqual(["SettingsUISection:bannerWorks"])
+        expect(row("Banner position")?.when).toEqual(["SettingsUISection:bannerWorks", "BannerGroup:!!shown"])
         expect(row("Accent color")?.when).toBeUndefined()
     })
 

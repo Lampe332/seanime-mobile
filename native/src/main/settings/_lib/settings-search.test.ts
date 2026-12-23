@@ -117,9 +117,9 @@ describe("searchSettings", () => {
 
     it("leaves out a row the page does not show right now", () => {
         const docs = buildSearchDocs([
-            { section: "ui", group: ["Banner", "Banner"], when: ["SettingsUISection:!tablet"] },
-            { section: "ui", group: ["Banner", "Banner"], label: ["Banner image", "Bannerbild"], when: ["SettingsUISection:!tablet"] },
-            { section: "ui", group: ["Banner", "Banner"], label: ["Banner position", "Bannerausschnitt"], when: ["SettingsUISection:!tablet", "BannerGroup:!!shown"] },
+            { section: "ui", group: ["Banner", "Banner"], when: ["SettingsUISection:bannerWorks"] },
+            { section: "ui", group: ["Banner", "Banner"], label: ["Banner image", "Bannerbild"], when: ["SettingsUISection:bannerWorks"] },
+            { section: "ui", group: ["Banner", "Banner"], label: ["Banner position", "Bannerausschnitt"], when: ["SettingsUISection:bannerWorks", "BannerGroup:!!shown"] },
             { section: "ui", label: ["Banner style", "Bannerstil"] },
         ], SECTIONS, english => english)
         const all = Object.fromEntries(SEARCH_CONDITIONS.map(condition => [condition, true])) as Record<SearchCondition, boolean>
@@ -127,7 +127,7 @@ describe("searchSettings", () => {
         expect(find()).toEqual(["Banner", "Banner image", "Banner position", "Banner style"])
         expect(find(all)).toEqual(["Banner", "Banner image", "Banner position", "Banner style"])
         expect(find({ ...all, "BannerGroup:!!shown": false })).toEqual(["Banner", "Banner image", "Banner style"])
-        expect(find({ ...all, "SettingsUISection:!tablet": false })).toEqual(["Banner style"])
+        expect(find({ ...all, "SettingsUISection:bannerWorks": false })).toEqual(["Banner style"])
     })
 
     it("offers the import of settings only while the account has data to bring over", () => {

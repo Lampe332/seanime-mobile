@@ -244,6 +244,12 @@ describe("phone list cards", () => {
             .toMatchObject({ progress: 3, score: 70, status: "COMPLETED", startedAt: new Date(2024, 1, 1).toISOString(), completedAt: undefined })
     })
 
+    it("counts days by the calendar, as the anime page does (H2-3)", () => {
+        const now = new Date(2026, 11, 23, 1).getTime()
+        const inMs = new Date(2027, 0, 3, 16).getTime() - now
+        expect([formatIn(de, inMs, now), formatInSpoken(de, inMs, now)]).toEqual(["11 Tagen", "11 Tagen"])
+    })
+
     it("names the release status apart from the list statuses in German", () => {
         const listNames = ["CURRENT", "REPEATING", "PLANNING", "PAUSED", "COMPLETED", "DROPPED"].map(status => statusLabel(status, "anime")[1])
         for (const status of RELEASE_STATUSES) expect(listNames).not.toContain(RELEASE_LABELS[status][1])

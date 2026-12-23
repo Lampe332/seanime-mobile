@@ -13,6 +13,7 @@ import { useAnimeEntryBulkAction, useGetAnimeEntry, useGetAnimeEntrySilenceStatu
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Button } from "@/components/ui/button/button"
 import { cn } from "@/components/ui/core/styling"
+import { formatAiringDistance } from "@/lib/helpers/date"
 import { formatAverageScore } from "@/lib/helpers/score"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
@@ -76,14 +77,12 @@ import { OnlinestreamPage } from "@/main/onlinestream/_containers/onlinestream-p
 import { player_onlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { addSeconds } from "date-fns/addSeconds"
 import { format } from "date-fns/format"
-import { formatDistanceToNow } from "date-fns/formatDistanceToNow"
-import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { useFocusEffect, useIsFocused, useLocalSearchParams } from "expo-router"
 import { usePagePreview } from "@/lib/page-preview"
 import { useNavPillReport, useOnFreshOpen } from "@/lib/nav/fresh-open"
-import { useSetRouteParams } from "@/lib/route-params"
+import { usePageTrail } from "@/lib/nav/use-page-trail"
 import { Image } from "expo-image"
-import { useAfterPageEnter, useCoverFlightPageBackSteps, useCoverFlightTarget } from "@/components/shared/cover-flight"
+import { useAfterPageEnter, useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { usePageBottomPad, usePageTop } from "@/components/shared/phone-screen"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
@@ -186,7 +185,6 @@ export function AnimeEntryPage() {
     const palette = usePalette()
     const t = useTr()
     const router = useRouter()
-    const setRouteParams = useSetRouteParams()
     const serverStatus = useServerStatus()
     // R22: inside Settings → UI's live preview the page shows the preview's anime, keeps its view to itself and takes no player
     const preview = usePagePreview()
@@ -308,17 +306,8 @@ export function AnimeEntryPage() {
         if (hidden.includes(storedView)) setView(getAutomaticAnimeEntryView(entry, serverStatus, hidden))
     }, [storedView, hidden, entry, serverStatus, setView])
 
-    // An anime opened from this page (relations, recommendations) takes over the same page with its id; Back goes back
-    // through them like the WebView's history did, then leaves the page as usual
-    const [trail, setTrail] = React.useState<string[]>([])
-    const [shownId, setShownId] = React.useState(mediaId)
-    const [backTo, setBackTo] = React.useState<string | null>(null)
-    // only while the page is shown: an anime opened from elsewhere later starts a new trail (the blur cleared shownId)
-    if (focused && shownId !== mediaId) {
-        setShownId(mediaId)
-        if (mediaId === backTo) setBackTo(null)
-        else if (shownId && mediaId) setTrail(list => [...list, shownId])
-    }
+    // An anime opened from this page (relations, recommendations) takes over the same page; Back goes back through them
+    const { trail, trailBack } = usePageTrail(mediaId)
     // r10c New: the episodes' top lands right under the floating row (measured on screen), so the source starts 12dp below it
     const contentTop = top + (rail ? 16 : 0) + (headSlots.fresh && !foreign ? headSlots.topRoom : 0)
     const toEpisodes = useLatestFunction((animated: boolean) => headSlots.fresh && !foreign && !wide
@@ -394,26 +383,12 @@ export function AnimeEntryPage() {
     React.useEffect(() => startScroll(), [mediaId, startScroll])
     // V3: the same anime opened anew (not by Back) starts at the top too; the effect above only sees a new id
     useOnFreshOpen(startScroll)
-    // the cover flight's way back (registered later) lets these steps go first
-    useCoverFlightPageBackSteps(trail.length > 0)
-    const trailBack = () => {
-        const previous = trail[trail.length - 1]
-        setTrail(list => list.slice(0, -1))
-        setBackTo(previous)
-        setRouteParams({ id: previous, tab: undefined })
-    }
-    useCloseOnBack(trail.length > 0, trailBack)
-
     // Leaving the page resets the view (the web's useUnmount): the next anime starts from its own first view. Only marked
     // here (`left`); the switch waits until the page shows again: done here it rebuilt the hidden page while Back's cover
     // flew into its card
     useFocusEffect(React.useCallback(() => () => {
         switchedFor.current = null
         setLeft(true)
-        // the next anime opened from elsewhere starts a new trail
-        setTrail([])
-        setBackTo(null)
-        setShownId(null)
     }, []))
     const dropPlayNext = useSetAtom(__playback_dropPlayNextAtom)
     useFocusEffect(React.useCallback(() => () => dropPlayNext(mediaId), [dropPlayNext, mediaId]))
@@ -443,7 +418,7 @@ export function AnimeEntryPage() {
     const pageView: AnimeEntryView = view
 
     const tabs = getAnimeEntryTabs(t, entry, serverStatus, hidden)
-    const tabsRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)} items={tabs} />
+    const tabsRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)} items={tabs} wrap />
     // N1: the pinned copy in New's narrow head slot sizes its segments by their labels (Classic keeps the even split)
     const pinnedRow = tabs.length > 0 && <Tabs value={view} onValueChange={value => pickView(value as AnimeEntryView)}
         items={getAnimeEntryTabs(t, entry, serverStatus, hidden, headerNew)} fit={headerNew} />
@@ -778,12 +753,12 @@ function NextAiringEpisode({ entry, glass }: { entry: Anime_Entry, glass?: boole
     if (glass) return <View className="flex-row flex-wrap items-center gap-2 self-start rounded-full bg-sm-surface-raised/95 px-4 py-2.5">
         <CalendarDays size={16} color={colors.smTextMuted} />
         <Text className="text-[15px] font-semibold text-sm-text">{t("Episode", "Folge")} {next.episode}</Text>
-        <Text className="text-[15px] text-sm-text">{formatDistanceToNow(at, { addSuffix: true, ...locale })}</Text>
+        <Text className="text-[15px] text-sm-text">{formatAiringDistance(at, locale)}</Text>
         <Text className="text-[15px] text-sm-text-muted">{format(at, "EEEE", locale)}</Text>
     </View>
     return <View className="flex-row flex-wrap items-center gap-2">
         <Text className="text-lg font-semibold">{t("Episode", "Folge")} {next.episode}</Text>
-        <Text className="text-lg">{formatDistanceToNow(at, { addSuffix: true, ...locale })}</Text>
+        <Text className="text-lg">{formatAiringDistance(at, locale)}</Text>
         <CalendarDays size={18} color={colors.smTextMuted} />
         <Text className="text-lg text-sm-text-muted">{format(at, "EEEE", locale)}</Text>
     </View>

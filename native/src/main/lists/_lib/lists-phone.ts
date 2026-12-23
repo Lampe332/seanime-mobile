@@ -1,3 +1,4 @@
+import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays"
 import {
     AL_AnimeCollection_MediaListCollection_Lists,
     AL_AnimeCollection_MediaListCollection_Lists_Entries,
@@ -275,23 +276,26 @@ export function listDataOf(entry: ListEntry) {
     return { progress: entry.progress, score: entry.score, status: entry.status, startedAt: date(entry.startedAt), completedAt: date(entry.completedAt) }
 }
 
+/** From a day on the calendar counts, as next to a weekday on the anime page (formatAiringDistance) */
+const daysAhead = (ms: number, now: number) => Math.max(1, differenceInCalendarDays(now + ms, now))
+
 /** Time until an airing under a cover: "45 min", "5 h", "2 d" (German "45 Min.", "5 Std.", "2 Tagen"). */
-export function formatIn(t: Translate, ms: number) {
+export function formatIn(t: Translate, ms: number, now = Date.now()) {
     const minutes = Math.max(1, Math.round(ms / 60_000))
     if (minutes < 60) return t(`${minutes} min`, `${minutes} Min.`)
     const hours = Math.round(ms / 3_600_000)
     if (hours < 24) return t(`${hours} h`, `${hours} Std.`)
-    const days = Math.round(ms / 86_400_000)
+    const days = daysAhead(ms, now)
     return t(`${days} d`, days === 1 ? "1 Tag" : `${days} Tagen`)
 }
 
 /** The same time spelled out for screen readers: "2 days", "1 hour" ("2 Tagen", "1 Stunde" after German "in"). */
-export function formatInSpoken(t: Translate, ms: number) {
+export function formatInSpoken(t: Translate, ms: number, now = Date.now()) {
     const minutes = Math.max(1, Math.round(ms / 60_000))
     if (minutes < 60) return minutes === 1 ? t("1 minute", "1 Minute") : t(`${minutes} minutes`, `${minutes} Minuten`)
     const hours = Math.round(ms / 3_600_000)
     if (hours < 24) return hours === 1 ? t("1 hour", "1 Stunde") : t(`${hours} hours`, `${hours} Stunden`)
-    const days = Math.round(ms / 86_400_000)
+    const days = daysAhead(ms, now)
     return days === 1 ? t("1 day", "1 Tag") : t(`${days} days`, `${days} Tagen`)
 }
 
