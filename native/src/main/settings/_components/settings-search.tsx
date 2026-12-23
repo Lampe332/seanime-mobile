@@ -5,6 +5,7 @@ import { useTrackerOverview } from "@/api/hooks/trackers.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
 import { traktClientId } from "@/core/trackers/config"
 import { accountAtom, lastSyncAtom } from "@/lib/account/account-app"
+import { hasSafetyBackup } from "@/lib/app-backup"
 import { malFallback } from "@/main/settings/_lib/settings-mal"
 import { shownTrackers } from "@/main/settings/_lib/settings-trackers"
 import { cn } from "@/components/ui/core/styling"
@@ -67,11 +68,13 @@ function useSearchConditions(tablet: boolean): SearchConditions {
     const traktNotice = !!traktClientId()
     const lastSync = useAtomValue(lastSyncAtom)
     const importAvailable = useAtomValue(accountAtom).signedIn && lastSync?.state === "import-available"
+    const [canUndo] = React.useState(hasSafetyBackup)
     return React.useMemo(() => ({
         "SettingsUISection:bannerWorks": bannerWorks,
         "BannerGroup:!!shown": banner,
         "SpoilerGroup:hideSpoilers": !!hideSpoilers,
         "SettingsAppSection:adult": !!adult,
+        "BackupGroup:canUndo": canUndo,
         "SettingsAppSection:!cacheDisabled": !cacheDisabled,
         "StreamingGroup:enabled": !!stream,
         "StreamingGroup:autoSelect": !!streamAutoSelect,
@@ -84,7 +87,7 @@ function useSearchConditions(tablet: boolean): SearchConditions {
         "SettingsTrackersSection:trakt.available": traktAvailable,
         "TraktAttributionGroup:shown": traktNotice,
         "Overview:lastSync?.state === \"import-available\"": importAvailable,
-    }), [bannerWorks, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice, importAvailable])
+    }), [bannerWorks, banner, hideSpoilers, adult, cacheDisabled, stream, streamAutoSelect, debrid, debridAutoSelect, stardust, subtitleStyle, malChoice, malAvailable, traktAvailable, traktNotice, importAvailable, canUndo])
 }
 
 export function SettingsSearch({ t, sections, query, onQuery, onOpen, compact, tablet = false, children }: {

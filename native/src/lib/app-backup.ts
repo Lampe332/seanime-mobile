@@ -199,8 +199,14 @@ export function writeAppPreferences(preferences: Record<string, string>, removed
     writeStoredValues(withoutDeviceKeys(preferences), removed.filter(key => !isDeviceKey(key)))
 }
 
+/** Whether a restore can be undone; a folder that cannot be read has nothing to undo */
 export function hasSafetyBackup(): boolean {
-    return safetyFile().exists
+    try {
+        return safetyFile().exists
+    }
+    catch {
+        return false
+    }
 }
 
 /** The state before the last restore, or null when there was none */

@@ -18,6 +18,7 @@ export const SEARCH_CONDITIONS = [
     "BannerGroup:!!shown",
     "SpoilerGroup:hideSpoilers",
     "SettingsAppSection:adult",
+    "BackupGroup:canUndo",
     "SettingsAppSection:!cacheDisabled",
     "StreamingGroup:enabled",
     "StreamingGroup:autoSelect",

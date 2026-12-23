@@ -47,14 +47,7 @@ export function BackupGroup({ t }: { t: Translate }) {
     const language = useAppLanguage()
     const [busy, setBusy] = React.useState<"backup" | "restore" | null>(null)
     const [picked, setPicked] = React.useState<{ file: BackupFile, summary: BackupSummary, undo: boolean } | null>(null)
-    const [canUndo, setCanUndo] = React.useState(() => {
-        try {
-            return hasSafetyBackup()
-        }
-        catch {
-            return false
-        }
-    })
+    const [canUndo, setCanUndo] = React.useState(hasSafetyBackup)
 
     async function backUp(share: boolean) {
         setBusy("backup")
