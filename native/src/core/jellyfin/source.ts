@@ -43,6 +43,8 @@ type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "pause"> & Partial<Pick<CoreEnvironment, "keepSecret" | "unasked">>
 
 export const MEDIASERVER_TOKEN_SECRET = "seanime-mediaserver-token"
+/** The server the token was given for, kept beside it: a backup file or another device changes the settings, never where the token goes */
+export const MEDIASERVER_HOME_SECRET = "seanime-mediaserver-token-home"
 export const MEDIASERVER_SECTION = "mediaserver"
 export const SERIES_FRESH_MS = 6 * 60 * 60 * 1000
 export const RETRY_PAUSE_MS = 5 * 60 * 1000
@@ -138,7 +140,11 @@ export async function saveServerSettings(input: unknown, environment: Environmen
     const signedOut = "token" in input && !text(input.token)
     if ("token" in input) {
         if (!environment.keepSecret) throw new CoreError("this device cannot keep the media server's token safely")
+        await environment.keepSecret(MEDIASERVER_HOME_SECRET, signedOut ? null : homeText(next))
         await environment.keepSecret(MEDIASERVER_TOKEN_SECRET, text(input.token) || null)
+    }
+    else if (next.serverId !== before.serverId || next.url !== before.url || next.userId !== before.userId) {
+        await environment.keepSecret?.(MEDIASERVER_HOME_SECRET, homeText(next))
     }
     const database = await environment.database()
     const content: Record<string, string | boolean> = { ...next }
@@ -169,14 +175,30 @@ export async function keepServerToken(body: unknown, environment: Environment): 
     return rest
 }
 
-/** The signed-in server, or null when address, user or token is missing */
+type TokenHome = Pick<ServerSettings, "serverId" | "url" | "userId">
+const homeText = ({ serverId, url, userId }: TokenHome) => JSON.stringify({ serverId, url, userId })
+
+/** Where the kept token belongs. Signed in before this was kept: the address of the settings counts, once */
+async function tokenHome(settings: ServerSettings, environment: Environment): Promise<TokenHome> {
+    try {
+        const home: unknown = JSON.parse(await environment.secret(MEDIASERVER_HOME_SECRET) ?? "null")
+        if (isRecord(home) && text(home.url)) return { serverId: text(home.serverId), url: text(home.url), userId: text(home.userId) }
+    }
+    catch { /* unreadable: kept anew below */ }
+    await environment.keepSecret?.(MEDIASERVER_HOME_SECRET, homeText(settings))
+    return settings
+}
+
+/** The signed-in server, or null when address, user or token is missing or the token belongs to another server or user */
 export async function serverSession(environment: Environment): Promise<JellyfinSession | null> {
     const settings = await serverSettingsOf(environment)
     if (!settings.url || !settings.userId) return null
     const token = await environment.secret(MEDIASERVER_TOKEN_SECRET)
     if (!token) return null
+    const home = await tokenHome(settings, environment)
+    if (home.serverId !== settings.serverId || home.userId !== settings.userId) return null
     return {
-        serverId: settings.serverId, url: settings.url, userId: settings.userId, token,
+        serverId: settings.serverId, url: home.url, userId: settings.userId, token,
         identity: { device: settings.device || "Android", deviceId: settings.deviceId, version: settings.version || "0", dialect: settings.kind === "emby" ? "emby" : "jellyfin" },
     }
 }

@@ -46,3 +46,6 @@ example
 
 # Device screenshots (may show private content)
 /docs-shots/
+
+# private smoke tests against real services
+*.local.test.ts

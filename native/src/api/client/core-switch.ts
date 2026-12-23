@@ -5,6 +5,7 @@ import { type ApplyOptions, type ApplyResult, applyImport } from "@/core/list-im
 import { type ImportPlan, buildImportPlan } from "@/core/list-import/plan"
 import type { ImportItem } from "@/core/list-import/read"
 import { aniZipMetadata } from "@/core/library/metadata"
+import { forgetPasswordForOtherHost } from "@/core/nakama/guest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { NEEDS_THE_SERVER } from "@/lib/server/without-server"
 import { openOldData, secretStore } from "@/api/client/core-move"
@@ -127,6 +128,7 @@ export async function coreRestoreBackup(file: BackupFile, mode: RestoreMode, cur
     await watch.afterCallersTurn()
     watch.enter("restoring a backup")
     try {
+        if (mode === "replace") await forgetPasswordForOtherHost(file.tables.settings, coreEnvironment())
         return await restoreBackup(coreEnvironment(), file, mode, current)
     }
     finally {

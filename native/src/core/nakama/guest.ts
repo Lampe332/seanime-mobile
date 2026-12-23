@@ -95,6 +95,14 @@ export async function keepNakamaPassword(body: unknown, environment: Environment
     return body
 }
 
+/** Before a backup file replaces the settings: a host that is not the present one must never get the kept password */
+export async function forgetPasswordForOtherHost(sections: readonly Json[] | undefined, environment: Environment): Promise<void> {
+    if (!sections || !environment.keepSecret) return
+    const content = sections.find(row => row.section === "nakama")?.content
+    const next = hostBase(isRecord(content) ? text(content.remoteServerURL) : "")
+    if (next !== (await guestSettings(environment)).url) await environment.keepSecret(NAKAMA_PASSWORD_SECRET, null)
+}
+
 /** The status as the screens read it: the password field shows the kept password again */
 export async function withNakamaPassword(status: unknown, environment: Environment): Promise<unknown> {
     if (!isRecord(status) || !isRecord(status.settings) || !isRecord(status.settings.nakama)) return status

@@ -17,7 +17,7 @@ const SECRETS = [
     "/private/path",
     "q=frieren",
     "sessionid=77",
-    "nick",
+    "someone",
 ]
 
 const LOG = [
@@ -27,7 +27,7 @@ const LOG = [
     `settings saved password=s3cr3t-pa55 passcode: nakama-passcode-42`,
     `[ACCOUNT] info signed in as made.up@example.org`,
     `[Core] info AniList viewer MadeUpName, list of MadeUpName loaded`,
-    `[NAKAMA] info host file C:\\Users\\nick\\Videos\\Anime\\ep1.mkv and /home/nick/anime/ep2.mkv`,
+    `[NAKAMA] info host file C:\\Users\\someone\\Videos\\Anime\\ep1.mkv and /home/someone/anime/ep2.mkv`,
     `[SEARCH] info https://user:pw@anilist.co/private/path?q=frieren&sessionid=77`,
     `[Core] info changes for AniList: 1 sent, 0 dropped, 0 waiting`,
 ]
