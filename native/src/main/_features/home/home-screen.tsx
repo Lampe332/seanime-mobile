@@ -76,6 +76,7 @@ import { HomeScheduleCalendar } from "./home-schedule-calendar"
 import { carouselEmptyCause, HOME_ITEMS_PENDING, hasSectionGapBefore, myShowsPlace, resetCarouselOptions, resolveHomeItems, showsEmptyHome, withCurrentSchema } from "./home-layout"
 import { carouselDefaultName, homeOptionLabel } from "./home-section-info"
 import { __home_settingsModalOpen, HomeSettingsSheet } from "./home-settings-sheet"
+import { HomeWinter } from "./home-winter"
 import { MyShowsRow } from "./my-shows-row"
 import { FeatureBones } from "@/components/shared/phone-cards"
 import { Easing, useSharedValue, withTiming } from "react-native-reanimated"
@@ -224,6 +225,7 @@ export function HomeScreen() {
                     <PluginWebviewSlot slot="home-screen-bottom" />
                 </View>
             </ScrollView>
+            <HomeWinter />
             {overlay}
             <HomeSettingsSheet />
             <UnmatchedPhoneSheet unmatchedGroups={library.unmatchedGroups} />

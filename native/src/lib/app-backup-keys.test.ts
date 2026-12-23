@@ -56,6 +56,14 @@ describe("the keys a backup may carry", () => {
         expect(isSyncDeviceKey("sea-player-seek-forward-seconds")).toBe(false)
     })
 
+    it("the snow on Home stays with the device: in the file backup, never in the account's sync", () => {
+        for (const key of ["sea-ui-settings-winter-snow", "sea-ui-settings-winter-seen"]) {
+            expect(isSyncDeviceKey(key)).toBe(true)
+            expect(isDeviceKey(key)).toBe(false)
+        }
+        expect(isSyncDeviceKey("sea-ui-settings-winter")).toBe(false)
+    })
+
     it("matches whole names only where the list says so", () => {
         expect(isDeviceKey("seanime-mobile-airing-next")).toBe(true)
         expect(isDeviceKey("seanime-mobile-airing-notifications")).toBe(false)

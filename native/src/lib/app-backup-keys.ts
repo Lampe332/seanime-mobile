@@ -48,6 +48,8 @@ const SYNC_DEVICE_KEYS = [
     // the 4.6.0 UI (lib/theme/ui-settings.ts): layout, its parts, glass, color mode and motion depend on the screen and the GPU
     /^sea-ui-settings-(layout|glass|color-mode|motion|entry-banner)$/,
     /^sea-ui-settings-part-[a-z-]+$/,
+    // the snow on Home: each device has its own switch and its own first snow
+    /^sea-ui-settings-winter-(snow|seen)$/,
     /^sea-playback-downloaded-media$/,
     /^sea-player-anime4k$/,
     /^sea-player-decoding$/,

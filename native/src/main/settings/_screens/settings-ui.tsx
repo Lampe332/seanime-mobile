@@ -1,6 +1,7 @@
 import { headSlots } from "@/components/shared/page-head"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { type Translate } from "@/lib/app-language"
+import { type Translate, useAppLanguage } from "@/lib/app-language"
+import { APP_VARIANT_NAME } from "@/lib/app-variant"
 import { ANIME_COLLECTION_SORTING_OPTIONS, CONTINUE_WATCHING_SORTING_OPTIONS, MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 import { __navigationPreloadModeAtom, type NavigationPreloadMode } from "@/lib/navigation-preload-settings"
 import { THEME_DEFAULT_VALUES } from "@/lib/theme/theme-hooks"
@@ -38,7 +39,11 @@ import { ACCENT_IDS, buildPalette, customColor, DEFAULT_ACCENT, isAccentId } fro
 import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { CustomAccentSheet } from "@/main/settings/_components/custom-accent-sheet"
 import { colorModeAtom, type ColorMode } from "@/lib/theme/ui-settings"
-import { View } from "react-native"
+import { View, type ViewProps } from "react-native"
+import { parseISO } from "date-fns/parseISO"
+import { formatDate } from "@/lib/i18n/format"
+import { useToday } from "@/lib/use-clock"
+import { nextWinterDay, winterSnowAtom, winterTestDayAtom } from "@/lib/winter/winter-season"
 
 /** The banner tile that opens the photo picker (never stored: the pick is stored as "file:<name>") */
 const PHOTO = "photo"
@@ -304,6 +309,8 @@ function ScreenGroup({ t }: { t: Translate }) {
     const [showNavigation, setShowNavigation] = useAtom(showNavigationBarAtom)
     const [intro, setIntro] = useAtom(startAnimationAtom)
     const [sound, setSound] = useAtom(startSoundAtom)
+    const [snow, setSnow] = useAtom(winterSnowAtom)
+    const { nextDay, jumped } = useNextWinterDay()
     return <SettingsGroup title={t("Screen", "Bildschirm")}>
         <LocalSwitch label={t("Show status bar", "Statusleiste anzeigen")} checked={show} onCheckedChange={setShow} defaultChecked={false}
             note={t("Clock and battery at the top. Always hidden in the player. Only on this device.",
@@ -318,7 +325,45 @@ function ScreenGroup({ t }: { t: Translate }) {
         <LocalSwitch label={t("Start sound", "Startton")} checked={sound} onCheckedChange={setSound} defaultChecked disabled={!intro}
             note={t("A short sound with the start animation. Only on this device.",
                 "Ein kurzer Ton zur Startanimation. Nur auf diesem Gerät.")} />
+        <View {...nextDay}>
+            <LocalSwitch label={t("Snow on Home", "Schnee auf der Startseite")} checked={snow} onCheckedChange={next => !jumped.current && setSnow(next)} defaultChecked
+                note={t("From December 21 to January 6. Only on this device.", "Vom 21. Dezember bis 6. Januar. Nur auf diesem Gerät.")} />
+        </View>
     </SettingsGroup>
+}
+
+/**
+ * Test builds only: a long press on the snow's switch jumps to the next day of the winter, until the app restarts. The
+ * touches are only watched, the row keeps its press; `jumped` says that the press just ending was such a jump.
+ */
+function useNextWinterDay() {
+    const language = useAppLanguage()
+    const today = useToday()
+    const [testDay, setTestDay] = useAtom(winterTestDayAtom)
+    const jumped = React.useRef(false)
+    const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined)
+    const from = React.useRef({ x: 0, y: 0 })
+    const stop = () => clearTimeout(timer.current)
+    React.useEffect(() => () => clearTimeout(timer.current), [])
+    const nextDay: ViewProps = APP_VARIANT_NAME === "release" ? {} : {
+        onTouchStart: ({ nativeEvent: { pageX, pageY } }) => {
+            stop()
+            jumped.current = false
+            from.current = { x: pageX, y: pageY }
+            timer.current = setTimeout(() => {
+                const day = nextWinterDay(testDay ?? today)
+                jumped.current = true
+                setTestDay(day)
+                toast(formatDate(parseISO(day), language, "shortDayYear"))
+            }, 600)
+        },
+        onTouchMove: ({ nativeEvent: { pageX, pageY } }) => {
+            if (Math.hypot(pageX - from.current.x, pageY - from.current.y) > 10) stop()
+        },
+        onTouchEnd: stop,
+        onTouchCancel: stop,
+    }
+    return { nextDay, jumped }
 }
 
 /** Spoilers (moved from App in 4.5.1): what stays hidden of the episodes after your progress */
