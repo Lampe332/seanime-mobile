@@ -232,7 +232,7 @@ describe("torrent client in the core", () => {
         calls = []
         await download({ smartSelect: { enabled: true, missingEpisodeNumbers: [1] } })
         expect(calls.filter(call => call !== "add ab /storage/emulated/0/Anime/Show")[0]).toBe("resume ab")
-        expect((await list())![0].status).toBe("downloading")
+        expect((await list())![0].status).toBe("other")
     })
 
     it("pauses, resumes and removes with or without the files", async () => {
@@ -289,7 +289,7 @@ describe("torrent client in the core", () => {
         expect(etaOf({ ...base, bytesWanted: 600_000 })).toBe("10 minutes left")
         expect(etaOf({ ...base, bytesWanted: 7_200_000 })).toBe("2 hours left")
         expect(etaOf({ ...base, downRate: 0 })).toBe("No ETA")
-        for (const [state, word] of [["metadata", "downloading"], ["finished", "seeding"], ["seeding", "seeding"], ["paused", "paused"], ["checking", "other"]]) {
+        for (const [state, word] of [["metadata", "other"], ["finished", "seeding"], ["seeding", "seeding"], ["paused", "paused"], ["checking", "other"]]) {
             expect(clientStatusOf({ ...base, state })).toBe(word)
             expect(STATUSES).toContain(word)
         }
@@ -492,7 +492,7 @@ describe("the torrent client's notices and checks (4.2.0)", () => {
         current = withNotices(deviceRun())
         expect(await download()).toBe(true)
         expect(calls).toEqual(["add ab /storage/emulated/0/Anime/Show"])
-        expect((await list())!.map(torrent => [torrent.status, torrent.error])).toEqual([["downloading", ""]])
+        expect((await list())!.map(torrent => [torrent.status, torrent.error])).toEqual([["other", ""]])
         await tick({ state: "metadata", hasMetadata: false, progress: 0, bytesDone: 0, bytesWanted: 0 })
         expect(updates.at(-1)).toEqual({ title: "[Group] Show (01-03)", text: "Getting file list…", done: 0, total: 0 })
         metadata = true
@@ -541,5 +541,147 @@ describe("the torrent client's notices and checks (4.2.0)", () => {
         free = 2000
         expect(await download()).toBe(true)
         expect((await list())!.map(torrent => torrent.hash)).toEqual([BATCH])
+    })
+})
+
+describe("the torrent client's downloads end to end", () => {
+    const FOLDER = "/storage/emulated/0/Anime/Show"
+    const LINKED = { name: "[Group] Show (01-03)", infoHash: BATCH, magnetLink: `magnet:?xt=urn:btih:${BATCH}` }
+    const status = (fields: Partial<TorrentDeviceStatus> = {}): TorrentDeviceStatus => ({
+        infoHash: BATCH, name: "[Group] Show (01-03)", state: "downloading", error: "", hasMetadata: true, progress: 0.45, downRate: 1000,
+        upRate: 0, peers: 1, seeds: 1, bytesDone: 1, bytesWanted: 2, ...fields,
+    })
+    const rest = async () => {
+        for (let i = 0; i < 6; i++) await settled()
+    }
+    const tick = async (fields: Partial<TorrentDeviceStatus> = {}) => {
+        listeners.forEach(listener => listener([status(fields)]))
+        await rest()
+    }
+    const only = (...episodes: number[]) => ({ smartSelect: { enabled: true, missingEpisodeNumbers: episodes } })
+    const restart = async () => {
+        forgetTorrentClient()
+        forgetTorrentStream()
+        current = deviceRun()
+        calls = []
+        resumeClientAtStart(environment)
+        await rest()
+    }
+
+    it("two choices before the file list came: both are loaded, not only the second", async () => {
+        metadata = false
+        await download(only(2))
+        await download(only(3))
+        metadata = true
+        await tick()
+        // 1 and the opening are left out, 2 and 3 are not
+        expect(disk.get(BATCH)!.priorities).toEqual({ 0: 0, 1: 4, 2: 4, 3: 0 })
+    })
+
+    it("two choices before the file list came, then a restart: both are loaded", async () => {
+        metadata = false
+        await download(only(2))
+        await download(only(3))
+        await restart()
+        metadata = true
+        await tick()
+        expect(disk.get(BATCH)!.priorities).toEqual({ 0: 0, 1: 4, 2: 4, 3: 0 })
+    })
+
+    it("a second choice while the first still waits for the file list: neither switches the other's file off", async () => {
+        metadata = false
+        const device = deviceRun()
+        // the first request waits here until the second one is in
+        let go: () => void = () => undefined
+        const gate = new Promise<void>(resolve => go = resolve)
+        current = { ...device, wait: () => gate }
+        const first = download(only(2))
+        await rest()
+        const second = download(only(3))
+        await rest()
+        metadata = true
+        go()
+        await Promise.all([first, second])
+        const { 1: two, 2: three, ...others } = disk.get(BATCH)!.priorities
+        expect(others).toEqual({ 0: 0, 3: 0 })
+        expect([two, three]).not.toContain(0)
+    })
+
+    it("a torrent in the list keeps the folder its files are in", async () => {
+        await download(only(2))
+        await download({ ...only(3), destination: "/storage/emulated/0/Other" })
+        expect((await list())![0].contentPath).toBe(`${FOLDER}/[Group] Show (01-03)`)
+        expect(disk.get(BATCH)!.folder).toBe(FOLDER)
+    })
+
+    it("a torrent the session lost is added again at the next start, with its files", async () => {
+        await download({ torrents: [LINKED], smartSelect: { enabled: false } })
+        disk.clear()
+        await restart()
+        expect(disk.get(BATCH)?.folder).toBe(FOLDER)
+        expect((await list())![0].status).toBe("downloading")
+        // the same by hand
+        disk.clear()
+        current = deviceRun()
+        expect((await list())![0].status).toBe("error")
+        await act(BATCH, "resume")
+        expect((await list())![0].status).toBe("downloading")
+    })
+
+    it("a lost torrent downloaded again goes into the folder chosen now, only with the files chosen now", async () => {
+        await download({ torrents: [LINKED], ...only(2) })
+        disk.clear()
+        forgetTorrentClient()
+        current = deviceRun()
+        await download({ torrents: [LINKED], ...only(3), destination: "/storage/emulated/0/Other" })
+        expect(disk.get(BATCH)).toMatchObject({ folder: "/storage/emulated/0/Other", priorities: { 0: 0, 1: 0, 3: 0 } })
+        expect((await list())![0].contentPath).toBe("/storage/emulated/0/Other/[Group] Show (01-03)")
+    })
+
+    it("one of several torrents cannot be added: the others are, and the error is told", async () => {
+        const device = deviceRun()
+        current = {
+            ...device,
+            addMagnet: async (uri, folder) => {
+                if (uri.includes(BATCH)) throw new Error("ERR_TORRENT: broken")
+                return device.addMagnet(uri, folder)
+            },
+        }
+        await expect(download({ torrents: [LINKED, { name: "Single", infoHash: SINGLE }], smartSelect: { enabled: false } })).rejects.toThrow(/broken/)
+        expect((await list())!.map(torrent => torrent.hash)).toEqual([SINGLE])
+    })
+
+    it("a finished torrent that is checked at the app's start is no download that just ended", async () => {
+        await download({ smartSelect: { enabled: false } })
+        disk.get(BATCH)!.state = "seeding"
+        await restart()
+        current = withNotices(current)
+        await tick({ state: "checking", progress: 0.2 })
+        await tick({ state: "seeding", progress: 1 })
+        expect(ends).toEqual([])
+    })
+
+    it("a torrent whose files are all there already is told as finished once they are checked", async () => {
+        current = withNotices(deviceRun())
+        await download({ smartSelect: { enabled: false } })
+        await tick({ state: "checking", progress: 0.2 })
+        await tick({ state: "seeding", progress: 1 })
+        expect(ends).toEqual(["Download finished: [Group] Show (01-03)"])
+    })
+
+    it("the service that holds the app went away while a torrent loads: it is started again", async () => {
+        const device = withNotices(deviceRun()) as TorrentDevice & { notices: TorrentNotices }
+        device.notices.update = async () => false
+        current = device
+        await download()
+        await tick()
+        // it may take a moment to start
+        clock += 10_000
+        await tick()
+        expect(held).toEqual([true])
+        clock += 25_000
+        await tick()
+        await tick()
+        expect(held).toEqual([true, true])
     })
 })

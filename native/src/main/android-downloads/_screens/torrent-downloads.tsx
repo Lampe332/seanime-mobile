@@ -6,6 +6,7 @@ import { ActionRow, Facts, Notice, RowGroup } from "@/components/shared/phone-ki
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
+import { percentOf } from "@/core/torrent/torrent-notice"
 import { type Translate, useTr } from "@/lib/app-language"
 import type { DownloadsLook } from "@/main/android-downloads/_lib/downloads-look"
 import { type TorrentGroupKey, torrentGroups } from "@/main/android-downloads/_lib/torrent-groups"
@@ -40,9 +41,9 @@ function rowMeta(torrent: TorrentClient_Torrent, t: Translate) {
     const state = torrentStateOf(torrent)
     if (state === "seeding" || state === "done") return [torrentStateText(state, t).short, torrent.size].join(" · ")
     if (state === "downloading") {
-        return [`${Math.round(torrent.progress * 100)} %`, torrent.size, `↓ ${torrent.downSpeed}`, etaLabel(torrent.eta, t)].filter(Boolean).join(" · ")
+        return [`${percentOf(torrent.progress)} %`, torrent.size, `↓ ${torrent.downSpeed}`, etaLabel(torrent.eta, t)].filter(Boolean).join(" · ")
     }
-    return [torrentStateText(state, t).short, `${Math.round(torrent.progress * 100)} %`, torrent.size].join(" · ")
+    return [torrentStateText(state, t).short, `${percentOf(torrent.progress)} %`, torrent.size].join(" · ")
 }
 
 /** Who the torrent is connected to: only while it loads or seeds, a paused or waiting one has nobody */
@@ -142,7 +143,7 @@ export function TorrentDownloads({ active, look }: { active: boolean, look: Down
                     <Text className="text-[15px] leading-[22px] text-sm-text-muted">{sheetText!.note}</Text>
                 </View>
                 <Facts items={[
-                    { label: t("Progress", "Fortschritt"), value: `${Math.round(open.progress * 100)} % · ${open.size}` },
+                    { label: t("Progress", "Fortschritt"), value: `${percentOf(open.progress)} % · ${open.size}` },
                     ...peopleFacts(open, t),
                     ...(open.contentPath ? [{ label: t("Saved to", "Speicherort"), value: open.contentPath }] : []),
                     ...(open.error ? [{ label: t("Error", "Fehler"), value: open.error }] : []),

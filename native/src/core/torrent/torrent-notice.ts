@@ -34,7 +34,8 @@ export type NoticeTorrent = { hash: string, name: string, status: TorrentDeviceS
 export const isLoading = (status: TorrentDeviceStatus) => !status.error && (status.state === "downloading" || status.state === "metadata" || status.state === "checking")
 
 const hasFileList = (status: TorrentDeviceStatus) => status.hasMetadata && status.state !== "metadata"
-const percentOf = (progress: number) => Math.round(Math.min(1, Math.max(0, progress)) * 100)
+/** The progress in whole percent; 100 only when everything is there */
+export const percentOf = (progress: number) => progress >= 1 ? 100 : Math.min(99, Math.round(Math.max(0, progress) * 100))
 
 /** Seconds until the wanted bytes are there; null: not known (not loading, nothing comes in), 0: nothing left */
 function secondsLeft(status: TorrentDeviceStatus): number | null {
@@ -135,17 +136,20 @@ const phaseOf = (status: TorrentDeviceStatus): Phase => status.error ? "failed" 
 /**
  * Which torrents just ended: finished once per torrent (also when it is checked again and finishes a second time),
  * failed each time it falls into an error. What is seen first counts as before: a torrent already done when the app
- * starts tells nothing.
+ * starts tells nothing, and one whose files are checked at the start is seen only after that; one just asked for
+ * (`expect`) counts from its check on.
  */
 export function endWatch() {
     const seen = new Map<string, Phase>()
     const finished = new Set<string>()
+    const asked = new Set<string>()
     return {
         ends(torrents: NoticeTorrent[]): TorrentEnd[] {
             const ends: TorrentEnd[] = []
             for (const { hash, name, status } of torrents) {
                 const phase = phaseOf(status)
                 const before = seen.get(hash)
+                if (before === undefined && status.state === "checking" && phase === "open" && !asked.has(hash)) continue
                 seen.set(hash, phase)
                 if (before === undefined || before === phase) continue
                 if (phase === "finished" && !finished.has(hash)) {
@@ -156,8 +160,13 @@ export function endWatch() {
             }
             return ends
         },
+        /** The user just asked for it: complete after the check of its files, its end is told */
+        expect(hash: string) {
+            asked.add(hash)
+        },
         /** A removed torrent; added again it is new */
         forget(hash: string) {
+            asked.delete(hash)
             seen.delete(hash)
             finished.delete(hash)
         },

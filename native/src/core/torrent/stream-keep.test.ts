@@ -284,3 +284,30 @@ describe("keeping the stream (4.2.0, \"Keep in library\")", () => {
         expect(calls).toEqual([`move ${SHOW}`])
     })
 })
+
+describe("downloading the torrent of the running stream from the search", () => {
+    const get = () => ask("POST", "/api/v1/torrent-client/download", {
+        torrents: [{ name: "[Group] Show (01-03)", infoHash: HASH, provider: "test" }], destination: SHOW,
+        smartSelect: { enabled: true, missingEpisodeNumbers: [3] }, media: { id: 4242 },
+    })
+
+    it("moves its files into the anime's folder and loads the chosen episode on top", async () => {
+        await start(2)
+        calls = []
+        expect(await get()).toBe(true)
+        expect(calls).toContain(`move ${SHOW}`)
+        expect(calls).toContain("priority 2=4")
+        expect(calls.filter(call => /^priority \d=0$/.test(call))).toEqual([])
+        expect((await clientList())?.map(torrent => torrent.contentPath)).toEqual([`${SHOW}/[Group] Show (01-03)`])
+    })
+
+    it("a move that fails is told, and the client has no such torrent", async () => {
+        await start(2)
+        moveStorage = async () => {
+            throw new Error("No space left on device")
+        }
+        await expect(get()).rejects.toThrow("the files could not be moved: No space left on device")
+        expect(await clientList()).toBeNull()
+        expect(runningTorrentStream()).toMatchObject({ infoHash: HASH })
+    })
+})

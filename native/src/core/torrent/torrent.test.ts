@@ -8,7 +8,7 @@ import { CoreError } from "../errors"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { coreAnswerFor } from "../index"
 import { type CoreEnvironment } from "../registry"
-import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, playerExtrasOf, runningTorrentStream, torrentHearsPlayer, torrentFileAddressOf, streamStateOf } from "./torrent"
+import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeFilesOf, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, playerExtrasOf, runningTorrentStream, torrentHearsPlayer, torrentFileAddressOf, streamStateOf } from "./torrent"
 
 type Json = Record<string, unknown>
 
@@ -565,5 +565,30 @@ describe("what the player is told about the anime", () => {
     it("still names anime and episode when the episode list cannot be loaded, so the progress is not lost (4.6.1)", async () => {
         web = null
         expect(await playerExtrasOf(environment, 999, 3)).toMatchObject({ media: { id: 999 }, episode: { episodeNumber: 3, progressNumber: 3 } })
+    })
+})
+
+describe("the files of the missing episodes in a batch", () => {
+    const batch = (from: number, to: number, folder = "Show") => Array.from({ length: to - from + 1 }, (_, i) => {
+        const path = `${folder}/[Group] Show - ${String(from + i).padStart(2, "0")} [1080p].mkv`
+        return { index: i, path, ...episodeOfName(path) }
+    })
+    const SECOND = { episodeCount: 12, absoluteOffset: 12 }
+    const numbers = (files: { episode: number }[]) => files.map(file => file.episode)
+
+    it("a later season numbered on from the first: its own files, not the first season's", () => {
+        expect(numbers(episodeFilesOf(batch(1, 24), [1, 2], SECOND))).toEqual([13, 14])
+        expect(numbers(episodeFilesOf(batch(13, 24), [1, 12], SECOND))).toEqual([13, 24])
+        // the offset is not known: counted from the lowest number
+        expect(numbers(episodeFilesOf(batch(13, 24), [1, 2], { episodeCount: 12, absoluteOffset: 0 }))).toEqual([13, 14])
+    })
+
+    it("numbers that are the entry's own are taken as they are", () => {
+        expect(numbers(episodeFilesOf(batch(1, 12), [2, 3], SECOND))).toEqual([2, 3])
+        expect(numbers(episodeFilesOf(batch(1, 24), [2, 3], { episodeCount: 24, absoluteOffset: 0 }))).toEqual([2, 3])
+        expect(numbers(episodeFilesOf(batch(1, 24), [2, 3], { episodeCount: 0, absoluteOffset: 0 }))).toEqual([2, 3])
+        // each season counted anew: the numbers stand twice
+        expect(numbers(episodeFilesOf([...batch(1, 13, "Season 1"), ...batch(1, 13, "Season 2")], [2], SECOND))).toEqual([2, 2])
+        expect(episodeFilesOf(batch(1, 3), [9], SECOND)).toEqual([])
     })
 })

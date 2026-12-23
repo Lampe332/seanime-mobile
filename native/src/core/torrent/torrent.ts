@@ -360,7 +360,7 @@ export type FileWanted = {
  * Whether a collection numbers on through its seasons (1–48 over two): every number stands in one folder and season only.
  * A collection that counts each season anew ("Season 1/01", "Season 2/01", S01E01 and S02E01) has a number twice.
  */
-function numbersOn(episodes: { file: TorrentDeviceFile, episode: number, season: number }[]): boolean {
+function numbersOn(episodes: { file: Pick<TorrentDeviceFile, "path">, episode: number, season: number }[]): boolean {
     const places = new Map<number, string>()
     for (const one of episodes) {
         const place = `${one.file.path.slice(0, Math.max(0, one.file.path.length - nameOf(one.file.path).length))}|${one.season}`
@@ -417,6 +417,25 @@ export function fileChoiceOf(files: TorrentDeviceFile[], wanted: FileWanted): { 
     const absolute = episodes.filter(one => one.episode === lowest + wanted.episodeNumber - 1)
     if (absolute.length === 0) return null
     return { file: largest(absolute)!.file, how: `${counts}, absolute numbering from ${lowest} (episode count ${count}), the largest (${amount(largest(absolute)!.file.size)})` }
+}
+
+/**
+ * The video files of these episodes of the anime ("only missing episodes"), numbered as `fileChoiceOf` reads them: on
+ * from the earlier seasons, else by their own number, else counted from the lowest one past the anime's episode count.
+ */
+export function episodeFilesOf<T extends { path: string, episode: number, season: number, extra: boolean }>(videos: T[], episodes: number[], { episodeCount, absoluteOffset }: Numbering): T[] {
+    const all = videos.filter(one => !one.extra)
+    const numbered = all.filter(one => one.episode > 0)
+    const highest = Math.max(0, ...numbered.map(one => one.episode))
+    const past = episodeCount > 0 && highest > episodeCount
+    if (past && absoluteOffset > 0 && numbersOn(numbered.map(one => ({ file: one, episode: one.episode, season: one.season })))) {
+        const onward = numbered.filter(one => episodes.includes(one.episode - absoluteOffset))
+        if (onward.length > 0) return onward
+    }
+    const own = all.filter(one => episodes.includes(one.episode))
+    if (own.length > 0 || !past) return own
+    const lowest = Math.min(...numbered.map(one => one.episode))
+    return lowest > 1 ? numbered.filter(one => episodes.includes(one.episode - lowest + 1)) : []
 }
 
 /** The file of a torrent to stream (`fileChoiceOf` without the words) */
@@ -772,13 +791,13 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
 /** The type of a video file by its ending, for the player */
 export const mimeOf = (path: string) => MIME[extensionOf(path)] ?? "video/*"
 
-type Numbering = Required<Pick<FileWanted, "episodeCount" | "absoluteOffset">>
+export type Numbering = Required<Pick<FileWanted, "episodeCount" | "absoluteOffset">>
 
 /**
  * The anime's number of episodes as the core knows it (0: unknown) and the episodes of its earlier seasons (the
  * metadata's absolute number of episode 1, less 1, as the entry's `absoluteOffset`, library.ts); both 0 when unknown
  */
-async function numberingOf(environment: CoreEnvironment, mediaId: number): Promise<Numbering> {
+export async function numberingOf(environment: CoreEnvironment, mediaId: number): Promise<Numbering> {
     const built = await animeWithEpisodes(environment, mediaId).catch(() => null)
     const first = isRecord(built?.metadata?.episodes) ? built.metadata.episodes["1"] : null
     return {

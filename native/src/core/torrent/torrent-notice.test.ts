@@ -1,6 +1,6 @@
 // geschrieben nach: Plan Seanime_Chamok_Plan_420.md Abschnitt B (Text wie in der Liste, mehrere Torrents, Metadaten fehlen, Drosselung, Fertig einmal); Namen und Zahlen erfunden
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { endNoticeOf, endWatch, type NoticeTorrent, noticeThrottle, type OngoingNotice, ongoingNoticeOf, spaceText, type Translate } from "./torrent-notice"
+import { endNoticeOf, endWatch, type NoticeTorrent, noticeThrottle, type OngoingNotice, ongoingNoticeOf, percentOf, spaceText, type Translate } from "./torrent-notice"
 import type { TorrentDeviceStatus } from "./torrent"
 
 const en: Translate = english => english
@@ -71,6 +71,26 @@ describe("the torrent client's notice", () => {
         expect(watch.ends([torrent("a", "Show", { state: "seeding" })])).toHaveLength(1)
         expect(endNoticeOf({ hash: "a", name: "Show", kind: "finished", error: "" }, en)).toEqual({ title: "Download finished: Show", text: "Saved to your library folder" })
         expect(endNoticeOf({ hash: "b", name: "Two", kind: "failed", error: "disk full" }, de)).toEqual({ title: "Download fehlgeschlagen: Two", text: "disk full" })
+    })
+
+    it("a torrent first seen while it is checked was there before, unless it was just asked for", () => {
+        const watch = endWatch()
+        expect(watch.ends([torrent("a", "Show", { state: "checking" })])).toEqual([])
+        expect(watch.ends([torrent("a", "Show", { state: "seeding" })])).toEqual([])
+        // checked and not complete: it goes on loading, its end is told
+        watch.ends([torrent("b", "Two", { state: "checking" })])
+        watch.ends([torrent("b", "Two")])
+        expect(watch.ends([torrent("b", "Two", { state: "seeding" })])).toHaveLength(1)
+        watch.expect("c")
+        watch.ends([torrent("c", "Three", { state: "checking" })])
+        expect(watch.ends([torrent("c", "Three", { state: "seeding" })])).toHaveLength(1)
+    })
+
+    it("says 100 % only when everything is there", () => {
+        expect(percentOf(0.996)).toBe(99)
+        expect(percentOf(0.994)).toBe(99)
+        expect(percentOf(0.45)).toBe(45)
+        expect(percentOf(1)).toBe(100)
     })
 
     it("words a download that does not fit with its numbers", () => {

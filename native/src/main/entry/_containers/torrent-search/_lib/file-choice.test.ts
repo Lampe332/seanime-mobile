@@ -40,6 +40,12 @@ describe("the download sheet's file choice", () => {
         expect(defaultFileChoice(rows, [27, 28], true).size).toBe(5)
     })
 
+    it("a later season numbered on from the first starts from its own episodes", () => {
+        const rows = fileRowsOf(Array.from({ length: 24 }, (_, i) => preview(i, `[ASW] Show - ${String(i + 1).padStart(2, "0")}.mkv`, i + 1, 300 * MiB)))
+        expect([...defaultFileChoice(rows, [1, 2], true, { episodeCount: 12, absoluteOffset: 12 })]).toEqual([12, 13])
+        expect([...defaultFileChoice(rows, [1, 2], true)]).toEqual([0, 1])
+    })
+
     it("adds up the chosen files live and says whether they fit", () => {
         const rows = fileRowsOf(PREVIEWS)
         let chosen = defaultFileChoice(rows, [2, 3], true)

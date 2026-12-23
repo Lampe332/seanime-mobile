@@ -10,12 +10,15 @@ import {
     addTorrent,
     amount,
     deviceOf,
+    episodeFilesOf,
     episodeOfName,
     filesOf,
     isVideo,
     keep,
+    numberingOf,
     runningTorrentStream,
     type TorrentDevice,
+    type TorrentDeviceFile,
     type TorrentDeviceStatus,
     type TorrentFinder,
     torrentOf,
@@ -58,8 +61,13 @@ const isRecord = (value: unknown): value is Json => typeof value === "object" &&
 const PREFIX = "client:"
 const isInfoHash = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{40}$/.test(value)
 
-/** `choice`: the files still to be chosen, kept so that a restart before the file list came does not load every file */
-type ClientRow = { hash: string, name: string, destination: string, mediaId: number, addedAt: string, choice?: FileChoice }
+/**
+ * `choice`: the files still to be chosen, kept so that a restart before the file list came does not load every file.
+ * `again`: how to add the torrent once more when the session lost it; gone with the choice, else every file would load.
+ */
+type ClientRow = {
+    hash: string, name: string, destination: string, mediaId: number, addedAt: string, choice?: FileChoice, again?: { torrent: Json, magnet: string }
+}
 
 async function clientRows(environment: CoreEnvironment): Promise<ClientRow[]> {
     const database = await environment.database()
@@ -87,11 +95,14 @@ async function enqueue(device: TorrentDevice, infoHash: string): Promise<void> {
 let known = new Map<string, ClientRow>()
 let unlisten: (() => void) | null = null
 let held: boolean | null = null
+let heldAt = 0
+/** A held process whose notice cannot be shown for this long has lost its service (Android ends it after its hours) */
+const SERVICE_STARTS_MS = 30_000
 let resumedAtStart = false
 let ends = endWatch()
 let shown: ReturnType<typeof noticeThrottle> | null = null
 /** Torrents whose files are chosen once their file list is there (it was not within the download's request) */
-let choosing = new Map<string, FileChoice>()
+let choosing = new Set<string>()
 
 /** Tests: nothing listens, nothing is held, the next run resumes again */
 export function forgetTorrentClient() {
@@ -102,7 +113,7 @@ export function forgetTorrentClient() {
     resumedAtStart = false
     ends = endWatch()
     shown = null
-    choosing = new Map()
+    choosing = new Set()
 }
 
 /** The notices of the device (api/client/core-torrent.ts); the type of the device in torrent.ts does not name them */
@@ -110,9 +121,10 @@ const noticesOf = (device: TorrentDevice): TorrentNotices | undefined => (device
 const ENGLISH: Translate = en => en
 const wordsOf = (device: TorrentDevice): Translate => noticesOf(device)?.t ?? ENGLISH
 
-async function hold(device: TorrentDevice, on: boolean) {
+async function hold(device: TorrentDevice, environment: CoreEnvironment, on: boolean) {
     if (held === on || !device.keepRunning) return
     held = on
+    heldAt = environment.now()
     // a new notice (or none): the next progress goes out at once
     shown?.reset()
     const done = await device.keepRunning(on, wordsOf(device)("Torrent download", "Torrent-Download")).catch(() => false)
@@ -142,29 +154,56 @@ function tell(device: TorrentDevice, environment: CoreEnvironment, torrents: Not
         void notices.end(end.hash, title, text).catch(() => false)
     }
     if (!notices || !held) return
-    shown ??= noticeThrottle(notice => notices.update(notice), environment.now)
+    shown ??= noticeThrottle(async notice => {
+        const done = await notices.update(notice).catch(() => false)
+        // the service is gone: the next status starts it again
+        if (!done && held && environment.now() - heldAt > SERVICE_STARTS_MS) held = null
+        return done
+    }, environment.now)
     shown.offer(ongoingNoticeOf(torrents, t))
 }
 
-/** The kept row without the choice that is done; a torrent removed meanwhile stays removed */
-async function choiceDone(environment: CoreEnvironment, infoHash: string) {
-    const row = (await clientRows(environment)).find(one => one.hash === infoHash)
-    if (!row?.choice) return
-    const { choice: _choice, ...rest } = row
+const rowOf = async (environment: CoreEnvironment, infoHash: string) => (await clientRows(environment)).find(row => row.hash === infoHash)
+
+/** The kept row without the choice that is done; a torrent removed meanwhile stays removed, a newer choice stays */
+async function choiceDone(environment: CoreEnvironment, infoHash: string, done?: FileChoice) {
+    const row = await rowOf(environment, infoHash)
+    if (!row?.choice || (done && JSON.stringify(row.choice) !== JSON.stringify(done))) return
+    const { choice: _choice, again: _again, ...rest } = row
     await keep(environment, `${PREFIX}${infoHash}`, rest)
+}
+
+/**
+ * Waits for the file list, then loads the files the row asks for by then (a second request may have added its own
+ * meanwhile) → their bytes; null: nothing is left to choose.
+ */
+async function chooseKept(device: TorrentDevice, environment: CoreEnvironment, infoHash: string, more = false): Promise<number | null> {
+    const files = await fileListOf(device, infoHash, environment)
+    const choice = (await rowOf(environment, infoHash))?.choice
+    if (!choice) return null
+    const bytes = await chooseFiles(device, infoHash, files, choice, environment, more)
+    await choiceDone(environment, infoHash, choice)
+    return bytes
 }
 
 /** Files chosen for a torrent whose file list came only after the download's request */
 async function chooseLater(device: TorrentDevice, environment: CoreEnvironment, status: TorrentDeviceStatus) {
-    const choice = choosing.get(status.infoHash)
-    if (!choice || !status.hasMetadata || status.error) return
+    if (!choosing.has(status.infoHash) || !status.hasMetadata || status.error) return
     choosing.delete(status.infoHash)
-    await chooseFiles(device, status.infoHash, choice, environment).catch(error => {
+    await chooseKept(device, environment, status.infoHash).catch(async error => {
         device.note?.(`torrent client: files could not be chosen later (${error instanceof Error ? error.message : String(error)})`)
+        await choiceDone(environment, status.infoHash)
     })
-    await choiceDone(environment, status.infoHash)
     // the files are chosen (or could not be): now the torrent takes its turn in the queue
     await enqueue(device, status.infoHash)
+}
+
+/** Whether the session has the torrent; one it lost (its resume data is gone) is added again as it was, if the row says how */
+async function isBack(device: TorrentDevice, row: ClientRow): Promise<boolean> {
+    if (await device.status(row.hash).then(() => true, () => false)) return true
+    if (!row.again) return false
+    device.note?.("torrent client: the session lost a torrent, it is added again")
+    return addTorrent(device, row.again.torrent, row.again.magnet, row.destination).then(hash => hash === row.hash, () => false)
 }
 
 /** Listens to the session while the client has torrents: the process is held exactly while one of them loads */
@@ -175,19 +214,19 @@ async function watchClient(device: TorrentDevice, environment: CoreEnvironment) 
     if (known.size === 0) {
         unlisten?.()
         unlisten = null
-        await hold(device, false)
+        await hold(device, environment, false)
         return
     }
     unlisten ??= device.onStatus(statuses => {
         const torrents = torrentsOf(statuses, wordsOf(device))
-        void hold(device, torrents.some(torrent => isLoading(torrent.status) || torrent.status.state === "queued"))
+        void hold(device, environment, torrents.some(torrent => isLoading(torrent.status) || torrent.status.state === "queued"))
         tell(device, environment, torrents)
         for (const torrent of torrents) if (choosing.has(torrent.hash)) void chooseLater(device, environment, torrent.status)
     })
     // at once as well, not only with the next status a second later
     let loading = false
     for (const hash of known.keys()) loading ||= await device.status(hash).then(status => isLoading(status) || status.state === "queued", () => false)
-    await hold(device, loading)
+    await hold(device, environment, loading)
 }
 
 /**
@@ -203,11 +242,11 @@ export function resumeClientAtStart(environment: CoreEnvironment): void {
         const device = await deviceOf(environment)
         let back = 0
         for (const row of rows) {
-            if (!(await device.status(row.hash).then(() => true, () => false))) continue
+            if (!(await isBack(device, row))) continue
             back++
             // its files are chosen first (chooseLater, which queues it)
             if (row.choice) {
-                choosing.set(row.hash, row.choice)
+                choosing.add(row.hash)
                 continue
             }
             // the module no longer knows that a torrent paused before the restart belongs to the queue
@@ -236,8 +275,9 @@ export function clientStatusOf(status: TorrentDeviceStatus): string {
     if (status.error) return "error"
     if (status.state === "paused") return "paused"
     if (status.state === "finished" || status.state === "seeding") return "seeding"
-    if (status.state === "downloading" || status.state === "metadata") return "downloading"
+    if (status.state === "downloading") return "downloading"
     if (status.state === "queued") return "queued"
+    // still without its file list, or its files are checked ("Preparing")
     return "other"
 }
 
@@ -286,12 +326,18 @@ export async function torrentClientAction(request: CoreRequest, environment: Cor
     if (action.startsWith("open")) throw new CoreError("opening a folder is not available on the phone", 400)
     if (!["pause", "resume", "remove", "remove-keep-files"].includes(action)) throw new CoreError(`the torrent client of the core does not know the action "${action}"`, 400)
     const hash = typeof body.hash === "string" ? body.hash.toLowerCase() : ""
-    if (!(await clientRows(environment)).some(row => row.hash === hash)) throw new CoreError("the torrent client has no such torrent", 404)
+    const row = await rowOf(environment, hash)
+    if (!row) throw new CoreError("the torrent client has no such torrent", 404)
     const device = await deviceOf(environment)
     if (action === "pause" || action === "resume") {
         if (!device.setPaused) throw new CoreError("torrents cannot be paused here")
         // a resumed torrent takes its turn again, also when the start's enqueue has not come to it yet
-        if (action === "resume") await enqueue(device, hash)
+        if (action === "resume") {
+            await isBack(device, row)
+            // its files are chosen first (chooseLater, which queues it)
+            if (row.choice) choosing.add(hash)
+            else await enqueue(device, hash)
+        }
         await device.setPaused(hash, action === "pause")
     }
     else {
@@ -326,40 +372,53 @@ function folderOf(destination: unknown): string {
     return text.startsWith("/") ? text : ""
 }
 
-type FileChoice = { smart: number[], deselected: number[] }
+/** `mediaId`: whose episodes `smart` names; `also`: an earlier choice still to be made, its files are loaded too */
+type FileChoice = { smart: number[], deselected: number[], mediaId?: number, also?: FileChoice }
 
 /** With `smartSelect` only the video files of the missing episodes, with `deselect` not those indices; null: the whole torrent */
-function choiceOf(body: Json): FileChoice | null {
+function choiceOf(body: Json, mediaId: number): FileChoice | null {
     const smart = isRecord(body.smartSelect) && body.smartSelect.enabled === true && Array.isArray(body.smartSelect.missingEpisodeNumbers)
         ? (body.smartSelect.missingEpisodeNumbers as unknown[]).filter((value): value is number => typeof value === "number")
         : []
     const deselected = isRecord(body.deselect) && body.deselect.enabled === true && Array.isArray(body.deselect.indices)
         ? (body.deselect.indices as unknown[]).filter((value): value is number => typeof value === "number")
         : []
-    return smart.length === 0 && deselected.length === 0 ? null : { smart, deselected }
+    return smart.length === 0 && deselected.length === 0 ? null : { smart, deselected, ...(mediaId ? { mediaId } : {}) }
 }
 
 /** The session's own priority of a file that is loaded */
 const LOADED = 4
 
-/**
- * The files to load (choiceOf) → the bytes of the files loaded. `more`: the torrent loads chosen files already; these
- * come on top, and the ones chosen before go on.
- */
-async function chooseFiles(device: TorrentDevice, infoHash: string, { smart, deselected }: FileChoice, environment: CoreEnvironment, more = false): Promise<number> {
-    // a torrent the session had already may wait in the queue without its file list, and would never get it there
+/** The torrent's file list; one the session had already may wait in the queue without it, and would never get it there */
+async function fileListOf(device: TorrentDevice, infoHash: string, environment: CoreEnvironment): Promise<TorrentDeviceFile[]> {
     if (device.setQueued) {
         const status = await device.status(infoHash)
         if (status.state === "queued" && !status.hasMetadata) await device.setQueued(infoHash, false).catch(() => undefined)
     }
-    const files = await filesOf(device, infoHash, environment)
-    const wanted = new Set(smart.length === 0
-        ? files.map(file => file.index)
-        : files.filter(file => {
-            const named = episodeOfName(file.path)
-            return isVideo(file) && !named.extra && smart.includes(named.episode)
-        }).map(file => file.index))
+    return filesOf(device, infoHash, environment)
+}
+
+/** The files a choice and the ones before it name (indices); empty: none fits */
+async function wantedOf(files: TorrentDeviceFile[], choice: FileChoice, environment: CoreEnvironment): Promise<Set<number>> {
+    const { smart, deselected, mediaId, also } = choice
+    let chosen = files
+    if (smart.length > 0) {
+        const read = files.filter(isVideo).map(file => ({ file, path: file.path, ...episodeOfName(file.path) }))
+        const numbering = mediaId ? await numberingOf(environment, mediaId) : { episodeCount: 0, absoluteOffset: 0 }
+        chosen = episodeFilesOf(read, smart, numbering).map(one => one.file)
+    }
+    const wanted = new Set(chosen.map(file => file.index))
     for (const index of deselected) wanted.delete(index)
+    if (also) for (const index of await wantedOf(files, also, environment)) wanted.add(index)
+    return wanted
+}
+
+/**
+ * The files to load (choiceOf) → the bytes of the files loaded. `more`: the torrent loads chosen files already; these
+ * come on top, and the ones chosen before go on.
+ */
+async function chooseFiles(device: TorrentDevice, infoHash: string, files: TorrentDeviceFile[], choice: FileChoice, environment: CoreEnvironment, more = false): Promise<number> {
+    const wanted = await wantedOf(files, choice, environment)
     // nothing would be left: the whole torrent, rather than a download of nothing
     if (wanted.size === 0) {
         device.note?.(`torrent client: no file of ${files.length} fits the missing episodes, all are loaded`)
@@ -368,7 +427,8 @@ async function chooseFiles(device: TorrentDevice, infoHash: string, { smart, des
     const stream = runningTorrentStream()
     const playing = stream?.infoHash === infoHash ? stream.index : -1
     for (const file of files) {
-        if (more && wanted.has(file.index) && file.index !== playing) await device.setFilePriority(infoHash, file.index, LOADED)
+        // with an earlier choice as well: that one may have switched files of this one off already
+        if ((more || choice.also) && wanted.has(file.index) && file.index !== playing) await device.setFilePriority(infoHash, file.index, LOADED)
         if (!more && !wanted.has(file.index)) await device.setFilePriority(infoHash, file.index, 0)
     }
     device.note?.(`torrent client: ${wanted.size} of ${files.length} files chosen`)
@@ -405,84 +465,127 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
     const device = await deviceOf(environment)
     const t = wordsOf(device)
     const before = await clientRows(environment)
-    const had = new Set(before.map(row => row.hash))
-    const choice = choiceOf(body)
+    const choice = choiceOf(body, mediaId)
     const free = await freeBytesOf(environment)
     // the bytes of the sheet's torrents so far
     let planned = 0
+    const add = async (chosen: Json) => {
+        const { torrent, magnet } = await torrentOf({ torrent: chosen }, environment, finder)
+        const listed = typeof torrent.size === "number" && torrent.size > 0 ? torrent.size : 0
+        const named = /btih:([0-9a-f]{40})/i.exec(magnet)?.[1]?.toLowerCase() ?? (typeof torrent.infoHash === "string" ? torrent.infoHash.toLowerCase() : "")
+        // in the list, but no longer in the session: added below as a new one
+        const lost = !!(await rowOf(environment, named)) && !(await device.status(named).then(() => true, () => false))
+        const rowBefore = async (hash: string) => lost && hash === named ? undefined : rowOf(environment, hash)
+        if (!choice && free !== null && !(await rowBefore(named)) && planned + listed > free) throw new CoreError(spaceText(planned + listed, free, t), 507)
+        let infoHash = await addTorrent(device, torrent, magnet, folder)
+        const row = await rowBefore(infoHash)
+        if (!row && await letGoOfPassing(device, infoHash)) infoHash = await addTorrent(device, torrent, magnet, folder)
+        const streams = runningTorrentStream()?.infoHash === infoHash
+        // files of it are switched off already: by an earlier choice, or by the stream that plays one of them
+        const chosenBefore = row ? !row.choice : streams
+        const more = chosenBefore && (await device.status(infoHash)).hasMetadata
+        // stopped by the user, by "Stop sharing when finished" or by an error: asked for again it loads again. Without its
+        // file list at once (stopped it would never get one), else once the files are chosen: a complete one is stopped again.
+        const status = row ? await device.status(infoHash) : null
+        let stopped = status !== null && (status.state === "paused" || !!status.error)
+        const goOn = async () => {
+            if (stopped) await device.setPaused?.(infoHash, false)
+            stopped = false
+        }
+        if (!status?.hasMetadata) await goOn()
+        // its end is told again, and the library reads the further files
+        ends.forget(infoHash)
+        ends.expect(infoHash)
+        choosing.delete(infoHash)
+        const destination = row?.destination ?? folder
+        await keep(environment, `${PREFIX}${infoHash}`, {
+            hash: infoHash,
+            name: typeof torrent.name === "string" ? torrent.name : "",
+            // the files of a torrent in the list stay where they are
+            destination,
+            mediaId,
+            addedAt: new Date(environment.now()).toISOString(),
+            // an earlier choice that still waits for the file list is not replaced
+            ...(choice ? { choice: row?.choice ? { ...choice, also: row.choice } : choice } : {}),
+            // with files switched off the session's own data alone knows which
+            ...(more ? {} : { again: { torrent, magnet } }),
+        })
+        // the stream's torrent lies in the stream's folder, which is emptied
+        if (!row && streams && device.moveStorage) await moveKept(device, environment, infoHash, folder)
+        let bytes: number | null = null
+        try {
+            if (choice) {
+                try {
+                    bytes = await chooseKept(device, environment, infoHash, more)
+                }
+                catch (error) {
+                    // no file list within the patience (a magnet without peers yet): it is in the list and goes on
+                    if (!(error instanceof CoreError && error.status === 504)) throw error
+                    if ((await rowOf(environment, infoHash))?.choice) choosing.add(infoHash)
+                    device.note?.("torrent client: no file list yet, the files are chosen once it is there")
+                }
+            }
+            else if (more) await chooseFiles(device, infoHash, await fileListOf(device, infoHash, environment), { smart: [], deselected: [] }, environment, true)
+        }
+        finally {
+            // only now: queued before its file list, a magnet link behind `activeDownloads` running downloads would be
+            // paused, get no list, and later load every file instead of the chosen ones. One still waiting for its
+            // list is queued by chooseLater.
+            if (!choosing.has(infoHash)) await enqueue(device, infoHash)
+            await goOn()
+        }
+        // a new torrent whose chosen files do not fit goes again, before more than its first pieces came
+        const fresh = !row && runningTorrentStream()?.infoHash !== infoHash
+        if (bytes !== null && free !== null && fresh && planned + bytes > free) {
+            await device.remove(infoHash, true).catch(() => undefined)
+            await keep(environment, `${PREFIX}${infoHash}`, null)
+            choosing.delete(infoHash)
+            throw new CoreError(spaceText(planned + bytes, free, t), 507)
+        }
+        planned += bytes ?? listed
+        // all of it is there already: no end is told later (tell), so the library reads its folder now
+        if (await isDone(device, infoHash)) void refreshAfterDownload(environment, destination)
+    }
+    const failed: unknown[] = []
     try {
         for (const chosen of torrents) {
-            const { torrent, magnet } = await torrentOf({ torrent: chosen }, environment, finder)
-            const listed = typeof torrent.size === "number" && torrent.size > 0 ? torrent.size : 0
-            const named = typeof torrent.infoHash === "string" ? torrent.infoHash.toLowerCase() : ""
-            if (!choice && free !== null && !had.has(named) && planned + listed > free) throw new CoreError(spaceText(planned + listed, free, t), 507)
-            let infoHash = await addTorrent(device, torrent, magnet, folder)
-            if (!had.has(infoHash) && await letGoOfPassing(device, infoHash)) infoHash = await addTorrent(device, torrent, magnet, folder)
-            // files of it are switched off already: by an earlier choice, or by the stream that plays one of them
-            const chosenBefore = before.some(row => row.hash === infoHash && !row.choice) || (!had.has(infoHash) && runningTorrentStream()?.infoHash === infoHash)
-            const more = chosenBefore && (await device.status(infoHash)).hasMetadata
-            // stopped by the user, by "Stop sharing when finished" or by an error: asked for again it loads again. Without its
-            // file list at once (stopped it would never get one), else once the files are chosen: a complete one is stopped again.
-            const known = had.has(infoHash) ? await device.status(infoHash) : null
-            let stopped = known !== null && (known.state === "paused" || !!known.error)
-            const goOn = async () => {
-                if (stopped) await device.setPaused?.(infoHash, false)
-                stopped = false
-            }
-            if (!known?.hasMetadata) await goOn()
-            // its end is told again, and the library reads the further files
-            ends.forget(infoHash)
-            choosing.delete(infoHash)
-            await keep(environment, `${PREFIX}${infoHash}`, {
-                hash: infoHash,
-                name: typeof torrent.name === "string" ? torrent.name : "",
-                destination: folder,
-                mediaId,
-                addedAt: new Date(environment.now()).toISOString(),
-                ...(choice ? { choice } : {}),
-            })
-            let bytes: number | null = null
             try {
-                if (choice) {
-                    try {
-                        bytes = await chooseFiles(device, infoHash, choice, environment, more)
-                        await choiceDone(environment, infoHash)
-                    }
-                    catch (error) {
-                        // no file list within the patience (a magnet without peers yet): it is in the list and goes on
-                        if (!(error instanceof CoreError && error.status === 504)) throw error
-                        choosing.set(infoHash, choice)
-                        device.note?.("torrent client: no file list yet, the files are chosen once it is there")
-                    }
-                }
-                else if (more) await chooseFiles(device, infoHash, { smart: [], deselected: [] }, environment, true)
+                await add(chosen)
             }
-            finally {
-                // only now: queued before its file list, a magnet link behind `activeDownloads` running downloads would be
-                // paused, get no list, and later load every file instead of the chosen ones. One still waiting for its
-                // list is queued by chooseLater.
-                if (!choosing.has(infoHash)) await enqueue(device, infoHash)
-                await goOn()
+            catch (error) {
+                // the others of the sheet are added all the same; without space none is
+                if (error instanceof CoreError && error.status === 507) throw error
+                failed.push(error)
             }
-            // a new torrent whose chosen files do not fit goes again, before more than its first pieces came
-            const fresh = !had.has(infoHash) && runningTorrentStream()?.infoHash !== infoHash
-            if (bytes !== null && free !== null && fresh && planned + bytes > free) {
-                await device.remove(infoHash, true).catch(() => undefined)
-                await keep(environment, `${PREFIX}${infoHash}`, null)
-                choosing.delete(infoHash)
-                throw new CoreError(spaceText(planned + bytes, free, t), 507)
-            }
-            planned += bytes ?? listed
         }
     }
     finally {
         await watchClient(device, environment)
     }
     if (before.length === 0) void noticesOf(device)?.ask().catch(() => undefined)
+    if (failed.length > 0) throw failed[0]
     return true
 }
 
 /* ---- POST /api/v1/torrentstream/keep (4.2.0, "Keep in library") ---- */
+
+const isDone = (device: TorrentDevice, infoHash: string) => device.status(infoHash).then(status => status.state === "finished" || status.state === "seeding", () => false)
+
+/** The files of the stream's torrent into the folder of its new row; a move that fails takes the row back (keepTorrentStream) */
+async function moveKept(device: TorrentDevice, environment: CoreEnvironment, infoHash: string, folder: string) {
+    try {
+        await device.moveStorage?.(infoHash, folder)
+    }
+    catch (error) {
+        await keep(environment, `${PREFIX}${infoHash}`, null)
+        if (runningTorrentStream()?.infoHash !== infoHash) {
+            await device.remove(infoHash, true).catch(() => undefined)
+            if (!(await hasClientTorrents(environment))) await device.stop().catch(() => undefined)
+        }
+        await watchClient(device, environment)
+        throw new CoreError(`the files could not be moved: ${error instanceof Error ? error.message : String(error)}`)
+    }
+}
 
 /**
  * POST /api/v1/torrentstream/keep, the app's own: the running stream's torrent goes into the torrent client instead of
@@ -507,25 +610,12 @@ export async function keepTorrentStream(request: CoreRequest, environment: CoreE
     const file = (await device.files(infoHash)).find(one => one.index === stream.index)
     const free = await freeBytesOf(environment)
     if (file && free !== null && file.size > free) throw new CoreError(spaceText(file.size, free, wordsOf(device)), 507)
-    const key = `${PREFIX}${infoHash}`
     const name = await device.status(infoHash).then(status => status.name ?? "", () => "")
-    await keep(environment, key, { hash: infoHash, name, destination: folder, mediaId: stream.mediaId, addedAt: new Date(environment.now()).toISOString() })
-    try {
-        await device.moveStorage(infoHash, folder)
-    }
-    catch (error) {
-        await keep(environment, key, null)
-        if (runningTorrentStream()?.infoHash !== infoHash) {
-            await device.remove(infoHash, true).catch(() => undefined)
-            if (!(await hasClientTorrents(environment))) await device.stop().catch(() => undefined)
-        }
-        await watchClient(device, environment)
-        throw new CoreError(`the files could not be moved: ${error instanceof Error ? error.message : String(error)}`)
-    }
+    await keep(environment, `${PREFIX}${infoHash}`, { hash: infoHash, name, destination: folder, mediaId: stream.mediaId, addedAt: new Date(environment.now()).toISOString() })
+    await moveKept(device, environment, infoHash, folder)
     device.note?.("torrent client: the stream's torrent was kept, its files moved")
     // already complete: no end is told later (tell), so the library reads its folder now
-    const complete = await device.status(infoHash).then(status => status.state === "finished" || status.state === "seeding", () => false)
-    if (complete) void refreshAfterDownload(environment, folder)
+    if (await isDone(device, infoHash)) void refreshAfterDownload(environment, folder)
     await watchClient(device, environment)
     return { hash: infoHash, destination: folder }
 }

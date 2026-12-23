@@ -1,6 +1,6 @@
 import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/generated/types"
 import type { TorrentClientDownload_Variables } from "@/api/generated/endpoint.types"
-import { episodeOfName } from "@/core/torrent/torrent"
+import { episodeFilesOf, episodeOfName, type Numbering } from "@/core/torrent/torrent"
 import { isBatchRelease } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
 
 /*
@@ -16,6 +16,8 @@ export type FileRow = {
     title: string
     /** The file's own name */
     name: string
+    /** Its path in the torrent */
+    path: string
     episode: number
     /** An opening, ending, special or preview: never one of the missing episodes */
     extra: boolean
@@ -34,6 +36,7 @@ export function fileRowsOf(previews: Torrentstream_FilePreview[] | null | undefi
             // an extra ("NCOP1") is named by its file, not as an episode
             title: (!named.extra && preview.displayTitle) || nameOf(preview.path),
             name: nameOf(preview.path),
+            path: preview.path,
             episode: preview.episodeNumber,
             extra: named.extra,
             size: typeof preview.size === "number" && preview.size > 0 ? preview.size : 0,
@@ -43,11 +46,12 @@ export function fileRowsOf(previews: Torrentstream_FilePreview[] | null | undefi
 
 /**
  * The files chosen when the list comes: with the old "Only the episodes you are missing" (smartSelect) those episodes,
- * the way the core picks them (a video of a missing episode, no extra); otherwise, or when none fits, every file.
+ * the way the core picks them (a video of a missing episode, no extra, also numbered on from an earlier season);
+ * otherwise, or when none fits, every file.
  */
-export function defaultFileChoice(rows: FileRow[], missing: number[], smartSelect: boolean): Set<number> {
+export function defaultFileChoice(rows: FileRow[], missing: number[], smartSelect: boolean, numbering: Numbering = { episodeCount: 0, absoluteOffset: 0 }): Set<number> {
     if (smartSelect) {
-        const wanted = rows.filter(row => !row.extra && missing.includes(row.episode)).map(row => row.index)
+        const wanted = episodeFilesOf(rows.map(row => ({ ...row, season: episodeOfName(row.path).season })), missing, numbering).map(row => row.index)
         if (wanted.length) return new Set(wanted)
     }
     return new Set(rows.map(row => row.index))

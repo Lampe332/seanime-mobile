@@ -594,8 +594,10 @@ function TorrentDownloadSheet({ entry, torrents: shown, t, onBack, onDone }: {
     const rows = React.useMemo(() => fileRowsOf(fileList.data), [fileList.data])
     // the choice a list starts from (the missing episodes, else every file); a new list starts again from its own
     const missingKey = missing.join(",")
-    const startChoice = React.useMemo(() => rows.length ? defaultFileChoice(rows, missingKey ? missingKey.split(",").map(Number) : [], smartSelect) : null,
-        [rows, missingKey, smartSelect])
+    const episodeCount = media?.episodes ?? 0
+    const absoluteOffset = entry.downloadInfo?.absoluteOffset ?? 0
+    const startChoice = React.useMemo(() => rows.length ? defaultFileChoice(rows, missingKey ? missingKey.split(",").map(Number) : [], smartSelect, { episodeCount, absoluteOffset }) : null,
+        [rows, missingKey, smartSelect, episodeCount, absoluteOffset])
     const [picks, setPicks] = React.useState<{ from: Set<number> | null, chosen: Set<number> } | null>(null)
     const chosen = picks && picks.from === startChoice ? picks.chosen : startChoice
     const setChosen = (next: Set<number>) => setPicks({ from: startChoice, chosen: next })
