@@ -68,7 +68,7 @@ type Tones = {
     /** a blossom from its middle to its edge, the line around its petals, its threads and their dots */
     heart: string, blush: string, edge: string, line: string, thread: string, anther: string
     /** loose petals: tip and base of the three pinks, and the crease */
-    petals: readonly (readonly [string, string])[]
+    petals: readonly { tip: string, base: string }[]
     crease: string
     cardLine: string
 }
@@ -78,7 +78,7 @@ const TONES: Record<"dark" | "light", Tones> = {
         veil: "linear-gradient(200deg, rgba(48, 18, 34, 0.9) 0%, rgba(20, 10, 17, 0.8) 45%, rgba(8, 5, 8, 0.7) 100%)",
         bark: "#6d4a50", barkLight: "#a0777a", stem: "#a3705f", cup: "#a94a63", bud: "#f58fb3",
         heart: "#ee6f9b", blush: "#ffc4d8", edge: "#fff1f5", line: "#ee9dbb", thread: "#d64f80", anther: "#ffdf94",
-        petals: [["#ffe6ee", "#f59cbc"], ["#ffd3e1", "#ee84aa"], ["#fff3f6", "#f8b3cb"]],
+        petals: [{ tip: "#ffe6ee", base: "#f59cbc" }, { tip: "#ffd3e1", base: "#ee84aa" }, { tip: "#fff3f6", base: "#f8b3cb" }],
         crease: "#e87ba2",
         cardLine: "rgba(248, 179, 203, 0.38)",
     },
@@ -86,7 +86,7 @@ const TONES: Record<"dark" | "light", Tones> = {
         veil: "linear-gradient(200deg, rgba(255, 219, 231, 0.94) 0%, rgba(255, 238, 243, 0.86) 45%, rgba(255, 250, 251, 0.78) 100%)",
         bark: "#5d3b41", barkLight: "#94696c", stem: "#8a5a4a", cup: "#9c3b56", bud: "#ee6f9b",
         heart: "#e4558a", blush: "#ffb3cd", edge: "#fff6f9", line: "#e583a7", thread: "#c23a6d", anther: "#f3b94a",
-        petals: [["#ffc9da", "#ec7aa4"], ["#ffb8ce", "#e2638f"], ["#ffdbe6", "#f193b4"]],
+        petals: [{ tip: "#ffc9da", base: "#ec7aa4" }, { tip: "#ffb8ce", base: "#e2638f" }, { tip: "#ffdbe6", base: "#f193b4" }],
         crease: "#d9588a",
         cardLine: "rgba(226, 99, 143, 0.36)",
     },
@@ -153,7 +153,7 @@ function LoosePetal({ petal, scene, tones }: { petal: Petal, scene: SharedValue<
             ],
         }
     })
-    const [tip, base] = tones.petals[petal.tint] ?? tones.petals[0]!
+    const { tip, base } = tones.petals[petal.tint] ?? tones.petals[0]!
     const near = petal.depth === "near"
     const id = `petal-${petal.tint}`
     return <Animated.View style={[{ position: "absolute", top: 0, left: 0, width: petal.size, height: petal.size * 1.25 }, style]}>

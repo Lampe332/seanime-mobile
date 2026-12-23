@@ -5,7 +5,7 @@ import type { Translate } from "@/lib/app-language"
 /*
  * The secrets in Settings → About: ten taps on the version row let sakura petals fall; from the seventh tap a short notice
  * counts down ("3 more taps…") and a pause of more than two seconds starts the count again. Whoever keeps tapping without
- * a pause gets a hint at the twelfth tap, the countdown again from the seventeenth and the 1,000 downloads piece at the
+ * a pause gets a hint at the twelfth tap, the countdown again from the seventeenth and the downloads thanks (thousand-stars.ts) at the
  * twentieth tap, after which the count starts over.
  */
 

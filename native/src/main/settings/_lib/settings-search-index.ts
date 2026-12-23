@@ -1,4 +1,5 @@
 import type { SettingsSearchEntry } from "@/main/settings/_lib/settings-search"
+import { milestonePair } from "@/main/settings/_lib/thousand-text"
 
 /*
  * Generated from the settings pages by settings-search-index.test.ts. Do not edit by hand; after adding or renaming a
@@ -304,7 +305,7 @@ export const SETTINGS_SEARCH_INDEX: readonly SettingsSearchEntry[] = [
     { section: "logs", group: ["Cache", "Cache"], label: ["Clear the online streaming cache", "Online-Streaming-Cache leeren"], note: ["Episode lists and stream links. Helps when an episode is missing or does not play.", "Folgenlisten und Stream-Links. Hilft, wenn eine Folge fehlt oder nicht startet."] },
     { section: "about", group: ["Version", "Version"] },
     { section: "about", group: ["Version", "Version"], label: ["Seanime Mobile", "Seanime Mobile"], note: ["The version installed on this device.", "Die auf diesem Gerät installierte Version."] },
-    { section: "about", group: ["Version", "Version"], label: ["1,000 downloads · 20 stars", "1.000 Downloads · 20 Sterne"], note: ["Thank you. Tap to see it again.", "Danke. Tippe, um es noch einmal zu sehen."], when: ["SettingsAboutSection:unlocked"] },
+    { section: "about", group: ["Version", "Version"], get label() { return milestonePair() }, note: ["Thank you. Tap to see it again.", "Danke. Tippe, um es noch einmal zu sehen."], when: ["SettingsAboutSection:unlocked"] },
     { section: "about", group: ["Updates", "Updates"] },
     { section: "about", group: ["Updates", "Updates"], label: ["Look for new versions", "Nach neuen Versionen suchen"], note: ["Shows a notice when a new app version is out.", "Zeigt einen Hinweis, sobald eine neue App-Version erscheint."] },
     { section: "about", group: ["Updates", "Updates"], label: ["Check for updates now", "Jetzt nach Updates suchen"], note: ["Looks for a newer version of the app right away.", "Sucht sofort nach einer neueren Version der App."] },

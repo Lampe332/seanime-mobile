@@ -1,23 +1,28 @@
 import { useCloseOnBack } from "@/components/ui/core/back-handler"
 import { Text } from "@/components/ui/text/text"
-import type { Translate } from "@/lib/app-language"
+import { type Translate, useAppLanguage } from "@/lib/app-language"
 import { haptic, playSound } from "@/lib/feedback"
-import { enterEase, MOTION_EASE_OUT, POP_EASE } from "@/lib/motion"
-import { useThemeColors } from "@/lib/theme/appearance"
+import { formatNumber } from "@/lib/i18n/format"
+import { enterEase, MOTION_EASE_OUT } from "@/lib/motion"
 import { buildPalette } from "@/lib/theme/palette"
 import { STARDUST_ACCENT } from "@/lib/theme/stardust"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
+import { Emblem } from "@/main/settings/_components/thousand-emblem"
+import { NightSky } from "@/main/settings/_components/thousand-sky"
 import {
-    type CrownStar,
+    cardSparks,
     crownStars,
+    DOWNLOADS,
+    glowSteps,
+    lightScatter,
+    numberPicture,
     SPARK_PATH,
     stageEvents,
     stageLayout,
+    starFlights,
     STARS_TIME,
-    thousandDots,
-    VIEW,
-    wavePath,
 } from "@/main/settings/_lib/thousand-stars"
+import { announcement, downloadsText, milestoneText, pictureText, thanksText } from "@/main/settings/_lib/thousand-text"
 import { Portal } from "@rn-primitives/portal"
 import React from "react"
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
@@ -26,7 +31,6 @@ import Animated, {
     Easing,
     interpolate,
     ReduceMotion,
-    type SharedValue,
     useAnimatedStyle,
     useReducedMotion,
     useSharedValue,
@@ -41,15 +45,16 @@ import Svg, { Path } from "react-native-svg"
 // geschrieben nach: eigener Entwurf (Easter Egg "Tausend Lichter"), Bauart wie sakura-burst.tsx
 
 /*
- * The thanks for 1,000 downloads and 20 stars (20 taps on the version, settings-phone.tsx): 1,000 dots form the number
- * in ten waves, 20 stars fly in above it, then a few words and the Stardust card. Opacity and transform only, all on the
- * UI thread; the dots are ten SVG paths. Unlike the petals the layer takes touches and stays until it is closed. With
- * the system's reduced motion everything starts finished and only the layer fades in.
+ * The thanks for the downloads and stars (20 taps on the version, settings-phone.tsx): one light per download hangs over a
+ * night sky, they gather into the number in ten waves and light it up, the stars crown it (thousand-emblem.tsx,
+ * thousand-sky.tsx), then a few words and the Stardust card. Both numbers stand in thousand-stars.ts. Opacity and transform
+ * only, all on the UI thread; the counter and the card keep their own state, so the picture renders once. Unlike the petals
+ * the layer takes touches and stays until it is closed. With the system's reduced motion everything starts finished and only
+ * the layer fades in. The night is the same in the light theme, so the colours here are fixed.
  */
 const easeOut = Easing.bezier(...MOTION_EASE_OUT)
+const SPARKS = cardSparks()
 const NBSP = " "
-
-type Counter = number | "peak" | "crowned" | null
 
 export function ThousandStars({ t, firstTime, accentActive, onUseAccent, onClose }: {
     t: Translate
@@ -64,10 +69,12 @@ export function ThousandStars({ t, firstTime, accentActive, onUseAccent, onClose
     const { width, height } = useWindowDimensions()
     const { isTablet } = useTabletLayout()
     const insets = useSafeAreaInsets()
-    const [waves] = React.useState(() => thousandDots().map(wavePath))
     const layout = React.useMemo(() => stageLayout(width, height, isTablet), [width, height, isTablet])
-    const stars = React.useMemo(() => crownStars(layout, isTablet, height), [layout, isTablet, height])
-    const [counter, setCounter] = React.useState<Counter>(reduceMotion ? "crowned" : null)
+    const scatter = React.useMemo(() => lightScatter(width, height), [width, height])
+    const stars = React.useMemo(() => crownStars(layout), [layout])
+    const flights = React.useMemo(() => starFlights(stars, layout, width, height), [stars, layout, width, height])
+    const low = height < 720
+    const [closing, setClosing] = React.useState(false)
 
     // the whole layer: in once, out on closing
     const layer = useSharedValue(0)
@@ -76,90 +83,76 @@ export function ThousandStars({ t, firstTime, accentActive, onUseAccent, onClose
     }, [layer])
     const layerStyle = useAnimatedStyle(() => ({ opacity: layer.get() }))
 
-    const [closing, setClosing] = React.useState(false)
+    // how bright the scene is: a step with every wave that lands, full at the peak, then a little calmer
+    const glow = useSharedValue(reduceMotion ? 0.85 : 0)
+    React.useEffect(() => {
+        if (reduceMotion) return
+        const [first, ...steps] = glowSteps().map(level => withTiming(level, { duration: STARS_TIME.gatherStep, easing: easeOut }))
+        const landed = STARS_TIME.gatherStart + STARS_TIME.waveLand
+        glow.set(withSequence(
+            withDelay(landed, first!), ...steps,
+            withDelay(STARS_TIME.peak - landed - (steps.length + 1) * STARS_TIME.gatherStep, withTiming(1, { duration: 160, easing: easeOut })),
+            withTiming(0.85, { duration: STARS_TIME.flash, easing: Easing.inOut(Easing.sin) })))
+    }, [glow, reduceMotion])
+
+    // everything that goes on at rest runs on this one clock; closing stops it
+    const clock = useSharedValue(0)
+    React.useEffect(() => {
+        if (reduceMotion || closing) return
+        clock.set(withDelay(STARS_TIME.topStart + STARS_TIME.topFlight, withRepeat(withTiming(1, { duration: STARS_TIME.idle, easing: Easing.linear }), -1)))
+        return () => cancelAnimation(clock)
+    }, [clock, closing, reduceMotion])
+
     const closeTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
     React.useEffect(() => () => {
         if (closeTimer.current) clearTimeout(closeTimer.current)
     }, [])
-    const close = () => {
-        if (closing) return
+    const close = React.useCallback(() => {
+        if (closeTimer.current) return
         setClosing(true)
         layer.set(withTiming(0, { duration: STARS_TIME.close, easing: easeOut, reduceMotion: ReduceMotion.Never }))
         closeTimer.current = setTimeout(onClose, STARS_TIME.close)
-    }
+    }, [layer, onClose])
     useCloseOnBack(!closing, close)
 
     React.useEffect(() => {
-        AccessibilityInfo.announceForAccessibility(firstTime
-            ? t("Thank you. Seanime Mobile reached 1,000 downloads and 20 stars on GitHub. You unlocked the Stardust accent color.",
-                "Danke. Seanime Mobile hat 1.000 Downloads und 20 Sterne auf GitHub erreicht. Du hast die Akzentfarbe Sternenstaub freigeschaltet.")
-            : t("Thank you. Seanime Mobile reached 1,000 downloads and 20 stars on GitHub.",
-                "Danke. Seanime Mobile hat 1.000 Downloads und 20 Sterne auf GitHub erreicht."))
+        AccessibilityInfo.announceForAccessibility(announcement(t, firstTime))
     }, [firstTime, t])
 
-    // the JS side: a tick per wave, the sound at the peak; with reduced motion one confirm and the sound only
-    React.useEffect(() => {
-        const timers = stageEvents(reduceMotion).map(event => setTimeout(() => {
-            if (event.kind === "wave") {
-                haptic("tick")
-                setCounter(event.count)
-            }
-            else if (event.kind === "peak") {
-                haptic("confirm")
-                playSound("success")
-                setCounter(now => now === "crowned" ? now : "peak")
-            }
-            else {
-                if (!reduceMotion) haptic("long")
-                setCounter("crowned")
-            }
-        }, event.at))
-        return () => timers.forEach(clearTimeout)
-    }, [reduceMotion])
-
-    const peakText = t("1,000 downloads", "1.000 Downloads")
-    const crownedText = t("1,000 downloads · 20 stars", "1.000 Downloads · 20 Sterne")
-    const counterText = counter === null ? NBSP
-        : counter === "crowned" ? crownedText
-        : counter === "peak" || counter >= 1000 ? peakText
-        : String(counter)
     const textWidth = Math.max(0, Math.min(360, width - 48 - insets.left - insets.right - (layout.side ? layout.emblemWidth + 24 : 0)))
 
     return <Portal name="thousand-stars">
         <Animated.View style={[StyleSheet.absoluteFill, layerStyle]} accessibilityViewIsModal importantForAccessibility="yes">
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(0, 0, 0, 0.92)" }]} />
+            <NightSky glow={glow} clock={clock} width={width} height={height} still={reduceMotion} />
             <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={{ flexGrow: 1 }}>
                 {/* a tap beside the content closes; the screen reader only offers "Close" */}
                 <Pressable accessible={false} onPress={close} style={{
                     flexGrow: 1, justifyContent: "center", alignItems: "center",
-                    paddingTop: 24 + insets.top, paddingBottom: 24 + insets.bottom, paddingLeft: 24 + insets.left, paddingRight: 24 + insets.right,
+                    paddingTop: (low ? 12 : 24) + insets.top, paddingBottom: (low ? 12 : 24) + insets.bottom, paddingLeft: 24 + insets.left, paddingRight: 24 + insets.right,
                 }}>
                     <View onStartShouldSetResponder={() => true}
-                        style={{ flexDirection: layout.side ? "row" : "column", alignItems: "center", gap: 24 }}>
+                        style={{ flexDirection: layout.side ? "row" : "column", alignItems: "center", gap: low && !layout.side ? 14 : 24 }}>
                         <View style={{ alignItems: "center", gap: 8 }}>
-                            <Emblem t={t} layout={layout} waves={waves} stars={stars} still={reduceMotion} isTablet={isTablet} />
-                            <Text importantForAccessibility={counter === "crowned" ? "auto" : "no"}
-                                className="text-sm font-semibold text-brand-300" style={{ fontVariant: ["tabular-nums"] }}>
-                                {counterText}
-                            </Text>
+                            <Emblem label={pictureText(t)} layout={layout} picture={numberPicture()} scatter={scatter} stars={stars} flights={flights}
+                                glow={glow} clock={clock} still={reduceMotion} isTablet={isTablet} />
+                            <Counter t={t} still={reduceMotion} closing={closing} />
                         </View>
-                        <View style={{ width: textWidth, alignItems: "center", gap: 24 }}>
+                        <View style={{ width: textWidth, alignItems: "center", gap: low ? 16 : 24 }}>
                             <View style={{ maxWidth: 360, alignItems: "center", gap: 8 }}>
                                 <Rise at={STARS_TIME.headline} distance={12} still={reduceMotion} isTablet={isTablet}>
                                     <Text accessibilityRole="header" maxFontSizeMultiplier={1.3}
-                                        className="text-center text-[34px] font-bold leading-[40px] text-white">
+                                        className="text-center text-[34px] font-bold leading-[40px]" style={{ color: "#fffaf0" }}>
                                         {t("Thank you.", "Danke.")}
                                     </Text>
                                 </Rise>
                                 <Rise at={STARS_TIME.body} distance={12} still={reduceMotion} isTablet={isTablet}>
-                                    <Text className="text-center text-base leading-[22px] text-gray-300">
-                                        {t("1,000 downloads and 20 stars on GitHub. Every dot up there is one download. One of them is yours.",
-                                            "1.000 Downloads und 20 Sterne auf GitHub. Jeder Punkt da oben ist ein Download. Einer davon ist deiner.")}
+                                    <Text className="text-center text-base leading-[22px]" style={{ color: "#d3d8e8" }}>
+                                        {thanksText(t)}
                                     </Text>
                                 </Rise>
                             </View>
-                            <Rise at={STARS_TIME.card} distance={16} still={reduceMotion} isTablet={isTablet} fill>
-                                <StardustCard t={t} firstTime={firstTime} accentActive={accentActive} onUseAccent={onUseAccent} onClose={close} />
+                            <Rise at={STARS_TIME.card} distance={28} still={reduceMotion} isTablet={isTablet} card>
+                                <StardustCard t={t} side={layout.side} low={low} still={reduceMotion} firstTime={firstTime} accentActive={accentActive} onUseAccent={onUseAccent} onClose={close} />
                             </Rise>
                         </View>
                     </View>
@@ -169,143 +162,144 @@ export function ThousandStars({ t, firstTime, accentActive, onUseAccent, onClose
     </Portal>
 }
 
-/** The number of dots and the arc of stars above it, one image for the screen reader. */
-function Emblem({ t, layout, waves, stars, still, isTablet }: {
-    t: Translate
-    layout: ReturnType<typeof stageLayout>
-    waves: string[]
-    stars: CrownStar[]
-    still: boolean
-    isTablet: boolean
-}) {
-    const colors = useThemeColors()
-    const pulse = useSharedValue(1)
+type Count = number | "peak" | "crowned" | null
+
+/**
+ * The line under the number, which counts the waves as they land, and what the JS side does along with it: a tick per wave,
+ * the sound at the peak; with reduced motion one confirm and the sound only. Nothing of it happens after closing.
+ */
+function Counter({ t, still, closing }: { t: Translate, still: boolean, closing: boolean }) {
+    const language = useAppLanguage()
+    const [count, setCount] = React.useState<Count>(still ? "crowned" : null)
     React.useEffect(() => {
-        if (still) return
-        const half = STARS_TIME.pulse / 2
-        const ease = Easing.bezier(...POP_EASE)
-        pulse.set(withDelay(STARS_TIME.peak, withSequence(withTiming(1.05, { duration: half, easing: ease }), withTiming(1, { duration: half, easing: ease }))))
-    }, [pulse, still])
-    const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.get() }] }))
-    const { emblemWidth, emblemHeight, numberTop, numberHeight } = layout
-    return <View accessible accessibilityRole="image" style={{ width: emblemWidth, height: emblemHeight }}
-        accessibilityLabel={t("The number 1,000 made of 1,000 dots, with 20 stars above it", "Die Zahl 1.000 aus 1.000 Punkten, darüber 20 Sterne")}>
-        <Animated.View style={[{ position: "absolute", left: 0, top: numberTop, width: emblemWidth, height: numberHeight }, pulseStyle]}>
-            {waves.map((d, k) => <Wave key={k} index={k} d={d} width={emblemWidth} height={numberHeight} color={colors.brand300} still={still} />)}
-        </Animated.View>
-        {stars.map((star, i) => <FlyingStar key={i} star={star} still={still} isTablet={isTablet} />)}
-    </View>
+        if (closing) return
+        const timers = stageEvents(still).map(event => setTimeout(() => {
+            if (event.kind === "wave") {
+                haptic("tick")
+                setCount(event.count)
+            }
+            else if (event.kind === "peak") {
+                haptic("confirm")
+                playSound("success")
+                setCount(now => now === "crowned" ? now : "peak")
+            }
+            else {
+                if (!still) haptic("long")
+                setCount("crowned")
+            }
+        }, event.at))
+        return () => timers.forEach(clearTimeout)
+    }, [closing, still])
+    const text = count === null ? NBSP
+        : count === "crowned" ? milestoneText(t)
+        : count === "peak" || count >= DOWNLOADS ? downloadsText(t)
+        : formatNumber(count, language)
+    return <Text importantForAccessibility={count === "crowned" ? "auto" : "no"}
+        className="text-center text-base font-semibold" style={{ color: "#ffdf91", fontVariant: ["tabular-nums"] }}>
+        {text}
+    </Text>
 }
 
-function Wave({ index, d, width, height, color, still }: { index: number, d: string, width: number, height: number, color: string, still: boolean }) {
-    const shown = useSharedValue(still ? 1 : 0)
-    React.useEffect(() => {
-        if (still) return
-        shown.set(withDelay(STARS_TIME.waveStart + index * STARS_TIME.waveStep,
-            withTiming(1, { duration: STARS_TIME.waveFade, easing: Easing.out(Easing.cubic) })))
-    }, [index, shown, still])
-    const style = useAnimatedStyle(() => ({ opacity: shown.get() }))
-    return <Animated.View style={[StyleSheet.absoluteFill, style]}>
-        <Svg width={width} height={height} viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}>
-            <Path d={d} stroke={color} strokeWidth={1.5} strokeLinecap="round" fill="none" />
-        </Svg>
-    </Animated.View>
-}
-
-/** Flies in from below, turning, lands on the arc and twinkles from then on. Turning the device only moves its place. */
-function FlyingStar({ star, still, isTablet }: { star: CrownStar, still: boolean, isTablet: boolean }) {
-    const p = useSharedValue(still ? 1 : 0)
-    const tw = useSharedValue(1)
-    const { delay, twinkleDelay } = star
-    React.useEffect(() => {
-        if (still) return
-        p.set(withDelay(delay, withTiming(1, { duration: STARS_TIME.starFlight, easing: Easing.bezier(...enterEase(isTablet)) })))
-        tw.set(withDelay(delay + STARS_TIME.starFlight + twinkleDelay, withRepeat(withSequence(
-            withTiming(0.55, { duration: STARS_TIME.twinkle }), withTiming(1, { duration: STARS_TIME.twinkle })), -1)))
-        return () => {
-            cancelAnimation(p)
-            cancelAnimation(tw)
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening: a new layout must not restart the flight
-    }, [])
-    const { fromX, fromY } = star
-    const style = useAnimatedStyle(() => {
-        const v = p.get()
-        return {
-            opacity: interpolate(v, [0, 0.15, 1], [0, 1, 1]) * tw.get(),
-            transform: [
-                { translateX: (1 - v) * fromX },
-                { translateY: (1 - v) * fromY },
-                { rotate: `${(1 - v) * -120}deg` },
-                { scale: interpolate(v, [0, 0.8, 1], [0.3, 1.15, 1]) },
-            ],
-        }
-    })
-    return <Animated.View style={[{ position: "absolute", left: star.x - star.size / 2, top: star.y - star.size / 2, width: star.size, height: star.size }, style]}>
-        <Svg width={star.size} height={star.size} viewBox="0 0 24 24">
-            <Path d={SPARK_PATH} fill={star.color} />
-        </Svg>
-    </Animated.View>
-}
-
-/** Opacity in and a small rise, at `at` ms; with reduced motion already there. */
-function Rise({ at, distance, still, isTablet, fill, children }: {
+/** Opacity in and a small rise, at `at` ms; the card also grows a little. With reduced motion already there. */
+function Rise({ at, distance, still, isTablet, card = false, children }: {
     at: number
     distance: number
     still: boolean
     isTablet: boolean
-    fill?: boolean
+    card?: boolean
     children: React.ReactNode
 }) {
-    const shown = useSharedValue(still ? 1 : 0)
+    const p = useSharedValue(still ? 1 : 0)
     React.useEffect(() => {
         if (still) return
-        shown.set(withDelay(at, withTiming(1, { duration: STARS_TIME.rise, easing: Easing.bezier(...enterEase(isTablet)) })))
+        p.set(withDelay(at, withTiming(1, { duration: card ? STARS_TIME.cardIn : STARS_TIME.rise, easing: Easing.bezier(...enterEase(isTablet)) })))
+        return () => cancelAnimation(p)
         // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening, also when the device turns
     }, [])
-    const style = useAnimatedStyle(() => riseStyle(shown, distance))
-    return <Animated.View style={[fill ? { width: "100%", alignItems: "center" } : undefined, style]}>{children}</Animated.View>
+    // the card takes no touches while it is still invisible
+    const [touchable, setTouchable] = React.useState(!card || still)
+    React.useEffect(() => {
+        if (touchable) return
+        const timer = setTimeout(() => setTouchable(true), at)
+        return () => clearTimeout(timer)
+    }, [at, touchable])
+    const style = useAnimatedStyle(() => {
+        const v = p.get()
+        return { opacity: v, transform: [{ translateY: (1 - v) * distance }, { scale: card ? 0.92 + 0.08 * v : 1 }] }
+    })
+    return <Animated.View pointerEvents={touchable ? "auto" : "none"} style={[card ? { width: "100%", alignItems: "center" } : undefined, style]}>{children}</Animated.View>
 }
 
-function riseStyle(shown: SharedValue<number>, distance: number) {
-    "worklet"
-    const v = shown.get()
-    return { opacity: v, transform: [{ translateY: (1 - v) * distance }] }
-}
-
-function StardustCard({ t, firstTime, accentActive, onUseAccent, onClose }: {
+/** The reward: a field of the real Stardust gold, and "Use it" already wears it. Beside the number the field stands on the left. */
+const StardustCard = React.memo(function StardustCard({ t, side, low, still, firstTime, accentActive, onUseAccent, onClose }: {
     t: Translate
+    side: boolean
+    /** little height: a flatter field, so the buttons stay in view */
+    low: boolean
+    still: boolean
     firstTime: boolean
     accentActive: boolean
     onUseAccent: () => void
     onClose: () => void
 }) {
-    const swatch = buildPalette(STARDUST_ACCENT, false).swatch
-    return <View className="w-full max-w-[360px] gap-3 rounded-surface bg-sm-surface-raised px-5 py-4"
-        style={{ borderWidth: 1, borderColor: "rgba(247, 201, 72, 0.5)" }}>
-        <View className="flex-row items-center gap-3">
-            <View importantForAccessibility="no" style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: swatch }} />
-            <View className="flex-1 gap-0.5">
-                <Text className="text-base font-semibold">
+    const palette = buildPalette(STARDUST_ACCENT, false)
+    const { swatch } = palette
+    const { brand300, brand500 } = palette.js
+    return <View style={{
+        width: "100%", maxWidth: 360, borderRadius: 20, overflow: "hidden", flexDirection: side ? "row" : "column",
+        backgroundColor: "rgba(9, 15, 36, 0.94)", borderWidth: 1, borderColor: "rgba(230, 180, 85, 0.55)",
+    }}>
+        <GoldField side={side} low={low} still={still}
+            gradient={`linear-gradient(115deg, ${brand500} 0%, ${swatch} 34%, ${brand300} 52%, ${swatch} 70%, ${brand500} 100%)`} />
+        <View style={{ flexGrow: 1, flexShrink: 1, gap: 12, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 12 }}>
+            <View style={{ gap: 2 }}>
+                <Text className="text-lg font-semibold" style={{ color: "#fffaf0" }}>
                     {firstTime ? t("Unlocked: Stardust", "Freigeschaltet: Sternenstaub") : t("Stardust", "Sternenstaub")}
                 </Text>
-                <Text className="text-sm text-gray-400">
+                <Text className="text-sm" style={{ color: "#b9c0d6" }}>
                     {firstTime
                         ? t("A secret accent color, only for those who found this.", "Eine geheime Akzentfarbe, nur für alle, die das hier gefunden haben.")
                         : t("Your secret accent color.", "Deine geheime Akzentfarbe.")}
                 </Text>
             </View>
+            <View className="flex-row flex-wrap items-center justify-end gap-2">
+                <Pressable accessibilityRole="button" onPress={onClose} className="min-h-12 min-w-12 items-center justify-center rounded-full px-4 active:opacity-70">
+                    <Text className="text-sm font-medium" style={{ color: "#d3d8e8" }}>{t("Close", "Schließen")}</Text>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityState={{ disabled: accentActive }} disabled={accentActive} onPress={onUseAccent}
+                    className="min-h-12 items-center justify-center rounded-full px-6 active:opacity-80"
+                    style={{ borderWidth: 1, borderColor: swatch, backgroundColor: accentActive ? "transparent" : swatch }}>
+                    <Text className="text-sm font-semibold" style={{ color: accentActive ? swatch : "#271c06" }}>
+                        {accentActive ? t("In use", "Aktiv") : t("Use it", "Verwenden")}
+                    </Text>
+                </Pressable>
+            </View>
         </View>
-        <View className="flex-row flex-wrap items-center justify-end gap-2">
-            <Pressable accessibilityRole="button" onPress={onClose}
-                className="min-h-12 min-w-12 items-center justify-center rounded-full px-3 active:bg-gray-800">
-                <Text className="text-sm font-medium text-gray-400">{t("Close", "Schließen")}</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityState={{ disabled: accentActive }} disabled={accentActive} onPress={onUseAccent}
-                style={accentActive ? { opacity: 0.5 } : undefined}
-                className="min-h-12 items-center justify-center rounded-full bg-brand-500 px-5 active:bg-brand-600">
-                <Text className="text-sm font-semibold text-white">{accentActive ? t("In use", "Aktiv") : t("Use it", "Verwenden")}</Text>
-            </Pressable>
+    </View>
+})
+
+/** Stardust as a piece of metal with sparks in it; one sweep of light runs over it when the card has arrived. */
+function GoldField({ side, low, still, gradient }: { side: boolean, low: boolean, still: boolean, gradient: string }) {
+    const sweep = useSharedValue(0)
+    React.useEffect(() => {
+        if (still) return
+        sweep.set(withDelay(STARS_TIME.sheenStart, withTiming(1, { duration: STARS_TIME.sheen, easing: Easing.inOut(Easing.cubic) })))
+        return () => cancelAnimation(sweep)
+    }, [still, sweep])
+    const style = useAnimatedStyle(() => ({
+        opacity: interpolate(sweep.get(), [0, 0.1, 0.9, 1], [0, 1, 1, 0]),
+        transform: [{ translateX: -120 + 500 * sweep.get() }, { rotate: "18deg" }],
+    }))
+    return <View importantForAccessibility="no-hide-descendants" style={[{ overflow: "hidden", experimental_backgroundImage: gradient }, side ? { width: 64 } : { height: low ? 48 : 76 }]}>
+        {/* the places are the top left corners: room on the right and below keeps every spark whole */}
+        <View style={{ position: "absolute", left: 0, top: 0, right: 12, bottom: 12 }}>
+            {SPARKS.map((spark, i) => <View key={i} style={{ position: "absolute", left: `${spark.left}%`, top: `${spark.top}%`, opacity: spark.opacity }}>
+                <Svg width={spark.size} height={spark.size} viewBox="0 0 24 24"><Path d={SPARK_PATH} fill="#fffdf5" /></Svg>
+            </View>)}
         </View>
+        <Animated.View style={[{
+            position: "absolute", left: 0, top: -60, bottom: -60, width: 70,
+            experimental_backgroundImage: "linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0) 100%)",
+        }, style]} />
     </View>
 }

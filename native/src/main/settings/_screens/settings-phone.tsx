@@ -28,6 +28,7 @@ import { contactHref, DISCORD_INVITE, KOFI_URL, LEGAL, legalRegion, shortLink } 
 import { focusFromHit } from "@/main/settings/_lib/settings-focus"
 import { sectionFromTab, SETTINGS_OVERVIEW_TAB, SETTINGS_SECTIONS, type SettingsSectionId } from "@/main/settings/_lib/settings-phone"
 import type { SettingsSearchDoc } from "@/main/settings/_lib/settings-search"
+import { milestoneText } from "@/main/settings/_lib/thousand-text"
 import { NO_TAPS, secretMessage, starNudge, TAP_RESET_MS, tapHint, versionTap } from "@/main/settings/_lib/version-taps"
 import { SettingsAccountSection } from "@/main/settings/_screens/settings-account"
 import { SettingsAppSection } from "@/main/settings/_screens/settings-app"
@@ -377,7 +378,7 @@ function UpdateCheck({ t }: { t: Translate }) {
 }
 
 /**
- * The app version (ten taps on it: the secret, version-taps.ts; twenty: the 1,000 downloads thanks and the Stardust accent,
+ * The app version (ten taps on it: the secret, version-taps.ts; twenty: the thanks for the downloads and the Stardust accent,
  * thousand-stars.tsx), "Look for new versions", "Check for updates now" and Legal. Stardust is kept at the 20th tap, so
  * closing the thanks early keeps it; once found, a row under the version shows the thanks again.
  */
@@ -410,7 +411,7 @@ function SettingsAboutSection({ t }: { t: Translate }) {
         {!!app && <SettingsGroup title={t("Version", "Version")}>
             <LinkRow label="Seanime Mobile" value={app} chevron={false} onPress={onVersionTap}
                 note={t("The version installed on this device.", "Die auf diesem Gerät installierte Version.")} />
-            {unlocked && <LinkRow icon={Star} chevron={false} label={t("1,000 downloads · 20 stars", "1.000 Downloads · 20 Sterne")}
+            {unlocked && <LinkRow icon={Star} chevron={false} label={milestoneText(t)}
                 note={t("Thank you. Tap to see it again.", "Danke. Tippe, um es noch einmal zu sehen.")}
                 onPress={() => setStars(now => ({ shown: now.shown + 1, firstTime: false }))} />}
         </SettingsGroup>}

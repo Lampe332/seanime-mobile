@@ -5,6 +5,7 @@ import { type Pair, SEARCH_CONDITIONS, type SearchCondition, searchEntryId, type
 import { SETTINGS_SEARCH_INDEX } from "@/main/settings/_lib/settings-search-index"
 import ts from "typescript"
 import { describe, expect, it } from "vitest"
+import { milestonePair } from "./thousand-text"
 
 /*
  * The search index is read from the pages' source, never written by hand: from each area's component (the switch in
@@ -91,6 +92,8 @@ function extract(): { entries: SettingsSearchEntry[], sections: string[], condit
             && node.arguments.length === 2 && ts.isStringLiteralLike(node.arguments[0]) && ts.isStringLiteralLike(node.arguments[1])) {
             return [[node.arguments[0].text, node.arguments[1].text]]
         }
+        // the row with the numbers of thousand-stars.ts: its text depends on them and on how the language writes them
+        if (ts.isCallExpression(node) && node.expression.getText() === "milestoneText") return [milestonePair()]
         if (ts.isConditionalExpression(node)) return [...texts(node.whenTrue, props), ...texts(node.whenFalse, props)]
         if (ts.isBinaryExpression(node) && [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.AmpersandAmpersandToken].includes(node.operatorToken.kind)) {
             return [...texts(node.left, props), ...texts(node.right, props)]
@@ -173,7 +176,7 @@ function render(entries: SettingsSearchEntry[]): string {
     const lines = entries.map(entry => {
         const parts = [`section: ${quote(entry.section)}`]
         if (entry.group) parts.push(`group: ${pair(entry.group)}`)
-        if (entry.label) parts.push(`label: ${pair(entry.label)}`)
+        if (entry.label) parts.push(entry.label[0] === milestonePair()[0] ? "get label() { return milestonePair() }" : `label: ${pair(entry.label)}`)
         if (entry.note) parts.push(`note: ${pair(entry.note)}`)
         if (entry.alt) parts.push(`alt: [${entry.alt.map(pair).join(", ")}]`)
         if (entry.when) parts.push(`when: [${entry.when.map(quote).join(", ")}]`)
@@ -182,6 +185,7 @@ function render(entries: SettingsSearchEntry[]): string {
     })
     return [
         "import type { SettingsSearchEntry } from \"@/main/settings/_lib/settings-search\"",
+        "import { milestonePair } from \"@/main/settings/_lib/thousand-text\"",
         "",
         "/*",
         " * Generated from the settings pages by settings-search-index.test.ts. Do not edit by hand; after adding or renaming a",
@@ -227,6 +231,10 @@ describe("settings search index", () => {
         expect(row("Multiple subtitle tracks")).toMatchObject({ section: "torrents", group: ["Auto-select", "Auto-Auswahl"], sheet: ["Auto-select profile", "Auto-Auswahl-Profil"] })
         expect(row("Accent color")?.sheet).toBeUndefined()
         expect(row("Player for files")?.note?.[0]).toBe("Plays in the app with subtitles, progress tracking and skipping.")
+    })
+
+    it("finds the thanks with the numbers as the page shows them", () => {
+        expect(row(milestonePair()[0])).toMatchObject({ section: "about", when: ["SettingsAboutSection:unlocked"] })
     })
 
     it("leaves loading, failure and empty states out", () => {
