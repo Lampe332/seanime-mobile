@@ -1,132 +1,95 @@
-name: Bug Report
-description: Report a bug in the Android port of Seanime
+name: Bug report
+description: Something in Seanime Mobile is broken or behaves wrong
 title: "[BUG] "
-labels: ["bug", "android"]
-assignees: []
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        ## Important
-        Please ensure this bug is related to the **Android port of Seanime** and not the main Seanime repository. If you're unsure, check the main repo first.
+        Thanks for reporting. Two things to check first:
+
+        - **An episode or chapter won't load?** That is usually the source. Try another source or server, and update your extensions under *More → Extensions*.
+        - **A security problem?** Please don't post it here. Use the private way in [SECURITY.md](https://github.com/Lampe332/seanime-mobile/blob/main/SECURITY.md).
 
   - type: checkboxes
     id: confirmation
     attributes:
-      label: Confirmation
-      description: Before submitting, please confirm the following
+      label: Before you send this
       options:
-        - label: I've verified this bug is specific to the Android port, not the main Seanime repo
+        - label: I looked for an existing issue about the same bug
           required: true
-        - label: I've searched for existing issues to avoid duplicates
-          required: true
-        - label: This is a bug report, not a feature request or question
+        - label: The bug is in Seanime Mobile, not in Seanime for PC or in Tenji
           required: true
 
-  - type: textarea
-    id: description
+  - type: input
+    id: app-version
     attributes:
-      label: Bug Description
-      description: A clear and concise description of the bug
-      placeholder: "What is the issue you're experiencing?"
-    validations:
-      required: true
-
-  - type: textarea
-    id: steps
-    attributes:
-      label: Steps to Reproduce
-      description: Steps to reproduce the behavior
-      placeholder: |
-        1. Go to '...'
-        2. Click on '...'
-        3. Scroll down to '...'
-        4. See error
-    validations:
-      required: true
-
-  - type: textarea
-    id: expected
-    attributes:
-      label: Expected Behavior
-      description: What should happen instead?
-      placeholder: "The app should..."
-    validations:
-      required: true
-
-  - type: textarea
-    id: actual
-    attributes:
-      label: Actual Behavior
-      description: What actually happens?
-      placeholder: "Instead, the app..."
+      label: App version
+      description: You find it under *Settings → About*.
+      placeholder: "4.6.1"
     validations:
       required: true
 
   - type: input
     id: android-version
     attributes:
-      label: Android Version
-      description: What Android version are you running?
-      placeholder: "e.g., Android 14, Android 13"
+      label: Android version
+      placeholder: "Android 16"
     validations:
       required: true
 
   - type: input
     id: device
     attributes:
-      label: Device Model
-      description: What device are you using?
-      placeholder: "e.g., Pixel 8, Samsung Galaxy S24"
+      label: Device
+      placeholder: "Samsung Galaxy S22 Ultra"
     validations:
       required: true
 
-  - type: input
-    id: app-version
+  - type: textarea
+    id: description
     attributes:
-      label: App Version
-      description: What version of the Android Seanime app are you running?
-      placeholder: "e.g., 2.0.0 (Settings → About)"
+      label: What happens, and what should happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from opening the app. Name the anime or manga and the source if they matter.
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: |
+        Make the bug happen, then open *Settings → Cache → Diagnostic report*, tap *Copy diagnostic report* and paste it here.
+        Sign-ins, email addresses, links, file paths and your AniList name are left out. Have a quick look before you send it anyway, because issues are public.
+        If the app doesn't start, write that here and add what you see on the screen.
     validations:
       required: true
 
   - type: dropdown
     id: frequency
     attributes:
-      label: Bug Frequency
-      description: How often does this bug occur?
+      label: How often does it happen?
       options:
         - Every time
-        - Most of the time (~75%)
-        - Sometimes (~50%)
-        - Rarely (~25%)
-        - Once (haven't reproduced)
+        - Often
+        - Sometimes
+        - Only once so far
     validations:
       required: true
 
   - type: textarea
-    id: logs
+    id: extra
     attributes:
-      label: Error Logs or Crash Reports
-      description: |
-        Paste any relevant error messages, stack traces, or crash logs
-        Tip: You can attach images by clicking this area to highlight it and then dragging files in
-      placeholder: |
-        ```
-        Error message or stack trace here
-        ```
-
-  - type: textarea
-    id: screenshots
-    attributes:
-      label: Screenshots or Videos
-      description: |
-        If applicable, add screenshots or a video recording of the issue
-        Tip: You can attach images by clicking this area to highlight it and then dragging files in
-
-  - type: textarea
-    id: additional
-    attributes:
-      label: Additional Context
-      description: Any other context that might help understand the issue
-      placeholder: "Network type? App permissions? Recently updated? Any workarounds discovered?"
+      label: Screenshots, a video or anything else
+      description: Drag files into this field to attach them.
