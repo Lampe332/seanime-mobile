@@ -309,6 +309,17 @@ describe("restoring", () => {
         expect((await storedCollection(db, "ANIME"))?.MediaListCollection.lists[0].entries).toHaveLength(1)
     })
 
+    it("a merge adds the titles only the file has to the device's own lists and keeps the own progress (4.6.1)", async () => {
+        const two = device("b.db")
+        const db = await two.db()
+        const entries = (...titles: [id: number, progress: number][]) => ({ MediaListCollection: { lists: [{ status: "CURRENT", name: "Watching", isCustomList: false, entries: titles.flatMap(([id, progress]) => collection(id, progress).MediaListCollection.lists[0].entries) }] } })
+        await keepCollection(db, "ANIME", entries([1, 2], [3, 9]) as never, CLOCK)
+        const file = await makeBackup((await filled()).environment, { appVersion: "4.0.0", preferences: {} })
+        await restoreBackup(two.environment, { ...file, localLists: { ...file.localLists, ANIME: entries([1, 5], [2, 3]) as never } }, "merge")
+        const kept = (await storedCollection(db, "ANIME"))!.MediaListCollection.lists.flatMap(list => list.entries ?? [])
+        expect(kept.map(entry => [(entry.media as { id?: number } | undefined)?.id, entry.progress])).toEqual([[1, 2], [3, 9], [2, 3]])
+    })
+
     it("a restore of a file without extensions in a merge leaves the folder alone", async () => {
         const two = device("b.db")
         two.files.set("ext-a.json", manifest("ext-a"))

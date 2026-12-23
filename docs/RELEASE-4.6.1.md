@@ -67,6 +67,7 @@
 - 🦺 Manga: Pages wait when AniList is busy instead of showing an error
 - 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
 - 🦺 Media server and Nakama: A backup file or another device can no longer send your media server sign-in or your Nakama host password to a different address
+- 🦺 Backup: Merge now also adds the titles that only the backup has when you use the app without AniList. Before, they were left out without a word
 - 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
 - 🦺 Anime and manga pages: Fixed the description staying open on the next title. In the New layout, Less now takes you back to the start of the text instead of leaving you further down the page
 - 🦺 Covers: Fixed covers staying empty after turning the phone

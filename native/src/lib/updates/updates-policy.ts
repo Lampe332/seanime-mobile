@@ -223,7 +223,9 @@ export function chapterNotice(title: string, numbers: readonly number[], t: Tran
 /** A day's heading: "Today", "Yesterday" or the date in the app's language (not the device's), "Friday, November 13" / "Freitag, 13. November" */
 export function dayLabel(day: string, now: number, language: AppLanguage): string {
     if (day === dayKey(now)) return translate(language, "Today", "Heute")
-    if (day === dayKey(now - DAY_MS)) return translate(language, "Yesterday", "Gestern")
+    const today = new Date(now)
+    // by the calendar: the day the clocks change has 23 or 25 hours
+    if (day === dayKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1).getTime())) return translate(language, "Yesterday", "Gestern")
     const [year, month, date] = day.split("-").map(Number)
     return formatDate(new Date(year, month - 1, date), language, "weekdayDayMonth")
 }

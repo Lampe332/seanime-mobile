@@ -167,6 +167,14 @@ describe("day headings", () => {
         expect(dayLabel("2026-11-13", now, "de")).toBe("Freitag, 13. November")
         expect(dayLabel("2026-11-13", now, "zh-Hans")).toBe("11月13日星期五")
     })
+
+    it("say Yesterday at every hour of the year, also when the clocks change (4.6.1)", () => {
+        for (let hour = 0; hour < 366 * 24; hour++) {
+            const now = new Date(2027, 0, 1, hour, 30)
+            const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12).getTime()
+            if (dayLabel(dayKey(before), now.getTime(), "en") !== "Yesterday") throw new Error(`${now.toString()}`)
+        }
+    })
 })
 
 describe("page state", () => {

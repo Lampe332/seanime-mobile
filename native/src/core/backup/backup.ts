@@ -177,6 +177,21 @@ async function localLists(environment: Environment, database: CoreDatabase): Pro
     return Object.keys(lists).length > 0 ? lists : null
 }
 
+/** "Merge": the own lists as they are, plus the titles that only the file has, each in the list it had there */
+function withMissingTitles(own: ListCollection, file: ListCollection): ListCollection {
+    const titleOf = (entry: object) => (entry as { media?: { id?: unknown } }).media?.id
+    const lists = own.MediaListCollection.lists.map(list => ({ ...list, entries: [...list.entries ?? []] }))
+    const here = new Set(lists.flatMap(list => list.entries.map(titleOf)))
+    for (const list of file.MediaListCollection.lists) {
+        const missing = (list.entries ?? []).filter(entry => !here.has(titleOf(entry)))
+        if (missing.length === 0) continue
+        const same = lists.find(one => one.status === list.status && one.name === list.name)
+        if (same) same.entries.push(...missing)
+        else lists.push({ ...list, entries: missing })
+    }
+    return { MediaListCollection: { ...own.MediaListCollection, lists } }
+}
+
 async function emptyLists(environment: Environment, database: CoreDatabase): Promise<ListKind[]> {
     if (!await withoutAnilistAccount(environment)) return []
     const empty: ListKind[] = []
@@ -382,7 +397,8 @@ export async function restoreBackup(environment: Environment, file: BackupFile, 
             const collection = file.localLists[kind]
             if (!collection) continue
             if (local) {
-                if (mode === "replace" || entryCount(await storedCollection(database, kind)) === 0) await keepCollection(database, kind, collection, environment.now())
+                const own = mode === "merge" ? await storedCollection(database, kind) : null
+                await keepCollection(database, kind, own && entryCount(own) > 0 ? withMissingTitles(own, collection) : collection, environment.now())
             }
             // signed in to AniList: kept aside, for "Upload local lists" (anilist/changes.ts)
             else if (mode === "replace" || !(await keptLocalLists(database, kind))) await keepAnswer(database, LOCAL_LISTS_QUESTION(kind), collection, environment.now())
