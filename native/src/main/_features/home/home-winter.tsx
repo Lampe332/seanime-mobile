@@ -13,8 +13,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { haptic } from "@/lib/feedback"
 import { NAV_PILL, navPillFrame, useNavPillCompact, useNavPillShown } from "@/lib/nav/nav-pill"
-import { INTRO_LONGEST_MS, startAnimationEnabled } from "@/lib/start-intro/start-intro"
-import { startAnimationAtom } from "@/lib/start-intro/start-intro-setting"
+import { introOverAtom } from "@/lib/start-intro/start-intro-setting"
 import { usePalette } from "@/lib/theme/appearance"
 import { firstSnowUnlockedAtom, homeTapAtom } from "@/lib/theme/first-snow"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
@@ -27,8 +26,6 @@ import {
 import { isFirstSnow, shouldSnow, snowDepth, type SnowGate, snowfallMs, winterSeason, winterSeenAtom, winterSnowAtom, winterTestDayAtom, winterTurn } from "@/lib/winter/winter-season"
 import { tourAtom } from "@/main/_features/tour/tour"
 
-/** The start animation belongs to the start of the app, not to when Home is shown */
-const LOADED_AT = Date.now()
 const SETTLE_MS = 600
 const GREETING_AT_MS = 2000
 
@@ -58,7 +55,7 @@ function WinterDay({ season, day }: { season: string, day: number }) {
     const tour = useAtomValue(tourAtom).active
     const motion = useMotionMode()
     const mode = usePalette().mode
-    const introOver = useIntroOver(motion === "reduced")
+    const introOver = useIntroOver()
     const [seen, setSeen] = useAtom(winterSeenAtom)
     const [run, setRun] = React.useState<Run | null>(null)
 
@@ -260,15 +257,15 @@ function PowderGroup({ id, group, width, clock, color }: { id: string, group: Sn
     )
 }
 
-/** False until the start animation is certainly over and Home has stood for a moment */
-function useIntroOver(reduced: boolean): boolean {
-    const intro = startAnimationEnabled(useAtomValue(startAnimationAtom)) && !reduced
+/** False until the start animation is over and Home has stood for a moment */
+function useIntroOver(): boolean {
+    const introOver = useAtomValue(introOverAtom)
     const [over, setOver] = React.useState(false)
     React.useEffect(() => {
-        const wait = intro ? LOADED_AT + INTRO_LONGEST_MS + 400 - Date.now() : 0
-        const timer = setTimeout(() => setOver(true), Math.max(SETTLE_MS, wait))
+        if (!introOver) return
+        const timer = setTimeout(() => setOver(true), SETTLE_MS)
         return () => clearTimeout(timer)
-    }, [intro])
+    }, [introOver])
     return over
 }
 

@@ -7,10 +7,12 @@ import {
     type LoopPlayer,
 } from "@/lib/start-intro/start-intro"
 import { queryClient } from "@/main/client-providers"
+import { introOverAtom } from "@/lib/start-intro/start-intro-setting"
 import { readStoredJSON } from "@/lib/storage"
 import { Image } from "expo-image"
 import * as SplashScreen from "expo-splash-screen"
 import { useVideoPlayer, VideoView, type VideoPlayer } from "expo-video"
+import { useSetAtom } from "jotai"
 import React from "react"
 import { Pressable, StyleSheet, View } from "react-native"
 import Animated, { Easing, makeMutable, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
@@ -91,6 +93,10 @@ export function StartIntro() {
         }
     }, [play])
     const end = React.useCallback(() => setOver(true), [])
+    const setIntroOver = useSetAtom(introOverAtom)
+    React.useEffect(() => {
+        if (!play || over) setIntroOver(true)
+    }, [play, over, setIntroOver])
     const ready = useAppReady(play && !over)
     if (!play || over) return null
     return <IntroFilm onEnd={end} ready={ready} />
