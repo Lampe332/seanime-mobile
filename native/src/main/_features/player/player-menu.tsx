@@ -794,7 +794,7 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
         <Group>
             {layout.size !== null ? (
                 <View className="flex-row items-center" style={{ minHeight: WINDOW_ROW, columnGap: LOOK_GAP, paddingHorizontal: CARD_PAD }}>
-                    <LookLabel style={{ width: layout.size }} disabled={!works.size}>{labels.size}</LookLabel>
+                    <LookLabel style={{ minWidth: layout.size, flexShrink: 0 }} disabled={!works.size}>{labels.size}</LookLabel>
                     {size}
                     <LookLabel style={{ flex: 1, textAlign: "right" }} disabled={!works.place}>{labels.height}</LookLabel>
                     {place}
@@ -841,7 +841,7 @@ function LookRows({ area, settings, onChange, kind, playing, assStyles }: LookPr
     )
 }
 
-function LookLabel({ children, disabled, style }: { children: React.ReactNode, disabled?: boolean, style: { width?: number, flex?: number, textAlign?: "right" } }) {
+function LookLabel({ children, disabled, style }: { children: React.ReactNode, disabled?: boolean, style: { width?: number, minWidth?: number, flexShrink?: number, flex?: number, textAlign?: "right" } }) {
     return <Text numberOfLines={2} className="text-sm leading-[17px] text-sm-text-muted" style={[style, { opacity: disabled ? 0.4 : 1 }]}>{children}</Text>
 }
 
