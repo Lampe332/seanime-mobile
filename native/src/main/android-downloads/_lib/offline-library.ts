@@ -2,7 +2,7 @@ import type { MobileOfflineBatch_Variables } from "@/api/generated/endpoint.type
 import type { AL_BaseAnime, MobileOffline_Item, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
 import { heightOf, qualityName } from "@/core/offline/quality"
-import { formatNumber } from "@/lib/i18n/format"
+import { formatNumber, numberRun } from "@/lib/i18n/format"
 
 /*
  * Rules of the Downloads tab (web android-downloads/offline-library.ts + page.tsx, OfflineActivity.kt), on the Go
@@ -103,9 +103,9 @@ export function followingEpisode(items: OfflineItem[], current: OfflineItem): Of
 
 // No-break space: a narrow card must not leave the unit alone on the next line ("1.4" / "GB")
 export function formatSize(bytes: number, language: string): string {
-    return bytes >= 1024 ** 3
+    return numberRun(bytes >= 1024 ** 3
         ? `${formatNumber(bytes / 1024 ** 3, language, 1)} GB`
-        : `${formatNumber(bytes / 1024 ** 2, language)} MB`
+        : `${formatNumber(bytes / 1024 ** 2, language)} MB`, language)
 }
 
 export const clock = (positionMs: number) =>

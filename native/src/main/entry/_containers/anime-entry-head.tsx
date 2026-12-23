@@ -244,7 +244,7 @@ export function NewEntryHeader({ entry, details, wide, tablet, view, sources, on
             </View>
             <View className={cn("min-w-0 gap-1", !wide && "flex-1 pb-1")}>
                 <Text accessibilityRole="header" numberOfLines={3} className={cn("font-bold text-sm-text", tablet ? "text-[30px] leading-[36px] tracking-[-0.6px]" : "text-[26px] leading-[31px] tracking-[-0.52px]")}>{title}</Text>
-                {!!meta && <Muted numberOfLines={1} className="text-[14px]">{meta}</Muted>}
+                {!!meta && <Muted numberOfLines={2} className="text-[14px]">{meta}</Muted>}
                 {/* Classic's counts at the chosen online source (4.5.1): SUB / DUB and the source's name */}
                 <SubDubCounts mediaId={media.id} />
             </View>

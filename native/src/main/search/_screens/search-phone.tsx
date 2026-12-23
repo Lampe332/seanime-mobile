@@ -16,7 +16,8 @@ import { cn } from "@/components/ui/core/styling"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Heading, Muted, Text } from "@/components/ui/text/text"
 import { useDebounce } from "@/hooks/use-debounce"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { numberRun } from "@/lib/i18n/format"
 import { swapTiming } from "@/lib/motion"
 import { sizes } from "@/lib/theme/tokens"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -110,6 +111,7 @@ export type SearchLinkParams = Record<string, string | string[] | undefined>
 export function SearchPhone({ params }: { params: SearchLinkParams }) {
     const colors = useThemeColors()
     const t = useTr()
+    const language = useAppLanguage()
     const serverStatus = useServerStatus()
     const adultAllowed = !!serverStatus?.settings?.anilist?.enableAdultContent
     // with a custom-source extension the results head links its screen (search-phone.tsx `data-search-custom-sources`)
@@ -375,7 +377,7 @@ export function SearchPhone({ params }: { params: SearchLinkParams }) {
             </View>
 
             <PhoneSection title={t("Results", "Treffer")}
-                count={!stale && items.length ? `${items.length}${canLoadMore || results.isFetchingNextPage ? "+" : ""}` : undefined}
+                count={!stale && items.length ? numberRun(`${items.length}${canLoadMore || results.isFetchingNextPage ? "+" : ""}`, language) : undefined}
                 
                 note={title && !!items.length && sort === "SEARCH_MATCH" ? t("Best matches first", "Beste Treffer zuerst") : undefined}>
                 {body}

@@ -126,6 +126,11 @@ export function weekdayNames(language: string): string[] {
     return Array.from({ length: 7 }, (_, i) => format(new Date(2024, 0, 1 + i), pattern, dateFnsLocale(language)).replace(/\.$/, ""))
 }
 
+/** A number with a unit or a sign ("137 MB", "48+") inside Arabic text: kept left to right, it came out as "MB 137" and "+48" (V2-8) */
+export function numberRun(text: string, language: string): string {
+    return language === "ar" ? `\u2066${text}\u2069` : text
+}
+
 /** Thousands and decimal separator of each language, as CLDR has them (FOUR_DIGITS_PLAIN: grouped from five digits on). */
 const NUMBER_SEPARATORS: Record<string, [string, string]> = {
     "de": [".", ","],

@@ -13,6 +13,7 @@ import { Dialog } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { plural, type Translate, useTr } from "@/lib/app-language"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { useRouter } from "@/lib/navigation"
 import { getImageUrl } from "@/lib/server/assets"
 import { posterImageOf } from "@/lib/helpers/media-images"
@@ -255,7 +256,7 @@ function MangaDetail({ group, queue, t, onChanged }: { group: MangaDownloadGroup
                 <Cover media={media} width={88} title={title} />
                 <View className="min-w-0 flex-1 gap-1">
                     <Text accessibilityRole="header" numberOfLines={4} className="text-[22px] font-bold leading-[28px] tracking-[-0.44px]">{title}</Text>
-                    {!!media?.genres?.length && <Muted>{media.genres.slice(0, 4).join(" · ")}</Muted>}
+                    {!!media?.genres?.length && <Muted>{media.genres.slice(0, 4).map(genre => genreLabel(t, genre)).join(" · ")}</Muted>}
                 </View>
             </View>
             <View className="flex-row flex-wrap gap-x-4">

@@ -16,6 +16,7 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { Tabs } from "@/components/ui/tabs/tabs"
 import { Muted, Text } from "@/components/ui/text/text"
 import { appLanguageAtom, plural, type Translate, useTr } from "@/lib/app-language"
+import { genreLabel } from "@/main/discover/_lib/discover-phone"
 import { formatAverageScore } from "@/lib/helpers/score"
 import { useRouter } from "@/lib/navigation"
 import { useThemeColors } from "@/lib/theme/appearance"
@@ -484,7 +485,7 @@ function AnimeDetail({ group, size, onBack, onAction, onPlay, onDelete, onDelete
                 <View className="min-w-40 flex-1 gap-1">
                     <Text accessibilityRole="header" numberOfLines={4} className="text-[22px] font-bold leading-7 tracking-[-0.44px]">{media.title}</Text>
                     {!!facts && <Muted className="text-[13px]">{facts}</Muted>}
-                    {!!media.genres?.length && <Muted className="text-[13px]">{media.genres.slice(0, 4).join(" · ")}</Muted>}
+                    {!!media.genres?.length && <Muted className="text-[13px]">{media.genres.slice(0, 4).map(genre => genreLabel(t, genre)).join(" · ")}</Muted>}
                 </View>
             </View>
             <View className="min-h-12 flex-row flex-wrap items-center justify-between gap-x-3 border-y border-sm-line py-2.5" style={{ alignContent: "center" }}>

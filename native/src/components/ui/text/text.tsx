@@ -1,4 +1,5 @@
 import { cn } from "@/components/ui/core/styling"
+import { useAppLanguage } from "@/lib/app-language"
 import React from "react"
 import { Text as RNText, type TextProps as RNTextProps } from "react-native"
 
@@ -12,14 +13,19 @@ export function Text({ className, ...props }: TextProps) {
     return <RNText className={cn("font-sans text-[15px] text-sm-text", className)} {...props} />
 }
 
+/** Scripts with marks above and below the line: the tight heads cut them off (V2-5, V2-6), and spacing would pull Arabic's joined letters apart */
+const TALL_SCRIPTS = ["th", "ar"]
+
 /** A page head like `.ps-header h1`: 28dp, bold, tight. */
 export function Heading({ className, ...props }: TextProps) {
-    return <Text accessibilityRole="header" className={cn("text-[28px] leading-[32px] font-bold tracking-[-0.84px]", className)} {...props} />
+    const tall = TALL_SCRIPTS.includes(useAppLanguage())
+    return <Text accessibilityRole="header" className={cn("text-[28px] font-bold", tall ? "leading-[42px]" : "leading-[32px] tracking-[-0.84px]", className)} {...props} />
 }
 
 /** A section head like `.ps-section-head h2`: 20dp bold. */
 export function SectionTitle({ className, ...props }: TextProps) {
-    return <Text accessibilityRole="header" className={cn("text-xl leading-[27px] font-bold tracking-[-0.3px]", className)} {...props} />
+    const tall = TALL_SCRIPTS.includes(useAppLanguage())
+    return <Text accessibilityRole="header" className={cn("text-xl font-bold", tall ? "leading-[31px]" : "leading-[27px] tracking-[-0.3px]", className)} {...props} />
 }
 
 /** Quiet secondary line (`.ps-header p`, `.ps-sheet-note`): 13dp in --sm-text-muted. */

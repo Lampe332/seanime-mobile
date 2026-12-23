@@ -141,6 +141,8 @@ export function SearchField({ value, onChangeText, placeholder, inputRef, onSubm
                 onFocus={onFocus}
                 autoFocus={autoFocus}
                 numberOfLines={1}
+                // Arabic too starts at the magnifier: the layout stays left to right (V2-7)
+                textAlign="left"
                 className="min-h-12 flex-1 font-sans text-base text-sm-text"
             />
             {!!value && (
