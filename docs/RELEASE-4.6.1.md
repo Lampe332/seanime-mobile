@@ -46,6 +46,7 @@
 - 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
 - 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
 - 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
+- 🦺 Torrents and debrid: In a torrent with several seasons, the second season no longer plays an episode of the first one, and a special no longer plays in place of the episode
 - 🦺 Debrid: Torrents your service has to load first no longer give up after 90 seconds
 - 🦺 Extensions: Saving an extension's settings no longer asks whether to discard them
 - 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version

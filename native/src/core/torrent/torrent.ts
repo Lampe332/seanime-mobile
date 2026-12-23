@@ -276,6 +276,13 @@ export function magnetOf(torrent: Json): string {
 const EXTRA_KINDS = new Set(["op", "ed", "ncop", "nced", "nc", "sp", "special", "specials", "ova", "ovas", "oad", "oads", "oav", "oavs", "pv", "preview", "menu", "trailer", "extra", "extras", "bonus"])
 /** A folder of extras ("Extras", "Specials", "NC", "OVA", "Menus", …) */
 const EXTRA_FOLDER = /(?:^|[^a-z])(?:extras?|specials?|sps?|bonus|nc|ncop|nced|creditless|ovas?|oads?|oavs?|menus?|trailers?|pvs?|previews?|cms?)(?:$|[^a-z])/i
+/** A folder that names its extras beside the episodes ("Show (Season 1 + Specials)", "Show (01-12 + OVA)") holds both */
+const MIXED_FOLDER = /^(?=.*[+&]).*(?:(?:^|[^a-z0-9])s(?:easons?)? ?\d|\d ?[-~] ?\d)/i
+/** A name with season and episode ("S01E10-Special Training"): what follows is the episode's title; "S01E05.5" and season 0 are none */
+const NUMBERED_NAME = /^.*?(?:^|[^a-z0-9])s0*[1-9]\d?[ ._-]?e\d{1,4}(?!\d|\.\d(?!\d))/i
+const EXTRA_AFTER_NUMBER = /(?:^|[^a-z0-9])(?:nc ?(?:op|ed)\d*|creditless|ova\d*|oad\d*|oav\d*|sp\d*)(?:$|[^a-z0-9])/i
+/** "S00E03": a special with a number of its own, not episode 3 */
+const SEASON_ZERO = /(?:^|[^a-z0-9])s0+[ ._-]?e\d{1,4}(?!\d)/i
 /** An extra in a file's name: openings and endings with their number, specials, OVAs, menus, recaps */
 const EXTRA_NAME = /(?:^|[^a-z0-9])(?:nc ?(?:op|ed)\d*|(?:op|ed)\d+|sp\d*|specials?|ova\d*|oad\d*|oav\d*|extras?|bonus|menu\d*|pv\d*|trailer|preview|recap|creditless)(?:$|[^a-z0-9])/i
 /** A season in a folder's name ("Season 2", "S02", "Show S2 [1080p]") */
@@ -308,7 +315,9 @@ export function episodeOfName(path: string): { episode: number, season: number, 
     const folders = path.slice(0, path.length - name.length).split(/[\\/]/).filter(Boolean).reverse()
     const read = readName(name)
     let episode = positive(read.parsed.episode)
-    let extra = read.kinds.some(kind => EXTRA_KINDS.has(kind)) || EXTRA_NAME.test(name) || folders.some(folder => EXTRA_FOLDER.test(folder))
+    const numbered = NUMBERED_NAME.exec(name)?.[0]
+    let extra = (numbered ? EXTRA_NAME.test(numbered) || EXTRA_AFTER_NUMBER.test(name.slice(numbered.length)) : read.kinds.some(kind => EXTRA_KINDS.has(kind)) || EXTRA_NAME.test(name))
+        || folders.some(folder => EXTRA_FOLDER.test(folder) && !MIXED_FOLDER.test(folder))
     let season = positive(read.parsed.season)
     if (!episode && read.parsed.episode === undefined) {
         const stem = name.slice(0, name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length)
@@ -350,6 +359,8 @@ export type FileWanted = {
     episodeNumber: number
     /** The season the torrent's name gives (0 or missing: none) */
     season?: number
+    /** The season the metadata gives the anime, for a collection whose name does not say which one (0 or missing: unknown) */
+    entrySeason?: number
     /** The anime's number of episodes (0 or missing: unknown); needed to read absolute numbering */
     episodeCount?: number
     /** The episodes of the seasons before this entry (the metadata's absolute number of episode 1, less 1; 0: none) */
@@ -388,7 +399,10 @@ export function fileChoiceOf(files: TorrentDeviceFile[], wanted: FileWanted): { 
     const videos = files.filter(isVideo)
     if (videos.length <= 1) return videos[0] ? { file: videos[0], how: "the only video file" } : null
     const read = videos.map(file => ({ file, ...episodeOfName(file.path) }))
-    const all = read.filter(one => !one.extra && (one.episode > 0 || (wanted.episodeNumber === 0 && isEpisodeZero(one.file.path))))
+    let all = read.filter(one => !one.extra && (one.episode > 0 || (wanted.episodeNumber === 0 && isEpisodeZero(one.file.path))))
+    // beside the episodes; a torrent of nothing but specials keeps them
+    const main = all.filter(one => one.episode === 0 || !SEASON_ZERO.test(nameOf(one.file.path)))
+    if (main.length > 0) all = main
     const largest = (list: typeof all) => list.sort((a, b) => b.file.size - a.file.size)[0]
     const count = wanted.episodeCount ?? 0
     const offset = wanted.absoluteOffset ?? 0
@@ -403,7 +417,7 @@ export function fileChoiceOf(files: TorrentDeviceFile[], wanted: FileWanted): { 
     }
     let episodes = all
     const seasons = [...new Set(episodes.map(one => one.season).filter(Boolean))].sort((a, b) => a - b)
-    const season = wanted.season && seasons.includes(wanted.season) ? wanted.season : seasons[0] ?? 0
+    const season = [wanted.season, wanted.entrySeason].find(one => !!one && seasons.includes(one)) ?? seasons[0] ?? 0
     if (seasons.length > 0) episodes = episodes.filter(one => one.season === season || (seasons.length === 1 && one.season === 0))
     const counts = `${videos.length} video files, ${read.filter(one => one.extra).length} extras left out${seasons.length > 1 ? `, season ${season} of ${seasons.join("/")}` : ""}`
     const wantedOnes = episodes.filter(one => one.episode === wanted.episodeNumber)
@@ -424,7 +438,9 @@ export function fileChoiceOf(files: TorrentDeviceFile[], wanted: FileWanted): { 
  * from the earlier seasons, else by their own number, else counted from the lowest one past the anime's episode count.
  */
 export function episodeFilesOf<T extends { path: string, episode: number, season: number, extra: boolean }>(videos: T[], episodes: number[], { episodeCount, absoluteOffset }: Numbering): T[] {
-    const all = videos.filter(one => !one.extra)
+    const kept = videos.filter(one => !one.extra)
+    const main = kept.filter(one => one.episode === 0 || !SEASON_ZERO.test(nameOf(one.path)))
+    const all = main.length > 0 ? main : kept
     const numbered = all.filter(one => one.episode > 0)
     const highest = Math.max(0, ...numbered.map(one => one.episode))
     const past = episodeCount > 0 && highest > episodeCount
@@ -791,7 +807,7 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
 /** The type of a video file by its ending, for the player */
 export const mimeOf = (path: string) => MIME[extensionOf(path)] ?? "video/*"
 
-export type Numbering = Required<Pick<FileWanted, "episodeCount" | "absoluteOffset">>
+export type Numbering = Required<Pick<FileWanted, "episodeCount" | "absoluteOffset">> & Pick<FileWanted, "entrySeason">
 
 /**
  * The anime's number of episodes as the core knows it (0: unknown) and the episodes of its earlier seasons (the
@@ -803,6 +819,7 @@ export async function numberingOf(environment: CoreEnvironment, mediaId: number)
     return {
         episodeCount: positive(built?.media.episodes),
         absoluteOffset: isRecord(first) ? Math.max(0, positive(first.absoluteEpisodeNumber) - 1) : 0,
+        entrySeason: isRecord(first) ? positive(first.seasonNumber) : 0,
     }
 }
 
