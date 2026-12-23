@@ -36,6 +36,7 @@ import { useAtom, useAtomValue } from "jotai"
 import React from "react"
 import { accentColorAtom, amoledAtom, usePalette } from "@/lib/theme/appearance"
 import { ACCENT_IDS, buildPalette, customColor, DEFAULT_ACCENT, isAccentId } from "@/lib/theme/palette"
+import { FIRST_SNOW_ACCENT, firstSnowUnlockedAtom } from "@/lib/theme/first-snow"
 import { STARDUST_ACCENT, stardustUnlockedAtom } from "@/lib/theme/stardust"
 import { CustomAccentSheet } from "@/main/settings/_components/custom-accent-sheet"
 import { colorModeAtom, type ColorMode } from "@/lib/theme/ui-settings"
@@ -277,9 +278,15 @@ function ColorsGroup({ t }: { t: Translate }) {
     // Stardust: the 1,000 downloads secret (settings-phone.tsx); shown once found here or once it came in by sync
     const unlocked = useAtomValue(stardustUnlockedAtom)
     const stardust = accent === STARDUST_ACCENT
+    // First Snow: found by stirring up the snow on Home (home-winter.tsx); stays all year
+    const snowFound = useAtomValue(firstSnowUnlockedAtom)
+    const firstSnow = accent === FIRST_SNOW_ACCENT
+    // an own color with a swatch of its own: the custom swatch is not lit as well
+    const named = stardust || firstSnow
     const options = [
         ...ACCENT_IDS.map(id => ({ value: id as string, color: buildPalette(id, false).swatch, label: names[id] })),
         ...(unlocked || stardust ? [{ value: STARDUST_ACCENT as string, color: buildPalette(STARDUST_ACCENT, false).swatch, label: t("Stardust", "Sternenstaub") }] : []),
+        ...(snowFound || firstSnow ? [{ value: FIRST_SNOW_ACCENT as string, color: buildPalette(FIRST_SNOW_ACCENT, false).swatch, label: t("First Snow", "Erster Schnee") }] : []),
     ]
     // an own colour ("custom:#rrggbb" in the same stored key): the sheet is mounted anew for each opening
     const [picker, setPicker] = React.useState({ open: false, opened: 0 })
@@ -290,7 +297,7 @@ function ColorsGroup({ t }: { t: Translate }) {
         <SwatchRow label={t("Accent color", "Akzentfarbe")} value={accent} options={options} defaultValue={DEFAULT_ACCENT}
             onChange={value => isAccentId(value) && setAccent(value)} scope="synced"
             custom={{
-                label: t("Custom color", "Eigene Farbe"), selected: !!own && !stardust, color: own && !stardust ? shown.swatch : undefined,
+                label: t("Custom color", "Eigene Farbe"), selected: !!own && !named, color: own && !named ? shown.swatch : undefined,
                 onPress: () => setPicker(now => ({ open: true, opened: now.opened + 1 })),
             }}
             note={t("Buttons, switches and highlights across the app.", "Knöpfe, Schalter und Hervorhebungen in der ganzen App.")} />

@@ -54,6 +54,7 @@ import { liquidGlassSupported } from "../../../modules/liquid-glass"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { useNavBarNew } from "@/lib/nav/nav-frame"
 import { navPillGlass, navPillReset, pillScrim, setNavPillShown, TABLET_GROUND, useNavPillCompact } from "@/lib/nav/nav-pill"
+import { homeTapAtom } from "@/lib/theme/first-snow"
 import React from "react"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { sheetMotion } from "@/lib/motion"
@@ -155,6 +156,7 @@ function MainFrame() {
     }
     // the page the More panel opened keeps More lit in the New bar until the user leaves it (Stresstest 13/22)
     const setMenuPage = useSetAtom(menuPageAtom)
+    const countHomeTap = useSetAtom(homeTapAtom)
     React.useEffect(() => {
         setMenuPage(page => page && (pathname === page || pathname.startsWith(page + "/")) ? page : null)
     }, [pathname, setMenuPage])
@@ -202,6 +204,8 @@ function MainFrame() {
         onNavigate: (item: { href: string | null }) => {
             if (!item.href) return
             setMenuPage(null)
+            // Home's entry while Home is in front: stirs up the snow there (home-winter.tsx), nothing else
+            if (item.href === "/" && pathname === "/" && !menuOpen) countHomeTap(count => count + 1)
             go(item.href)
         },
         onMenu: () => setMenuOpen(open => !open),
