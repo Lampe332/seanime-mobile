@@ -19,6 +19,12 @@ describe("the keys a backup may carry", () => {
         expect(withoutDeviceKeys({ "seanime-mobile-milestone-1000": "true" })).toEqual({ "seanime-mobile-milestone-1000": "true" })
     })
 
+    it("lets the secret color of the first snow travel the same way", () => {
+        expect(isDeviceKey("seanime-mobile-first-snow")).toBe(false)
+        expect(isSyncDeviceKey("seanime-mobile-first-snow")).toBe(false)
+        expect(withoutDeviceKeys({ "seanime-mobile-first-snow": "true" })).toEqual({ "seanime-mobile-first-snow": "true" })
+    })
+
     it("leaves out what belongs to the device or the install: updater state, client id, the core's switches", () => {
         const fromFile = {
             "seanime-mobile-language": "\"en\"",
@@ -56,8 +62,8 @@ describe("the keys a backup may carry", () => {
         expect(isSyncDeviceKey("sea-player-seek-forward-seconds")).toBe(false)
     })
 
-    it("the snow on Home stays with the device: in the file backup, never in the account's sync", () => {
-        for (const key of ["sea-ui-settings-winter-snow", "sea-ui-settings-winter-seen"]) {
+    it("the snow and the gift on Home stay with the device: in the file backup, never in the account's sync", () => {
+        for (const key of ["sea-ui-settings-winter-snow", "sea-ui-settings-winter-seen", "sea-ui-settings-winter-gift"]) {
             expect(isSyncDeviceKey(key)).toBe(true)
             expect(isDeviceKey(key)).toBe(false)
         }
