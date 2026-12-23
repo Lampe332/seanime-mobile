@@ -1,5 +1,5 @@
 import { browseHref } from "@/main/extensions/_lib/source-browse"
-import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_UpdateData } from "@/api/generated/types"
+import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions, ExtensionRepo_UpdateData } from "@/api/generated/types"
 import {
     useFetchExternalExtensionData,
     useGetExtensionPayload,
@@ -52,7 +52,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from "react
 import {
     extensionLanguageLabel, extensionMeta, extensionTypeLabel, invalidReasonLabel, isExtensionIconUrl, parsePermissionDescription, sortExtensions,
 } from "../_lib/extensions-phone"
-import { isInsecureAddress, lineDiff, normalizeDiffCode, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "../_lib/extensions-screen"
+import { isInsecureAddress, lineDiff, linkOffer, normalizeDiffCode, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "../_lib/extensions-screen"
 import { SourceCheckLine, useExtensionSourceCheck } from "./extensions-phone-source-check"
 
 /*
@@ -469,11 +469,11 @@ function InsecureLinkHint({ t }: { t: Translate }) {
 }
 
 /** Adds extensions from a manifest link or a whole repository; the marketplace is one tap away. */
-export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrowseMarketplace }: {
+export function AddExtensionSheet({ t, open, onOpenChange, all, onBrowseMarketplace }: {
     t: Translate
     open: boolean
     onOpenChange: (open: boolean) => void
-    installedIds: Set<string>
+    all: ExtensionRepo_AllExtensions | undefined
     onBrowseMarketplace: () => void
 }) {
     const colors = useThemeColors()
@@ -501,6 +501,7 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
         })
     }
     const listed = sortExtensions(repository?.extensions ?? [])
+    const offer = found ? linkOffer(all, found) : null
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange} title={t("Add extensions", "Erweiterungen hinzufügen")} dense>
@@ -528,16 +529,18 @@ export function AddExtensionSheet({ t, open, onOpenChange, installedIds, onBrows
                             </View>
                         </View>
                         {!!found.description && <BlockText>{found.description}</BlockText>}
-                        {!installedIds.has(found.id) && !isInsecureAddress(manifestUrl) && isInsecureAddress(found.payloadURI) && <InsecureLinkHint t={t} />}
-                        {!installedIds.has(found.id) && <SourceCheckBlock key={found.manifestURI} t={t} extension={found} inset />}
-                        {installedIds.has(found.id)
+                        {!!offer && !isInsecureAddress(manifestUrl) && isInsecureAddress(found.payloadURI) && <InsecureLinkHint t={t} />}
+                        {!!offer && <SourceCheckBlock key={found.manifestURI} t={t} extension={found} inset />}
+                        {!offer
                             ? <View className="min-h-12 flex-row items-center justify-center gap-2"><Check size={18} color={colors.smTextMuted} /><Text className="font-semibold text-sm-text-muted">{t("Already installed", "Schon installiert")}</Text></View>
-                            : <Button loading={installing} leftIcon={<Download size={18} color={colors.onBrand} />} onPress={() => install({ manifestUri: found.manifestURI }, {
+                            : <Button loading={installing} leftIcon={<Download size={18} color={colors.onBrand} />} onPress={() => install({ manifestUri: found.manifestURI || manifestUrl.trim() }, {
                                 onSuccess: () => {
-                                    toast.success(t(`Installed ${found.name || found.id}`, `${found.name || found.id} installiert`))
+                                    toast.success(offer === "update"
+                                        ? t(`Updated ${found.name || found.id}`, `${found.name || found.id} aktualisiert`)
+                                        : t(`Installed ${found.name || found.id}`, `${found.name || found.id} installiert`))
                                     onOpenChange(false)
                                 },
-                            })}>{t("Install", "Installieren")}</Button>}
+                            })}>{offer === "update" ? t("Update", "Aktualisieren") : t("Install", "Installieren")}</Button>}
                     </View>
                 )}
             </SheetGroup>

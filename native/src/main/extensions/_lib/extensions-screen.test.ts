@@ -2,7 +2,7 @@ import type { Extension_Extension, ExtensionRepo_AllExtensions } from "@/api/gen
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
-import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "./extensions-screen"
+import { findSelection, installedExtensionIds, isInsecureAddress, isWebUrl, lineDiff, linkOffer, marketplaceView, OVERVIEW_ROWS, repositoryInstallOutcome, userConfigChanged, userConfigValues } from "./extensions-screen"
 
 const ext = (id: string, type: string, extra: Partial<Extension_Extension> = {}) => ({
     id, name: id.toUpperCase(), type, version: "1.0.0", manifestURI: `https://x/${id}.json`, language: "javascript", lang: "en",
@@ -42,6 +42,14 @@ describe("findSelection", () => {
     })
     it("collects installed ids including broken ones", () => {
         expect([...installedExtensionIds(all)].sort()).toEqual(["broken", "off", "on"])
+    })
+    it("a link to another version of an installed extension offers the update (AW-1)", () => {
+        const kept = { extensions: [{ id: "on", version: "1.2.0", manifestURI: "" }, { id: "own", version: "1.0.0", manifestURI: "builtin" }], invalidExtensions: [{ id: "broken" }] } as unknown as typeof all
+        expect(linkOffer(kept, { id: "on", version: "1.4.0" })).toBe("update")
+        expect(linkOffer(kept, { id: "on", version: "1.2.0" })).toBeNull()
+        expect(linkOffer(kept, { id: "own", version: "2.0.0" })).toBeNull()
+        expect(linkOffer(kept, { id: "broken", version: "1.0.0" })).toBe("update")
+        expect(linkOffer(kept, { id: "new", version: "1.0.0" })).toBe("install")
     })
 })
 

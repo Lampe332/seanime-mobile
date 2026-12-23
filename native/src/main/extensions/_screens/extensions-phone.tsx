@@ -319,7 +319,7 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
             {!!selection && <SelectionSheets t={t} selection={selection} open={sheetOpen} onOpenChange={setSheetOpen} subSheet={subSheet}
                 onSubSheet={openSubSheet} onSubSheetChange={closeSubSheet} />}
             {/* a new key per opening: the links and found extensions of the last visit are gone (web: reset on close) */}
-            <AddExtensionSheet key={addKey} t={t} open={addOpen} onOpenChange={setAddOpen} installedIds={installedIds}
+            <AddExtensionSheet key={addKey} t={t} open={addOpen} onOpenChange={setAddOpen} all={all}
                 onBrowseMarketplace={() => {
                     setAddOpen(false)
                     setPage("marketplace")

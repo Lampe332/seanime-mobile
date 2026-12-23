@@ -42,6 +42,16 @@ export function installedExtensionIds(all: ExtensionRepo_AllExtensions | undefin
 }
 
 /**
+ * What "From a link" offers for the extension found there: an install, or an update when it is installed in another version
+ * (the update check's rule too); null when there is nothing to do. A broken one can be installed over.
+ */
+export function linkOffer(all: ExtensionRepo_AllExtensions | undefined, found: { id: string, version?: string }): "install" | "update" | null {
+    const installed = [...(all?.extensions ?? []), ...(all?.disabledExtensions ?? [])].find(extension => extension.id === found.id)
+    if (installed) return installed.manifestURI !== "builtin" && !!found.version && installed.version !== found.version ? "update" : null
+    return all?.invalidExtensions?.some(item => item.id === found.id) ? "update" : "install"
+}
+
+/**
  * A full http(s) link (web isWebUrl via `new URL`; Hermes' URL has no reliable `protocol`, so the same rule as a pattern:
  * the scheme, a host without spaces, anything after it).
  */
