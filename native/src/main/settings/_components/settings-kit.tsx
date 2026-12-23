@@ -277,6 +277,8 @@ const ROW = "w-full flex-row items-center gap-3 bg-sm-surface-raised px-4 py-3 a
 const rowHeight = (note: unknown) => note ? "min-h-[60px]" : "min-h-14"
 const VALUE = "text-right text-sm text-sm-text-muted"
 const VALUE_STYLE = { flexShrink: 0, maxWidth: "55%" } as const
+/** A path can lose its middle, a label like "Bibliotheksordner" must not break inside the word */
+const PATH_STYLE = { ...VALUE_STYLE, maxWidth: "40%" } as const
 /** A value that may wrap leaves the name and its note the wider side (VE1) */
 const WRAPPED_VALUE_STYLE = { flexShrink: 0, maxWidth: "42%" } as const
 
@@ -669,7 +671,7 @@ export function LinkRow({ ref, label, value, note, onPress, disabled, tone, chev
             <RowHighlight label={label} />
             {!!Icon && <Icon size={20} color={colors.smTextMuted} />}
             <RowText label={label} note={note} scope={scope} tone={tone} />
-            {!!value && <Text numberOfLines={1} ellipsizeMode={path ? "middle" : "tail"} style={VALUE_STYLE} className={VALUE}>{value}</Text>}
+            {!!value && <Text numberOfLines={1} ellipsizeMode={path ? "middle" : "tail"} style={path ? PATH_STYLE : VALUE_STYLE} className={VALUE}>{value}</Text>}
             {chevron && <ChevronRight size={18} color={colors.smTextSubtle} />}
         </Pressable>
     )

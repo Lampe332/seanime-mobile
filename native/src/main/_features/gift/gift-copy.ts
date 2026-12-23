@@ -105,7 +105,8 @@ export function openTextHeight(title: string, line: string | null, width: number
 export function giftPageLayout({ width, height, top, bottom, header, fontScale, openText = 62 * fontScale }: {
     width: number, height: number, top: number, bottom: number, header: number, fontScale: number, openText?: number
 }) {
-    const wide = width > height * 1.1, stacked = fontScale >= 1.3
+    // Android's 1.3 arrives as 1.29999995; beside the parcel the buttons have half the width
+    const wide = width > height * 1.1, stacked = fontScale > (wide ? 1.1 : 1.29)
     const most = giftWidth(width, height)
     // snow on the cover, slips of paper above the parcel, ribbon and scraps in the snow below it
     const CAP = .14, SLIPS = .18, SNOW = .31

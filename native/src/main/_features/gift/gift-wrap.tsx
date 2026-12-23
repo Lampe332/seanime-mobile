@@ -267,7 +267,8 @@ function Parcel({ ref, width, cover, title, tag, hints, active, onBow, onOpened,
 
     function bump() {
         if (done) return
-        const n = shakes.current++, lean = wobble(n)
+        const n = shakes.current, lean = wobble(n)
+        shakes.current = n + 1
         haptic("tick")
         if (n < Math.min(hints.length, slips.length)) {
             slips[n].set(withTiming(1, { duration: still ? 200 : 780, easing: Easing.linear }))

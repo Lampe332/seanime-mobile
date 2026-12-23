@@ -123,6 +123,9 @@ describe("where things stand", () => {
     it("stacks the two small buttons once the text is large", () => {
         expect(at(412, 915).stacked).toBe(false)
         expect(at(412, 915, { fontScale: 1.3 }).stacked).toBe(true)
+        expect(at(412, 915, { fontScale: Math.fround(1.3) }).stacked).toBe(true)
+        expect(at(915, 412).stacked).toBe(false)
+        expect(at(915, 412, { fontScale: Math.fround(1.15) }).stacked).toBe(true)
     })
 })
 
