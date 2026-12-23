@@ -1,4 +1,5 @@
 import type { GlowStop } from "@/lib/theme/palette"
+import { sizes } from "@/lib/theme/tokens"
 import type { PartVariant } from "@/lib/theme/ui-settings"
 import React from "react"
 
@@ -79,6 +80,17 @@ export const navPillLabelRoom = (n: number, pillWidth: number) => (pillWidth - 2
 
 /** The same on Classic's full-width bar: its side padding, then each entry's margin and padding (NavBar, NavEntry) */
 export const navBarLabelRoom = (n: number, width: number, dense: boolean) => dense ? (width - 12) / n - 1 : (width - 8) / n - 4
+
+/** V3-1: what every rail label keeps free (dp) on both sides of its entry's highlight */
+export const NAV_RAIL_LABEL_INSET = 4
+/** How far a rail label may still shrink on its own, for a font wider than navLabelWidth's estimate */
+export const NAV_RAIL_LABEL_MIN_SCALE = 0.8
+
+/** The tablet rail's entry, as wide as its highlight: New's floating rail is narrower than Classic's */
+export const navRailItemWidth = (floating: boolean) => floating ? sizes.tabletRail - 2 * (NAV_RAIL_FLOAT.inset + NAV_RAIL_FLOAT.capsuleInset) : sizes.tabletRailItemWidth
+
+/** A label's room (dp) on the rail */
+export const navRailLabelRoom = (floating: boolean) => navRailItemWidth(floating) - 2 * NAV_RAIL_LABEL_INSET
 
 /**
  * H2-7: one size (dp) for every label of a bar, the one its widest label needs; shrinking each on its own set "Meine

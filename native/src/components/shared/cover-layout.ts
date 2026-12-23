@@ -170,14 +170,6 @@ export const COMPACT_CARD = 100
 /** A compact card has lower corner tabs and a smaller title, so four across stay pictures, not tabs. Never on a tablet. */
 export const compactCard = (width: number, tablet: boolean) => !tablet && width > 0 && width < COMPACT_CARD
 
-/**
- * V18: a tablet's empty state fills about half the window, so its words sit in the page's middle instead of a strip at
- * the top over three quarters of empty page; never below 280dp, never above 560dp.
- */
-export function emptyStateHeight(windowHeight: number): number {
-    return Math.round(Math.min(560, Math.max(280, windowHeight * 0.5)))
-}
-
 /** A character of the line under a cover (text-xs, semibold) on average, in dp */
 const META_CHAR = 6.6
 

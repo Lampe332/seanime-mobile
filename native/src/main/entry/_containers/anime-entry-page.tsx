@@ -510,7 +510,7 @@ export function AnimeEntryPage() {
         <ScreenGlow color={entry?.media?.coverImage?.color} />
         {banner && wide && <AnimeEntryBanner media={entry.media} height={Math.round(window.height * 0.55)} follow={pageScroll} />}
         {banner && wide && <AnimeEntryBannerVeil height={Math.round(window.height * 0.55)} left={24 + entryColumnWidth(window.width)}
-            edge={window.width >= 1400 ? 48 : 40} follow={pageScroll} />}
+            edge={window.width >= 1400 ? 48 : 40} ramp={entry.media.bannerImage ? 0 : Math.round(entryColumnWidth(window.width) * 0.65)} follow={pageScroll} />}
         <View className={wide ? "flex-1 flex-row px-6" : "flex-1"} style={wide ? { columnGap: window.width >= 1400 ? 48 : 40 } : undefined}>
             {/* r16 (Nick 10.11., not in 2.0.33): wide, the left column stays while only the right one scrolls; a column taller
                 than the screen scrolls on its own. Characters and relations follow the episodes in the right column. */}

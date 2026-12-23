@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
+import { APP_LANGUAGES, translate } from "@/lib/app-language"
+import { navLabelWidth } from "@/lib/nav/nav-pill"
+import { entryColumnWidth } from "@/lib/tablet-ui"
 import { airingPeriod, airingYears, rankingBadges, rankingLabel, seasonOfMonth } from "./anime-meta"
 
 const en = (e: string, _d: string) => e
@@ -128,5 +133,27 @@ describe("airingYears", () => {
         expect(airingYears(en, { status: "FINISHED", startDate: { year: 2019, month: 1 }, endDate: { year: 2019, month: 9 } })).toBe("2019")
         expect(airingYears(de, { status: "RELEASING", startDate: { year: 2024, month: 4 } })).toBe("Seit 2024")
         expect(airingYears(en, { status: "NOT_YET_RELEASED", season: "SPRING", seasonYear: 2027, startDate: {} })).toBe("Spring 2027")
+    })
+})
+
+describe("the ranking chip in the tablet's left column (V3-10)", () => {
+    // the chip's padding, its icon and the gap beside it, at the system's text size 1.3
+    const size = 12 * 1.3
+    const room = entryColumnWidth(1000) - 2 * 10 - 13 - 6 - 2
+    const badge = { type: "RATED", rank: 54, allTime: true, season: null, year: null } as const
+    it("is wider than the column in one line, but none of its words is", () => {
+        expect(navLabelWidth(rankingLabel(de, badge), size)).toBeGreaterThan(room)
+        for (const { value } of APP_LANGUAGES) {
+            const label = rankingLabel((e, d) => translate(value, e, d), badge)
+            for (const word of label.split(" ")) {
+                // Chinese, Japanese and Thai break inside a run
+                if (!["zh", "ja", "th"].some(code => value.startsWith(code))) expect(navLabelWidth(word, size), `${value}: ${word}`).toBeLessThanOrEqual(room)
+            }
+        }
+    })
+    it("so the chip ends at the column and its words wrap; the phone's stays as it was", () => {
+        const source = readFileSync(join(__dirname, "../_components/entry-facts.tsx"), "utf8")
+        expect(source).toContain(`wide ? "max-w-full px-2.5 py-1" : "px-3"`)
+        expect(source).toContain(`wide ? "shrink text-[12px]" : "text-[13px]"`)
     })
 })

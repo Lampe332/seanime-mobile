@@ -104,7 +104,7 @@ describe("bottom bar entries", () => {
         expect(items.map(i => i.label)).toEqual(["Home", "My Lists", "Discover", "Search", "Downloads", "Menu"])
         const shown = items.filter(it => it.placement === "nav")
         expect(shown.map(it => navItemTabLabel(it, "en"))).toEqual(["Home", "My Lists", "Discover", "Downloads", "More"])
-        expect(shown.map(it => navItemTabLabel(it, "de"))).toEqual(["Start", "Meine Listen", "Entdecken", "Downloads", "Mehr"])
+        expect(shown.map(it => navItemTabLabel(it, "de"))).toEqual(["Start", "Listen", "Entdecken", "Downloads", "Mehr"])
         expect(items.find(it => it.id === "search")?.placement).toBe("float")
         // Material 3 navigation bar: 3 to 5 destinations
         expect(navCount(items)).toBe(5)
@@ -182,10 +182,11 @@ describe("bottom bar entries", () => {
     it("gives the bar a short label where the menu word does not fit", () => {
         expect(navTabLabel("Downloads", "fr")).toBe("Téléch.")
         expect(navLabel("Downloads", "fr")).toBe("Téléchargements")
-        expect(navTabLabel("My Lists", "de")).toBe("Meine Listen")
+        // "Meine Listen" alone made every name of the bar smaller (V3-1); the page keeps the full title
+        expect(navTabLabel("My Lists", "de")).toBe("Listen")
         expect(navTabLabel("Downloads", "en")).toBe("Downloads")
         expect(navTabLabel("Unknown entry", "fr")).toBe("Unknown entry")
-        // "Meine Listen" (12) is the longest label the bar was made for, "Téléchargements" (15) shrank visibly; CJK 6 signs
+        // "Téléchargements" (15) shrank visibly; CJK 6 signs
         const tooLong = APP_LANGUAGES.flatMap(({ value }) => menuTargets([]).map(target => navTabLabel(target.label, value))
             .concat(["Home", "My Lists", "Discover", "Search", "Menu", "More", "Downloads"].map(label => navTabLabel(label, value)))
             .filter(label => [...label].length > (/[　-鿿]/.test(label) ? 6 : 13)).map(label => `${value}: ${label}`))

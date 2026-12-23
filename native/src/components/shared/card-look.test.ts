@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { ACCENT_IDS, buildPalette, contrastRatio, type RGB } from "@/lib/theme/palette"
-import { cardLook, cardTextRoom, chipInk, TAB_GROUND, tabInk } from "./card-look"
+import { ACCENT_IDS, buildPalette, contrastRatio, NEUTRALS, type RGB } from "@/lib/theme/palette"
+import { cardLook, cardTextRoom, chipInk, choiceFill, TAB_GROUND, tabInk } from "./card-look"
 
 describe("cardLook (part cards)", () => {
     it("keeps Classic's corner tabs and bare cards", () => {
@@ -58,5 +58,25 @@ describe("cardTextRoom (Stresstest 15)", () => {
     it("Classic: the same box only where asked, the date right under a one-line title (VT4)", () => {
         expect(cardTextRoom(cardLook("classic"), false)).toEqual({})
         expect(cardTextRoom(cardLook("classic"), true, { reserveTitle: true })).toEqual({ box: 32 + 4 + 16 })
+    })
+})
+
+describe("choiceFill (V3-5)", () => {
+    it("on the tablet the chips with hits stand out clearly, the ones without stay behind them, dark and light", () => {
+        expect(choiceFill({ tablet: true }).split(" ")[0]).toBe("bg-sm-line-strong")
+        expect(choiceFill({ tablet: true, quiet: true }).split(" ")[0]).toBe("bg-sm-line")
+        const grounds: Record<"dark" | "light", RGB[]> = { dark: [[20, 20, 22], [17, 17, 19]], light: [[255, 255, 255]] }
+        for (const mode of ["dark", "light"] as const) {
+            for (const ground of grounds[mode]) {
+                const on = ([film, alpha]: readonly [RGB, number]) => contrastRatio(film.map((c, i) => c * alpha + ground[i] * (1 - alpha)) as unknown as RGB, ground)
+                expect(on(NEUTRALS[mode].smLineStrong)).toBeGreaterThan(1.35)
+                expect(on(NEUTRALS[mode].smLineStrong)).toBeGreaterThan(on(NEUTRALS[mode].smLine) + 0.15)
+            }
+        }
+    })
+    it("the phone and the settings' raised blocks keep their fills", () => {
+        expect(choiceFill({ tablet: false })).toBe("bg-sm-chip active:bg-sm-surface-control")
+        expect(choiceFill({ tablet: false, quiet: true })).toBe("bg-sm-surface-sunken active:bg-sm-surface-control")
+        for (const tablet of [true, false]) expect(choiceFill({ tablet, onRaised: true })).toBe("bg-sm-surface-control active:bg-sm-line-strong")
     })
 })

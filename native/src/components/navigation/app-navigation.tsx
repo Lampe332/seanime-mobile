@@ -31,7 +31,7 @@ import React from "react"
 import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import Animated, { Easing, ReduceMotion, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated"
 import { useMotionMode } from "@/lib/theme/use-ui-settings"
-import { NAV_PILL, NAV_PILL_CAPSULE, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, navPillFrame, navBarLabelRoom, navLabelSize, navPillLabelRoom, navPillLabels } from "@/lib/nav/nav-pill"
+import { NAV_PILL, NAV_PILL_CAPSULE, NAV_PILL_COMPACT_SCALE, NAV_RAIL_FLOAT, NAV_RAIL_LABEL_MIN_SCALE, navPillFrame, navBarLabelRoom, navLabelSize, navPillLabelRoom, navPillLabels, navRailItemWidth, navRailLabelRoom } from "@/lib/nav/nav-pill"
 import { DISTANCE, DRAWER_EASE, DURATION, LIQUID, MOTION_EASE_OUT, PHONE_EASE, SCALE, SHEET_EASE_IN, SHEET_EASE_OUT, type SheetMotion } from "@/lib/motion"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
@@ -82,7 +82,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
     neutral?: boolean
     /** the pill's overflow rule (navPillLabels): false shows the icon alone */
     showLabel?: boolean
-    /** the bar's one label size in dp, the system's text size included (navLabelSize); the rail sets none */
+    /** the bar's one label size in dp, the system's text size included (navLabelSize) */
     labelSize?: number
 }) {
     const colors = useThemeColors()
@@ -127,7 +127,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
             onPressOut={onPressOut}
             onLayout={onLayout}
             // UIBottomNav.kt's 4px item margin stays on the rail: entries 76dp apart (4rem + 2 × 4px + the rail's .25rem gap)
-            style={rail ? { width: neutral ? sizes.tabletRail - 2 * (NAV_RAIL_FLOAT.inset + NAV_RAIL_FLOAT.capsuleInset) : sizes.tabletRailItemWidth, height: railHeight, marginVertical: 4 }
+            style={rail ? { width: navRailItemWidth(!!neutral), height: railHeight, marginVertical: 4 }
                 : pill ? { borderRadius: NAV_PILL_CAPSULE.radius } : undefined}
             // the active entry's pill is the gliding bubble under the entries (GlidePill)
             className={cn(
@@ -160,7 +160,7 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 // the pill's label keeps NAV_PILL_CAPSULE.labelInset off the capsule's round corners, so it may shrink a little more
-                minimumFontScale={pill ? NAV_PILL_CAPSULE.minFontScale : 0.88}
+                minimumFontScale={pill ? NAV_PILL_CAPSULE.minFontScale : rail ? NAV_RAIL_LABEL_MIN_SCALE : 0.88}
                 // Rest 6: a large system font let the label run out under the capsule, so it grows 10 % at most
                 maxFontSizeMultiplier={pill ? 1.1 : undefined}
                 allowFontScaling={labelSize === undefined}
@@ -171,6 +171,8 @@ function NavEntry({ item, active, dense, rail, railHeight, onPress, onPressIn, o
                 )}
                 // readability stays local on the liquid glass: a soft shadow right behind each glyph, the swaths around it
                 style={[labelSize !== undefined && { fontSize: labelSize, lineHeight: Math.ceil(labelSize * 1.2) },
+                    // V3-1: the label never reaches the sides of its highlight
+                    rail && { maxWidth: navRailLabelRoom(!!neutral) },
                     lq ? { color: lq.color, textShadowColor: lq.shadow, textShadowRadius: 5, textShadowOffset: { width: 0, height: 0.5 } } : pillActive ? { color: pillActive } : undefined]}
             >
                 {label}
@@ -371,6 +373,10 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
     const capsule = useGlassCapsule({ neutral: lightMode ? "light" : "dark" })
         ?? (floating ? { backgroundColor: lightMode ? "rgba(0,0,0,0.06)" : "rgba(255,255,255,0.1)" } : null)
     const inset = floating ? NAV_RAIL_FLOAT.inset : 0
+    // V3-1: as in the bar, every name in the size the widest one needs
+    const { fontScale } = useWindowDimensions()
+    const language = useAtomValue(appLanguageAtom)
+    const labelSize = navLabelSize(items.map(item => navItemTabLabel(item, language)), navRailLabelRoom(!!floating), 11, fontScale)
     const entries = (
         <>
             <ScrollView
@@ -392,6 +398,7 @@ export function NavRail({ items, pathname, menuOpen, onNavigate, onMenu, short, 
                         dense={false}
                         rail
                         neutral={floating}
+                        labelSize={labelSize}
                         railHeight={short ? sizes.tabletRailItemHeightShort : sizes.tabletRailItemHeight}
                         // the one lit entry (navHighlight): More while its panel is open, else the page's entry
                         active={item.id === lit}

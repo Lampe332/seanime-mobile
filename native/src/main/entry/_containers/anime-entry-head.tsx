@@ -104,20 +104,25 @@ export function AnimeEntryBanner({ media, height, style, follow }: { media: Bann
 }
 
 /** VT1: the same veil on the anime page, beside the banner instead of in the scrolled column, so it neither ends in hard edges nor scrolls off alone */
-export function AnimeEntryBannerVeil({ height, left, edge, follow }: {
+export function AnimeEntryBannerVeil({ height, left, edge, ramp = 0, follow }: {
     height: number
     /** where the left column ends; 0 where words of both columns stand on the banner (manga) */
     left: number
     /** the gap between the columns, over which the veil comes in, so it shows no edge */
     edge: number
+    /** V3-9: how far (dp) the veil already comes in over the left column; without a banner the blurred cover is so even that
+     * the gap alone showed as a vertical line */
+    ramp?: number
     follow: SharedValue<number>
 }) {
     const ground = glowGround(0, usePalette()).join(",")
     const veil = `linear-gradient(180deg, rgba(${ground},${ENTRY_COLUMN_VEIL}) 0%, rgba(${ground},${ENTRY_COLUMN_VEIL}) 55%, rgba(${ground},1) 100%)`
+    // the long way eased at both ends, the gap alone straight
+    const side = (ramp ? [0, 0.1, 0.35, 0.65, 0.9, 1] : [0, 1]).map((part, i, all) => `rgba(${ground},${(ENTRY_COLUMN_VEIL * part).toFixed(3)}) ${i * 100 / (all.length - 1)}%`).join(", ")
     // it rides up with the banner, which lies behind both columns (AnimeEntryBanner)
     const followStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.min(Math.max(follow.value, 0), height) }] }))
-    return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left, right: 0, height, flexDirection: "row" }, followStyle]}>
-        <View style={{ width: edge, experimental_backgroundImage: `linear-gradient(90deg, rgba(${ground},0) 0%, rgba(${ground},${ENTRY_COLUMN_VEIL}) 100%)` }} />
+    return <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 0, left: left - ramp, right: 0, height, flexDirection: "row" }, followStyle]}>
+        <View style={{ width: edge + ramp, experimental_backgroundImage: `linear-gradient(90deg, ${side})` }} />
         <View style={{ flex: 1, experimental_backgroundImage: veil }} />
     </Animated.View>
 }

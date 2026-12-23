@@ -198,16 +198,16 @@ export function ExtensionsPhone({ page: initialPage, marketType }: { page?: "ins
 
     return (
         <PhoneScreen title={t("Extensions", "Erweiterungen")} subtitle={facts} actions={<>
-            <Button intent="icon" accessibilityLabel={checking ? t("Checking for updates", "Updates werden gesucht") : t("Check for updates", "Nach Updates suchen")}
+            <HeadButton accessibilityLabel={checking ? t("Checking for updates", "Updates werden gesucht") : t("Check for updates", "Nach Updates suchen")}
                 disabled={checking || loading} onPress={checkForUpdates}>
                 {checking ? <ActivityIndicator size="small" color={colors.smTextMuted} /> : <RefreshCcw size={22} color={colors.smTextMuted} />}
-            </Button>
-            <Button intent="icon" accessibilityLabel={t("Add extensions", "Erweiterungen hinzufügen")} onPress={() => {
+            </HeadButton>
+            <HeadButton accessibilityLabel={t("Add extensions", "Erweiterungen hinzufügen")} onPress={() => {
                 setAddKey(key => key + 1)
                 setAddOpen(true)
             }}>
                 <Plus size={22} color={colors.smTextMuted} />
-            </Button>
+            </HeadButton>
             <Popover>
                 <PopoverTrigger asChild>
                     <Pressable accessibilityRole="button" accessibilityLabel={t("More actions", "Weitere Aktionen")}
@@ -374,3 +374,11 @@ const InstalledRow = React.memo(function InstalledRow({ t, id, extension, flag, 
         </Pressable>
     )
 })
+
+/** A button of the page head. V3-7: on the tablet bare like the menu beside it, no glass disc of its own inside the head's capsule */
+function HeadButton({ accessibilityLabel, disabled, onPress, children }: { accessibilityLabel: string, disabled?: boolean, onPress: () => void, children: React.ReactNode }) {
+    const { rail } = useTabletLayout()
+    if (!rail) return <Button intent="icon" accessibilityLabel={accessibilityLabel} disabled={disabled} onPress={onPress}>{children}</Button>
+    return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress}
+        className={cn("h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control", disabled && "opacity-50")}>{children}</Pressable>
+}

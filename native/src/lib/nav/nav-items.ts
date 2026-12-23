@@ -215,7 +215,7 @@ export function navItemLabel(item: Pick<NavItem, "label" | "isMenu">, language: 
  * fit the bar ("Téléchargements" -> "Téléch."), while the menu and the screen titles keep the full word.
  */
 const NAV_TAB_LABELS: Record<string, [string, string]> = {
-    "Home": ["[tab] Home", "Start"], "My Lists": ["[tab] My Lists", "Meine Listen"], "Discover": ["[tab] Discover", "Entdecken"],
+    "Home": ["[tab] Home", "Start"], "My Lists": ["[tab] My Lists", "Listen"], "Discover": ["[tab] Discover", "Entdecken"],
     "Search": ["[tab] Search", "Suche"], "Menu": ["[tab] Menu", "Menü"], "More": ["[tab] More", "Mehr"], "Downloads": ["[tab] Downloads", "Downloads"],
     "Updates": ["[tab] Updates", "Updates"], "Schedule": ["[tab] Schedule", "Sendeplan"], "History": ["[tab] History", "Verlauf"],
     "Manga": ["[tab] Manga", "Manga"], "Scan summaries": ["[tab] Scans", "Scans"], "Extensions": ["[tab] Extensions", "Erweiterungen"],

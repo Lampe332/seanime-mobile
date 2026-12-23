@@ -4,7 +4,7 @@ import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.ho
 import { useGetMobileOfflineSnapshot, useMobileOfflineAction, useMobileOfflineSettings } from "@/api/hooks/mobile_offline.hooks"
 import { offlineFailureText, offlineWaitingText } from "@/api/hooks/mobile_offline.helpers"
 import { PhoneEmpty, PhoneSection, useTextZoom } from "@/components/shared/phone-cards"
-import { cardSizeFactor, coverColumns } from "@/components/shared/cover-layout"
+import { cardSizeFactor } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import { Notice, RowGroup } from "@/components/shared/phone-kit"
 import { PhoneScreen } from "@/components/shared/phone-screen"
@@ -40,7 +40,7 @@ import {
 } from "../_lib/offline-library"
 import { usePlayOffline } from "../_lib/use-offline"
 import { Artwork, DownloadsEmpty, PlayMark, ProgressLine } from "./downloads-parts"
-import { type DownloadsLook, downloadsLook } from "@/main/android-downloads/_lib/downloads-look"
+import { downloadsGrid, type DownloadsLook, downloadsLook } from "@/main/android-downloads/_lib/downloads-look"
 import { newCoverRadius } from "@/components/shared/card-look"
 import { usePart } from "@/lib/theme/use-ui-settings"
 import ArrowDownToLine from "lucide-react-native/icons/arrow-down-to-line"
@@ -256,10 +256,9 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
     const chosen = [...picked].filter(key => groups.some(group => group.key === key))
     const counts = { all: groups.length, ready: filterGroups(groups, "ready").length, active: filterGroups(groups, "active").length }
     const waitingText = offlineWaitingText(waiting, t)
-    // `.mdl-grid`: covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %)
-    const gap = 12
-    const columns = coverColumns(width, 84 * zoom, gap, cardSize)
-    const cardWidth = width ? (width - gap * (columns - 1)) / columns : 0
+    // `.mdl-grid`: covers of at least 84dp × text zoom × card size (settings → Appearance), 12dp apart (3 columns normally, 2 at 200 %);
+    // the tablet's are My lists' (V3-4)
+    const { gap, rowGap, width: cardWidth } = downloadsGrid(width, rail, zoom, cardSize)
     const toggle = (key: string) => setPicked(previous => {
         const next = new Set(previous)
         if (next.has(key)) next.delete(key)
@@ -339,7 +338,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                 })}
             </View>}
             {filtered.length > 0
-                ? <View onLayout={event => setWidth(event.nativeEvent.layout.width)} className="flex-row flex-wrap" style={{ columnGap: gap, rowGap: 16 }}>
+                ? <View onLayout={event => setWidth(event.nativeEvent.layout.width)} className="flex-row flex-wrap" style={{ columnGap: gap, rowGap }}>
                     {!!cardWidth && filtered.map(group => {
                         const item = group.items.find(entry => entry.coverAsset) ?? group.items[0]
                         const ready = group.items.filter(entry => entry.ready).length

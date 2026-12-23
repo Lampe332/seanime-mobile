@@ -23,7 +23,7 @@ import { useCardListItems } from "@/main/_features/media/_containers/use-card-li
 import type { CardListState } from "@/main/_features/media/_lib/card-list-actions"
 import { useAtomValue } from "jotai"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
-import { cardSizeFactor, compactCard, emptyStateHeight, featureCardWidth, featureGap, gridLayout, listMetaFor, rowCoverWidth } from "@/components/shared/cover-layout"
+import { cardSizeFactor, compactCard, featureCardWidth, featureGap, gridLayout, listMetaFor, rowCoverWidth } from "@/components/shared/cover-layout"
 import { cardSizeAtom } from "@/lib/card-size-setting"
 import { useRowFit } from "@/main/_features/media/_components/media-card-row"
 import { useNetInfo } from "@react-native-community/netinfo"
@@ -627,11 +627,11 @@ export function clearOf(color: string): string {
 
 /** `.ps-empty`: centred, on the raised surface; title, why, and the ways on as buttons under it. */
 export function PhoneEmpty({ title, text, children }: { title: string, text?: string, children?: React.ReactNode }) {
-    const { isTablet, window } = useTabletLayout()
-    // V18: on the tablet the empty state takes the page's middle (emptyStateHeight) in larger type; the phone keeps its card
+    const { isTablet } = useTabletLayout()
+    // V18: larger type on the tablet; V3-3: as tall as its words, no longer half the window. The phone keeps its card
     if (isTablet) {
         return (
-            <View className="items-center justify-center gap-2 rounded-surface bg-sm-surface-raised px-8 py-10" style={{ minHeight: emptyStateHeight(window.height) }}>
+            <View className="items-center justify-center gap-2 rounded-surface bg-sm-surface-raised px-8 py-8">
                 <Text className="text-center text-[20px] font-semibold leading-[26px]">{title}</Text>
                 {!!text && <Text className="max-w-[480px] text-center text-[16px] leading-[24px] text-sm-text-muted">{text}</Text>}
                 {!!children && <View className="mt-3 flex-row flex-wrap justify-center gap-2">{children}</View>}

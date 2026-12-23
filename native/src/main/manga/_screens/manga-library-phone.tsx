@@ -5,6 +5,7 @@ import { useUpdateTheme } from "@/api/hooks/theme.hooks"
 import { useGetMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
+import { usePageHead } from "@/components/shared/floating-head"
 import { Choices, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { ChipRow, GridBones, PhoneCoverCard, PhoneEmpty, useGridColumns, useOfflineAware } from "@/components/shared/phone-cards"
 import { Button } from "@/components/ui/button/button"
@@ -161,33 +162,41 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
         </PhoneEmpty>
     }
 
+    const headActions = (
+        <>
+            <ListsAction icon={Search} label={t("Search", "Suche")} accessibilityLabel={t("Search manga on AniList", "Manga auf AniList suchen")}
+                onPress={() => router.push(`/search?type=manga&at=${Date.now()}`)} />
+            <ListsAction icon={RefreshCcw} label={t("Refresh", "Aktualisieren")} dot={refreshRunning} onPress={() => setRefreshOpen(true)}
+                accessibilityLabel={refreshRunning ? t("Source refresh running", "Quellen werden aktualisiert") : t("Refresh manga sources", "Manga-Quellen aktualisieren")} />
+            <ListsAction icon={SlidersHorizontal} label={t("Filter", "Filter")} dot={activeFilters > 0} onPress={() => setFiltersOpen(true)}
+                accessibilityLabel={activeFilters ? `${t("Filter and sort", "Filtern und sortieren")}, ${activeFilters} ${t("active", "aktiv")}` : t("Filter and sort", "Filtern und sortieren")} />
+            {pluginItems.length > 0 && <Popover>
+                <PopoverTrigger asChild>
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("Plugin actions", "Plugin-Aktionen")}
+                        className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
+                        <EllipsisVertical size={22} color={colors.smTextMuted} />
+                    </Pressable>
+                </PopoverTrigger>
+                <PopoverContent align="end">
+                    {pluginItems.map(item => <PopoverClose key={`${item.extensionId}:${item.id}`} asChild>
+                        <Pressable accessibilityRole="menuitem" disabled={item.disabled} onPress={() => runPlugin(item, {})}
+                            className="min-h-12 flex-row items-center gap-3 rounded-[10px] px-3 active:bg-sm-surface-control">
+                            <Puzzle size={18} color={colors.smTextMuted} />
+                            <Text className="text-[15px]">{item.label || "???"}</Text>
+                        </Pressable>
+                    </PopoverClose>)}
+                </PopoverContent>
+            </Popover>}
+        </>
+    )
+    // V3-2: the tablet's head as on My lists and Updates (part "headers"); without a title the phone keeps the page's own
+    const { head, overlay } = usePageHead({
+        classic: <ListsHeader title="Manga" facts={facts}>{headActions}</ListsHeader>,
+        title: rail ? "Manga" : undefined, subtitle: facts, actions: headActions, tray: true,
+    })
     const header = (
         <View className="gap-6 pb-3">
-            <ListsHeader title="Manga" facts={facts}>
-                <ListsAction icon={Search} label={t("Search", "Suche")} accessibilityLabel={t("Search manga on AniList", "Manga auf AniList suchen")}
-                    onPress={() => router.push(`/search?type=manga&at=${Date.now()}`)} />
-                <ListsAction icon={RefreshCcw} label={t("Refresh", "Aktualisieren")} dot={refreshRunning} onPress={() => setRefreshOpen(true)}
-                    accessibilityLabel={refreshRunning ? t("Source refresh running", "Quellen werden aktualisiert") : t("Refresh manga sources", "Manga-Quellen aktualisieren")} />
-                <ListsAction icon={SlidersHorizontal} label={t("Filter", "Filter")} dot={activeFilters > 0} onPress={() => setFiltersOpen(true)}
-                    accessibilityLabel={activeFilters ? `${t("Filter and sort", "Filtern und sortieren")}, ${activeFilters} ${t("active", "aktiv")}` : t("Filter and sort", "Filtern und sortieren")} />
-                {pluginItems.length > 0 && <Popover>
-                    <PopoverTrigger asChild>
-                        <Pressable accessibilityRole="button" accessibilityLabel={t("Plugin actions", "Plugin-Aktionen")}
-                            className="h-12 w-12 items-center justify-center rounded-full active:bg-sm-surface-control">
-                            <EllipsisVertical size={22} color={colors.smTextMuted} />
-                        </Pressable>
-                    </PopoverTrigger>
-                    <PopoverContent align="end">
-                        {pluginItems.map(item => <PopoverClose key={`${item.extensionId}:${item.id}`} asChild>
-                            <Pressable accessibilityRole="menuitem" disabled={item.disabled} onPress={() => runPlugin(item, {})}
-                                className="min-h-12 flex-row items-center gap-3 rounded-[10px] px-3 active:bg-sm-surface-control">
-                                <Puzzle size={18} color={colors.smTextMuted} />
-                                <Text className="text-[15px]">{item.label || "???"}</Text>
-                            </Pressable>
-                        </PopoverClose>)}
-                    </PopoverContent>
-                </Popover>}
-            </ListsHeader>
+            {head}
             {body}
             {!body && continueItems.length > 0 && <View className="gap-3">
                 <View className="min-h-9 justify-center"><SectionTitle>{t("Continue reading", "Weiterlesen")}</SectionTitle></View>
@@ -238,6 +247,7 @@ export function MangaLibraryPhone({ lists, rawLists, loading, error, onRetry, on
                     refreshControl={refreshControl}
                 />
             </View>
+            {overlay}
             <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} t={t} rawLists={rawLists} status={status} resultCount={entries.length} onReset={resetFilters} />
             <MangaSourceRefreshSheet open={refreshOpen} onOpenChange={setRefreshOpen} job={refreshJob} />
         </View>

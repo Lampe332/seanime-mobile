@@ -83,3 +83,14 @@ export function cardTextRoom(look: Pick<CardLook, "titleTwoLines">, compact: boo
     }
     return extra.reserveTitle ? { box: title + TEXT_GAP + META_LINE } : {}
 }
+
+/**
+ * The fill of a chip not chosen (phone-kit.tsx Choices). V3-5: on the tablet's sheets the chips with hits hardly stood out
+ * while the ones without (`quiet`) did; there both are films over whatever ground the sheet has, the stronger one for the
+ * chips with hits. The phone keeps its fills.
+ */
+export function choiceFill({ tablet, quiet, onRaised }: { tablet: boolean, quiet?: boolean, onRaised?: boolean }): string {
+    if (tablet && !onRaised) return quiet ? "bg-sm-line active:bg-sm-line-strong" : "bg-sm-line-strong active:bg-sm-surface-control"
+    return quiet ? "bg-sm-surface-sunken active:bg-sm-surface-control"
+        : onRaised ? "bg-sm-surface-control active:bg-sm-line-strong" : "bg-sm-chip active:bg-sm-surface-control"
+}

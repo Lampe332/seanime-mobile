@@ -1,5 +1,6 @@
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { useReleaseFocusOnLeave } from "@/components/ui/core/page-focus"
+import { choiceFill } from "@/components/shared/card-look"
 import { cn } from "@/components/ui/core/styling"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { partClass } from "@/lib/theme/glass-parts"
@@ -187,6 +188,7 @@ export function Choices({ label, chips, selected, onToggle, showCheck, quiet, on
     onRaised?: boolean
 }) {
     const colors = useThemeColors()
+    const { isTablet } = useTabletLayout()
     return (
         <View accessibilityRole="none" accessibilityLabel={label} className="flex-row flex-wrap gap-2">
             {chips.map(chip => {
@@ -196,8 +198,7 @@ export function Choices({ label, chips, selected, onToggle, showCheck, quiet, on
                         accessibilityLabel={chip.count === undefined ? chip.label : `${chip.label}, ${chip.count}`}
                         onPress={() => onToggle(chip.value)}
                         className={cn("min-h-12 flex-row items-center gap-1.5 rounded-full px-3.5",
-                            pressed ? "bg-sm-accent-soft active:bg-sm-surface-control" : quiet ? "bg-sm-surface-sunken active:bg-sm-surface-control"
-                                : onRaised ? "bg-sm-surface-control active:bg-sm-line-strong" : "bg-sm-chip active:bg-sm-surface-control")}>
+                            pressed ? "bg-sm-accent-soft active:bg-sm-surface-control" : choiceFill({ tablet: isTablet, quiet, onRaised }))}>
                         {showCheck && pressed && <Check size={16} color={colors.smAccent} strokeWidth={2.5} />}
                         <Text className={cn("text-sm", pressed ? "font-semibold text-sm-accent" : quiet ? "font-medium text-sm-text-subtle" : "font-medium text-sm-text-muted")}>{chip.label}</Text>
                         {chip.count !== undefined && <Text className={cn("text-sm", pressed ? "font-semibold text-sm-accent" : "text-sm-text-subtle")}

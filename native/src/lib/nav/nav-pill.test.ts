@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { describe, expect, it } from "vitest"
-import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_PILL_MAX_WIDTH, NAV_RAIL_FLOAT, navBarShape, navBarLabelRoom, navLabelSize, navLabelWidth, navPillFrame, navPillLabelRoom, navPillGlass, navPillLabels, navShrinkStep, type NavShrink } from "./nav-pill"
+import { NAV_PILL, NAV_PILL_COMPACT_SCALE, NAV_PILL_MAX_WIDTH, NAV_RAIL_FLOAT, NAV_RAIL_LABEL_INSET, NAV_RAIL_LABEL_MIN_SCALE, navBarShape, navBarLabelRoom, navLabelSize, navLabelWidth, navPillFrame, navPillLabelRoom, navPillGlass, navPillLabels, navRailItemWidth, navRailLabelRoom, navShrinkStep, type NavShrink } from "./nav-pill"
 import { APP_LANGUAGES, type AppLanguage } from "@/lib/app-language"
 import { DEFAULT_NAV_ITEMS, moveToMenu, navItemTabLabel } from "./nav-items"
 
@@ -143,10 +143,11 @@ describe("one size for every label of the bar (H2-7)", () => {
     const five = (language: AppLanguage) => DEFAULT_NAV_ITEMS.slice(0, 5).map(item => navItemTabLabel(item, language))
     const room = navPillLabelRoom(5, navPillFrame(S22_UP).width)
 
-    it("the widest name decides for all: German's \"Meine Listen\" on the S22", () => {
-        const size = navLabelSize(five("de"), room, 11, 1.1)
+    it("the widest name decides for all: a \"Meine Listen\" on the S22", () => {
+        const long = ["Start", "Meine Listen", "Entdecken", "Downloads", "Mehr"]
+        const size = navLabelSize(long, room, 11, 1.1)
         expect(size).toBeLessThan(11)
-        for (const label of five("de")) expect(navLabelWidth(label, size)).toBeLessThanOrEqual(room)
+        for (const label of long) expect(navLabelWidth(label, size)).toBeLessThanOrEqual(room)
         // not smaller than that name needs
         expect(navLabelWidth("Meine Listen", size + 0.2)).toBeGreaterThan(room)
     })
@@ -158,12 +159,33 @@ describe("one size for every label of the bar (H2-7)", () => {
         expect(navLabelSize([], room, 11, 1)).toBe(11)
     })
 
+    it("no language makes the tablet rail's names smaller than 9.5 dp", () => {
+        for (const language of languages) expect(navLabelSize(five(language), navRailLabelRoom(true), 11, 1)).toBeGreaterThanOrEqual(9.5)
+    })
+
     it("never goes under 80 % of the plain size, whatever the language, on the pill and on Classic's bar", () => {
         for (const language of languages) {
             for (const width of [360, S22_UP, 412]) {
                 for (const scale of [1, 1.3]) {
                     expect(navLabelSize(five(language), navBarLabelRoom(5, width, false), 11, scale)).toBeGreaterThanOrEqual(8.8)
                     expect(navLabelSize(five(language), navPillLabelRoom(5, navPillFrame(width).width), 11, Math.min(scale, 1.1))).toBeGreaterThanOrEqual(8.8)
+                }
+            }
+        }
+    })
+
+    it("every name keeps its margin inside the tablet rail's highlight, in every language (V3-1)", () => {
+        // the names at their full size really touched the floating rail's highlight
+        expect(navLabelWidth("Meine Listen", 11)).toBeGreaterThan(navRailItemWidth(true))
+        for (const floating of [true, false]) {
+            const room = navRailLabelRoom(floating)
+            expect(room).toBe(navRailItemWidth(floating) - 2 * NAV_RAIL_LABEL_INSET)
+            for (const language of languages) {
+                for (const scale of [1, 1.3]) {
+                    const names = DEFAULT_NAV_ITEMS.map(item => navItemTabLabel(item, language))
+                    const size = navLabelSize(names, room, 11, scale)
+                    expect(size).toBeGreaterThanOrEqual(8.8)
+                    for (const name of names) expect(navLabelWidth(name, size) * NAV_RAIL_LABEL_MIN_SCALE, `${language}: ${name}`).toBeLessThanOrEqual(room)
                 }
             }
         }
