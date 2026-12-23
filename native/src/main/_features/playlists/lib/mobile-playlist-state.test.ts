@@ -1,4 +1,4 @@
-import type { Anime_LibraryCollection, Anime_PlaylistEpisode } from "@/api/generated/types"
+import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_PlaylistEpisode } from "@/api/generated/types"
 import { describe, expect, it } from "vitest"
 import {
     createPlaylistMutationGate, defaultPlaylistWatchType, MAX_PLAYLIST_EPISODES, movePlaylistEpisode, playlistAnimeChoices, playlistLibraryCollection, playlistNavigation, samePlaylistEpisode,
@@ -92,6 +92,24 @@ describe("playlist library", () => {
         expect(playlistAnimeChoices(merged, "CURRENT", "").map(e => e.mediaId)).toEqual([1, 4])
         expect(playlistAnimeChoices(merged, "-", "").map(e => e.mediaId)).toEqual([1, 4, 2])
         expect(playlistAnimeChoices(merged, "CURRENT", "danda").map(e => e.mediaId)).toEqual([2])
+    })
+    // the core's library: no files, one streamed anime; the planned and paused ones are only on the user's lists
+    const lists = { MediaListCollection: { lists: [
+        { status: "PLANNING", entries: [{ id: 1, status: "PLANNING", progress: 0, media: { id: 5, title: { romaji: "SPY×FAMILY" } } }, { id: 2, status: "PLANNING", media: { id: 2, title: {} } }] },
+        { status: "PAUSED", entries: [{ id: 3, status: "PAUSED", progress: 3, media: { id: 6, title: { romaji: "Bocchi the Rock!" } } }] },
+        { status: "COMPLETED", entries: [{ id: 4, status: "COMPLETED", media: { id: 7, title: {} } }] },
+    ] } } as unknown as AL_AnimeCollection
+    it("offers planned and paused anime without files while streaming is in the lists", () => {
+        const streamed = playlistLibraryCollection({ lists: [{ type: "PLANNING", status: "PLANNING", entries: [] }], stream: data.stream } as unknown as Anime_LibraryCollection, lists)
+        expect(playlistAnimeChoices(streamed, "PLANNING", "").map(e => e.mediaId)).toEqual([5, 2])
+        expect(playlistAnimeChoices(streamed, "PAUSED", "").map(e => [e.mediaId, e.listData?.progress])).toEqual([[6, 3]])
+        expect(playlistAnimeChoices(streamed, "-", "").map(e => e.mediaId)).toEqual([1, 4, 5, 2, 6])
+        expect(playlistAnimeChoices(streamed, "CURRENT", "spy").map(e => e.mediaId)).toEqual([5])
+        // one with files stays the library's entry, once
+        expect(playlistAnimeChoices(playlistLibraryCollection(data, lists), "PLANNING", "").map(e => e.mediaId)).toEqual([2, 1, 5])
+    })
+    it("keeps to the anime with files while streaming is off", () => {
+        expect(playlistAnimeChoices(playlistLibraryCollection({ lists: data.lists } as Anime_LibraryCollection, lists), "-", "").map(e => e.mediaId)).toEqual([1, 2])
     })
 })
 

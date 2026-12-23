@@ -49,6 +49,7 @@
   - Unfinished downloads from 4.6.0 start over once after the update
 - 🦺 Downloads: Fixed the progress bar staying near 0% until the download was finished
 - 🦺 Home: Fixed Continue watching leaving out an anime that is set to Planning
+- 🦺 Playlists: Titles you planned or paused can be picked too
 - 🦺 Downloads: A downloaded episode and its stream now share one position
 - 🦺 Downloads: Fixed 480p loading the biggest file when a source doesn't say how large its streams are
 - 🦺 Downloads: The list and the header no longer count episodes that are still loading as saved

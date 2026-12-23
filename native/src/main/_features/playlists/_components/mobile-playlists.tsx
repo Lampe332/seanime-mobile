@@ -1,4 +1,5 @@
 import type { Anime_LibraryCollectionEntry, Anime_Playlist, Anime_PlaylistEpisode, Anime_WatchType } from "@/api/generated/types"
+import { useGetAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
 import { useCreatePlaylist, useDeletePlaylist, useGetPlaylistEpisodes, useGetPlaylists, useUpdatePlaylist } from "@/api/hooks/playlist.hooks"
 import { Notice, SearchField, TextAction } from "@/components/shared/phone-kit"
@@ -74,8 +75,13 @@ export function MobilePlaylists() {
     const colors = useThemeColors()
     const t = useTr()
     const manager = usePlaylistEditorManager()
-    const { data: library, isLoading: libraryLoading, isError: libraryError, refetch: refetchLibrary } = useGetLibraryCollection()
-    const collection = React.useMemo(() => playlistLibraryCollection(library), [library])
+    const { data: library, isLoading: ownLoading, isError: ownError, refetch: refetchOwn } = useGetLibraryCollection()
+    // the planned and paused anime to stream (the app's layout reads these lists anyway)
+    const { data: userLists, isLoading: listsLoading, isError: listsError, refetch: refetchLists } = useGetAnimeCollection()
+    const collection = React.useMemo(() => playlistLibraryCollection(library, userLists), [library, userLists])
+    const libraryLoading = ownLoading || (!!library?.stream && listsLoading)
+    const libraryError = (!library && ownError) || (!!library?.stream && !userLists && listsError)
+    const refetchLibrary = () => Promise.all([refetchOwn(), refetchLists()])
     const { data: playlists, isLoading, isError, refetch } = useGetPlaylists()
     const create = useCreatePlaylist()
     const update = useUpdatePlaylist()
@@ -109,7 +115,7 @@ export function MobilePlaylists() {
     const defaultWatchType = defaultPlaylistWatchType({ torrent: hasTorrentStreaming, debrid: hasDebridService, online: hasOnlineStreaming })
     const entries = React.useMemo(() => playlistAnimeChoices(collection, category, search), [collection, category, search])
 
-    // "Add to playlist" of an anime that is neither in the library nor watched (playlist-list-modal.tsx)
+    // "Add to playlist" of an anime that is neither in the library nor watched, planned or paused (playlist-list-modal.tsx)
     const selected = manager.selectedMedia
     const known = !selected || libraryLoading || !collection || !!collection.lists?.some(list => list.entries?.some(e => e?.mediaId === selected))
     const { setModalOpen, setSelectedMedia } = manager
@@ -328,10 +334,10 @@ export function MobilePlaylists() {
                     options={[{ value: "CURRENT", label: t("Current", "Aktuell") }, { value: "PAUSED", label: t("Paused", "Pausiert") },
                         { value: "PLANNING", label: t("Planning", "Geplant") }, { value: "-", label: t("All", "Alle") }]} />}
                 {libraryLoading && <ActivityIndicator color={colors.smAccent} />}
-                {!library && libraryError && <Notice text={t("Your anime list could not be loaded.", "Deine Anime-Liste konnte nicht geladen werden.")}>
+                {libraryError && <Notice text={t("Your anime list could not be loaded.", "Deine Anime-Liste konnte nicht geladen werden.")}>
                     <TextAction label={t("Try again", "Erneut versuchen")} onPress={() => void refetchLibrary()} />
                 </Notice>}
-                {!libraryLoading && (!!library || !libraryError) && !entries.length && <Muted>{t("No anime found in this collection.", "Keine Anime in dieser Sammlung gefunden.")}</Muted>}
+                {!libraryLoading && !libraryError && !entries.length && <Muted>{t("No anime found in this collection.", "Keine Anime in dieser Sammlung gefunden.")}</Muted>}
                 {entries.slice(0, shownAnime).map(entry => (
                     <Pressable key={entry.mediaId} accessibilityRole="button" onPress={() => {
                         setMedia(entry)

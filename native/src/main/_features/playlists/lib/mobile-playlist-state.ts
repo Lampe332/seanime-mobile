@@ -1,4 +1,4 @@
-import type { Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList, Anime_PlaylistEpisode, Anime_WatchType, Nullish } from "@/api/generated/types"
+import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList, Anime_PlaylistEpisode, Anime_WatchType, Nullish } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
 
 /* The playlist editor's rules (web playlists/lib/mobile-playlist-state.ts + playlist-list-modal.tsx), without the screen. */
@@ -126,9 +126,10 @@ export function createPlaylistMutationGate() {
 
 /**
  * The library the editor picks from (playlist-list-modal.tsx): streamed anime (no files) join the "Current" list, so
- * playlists can hold torrent, debrid and online episodes too.
+ * playlists can hold torrent, debrid and online episodes too. The stream part holds only what is being watched, so the
+ * planned and paused anime without files come from the user's lists; without them both filters stayed empty.
  */
-export function playlistLibraryCollection(data: Anime_LibraryCollection | undefined): Anime_LibraryCollection | undefined {
+export function playlistLibraryCollection(data: Anime_LibraryCollection | undefined, userLists?: AL_AnimeCollection): Anime_LibraryCollection | undefined {
     if (!data?.lists) return undefined
     if (!data.stream) return data
     const current = data.lists.find(n => n.type === "CURRENT")
@@ -138,9 +139,21 @@ export function playlistLibraryCollection(data: Anime_LibraryCollection | undefi
             entries.push({ media: anime, mediaId: anime.id, listData: data.stream.listData?.[anime.id], libraryData: undefined })
         }
     }
+    const known = new Set([...entries, ...data.lists.flatMap(n => n.entries ?? [])].map(e => e?.mediaId))
+    const others = data.lists.filter(n => n.type !== "CURRENT" && n.type !== "PLANNING" && n.type !== "PAUSED")
+    const waiting = (["PLANNING", "PAUSED"] as const).map(status => {
+        const own = data.lists!.find(n => n.type === status)
+        const added: Anime_LibraryCollectionEntry[] = []
+        for (const { media, progress, score, repeat, status: entryStatus } of userLists?.MediaListCollection?.lists?.flatMap(n => n.entries ?? []) ?? []) {
+            if (!media || entryStatus !== status || known.has(media.id)) continue
+            known.add(media.id)
+            added.push({ media, mediaId: media.id, listData: { progress, score, repeat, status }, libraryData: undefined })
+        }
+        return { ...own, type: status, status, entries: [...(own?.entries ?? []), ...added] } as Anime_LibraryCollectionList
+    })
     return {
         ...data,
-        lists: [{ type: "CURRENT", status: "CURRENT", entries } as Anime_LibraryCollectionList, ...data.lists.filter(n => n.type !== "CURRENT")],
+        lists: [{ type: "CURRENT", status: "CURRENT", entries } as Anime_LibraryCollectionList, ...waiting, ...others],
     }
 }
 
