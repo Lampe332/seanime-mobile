@@ -339,7 +339,9 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                             {/* the app's one switch (Tabs, the anime page's Library | Torrent | Online): round gliding bubble,
                                 the count inside its option (4.5.1: the hand-made one turned square after a switch, "394" stood outside) */}
                             <View accessibilityLabel={t("Show chapters", "Kapitel anzeigen")} className="min-w-0 max-w-[352px]"
-                                style={{ flexGrow: 1, flexShrink: 1, flexBasis: 192 }}>
+                                style={{ flexGrow: 1, flexShrink: 1,
+                                    // "Unread 4615" stood out of its half: from a thousand on the order button goes below
+                                    flexBasis: chapterContainer.chapters!.length >= 1000 ? 280 : 192 }}>
                                 <Tabs value={showUnreadChapter ? "unread" : "all"} onValueChange={value => { setShowUnreadChapter(value === "unread"); setMobileVisible(MOBILE_PAGE_SIZE) }}
                                     items={[
                                         { value: "unread", label: t("Unread", "Ungelesen"), count: unreadChapters.length },
