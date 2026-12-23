@@ -14,7 +14,7 @@ import { watchedToDelete } from "./auto-delete"
 import { appSwitchesOf, incognitoOn } from "../settings/incognito"
 import { storedEntry } from "../anilist/store"
 import { episodesToPrefetch, prefetchBlock, watchingEpisode } from "./prefetch"
-import { chooseSource, heightOf, isHls, qualityName } from "./quality"
+import { chooseSource, heightOf, isHls, isVideoFile, qualityName } from "./quality"
 
 /*
  * Episodes saved for watching without a network (phase 4b-B, area `offline`). The queue, its states and the tries
@@ -161,14 +161,20 @@ type Direct = { url: string, type: string, headers: Record<string, string>, subt
  * `wanted`: the quality the user asked for, noted once the item names the one that is loaded.
  * `kept`: what the parts on disk belong to (`markOf`); missing before the first run.
  */
-type Source = { direct?: Direct, old?: true, wanted?: string, kept?: string }
+type Source = { direct?: Direct, old?: true, wanted?: string, kept?: string, without?: string[] }
 
-type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number }
+/**
+ * Not written down: `run` is where the loader's present run began (its first message), `handed` that the loader has the
+ * request, `early` the end it reported before the queue had noted the start.
+ */
+type Row = { item: OfflineItem, source: Source, tries: number, retryAt: number, run?: { since: number, bytes: number }, handed?: boolean, early?: LoaderEvent }
 
 /** How many episodes load at the same time; the others wait in their order */
 export const AT_ONCE = 2
 /** The pauses before the tries after a failure that another try may heal; after the last one the episode has failed */
 export const RETRY_PAUSES_MS = [15_000, 60_000, 5 * 60_000]
+/** A run that brought new data for this long was no failed try: the tries count anew */
+const GOOD_RUN_MS = 60_000
 /** The snapshot goes out at most this often while only the progress changes */
 export const PROGRESS_EVERY_MS = 1_000
 /** A playlist that does not answer for this long counts as a broken connection */
@@ -381,6 +387,46 @@ async function playlistOf(core: Pick<CoreEnvironment, "fetch" | "now">, url: str
     }
 }
 
+/** What an address answers, without reading it; status 0: no answer */
+async function answerOf(core: Pick<CoreEnvironment, "fetch">, method: "GET" | "HEAD", url: string, headers: Record<string, string>): Promise<{ status: number, type: string }> {
+    const patience = new AbortController()
+    const timer = setTimeout(() => patience.abort(), PLAYLIST_PATIENCE_MS)
+    try {
+        const answer = await core.fetch(url, { method, headers, signal: patience.signal })
+        return { status: answer.status, type: answer.headers.get("content-type") ?? "" }
+    }
+    catch {
+        return { status: 0, type: "" }
+    }
+    finally {
+        clearTimeout(timer)
+    }
+}
+
+/** A subtitle of an episode across tries: its address changes with every new source */
+const subtitleName = (subtitle: Subtitle, index: number): string => `${index} ${subtitle.language}`
+
+/**
+ * The subtitles to load. A dead one would end the whole run, they come first in it: after a failure before any of the
+ * picture was there each is asked, and one that is gone stays out from then on.
+ */
+async function livingSubtitles(s: Service, row: Row, source: Direct): Promise<Subtitle[]> {
+    const { core } = s.environment
+    const without = new Set(row.source.without ?? [])
+    const named = source.subtitles.map((subtitle, index) => ({ subtitle, name: subtitleName(subtitle, index) }))
+    const left = named.filter(entry => !without.has(entry.name))
+    if (row.tries === 0 || row.item.progress > 0 || left.length === 0) return left.map(entry => entry.subtitle)
+    const answers = await Promise.all(left.map(entry => answerOf(core, "GET", entry.subtitle.url, source.headers)))
+    // no answer at all may be the device's own connection: only with the episode's address answering it is the subtitle's
+    const online = answers.some(answer => answer.status === 0) && (await answerOf(core, "HEAD", source.url, source.headers)).status > 0
+    const living = left.filter((_, index) => {
+        const { status } = answers[index]!
+        return status === 0 ? !online : status < 400 || worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status })
+    })
+    if (living.length < left.length) row.source = { ...row.source, without: named.filter(entry => !living.includes(entry)).map(entry => entry.name) }
+    return living.map(entry => entry.subtitle)
+}
+
 const PICTURE_ENDINGS = ["jpg", "jpeg", "png", "webp", "avif", "gif"]
 
 type Picture = { field: "coverAsset" | "bannerAsset" | "episodeImageAsset", url: string, name: string }
@@ -446,7 +492,7 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
     const folder = `${device.root}/episodes/${item.id}`
     const parts: LoaderPart[] = []
     const files: OfflineItem["files"] = {}
-    const subtitles = source.subtitles.map((subtitle, index) => {
+    const subtitles = (await livingSubtitles(s, row, source)).map((subtitle, index) => {
         const ending = endingOf(subtitle.url, Object.keys(SUBTITLE_KINDS), "vtt")
         const file = `subtitle-${index}.${ending}`
         parts.push({ url: subtitle.url, path: `${folder}/${file}`, weight: 0 })
@@ -455,7 +501,11 @@ async function planOf(s: Service, row: Row): Promise<{ request: LoaderRequest, f
     if (subtitles.length > 0) files.subtitles = subtitles
 
     let audioLanguage = ""
-    if (isHls(source)) {
+    const answer = isHls(source) ? null : await answerOf(core, "HEAD", source.url, source.headers)
+    // an error page that calls itself fine: kept, it would be a "ready" episode that no player opens
+    if (answer?.status === 200 && /text\/html/i.test(answer.type)) throw new SourceRefused(410, 0)
+    // an address that names no file may still be a playlist: what it answers tells
+    if (!answer || (!isVideoFile(source.url) && /mpegurl/i.test(answer.type))) {
         await core.pause("offline: playlist")
         let address = source.url
         let playlist = await playlistOf(core, address, source.headers)
@@ -532,10 +582,11 @@ function finalAnswer(error: CoreError): boolean {
 
 /**
  * A refusal that describes the moment is tried again (loader.ts). Any other refusal of an address the provider gave
- * gets one new try with a freshly asked source: such addresses run out. The player's own address cannot be asked anew.
+ * gets one new try with a freshly asked source: such addresses run out. The player's own address cannot be asked anew;
+ * with subtitles it gets that try too, the refused address may have been one of theirs (livingSubtitles).
  */
 function refusedAgain(row: Row, status: number | null): boolean {
-    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (!row.source.direct && row.tries === 0)
+    return worthAnotherTry({ kind: "SOURCE_REFUSED", httpStatus: status }) || (row.tries === 0 && (!row.source.direct || (row.item.progress === 0 && row.source.direct.subtitles.length > 0)))
 }
 
 // ---- the queue ----
@@ -616,6 +667,9 @@ async function begin(s: Service, row: Row): Promise<void> {
         return
     }
     s.turns.set(id, turn)
+    row.run = undefined
+    row.handed = false
+    row.early = undefined
     try {
         await change(s, row, { status: "resolving", failure: undefined, error: undefined })
         const plan = await planOf(s, row)
@@ -637,6 +691,7 @@ async function begin(s: Service, row: Row): Promise<void> {
             await change(s, row, { progress: 0, bytes: 0 })
             if (!mine()) return
         }
+        row.handed = true
         await s.environment.device.loader.enqueue(plan.request)
         if (!mine()) {
             // the loader knows one run per id: with a later start under way it is not this one's to cancel
@@ -645,6 +700,7 @@ async function begin(s: Service, row: Row): Promise<void> {
         }
         row.source = { ...row.source, wanted: wantedQuality(row) }
         await change(s, row, { status: "downloading", quality: plan.quality, files: plan.files, ...(plan.audioLanguage ? { audioLanguage: plan.audioLanguage } : {}) })
+        if (row.early && latest()) await onLoaderEvent(s, row.early)
     }
     catch (error) {
         if (!mine()) return
@@ -689,11 +745,20 @@ function pump(s: Service): void {
 
 async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<void> {
     const row = s.rows.get(event.id)
+    if (row?.item.status === "resolving" && row.handed && event.type !== "progress") row.early = event
     if (!row || row.item.status !== "downloading") return
     if (event.type === "progress") {
         const progress = event.fraction ?? (event.total ? event.bytes / event.total : row.item.progress)
         row.item = { ...row.item, progress: Math.min(1, Math.max(0, progress)), bytes: event.bytes }
-        tellSoon(s)
+        const now = s.environment.core.now()
+        row.run ??= { since: now, bytes: event.bytes }
+        if (row.tries > 0 && event.bytes > row.run.bytes && now - row.run.since >= GOOD_RUN_MS) {
+            row.tries = 0
+            await change(s, row, {})
+        }
+        else {
+            tellSoon(s)
+        }
     }
     else if (event.type === "done") {
         await finish(s, row, event.bytes)

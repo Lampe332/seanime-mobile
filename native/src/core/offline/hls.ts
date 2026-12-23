@@ -1,6 +1,7 @@
 // geschrieben nach: RFC 8216 (HTTP Live Streaming: §4.2 Attribut-Listen, §4.3.2.2 EXT-X-BYTERANGE, §4.3.2.4 EXT-X-KEY, §4.3.2.5 EXT-X-MAP, §4.3.3.2 EXT-X-MEDIA-SEQUENCE, §4.3.4.1 EXT-X-MEDIA, §4.3.4.2 EXT-X-STREAM-INF, §5.2 IV aus der Sequenznummer), RFC 3986 §5.2 (Adresse gegen eine Basis auflösen), docs/NATIVE-UMBAU.md (Verhalten der Downloads: beste Variante bis zur gewählten Höhe, eigene Tonspur, getarnte Segmente) und docs/EIGENER-KERN.md §4o; kein Server-Quelltext
 
 import type { LoaderPart } from "../download/loader"
+import { heightOf } from "./quality"
 
 /*
  * Reading HLS playlists for a download: which stream of a master playlist to take, and the parts a media playlist is
@@ -76,8 +77,21 @@ export function isMasterPlaylist(text: string): boolean {
     return /^#EXT-X-STREAM-INF:/m.test(text)
 }
 
+/** The heights a bare number in an address may stand for; any other number is the show's or the episode's */
+const HEIGHTS = [144, 240, 360, 480, 540, 576, 720, 1080, 1440, 2160]
+
+/** The height a stream's address names in one of its pieces ("480/index.m3u8", "ep-480p.m3u8"), the last one first; 0: none */
+function heightInAddress(line: string): number {
+    const pieces = line.replace(/%2F/gi, "/").split(/[/?&=#]/).reverse()
+    return pieces.map(piece => heightOf(piece.replace(/\.[a-z0-9]{2,4}$/i, ""))).find(height => HEIGHTS.includes(height)) ?? 0
+}
+
+/** Sound without a picture: the codecs are named and none of them is a video codec */
+const isSoundOnly = (attributes: Record<string, string>): boolean =>
+    !attributes.RESOLUTION && !!attributes.CODECS && attributes.CODECS.split(",").every(codec => /^(?:mp4a|ac-3|ec-3|ac-4|opus|vorbis|flac|mp3)/i.test(codec.trim()))
+
 export function readMaster(text: string, base: string): HlsMaster {
-    const variants: HlsVariant[] = []
+    const streams: { variant: HlsVariant, guess: number, soundOnly: boolean }[] = []
     const audio: HlsRendition[] = []
     let pending: Record<string, string> | null = null
     for (const line of linesOf(text)) {
@@ -103,31 +117,49 @@ export function readMaster(text: string, base: string): HlsMaster {
         }
         else if (!line.startsWith("#") && pending) {
             const height = Number(/^\d+x(\d+)$/i.exec(pending.RESOLUTION ?? "")?.[1] ?? 0)
-            variants.push({ url: resolveAddress(base, line), height, bandwidth: Number(pending.BANDWIDTH) || 0, audio: pending.AUDIO ?? "" })
+            streams.push({
+                variant: { url: resolveAddress(base, line), height, bandwidth: Number(pending.BANDWIDTH) || 0, audio: pending.AUDIO ?? "" },
+                guess: height || heightOf(pending.NAME ?? "") || heightInAddress(line),
+                soundOnly: isSoundOnly(pending),
+            })
             pending = null
         }
     }
-    return { variants, audio }
+    const pictures = streams.filter(stream => !stream.soundOnly)
+    const kept = pictures.length > 0 ? pictures : streams
+    // one number in every address tells the streams not apart: it is not their height
+    const telling = kept.length === 1 || new Set(kept.map(stream => stream.guess)).size > 1
+    return { variants: kept.map(({ variant, guess }) => ({ ...variant, height: variant.height || (telling ? guess : 0) })), audio }
 }
 
 /** The height a quality stands for ("1080p", "720"); anything without a number is "Auto" */
 export const AUTO_HEIGHT = 1080
 
 export function wantedHeight(quality: string): number {
-    const number = Number(/(\d{3,4})/.exec(quality)?.[1] ?? 0)
+    const number = heightOf(quality) || Number(/(\d{3,4})/.exec(quality)?.[1] ?? 0)
     return number > 0 ? number : AUTO_HEIGHT
 }
 
+/** Up to this many bits per second a stream of unknown height passes for the height; common ladders stay below */
+const RATES: [height: number, rate: number][] = [[240, 600_000], [360, 1_200_000], [480, 2_000_000], [720, 4_000_000], [1080, 10_000_000]]
+
 /**
  * The best stream up to the wanted height: the highest one that is not higher, among equal heights the one with the
- * most data. Is every stream higher, the lowest one is taken; streams that do not say their height count as lowest.
+ * most data. Is every stream higher, the lowest one is taken. A stream of unknown height counts only when all are; the
+ * data rate decides then. A height may be a little over its name (1088 lines are coded for 1080).
  */
 export function chooseVariant(variants: HlsVariant[], quality: string): HlsVariant | null {
     const wanted = wantedHeight(quality)
     const best = (a: HlsVariant, b: HlsVariant) => b.height - a.height || b.bandwidth - a.bandwidth
-    const within = variants.filter(variant => variant.height <= wanted).sort(best)
+    const known = variants.filter(variant => variant.height > 0)
+    if (known.length === 0) {
+        const limit = RATES.find(([height]) => wanted <= height)?.[1] ?? Infinity
+        const rated = variants.filter(variant => variant.bandwidth > 0).sort((a, b) => b.bandwidth - a.bandwidth)
+        return rated.find(variant => variant.bandwidth <= limit) ?? rated.at(-1) ?? variants[0] ?? null
+    }
+    const within = known.filter(variant => variant.height <= wanted * 1.05).sort(best)
     if (within[0]) return within[0]
-    return [...variants].sort((a, b) => a.height - b.height || b.bandwidth - a.bandwidth)[0] ?? null
+    return known.sort((a, b) => a.height - b.height || b.bandwidth - a.bandwidth)[0] ?? null
 }
 
 /**
@@ -232,6 +264,7 @@ export function readMedia(text: string, base: string): HlsMedia {
         }
     }
     if (parts.length === (hasMap ? 1 : 0)) throw new HlsUnavailable("the playlist has no segments")
-    if (!ended) throw new HlsUnavailable("the stream is still running, it has no end yet")
+    // a finished recording (VOD) never grows, some sources leave its end tag out
+    if (!ended && !/^#EXT-X-PLAYLIST-TYPE:\s*VOD\s*$/m.test(text)) throw new HlsUnavailable("the stream is still running, it has no end yet")
     return { parts, hasMap }
 }

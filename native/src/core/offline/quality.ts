@@ -18,7 +18,13 @@ export function heightOf(label: string): number {
 /** A height as the saved episode and the screens name it; without one it is "Auto" */
 export const qualityName = (height: number): string => height > 0 ? `${height}p` : "Auto"
 
-export const isHls = (source: Labelled): boolean => source.type === "m3u8" || /\.m3u8$/i.test(text(source.url).split(/[?#]/)[0]!)
+const VIDEO_FILE = /\.(?:mp4|mkv|webm|m4v|mov)$/i
+
+/** Whether an address names a video file itself */
+export const isVideoFile = (url: string): boolean => VIDEO_FILE.test(url.split(/[?#]/)[0]!)
+
+/** An HLS playlist by its type, or by the playlist its address names; a proxy's address carries that one inside its query */
+export const isHls = (source: Labelled): boolean => source.type === "m3u8" || source.type === "hls" || (/\.m3u8(?![a-z0-9])/i.test(text(source.url)) && !isVideoFile(text(source.url)))
 
 /**
  * The source for the wanted quality, of the wanted server when it has one: the same label, else the same height, else

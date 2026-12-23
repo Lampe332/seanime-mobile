@@ -1,7 +1,7 @@
 // geschrieben nach: den Regeln in quality.ts (Wahl der Quelle und was ihr Name über die Höhe sagt); erfundene Werte, kein Server-Quelltext
 
 import { describe, expect, it } from "vitest"
-import { chooseSource, heightOf, sureQuality } from "./quality"
+import { chooseSource, heightOf, isHls, sureQuality } from "./quality"
 
 const source = (quality: string, type = "mp4", server = "First") => ({ server, quality, type, url: `https://cdn.example/${type}` })
 
@@ -23,6 +23,12 @@ describe("the quality of a source", () => {
         expect(labels("480p")).toBeUndefined()
         expect(chooseSource([source("480p", "mp4", "Second"), source("1080p")], "First", "480p")?.quality).toBe("1080p")
         expect(chooseSource([source("480p", "mp4", "Second")], "First", "480p")?.server).toBe("Second")
+    })
+
+    it("knows an HLS address by its type or by the playlist it names, wherever that stands", () => {
+        const known = (url: string, type = "unknown") => isHls({ url, type })
+        expect([known("https://a.example/x", "m3u8"), known("https://a.example/x", "hls"), known("https://a.example/i.M3U8?t=1"), known("https://a.example/proxy?url=https%3A%2F%2Fb%2Fi.m3u8%3Ft%3D1", "mp4"), known("https://a.example/i.m3u8/play")]).toEqual([true, true, true, true, true])
+        expect([known("https://a.example/x"), known("https://a.example/x.mp4?from=i.m3u8"), known("https://a.example/m3u8", "mp4")]).toEqual([false, false, false])
     })
 
     it("is sure only where the label tells what will be loaded", () => {

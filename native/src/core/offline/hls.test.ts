@@ -91,6 +91,41 @@ describe("a master playlist", () => {
         // every stream is higher: the lowest one
         expect(chooseVariant(variants, "240p")?.height).toBe(360)
         expect(chooseVariant([], "Auto")).toBeNull()
+        expect(wantedHeight("1280x720")).toBe(720)
+    })
+
+    const masterOf = (...streams: [attributes: string, url: string][]) => ["#EXTM3U", ...streams.flatMap(([attributes, url]) => [`#EXT-X-STREAM-INF:${attributes}`, url])].join("\n")
+    const taken = (text: string, quality: string) => chooseVariant(readMaster(text, BASE).variants, quality)?.url.replace("https://cdn.example/show/ep1/", "")
+
+    it("goes by the data rate where no stream tells its height, not to the largest one", () => {
+        const text = masterOf(["BANDWIDTH=5200000", "a.m3u8"], ["BANDWIDTH=1400000", "b.m3u8"], ["BANDWIDTH=2800000", "c.m3u8"], ["BANDWIDTH=800000", "d.m3u8"])
+        expect(["480p", "720p", "360p", "1080p", "Auto", "240p"].map(quality => taken(text, quality))).toEqual(["b.m3u8", "c.m3u8", "d.m3u8", "a.m3u8", "a.m3u8", "d.m3u8"])
+        // every stream has more than the wanted height needs: the smallest; without any rate the first
+        expect(taken(masterOf(["BANDWIDTH=9000000", "a.m3u8"], ["BANDWIDTH=4500000", "b.m3u8"]), "480p")).toBe("b.m3u8")
+        expect(taken(masterOf(["PROGRAM-ID=1", "a.m3u8"], ["PROGRAM-ID=1", "b.m3u8"]), "480p")).toBe("a.m3u8")
+    })
+
+    it("reads the height from a stream's name or address where RESOLUTION is missing", () => {
+        expect(readMaster(masterOf([`BANDWIDTH=9,NAME="1080p"`, "a.m3u8"], [`BANDWIDTH=9,NAME="480"`, "b.m3u8"]), BASE).variants.map(variant => variant.height)).toEqual([1080, 480])
+        expect(readMaster(masterOf(["BANDWIDTH=9", "1080/i.m3u8"], ["BANDWIDTH=9", "ep-480p.m3u8?t=1"], ["BANDWIDTH=9", "/proxy?url=https%3A%2F%2Fx%2F720p%2Fi.m3u8"]), BASE).variants.map(variant => variant.height)).toEqual([1080, 480, 720])
+        // the same number in every address is the show's or the episode's
+        expect(readMaster(masterOf(["BANDWIDTH=9", "720/a.m3u8"], ["BANDWIDTH=5", "720/b.m3u8"]), BASE).variants.map(variant => variant.height)).toEqual([0, 0])
+        expect(readMaster(masterOf(["BANDWIDTH=9", "1015/a.m3u8"]), BASE).variants[0]?.height).toBe(0)
+    })
+
+    it("never takes a stream of sound alone or one of unknown height for a small picture, and allows for a coded height", () => {
+        const text = masterOf([`BANDWIDTH=128000,CODECS="mp4a.40.2"`, "sound.m3u8"], [`BANDWIDTH=2800000,RESOLUTION=1280x720,CODECS="avc1.64001f,mp4a.40.2"`, "720.m3u8"], ["BANDWIDTH=6000000,RESOLUTION=1920x1088", "1088.m3u8"])
+        expect(readMaster(text, BASE).variants).toHaveLength(2)
+        expect(taken(text, "480p")).toBe("720.m3u8")
+        expect(taken(text, "1080p")).toBe("1088.m3u8")
+        expect(taken(masterOf(["BANDWIDTH=6000000", "x.m3u8"], ["BANDWIDTH=2800000,RESOLUTION=1280x720", "y.m3u8"]), "480p")).toBe("y.m3u8")
+        // a radio show has nothing else
+        expect(readMaster(masterOf([`BANDWIDTH=128000,CODECS="mp4a.40.2"`, "sound.m3u8"]), BASE).variants).toHaveLength(1)
+    })
+
+    it("takes a finished recording that lacks its end tag", () => {
+        expect(readMedia(["#EXTM3U", "#EXT-X-PLAYLIST-TYPE:VOD", "#EXTINF:4,", "a.ts"].join("\n"), "https://cdn.example/i.m3u8").parts).toHaveLength(1)
+        expect(() => readMedia(["#EXTM3U", "#EXT-X-PLAYLIST-TYPE:EVENT", "#EXTINF:4,", "a.ts"].join("\n"), "https://cdn.example/i.m3u8")).toThrow(HlsUnavailable)
     })
 
     it("gives the stream's own audio track: the wanted language, else the default one", () => {

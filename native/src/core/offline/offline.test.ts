@@ -68,6 +68,8 @@ let database: Promise<CoreDatabase> | null = null
 let t: ReturnType<typeof testDevice>
 /** What the sources answer: an address's playlist, a status, or nothing (the connection fails) */
 let pages: Map<string, string | number>
+/** The Content-Type of an address, where a test needs one */
+let kinds: Map<string, string>
 let asked: { episodeNumber: number, refresh: boolean }[]
 /** Another answer of the provider than the usual sources; null: the usual ones */
 let answer: ((episodeNumber: number) => Promise<unknown>) | null
@@ -77,7 +79,7 @@ let endEvents = () => {}
 const fetchPage: HttpFetch = async url => {
     const page = pages.get(url)
     if (page === undefined) throw new TypeError("Network request failed")
-    return { status: typeof page === "number" ? page : 200, headers: { get: () => null }, text: async () => (typeof page === "number" ? "" : page) }
+    return { status: typeof page === "number" ? page : 200, headers: { get: name => name.toLowerCase() === "content-type" ? kinds.get(url) ?? null : null }, text: async () => (typeof page === "number" ? "" : page) }
 }
 
 function environment(): OfflineEnvironment {
@@ -125,6 +127,7 @@ beforeEach(async () => {
     now = 1_800_000_000_000
     t = testDevice()
     pages = new Map()
+    kinds = new Map()
     asked = []
     answer = null
     events = []
@@ -259,6 +262,17 @@ describe("the queue", () => {
         ])
         expect((await itemOf("7-3-sub"))?.files).toEqual({ video: "video.ts", audio: "audio.aac" })
     })
+
+    it("loads the small stream for 480p when the playlist names no heights, and an address without an ending by what it answers", async () => {
+        const address = "https://cdn.example/watch/abc"
+        kinds.set(address, "application/vnd.apple.mpegurl; charset=utf-8")
+        pages.set(address, ["#EXTM3U", "#EXT-X-STREAM-INF:BANDWIDTH=5000000", "/big.m3u8", "#EXT-X-STREAM-INF:BANDWIDTH=1400000", "/small.m3u8"].join("\n"))
+        for (const name of ["big", "small"]) pages.set(`https://cdn.example/${name}.m3u8`, ["#EXTM3U", "#EXTINF:4,", `${name}.ts`, "#EXT-X-ENDLIST"].join("\n"))
+        await offlineDownload(environment(), direct({ url: address, type: "mp4", quality: "480p" }))
+        await reaches("7-3-sub", "downloading")
+        expect(t.requests[0]!.parts!.map(part => part.url)).toEqual(["https://cdn.example/small.ts"])
+        expect(await itemOf("7-3-sub")).toMatchObject({ quality: "480p", files: { video: "video.ts" } })
+    })
 })
 
 describe("failures", () => {
@@ -359,6 +373,96 @@ describe("failures", () => {
         // the user's own tap starts it afresh
         await offlineAction(environment(), { id: "7-7-sub", action: "resume" })
         await reaches("7-7-sub", "downloading")
+    })
+
+    /** A run that brings new data for more than a minute */
+    const loadsOn = async (id: string) => {
+        t.send({ type: "progress", id, bytes: 1_000, total: null, fraction: 0.1 })
+        now += 61_000
+        t.send({ type: "progress", id, bytes: 900_000, total: null, fraction: 0.2 })
+        await vi.waitFor(async () => expect((await database!.then(db => db.select().from(offlineItems))).find(row => row.id === id)?.tries).toBe(0))
+    }
+
+    it("start to count anew once a run brought data for a while: a long download is not paused or failed by its fifth stop", async () => {
+        await offlineDownload(environment(), direct({ episode: "8" }))
+        for (const kind of ["CANCELLED", "CONNECTION", "CANCELLED", "CANCELLED", "CONNECTION", "CANCELLED"] as const) {
+            await reaches("7-8-sub", "downloading")
+            await loadsOn("7-8-sub")
+            t.send(failedEvent("7-8-sub", kind))
+            await reaches("7-8-sub", "queued")
+            now += RETRY_PAUSES_MS[0]! + 1
+            await lookAgain()
+        }
+        await reaches("7-8-sub", "downloading")
+        expect(t.removed).toEqual([])
+    })
+
+    it("ask for a new address each time a link ran out after a while, and keep what is there", async () => {
+        await offlineBatch(environment(), batch([1]))
+        for (let i = 0; i < 3; i++) {
+            await reaches("105333-1-sub", "downloading")
+            await loadsOn("105333-1-sub")
+            t.send(failedEvent("105333-1-sub", "SOURCE_REFUSED", i % 2 ? 410 : 403))
+            await reaches("105333-1-sub", "queued")
+            now += RETRY_PAUSES_MS[0]! + 1
+            await lookAgain()
+        }
+        await reaches("105333-1-sub", "downloading")
+        expect(asked.map(request => request.refresh)).toEqual([false, true, true, true])
+        expect(t.removed).toEqual([])
+    })
+
+    it("ask for a new address when the source answers with a web page instead of the video, and never call that ready", async () => {
+        const video = "https://cdn.example/1080p.mp4"
+        answer = async () => ({ videoSources: [{ url: video, quality: "1080p", type: "mp4" }], subtitles: [] })
+        pages.set(video, "<html>gone</html>")
+        kinds.set(video, "text/html; charset=utf-8")
+        await offlineBatch(environment(), batch([1]))
+        await reaches("105333-1-sub", "queued")
+        expect(t.requests).toEqual([])
+        kinds.set(video, "video/mp4")
+        now += RETRY_PAUSES_MS[0]! + 1
+        await lookAgain()
+        await reaches("105333-1-sub", "downloading")
+        expect(asked.at(-1)?.refresh).toBe(true)
+    })
+
+    it("hear a message of the loader that comes before the queue noted the start", async () => {
+        const { enqueue } = t.device.loader
+        t.device.loader.enqueue = async request => {
+            await enqueue(request)
+            t.send({ type: "done", id: request.id, bytes: 5_000, resumedFrom: 0 })
+        }
+        await offlineDownload(environment(), direct({ episode: "9" }))
+        await reaches("7-9-sub", "ready")
+    })
+
+    it("leave out a subtitle its source does not have, and only that one", async () => {
+        const subtitle = (name: string) => ({ url: `https://cdn.example/${name}.vtt`, language: name, isDefault: false })
+        pages.set("https://cdn.example/good.vtt", "WEBVTT")
+        pages.set("https://cdn.example/busy.vtt", 503)
+        pages.set("https://cdn.example/dead.vtt", 404)
+        pages.set("https://cdn.example/direct.mp4", "")
+        await offlineDownload(environment(), direct({ episode: "10", subtitles: [subtitle("dead"), subtitle("good"), subtitle("busy"), subtitle("gone-host")] }))
+        await reaches("7-10-sub", "downloading")
+        expect(t.requests[0]!.parts).toHaveLength(5)
+        t.send(failedEvent("7-10-sub", "SOURCE_REFUSED", 404))
+        await reaches("7-10-sub", "queued")
+        now += RETRY_PAUSES_MS[0]! + 1
+        await lookAgain()
+        await reaches("7-10-sub", "downloading")
+        const kept = ["good", "busy"]
+        expect((await itemOf("7-10-sub"))?.files.subtitles?.map(entry => entry.language)).toEqual(kept)
+        // a later try with a part of the picture on the device stays with that choice
+        t.send({ type: "progress", id: "7-10-sub", bytes: 9_000, total: null, fraction: 0.5 })
+        const removed = t.removed.length
+        t.send(failedEvent("7-10-sub", "CONNECTION"))
+        await reaches("7-10-sub", "queued")
+        now += RETRY_PAUSES_MS[1]! + 1
+        await lookAgain()
+        await reaches("7-10-sub", "downloading")
+        expect((await itemOf("7-10-sub"))?.files.subtitles?.map(entry => entry.language)).toEqual(kept)
+        expect(t.removed).toHaveLength(removed)
     })
 
     it("of an address the provider gave get one new try with a freshly asked source", async () => {
