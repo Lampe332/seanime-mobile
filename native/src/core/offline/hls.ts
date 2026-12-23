@@ -132,13 +132,16 @@ export function chooseVariant(variants: HlsVariant[], quality: string): HlsVaria
 
 /**
  * The stream's own audio playlist, when its sound is not inside its segments: of the stream's audio group the track in
- * the wanted language, else the default one, else the first. null: the sound is in the stream itself.
+ * the wanted language, for a dub else one that is not Japanese, else the default one, else the first. null: the sound is in the stream itself.
  */
 export function chooseAudio(master: HlsMaster, variant: HlsVariant, dubbed: boolean): HlsRendition | null {
     if (variant.audio === "") return null
     const group = master.audio.filter(rendition => rendition.group === variant.audio)
     const languages = dubbed ? ["de", "ger", "deu"] : ["ja", "jp"]
+    // a dub is any language but Japanese; a track that does not name its language counts only when it is the default one
+    const foreign = group.filter(rendition => !/^(ja|jp)/.test(rendition.language) && (rendition.language !== "" || rendition.isDefault))
     const chosen = group.find(rendition => languages.some(language => rendition.language.startsWith(language)))
+        ?? (dubbed ? foreign.find(rendition => rendition.isDefault) ?? foreign.find(rendition => rendition.language.startsWith("en")) ?? foreign[0] : undefined)
         ?? group.find(rendition => rendition.isDefault)
         ?? group[0]
     return chosen && chosen.url !== "" ? chosen : null

@@ -78,6 +78,7 @@ import {
     __onlinestream_selectedServerAtom,
     __onlinestream_subtitlePreferenceByMediaAtom,
 } from "@/main/onlinestream/_lib/onlinestream.atoms"
+import { providerTimeoutMs, withProviderTimeout } from "@/main/onlinestream/_lib/onlinestream-provider-trial"
 import { useOnlinestreamAutoProviderCycler } from "@/main/onlinestream/_lib/use-onlinestream-auto-provider-cycler"
 import { usePlaylistManager } from "@/main/_features/playlists/_containers/global-playlist-manager"
 import { playlistNavigation } from "@/main/_features/playlists/lib/mobile-playlist-state"
@@ -375,6 +376,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         provider,
         server,
         url,
+        sourceKey,
         providerExtensions,
         dubbed,
         sourceDubbed,
@@ -409,7 +411,12 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         cycler.clearFailure()
         setUrl(null)
         setRetrying(sourceRequest)
-        void retryEpisodeSource().finally(() => sourceAnswered(sourceRequest))
+        // a source that is there gave a dead stream: the core would hand out the same kept address again
+        const answer: Promise<unknown> = episodeSource && !episodeSourceError && provider && currentEpisodeNumber !== null
+            ? withProviderTimeout(refreshEpisodeSource({ mediaId, provider, episodeNumber: currentEpisodeNumber, dubbed: sourceDubbed, refresh: true }),
+                providerTimeoutMs(provider))
+            : retryEpisodeSource()
+        void answer.catch(() => {}).finally(() => sourceAnswered(sourceRequest))
     }
 
     // ── Starting playback: one player over all pages, so a saved episode or a server stream makes way ──
@@ -429,6 +436,8 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         lastTimeRef.current = 0
         // an episode played again starts anew for the cycler too: with the old time it dropped the error of a dead link
         cycler.clearFailure()
+        // a tap on the episode whose stream failed: the same address has to be opened again
+        if (playbackError) setStreamReload(n => n + 1)
         setActive(true)
     })
     // a stream addon first shows its streams; the pick starts the player (pickStream)

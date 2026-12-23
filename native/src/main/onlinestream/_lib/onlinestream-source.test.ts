@@ -63,7 +63,7 @@ describe("Retry source", () => {
         const page = readFileSync(join(__dirname, "../_containers/onlinestream-page.tsx"), "utf8").replace(/\r/g, "")
         const retry = page.slice(page.indexOf("const retrySource = "), page.indexOf("// ── Starting playback"))
         expect(retry).toContain("setRetrying(sourceRequest)")
-        expect(retry).toContain("retryEpisodeSource().finally(() => sourceAnswered(sourceRequest))")
+        expect(retry).toContain(".finally(() => sourceAnswered(sourceRequest))")
         expect(retry).not.toContain("setStreamReload")
     })
     it("a list without episodes takes Home's play wish back", () => {

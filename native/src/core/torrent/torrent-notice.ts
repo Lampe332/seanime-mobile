@@ -126,7 +126,11 @@ export type TorrentEnd = { hash: string, name: string, kind: "finished" | "faile
 
 type Phase = "open" | "finished" | "failed"
 
-const phaseOf = (status: TorrentDeviceStatus): Phase => status.error ? "failed" : status.state === "finished" || status.state === "seeding" ? "finished" : "open"
+/** A stopped torrent that has all it wants is finished too: shared again, it is no download that just ended */
+const isComplete = (status: TorrentDeviceStatus) => status.state === "finished" || status.state === "seeding"
+    || (status.state === "paused" && status.bytesWanted > 0 && status.progress >= 1)
+
+const phaseOf = (status: TorrentDeviceStatus): Phase => status.error ? "failed" : isComplete(status) ? "finished" : "open"
 
 /**
  * Which torrents just ended: finished once per torrent (also when it is checked again and finishes a second time),

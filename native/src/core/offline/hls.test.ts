@@ -99,6 +99,11 @@ describe("a master playlist", () => {
         expect(chooseAudio(master, variant, false)?.url).toBe("https://cdn.example/show/ep1/audio/ja.m3u8")
         expect(chooseAudio(master, variant, true)?.url).toBe("https://cdn.example/show/ep1/audio/de.m3u8")
         expect(chooseAudio({ ...master, audio: master.audio.slice(0, 1) }, variant, true)?.language).toBe("ja")
+        // a dub in another language than German: not the Japanese default track
+        const track = (language: string, isDefault = false) => ({ group: variant.audio, url: `https://cdn.example/${language}.m3u8`, name: language, language, isDefault })
+        expect(chooseAudio({ ...master, audio: [track("ja", true), track("es"), track("en")] }, variant, true)?.language).toBe("en")
+        expect(chooseAudio({ ...master, audio: [track("jpn", true), track("fr")] }, variant, true)?.language).toBe("fr")
+        expect(chooseAudio({ ...master, audio: [track("ja"), track("en"), track("fr", true)] }, variant, true)?.language).toBe("fr")
         // sound inside the stream's segments: no file of its own
         expect(chooseAudio(master, { ...variant, audio: "" }, false)).toBeNull()
         expect(chooseAudio({ ...master, audio: [{ group: "aud", url: "", name: "x", language: "ja", isDefault: true }] }, variant, false)).toBeNull()

@@ -67,8 +67,10 @@ export function reloadCannotHelp(provider: string | null, errorText: string | nu
         && (ADDON_ANSWERS_KEPT_ON_RELOAD.includes(errorText) || errorText.startsWith(ADDON_SAYS))
 }
 
-/** Whether the cycler moves on without a refresh. An addon over its limit was asked for all its IDs: a refresh would only double the wait. */
+/** Whether the cycler moves on without a refresh. An addon over its limit was asked for all its IDs: a refresh would only double the wait.
+ *  The same goes for a stream that did not answer within the playback limit; "Try again" asks the source anew. */
 export function sourceReloadSkipped(provider: string | null, reason: string, errorText: string | null | undefined): boolean {
+    if (reason === "playback timeout") return true
     if (reason === "episode source timeout") return isStremioProvider(provider)
     return reason === "episode source error" && reloadCannotHelp(provider, errorText)
 }

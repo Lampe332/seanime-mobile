@@ -130,6 +130,9 @@ describe("reloading after a stream addon's error", () => {
         expect(sourceReloadSkipped("stremio-addon:1", "episode source timeout", null)).toBe(true)
         expect(sourceReloadSkipped("animepahe", "episode source timeout", null)).toBe(false)
         expect(sourceReloadSkipped("stremio-addon:1", "episode source error", ADDON_NO_STREAMS)).toBe(true)
-        expect(sourceReloadSkipped("stremio-addon:1", "playback timeout", null)).toBe(false)
+        // a stream that hangs is not waited for twice; an error (e.g. an expired address) still gets the fresh source
+        expect(sourceReloadSkipped("stremio-addon:1", "playback timeout", null)).toBe(true)
+        expect(sourceReloadSkipped("animepahe", "playback timeout", null)).toBe(true)
+        expect(sourceReloadSkipped("animepahe", "Playback error: loading failed", null)).toBe(false)
     })
 })

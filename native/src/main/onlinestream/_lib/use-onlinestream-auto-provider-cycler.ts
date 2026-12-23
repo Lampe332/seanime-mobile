@@ -38,6 +38,8 @@ type UseOnlinestreamAutoProviderCyclerProps = {
     provider: string | null
     server: string | undefined
     url: string | null
+    /** Names the chosen source: provider, server, audio, episode, address (onlineSourceKey) */
+    sourceKey: string
     providerExtensions: ExtensionRepo_OnlinestreamProviderExtensionItem[]
     dubbed: boolean
     sourceDubbed: boolean
@@ -78,6 +80,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         provider,
         server,
         url,
+        sourceKey,
         providerExtensions,
         dubbed,
         sourceDubbed,
@@ -287,7 +290,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         setPlaybackError(null)
     })
 
-    /** The chosen source (provider, server, episode) showed a picture already: its errors are no failed start */
+    /** The chosen source (sourceKey) showed a picture already: its errors are no failed start */
     const hasPlayed = useLatestFunction(() => !shouldRecoverStartup(playbackTimeRef.current))
 
     /** "Retry source": the failure seen is forgotten, so the retried stream gets the watchdog and the source checks again. */
@@ -303,10 +306,12 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         toast.info(tr("Stopped trying sources", "Suche nach Quellen beendet"))
     })
 
+    // Every new source starts anew, also another audio or quality of the same server: with the time or the failure of the
+    // one before, the watchdog did not count and a dead stream stayed on "Loading stream"
     React.useEffect(() => {
         playbackTimeRef.current = 0
         setDetectedFailure(null)
-    }, [provider, server, currentEpisodeNumber])
+    }, [sourceKey])
 
     React.useEffect(() => {
         refreshedSourcesRef.current.clear()

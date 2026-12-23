@@ -59,7 +59,8 @@ export function DebridStreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const { data: batchHistory } = useGetTorrentstreamBatchHistory(entry?.mediaId, true)
     const { selectedDebridService } = useSelectedDebridService()
 
-    const [usePreviousBatch, setUsePreviousBatch] = React.useState(false)
+    // also when the history is there at once: the cached one of an earlier visit is no change
+    const [usePreviousBatch, setUsePreviousBatch] = React.useState(!!batchHistory?.torrent?.isBatch)
     const [historyFor, setHistoryFor] = React.useState(batchHistory)
     if (historyFor !== batchHistory) {
         setHistoryFor(batchHistory)

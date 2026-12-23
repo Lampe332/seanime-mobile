@@ -217,6 +217,24 @@ describe("torrent client in the core", () => {
         expect(Object.values(disk.get(BATCH)!.priorities)).not.toContain(0)
     })
 
+    it("a stopped torrent loads again when further files of it are downloaded", async () => {
+        await download()
+        // stopped by the user, or by "Stop sharing when finished" at its end
+        await act(BATCH, "pause")
+        calls = []
+        await download({ smartSelect: { enabled: true, missingEpisodeNumbers: [1] } })
+        expect((await list())![0].status).toBe("downloading")
+        // resumed after the files are chosen: before, the core would find it complete and stop it again
+        expect(calls.slice(-2)).toEqual(["queue ab", "resume ab"])
+        // without a file list it is resumed first: a stopped torrent never gets one
+        await act(BATCH, "pause")
+        metadata = false
+        calls = []
+        await download({ smartSelect: { enabled: true, missingEpisodeNumbers: [1] } })
+        expect(calls.filter(call => call !== "add ab /storage/emulated/0/Anime/Show")[0]).toBe("resume ab")
+        expect((await list())![0].status).toBe("downloading")
+    })
+
     it("pauses, resumes and removes with or without the files", async () => {
         await download({ smartSelect: { enabled: false, missingEpisodeNumbers: [] } })
         await download({ torrents: [{ name: "Single", infoHash: SINGLE }] })
@@ -437,6 +455,26 @@ describe("the torrent client's notices and checks (4.2.0)", () => {
         expect(ends).toEqual(["Download finished: [Group] Show (01-03)"])
         expect(held).toEqual([true, false])
         expect(updates).toHaveLength(2)
+    })
+
+    it("tells the end again when further files of a finished torrent were downloaded", async () => {
+        current = withNotices(deviceRun())
+        await download()
+        await tick()
+        await tick({ state: "finished", progress: 1 })
+        await download({ smartSelect: { enabled: true, missingEpisodeNumbers: [1] } })
+        await tick({ state: "finished", progress: 1 })
+        await tick()
+        await tick({ state: "finished", progress: 1 })
+        expect(ends).toEqual(["Download finished: [Group] Show (01-03)", "Download finished: [Group] Show (01-03)"])
+    })
+
+    it("sharing a stopped, complete torrent again is no finished download", async () => {
+        current = withNotices(deviceRun())
+        await download()
+        await tick({ state: "paused", progress: 1 })
+        await tick({ state: "seeding", progress: 1 })
+        expect(ends).toEqual([])
     })
 
     it("tells a failed torrent and asks for the notices' permission only with the first torrent", async () => {

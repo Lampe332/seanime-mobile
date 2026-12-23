@@ -421,6 +421,17 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
             // files of it are switched off already: by an earlier choice, or by the stream that plays one of them
             const chosenBefore = before.some(row => row.hash === infoHash && !row.choice) || (!had.has(infoHash) && runningTorrentStream()?.infoHash === infoHash)
             const more = chosenBefore && (await device.status(infoHash)).hasMetadata
+            // stopped by the user, by "Stop sharing when finished" or by an error: asked for again it loads again. Without its
+            // file list at once (stopped it would never get one), else once the files are chosen: a complete one is stopped again.
+            const known = had.has(infoHash) ? await device.status(infoHash) : null
+            let stopped = known !== null && (known.state === "paused" || !!known.error)
+            const goOn = async () => {
+                if (stopped) await device.setPaused?.(infoHash, false)
+                stopped = false
+            }
+            if (!known?.hasMetadata) await goOn()
+            // its end is told again, and the library reads the further files
+            ends.forget(infoHash)
             choosing.delete(infoHash)
             await keep(environment, `${PREFIX}${infoHash}`, {
                 hash: infoHash,
@@ -451,6 +462,7 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
                 // paused, get no list, and later load every file instead of the chosen ones. One still waiting for its
                 // list is queued by chooseLater.
                 if (!choosing.has(infoHash)) await enqueue(device, infoHash)
+                await goOn()
             }
             // a new torrent whose chosen files do not fit goes again, before more than its first pieces came
             const fresh = !had.has(infoHash) && runningTorrentStream()?.infoHash !== infoHash
@@ -511,6 +523,9 @@ export async function keepTorrentStream(request: CoreRequest, environment: CoreE
         throw new CoreError(`the files could not be moved: ${error instanceof Error ? error.message : String(error)}`)
     }
     device.note?.("torrent client: the stream's torrent was kept, its files moved")
+    // already complete: no end is told later (tell), so the library reads its folder now
+    const complete = await device.status(infoHash).then(status => status.state === "finished" || status.state === "seeding", () => false)
+    if (complete) void refreshAfterDownload(environment, folder)
     await watchClient(device, environment)
     return { hash: infoHash, destination: folder }
 }
