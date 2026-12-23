@@ -277,6 +277,15 @@ describe("library collection (home)", () => {
         expect((stream.anime as Json[]).map(item => item.id)).toEqual([1])
     })
 
+    it("adds an anime that is only planned once an episode of it was started, not one that was put aside", async () => {
+        await lists([entry(1, "CURRENT"), entry(2, "PLANNING"), entry(3, "PAUSED"), entry(4, "PLANNING")])
+        const opened = await environment.database()
+        const position = { kind: "onlinestream", episodeNumber: 1, positionSeconds: 670, durationSeconds: 1400, filepath: "", addedAt: now, changedAt: now, expiresAt: null }
+        await opened.insert(watchPositions).values([{ ...position, mediaId: 2 }, { ...position, mediaId: 3 }])
+        const stream = (await call("GET", "/api/v1/library/collection") as Json).stream as Json
+        expect((stream.continueWatchingList as Json[]).map(item => [(item.baseAnime as Json).id, item.episodeNumber])).toEqual([[1, 4], [2, 1]])
+    })
+
     it("does not wait for a silent ani.zip title by title, and shows what is kept of it at once", async () => {
         await lists([1, 2, 3, 4].map(id => entry(id, "CURRENT", { updatedAt: 100 - id })))
         aniZipStuck = true

@@ -25,7 +25,7 @@ import { withDebridSettings } from "../debrid/debrid"
  *   and its counts are 0. What the home screen shows comes from `stream`: the anime being watched or rewatched
  *   (`CURRENT`, `REPEATING`), the last watched first (watch history), then the last changed (list entry); for each the
  *   next episode after the progress, when it is out (library.ts `episodesOut`). After them the anime with a watch
- *   position that are on none of the lists (played online), the last watched first: the episode left unfinished, else
+ *   position that are on none of the lists or only planned (played online), the last watched first: the episode left unfinished, else
  *   the next one that is out (`resumeEpisodeNumber`); they stay out of `stream.anime`, which are the lists' anime.
  *   `stream` comes only while one of the three "streaming titles in your anime lists" switches is on (online streaming,
  *   torrent streaming on with its switch, debrid on with a service and its switch; the app's use-server-status.ts reads
@@ -143,8 +143,9 @@ export async function ownLibraryCollection(environment: Environment): Promise<Js
         const next = progress + 1 > out ? undefined : episode(progress + 1)
         return next ? { ...next, fileMetadata: null, baseAnime: item.media, ...fanartPart(metadata) } : null
     }))
-    // anime watched without being on the lists (played online): the episode left unfinished, else the next one that is out
-    const listed = new Set(entries.map(item => item.media.id as number))
+    // anime watched without being on the lists (played online): the episode left unfinished, else the next one that is out;
+    // the same for one that is only planned: Home stayed empty after its first episode was started
+    const listed = new Set(entries.filter(item => item.status !== "PLANNING").map(item => item.media.id as number))
     const now = environment.now()
     // number 0: a special of an earlier version, it says nothing about the main episodes
     const unlisted = positions.filter(row => row.episodeNumber > 0 && !listed.has(row.mediaId) && !onDevice.has(row.mediaId) && (row.expiresAt === null || row.expiresAt > now))
