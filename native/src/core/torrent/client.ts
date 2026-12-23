@@ -374,8 +374,12 @@ export async function torrentClientAction(request: CoreRequest, environment: Cor
             removing.delete(hash)
         }
         choosing.delete(hash)
-        // an empty folder left behind is no reason to call the removal failed
-        if (action === "remove") await removeTitleFolder(environment, row.destination).catch(() => undefined)
+        if (action === "remove") {
+            // an empty folder left behind is no reason to call the removal failed
+            await removeTitleFolder(environment, row.destination).catch(() => undefined)
+            // the library still lists the files that are gone
+            void refreshAfterDownload(environment, row.destination)
+        }
     }
     await watchClient(device, environment)
     return true

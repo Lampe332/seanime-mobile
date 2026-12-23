@@ -270,6 +270,25 @@ describe("torrent client in the core", () => {
         expect((await list())!.map(torrent => torrent.hash)).toContain(BATCH)
     })
 
+    it("deleted with its files: the library reads its folders again, so the episodes leave the app too", async () => {
+        const opened = await environment.database()
+        await opened.insert(settingsSections).values({ section: "library", content: { libraryPath: "/storage/Anime", libraryPaths: [] }, changedAt: clock })
+        const read: string[] = []
+        const withFolders = {
+            ...environment, localFolders: async () => ({ removeEmptyFolder: async () => true, list: async (path: string) => { read.push(path); return [] } }),
+        } as unknown as CoreEnvironment
+        const post = (endpoint: string, body: Json) => coreAnswerFor("POST", `/api/v1/torrent-client/${endpoint}`)!({ query: undefined, body } as never, withFolders)
+        const load = () => post("download", { torrents: [{ name: "T", infoHash: BATCH }], destination: "/storage/Anime/Show", smartSelect: { enabled: false, missingEpisodeNumbers: [] } })
+        await load()
+        await post("action", { hash: BATCH, action: "remove-keep-files" })
+        await settled()
+        expect(read).toEqual([])
+        await load()
+        await post("action", { hash: BATCH, action: "remove" })
+        for (let i = 0; i < 20 && read.length === 0; i++) await settled()
+        expect(read).toEqual(["/storage/Anime"])
+    })
+
     it("deleted with its files: the title's empty folder goes too, never a library folder nor one still in use", async () => {
         const opened = await environment.database()
         await opened.insert(settingsSections).values({ section: "library", content: { libraryPath: "/storage/Anime", libraryPaths: ["/storage/Anime/Films/Old"] }, changedAt: clock })
