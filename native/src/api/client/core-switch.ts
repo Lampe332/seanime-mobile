@@ -128,8 +128,14 @@ export async function coreRestoreBackup(file: BackupFile, mode: RestoreMode, cur
     await watch.afterCallersTurn()
     watch.enter("restoring a backup")
     try {
-        if (mode === "replace") await forgetPasswordForOtherHost(file.tables.settings, coreEnvironment())
-        return await restoreBackup(coreEnvironment(), file, mode, current)
+        const putBack = mode === "replace" ? await forgetPasswordForOtherHost(file.tables.settings, coreEnvironment()) : null
+        try {
+            return await restoreBackup(coreEnvironment(), file, mode, current)
+        }
+        catch (error) {
+            await putBack?.()
+            throw error
+        }
     }
     finally {
         watch.leave()

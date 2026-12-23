@@ -1,6 +1,8 @@
 // geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Nakama aufgezeichnet – WS-Kopfzeilen, auth/auth_reply, ping/pong, Gastgeber-Endpunkte library/files/shared/stream), den App-Typen Nakama_NakamaStatus/Nakama_HostConnectionStatus/Nakama_MessageResponse/Anime_NakamaEntryLibraryData (src/api/generated/types.ts) und dem App-Code (nakama-manager.tsx, settings-more.tsx, handle-play-media.ts, episode-section.tsx, anime-entry-page.tsx); kein Server-Quelltext
+import { eq } from "drizzle-orm"
 import { listDataOf } from "../anilist/changes"
 import { storedEntry } from "../anilist/store"
+import { settingsSections } from "../database/schema"
 import { CoreError } from "../errors"
 import { emitCoreEvent } from "../events"
 import { animeWithEpisodes, watchedAnew } from "../library/library"
@@ -95,12 +97,27 @@ export async function keepNakamaPassword(body: unknown, environment: Environment
     return body
 }
 
-/** Before a backup file replaces the settings: a host that is not the present one must never get the kept password */
-export async function forgetPasswordForOtherHost(sections: readonly Json[] | undefined, environment: Environment): Promise<void> {
-    if (!sections || !environment.keepSecret) return
-    const content = sections.find(row => row.section === "nakama")?.content
-    const next = hostBase(isRecord(content) ? text(content.remoteServerURL) : "")
-    if (next !== (await guestSettings(environment)).url) await environment.keepSecret(NAKAMA_PASSWORD_SECRET, null)
+/**
+ * Before a backup file replaces the settings: a host that is not the present one must never get the kept password, neither
+ * the one in the secured storage nor one the settings still hold. Returns how to put it back when the file could not be restored.
+ */
+export async function forgetPasswordForOtherHost(sections: readonly Json[] | undefined, environment: Environment): Promise<() => Promise<void>> {
+    const nothing = async () => undefined
+    const { keepSecret } = environment
+    if (!sections || !keepSecret) return nothing
+    const file = sections.find(row => row.section === "nakama")?.content
+    const next = hostBase(isRecord(file) ? text(file.remoteServerURL) : "")
+    if (next === (await guestSettings(environment)).url) return nothing
+    const database = await environment.database(), isNakama = eq(settingsSections.section, "nakama")
+    const kept = await environment.secret(NAKAMA_PASSWORD_SECRET)
+    const content = (await database.select().from(settingsSections).where(isNakama))[0]?.content
+    const inSettings = isRecord(content) && !!text(content.remoteServerPassword)
+    await keepSecret(NAKAMA_PASSWORD_SECRET, null)
+    if (inSettings) await database.update(settingsSections).set({ content: { ...content, remoteServerPassword: "" } }).where(isNakama)
+    return async () => {
+        if (kept !== null) await keepSecret(NAKAMA_PASSWORD_SECRET, kept)
+        if (inSettings) await database.update(settingsSections).set({ content }).where(isNakama)
+    }
 }
 
 /** The status as the screens read it: the password field shows the kept password again */

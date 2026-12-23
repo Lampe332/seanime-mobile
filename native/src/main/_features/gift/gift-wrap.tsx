@@ -9,7 +9,7 @@
  */
 import { Accelerometer } from "expo-sensors"
 import React from "react"
-import { PixelRatio, StyleSheet, View } from "react-native"
+import { AccessibilityInfo, PixelRatio, StyleSheet, View } from "react-native"
 import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from "react-native-gesture-handler"
 import Animated, { cancelAnimation, Easing, interpolate, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming, type SharedValue } from "react-native-reanimated"
 import Svg, { Defs, Ellipse, LinearGradient, RadialGradient, Rect, Stop } from "react-native-svg"
@@ -239,6 +239,8 @@ function Parcel({ ref, width, cover, title, tag, hints, active, onBow, onOpened,
         "worklet"
         const before = gone.get()
         if (before[index]) return
+        // the bow was held while the button pulled it
+        if (!bowGone.get()) openBow()
         const after = afterTear(before, index), count = after.count, strip = strips[index], pulled = strip.pulled.get()
         gone.set(after.gone)
         if (held.get() === index) held.set(-1)
@@ -267,7 +269,10 @@ function Parcel({ ref, width, cover, title, tag, hints, active, onBow, onOpened,
         if (done) return
         const n = shakes.current++, lean = wobble(n)
         haptic("tick")
-        if (n < Math.min(hints.length, slips.length)) slips[n].set(withTiming(1, { duration: still ? 200 : 780, easing: Easing.linear }))
+        if (n < Math.min(hints.length, slips.length)) {
+            slips[n].set(withTiming(1, { duration: still ? 200 : 780, easing: Easing.linear }))
+            AccessibilityInfo.announceForAccessibility(hints[n])
+        }
         if (still) return
         swing.set(withSequence(withTiming(lean, { duration: 95, easing: E_OUT }), withSpring(0, SWING)))
         tagSwing.set(withDelay(55, withSequence(withTiming(-lean * 2.1, { duration: 150, easing: E_OUT }), withSpring(0, TAG_SWING))))

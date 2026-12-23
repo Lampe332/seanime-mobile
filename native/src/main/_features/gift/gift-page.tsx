@@ -9,6 +9,7 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { useAppLanguage, useTr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
 import { usePalette, useThemeColors } from "@/lib/theme/appearance"
+import { useMotionMode } from "@/lib/theme/use-ui-settings"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { giftHeight } from "@/lib/winter/gift-shapes"
 import type { Gift } from "@/lib/winter/winter-gift"
@@ -17,7 +18,7 @@ import { Image } from "expo-image"
 import X from "lucide-react-native/icons/x"
 import React from "react"
 import { AccessibilityInfo, BackHandler, ScrollView, useWindowDimensions, View } from "react-native"
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated"
+import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg"
 import { GiftBackdrop } from "./gift-art"
@@ -60,7 +61,7 @@ function CloseButton({ onPress, label }: { onPress: () => void, label?: string }
 function GiftScene({ gift, inFront, onClose }: { gift: GiftNow, inFront: boolean, onClose: () => void }) {
     const t = useTr(), language = useAppLanguage(), palette = usePalette()
     const router = useRouter()
-    const reduced = useReducedMotion()
+    const reduced = useMotionMode() === "reduced"
     const insets = useSafeAreaInsets()
     const { rail } = useTabletLayout()
     const barHeight = useNavBarHeight()
@@ -145,6 +146,11 @@ function GiftScene({ gift, inFront, onClose }: { gift: GiftNow, inFront: boolean
 
     /* ---- the buttons ---- */
     const wrap = React.useRef<GiftWrapHandle>(null)
+    // the buttons come up right under the finger (the parcel on Home, the button before): a quick second tap must not press them
+    const since = React.useRef(0)
+    React.useEffect(() => {
+        since.current = Date.now()
+    }, [inFront, subject, opened])
     const press: Record<GiftButton, () => void> = {
         unwrap: () => wrap.current?.unwrap(),
         open: () => router.push(`${gift.kind === "MANGA" ? "/manga/entry" : "/entry"}?id=${gift.mediaId}`),
@@ -161,7 +167,9 @@ function GiftScene({ gift, inFront, onClose }: { gift: GiftNow, inFront: boolean
     }
     const button = (id: GiftButton, main: boolean, half = false) => (
         <Button key={id} size="lg" intent={main ? "primary" : "secondary"} className="rounded-2xl" wrapperClassName={half ? "min-w-0 flex-1" : undefined}
-            labelLines={2} onPress={press[id]}>{text.labels[id]}</Button>
+            labelLines={2} onPress={() => {
+                if (Date.now() - since.current > 500) press[id]()
+            }}>{text.labels[id]}</Button>
     )
     const [mainButton, ...others] = text.buttons
     const inRow = others.length > 1 && !at.stacked
@@ -224,7 +232,8 @@ function GiftScene({ gift, inFront, onClose }: { gift: GiftNow, inFront: boolean
                         style={{ position: "absolute", left: at.centre - at.parcel / 2, top: at.parcelTop, width: at.parcel, height: giftHeight(at.parcel) }}>
                         <GiftWrap ref={wrap} width={at.parcel} cover={giftCover(media)} title={title} tag={text.tag} hints={text.hints} opened={opened}
                             active={inFront} onBow={() => setBow(subject)}
-                            onOpened={() => passing ? setPassing({ ...passing, opened: true }) : gift.open()} />
+                            // left while the last strip still flies: it must not come back
+                            onOpened={() => passing ? setPassing(now => now?.gift === passing.gift ? { ...now, opened: true } : now) : gift.open()} />
                     </Animated.View>
                 </Animated.View>
                 {at.wide ? (

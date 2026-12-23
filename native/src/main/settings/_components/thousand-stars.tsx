@@ -114,6 +114,8 @@ export function ThousandStars({ t, firstTime, accentActive, onUseAccent, onClose
         closeTimer.current = setTimeout(onClose, STARS_TIME.close)
     }, [layer, onClose])
     useCloseOnBack(!closing, close)
+    // it opens under a finger that still taps (the version seven times): those taps must not close it again
+    const [openedAt] = React.useState(() => Date.now())
 
     React.useEffect(() => {
         AccessibilityInfo.announceForAccessibility(announcement(t, firstTime))
@@ -126,7 +128,9 @@ export function ThousandStars({ t, firstTime, accentActive, onUseAccent, onClose
             <NightSky glow={glow} clock={clock} width={width} height={height} still={reduceMotion} />
             <ScrollView style={StyleSheet.absoluteFill} contentContainerStyle={{ flexGrow: 1 }}>
                 {/* a tap beside the content closes; the screen reader only offers "Close" */}
-                <Pressable accessible={false} onPress={close} style={{
+                <Pressable accessible={false} onPress={() => {
+                    if (Date.now() - openedAt > 700) close()
+                }} style={{
                     flexGrow: 1, justifyContent: "center", alignItems: "center",
                     paddingTop: (low ? 12 : 24) + insets.top, paddingBottom: (low ? 12 : 24) + insets.bottom, paddingLeft: 24 + insets.left, paddingRight: 24 + insets.right,
                 }}>

@@ -38,7 +38,9 @@ export function appLockReducer(state: AppLockState, event: AppLockEvent): AppLoc
             if (state.prompting || state.pictureInPicture || state.hiddenSince !== null) return state
             return { ...state, hiddenSince: event.now }
         case "shown": {
-            const away = state.hiddenSince !== null && !state.pictureInPicture && event.now - state.hiddenSince > APP_LOCK_AFTER_MS
+            const gone = state.hiddenSince === null ? 0 : event.now - state.hiddenSince
+            // a negative time away: the clock was set back meanwhile, so the minute cannot be trusted
+            const away = !state.pictureInPicture && (gone > APP_LOCK_AFTER_MS || gone < 0)
             return { ...state, locked: state.locked || (event.enabled && away), hiddenSince: null }
         }
         case "pictureInPicture":

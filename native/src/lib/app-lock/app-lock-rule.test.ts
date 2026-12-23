@@ -17,6 +17,12 @@ describe("app lock rule", () => {
         expect(back(5_000)).toBe(false)
     })
 
+    it("locks when the clock was set back while the app was away", () => {
+        const back = (enabled: boolean) => run(unlocked, { type: "hidden", now: 1_000_000 }, { type: "shown", now: 999_999, enabled }).locked
+        expect(back(true)).toBe(true)
+        expect(back(false)).toBe(false)
+    })
+
     it("does not lock with the switch off, and stays locked until unlocked", () => {
         expect(run(unlocked, { type: "hidden", now: 0 }, { type: "shown", now: 10 * APP_LOCK_AFTER_MS, enabled: false }).locked).toBe(false)
         const locked = run(initialAppLockState(true), { type: "hidden", now: 0 }, { type: "shown", now: 1, enabled: true })
