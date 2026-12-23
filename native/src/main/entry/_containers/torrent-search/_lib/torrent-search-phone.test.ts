@@ -97,6 +97,7 @@ describe("torrentMeta", () => {
         expect(torrentMeta(torrent({ formattedSize: "151.7 MiB" }), de, "de", false, "", NOW)).toBe("Group · 1080p · 151,7 MiB · 12 Seeder · vor 3 Tagen")
         expect(localSize("6.2 GiB", "ru")).toBe("6,2 GiB")
         expect(localSize("6.2 GiB", "en")).toBe("6.2 GiB")
+        expect(localSize("1.4 MB/s", "de")).toBe("1,4 MB/s")
         // not a plain number and unit: as the provider wrote it
         expect(localSize("1,024.5 MiB", "de")).toBe("1,024.5 MiB")
         expect(localSize("", "de")).toBe("")

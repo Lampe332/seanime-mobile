@@ -360,7 +360,7 @@ function Overview({ look, items, groups, waiting, wifiOnly, size, selecting, pic
                                 {`${plural(t, ready, ["1 episode", "{0} episodes"], ["1 Folge", "{0} Folgen"])} · ${size(savedSummary(group.items).bytes)}`}
                             </Text>}
                             {pending > 0 && <Text className="text-xs text-sm-accent">{t(`${pending} pending`, `${pending} ausstehend`)}</Text>}
-                            {failed > 0 && <Text className="text-xs text-sm-danger">{t("Failed", "Fehlgeschlagen")}</Text>}
+                            {failed > 0 && <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} className="text-xs text-sm-danger">{t("Failed", "Fehlgeschlagen")}</Text>}
                         </Pressable>
                         return cover
                     })}

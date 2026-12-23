@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Muted, Text } from "@/components/ui/text/text"
 import { percentOf } from "@/core/torrent/torrent-notice"
-import { type Translate, useTr } from "@/lib/app-language"
+import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
+import { localSize } from "@/lib/i18n/format"
 import type { DownloadsLook } from "@/main/android-downloads/_lib/downloads-look"
 import { type TorrentGroupKey, torrentGroups } from "@/main/android-downloads/_lib/torrent-groups"
 import { peopleText, removeNote, torrentStateOf, torrentStateText } from "@/main/android-downloads/_lib/torrent-state"
@@ -72,11 +73,15 @@ function peopleFacts(torrent: TorrentClient_Torrent, t: Translate) {
 export function TorrentDownloads({ active, look }: { active: boolean, look: DownloadsLook }) {
     const colors = useThemeColors()
     const t = useTr()
+    const language = useAppLanguage()
     const { data, isLoading, isError, refetch } = useGetActiveTorrentList(active, "", "")
     const { mutate: act, isPending } = useTorrentClientAction()
     const [openHash, setOpenHash] = React.useState<string | null>(null)
     const [confirmDelete, setConfirmDelete] = React.useState(false)
-    const torrents = data ?? []
+    // the core writes "49.0 MB"
+    const torrents = (data ?? []).map(torrent => ({
+        ...torrent, size: localSize(torrent.size, language), downSpeed: localSize(torrent.downSpeed, language), upSpeed: localSize(torrent.upSpeed, language),
+    }))
     const open = torrents.find(torrent => torrent.hash === openHash) ?? null
     // the field is the app's own (core/torrent/torrent.ts), not in the generated settings type
     const stopWhenFinished = (useServerStatus()?.torrentstreamSettings as { stopSeedingWhenFinished?: boolean } | undefined)?.stopSeedingWhenFinished === true

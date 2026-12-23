@@ -169,9 +169,9 @@ export function fillParts(text: string, ...parts: ReactNode[]): ReactNode[] {
         .filter(piece => piece !== "")
 }
 
-/** A size as text ("6.2 GiB") in the app's number format ("6,2 GiB"); anything but a plain number and unit stays as it is */
+/** A size or speed as text ("6.2 GiB", "1.4 MB/s") in the app's number format ("6,2 GiB"); anything but a plain number and unit stays as it is */
 export function localSize(formatted: string | undefined, language: string): string {
-    const [, whole, fraction = "", unit] = /^(\d+)(?:\.(\d+))?\s*([A-Za-z]+)$/.exec(formatted?.trim() ?? "") ?? []
+    const [, whole, fraction = "", unit] = /^(\d+)(?:\.(\d+))?\s*([A-Za-z]+(?:\/s)?)$/.exec(formatted?.trim() ?? "") ?? []
     if (!unit) return formatted ?? ""
     return numberRun(`${formatNumber(Number(`${whole}.${fraction || 0}`), language, fraction.length)} ${unit}`, language)
 }

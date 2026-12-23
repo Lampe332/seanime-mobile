@@ -265,6 +265,11 @@ describe("the look's rows", () => {
             }
         }
     })
+    it("gives the longest label its real width: \"Background\" broke before its last letter", () => {
+        // measured in the app's font at 14dp (Inter Regular)
+        const real: [AppLanguage, number][] = [["en", 80.1], ["fr", 62.1], ["id", 74.5], ["it", 77.8], ["ru", 68.6], ["tr", 58.1], ["vi", 34.4]]
+        for (const [language, width] of real) expect(layoutIn(language, 440 - 24, true, 1).layout.label, language).toBeGreaterThanOrEqual(width)
+    })
     it("shows every row on a tablet without scrolling", () => {
         const over: string[] = []
         for (const language of languages) for (const fontScale of [1, 1.3]) {

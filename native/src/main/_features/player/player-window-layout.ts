@@ -153,6 +153,9 @@ export function labelRoom(text: string, fontSize: number, fontScale = 1) {
     )))
 }
 
+/** The longest label is one word, up to this much wider than textRoom's average letters make it ("Background" broke) */
+const WORD_SLACK = 7
+
 /**
  * The look's rows in `width` dp: `label` = their label column (null = the label stands over its control), `control` = what is
  * left for the control, `size` = the label's width where size and height share a row (null = a row each).
@@ -164,7 +167,7 @@ export function lookLayout({ labels, width, wide, fontScale = 1 }: {
     fontScale?: number
 }): { label: number | null, control: number, size: number | null } {
     const sizeRoom = labelRoom(labels.size, 14, fontScale)
-    const column = Math.max(...labels.rows.map(label => labelRoom(label, 14, fontScale)), wide ? sizeRoom : 0)
+    const column = Math.max(...labels.rows.map(label => labelRoom(label, 14, fontScale)), wide ? sizeRoom : 0) + Math.ceil(WORD_SLACK * fontScale)
     // the delay needs the most: four buttons of 40dp and its number
     const beside = width - column - LOOK_GAP >= 4 * 40 + 4 * CHIP_GAP + valueWidth(fontScale)
     const rest = width - 2 * stepperWidth(fontScale) - 3 * LOOK_GAP - labelRoom(labels.height, 14, fontScale)
