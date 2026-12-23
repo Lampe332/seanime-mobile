@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest"
 import {
+    BLOSSOMS,
+    branchSize,
+    branchSway,
+    GUST_AT,
+    GUST_MS,
+    gustTravel,
     NO_TAPS,
-    PETAL_COLORS,
+    PETAL_LAYERS,
     petalCount,
+    petalPose,
     SAKURA_MS,
     sakuraPetals,
+    secretLines,
     secretMessage,
     starNudge,
     tapHint,
@@ -115,41 +123,140 @@ describe("version taps", () => {
     })
 })
 
-describe("sakura petals", () => {
-    it("lets 25 fall on a phone and at most 40 on a wide tablet", () => {
-        expect(petalCount(412)).toBe(25)
-        expect(petalCount(1000)).toBe(31)
-        expect(petalCount(2560)).toBe(40)
+describe("the secret's card", () => {
+    it("puts the first sentence above the second and leaves the emoji to the drawn blossom", () => {
+        expect(secretLines(secretMessage(en))).toEqual({ title: "You found the secret.", note: "Enjoy your next episode" })
+        expect(secretLines(secretMessage(de))).toEqual({ title: "Geheimnis gefunden.", note: "Viel Spaß bei der nächsten Folge" })
+        expect(secretLines("隠し要素を見つけました。次のエピソードもお楽しみください 🌸"))
+            .toEqual({ title: "隠し要素を見つけました。", note: "次のエピソードもお楽しみください" })
     })
 
-    it("keeps every petal inside the page, its size range and the fall time", () => {
-        let seed = 7
-        const random = () => {
-            seed = (seed * 16807) % 2147483647
-            return (seed - 1) / 2147483646
-        }
-        for (const width of [412, 1280]) {
-            const petals = sakuraPetals(width, random)
+    it("keeps a message of one sentence in one line", () => {
+        expect(secretLines("你发现了彩蛋，祝你下一集看得开心 🌸")).toEqual({ title: "你发现了彩蛋，祝你下一集看得开心", note: null })
+    })
+})
+
+describe("sakura petals", () => {
+    const PAGES = [[412, 915], [915, 412], [800, 1280], [1280, 800]] as const
+    const seeded = (seed = 7) => () => {
+        seed = (seed * 16807) % 2147483647
+        return (seed - 1) / 2147483646
+    }
+    const onPage = (width: number, height: number, t: number) => sakuraPetals(width, height, seeded()).filter(p => {
+        const { x, y, opacity } = petalPose(p, t)
+        return opacity > 0 && x > -p.size && x < width && y > -p.size && y < height
+    })
+
+    it("moves at most 45 views at once: petals, blossoms and the five parts around them", () => {
+        for (const [width] of PAGES) expect(petalCount(width) + BLOSSOMS.length + 5).toBeLessThanOrEqual(45)
+        expect(petalCount(412)).toBeGreaterThanOrEqual(25)
+    })
+
+    it("draws three depths: the far ones small, pale and slow, the near ones large and fast", () => {
+        for (const [width, height] of PAGES) {
+            const petals = sakuraPetals(width, height, seeded())
             expect(petals).toHaveLength(petalCount(width))
-            for (const p of petals) {
-                expect(p.x).toBeGreaterThanOrEqual(-12)
-                expect(p.x).toBeLessThanOrEqual(width)
-                expect(p.size).toBeGreaterThanOrEqual(9)
-                expect(p.size).toBeLessThanOrEqual(19)
-                expect(p.duration).toBeGreaterThanOrEqual(2600)
-                expect(p.delay + p.duration).toBeLessThanOrEqual(SAKURA_MS)
-                expect(Math.abs(p.spin)).toBeGreaterThanOrEqual(160)
-                expect(PETAL_COLORS).toContain(p.color)
+            const of = (depth: keyof typeof PETAL_LAYERS) => petals.filter(p => p.depth === depth)
+            const most = (list: number[]) => Math.max(...list), least = (list: number[]) => Math.min(...list)
+            expect(most(of("far").map(p => p.size))).toBeLessThan(least(of("mid").map(p => p.size)))
+            expect(most(of("mid").map(p => p.size))).toBeLessThan(least(of("near").map(p => p.size)))
+            expect(most(of("far").map(p => p.fall))).toBeLessThan(least(of("near").map(p => p.fall)))
+            expect(most(of("far").map(p => p.opacity))).toBeLessThan(least(of("mid").map(p => p.opacity)))
+        }
+    })
+
+    it("lets a few fall first, fills the page with the gust and keeps petals on it until the end", () => {
+        for (const [width, height] of PAGES) {
+            expect(onPage(width, height, 0)).toHaveLength(0)
+            expect(onPage(width, height, GUST_AT - 100).length).toBeGreaterThanOrEqual(3)
+            expect(onPage(width, height, GUST_AT + GUST_MS * 0.6).length).toBeGreaterThanOrEqual(18)
+            expect(onPage(width, height, SAKURA_MS - 800).length).toBeGreaterThanOrEqual(18)
+        }
+    })
+
+    it("tears the last petals off the branch, only once the wind blows", () => {
+        const torn = sakuraPetals(412, 915, seeded()).filter(p => p.born > 0)
+        expect(torn.length).toBeGreaterThanOrEqual(4)
+        const branch = branchSize(412, 915)
+        for (const p of torn) {
+            expect(p.born).toBeGreaterThanOrEqual(GUST_AT)
+            expect(petalPose(p, p.born - 1).opacity).toBe(0)
+            expect(p.x).toBeGreaterThanOrEqual(412 - branch.width - p.size)
+            expect(p.y).toBeLessThanOrEqual(branch.height)
+        }
+    })
+
+    it("spreads them over the whole page once the wind is through, not into one corner", () => {
+        for (const [width, height] of PAGES) {
+            const poses = onPage(width, height, GUST_AT + GUST_MS).map(p => petalPose(p, GUST_AT + GUST_MS))
+            for (const side of [
+                poses.filter(p => p.x < width / 2), poses.filter(p => p.x >= width / 2),
+                poses.filter(p => p.y < height / 2), poses.filter(p => p.y >= height / 2),
+            ]) expect(side.length).toBeGreaterThanOrEqual(5)
+        }
+    })
+
+    it("never shows a petal as a bare line and never mirrors it", () => {
+        for (const p of sakuraPetals(412, 915, seeded())) {
+            for (let t = 0; t <= SAKURA_MS; t += 50) {
+                const { wide, tall } = petalPose(p, t)
+                for (const side of [wide, tall]) {
+                    expect(side).toBeGreaterThanOrEqual(0.35)
+                    expect(side).toBeLessThanOrEqual(1)
+                }
             }
-            // different sizes and speeds, not one petal copied
-            expect(new Set(petals.map(p => p.size)).size).toBeGreaterThan(3)
-            expect(new Set(petals.map(p => p.duration)).size).toBeGreaterThan(3)
+        }
+    })
+
+    it("moves without a jump, except from one edge to the other where nobody sees it", () => {
+        const seen = (p: { x: number, y: number }, size: number) => p.x > -size * 1.5 && p.x < 412 + size * 0.3 && p.y > -size * 1.5 && p.y < 915 + size * 0.3
+        for (const p of sakuraPetals(412, 915, seeded())) {
+            for (let t = p.born; t < SAKURA_MS; t += 16) {
+                const a = petalPose(p, t), b = petalPose(p, t + 16)
+                if (Math.hypot(b.x - a.x, b.y - a.y) < 26) continue
+                // it was going out of sight anyway, and it lands out of sight
+                expect(seen(b, p.size)).toBe(false)
+                expect(!seen(a, p.size) || a.x < 26 - p.size || a.y > 915 - 26).toBe(true)
+            }
         }
     })
 
     it("uses the edges of the random range safely", () => {
-        expect(sakuraPetals(412, () => 0).every(p => p.x === -12 && p.duration === 2600 && p.color === PETAL_COLORS[0])).toBe(true)
-        const top = sakuraPetals(412, () => 0.999999)
-        expect(top.every(p => p.delay + p.duration <= SAKURA_MS && p.color === PETAL_COLORS[3])).toBe(true)
+        for (const edge of [0, 0.999999]) {
+            for (const p of sakuraPetals(412, 915, () => edge)) {
+                expect(Object.values(petalPose(p, 3000)).every(Number.isFinite)).toBe(true)
+                expect([0, 1, 2]).toContain(p.tint)
+            }
+        }
+    })
+})
+
+describe("the branch and its wind", () => {
+    it("blows once, from standing still to standing still", () => {
+        expect(gustTravel(0)).toBe(0)
+        expect(gustTravel(GUST_AT)).toBe(0)
+        expect(gustTravel(GUST_AT + GUST_MS)).toBe(1)
+        expect(gustTravel(SAKURA_MS)).toBe(1)
+        for (let t = GUST_AT; t < GUST_AT + GUST_MS; t += 50) expect(gustTravel(t + 50)).toBeGreaterThan(gustTravel(t))
+    })
+
+    it("lets the branch swing in the gust and calm down again", () => {
+        const swing = (from: number, to: number) => {
+            let most = 0
+            for (let t = from; t <= to; t += 20) most = Math.max(most, Math.abs(branchSway(t)))
+            return most
+        }
+        expect(swing(0, GUST_AT)).toBeLessThan(1)
+        expect(swing(GUST_AT, GUST_AT + GUST_MS)).toBeGreaterThan(2.5)
+        expect(swing(SAKURA_MS - 1000, SAKURA_MS)).toBeLessThan(1.2)
+    })
+
+    it("leaves the middle of the page to the card and keeps its shape", () => {
+        for (const [width, height] of [[412, 915], [915, 412], [800, 1280], [1280, 800], [360, 640]] as const) {
+            const branch = branchSize(width, height)
+            expect(branch.width / branch.height).toBeCloseTo(4 / 3, 1)
+            expect(branch.width).toBeLessThanOrEqual(width * 0.86)
+            expect(branch.height).toBeLessThanOrEqual(height * 0.62)
+        }
     })
 })
