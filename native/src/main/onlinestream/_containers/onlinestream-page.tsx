@@ -969,7 +969,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         {!provider ? <PhoneEmpty title={t("No streaming source", "Keine Streaming-Quelle")}
             text={t("Install a streaming source under Extensions to watch here.", "Installiere unter Erweiterungen eine Streaming-Quelle, um hier zu schauen.")}>
             <SetupSourceButton animeId={mediaId} />
-        </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={t("Source error", "Fehler bei der Quelle")}
+        </PhoneEmpty> : episodeListError ? <View accessibilityRole="alert"><PhoneEmpty title={isOnline ? t("Source error", "Fehler bei der Quelle") : t("No internet connection", "Keine Internetverbindung")}
             text={!isOnline ? noConnectionText(t) : listTimedOut
                 ? t("The source did not answer in time. Try again or choose another source above.", "Die Quelle hat nicht rechtzeitig geantwortet. Versuche es erneut oder wähle oben eine andere Quelle.")
                 : marketplaceLoadFailure(episodeListFailure) === "unreachable"
@@ -1139,7 +1139,7 @@ const OnlineEpisodeTile = React.memo(function OnlineEpisodeTile({ episode, selec
 }) {
     const t = useTr()
     return <Pressable accessibilityRole="button" accessibilityState={{ selected }}
-        accessibilityLabel={`${t(`Episode ${episode.number}`, `Folge ${episode.number}`)}${episode.title ? ` · ${episode.title}` : ""}`}
+        accessibilityLabel={`${t(`Episode ${episode.number}`, `Folge ${episode.number}`)}${episode.title ? ` · ${episode.title.replace(/`/g, "'")}` : ""}`}
         onPress={() => onSelect(episode.number)}
         className={cn("h-12 min-w-12 items-center justify-center rounded-surface-sm px-3",
             // a filler: the raised tile with the warning tone's edge

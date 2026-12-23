@@ -1333,6 +1333,7 @@
   "From the next episode that has it": "ตั้งแต่ตอนถัดไปที่มี",
   "This episode has no subtitles to choose. With Sub they are usually part of the picture.": "ตอนนี้ไม่มีคำบรรยายให้เลือก สำหรับ Sub คำบรรยายมักฝังอยู่ในภาพ",
   "If the source doesn't have this quality, the nearest available one is loaded.": "หากแหล่งที่มาไม่มีคุณภาพนี้ จะดาวน์โหลดคุณภาพที่ใกล้เคียงที่สุดที่มี",
+  "No internet connection": "ไม่มีการเชื่อมต่ออินเทอร์เน็ต",
   "not in this episode": "ไม่มีในตอนนี้",
   "Also applies to the next episodes.": "ใช้กับตอนถัดไปด้วย",
   "Subtitles & audio": "คำบรรยายและเสียง",

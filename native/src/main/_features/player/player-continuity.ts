@@ -1,6 +1,6 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { Nullish } from "@/api/generated/types"
-import { useHandleCurrentMediaContinuity } from "@/api/hooks/continuity.hooks"
+import { refreshWatched, useHandleCurrentMediaContinuity } from "@/api/hooks/continuity.hooks"
 import { useQueryClient } from "@tanstack/react-query"
 import React from "react"
 
@@ -51,10 +51,10 @@ export function usePlayerContinuity(playbackId: Nullish<string>, mediaId: Nullis
         })
         return () => {
             alive = false
-            // closed or the next one: the bars and remaining times on the pages below show where it was left
-            void qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] })
+            // closed or the next one: the pages below show where it was left
+            refreshWatched(qc, mediaId)
         }
-    }, [playbackId, qc])
+    }, [playbackId, mediaId, qc])
 
     const readyNow = continuityStartReady({
         enabled: !!continuity.shouldWaitForWatchHistory && !!mediaId,

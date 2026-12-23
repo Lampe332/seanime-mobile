@@ -1,10 +1,10 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { GetContinuityWatchHistoryItem_Variables, UpdateContinuityWatchHistoryItem_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Continuity_WatchHistory, Continuity_WatchHistoryItemResponse, Nullish } from "@/api/generated/types"
+import { Anime_LibraryCollection, Continuity_WatchHistory, Continuity_WatchHistoryItemResponse, Nullish } from "@/api/generated/types"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { logger } from "@/lib/helpers/debug"
-import { useQueryClient } from "@tanstack/react-query"
+import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 
 function useGetContinuityWatchHistoryItem(mediaId: Nullish<number | string>) {
     const serverStatus = useServerStatus()
@@ -25,6 +25,18 @@ export function useGetContinuityWatchHistory() {
     })
 }
 
+/**
+ * An episode was closed: the bars and remaining times are read again. Home's "Continue watching" only when the anime is
+ * not in it yet (its first episode was started); a title that is there keeps its place, its time comes from the history.
+ */
+export function refreshWatched(queryClient: QueryClient, mediaId: Nullish<number>) {
+    void queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] })
+    const collection = [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key]
+    const home = queryClient.getQueryData<Anime_LibraryCollection>(collection)
+    const shown = [...(home?.continueWatchingList ?? []), ...(home?.stream?.continueWatchingList ?? [])].some(episode => episode.baseAnime?.id === mediaId)
+    if (mediaId && home && !shown) void queryClient.invalidateQueries({ queryKey: collection })
+}
+
 /** Keeps where a saved episode was left (streams tell it through the player's own channel); the remaining times follow. */
 export function useUpdateContinuityWatchHistoryItem() {
     const queryClient = useQueryClient()
@@ -33,7 +45,7 @@ export function useUpdateContinuityWatchHistoryItem() {
         method: API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.methods[0],
         mutationKey: [API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.key],
         // not the item's own query: a running player takes its start position from it
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] }),
+        onSuccess: async (_, variables) => refreshWatched(queryClient, variables.options.mediaId),
     })
 }
 
