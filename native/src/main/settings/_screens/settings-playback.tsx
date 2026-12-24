@@ -4,7 +4,8 @@ import { ANDROID_PLAYER_PRESETS, androidPlayerLink, androidPlayerPresetOf } from
 import { PlaybackDownloadedMedia, useCurrentDevicePlaybackSettings, useExternalPlayerLink } from "@/main/_atoms/playback.atoms"
 import { SEEK_STEP_OPTIONS, seekStep, SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS } from "@/main/_features/player/player-logic"
 import { ANIME4K_DEFAULT_MODE, anime4kModeOf, type Anime4kMode } from "@/main/_features/player/player-anime4k"
-import { player_anime4kAtom, player_decodingAtom, player_seekBackAtom, player_seekForwardAtom, player_videoOutputAtom } from "@/main/_features/player/player.atoms"
+import { AMBIENT_LIGHT_DEFAULT, ambientLightOf } from "@/main/_features/player/player-ambient"
+import { player_ambientLightAtom, player_anime4kAtom, player_decodingAtom, player_seekBackAtom, player_seekForwardAtom, player_videoOutputAtom } from "@/main/_features/player/player.atoms"
 import { VIDEO_DECODING_DEFAULT, VIDEO_OUTPUT_DEFAULT, videoDecodingOf, videoOutputOf } from "@/main/_features/player/player-decoding"
 import { vc_introDbSkipAtom } from "@/main/_features/video-core/_lib/introdb"
 import { vc_autoNextAtom, vc_settings } from "@/main/_features/video-core/video-core.atoms"
@@ -115,6 +116,7 @@ function Anime4kGroup({ t }: { t: Translate }) {
     const [storedDecoding, setDecoding] = useAtom(player_decodingAtom)
     const decoding = videoDecodingOf(storedDecoding)
     const [storedOutput, setOutput] = useAtom(player_videoOutputAtom)
+    const [storedLight, setLight] = useAtom(player_ambientLightAtom)
     const notes: Record<Anime4kMode, string> = {
         off: t("Plays the video as it is.", "Spielt das Video unverändert."),
         fast: t("Light shaders. Sharper lines, a little more battery.", "Leichte Shader. Schärfere Linien, braucht etwas mehr Akku."),
@@ -146,6 +148,14 @@ function Anime4kGroup({ t }: { t: Translate }) {
                 { value: "next", label: t("New renderer", "Neuer Renderer"), note: t("Draws the video with mpv's newer renderer. Can use more battery.", "Zeichnet das Video mit dem neueren Renderer von mpv. Kann mehr Akku brauchen.") },
             ]}
             onChange={value => setOutput(videoOutputOf(value))} />
+        <SelectRow label={t("Ambient light", "Umgebungslicht")} value={ambientLightOf(storedLight)} defaultValue={AMBIENT_LIGHT_DEFAULT}
+            note={t("In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.", "Im Vollbild leuchten die Balken um das Video in seinen Farben. Gilt sofort, braucht etwas mehr Akku.")}
+            options={[
+                { value: "off", label: t("Off", "Aus"), note: t("The bars stay black.", "Die Balken bleiben schwarz.") },
+                { value: "soft", label: t("Soft", "Sanft"), note: t("A calm, dim glow that changes slowly.", "Ein ruhiger, gedämpfter Schein, der sich langsam ändert.") },
+                { value: "vivid", label: t("Vivid", "Kräftig"), note: t("A strong glow that follows the video quickly.", "Ein starker Schein, der dem Video schnell folgt.") },
+            ]}
+            onChange={value => setLight(ambientLightOf(value))} />
     </SettingsGroup>
 }
 
