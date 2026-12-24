@@ -2,6 +2,15 @@
 
 All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe332/seanime-mobile/releases).
 
+## 4.6.2 (versionCode 40602)
+
+- 🎉 Player: The audio list shows every language your source has for the episode, with the source and resolution below it. Tap one and the video carries on at the same spot
+- This needs an extension that names its languages. Medley 0.22.0 does, others can add it
+- ⚡️ Player: The look of the subtitles is behind a button in the subtitle and audio window, so the window is smaller
+- 🦺 Player: Switching the source, quality or language no longer leaves the video paused, and it also works after you left the anime page
+- 🦺 Anime and manga pages: Fixed the dark strip over the banner in the New layout
+- ⚡️ App updates: The app also notices when a release gets a corrected file under the same version number
+
 ## 4.6.1 (versionCode 40601)
 
 🎄 **Merry Christmas, everyone!** It's snowing on your Home screen, and there's a small present in the snow. The rest of this update is less festive: mostly bug fixes, some of them straight from your reports on Discord.
@@ -17,8 +26,6 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
   - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
 - ⚡️ Player: The video pauses when the screen turns off
 - ⚡️ Player: The subtitle window says so when an episode has no subtitles to choose
-- 🎉 Player: The audio list shows every language your source has for the episode, with the source and resolution below it. Tap one and the video carries on at the same spot
-  - This needs an extension that names its languages. Medley 0.22.0 does, others can add it
 - ⚡️ Player: Subtitles sit smaller and lower. Subtitles and audio are in one window. Size, height, delay and colors open with the Subtitle look button, and the subtitle stays visible while you change them
 - ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
 - ⚡️ Player: The change between the small player and fullscreen is cleaner, also when you turn a phone or tablet
@@ -47,7 +54,6 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
 - 🦺 Player: Picking another language changes the episode you're watching right away, not only the next one. Languages the episode doesn't have are marked
 - 🦺 Player: Next episode skips episodes that are missing instead of stopping there
-- 🦺 Player: Switching the source, quality or language no longer leaves the video paused, and it also works after you left the anime page
 - 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
 - 🦺 Player: Continue no longer starts an episode after you have already left the page
 - 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes

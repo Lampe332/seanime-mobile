@@ -1,0 +1,92 @@
+## What's new?
+
+🎄 **Merry Christmas, everyone!** It's snowing on your Home screen, and there's a small present in the snow. The rest of this update is less festive: mostly bug fixes, some of them straight from your reports on Discord.
+
+- 🆕 New in 4.6.2. If you already have 4.6.1, only the points right below are new for you. Everything after them came with 4.6.1
+  - 🎉 Player: The audio list shows every language your source has for the episode, with the source and resolution below it. Tap one and the video carries on at the same spot
+  - This needs an extension that names its languages. Medley 0.22.0 does, others can add it
+  - ⚡️ Player: The look of the subtitles is behind a button in the subtitle and audio window, so the window is smaller
+  - 🦺 Player: Switching the source, quality or language no longer leaves the video paused, and it also works after you left the anime page
+  - 🦺 Anime and manga pages: Fixed the dark strip over the banner in the New layout
+  - ⚡️ App updates: The app also notices when a release gets a corrected file under the same version number
+- 🎉 Home: Merry Christmas! Snow falls once a day for a few seconds from December 21 to January 6 and stays on the bottom bar
+  - It gets a bit higher every day and melts at the end. Turn it off with Winter on Home under Settings → Appearance → Screen
+- 🎉 Home: From December 24 to January 6, a small present sits in the snow. Inside is a title from your list that you planned and never started
+  - Shake it for hints, pull the ribbon and tear off the paper. Then open the title, swap it, or wrap a favorite for the person next to you. Your list doesn't change, and Winter on Home turns this off too
+- 🎉 Player: Added a Video output setting for phones where the picture stays black. Try Simple or New renderer under Settings → Playback → Picture. This is a potential fix, it has not been confirmed on an affected phone yet
+- 🎉 App language: Italian, Polish, Turkish, Indonesian, Vietnamese, Thai and Arabic are new, which makes 16 languages. Arabic text reads right to left, the layout stays as it is
+- 🎉 Downloads: Pick the quality before you download episodes from an online source. The app remembers it for the next ones
+- ⚡️ Player: Fewer buttons. Play and seek sit in the exact middle, previous and next episode are beside the X at the top left
+  - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
+- ⚡️ Player: The video pauses when the screen turns off
+- ⚡️ Player: The subtitle window says so when an episode has no subtitles to choose
+- ⚡️ Player: Subtitles sit smaller and lower. Subtitles and audio are in one window. Size, height, delay and colors open with the Subtitle look button, and the subtitle stays visible while you change them
+- ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
+- ⚡️ Player: The change between the small player and fullscreen is cleaner, also when you turn a phone or tablet
+- ⚡️ Lists: Importing a list or uploading your local lists sends far fewer requests to AniList. 200 titles should take around 8 minutes instead of almost an hour
+- ⚡️ Home: Continue watching plays the episode you downloaded, also without a connection
+- ⚡️ Home: New episodes are marked, Continue watching shows the time left, and tablets use the full width. Home no longer waits for AniList before it shows your saved lists
+- ⚡️ My lists: Hold a title to edit its status, progress and score or to remove it
+- ⚡️ Anime and manga pages: Add to list opens the choice of status right away
+- ⚡️ Online streaming: The episode list shows how far you are in an episode you started
+- ⚡️ Search: Best matches puts titles that contain your words before titles that only have them as another name
+- ⚡️ Manga: New installs save your progress at the end of a chapter. If you already use the app, your setting stays as it is
+- ⚡️ First start: The tour opens the marketplace for you and picks up where you left off until you have a source
+- ⚡️ Error messages: Rewritten in plain words, and most now say what you can do next
+- ⚡️ Pages: Discover, Manga, studio and staff pages reload when you pull down. Pages that failed offline load again once the network is back
+- ⚡️ Backup: The file now includes your titles from TVmaze and your APK repos
+- ⚡️ Settings: Forms with unsaved changes ask before you leave them
+- ⚡️ Texts: Every text was reread, shortened where possible and updated in every language. The same thing now has the same name everywhere
+- 🦺 AniList: Fixed uploading local lists or importing a list overwriting better entries, for example a higher progress. Only better or missing values are set now, on MyAnimeList too
+  - 4.6.0 has this bug. If you uploaded or imported a list with it, please check your entries. The update can't bring back values that were already replaced
+  - An upload you started in 4.6.0 that is still waiting when you update can still overwrite entries
+- 🦺 AniList: Fixed watched episodes not reaching AniList. New installs save progress by default again. If you have it turned off, the app asks you once
+- 🦺 AniList: Fixed a higher progress from another device being set back. Changes wait on your device while AniList turns requests away
+- 🦺 Tracking: Progress for AniList, MyAnimeList, Trakt and SIMKL waits and is sent later when the service turns it away
+- 🦺 My lists: Sorting by audience score works
+- 🦺 My lists: Tabs and Stats count titles the same way, and a series is only grouped within its own list
+- 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
+- 🦺 Player: Picking another language changes the episode you're watching right away, not only the next one. Languages the episode doesn't have are marked
+- 🦺 Player: Next episode skips episodes that are missing instead of stopping there
+- 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
+- 🦺 Player: Continue no longer starts an episode after you have already left the page
+- 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes
+- 🦺 Player: The last picture of the old episode no longer shows before the next one starts
+- 🦺 Player: Without a connection the player says so instead of suggesting another server
+- 🦺 Online streaming: Fixed a different episode playing when the source doesn't have the one you picked. A source that hangs no longer blocks the others
+- 🦺 Stream addons: Titles that aren't found under one ID are looked up under others, and the addon's own error message is shown
+- 🦺 Torrents and debrid: Fixed an older start opening over the stream you picked after it, and season packs playing the wrong file
+- 🦺 Torrents and debrid: In a torrent with several seasons, the second season no longer plays an episode of the first one, and a special no longer plays in place of the episode
+- 🦺 Debrid: Torrents your service has to load first no longer give up after 90 seconds
+- 🦺 Dropdown lists: Fixed long lists barely scrolling, and the first tap on an entry doing nothing while the keyboard was open
+- 🦺 Extensions: Saving an extension's settings no longer asks whether to discard them
+- 🦺 Extensions: An Aniyomi extension that hangs or crashes no longer takes the others down, and a failed update keeps the old version
+- 🦺 Downloads: Episodes stopped by Android continue on their own and pause after three failed tries. Parts in different qualities no longer end up in one file
+  - Unfinished downloads from 4.6.0 start over once after the update
+- 🦺 Downloads: Fixed the progress bar staying near 0% until the download was finished
+- 🦺 Home: Fixed Continue watching leaving out an anime that is set to Planning
+- 🦺 Playlists: Titles you planned or paused can be picked too
+- 🦺 Downloads: A downloaded episode and its stream now share one position
+- 🦺 Downloads: Fixed 480p loading the biggest file when a source doesn't say how large its streams are
+- 🦺 Downloads: The list and the header no longer count episodes that are still loading as saved
+- 🦺 Torrent downloads: Fixed Only missing episodes picking the wrong season out of a batch, and a second pick replacing the first
+  - One torrent that fails no longer holds up the others, and the list keeps moving after you swipe the app away and open it again
+- 🦺 Notifications: Episodes that came out while the phone was off should now be announced, and moved episodes at their new time
+- 🦺 Manga: Next chapter goes the right way when a source lists the newest chapter first
+- 🦺 Manga: Sources with the same name, such as MANGA Plus, now say their language
+- 🦺 Manga: Each manga keeps its own source and reader settings, and the reader is readable in light mode
+- 🦺 Manga: The phone no longer stays sideways if you close the app while reading, and saved manga show their title and cover offline
+- 🦺 Manga: Pages wait when AniList is busy instead of showing an error
+- 🦺 Media server: One slow or broken series no longer keeps the whole library from loading
+- 🦺 Media server and Nakama: A backup file or another device can no longer send your media server sign-in or your Nakama host password to a different address
+- 🦺 Seanime account: If you use the app without AniList on two devices, progress on different titles is now kept from both. Before, the newer list replaced the other one. Update the app on every device, an older version next to it can bring deleted titles back
+- 🦺 Backup: Merge now also adds the titles that only the backup has when you use the app without AniList. Before, they were left out without a word
+- 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
+- 🦺 Anime and manga pages: Fixed the description staying open on the next title. In the New layout, Less now takes you back to the start of the text instead of leaving you further down the page
+- 🦺 Covers: Fixed covers staying empty after turning the phone
+- 🦺 Tablet: Turning the device keeps your chapter filter, the open description and an entry you are editing
+- 🦺 App language: Your choice stays after a restart of the phone. On some devices it could go back to the system language
+
+🎁 Thank you to everyone who sent in a bug this month. Every feature should work now. If you find one that doesn't, tell me on [Discord](https://discord.gg/dxJdj5Dqt9) or [open an issue](https://github.com/Lampe332/seanime-mobile/issues/new/choose), even if it's something small.
+
+Happy holidays, and a good start into 2027! ❄️
