@@ -210,9 +210,13 @@ export function lookLayout({ labels, width, wide, fontScale = 1 }: {
 /** A small switch behind its word, with the gap in front */
 export const switchRoom = (label: string, fontScale = 1) => LOOK_GAP + textRoom(label, 14, fontScale) + 8 + 38
 
+/** Digits and "%" are wider than letters: "100 %" was cut with large text */
+const chipRoom = (name: string, fontScale: number) =>
+    textRoom(name, CHIP_FONT, fontScale) + Math.ceil((name.match(/[\d%]/g)?.length ?? 0) * 0.08 * CHIP_FONT * fontScale) + CHIP_PAD
+
 /** How many chips stand in a row so that no word is cut: all of them, each as wide as its word, or even columns below each other */
 export function chipColumns(names: string[], width: number, fontScale = 1) {
-    const rooms = names.map(name => textRoom(name, CHIP_FONT, fontScale) + CHIP_PAD)
+    const rooms = names.map(name => chipRoom(name, fontScale))
     const count = names.length
     if (rooms.reduce((sum, room) => sum + room, 0) + CHIP_GAP * (count - 1) <= width) return count
     const longest = Math.max(...rooms)

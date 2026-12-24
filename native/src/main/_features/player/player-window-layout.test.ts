@@ -291,6 +291,12 @@ describe("the look's rows", () => {
         expect(chipColumns(["Nessuno", "25 %", "50 %", "70 %", "80 %", "100 %"], 250)).toBe(3)
         expect(chipColumns(["Very long word", "b", "c", "d"], 120)).toBe(1)
     })
+    it("wraps \"Background\" with large text, where \"100 %\" was cut, and keeps one row otherwise", () => {
+        const names = ["None", "25 %", "50 %", "70 %", "80 %", "100 %"]
+        expect(chipColumns(names, 357, 1.3)).toBe(3)
+        expect(chipColumns(names, 324)).toBe(6)
+        expect(chipColumns(names, 384)).toBe(6)
+    })
 })
 
 describe("menuEntries", () => {
