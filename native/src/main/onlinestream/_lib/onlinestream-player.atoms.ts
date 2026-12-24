@@ -61,6 +61,8 @@ export type OnlinePlayback = {
     startSeconds?: number
     /** the stream was switched while paused: the new one loads paused at startSeconds (player-chrome loadStart) */
     startPaused?: boolean
+    /** the stream was switched while it played: the new one plays on, also with "Auto play" off */
+    startPlaying?: boolean
     loadingState: string | null
     /** the reason in the app language of the moment: the page that knew it may be gone when the language changes */
     playbackError: ((t: Translate) => string | null) | null
@@ -94,10 +96,10 @@ export function detachedOnline(current: OnlinePlayback | null, events: OnlinePla
 
 /**
  * Where a stream switched in the running player (audio, provider, server, quality) starts: the same place, paused if it
- * was paused. Nothing in the player: the new stream starts as usual.
+ * was paused, playing if it played (also with "Play as soon as it opens" off). Nothing in the player: it starts as usual.
  */
-export function switchedStreamStart(active: boolean, position: number, paused: boolean): { startSeconds?: number, startPaused: boolean } {
-    return active ? { startSeconds: position, startPaused: paused } : { startSeconds: undefined, startPaused: false }
+export function switchedStreamStart(active: boolean, position: number, paused: boolean): { startSeconds?: number, startPaused: boolean, startPlaying: boolean } {
+    return active ? { startSeconds: position, startPaused: paused, startPlaying: !paused } : { startSeconds: undefined, startPaused: false, startPlaying: false }
 }
 
 /** The episode list the page shows: the fetched one, else the one kept for the same anime, provider and audio (`key`). */

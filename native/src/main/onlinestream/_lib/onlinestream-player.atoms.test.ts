@@ -3,15 +3,15 @@ import { detachedOnline, shownEpisodeList, switchedStreamStart, type OnlinePlayb
 
 describe("switchedStreamStart (Sub/Dub, provider, server, quality while it plays or is paused)", () => {
     it("paused at 0:40: the new stream starts paused at 0:40", () => {
-        expect(switchedStreamStart(true, 40, true)).toEqual({ startSeconds: 40, startPaused: true })
+        expect(switchedStreamStart(true, 40, true)).toEqual({ startSeconds: 40, startPaused: true, startPlaying: false })
     })
 
     it("playing at 0:40: the new stream plays on from 0:40", () => {
-        expect(switchedStreamStart(true, 40, false)).toEqual({ startSeconds: 40, startPaused: false })
+        expect(switchedStreamStart(true, 40, false)).toEqual({ startSeconds: 40, startPaused: false, startPlaying: true })
     })
 
     it("nothing in the player: no start position, not paused", () => {
-        expect(switchedStreamStart(false, 40, true)).toEqual({ startSeconds: undefined, startPaused: false })
+        expect(switchedStreamStart(false, 40, true)).toEqual({ startSeconds: undefined, startPaused: false, startPlaying: false })
     })
 })
 

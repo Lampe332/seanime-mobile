@@ -239,6 +239,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const [startSeconds, setStartSeconds] = React.useState<number | undefined>(undefined)
     // a stream switched while paused loads paused (switchedStreamStart); pausedRef follows what the player reports
     const [startPaused, setStartPaused] = React.useState(false)
+    const [startPlaying, setStartPlaying] = React.useState(false)
     const pausedRef = React.useRef(false)
     const lastTimeRef = React.useRef(0)
 
@@ -495,6 +496,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         if (size !== "keep") setSmall(size === "box")
         setStartSeconds(resumeAt)
         setStartPaused(false)
+        setStartPlaying(false)
         pausedRef.current = false
         setErrorState(null)
         lastTimeRef.current = 0
@@ -554,6 +556,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         // with a stream addon the episode loads behind the picker before start(): not at the place of the one before
         setStartSeconds(undefined)
         setStartPaused(false)
+        setStartPlaying(false)
         pausedRef.current = false
         lastTimeRef.current = 0
         play()
@@ -597,6 +600,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         const next = switchedStreamStart(active, lastTimeRef.current, pausedRef.current)
         setStartSeconds(next.startSeconds)
         setStartPaused(next.startPaused)
+        setStartPlaying(next.startPlaying)
     }
     // a source or audio switch waits for the other list; only the last tap counts
     const fetchEpisodeList = useFetchOnlineStreamEpisodeList()
@@ -848,6 +852,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             headers: streamHeaders,
             startSeconds,
             startPaused,
+            startPlaying,
             loadingState,
             playbackError: shownError ? failureIn : null,
             hasNext,
@@ -860,7 +865,7 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             download,
             events: eventsRef,
         })
-    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, startSeconds, startPaused, loadingState, shownError, failureIn, hasNext,
+    }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, startSeconds, startPaused, startPlaying, loadingState, shownError, failureIn, hasNext,
         hasPrevious, qualities, videoSource?.quality, choices, audio, subtitlePreferences, download, setOnline])
 
     // Another anime opened on this page: the stream of the one before keeps playing, without this page's controls

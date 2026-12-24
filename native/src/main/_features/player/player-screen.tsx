@@ -1572,7 +1572,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     // fullscreen and an episode switch the user asked for play on load
                     const start = startOfLoad({
                         source, episode: playEpisodeKey(mediaId, progressNumber), autoPlay, fullscreen: view === "full",
-                        playOnLoad: playOnLoad.current, startPaused: !!online?.startPaused,
+                        playOnLoad: playOnLoad.current, startPaused: !!online?.startPaused, startPlaying: !!online?.startPlaying,
                     })
                     if (!start) return
                     // until the first tick the time is the place the file opens at, else 0 could be saved over it

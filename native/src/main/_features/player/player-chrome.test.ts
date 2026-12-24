@@ -240,6 +240,14 @@ describe("player frame (r21)", () => {
         expect(startOfLoad({ ...load, source: "http://h/5.m3u8" })).toBe("pause")
     })
 
+    it("a stream switched while it played plays on with \"Auto play\" off, also a second one tapped while the first loads", () => {
+        const load = { source: "http://h/5.m3u8", episode: "21:5", autoPlay: false, fullscreen: false, playOnLoad: true, startPaused: false, startPlaying: true }
+        expect(startOfLoad(load)).toBe("play")
+        expect(startOfLoad(load)).toBe("play")
+        expect(startOfLoad({ ...load, startPaused: true })).toBe("pause")
+        expect(startOfLoad({ ...load, startPlaying: false })).toBe("pause")
+    })
+
     it("a switch that started nothing leaves no play behind (N4)", () => {
         askPlayOnLoad()
         dropPlayOnLoad()

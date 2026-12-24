@@ -366,17 +366,19 @@ export function loadStart(autoPlay: boolean, playOnLoad: boolean, startPaused = 
  * undefined) mpv goes on opening the last one; its late load took the play asked for, and the episode then stood paused
  * at 0:00 without a picture.
  */
-export function startOfLoad({ source, episode, autoPlay, fullscreen, playOnLoad, startPaused }: {
+export function startOfLoad({ source, episode, autoPlay, fullscreen, playOnLoad, startPaused, startPlaying = false }: {
     source: string | undefined
     episode: string
     autoPlay: boolean
     fullscreen: boolean
     playOnLoad: boolean
     startPaused: boolean
+    /** the stream was switched while it played: it plays on */
+    startPlaying?: boolean
 }): ReturnType<typeof loadStart> | null {
     if (!source) return null
     const asked = takePlayOnLoad(episode)
-    return loadStart(autoPlay || asked || fullscreen, playOnLoad, startPaused)
+    return loadStart(autoPlay || asked || fullscreen || startPlaying, playOnLoad, startPaused)
 }
 
 /** Where the long press's 2x text shows: top centre, inside the picture */
