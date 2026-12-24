@@ -27,6 +27,39 @@ export function autoOpensFor(version: string | undefined, disableUpdateCheck: bo
 
 const BUSY: AppDownloadState["status"][] = ["downloading", "verifying", "preparing", "installing"]
 
+/** The corrected files (SHA-256) the dialog already showed; apart from NOTIFIED_UPDATE_KEY, so neither forgets the other */
+export const NOTIFIED_FILES_KEY = "notified-corrected-app-files"
+
+function shownFiles(stored: string | null): string[] {
+    try {
+        const files = JSON.parse(stored ?? "[]")
+        return Array.isArray(files) ? files.filter(it => typeof it === "string") : []
+    }
+    catch {
+        return []
+    }
+}
+
+/** The dialog opens by itself once per corrected file, under the same switch */
+export function fileOpensFor(sha256: string | undefined, disableUpdateCheck: boolean | undefined, stored: string | null) {
+    return updateNoticeOpens("automatic", disableUpdateCheck, !!sha256) && !shownFiles(stored).includes(sha256!)
+}
+
+/** What NOTIFIED_FILES_KEY holds once this file was shown too */
+export function withShownFile(stored: string | null, sha256: string) {
+    return JSON.stringify([...shownFiles(stored).filter(it => it !== sha256), sha256].slice(-50))
+}
+
+/**
+ * The download as far as it is about what is offered now: a finished download of another version or file counts as
+ * nothing, and so does a cancelled or failed one of another corrected file.
+ */
+export function downloadForOffer(download: AppDownloadState, offer: { version?: string, correction?: string } | undefined): AppDownloadState {
+    if (!offer?.version || (download.version === offer.version && download.correction === offer.correction)) return download
+    const over = download.status === "complete" || (!!download.correction && (download.status === "failed" || download.status === "error"))
+    return over ? { status: "idle" } : download
+}
+
 export function isBusy(download: AppDownloadState, starting: boolean) {
     return starting || BUSY.includes(download.status)
 }
@@ -40,7 +73,7 @@ export function installReady(download: AppDownloadState) {
     return download.status === "complete" || download.status === "permission" || download.status === "confirmation" || (download.status === "failed" && !!download.verified)
 }
 
-export type CheckState = { fetching: boolean, loading: boolean, error: boolean, hasData: boolean, version?: string, starting: boolean }
+export type CheckState = { fetching: boolean, loading: boolean, error: boolean, hasData: boolean, version?: string, correction?: string, starting: boolean }
 
 /** The status line of the panel, in the order the web notice decides it */
 export function updateStatusText(download: AppDownloadState, check: CheckState, t: Translate) {
@@ -58,6 +91,7 @@ export function updateStatusText(download: AppDownloadState, check: CheckState, 
     if (download.status === "failed" || download.status === "error") return t("Update interrupted", "Update unterbrochen")
     if (check.error) return t("Could not check for updates. Check your connection and try again.", "Die Suche nach Updates hat nicht geklappt. Prüfe deine Verbindung und versuch es noch einmal.")
     if (check.loading) return t("Searching for updates…", "Suche nach Updates …")
+    if (check.version && check.correction) return t(`There is a corrected file for version ${check.version}.`, `Es gibt eine korrigierte Datei für Version ${check.version}.`)
     if (check.version) return t("New version available", "Neue Version verfügbar")
     return check.hasData ? t("Up to date", "Auf dem neuesten Stand") : t("Update check unavailable", "Updateprüfung nicht verfügbar")
 }

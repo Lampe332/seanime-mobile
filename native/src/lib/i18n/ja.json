@@ -591,6 +591,7 @@
   "Searching for updates…": "アップデートを確認しています…",
   "Update interrupted": "アップデートが中断されました",
   "Could not check for updates. Check your connection and try again.": "アップデートを確認できませんでした。接続を確認して、もう一度お試しください。",
+  "There is a corrected file for version {0}.": "バージョン {0} の修正済みファイルがあります。",
   "New version available": "新しいバージョンがあります",
   "Up to date": "最新の状態です",
   "Update check unavailable": "アップデートを確認できません",

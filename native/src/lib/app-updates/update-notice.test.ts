@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { autoOpensFor, changelogLines, downloadPercent, installReady, isCriticalUpdate, updateHint, updateNoticeOpens, updateStatusText } from "./update-notice"
+import {
+    autoOpensFor, changelogLines, downloadForOffer, downloadPercent, fileOpensFor, installReady, isCriticalUpdate, updateHint, updateNoticeOpens, updateStatusText, withShownFile,
+} from "./update-notice"
 
 const t = (en: string) => en
 const check = { fetching: false, loading: false, error: false, hasData: true, starting: false }
@@ -54,5 +56,45 @@ describe("changelogLines", () => {
         expect(lines).toEqual(["- 🎉 Downloads: Queue", "  - Pause", "- 🚑️ Player: crash"])
         expect(isCriticalUpdate(lines)).toBe(true)
         expect(changelogLines(undefined)).toEqual([])
+    })
+})
+
+describe("the notice of a corrected file", () => {
+    const A = "a".repeat(64)
+    const B = "b".repeat(64)
+    const offer = { version: "4.6.2", correction: B }
+    const check = { fetching: false, loading: false, error: false, hasData: true, starting: false, version: "4.6.2" }
+    const en = (text: string) => text
+
+    it("opens by itself once per file and only while the app looks for new versions", () => {
+        expect(fileOpensFor(B, false, null)).toBe(true)
+        expect(fileOpensFor(B, true, null)).toBe(false)
+        expect(fileOpensFor(undefined, false, null)).toBe(false)
+        const shown = withShownFile(null, B)
+        expect(fileOpensFor(B, false, shown)).toBe(false)
+        expect(fileOpensFor(A, false, shown)).toBe(true)
+        expect(fileOpensFor(B, false, withShownFile(shown, A))).toBe(false)
+        expect(fileOpensFor(B, false, "broken")).toBe(true)
+    })
+    it("says so instead of a new version", () => {
+        expect(updateStatusText({ status: "idle" }, { ...check, correction: B }, en)).toBe("There is a corrected file for version 4.6.2.")
+        expect(updateStatusText({ status: "idle" }, check, en)).toBe("New version available")
+        expect(updateStatusText({ status: "idle" }, { ...check, version: undefined }, en)).toBe("Up to date")
+    })
+    it("shows only the download of the file that is offered", () => {
+        const done = { status: "complete" as const, version: "4.6.2", verified: true, correction: B }
+        expect(downloadForOffer(done, offer)).toBe(done)
+        expect(downloadForOffer(done, undefined)).toBe(done)
+        expect(downloadForOffer({ ...done, correction: A }, offer)).toEqual({ status: "idle" })
+        expect(downloadForOffer({ ...done, correction: A, status: "failed" }, offer)).toEqual({ status: "idle" })
+        expect(downloadForOffer({ ...done, status: "error" }, { version: "4.6.3" })).toEqual({ status: "idle" })
+        expect(downloadForOffer({ ...done, status: "downloading" }, { version: "4.6.3" }).status).toBe("downloading")
+    })
+    it("higher versions keep their rule: only a finished download of another version counts as nothing", () => {
+        const done = { status: "complete" as const, version: "4.6.3" }
+        expect(downloadForOffer(done, { version: "4.6.3" })).toBe(done)
+        expect(downloadForOffer(done, { version: "4.6.4" })).toEqual({ status: "idle" })
+        const failed = { status: "failed" as const, version: "4.6.3" }
+        expect(downloadForOffer(failed, { version: "4.6.4" })).toBe(failed)
     })
 })

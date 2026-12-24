@@ -612,6 +612,7 @@
   "Searching for updates…": "Ricerca aggiornamenti…",
   "Update interrupted": "Aggiornamento interrotto",
   "Could not check for updates. Check your connection and try again.": "Impossibile cercare aggiornamenti. Controlla la connessione e riprova.",
+  "There is a corrected file for version {0}.": "È disponibile un file corretto per la versione {0}.",
   "New version available": "Nuova versione disponibile",
   "Up to date": "Aggiornata",
   "Update check unavailable": "Controllo aggiornamenti non disponibile",

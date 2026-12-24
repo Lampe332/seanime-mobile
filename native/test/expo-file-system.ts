@@ -2,6 +2,10 @@
 // test puts a file into `files` (path as the parts joined with "/", e.g. "document/cache/watch_history.cache").
 export const files = new Map<string, string>()
 
+export enum FileMode {
+    ReadOnly = "r",
+}
+
 export const Paths = { document: "document", cache: "cache" }
 
 const pathOf = (parts: unknown[]) => parts.map(part => (part instanceof File || part instanceof Directory ? part.uri : String(part))).join("/")

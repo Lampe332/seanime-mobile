@@ -591,6 +591,7 @@
   "Searching for updates…": "Güncellemeler aranıyor…",
   "Update interrupted": "Güncelleme yarıda kaldı",
   "Could not check for updates. Check your connection and try again.": "Güncellemeler kontrol edilemedi. Bağlantını kontrol edip tekrar dene.",
+  "There is a corrected file for version {0}.": "{0} sürümü için düzeltilmiş bir dosya var.",
   "New version available": "Yeni sürüm var",
   "Up to date": "Güncel",
   "Update check unavailable": "Güncelleme denetimi kullanılamıyor",

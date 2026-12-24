@@ -607,6 +607,7 @@
   "Searching for updates…": "Ищем обновления…",
   "Update interrupted": "Обновление прервано",
   "Could not check for updates. Check your connection and try again.": "Не удалось проверить обновления. Проверь соединение и попробуй снова.",
+  "There is a corrected file for version {0}.": "Для версии {0} есть исправленный файл.",
   "New version available": "Доступна новая версия",
   "Up to date": "Установлена последняя версия",
   "Update check unavailable": "Проверка обновлений недоступна",

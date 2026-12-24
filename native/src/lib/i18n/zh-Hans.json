@@ -591,6 +591,7 @@
   "Searching for updates…": "正在检查更新…",
   "Update interrupted": "更新已中断",
   "Could not check for updates. Check your connection and try again.": "无法检查更新。请检查网络后重试。",
+  "There is a corrected file for version {0}.": "版本 {0} 有修正后的文件。",
   "New version available": "有新版本",
   "Up to date": "已是最新版本",
   "Update check unavailable": "暂时无法检查更新",

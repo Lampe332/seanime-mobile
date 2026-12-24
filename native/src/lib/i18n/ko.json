@@ -591,6 +591,7 @@
   "Searching for updates…": "업데이트 확인 중…",
   "Update interrupted": "업데이트가 중단됐어요",
   "Could not check for updates. Check your connection and try again.": "업데이트를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+  "There is a corrected file for version {0}.": "버전 {0}의 수정된 파일이 있습니다.",
   "New version available": "새 버전이 있어요",
   "Up to date": "최신 버전이에요",
   "Update check unavailable": "업데이트 확인을 사용할 수 없어요",

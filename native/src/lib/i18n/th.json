@@ -591,6 +591,7 @@
   "Searching for updates…": "กำลังค้นหาอัปเดต…",
   "Update interrupted": "การอัปเดตถูกขัดจังหวะ",
   "Could not check for updates. Check your connection and try again.": "ตรวจหาอัปเดตไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+  "There is a corrected file for version {0}.": "มีไฟล์ที่แก้ไขแล้วสำหรับเวอร์ชัน {0}",
   "New version available": "มีเวอร์ชันใหม่",
   "Up to date": "เป็นเวอร์ชันล่าสุด",
   "Update check unavailable": "ตรวจหาอัปเดตไม่ได้",

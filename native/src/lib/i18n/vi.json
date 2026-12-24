@@ -591,6 +591,7 @@
   "Searching for updates…": "Đang tìm bản cập nhật…",
   "Update interrupted": "Cập nhật bị gián đoạn",
   "Could not check for updates. Check your connection and try again.": "Không kiểm tra được bản cập nhật. Kiểm tra kết nối rồi thử lại.",
+  "There is a corrected file for version {0}.": "Có tệp đã sửa lỗi cho phiên bản {0}.",
   "New version available": "Có phiên bản mới",
   "Up to date": "Đã mới nhất",
   "Update check unavailable": "Không kiểm tra được cập nhật",

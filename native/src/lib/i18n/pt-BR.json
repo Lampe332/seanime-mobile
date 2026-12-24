@@ -603,6 +603,7 @@
   "Searching for updates…": "Buscando atualizações…",
   "Update interrupted": "Atualização interrompida",
   "Could not check for updates. Check your connection and try again.": "Não foi possível buscar atualizações. Verifique sua conexão e tente de novo.",
+  "There is a corrected file for version {0}.": "Há um arquivo corrigido para a versão {0}.",
   "New version available": "Nova versão disponível",
   "Up to date": "Atualizado",
   "Update check unavailable": "Verificação de atualização indisponível",

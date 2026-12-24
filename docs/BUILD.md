@@ -76,7 +76,18 @@ What the script does:
 
 Install it on a device with `adb install -r <apk>`.
 
-## 4. Checks
+## 4. Exchange the file of a release
+
+Better a new version number. If the APK of a published release has to be exchanged anyway, the installed app offers the new file by itself from 4.6.2 on (`src/lib/app-updates/installed-file.ts`): when no higher version exists, it compares the SHA-256 of its own APK with the `digest` GitHub names for `Seanime-Mobile-<version>.apk`. Another file is offered once by itself, without release notes; whoever has an older version number sees the normal update. 4.6.1 and older only look at the number and never notice an exchange.
+
+1. Build again with `-Release`: same version name, same `versionCode`, same release key. Android refuses a lower `versionCode` and another key. A higher `versionCode` with the same version name works as well.
+2. Exchange the asset under exactly the same name in the same release (`gh release upload v<version> <apk> --clobber`). Do not upload two files, a second release with this number, a draft or a prerelease.
+3. Check that GitHub names the new file: `gh api repos/<owner>/seanime-mobile/releases/tags/v<version> --jq ".assets[] | [.name, .digest, .size]"` must show the SHA-256 of the new APK. Without a digest nothing is offered.
+4. Never upload an earlier file again. Each device remembers the files it had and is not offered any of them a second time, so nobody is sent in a circle. To go back, build the earlier code anew, which gives a new file.
+
+Nothing is offered when the installed file is not known for sure: test and scratch builds, packages signed with another key, split APKs or an APK the app cannot read.
+
+## 5. Checks
 
 Run these in `native/` before a commit:
 

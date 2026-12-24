@@ -594,6 +594,7 @@
   "Searching for updates…": "Buscando actualizaciones…",
   "Update interrupted": "Actualización interrumpida",
   "Could not check for updates. Check your connection and try again.": "No se pudo comprobar si hay actualizaciones. Revisa tu conexión y vuelve a intentarlo.",
+  "There is a corrected file for version {0}.": "Hay un archivo corregido para la versión {0}.",
   "New version available": "Nueva versión disponible",
   "Up to date": "Al día",
   "Update check unavailable": "Búsqueda de actualizaciones no disponible",

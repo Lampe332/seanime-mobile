@@ -647,6 +647,7 @@
   "Searching for updates…": "جارٍ البحث عن تحديثات…",
   "Update interrupted": "انقطع التحديث",
   "Could not check for updates. Check your connection and try again.": "تعذّر البحث عن تحديثات. تحقق من الاتصال وحاول مرة أخرى.",
+  "There is a corrected file for version {0}.": "يوجد ملف مصحح للإصدار {0}.",
   "New version available": "يتوفر إصدار جديد",
   "Up to date": "التطبيق محدَّث",
   "Update check unavailable": "فحص التحديثات غير متاح",

@@ -1,4 +1,4 @@
-import { compareVersions } from "./app-release-policy"
+import { compareVersions, digestHex, sameVersion } from "./app-release-policy"
 import { installed } from "./update-install-policy"
 
 /** What the update notice reads (the web app's AppDownloadState, lib/app-updates.ts). */
@@ -8,6 +8,8 @@ export type AppDownloadStatus =
 export type AppDownloadState = {
     status: AppDownloadStatus
     verified?: boolean, version?: string, fileName?: string, location?: string, bytes?: number, total?: number, sha256?: string, error?: string, message?: string
+    /** SHA-256 of the corrected file this is about (same version number); an update to a higher version has none */
+    correction?: string
 }
 
 /** The durable update transaction (AppUpdater.kt + UpdateInstaller.kt prefs "app_updater"). */
@@ -25,6 +27,9 @@ export type UpdateTransaction = {
     /** installed versionCode when the installer opened, and when */
     fromCode?: number
     installStarted?: number
+    /** a corrected file of the same version: SHA-256 of the installed file it replaces, and that installation's time */
+    replaces?: string
+    fromUpdate?: number
     successUnread?: boolean
     error?: string
 }
@@ -49,6 +54,31 @@ export function reconcile(tx: UpdateTransaction, actualCode: number, actualVersi
     return tx
 }
 
+/** The transaction is about a corrected file of the version that is installed */
+export function isCorrection(tx: UpdateTransaction, currentVersion: string): boolean {
+    return !!tx.replaces && sameVersion(tx.version, currentVersion)
+}
+
+/** Android replaced the package after the installer had this file, with whatever result */
+export function replacedSince(tx: UpdateTransaction, own: { updated: number } | null): boolean {
+    return !!own && !!tx.fromUpdate && own.updated !== tx.fromUpdate
+}
+
+/**
+ * The same for a corrected file, where version and versionCode stay: only the installed file itself completes it.
+ * `own` is that file, null when it is not known for sure; then, and when it is neither the old nor the new one, the
+ * transaction ends without an offer.
+ */
+export function reconcileCorrection(tx: UpdateTransaction, own: { sha256: string, updated: number } | null, now: number): UpdateTransaction {
+    if (!own) return { status: "idle" }
+    if (own.sha256 === tx.sha256) return tx.fromUpdate ? { status: "installed", version: tx.version, successUnread: true } : { status: "idle" }
+    if (own.sha256 !== tx.replaces || replacedSince(tx, own)) return { status: "idle" }
+    if ((tx.status === "installing" || tx.status === "confirmation") && now - (tx.installStarted ?? 0) > INSTALL_TIMEOUT_MS) {
+        return { ...tx, status: "failed", error: "Installation interrupted or cancelled. Retry to install the verified APK." }
+    }
+    return tx
+}
+
 /**
  * A download that no request of this process runs: the app was ended while it downloaded or checked the file. Saved as
  * "downloading"/"verifying", it would block every later tap ("Update" returns the stale state), so it becomes an error
@@ -62,7 +92,7 @@ export function interruptedDownload(tx: UpdateTransaction): UpdateTransaction {
 /** The state the notice shows; a finished or outdated transaction shows as idle. */
 export function publicState(tx: UpdateTransaction, currentVersion: string): AppDownloadState {
     if (tx.status === "installed") return tx.successUnread ? { status: "installed", version: tx.version } : { status: "idle" }
-    if (tx.status === "idle" || !tx.version || compareVersions(tx.version, currentVersion) <= 0) return { status: "idle" }
+    if (tx.status === "idle" || !tx.version || (compareVersions(tx.version, currentVersion) <= 0 && !isCorrection(tx, currentVersion))) return { status: "idle" }
     return {
         status: tx.status,
         verified: !!tx.sha256,
@@ -72,6 +102,7 @@ export function publicState(tx: UpdateTransaction, currentVersion: string): AppD
         total: tx.total,
         sha256: tx.sha256,
         error: tx.error,
+        ...(tx.replaces ? { correction: digestHex(tx.digest) } : undefined),
     }
 }
 
@@ -80,7 +111,7 @@ export const DIGEST_MISMATCH = "APK checksum mismatch: the download was deleted 
 
 /** GitHub's own SHA-256 of a release asset ("sha256:<64 hex>"); without it the updater installs nothing. */
 export function hasReleaseDigest(digest: string | undefined): boolean {
-    return /^sha256:[0-9a-f]{64}$/i.test(digest ?? "")
+    return !!digestHex(digest)
 }
 
 /** A finished download is used only when it is complete and matches the expected size and GitHub's digest. */

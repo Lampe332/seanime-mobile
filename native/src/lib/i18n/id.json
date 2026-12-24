@@ -591,6 +591,7 @@
   "Searching for updates…": "Mencari pembaruan…",
   "Update interrupted": "Pembaruan terputus",
   "Could not check for updates. Check your connection and try again.": "Tidak bisa memeriksa pembaruan. Periksa koneksi dan coba lagi.",
+  "There is a corrected file for version {0}.": "Ada berkas yang sudah diperbaiki untuk versi {0}.",
   "New version available": "Versi baru tersedia",
   "Up to date": "Sudah terbaru",
   "Update check unavailable": "Pemeriksaan pembaruan tidak tersedia",

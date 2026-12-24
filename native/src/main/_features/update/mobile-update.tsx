@@ -7,7 +7,8 @@ import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, useAppLanguage, useTr } from "@/lib/app-language"
 import { currentVersion } from "@/lib/app-updates/app-updater"
 import {
-    autoOpensFor, changelogLines, downloadPercent, installReady, isBusy, isCriticalUpdate, NOTIFIED_UPDATE_KEY, updateHint, updateNoticeOpens, updateStatusText,
+    autoOpensFor, changelogLines, downloadForOffer, downloadPercent, fileOpensFor, installReady, isBusy, isCriticalUpdate, NOTIFIED_FILES_KEY, NOTIFIED_UPDATE_KEY,
+    updateHint, updateNoticeOpens, updateStatusText, withShownFile,
 } from "@/lib/app-updates/update-notice"
 import { MobileIcon } from "@/lib/mobile-icons"
 import { localStore } from "@/lib/storage"
@@ -24,6 +25,8 @@ import { formatNumber } from "@/lib/i18n/format"
  * download's progress, the hint and the actions) and the dialog with the release notes, which opens by itself once
  * per new version while "Look for new versions" is on (updateNoticeOpens). The download and the installer are the E4
  * updater (lib/app-updates/app-updater.ts); only a tap on "Download and update" / "Install update" starts them.
+ * A corrected file of the installed version (`correction`) uses the same panel and dialog, without the release notes,
+ * and opens the dialog by itself once per file.
  */
 
 export const updateModalOpenAtom = atom(false)
@@ -39,8 +42,8 @@ function useUpdateState() {
     const { mutate: download, isPending: starting } = useDownloadAppUpdate()
     const setOpen = useSetAtom(updateModalOpenAtom)
     const version = data?.release?.version
-    // A finished download of another version than the one offered now counts as nothing
-    const state = nativeDownload.status === "complete" && version && nativeDownload.version !== version ? { status: "idle" as const } : nativeDownload
+    const correction = data?.release?.correction
+    const state = downloadForOffer(nativeDownload, data?.release)
     const checking = React.useRef(false)
 
     const checkAgain = async () => {
@@ -59,8 +62,8 @@ function useUpdateState() {
         download()
     }
     return {
-        t, data, version, state, starting, checkAgain, start,
-        check: { fetching: isFetching, loading: isLoading, error: !!error, hasData: !!data, version, starting },
+        t, data, version, correction, state, starting, checkAgain, start,
+        check: { fetching: isFetching, loading: isLoading, error: !!error, hasData: !!data, version, correction, starting },
         busy: isBusy(state, starting),
         install: () => void openDownloadedApk(),
         showDetails: () => setOpen(true),
@@ -98,7 +101,7 @@ function UpdateSummary({ s, inDialog }: { s: UpdateState, inDialog?: boolean }) 
                     <Text className={cn("font-semibold text-sm-text", inDialog ? "text-lg" : "text-base")}>Seanime Mobile</Text>
                     <View className="mt-0.5 flex-row flex-wrap gap-x-3">
                         {!!installed && <Text style={{ color: colors.smTextMuted }} className="text-[13px]">{t("Installed", "Installiert")}: <Text className="text-[13px] font-medium text-sm-text">{installed}</Text></Text>}
-                        {!!version && !complete && <Text style={{ color: colors.smAccent }} className="text-[13px]">{t("Available", "Verfügbar")}: <Text style={{ color: colors.smAccent }} className="text-[13px] font-medium">{version}</Text></Text>}
+                        {!!version && !s.correction && !complete && <Text style={{ color: colors.smAccent }} className="text-[13px]">{t("Available", "Verfügbar")}: <Text style={{ color: colors.smAccent }} className="text-[13px] font-medium">{version}</Text></Text>}
                     </View>
                 </View>
             </View>
@@ -190,18 +193,25 @@ function ReleaseNotes({ t, body }: { t: Translate, body: string | undefined }) {
     )
 }
 
+const fileShown = (sha256: string) => localStore.setItem(NOTIFIED_FILES_KEY, withShownFile(localStore.getItem(NOTIFIED_FILES_KEY), sha256))
+
 /** The dialog with the panel and the release notes; once in the main layout */
 export function MobileUpdateModal() {
     const s = useUpdateState()
     const server = useServerStatus()
     const [open, setOpen] = useAtom(updateModalOpenAtom)
-    const { t, version, state } = s
+    const { t, version, correction, state } = s
     const disableUpdateCheck = server ? server.settings?.library?.disableUpdateCheck : true
 
-    // Once per new version while "Look for new versions" is on
+    // Once per new version while "Look for new versions" is on; once per corrected file, which counts as shown right away
     React.useEffect(() => {
-        if (autoOpensFor(version, disableUpdateCheck, localStore.getItem(NOTIFIED_UPDATE_KEY))) setOpen(true)
-    }, [version, disableUpdateCheck, setOpen])
+        if (correction) {
+            if (!fileOpensFor(correction, disableUpdateCheck, localStore.getItem(NOTIFIED_FILES_KEY))) return
+            fileShown(correction)
+            setOpen(true)
+        }
+        else if (autoOpensFor(version, disableUpdateCheck, localStore.getItem(NOTIFIED_UPDATE_KEY))) setOpen(true)
+    }, [version, correction, disableUpdateCheck, setOpen])
 
     // An installed update is confirmed once
     const confirmed = React.useRef<string | undefined>(undefined)
@@ -214,7 +224,8 @@ export function MobileUpdateModal() {
 
     const close = (next: boolean) => {
         if (next) return setOpen(true)
-        if (version) localStore.setItem(NOTIFIED_UPDATE_KEY, JSON.stringify(version))
+        if (correction) fileShown(correction)
+        else if (version) localStore.setItem(NOTIFIED_UPDATE_KEY, JSON.stringify(version))
         setOpen(false)
     }
     return (
@@ -225,7 +236,7 @@ export function MobileUpdateModal() {
                     A responder inside the ScrollView lets it take over the drag, and a tap still doesn't close the dialog. */}
                 <View onStartShouldSetResponder={() => true} className="gap-4">
                     <UpdateSummary s={s} inDialog />
-                    <ReleaseNotes t={t} body={s.data?.release?.body} />
+                    {!correction && <ReleaseNotes t={t} body={s.data?.release?.body} />}
                 </View>
             </ScrollView>
         </Dialog>
