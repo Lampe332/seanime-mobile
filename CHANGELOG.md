@@ -4,6 +4,8 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 
 ## 4.6.2 (versionCode 40602)
 
+- 🎉 Player: Ambient light. In fullscreen, the black bars around the video glow in its colors. Choose Soft or Vivid under Settings → Playback → Picture
+- It is off by default and uses more battery, Vivid the most
 - 🎉 Player: The audio list shows every language your source has for the episode, with the source and resolution below it. Tap one and the video carries on at the same spot
 - This needs an extension that names its languages. Medley 0.22.0 does, others can add it
 - ⚡️ Player: The look of the subtitles is behind a button in the subtitle and audio window, so the window is smaller

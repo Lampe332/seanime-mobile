@@ -3,6 +3,8 @@
 🎄 **Merry Christmas, everyone!** It's snowing on your Home screen, and there's a small present in the snow. The rest of this update is less festive: mostly bug fixes, some of them straight from your reports on Discord.
 
 - 🆕 New in 4.6.2. If you already have 4.6.1, only the points right below are new for you. Everything after them came with 4.6.1
+  - 🎉 Player: Ambient light. In fullscreen, the black bars around the video glow in its colors. Choose Soft or Vivid under Settings → Playback → Picture
+  - It is off by default and uses more battery, Vivid the most
   - 🎉 Player: The audio list shows every language your source has for the episode, with the source and resolution below it. Tap one and the video carries on at the same spot
   - This needs an extension that names its languages. Medley 0.22.0 does, others can add it
   - ⚡️ Player: The look of the subtitles is behind a button in the subtitle and audio window, so the window is smaller

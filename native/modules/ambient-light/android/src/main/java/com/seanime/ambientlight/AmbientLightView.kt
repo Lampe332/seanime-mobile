@@ -185,8 +185,8 @@ class AmbientLightView(context: Context, appContext: AppContext) : ExpoView(cont
   private fun refresh() {
     val view = surface
     val at = stage
-    sampling = visible() && playing && !saving && view != null && at != null && at.bars.isNotEmpty()
-    if (sampling) AmbientSource.start(this, view!!, Rect(at!!.picture).apply { offset(-surfaceAt.left, -surfaceAt.top) }, style)
+    sampling = visible() && !saving && view != null && at != null && at.bars.isNotEmpty()
+    if (sampling) AmbientSource.start(this, view!!, Rect(at!!.picture).apply { offset(-surfaceAt.left, -surfaceAt.top) }, style, playing)
     else AmbientSource.stop(this)
   }
 

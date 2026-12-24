@@ -24,6 +24,8 @@ object AmbientSource {
   /** Called on the sampling thread, so the heavy part of a look stays off the UI thread */
   fun interface Listener { fun onFrame(frame: AmbientFrame) }
 
+  private const val PAUSED_MS = 500L
+
   private val listeners = CopyOnWriteArraySet<Listener>()
   private var owner: Any? = null
   private var session: Session? = null
@@ -31,12 +33,15 @@ object AmbientSource {
   fun listen(listener: Listener) { listeners.add(listener) }
   fun unlisten(listener: Listener) { listeners.remove(listener) }
 
-  /** Samples `crop` (px of the surface) from now on; the same call again changes nothing */
-  fun start(owner: Any, surface: SurfaceView, crop: Rect, style: AmbientStyle) {
+  /** Samples `crop` (px of the surface) from now on; the same call again changes nothing. A paused picture still changes
+   *  when the user jumps, whenever the stream gets there, so it is looked at too, just rarely */
+  fun start(owner: Any, surface: SurfaceView, crop: Rect, style: AmbientStyle, playing: Boolean) {
     this.owner = owner
-    if (session?.matches(surface, crop, style) == true) return
-    session?.close()
-    session = Session(surface, Rect(crop), style)
+    if (session?.matches(surface, crop, style) != true) {
+      session?.close()
+      session = Session(surface, Rect(crop), style)
+    }
+    session?.playing = playing
   }
 
   fun stop(owner: Any) {
@@ -54,6 +59,7 @@ object AmbientSource {
     private val frame = AmbientFrame(bitmap.width, bitmap.height, FloatArray(pixels.size * 3))
     private var askedAt = 0L
     @Volatile private var closed = false
+    @Volatile var playing = true
 
     init { handler.post(this) }
 
@@ -84,7 +90,8 @@ object AmbientSource {
     /** The app's own drawing shares its thread with the copies: at least half of the time stays free of them */
     private fun again() {
       val now = SystemClock.uptimeMillis()
-      if (!closed) handler.postAtTime(this, max(askedAt + style.intervalMs, now + (now - askedAt)))
+      val interval = if (playing) style.intervalMs else max(style.intervalMs, PAUSED_MS)
+      if (!closed) handler.postAtTime(this, max(askedAt + interval, now + (now - askedAt)))
     }
 
     private fun deliver() {
