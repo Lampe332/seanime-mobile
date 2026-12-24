@@ -62,6 +62,8 @@ type UseOnlinestreamAutoProviderCyclerProps = {
     reloadStream: () => void
     setPlaybackError: (error: string | null) => void
     refreshEpisodeSource: (variables: RefreshEpisodeSourceVariables) => Promise<Onlinestream_EpisodeSource | undefined>
+    /** a source that did not start; true = the page went back to the one before, nothing to recover */
+    onSourceFailed?: () => boolean
 }
 
 const log = logger("ONLINESTREAM")
@@ -101,6 +103,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
         reloadStream,
         setPlaybackError,
         refreshEpisodeSource,
+        onSourceFailed,
     } = props
 
     const [trial, setTrial] = React.useState<TrialState | null>(null)
@@ -215,6 +218,7 @@ export function useOnlinestreamAutoProviderCycler(props: UseOnlinestreamAutoProv
 
     const onPlaybackError = useLatestFunction((reason: string) => {
         if (!shouldRecoverStartup(playbackTimeRef.current) || refreshingRef.current) return
+        if (!trialRef.current && onSourceFailed?.()) return
         if (!provider || currentEpisodeNumber === null) {
             goToNextCandidate(reason)
             return

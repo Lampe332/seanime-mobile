@@ -26,11 +26,25 @@ export type OnlinePlayerEvents = {
     error: (reason: string) => void
     playEpisode: (which: "previous" | "next") => void
     quality: (quality: string) => void
+    /** a language of the "Audio" list: a track of the running stream was picked, else the source that has it takes over */
+    audio: (language: string, inStream: boolean) => void
     /** "Try again": the source is asked for again and starts at `seconds`; none = where this one was to start */
     retry: (seconds?: number) => void
     subtitle: (choice: { language?: string, label?: string } | null) => void
     /** the player closed or another stream took its place */
     closed: () => void
+}
+
+/** What the "Audio" list knows of the episode's sources */
+export type StreamLanguages = {
+    /** of the running source */
+    stream: string[]
+    /** what only the other sources have */
+    others: string[]
+    /** to hear now */
+    language?: string
+    /** picked, its source is still loading */
+    switching?: boolean
 }
 
 /**
@@ -56,6 +70,8 @@ export type OnlinePlayback = {
     quality: string | undefined
     /** a stream addon's full texts per quality, for the player's source menu */
     qualityTexts?: StreamChoice[]
+    /** the languages of all sources of the episode, where the provider names them (`audioLanguages`) */
+    audio?: StreamLanguages
     subtitlePreference: OnlinestreamSubtitlePreference | undefined
     download: MobileOfflineDownload_Variables | null
     events: React.RefObject<OnlinePlayerEvents | null>
@@ -70,7 +86,10 @@ export const player_onlineAtom = atom<OnlinePlayback | null>(null)
  * without previous/next and qualities (the page switches them) and reports to nobody. Another page's stream stays as it is.
  */
 export function detachedOnline(current: OnlinePlayback | null, events: OnlinePlayback["events"]): OnlinePlayback | null {
-    return current?.events === events ? { ...current, hasNext: false, hasPrevious: false, qualities: [], events: { current: null }, pageGone: true } : current
+    return current?.events === events ? {
+        ...current, hasNext: false, hasPrevious: false, qualities: [], events: { current: null }, pageGone: true,
+        ...(current.audio ? { audio: { ...current.audio, switching: false } } : {}),
+    } : current
 }
 
 /**

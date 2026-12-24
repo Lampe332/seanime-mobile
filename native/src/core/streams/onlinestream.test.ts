@@ -474,7 +474,8 @@ class Provider {
             { server: "Gone", headers: {}, status: "unavailable", videoSources: [source("gone")] },
             { server: "Two", headers: { Referer: "https://lists.example/" }, videoSources: [{ ...source("two"),
                 audioTracks: [{ url: "https://cdn.example/two.m4a", language: "Japanese" }, { url: "", language: "none" }],
-                mpvOptions: [["referrer", "https://lists.example/"], ["broken"], ["audio-file", "/data/x"]] }] },
+                mpvOptions: [["referrer", "https://lists.example/"], ["broken"], ["audio-file", "/data/x"]],
+                audioLanguages: [" de ", "ja", 7, "", "de", "x".repeat(36)] }] },
         ]
     }
 }`
@@ -512,6 +513,8 @@ describe("providers beside the installed extensions", () => {
         expect(answer.videoSources[1]!.mpvOptions).toEqual([["referrer", "https://lists.example/"], ["audio-file", "/data/x"]])
         expect(answer.videoSources[0]).not.toHaveProperty("audioTracks")
         expect(answer.videoSources[0]).not.toHaveProperty("mpvOptions")
+        expect(answer.videoSources[1]!.audioLanguages).toEqual(["de", "ja"])
+        expect(answer.videoSources[0]).not.toHaveProperty("audioLanguages")
     })
 
     it("episode list: a number with a decimal (a special) stays in the list as the provider gave it, without the anime's metadata", async () => {

@@ -333,6 +333,7 @@ function sourcesOf(answer: Json, server: string) {
         })),
         audioTracks: audioTracksOf(source.audioTracks),
         mpvOptions: mpvOptionsOf(source.mpvOptions),
+        audioLanguages: audioLanguagesOf(source.audioLanguages),
     }))
 }
 
@@ -341,6 +342,14 @@ function audioTracksOf(value: unknown): { url: string; language: string }[] | un
     const tracks = (Array.isArray(value) ? value : []).filter(isRecord).filter(track => text(track.url) !== "")
         .map(track => ({ url: text(track.url), language: text(track.language) }))
     return tracks.length ? tracks : undefined
+}
+
+/** Beyond the contract: the languages to hear in this source ("de", "ja"), each once; undefined when it names none */
+function audioLanguagesOf(value: unknown): string[] | undefined {
+    const codes = (Array.isArray(value) ? value : []).filter((code): code is string => typeof code === "string")
+        .map(code => code.trim()).filter(code => code !== "" && code.length <= 35)
+    const languages = [...new Set(codes)].slice(0, 40)
+    return languages.length ? languages : undefined
 }
 
 /** Beyond the contract: the source's mpv options as name/value pairs (the player sets only those of its own list) */

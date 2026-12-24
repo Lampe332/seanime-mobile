@@ -20,6 +20,8 @@ export type VideoCoreSettings = {
     preferredSubtitleLanguage: string
     preferredSubtitleBlacklist: string
     preferredAudioLanguage: string
+    /** the user picked the audio language (the factory setting is not a choice) */
+    preferredAudioChosen?: boolean
     subtitleDelay: number // in seconds
     /** Steps the subtitles stand higher (or lower) than usual, each 2 % of the picture: -2 to 5 */
     subtitleHeight: number

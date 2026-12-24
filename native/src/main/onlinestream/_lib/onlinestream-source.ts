@@ -126,7 +126,7 @@ export type OnlineStream = {
 }
 
 /** Beyond the contract (core/streams/onlinestream.ts sourcesOf): what a source of the extension host may bring */
-export type VideoSourceExtras = { audioTracks?: { url: string; language: string }[]; mpvOptions?: [string, string][] }
+export type VideoSourceExtras = { audioTracks?: { url: string; language: string }[]; mpvOptions?: [string, string][]; audioLanguages?: string[] }
 
 /**
  * The URL the player gets, with its subtitle files: a source with headers goes through the server's proxy (which sends
