@@ -13,7 +13,9 @@
   - Two buttons are left at the top right: one for subtitles and audio, one for everything else. Speed and quality moved in there
 - ⚡️ Player: The video pauses when the screen turns off
 - ⚡️ Player: The subtitle window says so when an episode has no subtitles to choose
-- ⚡️ Player: Subtitles sit smaller and lower. Language, size, height and delay are in one window with the audio track, and the subtitle stays visible while you change it
+- 🎉 Player: The audio list shows every language your source has for the episode, with the source and resolution below it. Tap one and the video carries on at the same spot
+  - This needs an extension that names its languages. Medley 0.22.0 does, others can add it
+- ⚡️ Player: Subtitles sit smaller and lower. Subtitles and audio are in one window. Size, height, delay and colors open with the Subtitle look button, and the subtitle stays visible while you change them
 - ⚡️ Player: When a video fails, the player says what happened and lets you try again. Depending on the source you can also pick another quality or source
 - ⚡️ Player: The change between the small player and fullscreen is cleaner, also when you turn a phone or tablet
 - ⚡️ Lists: Importing a list or uploading your local lists sends far fewer requests to AniList. 200 titles should take around 8 minutes instead of almost an hour
@@ -41,6 +43,7 @@
 - 🦺 Player: Fixed a new episode taking over the position of the last one, and your audio and subtitle choice not carrying over
 - 🦺 Player: Picking another language changes the episode you're watching right away, not only the next one. Languages the episode doesn't have are marked
 - 🦺 Player: Next episode skips episodes that are missing instead of stopping there
+- 🦺 Player: Switching the source, quality or language no longer leaves the video paused, and it also works after you left the anime page
 - 🦺 Player: Picture in picture fills its window, and unplugging your headphones pauses the video
 - 🦺 Player: Continue no longer starts an episode after you have already left the page
 - 🦺 Player: The time bar should no longer jump back after a seek, and the screen should no longer turn black between episodes
