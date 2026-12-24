@@ -89,6 +89,7 @@ type EdgeStyle = React.ComponentProps<typeof Animated.View>["style"]
  * line reads through).
  */
 function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeStyle, shown?: boolean }) {
+    // a page's own style replaces the fade-in: two animated opacities on one view race, and the edge stood over the banner at rest
     const fadeIn = useAnimatedStyle(() => ({ opacity: withTiming(shown ? 1 : 0, { duration: 180 }) }), [shown])
     const palette = usePalette()
     const ground = glowGround(0.16, palette).join(",")
@@ -98,7 +99,7 @@ function ScrollEdge({ top, style, shown = true }: { top: number, style?: EdgeSty
     const below = top + HEAD_ACTION_SIZE
     const fade = `linear-gradient(180deg, rgba(${ground},1) 0px, rgba(${ground},0.97) ${below}px, rgba(${ground},0.72) ${below + 8}px, rgba(${ground},0.3) ${below + 16}px, rgba(${ground},0) 100%)`
     return <Animated.View pointerEvents="none"
-        style={[{ position: "absolute", left: 0, right: 0, top: 0, height: row, experimental_backgroundImage: fade }, fadeIn, style]} />
+        style={[{ position: "absolute", left: 0, right: 0, top: 0, height: row, experimental_backgroundImage: fade }, style ?? fadeIn]} />
 }
 
 function useFloatingGround() {

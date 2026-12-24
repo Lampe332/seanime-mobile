@@ -80,6 +80,7 @@ All versions of Seanime Mobile. Downloads: [Releases](https://github.com/Lampe33
 - 🦺 Backup: Merge now also adds the titles that only the backup has when you use the app without AniList. Before, they were left out without a word
 - 🦺 Accounts: A network error no longer signs you out of SIMKL, and a wrong clock on your device no longer signs you out of your Seanime account
 - 🦺 Anime and manga pages: Fixed the description staying open on the next title. In the New layout, Less now takes you back to the start of the text instead of leaving you further down the page
+- 🦺 Anime and manga pages: Fixed a dark strip that could cover the top of the picture in the New layout until you scrolled
 - 🦺 Covers: Fixed covers staying empty after turning the phone
 - 🦺 Tablet: Turning the device keeps your chapter filter, the open description and an entry you are editing
 - 🦺 App language: Your choice stays after a restart of the phone. On some devices it could go back to the system language

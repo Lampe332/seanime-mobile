@@ -27,4 +27,11 @@ describe("source rules", () => {
             (fs.readFileSync(file, "utf8").match(/(?:=|\(|\[|,|:|\?|return)[ ]*[\w.]+\.current(?:\+\+|--)/g) ?? []).map(text => `${path.relative(src, file)}: ${text}`))
         expect(found).toEqual([])
     })
+
+    it("gives the New head's edge one animated opacity: of two the last one to run wins, and a dark strip covered the banner at rest", () => {
+        const head = fs.readFileSync(path.join(src, "components", "shared", "floating-head.tsx"), "utf8")
+        const edge = head.slice(head.indexOf("function ScrollEdge("), head.indexOf("function useFloatingGround("))
+        expect(edge).toContain("style ?? fadeIn]")
+        expect(edge).not.toMatch(/fadeIn, style|style, fadeIn/)
+    })
 })
