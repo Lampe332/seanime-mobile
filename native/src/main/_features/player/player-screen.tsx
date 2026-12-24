@@ -134,9 +134,11 @@ import {
     sleepTimerExpired,
 } from "./player-logic"
 import { useSubtitleTranslation } from "./use-subtitle-translation"
-import { player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_leavingAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
+import { player_ambientLightAtom, player_anime4kAtom, player_castingAtom, player_decodingAtom, player_videoOutputAtom, player_fullscreenAtom, player_leavingAtom, player_miniAtom, player_seekBackAtom, player_seekForwardAtom, player_trackMemoryAtom } from "./player.atoms"
 import { playRequestAtom } from "@/main/entry/_lib/play-request"
 import { anime4kModeOf } from "./player-anime4k"
+import { ambientLightOf, type PictureSize } from "./player-ambient"
+import { PlayerAmbientLight } from "./player-ambient-light"
 import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
@@ -805,6 +807,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
     const playingSubStyles = assStyleCount(mkvSubs?.find(track => track.number === mpvIdToMkvNumber(mkvSubs, subId))?.codecPrivate)
     // the picture in the frame the player stands in: the subtitles' size and place count by it, not by the window
     const [aspect, setAspect] = React.useState(16 / 9)
+    // the shown size of the decoded video, null while there is none (ambient light)
+    const [videoSize, setVideoSize] = React.useState<PictureSize | null>(null)
+    const ambientLight = ambientLightOf(useAtomValue(player_ambientLightAtom))
     const frame = pip || mini ? null : box ? box.geometry.content : window
     const areaWidth = frame?.width ?? 0
     const areaHeight = frame?.height ?? 0
@@ -1559,6 +1564,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     const which = remoteEpisode(nativeEvent.command, playlist.hasNextEpisode, playlist.hasPreviousEpisode)
                     if (which) switchEpisode(which)
                 }}
+                onVideoSize={({ nativeEvent: { width, height } }) => setVideoSize(width > 0 && height > 0 ? { width, height } : null)}
                 pictureInPictureEnabled={canEnterPip(casting, hasVideo) && view !== "mini"}
                 onPictureInPictureChange={({ nativeEvent }) => {
                     pipRef.current = nativeEvent.isActive
@@ -1639,6 +1645,9 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 }}
             />
         </Animated.View>
+        {/* beside the video, not around it: a parent that comes and goes would load the video again */}
+        {ambientLight !== "off" && fullscreen && !pip && !casting && videoFit === "contain" &&
+            <PlayerAmbientLight mode={ambientLight} playing={playing} video={loaded ? videoSize : null} alignY={pictureAlign} />}
         </View>
 
         <View collapsable={false} pointerEvents="box-none" style={controlsOuterStyle}>

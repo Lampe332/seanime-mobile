@@ -48,7 +48,7 @@ index 30f9748..8abfafb 100644
          }
      }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
-index 3dc1ab9..3eed04c 100644
+index 3dc1ab9..0c2da60 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvModule.kt
 @@ -12,6 +12,8 @@ class ExpoMpvModule : Module() {
@@ -60,17 +60,18 @@ index 3dc1ab9..3eed04c 100644
          AsyncFunction("decodeWoff2") { input: String, output: String ->
              ExpoMpvFontDecoder.decodeWoff2(input, output)
          }
-@@ -27,7 +29,8 @@ class ExpoMpvModule : Module() {
+@@ -27,7 +29,9 @@ class ExpoMpvModule : Module() {
                  "onBuffer",
                  "onSeek",
                  "onVolumeChange",
 -                "onPictureInPictureChange"
 +                "onPictureInPictureChange",
-+                "onRemoteCommand"
++                "onRemoteCommand",
++                "onVideoSize"
              )
  
              // Props (same as iOS)
-@@ -89,6 +92,12 @@ class ExpoMpvModule : Module() {
+@@ -89,6 +93,12 @@ class ExpoMpvModule : Module() {
                  }
              }
  
@@ -290,7 +291,7 @@ index 5a8262d..dd50a7d 100644
      }
  }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt
-index e79213b..c48f999 100644
+index e79213b..0755a5a 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvPlaybackService.kt
 @@ -5,8 +5,10 @@ import android.app.NotificationChannel
@@ -399,18 +400,19 @@ index e79213b..c48f999 100644
          session.release()
          if (foreground) {
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt
-index c69d5fc..1c164ba 100644
+index c69d5fc..ddd14b5 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/ExpoMpvView.kt
-@@ -20,6 +20,7 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
+@@ -20,6 +20,8 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
      private val onSeek by EventDispatcher()
      private val onVolumeChange by EventDispatcher()
      private val onPictureInPictureChange by EventDispatcher()
 +    private val onRemoteCommand by EventDispatcher()
++    private val onVideoSize by EventDispatcher()
  
      // SurfaceView is a native child; React Native only lays out this outer host.
      override val shouldUseAndroidLayout = true
-@@ -105,6 +106,10 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
+@@ -105,6 +107,14 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
                      )
                  )
              }
@@ -418,10 +420,14 @@ index c69d5fc..1c164ba 100644
 +            override fun onRemoteCommand(command: String) {
 +                onRemoteCommand(mapOf("command" to command))
 +            }
++
++            override fun onVideoSize(width: Int, height: Int) {
++                onVideoSize(mapOf("width" to width, "height" to height))
++            }
          },
      )
  
-@@ -161,7 +166,15 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
+@@ -161,7 +171,15 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
              pip = ExpoMpvPictureInPicture(this, activity, { active ->
                  pipOverlay.visibility = if (active) View.VISIBLE else View.GONE
                  onPictureInPictureChange(mapOf("isActive" to active))
@@ -438,7 +444,7 @@ index c69d5fc..1c164ba 100644
          }
          updatePictureInPicture()
      }
-@@ -266,6 +279,10 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
+@@ -266,6 +284,10 @@ class ExpoMpvView(context: Context, appContext: AppContext) : ExpoView(context,
          player.setHwdec(mode)
      }
  
@@ -450,14 +456,15 @@ index c69d5fc..1c164ba 100644
          player.setSubtitleTrack(trackId)
      }
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
-index fdc5613..0109ea4 100644
+index fdc5613..4c16e65 100644
 --- a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
 +++ b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/MpvPlayer.kt
-@@ -22,8 +22,12 @@ internal class MpvPlayer(
+@@ -22,8 +22,13 @@ internal class MpvPlayer(
          fun onBuffer(isBuffering: Boolean)
          fun onSeek()
          fun onVolumeChange(volume: Double, muted: Boolean)
 +        fun onRemoteCommand(command: String) {}
++        fun onVideoSize(width: Int, height: Int) {}
      }
  
 +    /** Next/previous from the media session; the host decides what they mean. Called on the main thread. */
@@ -466,7 +473,7 @@ index fdc5613..0109ea4 100644
      private val mainHandler = Handler(Looper.getMainLooper())
      private val playerThread = HandlerThread("ExpoMpvPlayer").apply { start() }
      private val playerHandler = Handler(playerThread.looper)
-@@ -35,7 +39,8 @@ internal class MpvPlayer(
+@@ -35,7 +40,8 @@ internal class MpvPlayer(
      private var attachedSurface: Surface? = null
      private var videoVisible = true
      private var videoOutputSuspended = false
@@ -476,7 +483,15 @@ index fdc5613..0109ea4 100644
      private data class PendingSource(val url: String, val startPosition: Double)
      private var pendingSource: PendingSource? = null
      private val androidDevice = AndroidDeviceEnvironment.current()
-@@ -239,6 +244,28 @@ internal class MpvPlayer(
+@@ -56,6 +62,7 @@ internal class MpvPlayer(
+     @Volatile private var cachedSpeed: Double = 1.0
+     @Volatile private var cachedVideoW: Long = 0
+     @Volatile private var cachedVideoH: Long = 0
++    private var sentVideoSize = 0 to 0
+     @Volatile private var hasSource = false
+     @Volatile private var cachedEnded = false
+ 
+@@ -239,6 +246,28 @@ internal class MpvPlayer(
          }
      }
  
@@ -505,7 +520,15 @@ index fdc5613..0109ea4 100644
      fun setSubtitleTrack(trackId: Int) {
          runOnPlayerThread {
              setPropertyLongLocked("sid", trackId.toLong())
-@@ -516,10 +543,12 @@ internal class MpvPlayer(
+@@ -499,6 +528,7 @@ internal class MpvPlayer(
+             "speed" -> cachedSpeed = (value as? Double) ?: 1.0
+             "video-params/w" -> cachedVideoW = (value as? Long) ?: 0
+             "video-params/h" -> cachedVideoH = (value as? Long) ?: 0
++            "video-params/dw", "video-params/dh" -> runOnPlayerThread { sendVideoSizeLocked() }
+         }
+     }
+ 
+@@ -516,10 +546,12 @@ internal class MpvPlayer(
  
      fun onLogMessage(prefix: String, level: String, text: String) {
          Log.d("ExpoMpv", "[$prefix] [$level] $text")
@@ -520,7 +543,7 @@ index fdc5613..0109ea4 100644
                      setPropertyStringLocked("force-rgba-osd-rendering", "yes")
                  }
              }
-@@ -620,6 +649,7 @@ internal class MpvPlayer(
+@@ -620,6 +652,7 @@ internal class MpvPlayer(
          if (nativePtr == 0L || isDestroyed) return false
          if (isInitialized) return true
  
@@ -528,7 +551,16 @@ index fdc5613..0109ea4 100644
          val ret = MPVLib.nativeInitialize(nativePtr)
          if (ret < 0) {
              emitError("mpv_initialize failed: $ret")
-@@ -730,6 +760,7 @@ internal class MpvPlayer(
+@@ -646,6 +679,8 @@ internal class MpvPlayer(
+         MPVLib.nativeObserveProperty(ptr, "demuxer-cache-duration", MPVLib.FORMAT_DOUBLE)
+         MPVLib.nativeObserveProperty(ptr, "video-params/w", MPVLib.FORMAT_INT64)
+         MPVLib.nativeObserveProperty(ptr, "video-params/h", MPVLib.FORMAT_INT64)
++        MPVLib.nativeObserveProperty(ptr, "video-params/dw", MPVLib.FORMAT_INT64)
++        MPVLib.nativeObserveProperty(ptr, "video-params/dh", MPVLib.FORMAT_INT64)
+         MPVLib.nativeObserveProperty(ptr, "sid", MPVLib.FORMAT_INT64)
+     }
+ 
+@@ -730,6 +765,7 @@ internal class MpvPlayer(
          lastProgressEmitPosition = Double.NaN
          lastProgressEmitDuration = Double.NaN
          lastProgressEmitBufferedDuration = Double.NaN
@@ -536,7 +568,7 @@ index fdc5613..0109ea4 100644
      }
  
      private fun emitProgressEvent(force: Boolean = false) {
-@@ -755,10 +786,25 @@ internal class MpvPlayer(
+@@ -755,16 +791,45 @@ internal class MpvPlayer(
          lastProgressEmitDuration = duration
          lastProgressEmitBufferedDuration = bufferedDuration
  
@@ -563,6 +595,26 @@ index fdc5613..0109ea4 100644
      private fun emitError(message: String) {
          dispatchOnMain {
              listener.onError(message)
+         }
+     }
+ 
++    /** The size the picture is shown in (aspect ratio and rotation applied); 0 x 0 while no video is decoded. */
++    private fun sendVideoSizeLocked() {
++        val width = getPropertyLongLocked("video-params/dw").toInt()
++        val height = getPropertyLongLocked("video-params/dh").toInt()
++        val size = when {
++            width <= 0 || height <= 0 -> 0 to 0
++            getPropertyLongLocked("video-params/rotate") % 180 == 90L -> height to width
++            else -> width to height
++        }
++        if (size == sentVideoSize) return
++        sentVideoSize = size
++        dispatchOnMain { listener.onVideoSize(size.first, size.second) }
++    }
++
+     private fun dispatchOnMain(block: () -> Unit) {
+         if (Looper.myLooper() == Looper.getMainLooper()) {
+             if (!isDestroyed) {
 diff --git a/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt b/node_modules/expo-mpv/android/src/main/java/expo/modules/mpv/VideoOutput.kt
 new file mode 100644
 index 0000000..76a7d69
@@ -760,10 +812,10 @@ index 23ff375..d4b0abb 100644
 +    <string name="expo_mpv_pip_forward">Forward 10 seconds</string>
  </resources>
 diff --git a/node_modules/expo-mpv/build/ExpoMpv.types.d.ts b/node_modules/expo-mpv/build/ExpoMpv.types.d.ts
-index 8826be4..465a9ec 100644
+index 8826be4..092256d 100644
 --- a/node_modules/expo-mpv/build/ExpoMpv.types.d.ts
 +++ b/node_modules/expo-mpv/build/ExpoMpv.types.d.ts
-@@ -202,7 +202,16 @@ export type ExpoMpvViewProps = {
+@@ -202,7 +202,23 @@ export type ExpoMpvViewProps = {
          albumTitle?: string;
          /** Artwork URL or file URI. Loaded asynchronously and resized natively. */
          artwork?: string;
@@ -777,10 +829,17 @@ index 8826be4..465a9ec 100644
 +            command: "next" | "previous";
 +        };
 +    }) => void;
++    /** Android: the size the picture is shown in, once known and when it changes; 0 x 0 while no video is decoded. */
++    onVideoSize?: (event: {
++        nativeEvent: {
++            width: number;
++            height: number;
++        };
++    }) => void;
      /**
       * Whether playback is paused.
       */
-@@ -230,6 +239,11 @@ export type ExpoMpvViewProps = {
+@@ -230,6 +246,11 @@ export type ExpoMpvViewProps = {
       * 'mediacodec-copy' for HW decode with CPU copy.
       */
      hwdec?: string;

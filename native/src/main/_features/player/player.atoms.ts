@@ -2,6 +2,7 @@ import type { MobileOffline_Item } from "@/api/generated/types"
 import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"
 import { SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS, type SleepPick, type TrackMemory } from "./player-logic"
+import { AMBIENT_LIGHT_DEFAULT, type AmbientLightMode } from "./player-ambient"
 import { ANIME4K_DEFAULT_MODE, type Anime4kMode } from "./player-anime4k"
 import { VIDEO_DECODING_DEFAULT, VIDEO_OUTPUT_DEFAULT, type VideoDecoding, type VideoOutput } from "./player-decoding"
 import type { HeardStreamState } from "./torrent-stream-state"
@@ -33,6 +34,8 @@ export const player_anime4kAtom = atomWithStorage<Anime4kMode>("sea-player-anime
 export const player_decodingAtom = atomWithStorage<VideoDecoding>("sea-player-decoding", VIDEO_DECODING_DEFAULT)
 // how the picture is drawn (player-decoding.ts), per device for the same reason
 export const player_videoOutputAtom = atomWithStorage<VideoOutput>("sea-player-video-output", VIDEO_OUTPUT_DEFAULT)
+// the glow around the picture (player-ambient.ts), per device: it costs battery and suits some screens only
+export const player_ambientLightAtom = atomWithStorage<AmbientLightMode>("sea-player-ambient-light", AMBIENT_LIGHT_DEFAULT)
 
 export const player_trackMemoryAtom =atomWithStorage<TrackMemory>("sea-player-track-memory", {})
 
