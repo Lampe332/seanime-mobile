@@ -3668,7 +3668,7 @@
   "New renderer": "Trình kết xuất mới",
   "Draws the video with mpv's newer renderer. Can use more battery.": "Vẽ video bằng trình kết xuất mới hơn của mpv. Có thể tốn pin hơn.",
   "Ambient light": "Ánh sáng nền",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "Ở chế độ toàn màn hình, các dải quanh video phát sáng theo màu của video. Áp dụng ngay, tốn pin hơn một chút.",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "Ở chế độ toàn màn hình, các dải quanh video phát sáng theo màu của video. Dịu thì mờ và chậm, Rực rỡ thì sáng và chuyển động theo video. Tốn pin hơn, nhất là Rực rỡ.",
   "The bars stay black.": "Các dải vẫn giữ màu đen.",
   "Soft": "Dịu",
   "A calm, dim glow that changes slowly.": "Ánh sáng mờ, êm dịu và thay đổi chậm.",

@@ -4212,7 +4212,7 @@
   "New renderer": "Nowy renderer",
   "Draws the video with mpv's newer renderer. Can use more battery.": "Rysuje wideo nowszym rendererem mpv. Może zużywać więcej baterii.",
   "Ambient light": "Podświetlenie otoczenia",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "Na pełnym ekranie pasy wokół filmu świecą jego kolorami. Działa od razu, zużywa trochę więcej baterii.",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "Na pełnym ekranie pasy wokół filmu świecą jego kolorami. Łagodne jest przygaszone i powolne, Intensywne jest jasne i porusza się razem z filmem. Zużywa więcej baterii, najwięcej Intensywne.",
   "The bars stay black.": "Pasy pozostają czarne.",
   "Soft": "Łagodne",
   "A calm, dim glow that changes slowly.": "Spokojna, przygaszona poświata, która zmienia się powoli.",

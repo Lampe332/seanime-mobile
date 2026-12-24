@@ -3873,7 +3873,7 @@
   "New renderer": "Nouveau moteur de rendu",
   "Draws the video with mpv's newer renderer. Can use more battery.": "Affiche la vidéo avec le moteur de rendu récent de mpv. Peut consommer plus de batterie.",
   "Ambient light": "Lumière d'ambiance",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "En plein écran, les bandes autour de la vidéo s'illuminent de ses couleurs. Effet immédiat, consomme un peu plus de batterie.",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "En plein écran, les bandes autour de la vidéo s'illuminent de ses couleurs. Douce est tamisée et lente, Vive est lumineuse et bouge avec la vidéo. Consomme plus de batterie, surtout Vive.",
   "The bars stay black.": "Les bandes restent noires.",
   "Soft": "Douce",
   "A calm, dim glow that changes slowly.": "Une lueur calme et tamisée qui change lentement.",

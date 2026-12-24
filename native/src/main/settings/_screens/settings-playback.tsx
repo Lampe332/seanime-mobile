@@ -149,7 +149,7 @@ function Anime4kGroup({ t }: { t: Translate }) {
             ]}
             onChange={value => setOutput(videoOutputOf(value))} />
         <SelectRow label={t("Ambient light", "Umgebungslicht")} value={ambientLightOf(storedLight)} defaultValue={AMBIENT_LIGHT_DEFAULT}
-            note={t("In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.", "Im Vollbild leuchten die Balken um das Video in seinen Farben. Gilt sofort, braucht etwas mehr Akku.")}
+            note={t("In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.", "Im Vollbild leuchten die Balken um das Video in seinen Farben. Sanft ist gedämpft und langsam, Kräftig ist hell und geht mit dem Video mit. Braucht mehr Akku, Kräftig am meisten.")}
             options={[
                 { value: "off", label: t("Off", "Aus"), note: t("The bars stay black.", "Die Balken bleiben schwarz.") },
                 { value: "soft", label: t("Soft", "Sanft"), note: t("A calm, dim glow that changes slowly.", "Ein ruhiger, gedämpfter Schein, der sich langsam ändert.") },

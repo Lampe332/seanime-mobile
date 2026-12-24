@@ -4270,7 +4270,7 @@
   "New renderer": "المحرك الجديد",
   "Draws the video with mpv's newer renderer. Can use more battery.": "يرسم الفيديو بمحرك mpv الأحدث. قد يستهلك بطارية أكثر.",
   "Ambient light": "الإضاءة المحيطة",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "في وضع ملء الشاشة تتوهج الأشرطة حول الفيديو بألوانه. يُطبَّق فورًا ويستهلك بطارية أكثر قليلًا.",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "في وضع ملء الشاشة تتوهج الأشرطة حول الفيديو بألوانه. «ناعمة» خافتة وبطيئة، و«قوية» ساطعة وتتحرك مع الفيديو. يستهلك بطارية أكثر، وخصوصًا «قوية».",
   "The bars stay black.": "تبقى الأشرطة سوداء.",
   "Soft": "ناعمة",
   "A calm, dim glow that changes slowly.": "توهج هادئ وخافت يتغير ببطء.",

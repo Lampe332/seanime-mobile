@@ -3672,7 +3672,7 @@
   "New renderer": "新しいレンダラー",
   "Draws the video with mpv's newer renderer. Can use more battery.": "mpvの新しいレンダラーで映像を描画します。電池消費が増えることがあります。",
   "Ambient light": "アンビエントライト",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "全画面表示のとき、動画の周りの黒帯が映像の色で光ります。すぐに反映され、バッテリーを少し多く使います。",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "全画面表示のとき、動画の周りの黒帯が映像の色で光ります。ソフトは淡くゆっくり、ビビッドは明るく映像に合わせて動きます。バッテリーを多く使い、ビビッドが最も多く使います。",
   "The bars stay black.": "黒帯は黒のままです。",
   "Soft": "ソフト",
   "A calm, dim glow that changes slowly.": "ゆっくり変化する、落ち着いた淡い光です。",

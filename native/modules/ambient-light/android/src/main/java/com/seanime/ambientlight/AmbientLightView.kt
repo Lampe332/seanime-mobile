@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.PowerManager
 import android.os.SystemClock
+import android.provider.Settings
 import android.view.Choreographer
 import android.view.SurfaceView
 import android.view.View
@@ -33,14 +34,13 @@ class AmbientLightView(context: Context, appContext: AppContext) : ExpoView(cont
   private val minBar = (MIN_BAR_DP * resources.displayMetrics.density).toInt()
   private val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
 
-  @Volatile private var style = ambientStyle("soft")
+  private var calm = animationsOff()
+  @Volatile private var style = ambientStyle("soft", calm)
   var mode = "soft"
     set(v) {
       if (field == v) return
       field = v
-      style = ambientStyle(v)
-      forget()
-      refresh()
+      restyle()
     }
   var playing = false
     set(v) { field = v; refresh() }
@@ -62,6 +62,10 @@ class AmbientLightView(context: Context, appContext: AppContext) : ExpoView(cont
   // the eased colours and where they go; null = black
   private var colours: FloatArray? = null
   private var target: FloatArray? = null
+  // a prepared sample on its way to the UI thread, and the look it was made for
+  @Volatile private var fresh: FloatArray? = null
+  private var freshStyle: AmbientStyle? = null
+  private val arrive = Runnable { take() }
   private var gain = 0f
   private var showAt = 0L
   private var scheduled = false
@@ -94,14 +98,28 @@ class AmbientLightView(context: Context, appContext: AppContext) : ExpoView(cont
 
   override fun onWindowVisibilityChanged(visibility: Int) {
     super.onWindowVisibilityChanged(visibility)
+    // Android's settings may have been changed while the player was in the background
+    if (visibility == VISIBLE && calm != animationsOff()) {
+      calm = !calm
+      restyle()
+    }
     refresh()
     move()
+  }
+
+  /** Android's "Remove animations" */
+  private fun animationsOff() = Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+
+  private fun restyle() {
+    style = ambientStyle(mode, calm)
+    forget()
+    refresh()
   }
 
   private fun readPower() {
     saving = power.isPowerSaveMode
     // the bars go black, not just still
-    if (saving) target = target?.let { FloatArray(it.size) }
+    if (saving) target?.fill(0f)
     refresh()
     move()
   }
@@ -172,15 +190,27 @@ class AmbientLightView(context: Context, appContext: AppContext) : ExpoView(cont
     else AmbientSource.stop(this)
   }
 
+  @Synchronized
   override fun onFrame(frame: AmbientFrame) {
+    // a UI thread that has not taken the last sample yet gets no further one: nothing is prepared or queued for it
+    if (fresh != null) return
     val look = style
-    val ready = look.prepare(frame)
-    post {
-      if (!sampling || look !== style) return@post
+    // the last sample of a look that was just replaced
+    if (frame.width != look.sampleWidth || frame.height != look.sampleHeight) return
+    freshStyle = look
+    fresh = look.prepare(frame)
+    post(arrive)
+  }
+
+  private fun take() {
+    val ready = fresh ?: return
+    if (sampling && freshStyle === style) {
       if (colours?.size != ready.size) colours = FloatArray(ready.size)
-      target = ready
+      if (target?.size != ready.size) target = FloatArray(ready.size)
+      ready.copyInto(target!!)
       move()
     }
+    fresh = null
   }
 
   private fun move() {

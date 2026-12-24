@@ -3699,7 +3699,7 @@
   "New renderer": "Renderizador nuevo",
   "Draws the video with mpv's newer renderer. Can use more battery.": "Dibuja el video con el renderizador más nuevo de mpv. Puede gastar más batería.",
   "Ambient light": "Luz ambiental",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "En pantalla completa, las barras alrededor del vídeo brillan con sus colores. Se aplica al instante y gasta un poco más de batería.",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "En pantalla completa, las barras alrededor del vídeo brillan con sus colores. Suave es tenue y lenta, Intensa es brillante y se mueve con el vídeo. Gasta más batería, sobre todo Intensa.",
   "The bars stay black.": "Las barras se quedan negras.",
   "Soft": "Suave",
   "A calm, dim glow that changes slowly.": "Un brillo tenue y tranquilo que cambia despacio.",

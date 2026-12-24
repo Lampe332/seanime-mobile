@@ -3668,7 +3668,7 @@
   "New renderer": "Yeni işleyici",
   "Draws the video with mpv's newer renderer. Can use more battery.": "Videoyu mpv'nin daha yeni işleyicisiyle çizer. Daha fazla pil kullanabilir.",
   "Ambient light": "Ortam ışığı",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "Tam ekranda videonun etrafındaki şeritler videonun renkleriyle parlar. Hemen uygulanır, biraz daha fazla pil kullanır.",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "Tam ekranda videonun etrafındaki şeritler videonun renkleriyle parlar. Yumuşak loş ve yavaştır, Canlı parlaktır ve videoyla birlikte hareket eder. Daha fazla pil kullanır, en çok da Canlı.",
   "The bars stay black.": "Şeritler siyah kalır.",
   "Soft": "Yumuşak",
   "A calm, dim glow that changes slowly.": "Yavaşça değişen sakin, loş bir parıltı.",

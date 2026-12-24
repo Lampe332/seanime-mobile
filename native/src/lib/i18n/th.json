@@ -3668,7 +3668,7 @@
   "New renderer": "ตัวเรนเดอร์ใหม่",
   "Draws the video with mpv's newer renderer. Can use more battery.": "วาดวิดีโอด้วยตัวเรนเดอร์รุ่นใหม่ของ mpv อาจใช้แบตเตอรี่มากขึ้น",
   "Ambient light": "แสงรอบภาพ",
-  "In fullscreen the bars around the video glow in its colors. Applies at once, uses a little more battery.": "เมื่อเต็มจอ แถบรอบวิดีโอจะเรืองแสงตามสีของภาพ มีผลทันที ใช้แบตเตอรี่เพิ่มขึ้นเล็กน้อย",
+  "In fullscreen the bars around the video glow in its colors. Soft is dim and slow, Vivid is bright and moves with the video. Uses more battery, Vivid the most.": "เมื่อเต็มจอ แถบรอบวิดีโอจะเรืองแสงตามสีของภาพ แบบนุ่มนวลจะสลัวและเปลี่ยนช้า แบบสดใสจะสว่างและเคลื่อนไหวไปกับวิดีโอ ใช้แบตเตอรี่มากขึ้น โดยแบบสดใสใช้มากที่สุด",
   "The bars stay black.": "แถบยังคงเป็นสีดำ",
   "Soft": "นุ่มนวล",
   "A calm, dim glow that changes slowly.": "แสงสลัวที่สงบและเปลี่ยนอย่างช้า ๆ",
