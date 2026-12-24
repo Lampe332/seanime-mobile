@@ -159,6 +159,7 @@ import { askForDownloadNotices } from "@/main/android-downloads/_lib/download-no
 import { useMobileOfflineDownload } from "@/api/hooks/mobile_offline.hooks"
 import { successFeedback } from "@/lib/feedback"
 import type { OnlinePlayback } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { keepStreamPlace } from "@/main/onlinestream/_lib/onlinestream-pageless"
 import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"
 import { sameLanguage } from "@/main/onlinestream/_lib/onlinestream-languages"
 import { preferredOnlineSubtitle } from "@/main/onlinestream/_lib/onlinestream-source"
@@ -1587,6 +1588,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     else syncPlaying()
                     setDuration(nativeEvent.duration)
                     timeRef.current = { ...timeRef.current, currentTime: opensAt, duration: nativeEvent.duration }
+                    if (online?.audio && info) keepStreamPlace(info.id, timeRef)
                     loadEvents.opened()
                     onlineEvents?.current?.loaded()
                     applySubtitleStyle()
@@ -1934,7 +1936,7 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                     if (online?.audio && track.lang) onlineEvents?.current?.audio(track.lang, true)
                 }}
                 streamLanguages={online?.audio}
-                onStreamLanguage={online?.pageGone ? undefined : language => onlineEvents?.current?.audio(language, false)}
+                onStreamLanguage={online?.pageGone && !online.sources ? undefined : language => onlineEvents?.current?.audio(language, false)}
                 onSubtitle={pickSubtitle}
                 onWishLanguage={(type, lang) => {
                     if (mediaId) setTrackMemory(memory => rememberLanguage(memory, mediaId, type, lang))

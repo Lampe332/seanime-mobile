@@ -5,6 +5,7 @@ import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
 import { trackLanguageName } from "@/main/_features/player/track-names"
 import { vc_initialSettings, vc_settings } from "@/main/_features/video-core/video-core.atoms"
 import { atom } from "jotai"
+import type { StreamLanguages } from "./onlinestream-player.atoms"
 import { chooseVideoSource, type VideoSourceExtras } from "./onlinestream-source"
 
 /*
@@ -12,9 +13,23 @@ import { chooseVideoSource, type VideoSourceExtras } from "./onlinestream-source
  * player lists them all under "Audio"; which source plays follows from the language. Without the field nothing here applies.
  */
 
-type Source = Onlinestream_VideoSource & VideoSourceExtras
+export type Source = Onlinestream_VideoSource & VideoSourceExtras
 /** A source of the episode, told apart by what the player shows */
 export type SourceName = { server: string, quality: string }
+/** A source and the language to hear in it (audioSource) */
+export type HeardSource = { source: Source, language: string | null }
+
+/** The language of the running episode and the source that gives it */
+export type LanguagePin = {
+    language: string | null
+    source?: SourceName
+    /** keep the language once it plays: for this anime, or for all */
+    remember?: "anime" | "all"
+    /** picked, its source still loads */
+    switching?: boolean
+    /** what played before, should the new source not load */
+    back?: { language: string | null, source: SourceName }
+}
 
 const keyOf = (code: string) => (trackLanguageName(code, en => en) || code.trim()).toLowerCase()
 /** "de", "ger" and "de-DE" are one language */
@@ -52,7 +67,7 @@ export function audioSource(sources: Source[], { server, quality, pinned, wishes
     quality: string | undefined
     pinned?: SourceName
     wishes: string[]
-}): { source: Source, language: string | null } | null {
+}): HeardSource | null {
     const named = pinned ? sources.filter(source => source.server === pinned.server && source.quality === pinned.quality) : []
     if (named.length) {
         const source = named.find(entry => wishes[0] && speaks(entry, wishes[0])) ?? named[0]!
@@ -67,6 +82,61 @@ export function audioSource(sources: Source[], { server, quality, pinned, wishes
     const language = first.audioLanguages?.[0] ?? null
     const candidates = sources.filter(source => source.server === first.server && (!language || speaks(source, language)))
     return { source: chooseVideoSource(candidates, first.server, quality) ?? first, language }
+}
+
+const nameOf = (source: Source): SourceName => ({ server: source.server, quality: source.quality })
+
+/** What the "Audio" list shows; `ofServer` = the sources behind "Quality" */
+export function streamLanguages({ sources, ofServer, heard, server, quality, switching }: {
+    sources: Source[]
+    ofServer: Source[]
+    heard: HeardSource
+    server: string | undefined
+    quality: string | undefined
+    switching: boolean
+}): StreamLanguages {
+    const stream = sourceLanguages([heard.source])
+    return {
+        stream,
+        others: sourceLanguages(sources).filter(code => !stream.some(own => sameLanguage(own, code))),
+        language: heard.language ?? undefined,
+        switching,
+        notes: languageNotes(sources, heard.source, server, quality),
+        qualityNotes: qualityNotes(ofServer),
+    }
+}
+
+/**
+ * A language picked in the "Audio" list, with the anime's page and without it: what is held from now on; `load` = another
+ * source takes over. null = no source has it.
+ */
+export function pickedLanguage({ sources, heard, pin, server, quality, language, inStream }: {
+    sources: Source[]
+    heard: HeardSource
+    pin: LanguagePin | null
+    server: string | undefined
+    quality: string | undefined
+    language: string
+    inStream: boolean
+}): { pin: LanguagePin, load: boolean } | null {
+    const running = nameOf(heard.source)
+    if (inStream && !pin?.switching) return { pin: { language, source: running }, load: false }
+    // still loading, and its source has this language too: the track is chosen when it is there
+    if (speaks(heard.source, language)) return { pin: { ...pin, language, source: running, remember: "all" }, load: false }
+    const target = audioSource(sources, { server, quality, wishes: [language] })
+    if (!target?.language || !sameLanguage(target.language, language)) return null
+    // a second tap while the first still loads: the way back stays the stream before
+    const back = pin?.back ?? { language: heard.language, source: running }
+    const source = nameOf(target.source)
+    const isBack = back.source.server === source.server && back.source.quality === source.quality
+    return { pin: { language, source, remember: "all", switching: true, back: isBack ? undefined : back }, load: true }
+}
+
+/** A quality picked in the player: that source, in the language heard where it has it */
+export function pickedQuality({ ofServer, heard, server, quality }: { ofServer: Source[], heard: HeardSource, server: string | undefined, quality: string }): LanguagePin {
+    const source = { server: heard.source.server, quality }
+    const next = audioSource(ofServer, { server, quality, pinned: source, wishes: heard.language ? [heard.language] : [] })
+    return { language: next?.language ?? null, source, remember: next?.language !== heard.language ? "anime" : undefined }
 }
 
 /**

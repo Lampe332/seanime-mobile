@@ -24,6 +24,7 @@ import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useUpdateContinuityWatchHistoryItem } from "@/api/hooks/continuity.hooks"
 import { newerStartSeconds, offlinePlayback, offlinePlaybackInfo, offlinePositionToSave, watchPositionToSave } from "@/main/android-downloads/_lib/offline-playback"
 import { player_onlineAtom } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
+import { usePlayedStream } from "@/main/onlinestream/_lib/use-pageless-stream"
 
 const log = logger("NATIVE PLAYER")
 
@@ -48,6 +49,7 @@ export function NativePlayer() {
     })
     const [offlineItem, setOfflineItem] = useAtom(player_offlineItemAtom)
     const [online, setOnline] = useAtom(player_onlineAtom)
+    const playedStream = usePlayedStream(online)
     // the request of the torrent or debrid stream that starts, for "Try again"
     const [streamStart, setStreamStart] = React.useState<StreamStart | null>(null)
     const restarting = React.useRef(false)
@@ -174,16 +176,16 @@ export function NativePlayer() {
     })
 
     if (offlineItem) return <OfflinePlayer item={offlineItem} onClose={() => { setOfflineItem(null); setMini(false) }} />
-    if (online) return (
+    if (playedStream) return (
         <PlayerScreen
-            info={online.info}
-            loadingState={online.loadingState}
-            playbackError={online.playbackError?.(t) ?? null}
+            info={playedStream.info}
+            loadingState={playedStream.loadingState}
+            playbackError={playedStream.playbackError?.(t) ?? null}
             onClose={() => {
                 endOnline()
                 setMini(false)
             }}
-            online={online}
+            online={playedStream}
             onClearError={() => setOnline(current => current && { ...current, playbackError: null })}
         />
     )

@@ -73,8 +73,8 @@ import {
     playableVideoSources,
     streamChoices,
 } from "@/main/onlinestream/_lib/onlinestream-source"
-import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages, type SourceName } from "@/main/onlinestream/_lib/onlinestream-languages"
-import { languageList } from "@/main/_features/player/player-logic"
+import { audioSource, type LanguagePin, ownAudioLanguagesAtom, ownAudioWishes, pickedLanguage, pickedQuality, rememberAudioLanguageAtom, sourceLanguages, streamLanguages } from "@/main/onlinestream/_lib/onlinestream-languages"
+import { streamInfo } from "@/main/onlinestream/_lib/onlinestream-pageless"
 import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
 import { trackLanguageName } from "@/main/_features/player/track-names"
 import { OnlinestreamStreamPicker } from "@/main/onlinestream/_containers/onlinestream-stream-picker"
@@ -129,15 +129,8 @@ const onlineEpisodeItems = forEpisodeType("onlinestream")
 /** List or grid of episode numbers (web "sea-onlinestream-episode-view-mode") */
 const __onlinestream_episodeViewModeAtom = atomWithStorage<"list" | "grid">("sea-onlinestream-episode-view-mode", "list")
 
-/** The language of the running episode and the source that gives it (see `audioPin` in the page) */
-type AudioPin = {
-    request: string
-    language: string | null
-    source?: SourceName
-    remember?: "anime" | "all"
-    switching?: boolean
-    back?: { language: string | null, source: SourceName }
-}
+/** The pinned language of one episode at one provider (see `audioPin` in the page) */
+type AudioPin = LanguagePin & { request: string }
 
 const EXTENSIONS_MARKETPLACE = "/extensions?tab=marketplace&type=onlinestream-provider"
 
@@ -700,33 +693,17 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
                 startWhereItIs()
                 if (stremio) rememberPick(value)
                 else setQuality(value)
-                if (!heard) return
-                const source = { server: heard.source.server, quality: value }
-                const next = audioSource(videoSources, { server, quality: value, pinned: source, wishes: heard.language ? [heard.language] : [] })
-                setAudioPin({ request: sourceRequest, language: next?.language ?? null, source, remember: next?.language !== heard.language ? "anime" : undefined })
+                if (heard) setAudioPin({ request: sourceRequest, ...pickedQuality({ ofServer: videoSources, heard, server, quality: value }) })
             },
             audio: (language, inStream) => {
-                if (!heard) return
-                const running = { server: heard.source.server, quality: heard.source.quality }
-                if (inStream && !pin?.switching) {
-                    setAudioPin({ request: sourceRequest, language, source: running })
-                    return
-                }
-                // still loading, and its source has this language too: the track is chosen when it is there
-                if (sourceLanguages([heard.source]).some(code => sameLanguage(code, language))) {
-                    setAudioPin({ ...pin, request: sourceRequest, language, source: running, remember: "all" })
-                    return
-                }
-                const target = audioSource(languageSources, { server, quality, wishes: [language] })
-                if (!target?.language || !sameLanguage(target.language, language)) return
-                // a second tap while the first still loads: the place and the way back stay those of the stream before
+                const next = heard && pickedLanguage({ sources: languageSources, heard, pin, server, quality, language, inStream })
+                if (!next) return
+                setAudioPin({ ...next.pin, request: sourceRequest })
+                if (!next.load) return
+                // a second tap while the first still loads: the place stays that of the stream before
                 if (!pin?.back) startWhereItIs()
-                const back = pin?.back ?? { language: heard.language, source: running }
-                const source = { server: target.source.server, quality: target.source.quality }
-                const isBack = back.source.server === source.server && back.source.quality === source.quality
                 setErrorState(null)
-                setAudioPin({ request: sourceRequest, language, source, remember: "all", switching: true, back: isBack ? undefined : back })
-                if (source.server !== server) setServer(source.server)
+                if (next.pin.source && next.pin.source.server !== server) setServer(next.pin.source.server)
             },
             retry: seconds => {
                 if (seconds !== undefined) setStartSeconds(seconds)
@@ -798,18 +775,15 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
     const sourceFailure = failureIn(t)
     const shownError = cycler.isTrying ? null : sourceFailure
     const info = React.useMemo<NativePlayer_PlaybackInfo>(() => {
-        // beyond the generated type: the player reads them itself (player-logic sourceAudioFiles/sourceMpvOptions)
-        const extras = { ...(audioTracks ? { audioTracks } : {}), ...(mpvOptions ? { mpvOptions } : {}) }
+        const { id, ...played } = streamInfo({ url: url ?? "", subtitles: subtitleTracks, audioTracks, mpvOptions }, streamReload)
         return {
-            ...extras,
-            id: url ? `${url}#${streamReload}` : `online:${mediaId}:${currentEpisodeNumber ?? ""}`,
+            ...played,
+            id: url ? id : `online:${mediaId}:${currentEpisodeNumber ?? ""}`,
             // the server files it as "onlinestream" (PlayerScreen online → usePlayerServer origin); "url" is the nearest stream kind
             streamType: "url",
             streamPath: "",
             mimeType: "",
-            streamUrl: url ?? "",
             contentLength: 0,
-            subtitleTracks: subtitleTracks?.map(sub => ({ index: sub.index, src: sub.src, label: sub.label, language: sub.language, default: sub.default })),
             entryListData: entry.listData,
             episode: currentEpisode?.metadata,
             media,
@@ -817,18 +791,16 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
         }
     }, [url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, entry.listData, currentEpisode?.metadata, media])
     const qualities = React.useMemo(() => [...new Set(videoSources.map(source => source.quality))], [videoSources])
-    const audio = React.useMemo(() => {
-        if (!heard) return undefined
-        const stream = sourceLanguages([heard.source])
-        return {
-            stream,
-            others: languages.filter(code => !stream.some(own => sameLanguage(own, code))),
-            language: heard.language ?? undefined,
-            switching: !!pin?.switching && !shownError,
-            notes: languageNotes(languageSources, heard.source, server, quality),
-            qualityNotes: qualityNotes(videoSources),
-        }
-    }, [heard, languages, pin?.switching, shownError, languageSources, videoSources, server, quality])
+    const audio = React.useMemo(() => heard
+        ? streamLanguages({ sources: languageSources, ofServer: videoSources, heard, server, quality, switching: !!pin?.switching && !shownError })
+        : undefined, [heard, pin?.switching, shownError, languageSources, videoSources, server, quality])
+    // with them the player switches the language itself once this page is gone
+    const sources = React.useMemo(() => heard ? {
+        list: languageSources,
+        pin: { remember: pin?.remember, switching: pin?.switching, back: pin?.back, language: heard.language,
+            source: { server: heard.source.server, quality: heard.source.quality } },
+        episode: currentEpisode,
+    } : undefined, [heard, languageSources, pin?.remember, pin?.switching, pin?.back, currentEpisode])
     // memoised: the player atom below is written whenever one of its values changes
     const download = React.useMemo(() => currentEpisode && videoSource ? onlineDownloadRequest({ media, episode: currentEpisode, source: videoSource, dubbed: sourceDubbed }) : null,
         [currentEpisode, videoSource, media, sourceDubbed])
@@ -854,13 +826,13 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             qualities,
             quality: videoSource?.quality,
             ...(choices.length ? { qualityTexts: choices } : {}),
-            ...(audio ? { audio } : {}),
+            ...(audio ? { audio, sources } : {}),
             subtitlePreference: subtitlePreferences[String(mediaId)],
             download,
             events: eventsRef,
         })
     }, [active, info, mediaId, currentEpisodeNumber, provider, server, quality, sourceDubbed, streamReload, streamHeaders, startSeconds, startPaused, startPlaying, loadingState, shownError, failureIn, hasNext,
-        hasPrevious, qualities, videoSource?.quality, choices, audio, subtitlePreferences, download, setOnline])
+        hasPrevious, qualities, videoSource?.quality, choices, audio, sources, subtitlePreferences, download, setOnline])
 
     // Another anime opened on this page: the stream of the one before keeps playing, without this page's controls
     const attachedMedia = React.useRef(mediaId)

@@ -4,6 +4,7 @@ import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import type { Translate } from "@/lib/app-language"
 import { atom } from "jotai"
 import type React from "react"
+import { loadPinned, type StreamSources } from "./onlinestream-pageless"
 import type { OnlinestreamSubtitlePreference } from "./onlinestream.atoms"
 import type { StreamChoice } from "./onlinestream-source"
 
@@ -78,10 +79,12 @@ export type OnlinePlayback = {
     qualityTexts?: StreamChoice[]
     /** the languages of all sources of the episode, where the provider names them (`audioLanguages`) */
     audio?: StreamLanguages
+    /** the same sources and what is picked among them: with them the player switches without the page */
+    sources?: StreamSources
     subtitlePreference: OnlinestreamSubtitlePreference | undefined
     download: MobileOfflineDownload_Variables | null
     events: React.RefObject<OnlinePlayerEvents | null>
-    /** its page is gone (detachedOnline): nobody asks for a new source or changes the quality */
+    /** its page is gone (detachedOnline): without `sources` nobody changes language or quality */
     pageGone?: boolean
 }
 
@@ -89,13 +92,14 @@ export const player_onlineAtom = atom<OnlinePlayback | null>(null)
 
 /**
  * The stream of a page that is gone or hidden (another anime, the anime page left, its Online tab hidden): it plays on
- * without previous/next and qualities (the page switches them) and reports to nobody. Another page's stream stays as it is.
+ * without previous/next and reports to nobody. With `sources` the player switches language and quality itself from here
+ * (use-pageless-stream.ts) and opens the source the page was still building. Another page's stream stays as it is.
  */
 export function detachedOnline(current: OnlinePlayback | null, events: OnlinePlayback["events"]): OnlinePlayback | null {
-    return current?.events === events ? {
-        ...current, hasNext: false, hasPrevious: false, qualities: [], events: { current: null }, pageGone: true,
-        ...(current.audio ? { audio: { ...current.audio, switching: false } } : {}),
-    } : current
+    if (current?.events !== events) return current
+    const detached = { ...current, hasNext: false, hasPrevious: false, events: { current: null }, pageGone: true }
+    if (!current.sources) return { ...detached, qualities: [] }
+    return current.info.streamUrl || current.playbackError ? detached : loadPinned(detached, current.sources.pin)
 }
 
 /**

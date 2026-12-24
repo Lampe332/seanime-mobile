@@ -20,6 +20,7 @@ import {
     onlineStreamKey,
     carriedStreamPick,
 } from "./onlinestream-source"
+import { streamInfo } from "./onlinestream-pageless"
 
 describe("why the chosen episode does not play", () => {
     const en = (english: string) => english
@@ -168,7 +169,10 @@ describe("online stream sources", () => {
         const page = readFileSync(join(__dirname, "../_containers/onlinestream-page.tsx"), "utf8")
         expect(page).toContain("const audioTracks = stream?.audioTracks")
         expect(page).toContain("const mpvOptions = stream?.mpvOptions")
-        expect(page).toContain("const extras = { ...(audioTracks ? { audioTracks } : {}), ...(mpvOptions ? { mpvOptions } : {}) }")
+        expect(page).toContain("streamInfo({ url: url ?? \"\", subtitles: subtitleTracks, audioTracks, mpvOptions }, streamReload)")
+        const extras = { audioTracks: [{ url: "https://cdn.example/ja.m4a", language: "Japanese" }], mpvOptions: [["a", "b"]] as [string, string][] }
+        expect(streamInfo({ url: "https://cdn.example/a.m3u8", ...extras }, 2)).toMatchObject({ ...extras, id: "https://cdn.example/a.m3u8#2" })
+        expect(streamInfo({ url: "https://cdn.example/a.m3u8" }, 0)).not.toHaveProperty("audioTracks")
         expect(page).toMatch(/\}, \[url, streamReload, mediaId, currentEpisodeNumber, subtitleTracks, audioTracks, mpvOptions, /)
     })
 
