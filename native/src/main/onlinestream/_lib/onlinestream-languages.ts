@@ -28,6 +28,22 @@ export function sourceLanguages(sources: Source[]): string[] {
 }
 
 /**
+ * The provider's words on each language's source (`label`: "AniWorld · 1080p"), by the codes of sourceLanguages: of the
+ * running source where it has the language, else of the one a tap on it would play.
+ */
+export function languageNotes(sources: Source[], running: Source, server: string | undefined, quality: string | undefined): Record<string, string> {
+    return Object.fromEntries(sourceLanguages([running, ...sources]).flatMap(language => {
+        const source = speaks(running, language) ? running : audioSource(sources, { server, quality, wishes: [language] })?.source
+        return source?.label ? [[language, source.label]] : []
+    }))
+}
+
+/** The same for each entry of "Quality" */
+export function qualityNotes(sources: Source[]): Record<string, string> {
+    return Object.fromEntries(sources.flatMap(source => source.audioLanguages?.length && source.label ? [[source.quality, source.label]] : []))
+}
+
+/**
  * The source to play and the language to hear in it: the pinned source; else the first wish some source has (the current
  * server first, the stored quality among those with the language); else the provider's first source in its first language.
  */

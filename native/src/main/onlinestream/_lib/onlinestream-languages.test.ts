@@ -2,7 +2,7 @@ import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
 import { vc_initialSettings, vc_settings } from "@/main/_features/video-core/video-core.atoms"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"
-import { audioSource, ownAudioLanguagesAtom, ownAudioWishes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"
+import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages } from "./onlinestream-languages"
 
 const source = (quality: string, audioLanguages?: string[], server = "One") =>
     ({ server, quality, url: `https://x.example/${quality}.m3u8`, type: "m3u8", audioLanguages }) as unknown as Parameters<typeof sourceLanguages>[0][number]
@@ -35,6 +35,17 @@ describe("the languages of an episode's sources", () => {
         expect(pick(["fr", "ger"])).toEqual(["German", "ger"])
         expect(pick(["fr"])).toEqual(["German", "de"])
         expect(pick(["en"], { quality: "English" })).toEqual(["English", "en"])
+    })
+
+    it("tells where each language comes from: the running source first, else the one a tap plays", () => {
+        const labelled = dub.map(entry => ({ ...entry, label: `${entry.quality} · 1080p` }))
+        expect(languageNotes(labelled, labelled[1]!, "One", undefined)).toEqual({
+            ja: "Several · 1080p", en: "Several · 1080p", ko: "Several · 1080p", de: "German · 1080p", es: "Spanish · 1080p",
+        })
+        expect(languageNotes(labelled, labelled[0]!, "One", undefined).de).toBe("German · 1080p")
+        expect(languageNotes(dub, dub[0]!, "One", undefined)).toEqual({})
+        // a provider that names no languages keeps its plain list
+        expect(qualityNotes([{ ...source("1080p"), label: "Fast" }, labelled[0]!])).toEqual({ German: "German · 1080p" })
     })
 
     it("stays with the pinned source", () => {

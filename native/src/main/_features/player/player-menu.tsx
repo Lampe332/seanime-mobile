@@ -310,7 +310,7 @@ type MenuProps = React.ComponentProps<typeof PlayerMenu>
 
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
-function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, quality, qualityTexts, onQuality, onSave, saving, onKeep, keepState,
+function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, quality, qualityTexts, streamLanguages, onQuality, onSave, saving, onKeep, keepState,
     onTranslateSettings, volume, onPictureInPicture, onCast, open, back, close, wide, width }: MenuProps & {
     /** absent on the page the menu was opened on */
     back?: () => void
@@ -452,7 +452,7 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
             return (
                 <Page title={t("Quality", "Qualität")} {...head}>
                     <Choices wide={wide}>
-                        {(qualities ?? []).map(q => <OptionRow key={q} checked={q === quality} label={q} onPress={() => {
+                        {(qualities ?? []).map(q => <OptionRow key={q} checked={q === quality} label={q} note={streamLanguages?.qualityNotes?.[q]} onPress={() => {
                             onQuality?.(q)
                             close()
                         }} />)}
@@ -623,6 +623,7 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
         // while a source loads its language is the running one, afterwards the track that plays
         const playing = tracks.filter(track => track.type === type)
         const awaited = online?.switching || !playing.length ? online?.language : undefined
+        const noteOf = (lang: string) => Object.entries(online?.notes ?? {}).find(([code]) => sameLanguage(code, lang))?.[1]
         const later = t("From the next episode that has it", "Ab der nächsten Folge, die sie hat")
         const names = trackChoices(own, t)
         const { wishes, others, missing } = languageRows(listed, type, saved[type], settings.preferredSubtitleBlacklist, appLanguage)
@@ -633,7 +634,7 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
             checked: type === "sub" ? track.id === subId
                 : awaited ? sameLanguage(track.lang, awaited) : track.id === audioId || (playing.length === 1 && track.id === playing[0]!.id),
             ...(online?.switching && awaited && sameLanguage(track.lang, awaited) ? { note: t("Switching …", "Wird gewechselt …"), busy: true }
-                : fromOtherSource(track) && !onStreamLanguage ? { note: later } : {}),
+                : fromOtherSource(track) && !onStreamLanguage ? { note: later } : { info: noteOf(track.lang) }),
             onPress: () => {
                 // the page keeps the language once its source plays
                 if (fromOtherSource(track) && onStreamLanguage) return onStreamLanguage(track.lang)
@@ -736,7 +737,8 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
     )
 }
 
-type TrackRow = { key: string, name: string, note?: string, busy?: boolean, checked: boolean, onPress: () => void }
+/** note = why it cannot play now (the name turns grey), info = where it comes from */
+type TrackRow = { key: string, name: string, note?: string, info?: string, busy?: boolean, checked: boolean, onPress: () => void }
 
 // a slow drag starts on a row; claimed here, the scroll view still takes it over (select.tsx)
 const claimTouch = () => true
@@ -763,7 +765,7 @@ function TrackList({ title, rows, head, foot }: { title: string, rows: TrackRow[
             <View accessibilityRole="radiogroup" accessibilityLabel={title} onStartShouldSetResponder={claimTouch} className="p-1">
                 {rows.map(row => (
                     <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: row.checked, busy: row.busy }}
-                        accessibilityLabel={[title, row.name, row.note].filter(Boolean).join(", ")}
+                        accessibilityLabel={[title, row.name, row.note ?? row.info].filter(Boolean).join(", ")}
                         onPress={row.onPress}
                         onLayout={row.checked ? e => {
                             place.current.row = { y: e.nativeEvent.layout.y, height: e.nativeEvent.layout.height }
@@ -772,7 +774,7 @@ function TrackList({ title, rows, head, foot }: { title: string, rows: TrackRow[
                         className={cn("min-h-12 flex-row items-center gap-1 rounded-surface-sm px-2 py-1", row.checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
                         <View className="min-w-0 flex-1">
                             <Text numberOfLines={3} className={cn("text-[15px] leading-[19px]", row.checked ? "font-semibold" : "font-medium", !!row.note && "text-sm-text-muted")}>{row.name}</Text>
-                            {!!row.note && <Text className="text-xs leading-[15px] text-sm-text-muted">{row.note}</Text>}
+                            {!!(row.note ?? row.info) && <Text className="text-xs leading-[15px] text-sm-text-muted">{row.note ?? row.info}</Text>}
                         </View>
                         {row.checked && <Check size={18} color={colors.smAccent} />}
                     </Pressable>
@@ -1223,12 +1225,15 @@ function Choices({ wide, children }: { wide?: boolean, children: React.ReactNode
 }
 
 /** The chosen one is tinted with a check at its end, as in the languages (TrackList) */
-function OptionRow({ checked, label, onPress }: { checked: boolean, label: string, onPress: () => void }) {
+function OptionRow({ checked, label, note, onPress }: { checked: boolean, label: string, note?: string, onPress: () => void }) {
     const colors = useThemeColors()
     return (
         <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress}
             className={cn("min-h-12 flex-row items-center gap-1 rounded-surface-sm px-2 py-2", checked ? "bg-sm-accent-soft" : "active:bg-white/10")}>
-            <Text numberOfLines={2} className={cn("min-w-0 flex-1", checked ? "font-semibold" : "font-medium")}>{label}</Text>
+            <View className="min-w-0 flex-1">
+                <Text numberOfLines={2} className={checked ? "font-semibold" : "font-medium"}>{label}</Text>
+                {!!note && <Text className="text-xs leading-[15px] text-sm-text-muted">{note}</Text>}
+            </View>
             {checked && <Check size={18} color={colors.smAccent} />}
         </Pressable>
     )

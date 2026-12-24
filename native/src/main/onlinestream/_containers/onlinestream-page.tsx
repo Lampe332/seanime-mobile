@@ -73,15 +73,7 @@ import {
     playableVideoSources,
     streamChoices,
 } from "@/main/onlinestream/_lib/onlinestream-source"
-import {
-    audioSource,
-    ownAudioLanguagesAtom,
-    ownAudioWishes,
-    rememberAudioLanguageAtom,
-    sameLanguage,
-    sourceLanguages,
-    type SourceName,
-} from "@/main/onlinestream/_lib/onlinestream-languages"
+import { audioSource, languageNotes, ownAudioLanguagesAtom, ownAudioWishes, qualityNotes, rememberAudioLanguageAtom, sameLanguage, sourceLanguages, type SourceName } from "@/main/onlinestream/_lib/onlinestream-languages"
 import { languageList } from "@/main/_features/player/player-logic"
 import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
 import { trackLanguageName } from "@/main/_features/player/track-names"
@@ -833,8 +825,10 @@ export function OnlinestreamPage({ entry, bottomSection }: { entry: Anime_Entry,
             others: languages.filter(code => !stream.some(own => sameLanguage(own, code))),
             language: heard.language ?? undefined,
             switching: !!pin?.switching && !shownError,
+            notes: languageNotes(languageSources, heard.source, server, quality),
+            qualityNotes: qualityNotes(videoSources),
         }
-    }, [heard, languages, pin?.switching, shownError])
+    }, [heard, languages, pin?.switching, shownError, languageSources, videoSources, server, quality])
     // memoised: the player atom below is written whenever one of its values changes
     const download = React.useMemo(() => currentEpisode && videoSource ? onlineDownloadRequest({ media, episode: currentEpisode, source: videoSource, dubbed: sourceDubbed }) : null,
         [currentEpisode, videoSource, media, sourceDubbed])

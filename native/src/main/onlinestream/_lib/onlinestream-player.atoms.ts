@@ -45,6 +45,10 @@ export type StreamLanguages = {
     language?: string
     /** picked, its source is still loading */
     switching?: boolean
+    /** where each language comes from and how sharp its picture is, in the provider's words ("AniWorld · 1080p"), by language */
+    notes?: Record<string, string>
+    /** the same for the entries of "Quality", by quality */
+    qualityNotes?: Record<string, string>
 }
 
 /**
