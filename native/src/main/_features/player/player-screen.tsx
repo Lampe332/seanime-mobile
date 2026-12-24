@@ -141,7 +141,7 @@ import { mpvHwdec, videoDecodingOf, videoOutputOf } from "./player-decoding"
 import { anime4kOpenOptions } from "./player-anime4k-files"
 import { subtitleFontOpenOptions } from "./player-subtitle-font-files"
 import { boxScroll, player_boxSlotAtom, player_nowAtom } from "./player-box"
-import { SHEET_PICTURE_TOP, sheetPictureAlign } from "./player-window-layout"
+import { SHEET_PICTURE_TOP, sheetPictureAlign, fromOtherSource, withStreamLanguages } from "./player-window-layout"
 import { SubtitlesAudioIcon } from "./subtitles-audio-icon"
 import { useRealWindow } from "./page-window"
 import { castTitle, playerCastUrl } from "./player-cast"
@@ -160,6 +160,7 @@ import { useMobileOfflineDownload } from "@/api/hooks/mobile_offline.hooks"
 import { successFeedback } from "@/lib/feedback"
 import type { OnlinePlayback } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { holdHost, isHostProvider, releaseHost } from "@/aniyomi"
+import { sameLanguage } from "@/main/onlinestream/_lib/onlinestream-languages"
 import { preferredOnlineSubtitle } from "@/main/onlinestream/_lib/onlinestream-source"
 import { usePlayerLoadEvents } from "./player-load-events"
 import { useKeepStream } from "./use-keep-stream"
@@ -720,7 +721,11 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
         const current = await view.getCurrentTrackIds().catch(() => null)
         if (!stillCurrent()) return
         const memory = mediaId ? trackMemory[String(mediaId)] : undefined
-        const audio = pickTrack(list, "audio", memory?.audio, languageList(settings.preferredAudioLanguage), [], memory?.audioTitle)
+        // the page chose the source for this language: its track plays, not the one the settings would prefer
+        const heard = online?.audio?.language
+        const remembered = !heard || (memory?.audio && sameLanguage(memory.audio, heard)) ? memory : undefined
+        const named = withStreamLanguages(list, online?.audio).filter(track => !fromOtherSource(track))
+        const audio = pickTrack(named, "audio", remembered?.audio, heard ? [heard] : languageList(settings.preferredAudioLanguage), [], remembered?.audioTitle)
         const sub = preferredOnlineSubtitle(list, online?.subtitlePreference)
             ?? pickTrack(list, "sub", memory?.sub, languageList(settings.preferredSubtitleLanguage), languageList(settings.preferredSubtitleBlacklist), memory?.subTitle)
         if (audio !== null) {
@@ -1924,7 +1929,12 @@ export function PlayerScreen({ info, loadingState, playbackError, onClose, offli
                 audioId={audioId}
                 subId={subId}
                 assStyles={playingSubStyles}
-                onAudio={track => selectAudio(track)}
+                onAudio={track => {
+                    selectAudio(track)
+                    if (online?.audio && track.lang) onlineEvents?.current?.audio(track.lang, true)
+                }}
+                streamLanguages={online?.audio}
+                onStreamLanguage={online?.pageGone ? undefined : language => onlineEvents?.current?.audio(language, false)}
                 onSubtitle={pickSubtitle}
                 onWishLanguage={(type, lang) => {
                     if (mediaId) setTrackMemory(memory => rememberLanguage(memory, mediaId, type, lang))

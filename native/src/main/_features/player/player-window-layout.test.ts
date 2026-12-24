@@ -7,6 +7,8 @@ import { CAPTION_BACKGROUND_OPACITIES, CAPTION_SHADOWS, captionLook, optionText,
 import {
     CARD_PAD, chipColumns, HEIGHT_MAX, HEIGHT_MIN, labelRoom, languageRows, LOOK_COLORS, lookLayout, lookRows, menuEntries, menuWindow, pairsFit, resetLook, SHEET_PICTURE_TOP, sheetPictureAlign, sizePercent, stepDelay,
     stepHeight, stepPercent, switchRoom, WINDOW_HEAD, WINDOW_HEIGHT, WINDOW_PAD, WINDOW_ROW, withSizePercent,
+    fromOtherSource,
+    withStreamLanguages,
 } from "./player-window-layout"
 
 const none = { top: 0, right: 0, bottom: 0, left: 0 }
@@ -313,5 +315,50 @@ describe("menuEntries", () => {
         expect(few.fields).toEqual(["speed"])
         expect(few.more).toEqual(["external", "advanced"])
         expect(few.picture).not.toContain("volume")
+    })
+})
+
+describe("without the subtitle's look", () => {
+    const at = (width: number, height: number, more: Partial<Parameters<typeof menuWindow>[0]> = {}) =>
+        menuWindow({ screen: { width, height }, insets: { top: 0, right: 0, bottom: 0, left: 0 }, isTablet: false, languages: true, ...more })
+
+    it("makes a sheet only as tall as its lists and leaves the landscape window as it is", () => {
+        const sheet = at(412, 915, { languages: true, look: false })
+        const whole = at(412, 915, { languages: true })
+        expect(sheet.height).toBe(8 + 40 + 28 + 5 * 48 + 8 + 52 + 12)
+        expect(sheet.height).toBeLessThan(whole.height)
+        expect(sheet.top + sheet.height).toBe(whole.top + whole.height)
+        expect(at(412, 915, { languages: true, look: false, fontScale: 1.3 }).height).toBe(sheet.height + 9)
+        expect(at(915, 412, { languages: true, look: false })).toEqual(at(915, 412, { languages: true }))
+    })
+})
+
+describe("languages of the stream's other sources", () => {
+    const audio = { stream: ["de"], others: ["ja", "en"], language: "de" }
+    const codes = (tracks: ReturnType<typeof withStreamLanguages>) => tracks.filter(entry => entry.type === "audio").map(entry => [entry.lang, fromOtherSource(entry)])
+
+    it("changes nothing without the field", () => {
+        const tracks = [track(1, "audio", "", "")]
+        expect(withStreamLanguages(tracks, undefined)).toBe(tracks)
+    })
+
+    it("names the only track after its source and adds the others", () => {
+        const all = withStreamLanguages([track(1, "audio", "", ""), track(1, "sub", "en", "")], audio)
+        expect(codes(all)).toEqual([["de", false], ["ja", true], ["en", true]])
+        expect(all.filter(entry => entry.type === "sub")).toHaveLength(1)
+    })
+
+    it("names several nameless tracks in their order and keeps the names a stream has", () => {
+        const several = { stream: ["ja", "en"], others: ["de"] }
+        expect(codes(withStreamLanguages([track(1, "audio", "", ""), track(2, "audio", "und", "")], several))).toEqual([["ja", false], ["en", false], ["de", true]])
+        expect(codes(withStreamLanguages([track(1, "audio", "ger", "")], several))).toEqual([["ger", false]])
+    })
+
+    it("lists every language before the tracks are known, and none as missing", () => {
+        const all = withStreamLanguages([], audio)
+        expect(codes(all)).toEqual([["de", true], ["ja", true], ["en", true]])
+        expect(new Set(all.map(entry => entry.id)).size).toBe(3)
+        const { missing, wishes } = languageRows(withStreamLanguages([track(1, "audio", "", "")], audio), "audio", "jpn,jp,jap,japanese", "", "de")
+        expect([...missing, ...wishes.filter(wish => !wish.track)].map(wish => wish.en)).not.toEqual(expect.arrayContaining(["Japanese"]))
     })
 })

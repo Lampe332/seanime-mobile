@@ -31,8 +31,10 @@ import Bookmark from "lucide-react-native/icons/bookmark"
 import BookmarkCheck from "lucide-react-native/icons/bookmark-check"
 import Cast from "lucide-react-native/icons/cast"
 import Check from "lucide-react-native/icons/check"
+import ChevronDown from "lucide-react-native/icons/chevron-down"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
 import ChevronRight from "lucide-react-native/icons/chevron-right"
+import ChevronUp from "lucide-react-native/icons/chevron-up"
 import Download from "lucide-react-native/icons/download"
 import ExternalLink from "lucide-react-native/icons/external-link"
 import Minus from "lucide-react-native/icons/minus"
@@ -47,6 +49,8 @@ import { useKeyboardHeight } from "@/components/ui/core/use-keyboard-height"
 import { useIsTabletScreen } from "@/lib/use-tablet-ui"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 import { deviceScreen } from "./device-screen"
+import { sameLanguage } from "@/main/onlinestream/_lib/onlinestream-languages"
+import type { StreamLanguages } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 import { languageList, type PlayerTrack, runningQuality, sleepTimerChoice, sleepTimerFrom, sleepTimerRemainingMs } from "./player-logic"
 import { useRealWindow } from "./page-window"
 import { player_sleepPickAtom } from "./player.atoms"
@@ -106,6 +110,9 @@ import {
     WINDOW_ROW,
     type WishLanguage,
     withSizePercent,
+    LOOK_ROW,
+    fromOtherSource,
+    withStreamLanguages,
 } from "./player-window-layout"
 import { usePatchSetting } from "@/api/hooks/settings.hooks"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
@@ -153,6 +160,8 @@ const pageFromLeft = new Keyframe({ 0: { opacity: 0, transform: [{ translateX: -
     .duration(150).reduceMotion(ReduceMotion.System)
 const pageFromRight = new Keyframe({ 0: { opacity: 0, transform: [{ translateX: 10 }] }, 100: { opacity: 1, transform: [{ translateX: 0 }] } })
     .duration(150).reduceMotion(ReduceMotion.System)
+/* the subtitle's look, opened with its button */
+const lookFade = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1 } }).duration(150).reduceMotion(ReduceMotion.System)
 
 /*
  * The player's two windows, "Subtitles & audio" and "Settings", made of the same blocks: rows on cards, chips, steppers. No
@@ -174,6 +183,10 @@ export function PlayerMenu(props: {
     /** how many styles the playing ASS track has (assStyleCount); with several its colours cannot be changed */
     assStyles?: number
     onAudio: (track: PlayerTrack) => void
+    /** the languages the online stream's other sources have: they stand in the "Audio" list too */
+    streamLanguages?: StreamLanguages
+    /** one of them was picked: its source takes over at the same place */
+    onStreamLanguage?: (lang: string) => void
     onSubtitle: (track: PlayerTrack | null) => void
     /** a language this episode does not have was chosen for the next ones (`lang` is its first code) */
     onWishLanguage?: (type: "audio" | "sub", lang: string) => void
@@ -201,7 +214,12 @@ export function PlayerMenu(props: {
     const { open, onOpenChange, onPageChange, anchor, page } = props
     // the page the menu was opened on: it has nothing above it
     const [entry, setEntry] = React.useState<PlayerMenuPage | null>(null)
-    if (open && !entry) setEntry(page)
+    // the subtitle's look opens with its button, anew each time the menu is opened
+    const [lookOpen, setLookOpen] = React.useState(false)
+    if (open && !entry) {
+        setEntry(page)
+        setLookOpen(false)
+    }
     if (!open && entry) setEntry(null)
     const canGoBack = page !== "main" && page !== (entry ?? page)
     const t = useTr()
@@ -243,7 +261,7 @@ export function PlayerMenu(props: {
 
     const still = useMotionMode() === "reduced"
     const area = menuWindow({
-        screen: window, insets, isTablet, keyboard, languages: page === "languages", fontScale: windowSize.fontScale,
+        screen: window, insets, isTablet, keyboard, languages: page === "languages", look: lookOpen, fontScale: windowSize.fontScale,
         // "More" is the longest column: another player and Advanced are always there
         rows: 2 + [props.onPictureInPicture, props.onCast, props.onSave, props.onKeep].filter(Boolean).length,
     })
@@ -278,7 +296,7 @@ export function PlayerMenu(props: {
                     <MenuRoom value={height - padTop - padBottom}>
                         <Animated.View key={page} entering={still ? undefined : page === "main" ? pageFromLeft : pageFromRight}>
                             {page === "languages"
-                                ? <LanguagesWindow {...props} close={close} area={area} />
+                                ? <LanguagesWindow {...props} close={close} area={area} lookOpen={lookOpen} onLook={setLookOpen} still={still} />
                                 : <MenuPages {...props} back={canGoBack ? back : undefined} close={close} wide={area.kind === "wide"} width={width} />}
                         </Animated.View>
                     </MenuRoom>
@@ -577,12 +595,16 @@ function MenuPages({ page, onPageChange, speed, onSpeed, onExternal, qualities, 
 /* ── Subtitles & audio ────────────────────────────────────────────────── */
 
 /**
- * Subtitles, audio and the subtitle's look at once: three columns in landscape, in portrait the two lists side by side
- * with the look below. It stays open after every choice; the picture shows each change at once.
+ * Subtitles and audio side by side; the subtitle's look comes with its button, in landscape as a third column, in portrait
+ * below. It stays open after every choice; the picture shows each change at once.
  */
-function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, onAudio, onSubtitle, onWishLanguage, close, area }: MenuProps & {
+function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, onAudio, onSubtitle, onWishLanguage, streamLanguages, onStreamLanguage, close, area, lookOpen, onLook, still }: MenuProps & {
     close: () => void
     area: MenuWindow
+    lookOpen: boolean
+    onLook: (open: boolean) => void
+    /** reduced motion */
+    still: boolean
 }) {
     const t = useTr()
     const room = React.use(MenuRoom)
@@ -594,18 +616,31 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
 
     const rowsOf = (type: "audio" | "sub"): TrackRow[] => {
         const field = type === "sub" ? "preferredSubtitleLanguage" : "preferredAudioLanguage"
-        const own = tracks.filter(track => track.type === type)
+        const save = (codes: string) => setSettings({ ...settings, [field]: codes, ...(type === "audio" ? { preferredAudioChosen: true } : {}) })
+        const online = type === "audio" ? streamLanguages : undefined
+        const listed = withStreamLanguages(tracks, online)
+        const own = listed.filter(track => track.type === type)
+        // while a source loads its language is the running one, afterwards the track that plays
+        const playing = tracks.filter(track => track.type === type)
+        const awaited = online?.switching || !playing.length ? online?.language : undefined
+        const later = t("From the next episode that has it", "Ab der nächsten Folge, die sie hat")
         const names = trackChoices(own, t)
-        const { wishes, others, missing } = languageRows(tracks, type, saved[type], settings.preferredSubtitleBlacklist, appLanguage)
+        const { wishes, others, missing } = languageRows(listed, type, saved[type], settings.preferredSubtitleBlacklist, appLanguage)
         // a pick counts for this episode and is the language the next ones start with; "Off" stays with this anime
         const trackRow = (track: PlayerTrack, name: string): TrackRow => ({
-            key: `track-${track.id}`,
+            key: online ? `lang-${name}` : `track-${track.id}`,
             name,
-            checked: type === "sub" ? track.id === subId : track.id === audioId || own.length === 1,
+            checked: type === "sub" ? track.id === subId
+                : awaited ? sameLanguage(track.lang, awaited) : track.id === audioId || (playing.length === 1 && track.id === playing[0]!.id),
+            ...(online?.switching && awaited && sameLanguage(track.lang, awaited) ? { note: t("Switching …", "Wird gewechselt …"), busy: true }
+                : fromOtherSource(track) && !onStreamLanguage ? { note: later } : {}),
             onPress: () => {
+                // the page keeps the language once its source plays
+                if (fromOtherSource(track) && onStreamLanguage) return onStreamLanguage(track.lang)
                 const codes = rememberedCodes(track)
-                if (codes) setSettings({ ...settings, [field]: codes })
-                if (type === "sub") onSubtitle(track)
+                if (codes) save(codes)
+                if (fromOtherSource(track)) onWishLanguage?.(type, track.lang)
+                else if (type === "sub") onSubtitle(track)
                 else onAudio(track)
             },
         })
@@ -613,10 +648,10 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
             key: codes,
             name: t(en, de),
             // before the tracks are known nothing is missing yet
-            note: !tracks.length ? undefined : next ? t("From the next episode that has it", "Ab der nächsten Folge, die sie hat") : t("not in this episode", "nicht in dieser Folge"),
+            note: !tracks.length ? undefined : next ? later : t("not in this episode", "nicht in dieser Folge"),
             checked: false,
             onPress: () => {
-                setSettings({ ...settings, [field]: codes })
+                save(codes)
                 onWishLanguage?.(type, languageList(codes)[0])
             },
         })
@@ -637,51 +672,71 @@ function LanguagesWindow({ tracks, audioId, subId, subtitleKind, assStyles = 0, 
     const look = <LookRows area={area} settings={settings} onChange={setSettings} kind={subtitleKind} playing={subId > 0} assStyles={assStyles} />
     const reset = <ResetButton onPress={() => setSettings(resetLook(settings))} />
 
+    const lookButton = <LookButton open={lookOpen} onPress={() => onLook(!lookOpen)} />
+    const lookIn = still ? undefined : lookFade
+
     if (area.kind === "wide") return (
         <View style={{ height: room }}>
             <View className="flex-row items-center" style={{ height: WINDOW_HEAD, columnGap: WINDOW_GAP }}>
                 <ColumnTitle className="flex-1">{title.sub}</ColumnTitle>
-                <ColumnTitle className="flex-1">{title.audio}</ColumnTitle>
-                <View className="flex-row items-center" style={{ width: area.lookWidth }}>
-                    <ColumnTitle className="flex-1">{title.look}</ColumnTitle>
-                    {reset}
-                    <CloseButton onPress={close} />
+                <View className="min-w-0 flex-1 flex-row items-center">
+                    <ColumnTitle className="flex-1">{title.audio}</ColumnTitle>
+                    {!lookOpen && <>{lookButton}<CloseButton onPress={close} /></>}
                 </View>
+                {/* the button keeps its place at the right: a second tap closes the look and never resets it */}
+                {lookOpen && <View className="flex-row items-center" style={{ width: area.lookWidth }}>
+                    {reset}
+                    <View className="flex-1" />
+                    {lookButton}
+                    <CloseButton onPress={close} />
+                </View>}
             </View>
             <View className="min-h-0 flex-1 flex-row" style={{ columnGap: WINDOW_GAP }}>
                 <View className={cn(CARD, "min-w-0 flex-1")}>{subtitles}</View>
                 <View className={cn(CARD, "min-w-0 flex-1")}>{audio}</View>
-                <View className={CARD} style={{ width: area.lookWidth }}><MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></View>
+                {lookOpen && <Animated.View entering={lookIn} style={{ width: area.lookWidth }}>
+                    <View className={cn(CARD, "flex-1")}><MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></View>
+                </Animated.View>}
             </View>
         </View>
     )
 
-    const lists = <View className="flex-row" style={{ columnGap: WINDOW_GAP }}>
+    const lists = <View className={cn("flex-row", !lookOpen && "min-h-0 flex-1")} style={{ columnGap: WINDOW_GAP }}>
         {[{ name: title.sub, list: subtitles }, { name: title.audio, list: audio }].map(({ name, list }) => (
             <View key={name} className="min-w-0 flex-1">
                 <CardTitle className="mt-0">{name}</CardTitle>
-                <View className={CARD} style={{ height: 4 * WINDOW_ROW + 8 }}>{list}</View>
+                <View className={cn(CARD, !lookOpen && "min-h-0 flex-1")} style={lookOpen ? { height: 4 * WINDOW_ROW + 8 } : undefined}>{list}</View>
             </View>
         ))}
-    </View>
-    const lookHead = <View className="mt-1 flex-row items-center" style={{ minHeight: WINDOW_HEAD }}>
-        <CardTitle className="mb-0 mt-0 min-w-0 flex-1">{title.look}</CardTitle>
-        {reset}
     </View>
     return (
         <View style={{ height: room }}>
             <View className="flex-row items-center" style={{ height: WINDOW_HEAD }}>
                 <ColumnTitle className="flex-1">{t("Subtitles & audio", "Untertitel & Ton")}</ColumnTitle>
+                {area.kind === "narrow" && lookButton}
                 <CloseButton onPress={close} />
             </View>
             {area.kind === "sheet"
-                ? <>{lists}{lookHead}<View className={cn(CARD, "min-h-0 flex-1")}><MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></View></>
-                : <MenuScrollArea style={{ flex: 1 }}>{lists}{lookHead}<View className={CARD}>{look}</View></MenuScrollArea>}
+                ? <>
+                    {lists}
+                    <View className="flex-row items-center justify-between" style={{ height: LOOK_ROW }}>{lookButton}{lookOpen && reset}</View>
+                    {lookOpen && <Animated.View entering={lookIn} style={{ flex: 1, minHeight: 0 }}>
+                        <View className={cn(CARD, "min-h-0 flex-1")}><MenuScrollArea style={{ flex: 1 }}>{look}</MenuScrollArea></View>
+                    </Animated.View>}
+                </>
+                : !lookOpen ? lists : <MenuScrollArea style={{ flex: 1 }}>
+                    {lists}
+                    <View className="mt-1 flex-row items-center" style={{ minHeight: WINDOW_HEAD }}>
+                        <CardTitle className="mb-0 mt-0 min-w-0 flex-1">{title.look}</CardTitle>
+                        {reset}
+                    </View>
+                    <View className={CARD}>{look}</View>
+                </MenuScrollArea>}
         </View>
     )
 }
 
-type TrackRow = { key: string, name: string, note?: string, checked: boolean, onPress: () => void }
+type TrackRow = { key: string, name: string, note?: string, busy?: boolean, checked: boolean, onPress: () => void }
 
 // a slow drag starts on a row; claimed here, the scroll view still takes it over (select.tsx)
 const claimTouch = () => true
@@ -707,7 +762,7 @@ function TrackList({ title, rows, head, foot }: { title: string, rows: TrackRow[
             {!!head && <Text className="mx-3 mb-1 mt-3 text-xs leading-[16px] text-sm-text-muted">{head}</Text>}
             <View accessibilityRole="radiogroup" accessibilityLabel={title} onStartShouldSetResponder={claimTouch} className="p-1">
                 {rows.map(row => (
-                    <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: row.checked }}
+                    <Pressable key={row.key} accessibilityRole="radio" accessibilityState={{ checked: row.checked, busy: row.busy }}
                         accessibilityLabel={[title, row.name, row.note].filter(Boolean).join(", ")}
                         onPress={row.onPress}
                         onLayout={row.checked ? e => {
@@ -954,6 +1009,20 @@ function BoldSwitch({ settings, onChange, kind, disabled, row }: LookProps & { d
             className={cn("h-12 flex-row items-center gap-2 active:opacity-60", row ? "justify-between px-3" : "pl-2")} style={disabled ? { opacity: 0.4 } : undefined}>
             <Text className="text-sm text-sm-text-muted">{t("Bold", "Fett")}</Text>
             <Toggle checked={checked} />
+        </Pressable>
+    )
+}
+
+function LookButton({ open, onPress }: { open: boolean, onPress: () => void }) {
+    const t = useTr()
+    const colors = useThemeColors()
+    const Chevron = open ? ChevronUp : ChevronDown
+    return (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={onPress} hitSlop={4} className="min-h-10 shrink justify-center px-1 active:opacity-60">
+            <View className={cn("min-h-8 flex-row items-center gap-1 rounded-full pl-3 pr-2", open ? "bg-sm-accent-soft" : "bg-sm-surface-control")}>
+                <Text numberOfLines={1} className="shrink text-[13px] font-medium">{t("Subtitle look", "Aussehen")}</Text>
+                <Chevron size={16} color={open ? colors.smAccent : colors.smTextSubtle} />
+            </View>
         </Pressable>
     )
 }

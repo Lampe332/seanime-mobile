@@ -4,6 +4,7 @@ import { textRoom } from "./control-sizes"
 import { languageList, type PlayerTrack } from "./player-logic"
 import { captionDefaultFontSize, captionLook, languageTrack, PHONE_LANGUAGES, STYLE_COLORS, type SubtitleKind, withCaptionLook } from "./player-menu-logic"
 import { languageChoice, trackLanguage } from "./track-names"
+import type { StreamLanguages } from "@/main/onlinestream/_lib/onlinestream-player.atoms"
 
 /*
  * The two windows of the player ("Subtitles & audio" and "Settings"): where they stand, what is in them, and how their
@@ -25,6 +26,8 @@ const WINDOW_MAX_WIDTH = 900
 /** Every row of the look without scrolling, where the picture leaves the room */
 const SHEET_LANGUAGES = 712
 const SHEET_SETTINGS = 772
+/** Under a sheet's lists: the button that opens the look */
+export const LOOK_ROW = 52
 /** On the card the page brings the picture up to this y while a sheet is open */
 export const SHEET_PICTURE_TOP = 40
 
@@ -32,12 +35,14 @@ export const SHEET_PICTURE_TOP = 40
 export type MenuWindow = { kind: "wide" | "narrow" | "sheet", top: number, left: number, width: number, height: number, lookWidth: number }
 
 /** Room a landscape window or a sheet takes; the keyboard comes off its height */
-export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages, rows = 5, fontScale = 1 }: {
+export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages, look = true, rows = 5, fontScale = 1 }: {
     screen: Size
     insets: Insets
     isTablet: boolean
     keyboard?: number
     languages: boolean
+    /** the languages with the subtitle's look; without it a sheet is only as tall as its lists */
+    look?: boolean
     /** of the settings' longest column */
     rows?: number
     fontScale?: number
@@ -46,7 +51,9 @@ export function menuWindow({ screen, insets, isTablet, keyboard = 0, languages, 
         const most = screen.height - Math.max(48, insets.top + 8) - keyboard
         // the subtitle on the picture above stays in view, so the look can be judged while it changes
         const free = screen.height - Math.max(SHEET_PICTURE_TOP, insets.top) - Math.round(screen.width * 9 / 16)
-        const height = languages ? Math.min(SHEET_LANGUAGES, Math.max(free, 320), most) : Math.min(SHEET_SETTINGS, most)
+        const whole = languages ? Math.min(SHEET_LANGUAGES, Math.max(free, 320), most) : Math.min(SHEET_SETTINGS, most)
+        const lists = WINDOW_PAD + WINDOW_HEAD + Math.ceil(28 * fontScale) + 5 * WINDOW_ROW + 8 + LOOK_ROW + Math.max(12, insets.bottom)
+        const height = languages && !look ? Math.min(whole, lists) : whole
         return { kind: "sheet", top: screen.height - keyboard - height, left: 0, width: screen.width, height, lookWidth: 0 }
     }
     const edge = isTablet ? 24 : 8
@@ -89,6 +96,28 @@ export type WishLanguage = { en: string, de: string, codes: string, track: Playe
 function choiceOf(code: string | undefined) {
     const language = code && code !== "none" ? languageChoice(code) : null
     return PHONE_LANGUAGES.find(entry => entry.en === language?.en) ?? language
+}
+
+/** Stands in the "Audio" list for a language of another source: no track of the running stream has such an id */
+const OTHER_SOURCE = -1000
+export const fromOtherSource = (track: PlayerTrack) => track.id <= OTHER_SOURCE
+
+/**
+ * The running stream's tracks with every language the episode's sources have: a track without a language gets the one its
+ * source names, and each language of the other sources is a row of its own. Before the tracks are known all are such rows.
+ */
+export function withStreamLanguages(tracks: PlayerTrack[], audio: StreamLanguages | undefined): PlayerTrack[] {
+    if (!audio) return tracks
+    const own = tracks.filter(track => track.type === "audio")
+    const nameless = own.length === audio.stream.length && own.every(track => !trackLanguage(track))
+    const named = nameless ? tracks.map(track => track.type === "audio" ? { ...track, lang: audio.stream[own.indexOf(track)]!, title: "" } : track) : tracks
+    const nameOf = (code: string) => trackLanguage({ lang: code, title: "" })?.en ?? code
+    const there = named.filter(track => track.type === "audio").map(track => trackLanguage(track)?.en)
+    return [
+        ...named,
+        ...[...(own.length ? [] : audio.stream), ...audio.others].filter(code => !there.includes(nameOf(code)))
+            .map((code, index): PlayerTrack => ({ id: OTHER_SOURCE - index, type: "audio", lang: code, title: "" })),
+    ]
 }
 
 /**
