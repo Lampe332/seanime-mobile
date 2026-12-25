@@ -1,75 +1,43 @@
+type ChapterKind = "opening" | "ending" | "intro"
 
-function getChapterType(name: string | null | undefined) {
-    if (!name) return false
-    if (/opening$|^opening\s|^op$/mi.test(name)) return "Opening"
-    if (/ending$|^ending\s|^ed$|^credits/mi.test(name)) return "Ending"
-    if (/^intro$|recap/mi.test(name)) return "Intro"
-    if (/^outro$/mi.test(name)) return "Outro"
-    return false
+/** The first rule that fits names the chapter; `m` because a name can have several lines */
+const KIND_RULES: [ChapterKind, RegExp][] = [
+    ["opening", /opening$|^opening\s|^op$/im],
+    ["ending", /ending$|^ending\s|^ed$|^credits/im],
+    ["intro", /^intro$|recap/im],
+]
+
+function chapterKind(label: string | null): ChapterKind | undefined {
+    return KIND_RULES.find(([, rule]) => rule.test(label ?? ""))?.[0]
 }
 
-function introIsOpening(chapters: { label: string | null }[]) {
-    const types = chapters.map(chapter => getChapterType(chapter.label)).filter(Boolean)
-    return types.includes("Intro") && !types.includes("Opening")
-}
-
-type SkipOptions = {
-    guardIntro?: boolean
-}
-
-function getDefaultSkipChapters<T extends { label: string | null }>(chapters: T[], options: SkipOptions = {}) {
-    let opening: T | null = null
-    let ending: T | null = null
-    const usesIntro = options.guardIntro !== false && introIsOpening(chapters)
-
-    for (const chapter of chapters) {
-        const type = getChapterType(chapter.label)
-        if (!opening && !usesIntro && type === "Opening") opening = chapter
-        if (!ending && !usesIntro && type === "Ending") ending = chapter
-        if (opening && ending) break
-    }
-
-    return { opening, ending }
-}
-
-function getPatterns(value: string) {
-    return value
-        .split(",")
-        .map(pattern => pattern.trim())
-        .filter(Boolean)
-}
-
-function getRegexes(value: string) {
-    return getPatterns(value).flatMap(pattern => {
+/** The user's comma separated patterns; `regex` is missing where one is invalid */
+function parsePatterns(value: string): { source: string, regex?: RegExp }[] {
+    return value.split(",").map(part => part.trim()).filter(Boolean).map(source => {
         try {
-            return [new RegExp(pattern, "i")]
+            return { source, regex: new RegExp(source, "i") }
         }
         catch {
-            return []
+            return { source }
         }
     })
 }
 
-export function getSkipPatternError(value: string) {
-    for (const pattern of getPatterns(value)) {
-        try {
-            new RegExp(pattern, "i")
-        }
-        catch {
-            return `Invalid regex: ${pattern}`
-        }
-    }
-    return ""
+export function getSkipPatternError(value: string): string {
+    const invalid = parsePatterns(value).find(pattern => !pattern.regex)
+    return invalid ? `Invalid regex: ${invalid.source}` : ""
 }
 
-export function getSkipChapters<T extends { label: string | null }>(chapters: T[], patterns: string, options: SkipOptions = {}) {
-    const defaults = getDefaultSkipChapters(chapters, options)
-    const regexes = getRegexes(patterns)
-
-    return chapters.filter(chapter => {
-        if (chapter === defaults.opening || chapter === defaults.ending) return true
-        const label = chapter.label
-        if (!label) return false
-        return regexes.some(regex => regex.test(label))
-    })
+/**
+ * The chapters skipped without asking: the first opening, the first ending and whatever the user's patterns match.
+ * `guardIntro`: an "Intro" without an "Opening" leaves open which part is the song, so nothing is skipped by default.
+ */
+export function getSkipChapters<T extends { label: string | null }>(chapters: T[], patterns: string, { guardIntro = true }: { guardIntro?: boolean } = {}): T[] {
+    const kinds = chapters.map(chapter => chapterKind(chapter.label))
+    const opening = kinds.indexOf("opening")
+    const unclear = guardIntro && opening < 0 && kinds.includes("intro")
+    const standard = unclear ? [] : [opening, kinds.indexOf("ending")]
+    const wanted = parsePatterns(patterns)
+    return chapters.filter(({ label }, index) => standard.includes(index)
+        || (label !== null && wanted.some(({ regex }) => regex?.test(label))))
 }

@@ -1,33 +1,28 @@
-import { VideoCore_PlaybackType, VideoCore_VideoPlaybackInfo, VideoCore_VideoSource, VideoCore_VideoSubtitleTrack } from "@/api/generated/types"
-import { atom } from "jotai"
 import { atomWithStorage } from "@/lib/storage"
-import { mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
-
-export type {
-    VideoCore_VideoSubtitleTrack, VideoCore_PlaybackType, VideoCore_VideoSource, VideoCore_VideoPlaybackInfo,
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+import { type MediaCorePreferences, mediaCorePreferencesAtom } from "@/main/_features/media-core/media-core-preferences"
+import { atom } from "jotai"
 
 export type VideoCoreSettings = {
     preferredSubtitleLanguage: string
     preferredSubtitleBlacklist: string
     preferredAudioLanguage: string
-    /** the user picked the audio language (the factory setting is not a choice) */
+    /** the user picked the audio language; the factory setting does not count as a choice */
     preferredAudioChosen?: boolean
-    subtitleDelay: number // in seconds
-    /** Steps the subtitles stand higher (or lower) than usual, each 2 % of the picture: -2 to 5 */
+    /** seconds */
+    subtitleDelay: number
+    /** steps up or down, 2 % of the picture each, -2 to 5 */
     subtitleHeight: number
-    /** Size of the subtitles that bring their own look (ASS); the others keep theirs in captionCustomization.fontSize */
+    /** size of ASS subtitles; the others use captionCustomization.fontSize */
     subtitleScale: number
-    // Video enhancement settings
     videoEnhancement: {
         enabled: boolean
-        contrast: number      // 0.8 - 1.2 (1.0 = default)
-        saturation: number    // 0.8 - 1.3 (1.0 = default)
-        brightness: number    // 0.9 - 1.1 (1.0 = default)
+        /** 0.8 to 1.2 */
+        contrast: number
+        /** 0.8 to 1.3 */
+        saturation: number
+        /** 0.9 to 1.1 */
+        brightness: number
     }
-    // Subtitle customization settings (ASS)
     subtitleCustomization: {
         enabled: boolean
         fontSize?: number
@@ -40,7 +35,6 @@ export type VideoCoreSettings = {
         shadow?: number
         bold?: boolean
     }
-    // Caption customization settings (non-ASS)
     captionCustomization: {
         fontSize?: number
         textColor?: string
@@ -52,6 +46,9 @@ export type VideoCoreSettings = {
     }
 }
 
+/** contain = whole picture, cover = zoomed and cropped, fill = stretched */
+export type VideoCoreFit = "contain" | "cover" | "fill"
+
 export const vc_initialSettings: VideoCoreSettings = {
     preferredSubtitleLanguage: "en,eng,english",
     preferredSubtitleBlacklist: "",
@@ -59,107 +56,51 @@ export const vc_initialSettings: VideoCoreSettings = {
     subtitleDelay: 0,
     subtitleHeight: 0,
     subtitleScale: 1,
-    videoEnhancement: {
-        enabled: true,
-        contrast: 1.05,
-        saturation: 1.1,
-        brightness: 1.02,
-    },
-    subtitleCustomization: {
-        enabled: false,
-    },
+    videoEnhancement: { enabled: true, contrast: 1.05, saturation: 1.1, brightness: 1.02 },
+    subtitleCustomization: { enabled: false },
     captionCustomization: {},
 }
 
-// Wrapped atom for backward compatibility
-const vc_settingsRaw = atomWithStorage<Partial<VideoCoreSettings>>("sea-video-core-settings",
-    vc_initialSettings)
+const storedSettingsAtom = atomWithStorage<Partial<VideoCoreSettings>>("sea-video-core-settings", vc_initialSettings)
 
+/** Settings saved by an older version lack the newer fields, so the defaults lie beneath them at both levels. */
 export const vc_settings = atom(
-    (get) => {
-        const settings = get(vc_settingsRaw)
+    (get): VideoCoreSettings => {
+        const stored = get(storedSettingsAtom)
         return {
             ...vc_initialSettings,
-            ...settings,
-            subtitleCustomization: {
-                ...vc_initialSettings.subtitleCustomization,
-                ...(settings.subtitleCustomization || {}),
-            },
-            captionCustomization: {
-                ...vc_initialSettings.captionCustomization,
-                ...(settings.captionCustomization || {}),
-            },
-            videoEnhancement: {
-                ...vc_initialSettings.videoEnhancement,
-                ...(settings.videoEnhancement || {}),
-            },
-        } as VideoCoreSettings
+            ...stored,
+            videoEnhancement: { ...vc_initialSettings.videoEnhancement, ...stored.videoEnhancement },
+            subtitleCustomization: { ...vc_initialSettings.subtitleCustomization, ...stored.subtitleCustomization },
+            captionCustomization: { ...vc_initialSettings.captionCustomization, ...stored.captionCustomization },
+        }
     },
-    (get, set, update: VideoCoreSettings) => {
-        set(vc_settingsRaw, update)
-    },
+    (_get, set, settings: VideoCoreSettings) => set(storedSettingsAtom, settings),
 )
 
-export const vc_highlightOPEDChaptersAtom = atomWithStorage("sea-video-core-highlight-op-ed-chapters", true)
-export const vc_beautifyImageAtom = atomWithStorage("sea-video-core-increase-saturation", false)
-/** How the picture fills the player: whole picture, zoomed to fill (crops the edges) or stretched */
-export type VideoCoreFit = "contain" | "cover" | "fill"
+export const vc_highlightOPEDChaptersAtom = atomWithStorage<boolean>("sea-video-core-highlight-op-ed-chapters", true)
+export const vc_beautifyImageAtom = atomWithStorage<boolean>("sea-video-core-increase-saturation", false)
 export const vc_videoFitAtom = atomWithStorage<VideoCoreFit>("sea-video-core-video-fit", "contain")
-/** Sleep timer: pause at this time (ms since epoch) or when the episode ends; null when off. Not kept across app starts. */
+
+/** When playback stops: a time in ms, the end of the episode, or never */
 export const vc_sleepTimerAtom = atom<number | "episode" | null>(null)
-export const vc_autoNextAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).autoNext,
-    (get, set, newValue: boolean | ((prev: boolean) => boolean)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.autoNext) : newValue
-        set(mediaCorePreferencesAtom, { ...current, autoNext: next })
-    }
-)
-export const vc_autoPlayVideoAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).autoPlay,
-    (get, set, newValue: boolean | ((prev: boolean) => boolean)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.autoPlay) : newValue
-        set(mediaCorePreferencesAtom, { ...current, autoPlay: next })
-    }
-)
-export const vc_autoSkipOPEDAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).autoSkip,
-    (get, set, newValue: boolean | ((prev: boolean) => boolean)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.autoSkip) : newValue
-        set(mediaCorePreferencesAtom, { ...current, autoSkip: next })
-    }
-)
-export const vc_storedVolumeAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).volume,
-    (get, set, newValue: number | ((prev: number) => number)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.volume) : newValue
-        set(mediaCorePreferencesAtom, { ...current, volume: next })
-    }
-)
-export const vc_storedVolumeBoostAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).volumeBoost,
-    (get, set, newValue: number | ((prev: number) => number)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.volumeBoost) : newValue
-        set(mediaCorePreferencesAtom, { ...current, volumeBoost: next })
-    }
-)
-export const vc_storedMutedAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).muted,
-    (get, set, newValue: boolean | ((prev: boolean) => boolean)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.muted) : newValue
-        set(mediaCorePreferencesAtom, { ...current, muted: next })
-    }
-)
-export const vc_storedPlaybackRateAtom = atom(
-    (get) => get(mediaCorePreferencesAtom).playbackRate,
-    (get, set, newValue: number | ((prev: number) => number)) => {
-        const current = get(mediaCorePreferencesAtom)
-        const next = typeof newValue === "function" ? newValue(current.playbackRate) : newValue
-        set(mediaCorePreferencesAtom, { ...current, playbackRate: next })
-    }
-)
+
+/** One field of the shared player preferences as an atom of its own */
+function preferenceAtom<K extends keyof MediaCorePreferences>(field: K) {
+    type Value = MediaCorePreferences[K]
+    return atom(
+        get => get(mediaCorePreferencesAtom)[field],
+        (_get, set, next: Value | ((previous: Value) => Value)) => set(mediaCorePreferencesAtom, all => ({
+            ...all,
+            [field]: typeof next === "function" ? next(all[field]) : next,
+        })),
+    )
+}
+
+export const vc_autoNextAtom = preferenceAtom("autoNext")
+export const vc_autoPlayVideoAtom = preferenceAtom("autoPlay")
+export const vc_autoSkipOPEDAtom = preferenceAtom("autoSkip")
+export const vc_storedVolumeAtom = preferenceAtom("volume")
+export const vc_storedVolumeBoostAtom = preferenceAtom("volumeBoost")
+export const vc_storedMutedAtom = preferenceAtom("muted")
+export const vc_storedPlaybackRateAtom = preferenceAtom("playbackRate")

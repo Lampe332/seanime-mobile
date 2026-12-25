@@ -1,60 +1,57 @@
-import { Anime_EntryListData, Nullish } from "@/api/generated/types"
+import type { AL_AnimeCollection, Anime_EntryListData } from "@/api/generated/types"
 import { useGetAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { __anilist_userAnimeListDataAtom, __anilist_userAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
-import { atom } from "jotai"
-import { useAtomValue, useSetAtom } from "jotai/react"
+import type { Nullish } from "@/types/common"
+import { atom, useAtomValue, useSetAtom } from "jotai"
 import { selectAtom } from "jotai/utils"
-import React from "react"
+import { useEffect, useMemo } from "react"
 
-const emptyAnimeListDataAtom = atom<Anime_EntryListData | undefined>(undefined)
+type FuzzyDate = { year?: number, month?: number, day?: number }
 
-/**
- * @description
- * - Fetches the Anilist collection
- */
-export function useAnimeCollectionLoader() {
-    const setAnilistUserMedia = useSetAtom(__anilist_userAnimeMediaAtom)
+/** AniList lets the user leave parts of a date out; without a month it says too little */
+function isoDate(date: FuzzyDate | undefined): string | undefined {
+    return date?.year && date.month ? new Date(date.year, date.month - 1, date.day || 1).toISOString() : undefined
+}
 
-    const setAnilistUserMediaListData = useSetAtom(__anilist_userAnimeListDataAtom)
-
-    const { data } = useGetAnimeCollection()
-
-    // Store the user's media in `userMediaAtom`
-    React.useEffect(() => {
-        if (!!data) {
-            const allMedia = data.MediaListCollection?.lists?.flatMap(n => n?.entries)?.filter(Boolean)?.map(n => n.media)?.filter(Boolean) ?? []
-            setAnilistUserMedia(allMedia)
-
-            const listData = data.MediaListCollection?.lists?.flatMap(n => n?.entries)?.filter(Boolean)?.reduce((acc, n) => {
-                acc[String(n.media?.id!)] = {
-                    status: n.status,
-                    progress: n.progress || 0,
-                    score: n.score || 0,
-                    startedAt: (n.startedAt?.year && n.startedAt?.month) ? new Date(n.startedAt.year || 0,
-                        (n.startedAt.month || 1) - 1,
-                        n.startedAt.day || 1).toISOString() : undefined,
-                    completedAt: (n.completedAt?.year && n.completedAt?.month) ? new Date(n.completedAt.year || 0,
-                        (n.completedAt.month || 1) - 1,
-                        n.completedAt.day || 1).toISOString() : undefined,
-                }
-                return acc
-            }, {} as Record<string, Anime_EntryListData>)
-            setAnilistUserMediaListData(listData || {})
+export function readAnimeCollection(collection: AL_AnimeCollection) {
+    const entries = (collection.MediaListCollection?.lists ?? []).flatMap(list => list?.entries ?? []).filter(entry => !!entry?.media)
+    const listData: Record<string, Anime_EntryListData> = {}
+    for (const { media, status, progress, score, startedAt, completedAt } of entries) {
+        listData[String(media!.id)] = {
+            status,
+            progress: progress || 0,
+            score: score || 0,
+            startedAt: isoDate(startedAt),
+            completedAt: isoDate(completedAt),
         }
-    }, [data])
+    }
+    return { media: entries.map(entry => entry.media!), listData }
+}
+
+export function useAnimeCollectionLoader(): null {
+    const { data } = useGetAnimeCollection()
+    const setMedia = useSetAtom(__anilist_userAnimeMediaAtom)
+    const setListData = useSetAtom(__anilist_userAnimeListDataAtom)
+
+    useEffect(() => {
+        if (!data) return
+        const { media, listData } = readAnimeCollection(data)
+        setMedia(media)
+        setListData(listData)
+    }, [data, setMedia, setListData])
 
     return null
 }
 
-export function useAnilistUserAnimeListData(mId: Nullish<number | string>, enabled: boolean = true): Anime_EntryListData | undefined {
-    const mediaId = String(mId)
-    const listDataAtom = React.useMemo(() => {
-        if (!enabled) {
-            return emptyAnimeListDataAtom
-        }
+const nothingAtom = atom(undefined)
 
-        return selectAtom(__anilist_userAnimeListDataAtom, data => data[mediaId])
-    }, [enabled, mediaId])
+// every reload builds new objects, so a card compares what is in them
+const sameListData = (a: Anime_EntryListData | undefined, b: Anime_EntryListData | undefined) => a === b || JSON.stringify(a) === JSON.stringify(b)
 
-    return useAtomValue(listDataAtom)
+/** The user's list entry of one anime. Not `enabled`: no subscription, so the many cards that need none stay still. */
+export function useAnilistUserAnimeListData(mId: Nullish<number | string>, enabled = true): Anime_EntryListData | undefined {
+    const entryAtom = useMemo(() => enabled
+        ? selectAtom(__anilist_userAnimeListDataAtom, (all): Anime_EntryListData | undefined => all[String(mId)], sameListData)
+        : nothingAtom, [mId, enabled])
+    return useAtomValue(entryAtom)
 }

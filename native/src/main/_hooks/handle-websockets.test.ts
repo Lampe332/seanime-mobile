@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs"
-import { join } from "node:path"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 // The hook runs here without a renderer: React's hooks are stand-ins that run once (refs keep their value, effects do not
@@ -30,13 +28,13 @@ afterEach(() => {
 })
 
 describe("websocket sender", () => {
-    const source = readFileSync(join(__dirname, "handle-websockets.ts"), "utf8")
-    const sender = source.slice(source.indexOf("export function useWebsocketSender"), source.indexOf("export type WebSocketMessageListener"))
-
     // Callers list sendMessage in effect dependencies (player status interval, Nakama status, playlist), so it must never change.
-    it("hands out functions that stay the same across renders and call the latest ones", () => {
-        expect(sender).toMatch(/return useMemo\(\(\) => \(\{[\s\S]*latest\.current\.sendMessage\(data\)[\s\S]*latest\.current\.addPluginEventToBatch\(type, payload, extensionId\)[\s\S]*\}\), \[\]\)\s*\}\s*\/\/\/\//)
-        expect(sender).toMatch(/useLayoutEffect\(\(\) => \{\s*latest\.current = \{ sendMessage, addPluginEventToBatch \}\s*\}\)/)
+    it("hands out the same functions on every render", () => {
+        const first = useWebsocketSender()
+        const second = useWebsocketSender()
+        expect(second).toBe(first)
+        expect(second.sendMessage).toBe(first.sendMessage)
+        expect(second.sendPluginMessage).toBe(first.sendPluginMessage)
     })
 
     it("without a socket queues nothing, starts no timer and writes no log line", () => {

@@ -1,35 +1,15 @@
-export type AniSkipEntryLike = {
-    interval: {
-        startTime: number
-        endTime: number
-    }
-}
+type Timed = { interval: { startTime: number, endTime: number } }
 
-export type NormalizedSkipData<T extends AniSkipEntryLike = AniSkipEntryLike> = {
-    op: T | null
-    ed: T | null
-}
-
-const isValidAniSkipTime = (value: number) => Number.isFinite(value) && value >= 0
-
-function normalizeAniSkipEntry<T extends AniSkipEntryLike>(entry: T | null | undefined): T | null {
+function usable<T extends Timed>(entry: T | null | undefined): T | null {
     if (!entry) return null
-
     const { startTime, endTime } = entry.interval
-    if (!isValidAniSkipTime(startTime) || !isValidAniSkipTime(endTime) || endTime <= startTime) {
-        return null
-    }
-
-    return entry
+    return Number.isFinite(startTime) && Number.isFinite(endTime) && startTime >= 0 && endTime > startTime ? entry : null
 }
 
-export function normalizeAniSkipData<T extends AniSkipEntryLike>(skipData: NormalizedSkipData<T> | undefined): NormalizedSkipData<T> {
-    const op = normalizeAniSkipEntry(skipData?.op)
-    let ed = normalizeAniSkipEntry(skipData?.ed)
-
-    if (op && ed && ed.interval.startTime <= op.interval.endTime) {
-        ed = null
-    }
-
-    return { op, ed }
+/** Drops times that cannot be right, and an ending that begins before the opening is over */
+export function normalizeAniSkipData<T extends Timed>(skipData: { op: T | null, ed: T | null } | undefined): { op: T | null, ed: T | null } {
+    const op = usable(skipData?.op)
+    const ed = usable(skipData?.ed)
+    const overlap = !!op && !!ed && ed.interval.startTime <= op.interval.endTime
+    return { op, ed: overlap ? null : ed }
 }

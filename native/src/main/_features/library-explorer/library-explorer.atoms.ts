@@ -1,19 +1,18 @@
-
-import { atom } from "jotai"
-import { useSetAtom } from "jotai/react"
+import { atom, useSetAtom } from "jotai"
+import { useCallback } from "react"
 
 export const libraryExplorer_drawerOpenAtom = atom(false)
 
+/** The folder the drawer shows when it opens */
 export const libraryExplorer_openDirectoryAtom = atom<string | null>(null)
 
 export function useLibraryExplorer() {
     const setOpen = useSetAtom(libraryExplorer_drawerOpenAtom)
-    const setOpenDirInLibraryExplorer = useSetAtom(libraryExplorer_openDirectoryAtom)
-    return {
-        // The web app waited 200 ms for the card menu to close; the native menu closes before its item runs.
-        openDirInLibraryExplorer: (path: string) => {
-            setOpenDirInLibraryExplorer(path)
-            setOpen(true)
-        },
-    }
+    const setDirectory = useSetAtom(libraryExplorer_openDirectoryAtom)
+    // stable, as the search screen builds its menu around it
+    const openDirInLibraryExplorer = useCallback((path: string) => {
+        setDirectory(path)
+        setOpen(true)
+    }, [setDirectory, setOpen])
+    return { openDirInLibraryExplorer }
 }

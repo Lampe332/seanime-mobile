@@ -2,12 +2,7 @@ import type { Anime_Entry, Anime_Episode, HibikeTorrent_AnimeTorrent, HibikeTorr
 import { atomWithStorage } from "@/lib/storage"
 import { useAtom, useSetAtom } from "jotai"
 
-/*
- * The stored state of autoplay.ts (same MMKV keys as the web's localStorage keys). Starting a local file clears it
- * (handle-play-media); the torrent and debrid pages set it when an episode is chosen. The autoplay manager that reads it
- * (countdown, next torrent/debrid episode) comes with the player (E3).
- */
-export type AutoplayInfo = {
+type StreamAutoplay = {
     allEpisodes: Anime_Episode[]
     entry: Anime_Entry
     episodeNumber: number
@@ -15,29 +10,26 @@ export type AutoplayInfo = {
     type: "torrentstream" | "debridstream"
 }
 
-// Stores info about the entry that's being streamed
-export const __autoPlay_stateAtom = atomWithStorage<AutoplayInfo | null>("sea-autoplay-info", null)
+type PickedTorrent = {
+    entry: Anime_Entry
+    torrent: HibikeTorrent_AnimeTorrent
+    /** set when the user picked a file out of a batch */
+    batchFiles?: HibikeTorrent_BatchEpisodeFiles
+}
 
-// Stores the torrent that was selected for the current stream; the autoplay manager takes the next episode from it
-const __autoPlay_selectedTorrentAtom = atomWithStorage<{
-    entry: Anime_Entry,
-    torrent: HibikeTorrent_AnimeTorrent,
-    batchFiles?: HibikeTorrent_BatchEpisodeFiles // Used when user manually selects a file from a batch
-} | null>("sea-autoplay-selected-torrent", null)
+const streamAutoplayAtom = atomWithStorage<StreamAutoplay | null>("sea-autoplay-info", null)
+const pickedTorrentAtom = atomWithStorage<PickedTorrent | null>("sea-autoplay-selected-torrent", null)
 
+/** For debrid streams too; null once a local file plays */
 export function useSetTorrentstreamAutoplayInfo() {
-    return useSetAtom(__autoPlay_stateAtom)
+    return useSetAtom(streamAutoplayAtom)
 }
 
 export function useAutoPlaySelectedTorrent() {
-    const [selectedTorrent, setSelectedTorrent] = useAtom(__autoPlay_selectedTorrentAtom)
-
+    const [autoPlayTorrent, store] = useAtom(pickedTorrentAtom)
     return {
-        autoPlayTorrent: selectedTorrent,
-        setAutoPlayTorrent: (torrent: HibikeTorrent_AnimeTorrent, entry: Anime_Entry, batchFiles?: HibikeTorrent_BatchEpisodeFiles) => setSelectedTorrent({
-            entry,
-            torrent,
-            batchFiles,
-        }),
+        autoPlayTorrent,
+        setAutoPlayTorrent: (torrent: HibikeTorrent_AnimeTorrent, entry: Anime_Entry, batchFiles?: HibikeTorrent_BatchEpisodeFiles) =>
+            store({ entry, torrent, batchFiles }),
     }
 }

@@ -1,14 +1,9 @@
-import { INTERNAL_FeatureKey } from "@/api/generated/types"
-import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
-import { createServerPasswordHMACAuth } from "@/lib/server/hmac-auth"
-import { tr } from "@/lib/app-language"
-import { TORRENT_PROVIDER } from "@/lib/server/settings"
+import type { INTERNAL_FeatureKey } from "@/api/generated/types"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useAtomValue } from "jotai"
-import { useAtom } from "jotai"
-import { useSetAtom } from "jotai/react"
-import React from "react"
-import { toast } from "@/components/ui/toast/toast-store"
+import { createServerPasswordHMACAuth } from "@/lib/server/hmac-auth"
+import { TORRENT_PROVIDER } from "@/lib/server/settings"
+import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
+import { useAtomValue, useSetAtom } from "jotai"
 
 export function useServerStatus() {
     return useAtomValue(serverStatusAtom)
@@ -19,102 +14,60 @@ export function useSetServerStatus() {
 }
 
 export function useCurrentUser() {
-    const serverStatus = useServerStatus()
-    return React.useMemo(() => serverStatus?.user, [serverStatus?.user])
+    return useServerStatus()?.user
 }
 
-export function useIsSimulatedUser() {
-    const serverStatus = useServerStatus()
-    return React.useMemo(() => !!serverStatus?.user?.isSimulated, [serverStatus?.user?.isSimulated])
+export function useIsSimulatedUser(): boolean {
+    return !!useCurrentUser()?.isSimulated
 }
 
 export function useHasTorrentProvider() {
-    const serverStatus = useServerStatus()
-    const stored = serverStatus?.settings?.library?.torrentProvider
-    // nothing stored searches with the first installed provider (settings-torrents.tsx ProvidersGroup), so an installed one
-    // counts too (4.5.1: the download arrows were missing although the search worked)
-    const { data: extensions } = useAnimeListTorrentProviderExtensions(!stored)
-    return {
-        hasTorrentProvider: stored === TORRENT_PROVIDER.NONE ? false : !!stored || !!extensions?.some(extension => extension?.settings?.type === "main"),
-    }
+    const chosen = useServerStatus()?.settings?.library?.torrentProvider
+    // nothing chosen: searches use the first installed provider, so one that is installed is enough
+    const { data: installed } = useAnimeListTorrentProviderExtensions(!chosen)
+    const hasTorrentProvider = chosen
+        ? chosen !== TORRENT_PROVIDER.NONE
+        : !!installed?.some(extension => extension.settings?.type === "main")
+    return { hasTorrentProvider }
 }
 
 export function useHasDebridService() {
-    const serverStatus = useServerStatus()
-    return {
-        hasDebridService: React.useMemo(() => !!serverStatus?.debridSettings?.enabled && !!serverStatus?.debridSettings?.provider,
-            [serverStatus?.debridSettings]),
-    }
-}
-
-export function useHasTorrentStreaming() {
-    const serverStatus = useServerStatus()
-    return {
-        hasTorrentStreaming: React.useMemo(() => !!serverStatus?.torrentstreamSettings?.enabled,
-            [serverStatus?.torrentstreamSettings]),
-    }
-}
-
-export function useHasOnlineStreaming() {
-    const serverStatus = useServerStatus()
-    return {
-        hasOnlineStreaming: React.useMemo(() =>
-                (!!serverStatus?.settings?.library?.enableOnlinestream),
-            [serverStatus?.settings?.library]),
-    }
+    const debrid = useServerStatus()?.debridSettings
+    return { hasDebridService: !!debrid?.enabled && !!debrid.provider }
 }
 
 export function useSelectedDebridService() {
-    const serverStatus = useServerStatus()
-    return {
-        selectedDebridService: React.useMemo(() => serverStatus?.debridSettings?.provider,
-            [serverStatus?.debridSettings]),
-    }
+    return { selectedDebridService: useServerStatus()?.debridSettings?.provider }
+}
+
+export function useHasTorrentStreaming() {
+    return { hasTorrentStreaming: !!useServerStatus()?.torrentstreamSettings?.enabled }
+}
+
+export function useHasOnlineStreaming() {
+    return { hasOnlineStreaming: !!useServerStatus()?.settings?.library?.enableOnlinestream }
 }
 
 export function useServerHMACAuth() {
-    const serverStatus = useServerStatus()
-    const [password] = useAtom(serverAuthTokenAtom)
+    const isProtected = useServerStatus()?.serverHasPassword
+    const password = useAtomValue(serverAuthTokenAtom)
 
-    return {
-        password,
-        getHMACTokenQueryParam: async (endpoint: string, symbol?: string): Promise<string> => {
-            if (!serverStatus?.serverHasPassword || !password) return ""
-
-            try {
-                const hmacAuth = createServerPasswordHMACAuth(password)
-                return await hmacAuth.generateQueryParam(endpoint, symbol)
-            }
-            catch {
-                console.error("Failed to generate HMAC token")
-                return ""
-            }
-        },
-        generateHMACToken: async (endpoint: string) => {
-            if (!serverStatus?.serverHasPassword || !password) return ""
-
-            try {
-                const hmacAuth = createServerPasswordHMACAuth(password)
-                return await hmacAuth.generateToken(endpoint)
-            }
-            catch {
-                console.error("Failed to generate HMAC token")
-                return ""
-            }
-        },
+    /** The signed token as a query part, empty when none is needed */
+    async function getHMACTokenQueryParam(endpoint: string, symbol?: string): Promise<string> {
+        if (!isProtected || !password) return ""
+        try {
+            return await createServerPasswordHMACAuth(password).generateQueryParam(endpoint, symbol)
+        }
+        catch (error) {
+            console.error("Failed to generate HMAC token", error)
+            return ""
+        }
     }
+
+    return { password, getHMACTokenQueryParam }
 }
 
 export function useServerDisabledFeatures() {
-    const status = useServerStatus()
-
-    return {
-        isFeatureDisabled: (feature: INTERNAL_FeatureKey) => {
-            if (!status?.disabledFeatures?.length) return false
-            return status?.disabledFeatures?.includes(feature)
-        },
-        showFeatureWarning: () => {
-            return toast.warning(tr("This feature is disabled", "Diese Funktion ist ausgeschaltet"))
-        },
-    }
+    const disabled = useServerStatus()?.disabledFeatures
+    return { isFeatureDisabled: (feature: INTERNAL_FeatureKey): boolean => !!disabled?.includes(feature) }
 }

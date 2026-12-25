@@ -1,46 +1,25 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { ExtensionRepo_UpdateData } from "@/api/generated/types"
 import { WSEvents } from "@/lib/server/ws-events"
-import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
-import { useQueryClient } from "@tanstack/react-query"
+import { useReloadOn } from "@/main/_listeners/use-reload-on"
 
-/**
- * Re-fetches the extension queries when the server reloads its extensions (install, update, remove), 1:1 web
- * _listeners/extensions.listeners.ts. The install/uninstall hooks leave the refetch to this listener.
- */
+const { EXTENSIONS, STATUS } = API_ENDPOINTS
+
+const SHOWS_EXTENSIONS = [
+    EXTENSIONS.ListAnimeTorrentProviderExtensions,
+    EXTENSIONS.ListMangaProviderExtensions,
+    EXTENSIONS.ListOnlinestreamProviderExtensions,
+    EXTENSIONS.ListExtensionData,
+    EXTENSIONS.GetAllExtensions,
+    EXTENSIONS.GetExtensionUserConfig,
+    EXTENSIONS.GetExtensionUpdateData,
+    EXTENSIONS.ListDevelopmentModeExtensions,
+    // extensions can lock or unlock content (status.contentLocked)
+    STATUS.GetStatus,
+]
+
+/** The only place that reloads after an install or removal: the hooks that start one leave it to these events. */
 export function useExtensionListener() {
-    const qc = useQueryClient()
-
-    useWebsocketMessageListener<number>({
-        type: WSEvents.EXTENSIONS_RELOADED,
-        onMessage: () => {
-            (async () => {
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListAnimeTorrentProviderExtensions.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListMangaProviderExtensions.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListOnlinestreamProviderExtensions.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListExtensionData.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetAllExtensions.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetExtensionUserConfig.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetExtensionUpdateData.key] })
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListDevelopmentModeExtensions.key] })
-                // installing/removing an extension can lock or unlock content (status.contentLocked)
-                await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.STATUS.GetStatus.key] })
-            })()
-        },
-    })
-
-    useWebsocketMessageListener<number>({
-        type: WSEvents.PLUGIN_UNLOADED,
-        onMessage: () => {
-            void qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.ListDevelopmentModeExtensions.key] })
-        },
-    })
-
-    useWebsocketMessageListener<ExtensionRepo_UpdateData[]>({
-        type: WSEvents.EXTENSION_UPDATES_FOUND,
-        onMessage: async () => {
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetExtensionUpdateData.key] })
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.EXTENSIONS.GetAllExtensions.key] })
-        },
-    })
+    useReloadOn(WSEvents.EXTENSIONS_RELOADED, SHOWS_EXTENSIONS)
+    useReloadOn(WSEvents.PLUGIN_UNLOADED, [EXTENSIONS.ListDevelopmentModeExtensions])
+    useReloadOn(WSEvents.EXTENSION_UPDATES_FOUND, [EXTENSIONS.GetExtensionUpdateData, EXTENSIONS.GetAllExtensions])
 }
