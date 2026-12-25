@@ -1,249 +1,144 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Anime_Entry, Manga_Entry, Nullish } from "@/api/generated/types"
+import type { Nullish } from "@/api/generated/types"
 import type { QueryClient } from "@tanstack/react-query"
 
-type EntryPreloadType = "anime" | "manga"
+/*
+ * Loads an entry page's main data before the page opens. Only the main data, so the page's frame stands before its
+ * details. Dense grids can ask for many entries at once, hence the budget: a stock of requests that refills slowly and
+ * a short queue.
+ */
 
-type EntryPreloadTarget = {
-    type: EntryPreloadType
-    id: string
+type EntryType = "anime" | "manga"
+type Entry = { type: EntryType; id: string }
+
+const FRESH_MS = 10_000
+const KEPT_MS = 90_000
+const STOCK = 10
+const REFILL_MS = 6_000
+const QUEUE_LIMIT = 24
+const SHORTEST_WAIT_MS = 100
+
+const ROUTES: Record<EntryType, { path: string; route: { key: string; endpoint: string; methods: readonly string[] } }> = {
+    anime: { path: "/entry", route: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry },
+    manga: { path: "/manga/entry", route: API_ENDPOINTS.MANGA.GetMangaEntry },
 }
 
-type EntryPreloadOptions = {
-    bypassBudget?: boolean
+type Setup = { queryClient: QueryClient; password: () => string | undefined; enabled: () => boolean }
+let setup: Setup | undefined
+
+const queue = new Map<string, Entry>()
+const loading = new Set<string>()
+const loadedAt = new Map<string, number>()
+let timer: ReturnType<typeof setTimeout> | undefined
+let stock = STOCK
+let refilledAt = Date.now()
+
+const nameOf = ({ type, id }: Entry) => `${type}:${id}`
+const queryKeyOf = ({ type, id }: Entry) => [ROUTES[type].route.key, id]
+
+/** The entry a link inside the app opens */
+export function entryOfHref(href: Nullish<string>): Entry | null {
+    if (!href || /^[a-z][a-z\d+.-]*:/i.test(href)) return null
+    const [path, query] = href.split("#")[0].split("?")
+    const page = path.replace(/\/+$/, "")
+    const type = (["anime", "manga"] as const).find(candidate => ROUTES[candidate].path === page)
+    const id = new URLSearchParams(query ?? "").get("id")
+    return type && id ? { type, id } : null
 }
 
-const ENTRY_PRELOAD_STALE_TIME = 10 * 1000
-const ENTRY_PRELOAD_GC_TIME = 90 * 1000
-// dense grids and viewport preloading can surface a lot of entry cards at once
-const TOKEN_CAPACITY = 10
-const TOKEN_REFILL_MS = 6000
-const MAX_QUEUED_PRELOADS = 24
+function isWarm(entry: Entry, { queryClient }: Setup): boolean {
+    const latest = Math.max(loadedAt.get(nameOf(entry)) ?? 0, queryClient.getQueryState(queryKeyOf(entry))?.dataUpdatedAt ?? 0)
+    return Date.now() - latest < FRESH_MS
+}
 
-let tokens = TOKEN_CAPACITY
-let lastRefill = Date.now()
-let queueTimer: ReturnType<typeof setTimeout> | undefined
-let preloaderQueryClient: QueryClient | undefined
-let getAuthToken: () => string | undefined = () => undefined
-let canPreloadEntries: () => boolean = () => true
+/** Milliseconds until a request may go out */
+function waitForStock(): number {
+    const now = Date.now()
+    const refills = Math.floor((now - refilledAt) / REFILL_MS)
+    stock = Math.min(STOCK, stock + refills)
+    refilledAt += refills * REFILL_MS
+    return stock > 0 ? 0 : Math.max(SHORTEST_WAIT_MS, refilledAt + REFILL_MS - now)
+}
 
-const inFlight = new Set<string>()
-const queued = new Map<string, EntryPreloadTarget>()
-const warmedAt = new Map<string, number>()
+function stop() {
+    queue.clear()
+    clearTimeout(timer)
+    timer = undefined
+}
+
+function scheduleNext() {
+    if (timer !== undefined || !queue.size) return
+    timer = setTimeout(() => {
+        timer = undefined
+        loadNext()
+    }, waitForStock())
+}
+
+function loadNext() {
+    if (!setup?.enabled()) return stop()
+    const [next] = queue
+    if (next && waitForStock() === 0) {
+        const [name, entry] = next
+        queue.delete(name)
+        // the page itself may have loaded it meanwhile
+        if (!isWarm(entry, setup)) {
+            stock--
+            void load(entry, setup)
+        }
+    }
+    scheduleNext()
+}
+
+async function load(entry: Entry, { queryClient, password }: Setup) {
+    const name = nameOf(entry)
+    const { endpoint, methods } = ROUTES[entry.type].route
+    loading.add(name)
+    try {
+        // fetchQuery, not prefetchQuery: that one hides whether it worked
+        await queryClient.fetchQuery({
+            queryKey: queryKeyOf(entry),
+            queryFn: () => buildSeaQuery({
+                endpoint: endpoint.replace("{id}", entry.id),
+                method: methods[0] as "GET",
+                password: password(),
+            }),
+            staleTime: FRESH_MS,
+            gcTime: KEPT_MS,
+        })
+        loadedAt.set(name, Date.now())
+    }
+    catch {
+        // the page asks again and shows the error itself
+    }
+    finally {
+        loading.delete(name)
+    }
+}
 
 export function initEntryPreloader(
     queryClient: QueryClient,
     authTokenGetter: () => string | undefined,
-    preloadEnabledGetter?: () => boolean,
-) {
-    preloaderQueryClient = queryClient
-    getAuthToken = authTokenGetter
-    canPreloadEntries = preloadEnabledGetter ?? (() => true)
+    preloadEnabledGetter: () => boolean = () => true,
+): void {
+    setup = { queryClient, password: authTokenGetter, enabled: preloadEnabledGetter }
 }
 
-function clearQueuedPreloads() {
-    queued.clear()
+export function preloadMediaEntry(href: Nullish<string>): void {
+    if (!setup) return
+    if (!setup.enabled()) return stop()
+    const entry = entryOfHref(href)
+    if (!entry) return
+    const name = nameOf(entry)
+    if (queue.has(name) || loading.has(name) || isWarm(entry, setup)) return
 
-    if (queueTimer) {
-        clearTimeout(queueTimer)
-        queueTimer = undefined
-    }
+    queue.set(name, entry)
+    if (queue.size > QUEUE_LIMIT) queue.delete(queue.keys().next().value!)
+    scheduleNext()
 }
 
-function isEntryPreloadingEnabled() {
-    const enabled = canPreloadEntries()
-
-    if (!enabled) {
-        clearQueuedPreloads()
-    }
-
-    return enabled
-}
-
-function getTargetKey(target: EntryPreloadTarget) {
-    return `${target.type}:${target.id}`
-}
-
-function normalizePath(pathname: string) {
-    return pathname.replace(/\/$/, "")
-}
-
-function getEntryPreloadTarget(href: Nullish<string>): EntryPreloadTarget | undefined {
-    if (!href) return undefined
-
-    // The web app resolved the link against the page's origin and skipped other sites; app routes are bare paths, so an
-    // absolute URL (another site) is skipped and the query is read by hand (React Native's URL has no full searchParams)
-    if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return undefined
-    const [pathPart, query = ""] = href.split("#")[0].split("?")
-    const idParam = query.split("&").find(pair => pair.split("=")[0] === "id")
-    const id = idParam ? decodeURIComponent(idParam.slice(3)) : ""
-    if (!id) return undefined
-
-    const pathname = normalizePath(pathPart)
-    if (pathname === "/entry") return { type: "anime", id }
-    if (pathname === "/manga/entry") return { type: "manga", id }
-
-    return undefined
-}
-
-function getAnimeEntryQueryKey(id: string) {
-    return [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, id]
-}
-
-function getMangaEntryQueryKey(id: string) {
-    return [API_ENDPOINTS.MANGA.GetMangaEntry.key, id]
-}
-
-function isQueryFresh(queryKey: Array<string>) {
-    if (!preloaderQueryClient) return false
-
-    const state = preloaderQueryClient.getQueryState(queryKey)
-    return !!state?.dataUpdatedAt && Date.now() - state.dataUpdatedAt < ENTRY_PRELOAD_STALE_TIME
-}
-
-function isWarm(target: EntryPreloadTarget) {
-    const warmed = warmedAt.get(getTargetKey(target))
-    if (warmed && Date.now() - warmed < ENTRY_PRELOAD_STALE_TIME) return true
-
-    // only the main entry payload participates here so the page shell can render before details
-    if (target.type === "anime") {
-        return isQueryFresh(getAnimeEntryQueryKey(target.id))
-    }
-
-    return isQueryFresh(getMangaEntryQueryKey(target.id))
-}
-
-function refillTokens() {
-    const now = Date.now()
-    const elapsed = now - lastRefill
-    if (elapsed < TOKEN_REFILL_MS) return
-
-    const refill = Math.floor(elapsed / TOKEN_REFILL_MS)
-    tokens = Math.min(TOKEN_CAPACITY, tokens + refill)
-    lastRefill += refill * TOKEN_REFILL_MS
-}
-
-function takeToken() {
-    refillTokens()
-    if (tokens <= 0) return false
-    tokens -= 1
-    return true
-}
-
-function scheduleQueue() {
-    if (!isEntryPreloadingEnabled()) return
-    if (queueTimer || queued.size === 0) return
-
-    // keep hover and viewport warming even when a whole card row becomes visible together
-    refillTokens()
-    const delay = tokens > 0 ? 0 : Math.max(100, TOKEN_REFILL_MS - (Date.now() - lastRefill))
-    queueTimer = setTimeout(drainQueue, delay)
-}
-
-function drainQueue() {
-    queueTimer = undefined
-    if (!isEntryPreloadingEnabled()) return
-    refillTokens()
-
-    while (tokens > 0 && queued.size > 0) {
-        const next = queued.entries().next().value
-        if (!next) break
-
-        const [key, target] = next
-        queued.delete(key)
-
-        if (inFlight.has(key) || isWarm(target)) continue
-
-        tokens -= 1
-        void runEntryPreload(target)
-    }
-
-    scheduleQueue()
-}
-
-async function runEntryPreload(target: EntryPreloadTarget) {
-    if (!preloaderQueryClient || !isEntryPreloadingEnabled()) return
-
-    const key = getTargetKey(target)
-    if (inFlight.has(key) || isWarm(target)) return
-
-    inFlight.add(key)
-
-    try {
-        const password = getAuthToken()
-
-        if (target.type === "anime") {
-            await preloaderQueryClient.prefetchQuery<Anime_Entry | undefined>({
-                queryKey: getAnimeEntryQueryKey(target.id),
-                queryFn: () => buildSeaQuery<Anime_Entry>({
-                    endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.endpoint.replace("{id}", target.id),
-                    method: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.methods[0],
-                    password,
-                }),
-                staleTime: ENTRY_PRELOAD_STALE_TIME,
-                gcTime: ENTRY_PRELOAD_GC_TIME,
-            })
-        } else {
-            await preloaderQueryClient.prefetchQuery<Manga_Entry | undefined>({
-                queryKey: getMangaEntryQueryKey(target.id),
-                queryFn: () => buildSeaQuery<Manga_Entry>({
-                    endpoint: API_ENDPOINTS.MANGA.GetMangaEntry.endpoint.replace("{id}", target.id),
-                    method: API_ENDPOINTS.MANGA.GetMangaEntry.methods[0],
-                    password,
-                }),
-                staleTime: ENTRY_PRELOAD_STALE_TIME,
-                gcTime: ENTRY_PRELOAD_GC_TIME,
-            })
-        }
-
-        warmedAt.set(key, Date.now())
-    }
-    catch {
-    }
-    finally {
-        inFlight.delete(key)
-        scheduleQueue()
-    }
-}
-
-export function preloadMediaEntry(href: Nullish<string>, options?: EntryPreloadOptions) {
-    if (!isEntryPreloadingEnabled()) return
-
-    const target = getEntryPreloadTarget(href)
-    if (!target) return
-
-    const key = getTargetKey(target)
-    if (inFlight.has(key) || isWarm(target)) return
-
-    // collection-backed entries can skip the budget
-    if (options?.bypassBudget) {
-        queued.delete(key)
-        void runEntryPreload(target)
-        return
-    }
-
-    if (queued.has(key)) return
-
-    if (takeToken()) {
-        void runEntryPreload(target)
-        return
-    }
-
-    if (queued.size >= MAX_QUEUED_PRELOADS) {
-        const oldestKey = queued.keys().next().value
-        if (oldestKey) queued.delete(oldestKey)
-    }
-
-    queued.set(key, target)
-    scheduleQueue()
-}
-
-export function getEntryPreloadStaleTime(type: EntryPreloadType, id: Nullish<string | number>) {
-    if (!id) return 0
-
-    const warmed = warmedAt.get(`${type}:${String(id)}`)
-    if (!warmed) return 0
-
-    return Math.max(0, ENTRY_PRELOAD_STALE_TIME - (Date.now() - warmed))
+/** How long a page may use the preloaded data before it asks again */
+export function getEntryPreloadStaleTime(type: EntryType, id: Nullish<string | number>): number {
+    const at = id ? loadedAt.get(nameOf({ type, id: String(id) })) : undefined
+    return at === undefined ? 0 : Math.max(0, FRESH_MS - (Date.now() - at))
 }

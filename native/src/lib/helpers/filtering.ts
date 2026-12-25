@@ -9,113 +9,87 @@ import {
     Anime_Episode,
     Anime_LibraryCollectionEntry,
     Continuity_WatchHistory,
+    Manga_CollectionEntry,
     Manga_MangaLatestChapterNumberItem,
 } from "@/api/generated/types"
+import { anilist_getUnwatchedCount } from "@/lib/helpers/media"
 import { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
-import sortBy from "lodash/sortBy"
-import { anilist_getUnwatchedCount } from "./media"
+import { Nullish } from "@/types/common"
 
-type BaseCollectionSorting =
-    "START_DATE"
-    | "START_DATE_DESC"
-    | "END_DATE"
-    | "END_DATE_DESC"
-    | "SCORE"
-    | "SCORE_DESC"
-    | "AUDIENCE_SCORE"
-    | "AUDIENCE_SCORE_DESC"
-    | "RELEASE_DATE"
-    | "RELEASE_DATE_DESC"
-    | "PROGRESS"
-    | "PROGRESS_DESC"
-    | "TITLE"
-    | "TITLE_DESC"
-    | "CREATED_AT_DESC"
-    | "UPDATED_AT_DESC"
+// ---- Choices in the settings and filter sheets ----
 
-type CollectionSorting<T extends CollectionType> = BaseCollectionSorting | (T extends "anime" ?
-    "PROGRESS_DESC"
-    | "PROGRESS"
-    | "AIRDATE"
-    | "AIRDATE_DESC"
-    : T extends "manga" ?
-    "PROGRESS"
-    | "PROGRESS_DESC"
-    : never)
+const options = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ label, value }))
 
-type ContinueWatchingSorting =
-    "AIRDATE"
-    | "AIRDATE_DESC"
-    | "EPISODE_NUMBER"
-    | "EPISODE_NUMBER_DESC"
-    | "UNWATCHED_EPISODES"
-    | "UNWATCHED_EPISODES_DESC"
-    | "SCORE"
-    | "SCORE_DESC"
-    | "START_DATE"
-    | "START_DATE_DESC"
-    | "LAST_WATCHED"
-    | "LAST_WATCHED_DESC"
-    | "CREATED_AT_DESC"
-    | "UPDATED_AT_DESC"
-
-export const CONTINUE_WATCHING_SORTING_OPTIONS = [
-    { label: "Aired recently", value: "AIRDATE_DESC" },
-    { label: "Aired oldest", value: "AIRDATE" },
-    { label: "Highest episode number", value: "EPISODE_NUMBER_DESC" },
-    { label: "Lowest episode number", value: "EPISODE_NUMBER" },
-    { label: "Most unwatched episodes", value: "UNWATCHED_EPISODES_DESC" },
-    { label: "Least unwatched episodes", value: "UNWATCHED_EPISODES" },
-    { label: "Highest score", value: "SCORE_DESC" },
-    { label: "Lowest score", value: "SCORE" },
-    { label: "Started recently", value: "START_DATE_DESC" },
-    { label: "Oldest start date", value: "START_DATE" },
-    { label: "Most recent watch", value: "LAST_WATCHED_DESC" },
-    { label: "Least recent watch", value: "LAST_WATCHED" },
-    { label: "Date added (newest first)", value: "CREATED_AT_DESC" },
-    { label: "Last updated", value: "UPDATED_AT_DESC" },
-]
-
-export const COLLECTION_SORTING_OPTIONS = [
-    { label: "Highest score", value: "SCORE_DESC" },
-    { label: "Lowest score", value: "SCORE" },
-    { label: "Title", value: "TITLE" },
-    { label: "Title (Z-A)", value: "TITLE_DESC" },
-    { label: "Highest audience score", value: "AUDIENCE_SCORE_DESC" },
-    { label: "Lowest audience score", value: "AUDIENCE_SCORE" },
-    { label: "Highest progress", value: "PROGRESS_DESC" },
-    { label: "Lowest progress", value: "PROGRESS" },
-    { label: "Started recently", value: "START_DATE_DESC" },
-    { label: "Oldest start date", value: "START_DATE" },
-    { label: "Completed recently", value: "END_DATE_DESC" },
-    { label: "Oldest completion date", value: "END_DATE" },
-    { label: "Released recently", value: "RELEASE_DATE_DESC" },
-    { label: "Oldest release", value: "RELEASE_DATE" },
-    { label: "Date added (newest first)", value: "CREATED_AT_DESC" },
-    { label: "Last updated", value: "UPDATED_AT_DESC" },
-]
+export const COLLECTION_SORTING_OPTIONS = options({
+    SCORE_DESC: "Highest score",
+    SCORE: "Lowest score",
+    TITLE: "Title",
+    TITLE_DESC: "Title (Z-A)",
+    AUDIENCE_SCORE_DESC: "Highest audience score",
+    AUDIENCE_SCORE: "Lowest audience score",
+    PROGRESS_DESC: "Highest progress",
+    PROGRESS: "Lowest progress",
+    START_DATE_DESC: "Started recently",
+    START_DATE: "Oldest start date",
+    END_DATE_DESC: "Completed recently",
+    END_DATE: "Oldest completion date",
+    RELEASE_DATE_DESC: "Released recently",
+    RELEASE_DATE: "Oldest release",
+    CREATED_AT_DESC: "Date added (newest first)",
+    UPDATED_AT_DESC: "Last updated",
+})
 
 export const ANIME_COLLECTION_SORTING_OPTIONS = [
-    { label: "Aired recently and not up-to-date", value: "AIRDATE_DESC" },
-    { label: "Aired oldest and not up-to-date", value: "AIRDATE" },
-    { label: "Most unwatched episodes", value: "UNWATCHED_EPISODES_DESC" },
-    { label: "Least unwatched episodes", value: "UNWATCHED_EPISODES" },
-    { label: "Most recent watch", value: "LAST_WATCHED_DESC" },
-    { label: "Least recent watch", value: "LAST_WATCHED" },
+    ...options({
+        AIRDATE_DESC: "Aired recently and not up-to-date",
+        AIRDATE: "Aired oldest and not up-to-date",
+        UNWATCHED_EPISODES_DESC: "Most unwatched episodes",
+        UNWATCHED_EPISODES: "Least unwatched episodes",
+        LAST_WATCHED_DESC: "Most recent watch",
+        LAST_WATCHED: "Least recent watch",
+    }),
     ...COLLECTION_SORTING_OPTIONS,
 ]
 
 export const MANGA_COLLECTION_SORTING_OPTIONS = [
-    { label: "Most unread chapters", value: "UNREAD_CHAPTERS_DESC" },
-    { label: "Least unread chapters", value: "UNREAD_CHAPTERS" },
+    ...options({
+        UNREAD_CHAPTERS_DESC: "Most unread chapters",
+        UNREAD_CHAPTERS: "Least unread chapters",
+    }),
     ...COLLECTION_SORTING_OPTIONS,
 ]
 
+export const CONTINUE_WATCHING_SORTING_OPTIONS = options({
+    AIRDATE_DESC: "Aired recently",
+    AIRDATE: "Aired oldest",
+    EPISODE_NUMBER_DESC: "Highest episode number",
+    EPISODE_NUMBER: "Lowest episode number",
+    UNWATCHED_EPISODES_DESC: "Most unwatched episodes",
+    UNWATCHED_EPISODES: "Least unwatched episodes",
+    SCORE_DESC: "Highest score",
+    SCORE: "Lowest score",
+    START_DATE_DESC: "Started recently",
+    START_DATE: "Oldest start date",
+    LAST_WATCHED_DESC: "Most recent watch",
+    LAST_WATCHED: "Least recent watch",
+    CREATED_AT_DESC: "Date added (newest first)",
+    UPDATED_AT_DESC: "Last updated",
+})
+
+// ---- Parameters ----
+
 export type CollectionType = "anime" | "manga"
 
-export type CollectionParams<T extends CollectionType> = {
-    sorting: CollectionSorting<T>
+type BothWays<T extends string> = T | `${T}_DESC`
+
+type CollectionSorting = "CREATED_AT_DESC" | "UPDATED_AT_DESC"
+    | BothWays<"START_DATE" | "END_DATE" | "SCORE" | "AUDIENCE_SCORE" | "RELEASE_DATE" | "PROGRESS" | "TITLE">
+
+type ContinueWatchingSorting = "CREATED_AT_DESC" | "UPDATED_AT_DESC"
+    | BothWays<"AIRDATE" | "EPISODE_NUMBER" | "UNWATCHED_EPISODES" | "SCORE" | "START_DATE" | "LAST_WATCHED">
+
+type MediaFilters = {
     genre: string[] | null
     tags: string[] | null
     status: AL_MediaStatus | null
@@ -123,11 +97,11 @@ export type CollectionParams<T extends CollectionType> = {
     season: AL_MediaSeason | null
     year: string | null
     isAdult: boolean
-} & (T extends "manga" ? {
-    unreadOnly: boolean
-} : T extends "anime" ? {
-    continueWatchingOnly: boolean
-} : never)
+}
+
+export type CollectionParams<T extends CollectionType> = MediaFilters & (T extends "manga"
+    ? { sorting: CollectionSorting, unreadOnly: boolean }
+    : { sorting: CollectionSorting | BothWays<"AIRDATE">, continueWatchingOnly: boolean })
 
 export const DEFAULT_COLLECTION_PARAMS: CollectionParams<"anime"> = {
     sorting: "SCORE_DESC",
@@ -143,168 +117,148 @@ export const DEFAULT_COLLECTION_PARAMS: CollectionParams<"anime"> = {
 
 export const DEFAULT_ANIME_COLLECTION_PARAMS = DEFAULT_COLLECTION_PARAMS
 
-function getParamValue<T extends any>(value: T | ""): any {
-    if (value === "") return undefined
-    if (Array.isArray(value) && value.filter(Boolean).length === 0) return undefined
-    if (typeof value === "string" && !isNaN(parseInt(value))) return Number(value)
-    if (value === null) return undefined
-    return value
+// ---- Sorting ----
+
+/** null goes to the end in both directions, undefined leaves the item out */
+type SortValue = number | string | null | undefined
+type SortKey<T> = (item: T, descending: boolean) => SortValue
+/** Sorting name without "_DESC" → the value it compares */
+type SortTable<T> = Record<string, SortKey<T>>
+
+/** Comes after every real text and date */
+const AFTER_ALL = "\uffff"
+
+/** Descending is the ascending order turned around, so ties turn around as well. */
+function sortedBy<T>(items: T[], key: SortKey<T>, descending = false): T[] {
+    const missing = descending ? -1 : 1
+    const sorted = items
+        .map(item => ({ item, value: key(item, descending) }))
+        .filter((row): row is { item: T, value: number | string | null } => row.value !== undefined)
+        .sort((a, b) => {
+            if (a.value === b.value) return 0
+            if (a.value === null) return missing
+            if (b.value === null) return -missing
+            return a.value < b.value ? -1 : 1
+        })
+        .map(row => row.item)
+    return descending ? sorted.reverse() : sorted
+}
+
+/** An unknown sorting keeps the order the items came in. */
+function sortedByName<T>(items: T[], sorting: string, table: SortTable<T>): T[] {
+    const descending = sorting.endsWith("_DESC")
+    const key = table[descending ? sorting.slice(0, -"_DESC".length) : sorting]
+    return key ? sortedBy(items, key, descending) : items
+}
+
+type Media = AL_BaseAnime | AL_BaseManga
+type MediaEntry = { media?: Media }
+type ListEntry = AL_AnimeCollection_MediaListCollection_Lists_Entries | AL_MangaCollection_MediaListCollection_Lists_Entries
+type CollectionEntry = Anime_LibraryCollectionEntry | Manga_CollectionEntry
+
+type FuzzyDay = { year?: number, month?: number, day?: number }
+type Listing = {
+    createdAt?: number
+    updatedAt?: number
+    score?: number
+    progress?: number
+    startedAt?: string | FuzzyDay
+    completedAt?: string | FuzzyDay
+}
+
+/** AniList's lists carry the day in parts, the library as ISO text */
+function dayValue(day: Nullish<string | FuzzyDay>): SortValue {
+    if (!day || typeof day === "string") return day || null
+    return day.year ? day.year * 10000 + (day.month || 1) * 100 + (day.day || 1) : null
+}
+
+function wholeDayValue(day: Nullish<string | FuzzyDay>): SortValue {
+    if (day && typeof day !== "string" && !(day.month && day.day)) return undefined
+    return dayValue(day) ?? undefined
+}
+
+const listingSorts = <T extends MediaEntry>(listing: (entry: T) => Listing | undefined): SortTable<T> => ({
+    CREATED_AT: entry => listing(entry)?.createdAt || null,
+    UPDATED_AT: entry => listing(entry)?.updatedAt || null,
+    SCORE: entry => listing(entry)?.score || null,
+    PROGRESS: entry => listing(entry)?.progress ?? 0,
+    START_DATE: entry => dayValue(listing(entry)?.startedAt),
+    END_DATE: entry => wholeDayValue(listing(entry)?.completedAt),
+    AUDIENCE_SCORE: entry => entry.media?.meanScore || null,
+    RELEASE_DATE: ({ media }) => media?.startDate?.year && media.startDate.month
+        ? media.startDate.year * 100 + media.startDate.month
+        : undefined,
+})
+
+const LIST_SORTS = listingSorts<ListEntry>(entry => entry)
+const COLLECTION_SORTS = listingSorts<CollectionEntry>(entry => entry.listData)
+
+const titleOf = (entry: MediaEntry) => entry.media?.title?.userPreferred
+
+function sortedEntries<T extends MediaEntry>(entries: T[], sorting: string, table: SortTable<T>): T[] {
+    if (sorting === "TITLE" || sorting === "TITLE_DESC") {
+        const direction = sorting === "TITLE" ? 1 : -1
+        return [...entries].sort((a, b) => direction * (titleOf(a) ?? "").localeCompare(titleOf(b) ?? ""))
+    }
+    return sortedByName(sortedBy(entries, entry => titleOf(entry) ?? AFTER_ALL, true), sorting, table)
+}
+
+// ---- Filters ----
+
+const hasAll = (wanted: Nullish<string[]>, present: Nullish<string[]>) => !wanted?.length || wanted.every(name => present?.includes(name))
+
+function matchesFilters(media: Media | undefined, params: MediaFilters, showAdult: boolean | undefined, tagMap: Nullish<Record<number, string[]>>) {
+    if (media?.isAdult ? !showAdult : params.isAdult) return false
+    if (params.format && media?.format !== params.format) return false
+    if (params.season && media?.season !== params.season) return false
+    if (params.status && media?.status !== params.status) return false
+    if (params.year) {
+        const year = Number(params.year)
+        if ((media as AL_BaseAnime | undefined)?.seasonYear !== year && media?.startDate?.year !== year) return false
+    }
+    return hasAll(params.genre, media?.genres) && (!tagMap || hasAll(params.tags, media && tagMap[media.id]))
 }
 
 export function filterEntriesByTitle<T extends { media?: AL_BaseAnime | AL_BaseManga }[] | null | undefined>(arr: T, input: string): T {
-    // @ts-expect-error
-    if (!arr) return []
-    if (arr.length > 0 && input.length > 0) {
-        const _input = input.toLowerCase().trim().replace(/\s+/g, " ")
-        // @ts-expect-error
-        return arr.filter(entry => (
-            entry.media?.title?.english?.toLowerCase().includes(_input)
-            || entry.media?.title?.userPreferred?.toLowerCase().includes(_input)
-            || entry.media?.title?.romaji?.toLowerCase().includes(_input)
-            || entry.media?.synonyms?.some(syn => syn?.toLowerCase().includes(_input))
-        ))
-    }
-    return arr
+    if (!arr) return [] as unknown as T
+    const wanted = input.toLowerCase().trim().replace(/\s+/g, " ")
+    if (!wanted || !arr.length) return arr
+    return arr.filter(({ media }) => [media?.title?.english, media?.title?.userPreferred, media?.title?.romaji, ...(media?.synonyms ?? [])]
+        .some(title => title?.toLowerCase().includes(wanted))) as T
 }
 
-/** Filters and sorts that only read the media, shared by AniList list entries and library entries. */
-function filterAndSortByMedia<T extends { media?: AL_BaseAnime | AL_BaseManga }>(
-    entries: T[],
-    params: CollectionParams<CollectionType>,
-    showAdultContent: boolean | undefined,
-    mediaTagMap: Record<number, Array<string>> | null | undefined,
-) {
-    const year = Number(params.year)
-    let arr = entries.filter(n => (!params.isAdult || n.media?.isAdult)
-        && (showAdultContent || !n.media?.isAdult)
-        && (!params.format || n.media?.format === params.format)
-        && (!params.season || n.media?.season === params.season)
-        && (!params.status || n.media?.status === params.status)
-        && (!params.year || (n.media as AL_BaseAnime)?.seasonYear === year || n.media?.startDate?.year === year)
-        && (!params.genre?.length || params.genre.every(genre => n.media?.genres?.includes(genre)))
-        && (!params.tags?.length || !mediaTagMap || params.tags.every(tag => (mediaTagMap[n.media?.id!] ?? []).includes(tag))))
-
-    // Initial sort by name
-    arr = sortBy(arr, n => n?.media?.title?.userPreferred).reverse()
-
-    const sorting = getParamValue(params.sorting)
-    if (sorting === "TITLE")
-        arr.sort((a, b) => a?.media?.title?.userPreferred?.localeCompare(b?.media?.title?.userPreferred!) || 0)
-    if (sorting === "TITLE_DESC")
-        arr.sort((a, b) => b?.media?.title?.userPreferred?.localeCompare(a?.media?.title?.userPreferred!) || 0)
-
-    if (sorting === "RELEASE_DATE" || sorting === "RELEASE_DATE_DESC") {
-        arr = sortBy(arr.filter(n => !!n.media?.startDate?.year && !!n.media.startDate.month),
-            n => new Date(n.media!.startDate!.year!, n.media!.startDate!.month! - 1))
-        if (sorting === "RELEASE_DATE_DESC") arr.reverse()
-    }
-    return arr
-}
-
+/** An AniList list */
 export function filterListEntries<T extends AL_MangaCollection_MediaListCollection_Lists_Entries[] | AL_AnimeCollection_MediaListCollection_Lists_Entries[], V extends CollectionType>(
-    type: V,
+    _type: V,
     entries: T | null | undefined,
     params: CollectionParams<V>,
     showAdultContent: boolean | undefined,
-    mediaTagMap?: Record<number, Array<string>> | null,
-) {
-    if (!entries) return []
-    let arr = filterAndSortByMedia<T[number]>(entries, params, showAdultContent, mediaTagMap)
-    const sorting = getParamValue(params.sorting)
-
-    // Sort by list dates
-    if (sorting === "CREATED_AT_DESC")
-        arr = sortBy(arr, n => n.createdAt ?? 0).reverse()
-    if (sorting === "UPDATED_AT_DESC")
-        arr = sortBy(arr, n => n.updatedAt ?? 0).reverse()
-
-    // Sort by score
-    if (sorting === "SCORE")
-        arr = sortBy(arr, n => n?.score || 999999)
-    if (sorting === "SCORE_DESC")
-        arr = sortBy(arr, n => n?.score || 0).reverse()
-
-    if (sorting === "AUDIENCE_SCORE")
-        arr = sortBy(arr, n => n?.media?.meanScore || 999999)
-    if (sorting === "AUDIENCE_SCORE_DESC")
-        arr = sortBy(arr, n => n?.media?.meanScore || 0).reverse()
-
-    // Sort by start date
-    if (sorting === "START_DATE")
-        arr = sortBy(arr, n => new Date(n?.startedAt?.year || 9999, (n?.startedAt?.month || 1) - 1, n?.startedAt?.day || 1))
-    if (sorting === "START_DATE_DESC")
-        arr = sortBy(arr, n => new Date(n?.startedAt?.year || 1000, (n?.startedAt?.month || 1) - 1, n?.startedAt?.day || 1)).reverse()
-
-    // Sort by end date
-    if (sorting === "END_DATE" || sorting === "END_DATE_DESC") {
-        arr = arr?.filter(n => n.completedAt && !!n.completedAt.year && !!n.completedAt.month && !!n.completedAt.day)
-    }
-    if (sorting === "END_DATE")
-        arr = sortBy(arr, n => new Date(n?.completedAt?.year!, n?.completedAt?.month! - 1, n?.completedAt?.day))
-    if (sorting === "END_DATE_DESC")
-        arr = sortBy(arr, n => new Date(n?.completedAt?.year!, n?.completedAt?.month! - 1, n?.completedAt?.day)).reverse()
-
-    // Sort by progress
-    if (sorting === "PROGRESS")
-        arr = sortBy(arr, n => n?.progress || 0)
-    if (sorting === "PROGRESS_DESC")
-        arr = sortBy(arr, n => n?.progress || 0).reverse()
-
-    return arr
+    mediaTagMap?: Record<number, string[]> | null,
+): T {
+    const shown = ((entries ?? []) as ListEntry[]).filter(entry => matchesFilters(entry.media, params, showAdultContent, mediaTagMap))
+    return sortedEntries(shown, params.sorting, LIST_SORTS) as T
 }
 
-export function filterCollectionEntries<T extends Anime_LibraryCollectionEntry[], V extends CollectionType>(
-    type: V,
-    entries: T | null | undefined,
-    params: CollectionParams<V>,
-    showAdultContent: boolean | undefined,
-    mediaTagMap?: Record<number, Array<string>> | null,
-) {
-    if (!entries) return []
-    let arr = filterAndSortByMedia<T[number]>(entries, params, showAdultContent, mediaTagMap)
-    const sorting = getParamValue(params.sorting)
-
-    // Sort by list dates
-    if (sorting === "CREATED_AT_DESC")
-        arr = sortBy(arr, n => n.listData?.createdAt ?? 0).reverse()
-    if (sorting === "UPDATED_AT_DESC")
-        arr = sortBy(arr, n => n.listData?.updatedAt ?? 0).reverse()
-
-    // Sort by score
-    if (sorting === "SCORE")
-        arr = sortBy(arr, n => n?.listData?.score || 999999)
-    if (sorting === "SCORE_DESC")
-        arr = sortBy(arr, n => n?.listData?.score || 0).reverse()
-
-    // Sort by audience score
-    if (sorting === "AUDIENCE_SCORE")
-        arr = sortBy(arr, n => n?.media?.meanScore || 999999)
-    if (sorting === "AUDIENCE_SCORE_DESC")
-        arr = sortBy(arr, n => n?.media?.meanScore || 0).reverse()
-
-    // Sort by start date
-    if (sorting === "START_DATE")
-        arr = sortBy(arr, n => new Date(n?.listData?.startedAt ?? new Date(9999, 1, 1).toISOString()))
-    if (sorting === "START_DATE_DESC")
-        arr = sortBy(arr, n => new Date(n?.listData?.startedAt ?? new Date(1000, 1, 1).toISOString())).reverse()
-
-    // Sort by end date
-    if (sorting === "END_DATE" || sorting === "END_DATE_DESC") {
-        arr = arr?.filter(n => !!n.listData?.completedAt)
-    }
-    if (sorting === "END_DATE")
-        arr = sortBy(arr, n => new Date(n?.listData?.completedAt!))
-    if (sorting === "END_DATE_DESC")
-        arr = sortBy(arr, n => new Date(n?.listData?.completedAt!)).reverse()
-
-    // Sort by progress
-    if (sorting === "PROGRESS")
-        arr = sortBy(arr, n => n?.listData?.progress || 0)
-    if (sorting === "PROGRESS_DESC")
-        arr = sortBy(arr, n => n?.listData?.progress || 0).reverse()
-
-    return arr
+/** The part anime and manga libraries share */
+function filterLibrary<E extends CollectionEntry>(entries: Nullish<E[]>, params: MediaFilters & { sorting: string }, showAdult: boolean | undefined,
+    tagMap?: Record<number, string[]> | null): E[] {
+    const shown = (entries ?? []).filter(entry => matchesFilters(entry.media, params, showAdult, tagMap))
+    return sortedEntries<E>(shown, params.sorting, COLLECTION_SORTS)
 }
+
+/** The first item per id, as find() would give it */
+function firstById<T>(items: Nullish<T[]>, idOf: (item: T) => number | undefined): Map<number | undefined, T> {
+    const map = new Map<number | undefined, T>()
+    for (const item of items ?? []) {
+        const id = idOf(item)
+        if (id !== undefined && !map.has(id)) map.set(id, item)
+    }
+    return map
+}
+
+/** Without files the count comes from AniList; a title seen to the end then goes last both ways. */
+const unwatchedOnAnilist = (media: Nullish<AL_BaseAnime>, progress: Nullish<number>, descending: boolean) =>
+    anilist_getUnwatchedCount(media, progress) || (descending ? 0 : 99999)
 
 export function filterAnimeCollectionEntries<T extends Anime_LibraryCollectionEntry[]>(
     entries: T | null | undefined,
@@ -312,89 +266,36 @@ export function filterAnimeCollectionEntries<T extends Anime_LibraryCollectionEn
     showAdultContent: boolean | undefined,
     continueWatchingList: Anime_Episode[] | null | undefined,
     watchHistory: Continuity_WatchHistory | null | undefined,
-    mediaTagMap?: Record<number, Array<string>> | null,
-) {
-    let arr = filterCollectionEntries("anime", entries, params, showAdultContent, mediaTagMap)
-
-    if (params.continueWatchingOnly) {
-        arr = arr.filter(n => continueWatchingList?.findIndex(e => e.baseAnime?.id === n.media?.id) !== -1)
-    }
-
-    // Sort by airdate
-    if (getParamValue(params.sorting) === "AIRDATE") {
-        arr = sortBy(arr,
-            n => continueWatchingList?.find(c => c.baseAnime?.id === n.media?.id)?.episodeMetadata?.airDate || new Date(9999, 1, 1).toISOString())
-    }
-    if (getParamValue(params.sorting) === "AIRDATE_DESC") {
-        arr = sortBy(arr,
-            n => continueWatchingList?.find(c => c.baseAnime?.id === n.media?.id)?.episodeMetadata?.airDate || new Date(1000, 1, 1).toISOString())
-            .reverse()
-    }
-
-    // Sort by unwatched episodes
-    if (getParamValue(params.sorting) === "UNWATCHED_EPISODES") {
-        arr = sortBy(arr,
-            n => !!n.libraryData?.mainFileCount ? n.libraryData?.unwatchedCount : (
-                !!n.nakamaLibraryData?.mainFileCount ? n.nakamaLibraryData?.unwatchedCount : (anilist_getUnwatchedCount(n.media,
-                    n.listData?.progress) || 99999)
-            ))
-    }
-    if (getParamValue(params.sorting) === "UNWATCHED_EPISODES_DESC") {
-        arr = sortBy(arr,
-            n => !!n.libraryData?.mainFileCount ? n.libraryData?.unwatchedCount : (
-                !!n.nakamaLibraryData?.mainFileCount ? n.nakamaLibraryData?.unwatchedCount : (anilist_getUnwatchedCount(n.media,
-                    n.listData?.progress) || 0)
-            ))
-            .reverse()
-    }
-
-    // Sort by last watched
-    if (getParamValue(params.sorting) === "LAST_WATCHED") {
-        arr = sortBy(arr, n => watchHistory?.[n.media?.id!]?.timeUpdated || new Date(9999, 1, 1).toISOString())
-    }
-    if (getParamValue(params.sorting) === "LAST_WATCHED_DESC") {
-        arr = sortBy(arr, n => watchHistory?.[n.media?.id!]?.timeUpdated || new Date(1000, 1, 1).toISOString()).reverse()
-    }
-
-    return arr
+    mediaTagMap?: Record<number, string[]> | null,
+): T {
+    const episodes = firstById(continueWatchingList, episode => episode.baseAnime?.id)
+    const shown = filterLibrary<Anime_LibraryCollectionEntry>(entries, params, showAdultContent, mediaTagMap)
+        .filter(entry => !params.continueWatchingOnly || !continueWatchingList || episodes.has(entry.media?.id))
+    return sortedByName(shown, params.sorting, {
+        AIRDATE: entry => episodes.get(entry.media?.id)?.episodeMetadata?.airDate || null,
+        UNWATCHED_EPISODES: ({ media, libraryData, nakamaLibraryData, listData }, descending) =>
+            [libraryData, nakamaLibraryData].find(data => data?.mainFileCount)?.unwatchedCount
+            ?? unwatchedOnAnilist(media, listData?.progress, descending),
+        LAST_WATCHED: entry => (entry.media && watchHistory?.[entry.media.id]?.timeUpdated) || null,
+    }) as T
 }
 
-export function filterMangaCollectionEntries<T extends Anime_LibraryCollectionEntry[]>(
+export function filterMangaCollectionEntries<T extends Manga_CollectionEntry[]>(
     entries: T | null | undefined,
     params: CollectionParams<"manga">,
     showAdultContent: boolean | undefined,
     storedProviders: Record<string, string> | null | undefined,
     storedProviderFilters: Record<number, MangaEntryFilters> | null | undefined,
     latestChapterNumbers: Record<number, Manga_MangaLatestChapterNumberItem[]> | null | undefined,
-) {
-    let arr = filterCollectionEntries("manga", entries, params, showAdultContent)
-    if (!latestChapterNumbers || !storedProviders || !storedProviderFilters) return params.unreadOnly ? [] : arr
+): T {
+    const shown = filterLibrary<Manga_CollectionEntry>(entries, params, showAdultContent)
+    if (!storedProviders || !storedProviderFilters || !latestChapterNumbers) return (params.unreadOnly ? [] : shown) as unknown as T
 
-    if (params.unreadOnly) {
-        arr = arr.filter(n => {
-            const state = getMangaEntryUnreadState(n.media?.id!, n.listData?.progress || 0,
-                latestChapterNumbers, storedProviders, storedProviderFilters)
-            return state.known && state.unread > 0
-        })
+    const unreadOf = ({ media, listData }: Manga_CollectionEntry) => {
+        const state = getMangaEntryUnreadState(media?.id ?? 0, listData?.progress ?? 0, latestChapterNumbers, storedProviders, storedProviderFilters)
+        return state.known ? state.unread : null
     }
-
-    // Sort by unwatched chapters
-    if (getParamValue(params.sorting) === "UNREAD_CHAPTERS") {
-        arr = sortBy(arr, n => {
-            const state = getMangaEntryUnreadState(n.media?.id!, n.listData?.progress || 0,
-                latestChapterNumbers, storedProviders, storedProviderFilters)
-            return state.known ? state.unread : Number.POSITIVE_INFINITY
-        })
-    }
-    if (getParamValue(params.sorting) === "UNREAD_CHAPTERS_DESC") {
-        arr = sortBy(arr, n => {
-            const state = getMangaEntryUnreadState(n.media?.id!, n.listData?.progress || 0,
-                latestChapterNumbers, storedProviders, storedProviderFilters)
-            return state.known ? state.unread : -1
-        }).reverse()
-    }
-
-    return arr
+    return sortedByName(params.unreadOnly ? shown.filter(unreadOf) : shown, params.sorting, { UNREAD_CHAPTERS: unreadOf }) as T
 }
 
 export function sortContinueWatchingEntries(
@@ -402,61 +303,19 @@ export function sortContinueWatchingEntries(
     sorting: ContinueWatchingSorting,
     libraryEntries: Anime_LibraryCollectionEntry[] | null | undefined,
     watchHistory: Continuity_WatchHistory | null | undefined,
-) {
-    if (!entries) return []
-    let arr = [...entries]
-
-    // Initial sort by name
-    arr = sortBy(arr, n => n?.displayTitle)
-
-    // Sort by list dates
-    if (sorting === "CREATED_AT_DESC")
-        arr = sortBy(arr, n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.createdAt ?? 0).reverse()
-    if (sorting === "UPDATED_AT_DESC")
-        arr = sortBy(arr, n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.updatedAt ?? 0).reverse()
-
-    // Sort by episode number
-    if (sorting === "EPISODE_NUMBER")
-        arr = sortBy(arr, n => n?.episodeNumber)
-    if (sorting === "EPISODE_NUMBER_DESC")
-        arr = sortBy(arr, n => n?.episodeNumber).reverse()
-
-    // Sort by airdate
-    if (sorting === "AIRDATE")
-        arr = sortBy(arr, n => n?.episodeMetadata?.airDate)
-    if (sorting === "AIRDATE_DESC")
-        arr = sortBy(arr, n => n?.episodeMetadata?.airDate).reverse()
-
-    // Sort by unwatched episodes
-    if (sorting === "UNWATCHED_EPISODES")
-        arr = sortBy(arr,
-            n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.libraryData?.unwatchedCount ?? (anilist_getUnwatchedCount(n.baseAnime,
-                libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.progress) || 99999))
-    if (sorting === "UNWATCHED_EPISODES_DESC")
-        arr = sortBy(arr,
-            n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.libraryData?.unwatchedCount ?? anilist_getUnwatchedCount(n.baseAnime,
-                libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.progress))
-            .reverse()
-
-    // Sort by score
-    if (sorting === "SCORE")
-        arr = sortBy(arr, n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.score || 999999)
-    if (sorting === "SCORE_DESC")
-        arr = sortBy(arr, n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.score || 0).reverse()
-
-    // Sort by start date
-    if (sorting === "START_DATE")
-        arr = sortBy(arr, n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.startedAt || new Date(9999, 1, 1).toISOString())
-    if (sorting === "START_DATE_DESC")
-        arr = sortBy(arr, n => libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.startedAt || new Date(1000, 1, 1).toISOString())
-            .reverse()
-
-    // Sort by last watched
-    if (sorting === "LAST_WATCHED")
-        arr = sortBy(arr, n => watchHistory?.[n.baseAnime?.id!]?.timeUpdated || new Date(9999, 1, 1).toISOString())
-    if (sorting === "LAST_WATCHED_DESC")
-        arr = sortBy(arr, n => watchHistory?.[n.baseAnime?.id!]?.timeUpdated || new Date(1000, 1, 1).toISOString())
-            .reverse()
-
-    return arr
+): Anime_Episode[] {
+    const library = firstById(libraryEntries, entry => entry?.media?.id)
+    const listed = (episode: Anime_Episode) => library.get(episode.baseAnime?.id)?.listData
+    return sortedByName(sortedBy(entries ?? [], episode => episode.displayTitle ?? AFTER_ALL), sorting, {
+        CREATED_AT: episode => listed(episode)?.createdAt || null,
+        UPDATED_AT: episode => listed(episode)?.updatedAt || null,
+        EPISODE_NUMBER: episode => episode.episodeNumber,
+        // an episode without a date counts as the newest
+        AIRDATE: episode => episode.episodeMetadata?.airDate ?? AFTER_ALL,
+        UNWATCHED_EPISODES: (episode, descending) => library.get(episode.baseAnime?.id)?.libraryData?.unwatchedCount
+            ?? unwatchedOnAnilist(episode.baseAnime, listed(episode)?.progress, descending),
+        SCORE: episode => listed(episode)?.score || null,
+        START_DATE: episode => listed(episode)?.startedAt || null,
+        LAST_WATCHED: episode => (episode.baseAnime && watchHistory?.[episode.baseAnime.id]?.timeUpdated) || null,
+    })
 }

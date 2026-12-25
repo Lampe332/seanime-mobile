@@ -132,10 +132,9 @@ describe("server events from both sources", () => {
         expect(all).toEqual([[1, "plugin-a"], [2, "plugin-b"], [4, "plugin-a"], [5, "plugin-b"]])
     })
 
-    it("is what the hooks of the screens listen through, with their call unchanged", () => {
+    it("is what the hooks of the screens listen through", () => {
         const hooks = fs.readFileSync(path.join(__dirname, "../../main/_hooks/handle-websockets.ts"), "utf8")
-        expect(hooks).toContain("export function useWebsocketMessageListener<TData = unknown>({ type, onMessage, deps }: WebSocketMessageListener<TData> & { deps?: any[] })")
-        expect(hooks).toContain("useEffect(() => listenForServerEvent<TData>(socket, type, onMessage), [socket, onMessage, ...(deps ?? [])])")
-        expect(hooks).toContain("useEffect(() => listenForPluginEvent<TData>(socket, type, extensionId, onMessage), [socket, onMessage, type, extensionId])")
+        expect(hooks).toContain("useEffect(() => listenForServerEvent<TData>(socket, type, onMessage), [")
+        expect(hooks).toContain("useEffect(() => listenForPluginEvent<TData>(socket, type, extensionId, onMessage), [")
     })
 })

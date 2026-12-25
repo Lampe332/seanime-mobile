@@ -1,63 +1,25 @@
-import * as CryptoJS from "crypto-js"
+import Base64 from "crypto-js/enc-base64"
+import hmacSHA256 from "crypto-js/hmac-sha256"
 
-interface TokenClaims {
-    endpoint: string
-    iat: number // issued at (unix timestamp)
-    exp: number // expires at (unix timestamp)
-}
+const LIFETIME_SECONDS = 24 * 60 * 60
+const SECRET_WITHOUT_PASSWORD = "seanime-default-secret"
 
-class HMACAuth {
-    private secret: string
-    private ttl: number
+const urlSafe = (base64: string) => base64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "")
 
-    constructor(secret: string, ttl: number) {
-        this.secret = secret
-        this.ttl = ttl
+/** Signed tokens that open one endpoint for a day, for addresses that cannot carry a header */
+export function createServerPasswordHMACAuth(password: string) {
+    const secret = password || SECRET_WITHOUT_PASSWORD
+
+    async function generateToken(endpoint: string): Promise<string> {
+        const iat = Math.floor(Date.now() / 1000)
+        // the signature covers this text, so the order of the keys is part of the format
+        const claims = urlSafe(btoa(JSON.stringify({ endpoint, iat, exp: iat + LIFETIME_SECONDS })))
+        return `${claims}.${urlSafe(Base64.stringify(hmacSHA256(claims, secret)))}`
     }
 
-    async generateToken(endpoint: string): Promise<string> {
-        const now = Math.floor(Date.now() / 1000)
-        const claims: TokenClaims = {
-            endpoint,
-            iat: now,
-            exp: now + this.ttl,
-        }
-
-        const claimsJSON = JSON.stringify(claims)
-
-        // Encode claims as base64
-        const claimsB64 = btoa(claimsJSON)
-            .replace(/\+/g, "-")
-            .replace(/\//g, "_")
-            .replace(/=/g, "")
-
-        // Generate HMAC signature
-        const signature = await this.generateHMACSignature(claimsB64)
-
-        // Return token in format: claims.signature
-        return `${claimsB64}.${signature}`
+    async function generateQueryParam(endpoint: string, symbol = "?"): Promise<string> {
+        return `${symbol}token=${encodeURIComponent(await generateToken(endpoint))}`
     }
 
-    generateQueryParam(endpoint: string, symbol?: string): Promise<string> {
-        return this.generateToken(endpoint).then(token => {
-            const sym = symbol || "?"
-            return `${sym}token=${encodeURIComponent(token)}`
-        })
-    }
-
-    private async generateHMACSignature(data: string): Promise<string> {
-        const signature = CryptoJS.HmacSHA256(data, this.secret)
-
-        const base64 = CryptoJS.enc.Base64.stringify(signature)
-        return base64
-            .replace(/\+/g, "-")
-            .replace(/\//g, "_")
-            .replace(/=/g, "")
-    }
-}
-
-// HMAC auth instance using server password (for server endpoints)
-export function createServerPasswordHMACAuth(password: string): HMACAuth {
-    const secret = password !== "" ? password : "seanime-default-secret"
-    return new HMACAuth(secret, 24 * 60 * 60)
+    return { generateToken, generateQueryParam }
 }

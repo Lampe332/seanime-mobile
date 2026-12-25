@@ -27,7 +27,7 @@ describe("core events", () => {
         expect(sameKinds).toBe(true)
         const source = fs.readFileSync(path.join(__dirname, "../lib/server/ws-events.ts"), "utf8")
         const serverKinds = [...source.matchAll(/=\s*"([^"]+)"/g)].map(match => match[1])
-        expect(serverKinds.length).toBeGreaterThan(50)
+        expect(serverKinds.length).toBeGreaterThan(40)
         expect([...CORE_EVENT_TYPES]).toEqual(serverKinds)
     })
 

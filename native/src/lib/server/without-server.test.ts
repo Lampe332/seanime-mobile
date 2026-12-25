@@ -88,7 +88,7 @@ describe("background queries without a screen of their own (phase 5c-2)", () => 
     ]
     it.each(background)("%s: %s is asked only with the server", (file, endpoint, enabled) => {
         const source = readFileSync(join(__dirname, "../../..", file), "utf8")
-        const query = source.slice(source.indexOf(`${endpoint}.endpoint`))
+        const query = source.slice(source.indexOf(`${endpoint}, {`))
         const end = query.indexOf("})")
         expect(end).toBeGreaterThan(0)
         expect(query.slice(0, end)).toContain(enabled)

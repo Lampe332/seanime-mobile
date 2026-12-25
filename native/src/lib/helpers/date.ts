@@ -1,30 +1,26 @@
-import type { FormatDistanceToNowOptions } from "date-fns"
+import type { Locale } from "date-fns"
 import { differenceInCalendarDays } from "date-fns/differenceInCalendarDays"
 import { formatDistance } from "date-fns/formatDistance"
 
+const DAY = 86_400_000
 
-export function normalizeDate(value: string) {
-    try {
-        let arr = value.split(/[\-\+ :T]/)
-        let year = parseInt(arr[0])
-        let month = parseInt(arr[1]) - 1
-        let day = parseInt(arr[2])
-
-        return new Date(`${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}T00:00:00`)
-    }
-    catch (e) {
-        return new Date(value)
-    }
+/** Local midnight of the calendar day a text starts with; time and zone would move the day */
+export function normalizeDate(value: string): Date {
+    const [, year, month, day] = /^\s*(\d{4})[-+ :T](\d{1,2})[-+ :T](\d{1,2})(?!\d)/.exec(value)?.map(Number) ?? []
+    const date = new Date(year, month - 1, day)
+    // 31.02. would silently become a day in March
+    return date.getMonth() === month - 1 ? date : new Date(NaN)
 }
 
-const DAY_MS = 86_400_000
-
 /**
- * "in 11 days" for an airing: from a day on it counts calendar days, so the number and the weekday next to it agree
- * (11.6 days ahead was "in 12 days" with the weekday of the 11th). Under a day the hours stay, over a month the months.
+ * "in 11 days". From one day on it counts calendar days, so the number fits the weekday shown next to it: 11.6 days
+ * would otherwise read "in 12 days" beside the weekday of the eleventh.
  */
-export function formatAiringDistance(at: Date, options?: Pick<FormatDistanceToNowOptions, "locale">, now = new Date()): string {
+export function formatAiringDistance(at: Date, options?: { locale?: Locale }, now: Date = new Date()): string {
+    const withSuffix = { ...options, addSuffix: true }
     const days = differenceInCalendarDays(at, now)
-    if (at.getTime() - now.getTime() < DAY_MS || days >= 30) return formatDistance(at, now, { addSuffix: true, ...options })
-    return formatDistance(new Date(days * DAY_MS), new Date(0), { addSuffix: true, ...options })
+    if (at.getTime() - now.getTime() < DAY || days >= 30) return formatDistance(at, now, withSuffix)
+    // counted in January, where no clock change makes a day shorter
+    const start = new Date(2001, 0, 1)
+    return formatDistance(new Date(start.getTime() + Math.max(days, 1) * DAY), start, withSuffix)
 }

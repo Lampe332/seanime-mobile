@@ -1,204 +1,89 @@
-import { Models_Theme } from "@/api/generated/types"
+import type { Models_Theme } from "@/api/generated/types"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
+import React from "react"
 
-export const enum ThemeLibraryScreenBannerType {
-    Dynamic = "dynamic",
-    Custom = "custom",
-}
+type ThemeValues = Omit<Models_Theme, "id">
 
-export const enum ThemeMediaPageBannerType {
-    Default = "default",
-    BlurWhenUnavailable = "blur-when-unavailable",
-    DimWhenUnavailable = "dim-when-unavailable",
-    HideWhenUnavailable = "hide-when-unavailable",
-    Blur = "blur",
-    Dim = "dim",
-    Hide = "hide",
-}
+export type ThemeSettingsHook = { hasCustomBackgroundColor: boolean } & ThemeValues
 
-export const enum ThemeMediaPageBannerSize {
-    Default = "default", // block height
-    Small = "small",
-}
-
-export const enum ThemeMediaPageInfoBoxSize {
-    Fluid = "fluid",
-    Boxed = "boxed",
-}
-
-export type ThemeSettings = Omit<Models_Theme, "id">
-export const THEME_DEFAULT_VALUES: ThemeSettings = {
+export const THEME_DEFAULT_VALUES: ThemeValues = {
+    // colours and page backgrounds
     enableColorSettings: false,
-    animeEntryScreenLayout: "stacked",
-    smallerEpisodeCarouselSize: false,
-    expandSidebarOnHover: false,
     backgroundColor: "#070707",
     accentColor: "#6152df",
     sidebarBackgroundColor: "#070707",
+    enableBlurringEffects: false,
+    customCSS: "",
+    mobileCustomCSS: "",
+    // navigation
+    expandSidebarOnHover: false,
     hideTopNavbar: false,
-    enableMediaCardBlurredBackground: false,
-    libraryScreenBannerType: ThemeLibraryScreenBannerType.Dynamic,
+    disableSidebarTransparency: false,
+    unpinnedMenuItems: [],
+    // library
+    libraryScreenBannerType: "dynamic",
     libraryScreenCustomBannerImage: "",
     libraryScreenCustomBannerPosition: "50% 50%",
     libraryScreenCustomBannerOpacity: 100,
     libraryScreenCustomBackgroundImage: "",
     libraryScreenCustomBackgroundOpacity: 10,
-    disableLibraryScreenGenreSelector: false,
     libraryScreenCustomBackgroundBlur: "",
-    enableMediaPageBlurredBackground: false,
-    disableSidebarTransparency: false,
-    useLegacyEpisodeCard: false,
-    disableCarouselAutoScroll: false,
-    mediaPageBannerType: ThemeMediaPageBannerType.Default,
-    mediaPageBannerSize: ThemeMediaPageBannerSize.Default,
-    mediaPageBannerInfoBoxSize: ThemeMediaPageInfoBoxSize.Fluid,
-    showEpisodeCardAnimeInfo: false,
+    disableLibraryScreenGenreSelector: false,
     continueWatchingDefaultSorting: "AIRDATE_DESC",
     animeLibraryCollectionDefaultSorting: "TITLE",
     mangaLibraryCollectionDefaultSorting: "TITLE",
+    groupSeriesInLists: false,
+    // media pages
+    animeEntryScreenLayout: "stacked",
+    mediaPageBannerType: "default",
+    mediaPageBannerSize: "default",
+    mediaPageBannerInfoBoxSize: "fluid",
+    enableMediaPageBlurredBackground: false,
+    // cards
+    enableMediaCardBlurredBackground: false,
     showAnimeUnwatchedCount: false,
     showMangaUnreadCount: true,
+    smallerEpisodeCarouselSize: false,
+    disableCarouselAutoScroll: false,
+    useLegacyEpisodeCard: false,
+    showEpisodeCardAnimeInfo: false,
     hideEpisodeCardDescription: false,
     hideDownloadedEpisodeCardFilename: false,
-    customCSS: "",
-    mobileCustomCSS: "",
-    unpinnedMenuItems: [],
-    enableBlurringEffects: false,
+    // spoilers
     hideAnimeSpoilers: false,
     hideAnimeSpoilerThumbnails: true,
     hideAnimeSpoilerTitles: true,
     hideAnimeSpoilerDescriptions: true,
     hideAnimeSpoilerSkipNextEpisode: false,
-    groupSeriesInLists: false,
 }
 
-export type ThemeSettingsHook = {
-    hasCustomBackgroundColor: boolean
-} & ThemeSettings
+/** Menu entries that cannot be unpinned any more, still found in old settings */
+const ALWAYS_PINNED = ["anilist", "nakama", "library"]
 
-/**
- * Get the current theme settings
- * This hook will return the default values if some values are not set
- */
-export function useThemeSettings(): ThemeSettingsHook {
-    const serverStatus = useServerStatus()
+function isUsable(value: unknown, fallback: unknown): boolean {
+    if (Array.isArray(fallback)) return Array.isArray(value)
+    if (typeof value !== typeof fallback || Number.isNaN(value)) return false
+    // an empty text is a field never filled in, unless empty is its default
+    return value !== "" || fallback === ""
+}
+
+/** The saved appearance with a default for everything missing or unusable */
+export function resolveThemeSettings(saved: Partial<ThemeValues> | null | undefined): ThemeSettingsHook {
+    const stored: Record<string, unknown> = saved ?? {}
+    const values = Object.fromEntries(
+        Object.entries(THEME_DEFAULT_VALUES).map(([field, fallback]) => [field, isUsable(stored[field], fallback) ? stored[field] : fallback]),
+    ) as ThemeValues
+
     return {
-        enableColorSettings: getThemeValue("enableColorSettings", serverStatus?.themeSettings),
-        animeEntryScreenLayout: getThemeValue("animeEntryScreenLayout", serverStatus?.themeSettings),
-        smallerEpisodeCarouselSize: getThemeValue("smallerEpisodeCarouselSize", serverStatus?.themeSettings),
-        expandSidebarOnHover: getThemeValue("expandSidebarOnHover", serverStatus?.themeSettings),
-        backgroundColor: getThemeValue("backgroundColor", serverStatus?.themeSettings),
-        accentColor: getThemeValue("accentColor", serverStatus?.themeSettings),
-        hideTopNavbar: getThemeValue("hideTopNavbar", serverStatus?.themeSettings),
-        enableMediaCardBlurredBackground: getThemeValue("enableMediaCardBlurredBackground", serverStatus?.themeSettings),
-        sidebarBackgroundColor: getThemeValue("sidebarBackgroundColor", serverStatus?.themeSettings),
-        libraryScreenBannerType: getThemeValue("libraryScreenBannerType", serverStatus?.themeSettings),
-        libraryScreenCustomBannerImage: getThemeValue("libraryScreenCustomBannerImage", serverStatus?.themeSettings),
-        libraryScreenCustomBannerPosition: getThemeValue("libraryScreenCustomBannerPosition", serverStatus?.themeSettings),
-        libraryScreenCustomBannerOpacity: getThemeValue("libraryScreenCustomBannerOpacity", serverStatus?.themeSettings),
-        libraryScreenCustomBackgroundImage: getThemeValue("libraryScreenCustomBackgroundImage", serverStatus?.themeSettings),
-        libraryScreenCustomBackgroundOpacity: getThemeValue("libraryScreenCustomBackgroundOpacity", serverStatus?.themeSettings),
-        disableLibraryScreenGenreSelector: getThemeValue("disableLibraryScreenGenreSelector", serverStatus?.themeSettings),
-        libraryScreenCustomBackgroundBlur: getThemeValue("libraryScreenCustomBackgroundBlur", serverStatus?.themeSettings),
-        enableMediaPageBlurredBackground: getThemeValue("enableMediaPageBlurredBackground", serverStatus?.themeSettings),
-        disableSidebarTransparency: getThemeValue("disableSidebarTransparency", serverStatus?.themeSettings),
-        useLegacyEpisodeCard: getThemeValue("useLegacyEpisodeCard", serverStatus?.themeSettings),
-        disableCarouselAutoScroll: getThemeValue("disableCarouselAutoScroll", serverStatus?.themeSettings),
-        hasCustomBackgroundColor: !!serverStatus?.themeSettings?.backgroundColor && serverStatus?.themeSettings?.backgroundColor !== THEME_DEFAULT_VALUES.backgroundColor,
-        mediaPageBannerType: getThemeValue("mediaPageBannerType", serverStatus?.themeSettings),
-        mediaPageBannerSize: getThemeValue("mediaPageBannerSize", serverStatus?.themeSettings),
+        ...values,
         mediaPageBannerInfoBoxSize: "fluid",
-        // mediaPageBannerInfoBoxSize: getThemeValue("mediaPageBannerInfoBoxSize", serverStatus?.themeSettings),
-        // showEpisodeCardAnimeInfo: getThemeValue("showEpisodeCardAnimeInfo", serverStatus?.themeSettings),
         showEpisodeCardAnimeInfo: true,
-        continueWatchingDefaultSorting: getThemeValue("continueWatchingDefaultSorting", serverStatus?.themeSettings),
-        animeLibraryCollectionDefaultSorting: getThemeValue("animeLibraryCollectionDefaultSorting", serverStatus?.themeSettings),
-        mangaLibraryCollectionDefaultSorting: getThemeValue("mangaLibraryCollectionDefaultSorting", serverStatus?.themeSettings),
-        showAnimeUnwatchedCount: getThemeValue("showAnimeUnwatchedCount", serverStatus?.themeSettings),
-        showMangaUnreadCount: getThemeValue("showMangaUnreadCount", serverStatus?.themeSettings),
-        hideEpisodeCardDescription: getThemeValue("hideEpisodeCardDescription", serverStatus?.themeSettings),
-        hideDownloadedEpisodeCardFilename: getThemeValue("hideDownloadedEpisodeCardFilename", serverStatus?.themeSettings),
-        customCSS: getThemeValue("customCSS", serverStatus?.themeSettings),
-        mobileCustomCSS: getThemeValue("mobileCustomCSS", serverStatus?.themeSettings),
-        unpinnedMenuItems: getThemeValue("unpinnedMenuItems", serverStatus?.themeSettings)
-            ?.filter((n: string) => n !== "anilist" && n !== "nakama" && n !== "library"),
-        enableBlurringEffects: getThemeValue("enableBlurringEffects", serverStatus?.themeSettings),
-        hideAnimeSpoilers: getThemeValue("hideAnimeSpoilers", serverStatus?.themeSettings),
-        hideAnimeSpoilerThumbnails: getThemeValue("hideAnimeSpoilerThumbnails", serverStatus?.themeSettings),
-        hideAnimeSpoilerTitles: getThemeValue("hideAnimeSpoilerTitles", serverStatus?.themeSettings),
-        hideAnimeSpoilerDescriptions: getThemeValue("hideAnimeSpoilerDescriptions", serverStatus?.themeSettings),
-        hideAnimeSpoilerSkipNextEpisode: getThemeValue("hideAnimeSpoilerSkipNextEpisode", serverStatus?.themeSettings),
-        groupSeriesInLists: getThemeValue("groupSeriesInLists", serverStatus?.themeSettings),
+        unpinnedMenuItems: values.unpinnedMenuItems?.filter(item => !ALWAYS_PINNED.includes(item)),
+        hasCustomBackgroundColor: !!saved?.backgroundColor && saved.backgroundColor !== THEME_DEFAULT_VALUES.backgroundColor,
     }
 }
 
-function getThemeValue(key: string, settings: ThemeSettings | undefined | null): any {
-    // @ts-ignore
-    const defaultValue = THEME_DEFAULT_VALUES[key]
-
-    if (!settings) {
-        return defaultValue
-    }
-
-    // Special case for mediaPageBannerInfoBoxSize
-    if (key === "mediaPageBannerInfoBoxSize") {
-        if (settings?.mediaPageBannerInfoBoxSize !== "boxed") {
-            return defaultValue
-        }
-    }
-
-    const val = (settings as any)[key]
-    const defaultType = typeof defaultValue
-    const valType = typeof val
-
-    // Handle different types based on the default value's type
-    if (val === null || val === undefined) {
-        return defaultValue
-    }
-
-    switch (defaultType) {
-        case "string":
-            // For strings: only use default if current value is empty string and default is not empty
-            if (valType === "string" && val === "" && defaultValue !== "") {
-                return defaultValue
-            }
-            // If types don't match, use default
-            if (valType !== "string") {
-                return defaultValue
-            }
-            return val
-
-        case "number":
-            // For numbers: use default if not a valid number
-            if (valType !== "number" || isNaN(val)) {
-                return defaultValue
-            }
-            return val
-
-        case "boolean":
-            // For booleans: use actual value if it's a boolean, otherwise use default
-            if (valType === "boolean") {
-                return val
-            }
-            return defaultValue
-
-        case "object":
-            if (Array.isArray(defaultValue)) {
-                // For arrays: use default if not an array
-                if (!Array.isArray(val)) {
-                    return defaultValue
-                }
-                return val
-            } else {
-                // For objects: use default if not an object
-                if (valType !== "object" || val === null) {
-                    return defaultValue
-                }
-                return val
-            }
-
-        default:
-            // For any other type, return the value
-            return val
-    }
+export function useThemeSettings(): ThemeSettingsHook {
+    const saved = useServerStatus()?.themeSettings
+    return React.useMemo(() => resolveThemeSettings(saved), [saved])
 }

@@ -1,99 +1,47 @@
 import { localStore, sessionStore } from "@/lib/storage"
 import { randomUUID } from "expo-crypto"
 
-const CLIENT_ID_STORAGE_KEY = "seanime-client-id"
-const CLIENT_ID_PROOF_STORAGE_KEY = "seanime-client-id-proof"
+type ClientIdentity = { clientId: string; clientIdProof: string }
 
-let inMemoryClientId = ""
-let inMemoryClientIdProof = ""
+const ID_KEY = "seanime-client-id"
+const PROOF_KEY = "seanime-client-id-proof"
 
-export type ClientIdentity = {
-    clientId: string
-    clientIdProof: string
-}
+const subscribers = new Set<(identity: ClientIdentity) => void>()
+let known: ClientIdentity | undefined
 
-const listeners = new Set<(identity: ClientIdentity) => void>()
-
-function normalizeClientId(value: string | null | undefined): string {
-    return (value ?? "").trim()
-}
-
-function getClientIdentitySnapshot(): ClientIdentity {
-    return {
-        clientId: inMemoryClientId,
-        clientIdProof: inMemoryClientIdProof,
-    }
-}
-
-function persistClientIdentity() {
+/** A broken store must not stop the app: the identity then lasts for this run only */
+function attempt<T>(access: () => T): T | undefined {
     try {
-        if (inMemoryClientId) {
-            localStore.setItem(CLIENT_ID_STORAGE_KEY, inMemoryClientId)
-        } else {
-            localStore.removeItem(CLIENT_ID_STORAGE_KEY)
-        }
-
-        if (inMemoryClientIdProof) {
-            sessionStore.setItem(CLIENT_ID_PROOF_STORAGE_KEY, inMemoryClientIdProof)
-        } else {
-            sessionStore.removeItem(CLIENT_ID_PROOF_STORAGE_KEY)
-        }
+        return access()
     }
     catch {
+        return undefined
     }
 }
 
-function emitClientIdentity() {
-    const snapshot = getClientIdentitySnapshot()
-    for (const listener of listeners) {
-        listener(snapshot)
-    }
+function createIdentity(): ClientIdentity {
+    const created = { clientId: randomUUID(), clientIdProof: "" }
+    attempt(() => localStore.setItem(ID_KEY, created.clientId))
+    // a proof belongs to the id it was made for
+    attempt(() => sessionStore.removeItem(PROOF_KEY))
+    return created
 }
 
-function readStoredClientIdentity(): ClientIdentity {
-    if (inMemoryClientId || inMemoryClientIdProof) return getClientIdentitySnapshot()
-
-    try {
-        inMemoryClientId = normalizeClientId(localStore.getItem(CLIENT_ID_STORAGE_KEY))
-        inMemoryClientIdProof = normalizeClientId(sessionStore.getItem(CLIENT_ID_PROOF_STORAGE_KEY))
-    }
-    catch {
-    }
-
-    return getClientIdentitySnapshot()
-}
-
-export function setClientIdentity(clientId: string, clientIdProof = ""): ClientIdentity {
-    const normalized = normalizeClientId(clientId)
-    const normalizedProof = normalizeClientId(clientIdProof)
-    if (!normalized) return getClientIdentitySnapshot()
-
-    const changed = normalized !== inMemoryClientId || normalizedProof !== inMemoryClientIdProof
-
-    inMemoryClientId = normalized
-    inMemoryClientIdProof = normalizedProof
-    persistClientIdentity()
-
-    if (changed) {
-        emitClientIdentity()
-    }
-
-    return getClientIdentitySnapshot()
-}
-
+/** This installation's id, made on the first call */
 export function getClientIdentity(): ClientIdentity {
-    const existing = readStoredClientIdentity()
-    if (existing.clientId) return existing
-
-    return setClientIdentity(createClientId(), "")
+    if (!known) {
+        const clientId = attempt(() => localStore.getItem(ID_KEY))?.trim()
+        if (clientId) {
+            known = { clientId, clientIdProof: attempt(() => sessionStore.getItem(PROOF_KEY)) ?? "" }
+        } else {
+            known = createIdentity()
+            for (const notify of [...subscribers]) notify({ ...known })
+        }
+    }
+    return { ...known }
 }
 
-export function subscribeToClientIdentity(callback: (identity: ClientIdentity) => void): () => void {
-    listeners.add(callback)
-    return () => listeners.delete(callback)
-}
-
-function createClientId(): string {
-    // The web app needed a getRandomValues fallback outside secure contexts; expo-crypto always has randomUUID
-    return randomUUID()
+export function subscribeToClientIdentity(cb: (identity: ClientIdentity) => void): () => void {
+    subscribers.add(cb)
+    return () => void subscribers.delete(cb)
 }

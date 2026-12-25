@@ -1,115 +1,69 @@
-import { AL_BaseAnime } from "@/api/generated/types"
-import type { ThemeSettingsHook } from "@/lib/theme/theme-hooks"
-import { atom } from "jotai"
-import { useAtomValue } from "jotai/react"
-import { selectAtom } from "jotai/utils"
+import type { AL_BaseAnime } from "@/api/generated/types"
 import { atomWithStorage } from "@/lib/storage"
-import React from "react"
+import type { ThemeSettingsHook } from "@/lib/theme/theme-hooks"
+import { useAtomValue } from "jotai/react"
 
-type AnimeSpoilerSettings = Pick<ThemeSettingsHook,
+type SpoilerSettings = Pick<ThemeSettingsHook,
     | "hideAnimeSpoilers"
     | "hideAnimeSpoilerThumbnails"
     | "hideAnimeSpoilerTitles"
     | "hideAnimeSpoilerDescriptions"
-    | "hideAnimeSpoilerSkipNextEpisode"
->
+    | "hideAnimeSpoilerSkipNextEpisode">
 
-type EpisodeSpoilerStateOptions = {
+type EpisodeArgs = {
     mediaId?: number | null
     episodeNumber?: number | null
     watchedProgress?: number | null
     spoilerMode?: "blur" | "replace"
+    /** Decided by the caller, instead of by the progress */
     spoilerActive?: boolean
 }
 
-const __animeSpoilers_unhiddenMediaAtom = atomWithStorage<Record<string, true>>("sea-anime-spoilers-unhidden-media",
-    {})
+type ShownMedia = Record<string, true>
 
-const emptyAnimeSpoilerOverrideAtom = atom(false)
+/** Series whose spoilers are always shown; the app only reads the list */
+const shownMediaAtom = atomWithStorage<ShownMedia>("sea-anime-spoilers-unhidden-media", {})
 
-function getMediaKey(mediaId?: number | null) {
-    if (mediaId == null || Number.isNaN(mediaId) || mediaId <= 0) {
-        return null
+function isAhead(settings: SpoilerSettings, { episodeNumber, watchedProgress }: EpisodeArgs): boolean {
+    if (!settings.hideAnimeSpoilers || episodeNumber == null) return false
+    const allowed = (watchedProgress ?? 0) + (settings.hideAnimeSpoilerSkipNextEpisode ? 1 : 0)
+    return episodeNumber > allowed
+}
+
+/** What of an episode is hidden */
+export function episodeSpoilerState(settings: SpoilerSettings, args: EpisodeArgs, shownMedia: ShownMedia) {
+    const { mediaId, spoilerMode = "blur" } = args
+    const alwaysShown = !!mediaId && mediaId > 0 && !!shownMedia[String(mediaId)]
+    const isSpoiler = !alwaysShown && (args.spoilerActive ?? isAhead(settings, args))
+    const hideImage = isSpoiler && settings.hideAnimeSpoilerThumbnails
+    const hideTitle = isSpoiler && settings.hideAnimeSpoilerTitles
+    return {
+        isSpoiler,
+        blurImage: hideImage && spoilerMode === "blur",
+        replaceImage: hideImage && spoilerMode === "replace",
+        blurTitle: hideTitle && spoilerMode === "blur",
+        hideFileName: hideTitle,
     }
-
-    return String(mediaId)
 }
 
-export function useAnimeSpoilerOverride(mediaId?: number | null) {
-    const mediaKey = getMediaKey(mediaId)
-
-    const mediaOverrideAtom = React.useMemo(() => {
-        if (!mediaKey) {
-            return emptyAnimeSpoilerOverrideAtom
-        }
-
-        return selectAtom(__animeSpoilers_unhiddenMediaAtom, data => !!data[mediaKey])
-    }, [mediaKey])
-
-    return useAtomValue(mediaOverrideAtom)
+export function useEpisodeSpoilerState(settings: SpoilerSettings, args: EpisodeArgs) {
+    return episodeSpoilerState(settings, args, useAtomValue(shownMediaAtom))
 }
 
-function isEpisodeSpoiler(settings: AnimeSpoilerSettings, episodeNumber?: number | null, watchedProgress?: number | null) {
-    if (!settings.hideAnimeSpoilers || episodeNumber == null) {
-        return false
-    }
-
-    const normalizedProgress = watchedProgress ?? 0
-    const adjustedProgressNumber = normalizedProgress + (settings.hideAnimeSpoilerSkipNextEpisode ? 1 : 0)
-
-    return episodeNumber > adjustedProgressNumber
+/** Continue watching shows the next episode only, so it hides nothing when that one may be seen */
+export function useContinueWatchingSpoilers(settings: SpoilerSettings): boolean {
+    return settings.hideAnimeSpoilers && !settings.hideAnimeSpoilerSkipNextEpisode
 }
 
-export function useEpisodeSpoilerState(settings: AnimeSpoilerSettings, options: EpisodeSpoilerStateOptions) {
-    const {
-        mediaId,
-        episodeNumber,
-        watchedProgress,
-        spoilerMode = "blur",
-        spoilerActive,
-    } = options
-
-    const isUnhiddenMedia = useAnimeSpoilerOverride(mediaId)
-
-    return React.useMemo(() => {
-        const isSpoiler = !isUnhiddenMedia && (spoilerActive ?? isEpisodeSpoiler(settings, episodeNumber, watchedProgress))
-
-        return {
-            isSpoiler,
-            blurImage: isSpoiler && settings.hideAnimeSpoilerThumbnails && spoilerMode === "blur",
-            replaceImage: isSpoiler && settings.hideAnimeSpoilerThumbnails && spoilerMode === "replace",
-            blurTitle: isSpoiler && settings.hideAnimeSpoilerTitles && spoilerMode === "blur",
-            replaceTitle: isSpoiler && settings.hideAnimeSpoilerTitles && spoilerMode === "replace",
-            blurDescription: isSpoiler && settings.hideAnimeSpoilerDescriptions,
-            hideFileName: isSpoiler && settings.hideAnimeSpoilerTitles,
-        }
-    }, [
-        episodeNumber,
-        isUnhiddenMedia,
-        settings.hideAnimeSpoilers,
-        settings.hideAnimeSpoilerDescriptions,
-        settings.hideAnimeSpoilerSkipNextEpisode,
-        settings.hideAnimeSpoilerThumbnails,
-        settings.hideAnimeSpoilerTitles,
-        spoilerActive,
-        spoilerMode,
-        watchedProgress,
-    ])
+export function useMissingEpisodeSpoilers(settings: SpoilerSettings): boolean {
+    return settings.hideAnimeSpoilers
 }
 
-export function useContinueWatchingSpoilers(settings: AnimeSpoilerSettings) {
-    return React.useMemo(() => {
-        return settings.hideAnimeSpoilers && !settings.hideAnimeSpoilerSkipNextEpisode
-    }, [settings.hideAnimeSpoilers, settings.hideAnimeSpoilerSkipNextEpisode])
-}
-
-export function useMissingEpisodeSpoilers(settings: AnimeSpoilerSettings) {
-    return React.useMemo(() => {
-        return settings.hideAnimeSpoilers
-    }, [settings.hideAnimeSpoilers])
-}
-
-/** The anime's own picture in place of an episode's: ani.zip's landscape "Fanart" when the caller has it, then AniList's */
-export function getSpoilerFreeAnimeImage(anime?: Pick<AL_BaseAnime, "bannerImage" | "coverImage"> | null, fanart?: string | null) {
-    return fanart || anime?.bannerImage || anime?.coverImage?.extraLarge || anime?.coverImage?.large || anime?.coverImage?.medium
+/** A picture of the anime itself in place of the episode's: the wide fanart, then AniList's banner and cover */
+export function getSpoilerFreeAnimeImage(
+    anime?: Pick<AL_BaseAnime, "bannerImage" | "coverImage"> | null,
+    fanart?: string | null,
+): string | undefined {
+    const cover = anime?.coverImage
+    return [fanart, anime?.bannerImage, cover?.extraLarge, cover?.large, cover?.medium].find(Boolean) ?? undefined
 }

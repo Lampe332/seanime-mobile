@@ -1,126 +1,79 @@
-type LanguageSource = {
-    label?: string;
-    language?: string;
-};
+type Track = { label?: string; language?: string; title?: string }
 
-type LanguageMatchSource = LanguageSource & {
-    title?: string;
-};
+/** What subtitle tracks call a language, after its code */
+const NAMES = `
+en eng english
+ru rus russian
+fr fre fra french français
+de ger deu german deutsch
+es spa spanish español castellano
+it ita italian italiano
+pt por portuguese português brazilian
+nl dut nld dutch nederlands
+pl pol polish polski
+uk ukr ukrainian
+ja jpn japanese
+zh chi zho chinese
+ko kor korean
+ar ara arabic
+hi hin hindi
+tr tur turkish
+vi vie vietnamese
+sv swe swedish svenska
+da dan danish dansk
+fi fin finnish suomi
+no nor norwegian norsk
+el gre greek
+he heb hebrew
+id ind indonesian
+th tha thai
+`
 
-const LANG_MAP: Record<string, string> = {
-    en: "en", eng: "en", english: "en",
-    ru: "ru", rus: "ru", russian: "ru",
-    fr: "fr", fre: "fr", fra: "fr", french: "fr",
-    de: "de", ger: "de", deu: "de", german: "de",
-    es: "es", spa: "es", spanish: "es",
-    it: "it", ita: "it", italian: "it",
-    pt: "pt", por: "pt", portuguese: "pt",
-    nl: "nl", dut: "nl", nld: "nl", dutch: "nl",
-    pl: "pl", pol: "pl", polish: "pl",
-    uk: "uk", ukr: "uk", ukrainian: "uk",
-    ja: "ja", jpn: "ja", japanese: "ja",
-    zh: "zh", chi: "zh", zho: "zh", chinese: "zh",
-    ko: "ko", kor: "ko", korean: "ko",
-    ar: "ar", ara: "ar", arabic: "ar",
-    hi: "hi", hin: "hi", hindi: "hi",
-    tr: "tr", tur: "tr", turkish: "tr",
-    vi: "vi", vie: "vi", vietnamese: "vi",
-    sv: "sv", swe: "sv", swedish: "sv",
-    da: "da", dan: "da", danish: "da",
-    fi: "fi", fin: "fi", finnish: "fi",
-    no: "no", nor: "no", norwegian: "no",
-    el: "el", gre: "el", greek: "el",
-    he: "he", heb: "he", hebrew: "he",
-    id: "id", ind: "id", indonesian: "id",
-    th: "th", tha: "th", thai: "th",
+const CODES = new Map(NAMES.trim().split("\n").flatMap(line => {
+    const names = line.split(" ")
+    return names.map(name => [name, names[0]] as const)
+}))
 
-    deutsch: "de",
-    español: "es", castellano: "es",
-    français: "fr",
-    italiano: "it",
-    português: "pt", brazilian: "pt",
-    polski: "pl",
-    nederlands: "nl",
-    dansk: "da",
-    suomi: "fi",
-    norsk: "no",
-    svenska: "sv",
-}
-
-const SCRIPT_CHECKS = [
-    { code: "ko", re: /[\uAC00-\uD7AF]/ },        // Hangul
-    { code: "ja", re: /[\u3040-\u30FF]/ },        // Hiragana/Katakana
-    { code: "zh", re: /[\u4E00-\u9FFF]/ },        // Han (Chinese)
-    { code: "uk", re: /[ЄІЇҐєіїґ]/ },             // Specific Ukrainian Cyrillic
-    { code: "ru", re: /[\u0400-\u04FF]/ },        // General Cyrillic
-    { code: "th", re: /[\u0E00-\u0E7F]/ },        // Thai
-    { code: "ar", re: /[\u0600-\u06FF]/ },        // Arabic
-    { code: "he", re: /[\u0590-\u05FF]/ },        // Hebrew
-    { code: "el", re: /[\u0370-\u03FF]/ },        // Greek
-    { code: "hi", re: /[\u0900-\u097F]/ },        // Devanagari
-    { code: "bn", re: /[\u0980-\u09FF]/ },        // Bengali
-    { code: "vi", re: /[ạảầấậẩẫăằắặẳẵẹẻẽềếệểễịỉĩọỏồốộổỗơờớợởỡụủũưừứựửữỳỵỷỹđ]/ }, // Vietnamese only, not the accents it shares with French/Spanish/Portuguese
+/** The first match wins: kana before ideographs (Japanese has both), Ukrainian letters before Cyrillic */
+const SCRIPTS: [RegExp, string][] = [
+    [/[\uac00-\ud7a3]/, "ko"],
+    [/[\u3040-\u30ff]/, "ja"],
+    [/[\u3400-\u4dbf\u4e00-\u9fff]/, "zh"],
+    [/[єіїґ]/i, "uk"],
+    [/[\u0400-\u04ff]/, "ru"],
+    [/[\u0e00-\u0e7f]/, "th"],
+    [/[\u0600-\u06ff]/, "ar"],
+    [/[\u0590-\u05ff]/, "he"],
+    [/[\u0370-\u03ff]/, "el"],
+    [/[\u0900-\u097f]/, "hi"],
+    [/[\u0980-\u09ff]/, "bn"],
+    // only letters French, Spanish and Portuguese do not have
+    [/[\u1ea0-\u1ef9ơưđ]/i, "vi"],
 ]
 
-const HAS_NON_ASCII = /[^\u0000-\u007f]/
+const clean = (text: string | undefined) => text?.trim().toLowerCase() ?? ""
+const wordsOf = (text: string | undefined) => clean(text).split(/[^a-z0-9\u00c0-\u00ff]+/).filter(Boolean)
+const codeOf = (tag: string) => CODES.get(tag) ?? (tag.length === 2 ? tag : null)
 
-const TOKENIZER = /[a-z0-9\u00C0-\u00FF]+/g
-
-export function detectTrackLanguage(source: LanguageSource): string | null {
-    if (source.language) {
-        const cleanLang = source.language.trim().toLowerCase()
-        if (LANG_MAP[cleanLang]) return LANG_MAP[cleanLang]
-        if (cleanLang.length === 2) return cleanLang // Fallback for valid ISO codes
-    }
-
-    if (!source.label) return null
-    const label = source.label
-
-    if (HAS_NON_ASCII.test(label)) {
-        for (let i = 0; i < SCRIPT_CHECKS.length; i++) {
-            if (SCRIPT_CHECKS[i].re.test(label)) {
-                return SCRIPT_CHECKS[i].code
-            }
-        }
-    }
-
-    const lowerLabel = label.toLowerCase()
-    const tokens = lowerLabel.match(TOKENIZER)
-
-    if (tokens) {
-        for (let i = 0; i < tokens.length; i++) {
-            const match = LANG_MAP[tokens[i]]
-            if (match) return match
-        }
-    }
-
-    return null
+function codeOfLabel(label: string): string | null {
+    const script = SCRIPTS.find(([letters]) => letters.test(label))
+    if (script) return script[1]
+    const name = wordsOf(label).find(word => CODES.has(word))
+    return name ? CODES.get(name)! : null
 }
 
-function tokenizeLanguageValue(value?: string | null): string[] {
-    return value?.toLowerCase().match(TOKENIZER) ?? []
+/** The language code of a track: its tag, else what its label says */
+export function detectTrackLanguage(source: { label?: string; language?: string }): string | null {
+    return codeOf(clean(source.language)) ?? codeOfLabel(source.label ?? "")
 }
 
-export function isTrackLanguageMatch(source: LanguageMatchSource, preference: string): boolean {
-    const pref = preference.trim().toLowerCase()
-    if (!pref) return false
+/** Whether a track is in the preferred language, given as a code or a name */
+export function isTrackLanguageMatch(source: Track, preference: string): boolean {
+    const wanted = clean(preference)
+    if (!wanted) return false
+    const code = codeOf(wanted) ?? wanted
 
-    const normalizedPref = detectTrackLanguage({ language: pref }) || pref
-    const trackLang = detectTrackLanguage({
-        language: source.language,
-        label: source.label ?? source.title,
-    })
-    if (trackLang && trackLang === normalizedPref) return true
-
-    const lang = source.language?.trim().toLowerCase()
-    if (lang && (lang === pref || lang === normalizedPref)) return true
-    if (lang) {
-        const langTokens = tokenizeLanguageValue(lang)
-        if (langTokens.some(token => token === pref || detectTrackLanguage({ language: token }) === normalizedPref)) return true
-    }
-
-    return [
-        ...tokenizeLanguageValue(source.label),
-        ...tokenizeLanguageValue(source.title),
-    ].some(token => token === pref || detectTrackLanguage({ language: token }) === normalizedPref)
+    if (detectTrackLanguage({ language: source.language, label: source.label || source.title }) === code) return true
+    return [clean(source.language), ...[source.language, source.label, source.title].flatMap(wordsOf)]
+        .some(word => word === wanted || word === code || codeOf(word) === code)
 }

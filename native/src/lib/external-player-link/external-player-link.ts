@@ -1,99 +1,72 @@
-import { withoutServerError } from "@/lib/server/without-server"
 import { toast } from "@/components/ui/toast/toast-store"
 import { logger } from "@/lib/helpers/debug"
 import { withoutTokens } from "@/lib/helpers/log-safe"
+import { withoutServerError } from "@/lib/server/without-server"
 
 const log = logger("EXTERNAL PLAYER LINK")
 
+const withoutReservedCharacters = (title: string) => title.replace(/[\\/:*?"<>|]/g, "")
+
+/** In an intent these two begin a new field ("…;package=other"); Android decodes the values again */
+const asIntentValue = (value: string) => value.replaceAll(";", "%3B").replaceAll("#", "%23")
+
+/** The link that opens a stream in another player, filled in from the user's template ("vlc://{url}") */
 export class ExternalPlayerLink {
+    private url = ""
+    private subtitleUrls: string[] = []
+    private episodeNumber: number | undefined
+    private mediaTitle = ""
 
-    private _playerLink = ""
-    private _urlToSend = ""
-    private _subtitleUrls: string[] = []
-    private _episodeNumber: number | null = null
-    private _mediaTitle: string | null = null
-
-    constructor(playerLink: string) {
-        this._playerLink = playerLink
-    }
+    constructor(private readonly playerLink: string) {}
 
     setUrl(url: string) {
-        this._urlToSend = url
+        this.url = url
     }
 
     setSubtitleUrls(urls: string[]) {
-        this._subtitleUrls = urls
+        this.subtitleUrls = urls
     }
 
     setEpisodeNumber(ep: number | undefined) {
-        this._episodeNumber = ep ?? null
+        this.episodeNumber = ep
     }
 
     setMediaTitle(title: string | undefined) {
-        this._mediaTitle = title ?? null
+        this.mediaTitle = title ?? ""
     }
 
-    /** A stream address of the server (endpoint): the app has no server, so there is none to send (toast) */
-    to(props: { endpoint: string }) {
-        toast.error(withoutServerError(props.endpoint.split("?")[0]).message)
+    /** A stream of the server: there is none, so this only says so */
+    to({ endpoint }: { endpoint: string }) {
+        toast.error(withoutServerError(endpoint.split("?")[0]).message)
     }
 
-    getFullUrl() {
-        const urlToSend = this._getUrlToSend()
-        log.info("Sending URL to external player", withoutTokens(urlToSend))
-        return this._formatFinalUrl(urlToSend)
-    }
+    getFullUrl(): string {
+        const template = this.playerLink
+        const address = template.includes("?") ? encodeURIComponent : (url: string) => url
+        const value = template.startsWith("intent://") ? asIntentValue : (text: string) => text
 
-    private _getUrlToSend() {
-        return this._formatTemplateUrl(this._urlToSend)
-    }
+        log.info("Sending URL to external player", withoutTokens(this.url))
 
-    private _formatTemplateUrl(url: string) {
-        const urlToSend = url
-        if (this._playerLink.includes("?")) {
-            return encodeURIComponent(urlToSend)
+        const title = this.mediaTitle
+        const formattedTitle = this.episodeNumber !== undefined && title ? `Episode ${this.episodeNumber} - ${title}` : title
+        const subtitles = this.subtitleUrls.map(url => value(address(url)))
+        const once: Record<string, string> = {
+            mediaTitle: value(withoutReservedCharacters(title)),
+            formattedTitle: value(withoutReservedCharacters(formattedTitle)),
+            episodeNumber: String(this.episodeNumber ?? ""),
+            mime: "video/webm",
         }
-        return urlToSend
-    }
 
-    private _cleanTitle(title: string) {
-        return title.replace(/[\\/:*?"<>|]/g, "")
-    }
-
-    /**
-     * In an intent:// link a ";" or "#" of a text value would start a new field ("…;package=other"), so they go in
-     * encoded as %3B and %23 (Android decodes intent values). Other links keep the value as it is.
-     */
-    private _intentSafe(value: string) {
-        if (!this._playerLink.startsWith("intent://")) return value
-        return value.replace(/[;#]/g, c => encodeURIComponent(c))
-    }
-
-    private _formatFinalUrl(url: string): string {
-        let link = this._playerLink
-        link = link.replace("{mediaTitle}", this._intentSafe(this._cleanTitle(this._mediaTitle ?? "")))
-        link = link.replace("{episodeNumber}", this._episodeNumber?.toString?.() ?? "")
-        link = link.replace("{mime}", "video/webm")
-        const subtitleUrls = this._subtitleUrls.map(url => this._intentSafe(this._formatTemplateUrl(url)))
-        link = link.replaceAll("{subtitleUrl}", subtitleUrls[0] ?? "")
-        link = link.replaceAll("{subtitleUrls}", subtitleUrls.join(","))
-        if (link.includes("{formattedTitle}")) {
-            let title = this._mediaTitle ?? ""
-            if (this._episodeNumber !== null && !!title.length) {
-                title = `Episode ${this._episodeNumber} - ${title}`
-            }
-            link = link.replace("{formattedTitle}", this._intentSafe(this._cleanTitle(title ?? "")))
-        }
+        // functions as replacement: a "$&" in a title is text
+        let link = template
+            .replaceAll("{subtitleUrls}", () => subtitles.join(","))
+            .replaceAll("{subtitleUrl}", () => subtitles[0] ?? "")
+        for (const [name, text] of Object.entries(once)) link = link.replace(`{${name}}`, () => text)
         log.info("Formatted external player link", withoutTokens(link))
-        // e.g. "mpv://http://localhost:43214/stream/..."
-        // e.g. "intent://http://localhost:43214/stream/...#Intent;package=org.videolan.vlc;scheme=http;end"
-        let retUrl = link.replace("{url}", url)
 
-        if (link.startsWith("intent://")) {
-            // e.g. "intent://localhost:43214/stream/...#Intent;package=org.videolan.vlc;scheme=http;end"
-            retUrl = retUrl.replace("intent://http://", "intent://").replace("intent://https://", "intent://")
-        }
-
-        return retUrl
+        // last, so nothing inside the address is taken for a placeholder
+        return link
+            .replace("{url}", () => address(this.url))
+            .replace(/^intent:\/\/https?:\/\//, "intent://")
     }
 }
