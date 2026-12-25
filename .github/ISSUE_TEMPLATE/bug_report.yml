@@ -26,7 +26,7 @@ body:
     attributes:
       label: App version
       description: You find it under *Settings → About*.
-      placeholder: "4.6.1"
+      placeholder: "4.6.2"
     validations:
       required: true
 
