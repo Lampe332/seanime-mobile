@@ -5,7 +5,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'src/core/extensions/contract/*'],
+    ignores: ['dist/*'],
   },
   {
     // Logic copied unchanged from backend/seanime-web (docs/NATIVE-UMBAU.md ﾂｧ3.2). It was written before the React

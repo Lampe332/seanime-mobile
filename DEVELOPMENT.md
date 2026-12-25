@@ -9,7 +9,6 @@ A short map for people who want to change the code. How to build an APK is in [d
 | `native/` | The app: React Native and Expo in TypeScript |
 | `native/src/main/` | The screens |
 | `native/src/core/` | The app's own core: extensions, streams, library, downloads, torrents, trackers, account and more. It answers the screens on the device |
-| `native/src/core/extensions/contract/` | Seanime's extension contract (`.d.ts` files). Do not edit it |
 | `native/src/lib/` | Shared helpers: languages, updates, theme, navigation, backup |
 | `native/src/lib/i18n/` | One JSON file per language, except English and German |
 | `native/modules/` | Native modules for torrents, casting, downloads, encryption, extensions and Liquid Glass |

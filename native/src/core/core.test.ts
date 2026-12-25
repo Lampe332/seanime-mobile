@@ -52,8 +52,7 @@ describe("core boundary", () => {
     function sourceFiles(dir: string): string[] {
         return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
             const file = path.join(dir, entry.name)
-            // the extension contract is Seanime's own .d.ts, copied unchanged (extensions/contract/README.md)
-            if (entry.isDirectory()) return entry.name === "contract" ? [] : sourceFiles(file)
+            if (entry.isDirectory()) return sourceFiles(file)
             return /\.tsx?$/.test(entry.name) && !/\.test\.ts$/.test(entry.name) ? [file] : []
         })
     }

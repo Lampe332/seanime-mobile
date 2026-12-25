@@ -23,7 +23,7 @@ The languages are JSON files in [`native/src/lib/i18n/`](native/src/lib/i18n/), 
 Some rules for this repository:
 
 - Don't add sources, links to content or extensions. The app starts empty on purpose.
-- Don't edit `native/src/core/extensions/contract/`. These files are Seanime's extension contract.
+- Keep the names and shapes extensions see (Seanime's plugin API). Extensions from other people rely on them.
 - Don't commit signing keys, tokens or `.env` files.
 
 Your contribution is licensed under the [GPL-3.0](LICENSE), like the rest of the app.
