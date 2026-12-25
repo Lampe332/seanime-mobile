@@ -1,4 +1,4 @@
-import { Manga_Collection, Manga_CollectionList } from "@/api/generated/types"
+import { Manga_Collection, Manga_CollectionList } from "@/api/types"
 import { MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 
 /** The phone library's list tabs. Rereading arrives inside Reading: the server merges it into that list. */

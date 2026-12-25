@@ -1,5 +1,5 @@
 import { askPlayOnLoad, playEpisodeKey } from "@/main/_features/player/player-chrome"
-import type { Anime_Entry, NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/generated/types"
+import type { Anime_Entry, NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/types"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { forEpisodeType, usePluginActions, useRunPluginAction } from "@/main/_features/plugin/plugin-actions"
 import {

@@ -1,4 +1,4 @@
-import { Status } from "@/api/generated/types"
+import { Status } from "@/api/types"
 import { atom } from "jotai"
 import { atomWithStorage } from "@/lib/storage"
 

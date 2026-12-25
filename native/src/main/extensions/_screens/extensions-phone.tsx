@@ -1,6 +1,6 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { HostExtensionsSection, useCheckHostUpdates, useHostPickerSources } from "@/aniyomi"
-import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/generated/types"
+import type { ExtensionRepo_AllExtensions, Extension_Extension } from "@/api/types"
 import { useGetAllExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection, useLastData } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"

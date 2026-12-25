@@ -1,7 +1,7 @@
 import { headSlots } from "@/components/shared/page-head"
 import { useTr } from "@/lib/app-language"
 import { usePart } from "@/lib/theme/use-ui-settings"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { PhoneScreen } from "@/components/shared/phone-screen"
 import { useTabletLayout } from "@/lib/use-tablet-ui"
 import { PluginWebviewSlot } from "@/main/_features/plugin/plugin-webview"

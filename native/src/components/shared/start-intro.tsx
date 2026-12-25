@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { haptic } from "@/lib/feedback"
 import {
     appIsReady, fadedVolume, firstFrame, firstFrameMissed, homeQueriesDone, INTRO_TIMELINE, INTRO_VIDEO, introAlreadyRan, introLook, introStep, introVideoSize,

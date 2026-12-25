@@ -2,7 +2,7 @@
 
 import React from "react"
 import { View } from "react-native"
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 import { useGetMyShows } from "@/api/hooks/other_sources.hooks"
 import { SectionTitle } from "@/components/ui/text/text"
 import { cn } from "@/components/ui/core/styling"

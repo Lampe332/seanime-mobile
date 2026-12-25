@@ -1,6 +1,6 @@
 import { usePageBottomPad, usePageTop, usePhonePageTint, usePullRefresh } from "@/components/shared/phone-screen"
 import { cn } from "@/components/ui/core/styling"
-import type { Manga_CollectionEntry, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/generated/types"
+import type { Manga_CollectionEntry, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/types"
 import { useUpdateTheme } from "@/api/hooks/theme.hooks"
 import { useGetMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"

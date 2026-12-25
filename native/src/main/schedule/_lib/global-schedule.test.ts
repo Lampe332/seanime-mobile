@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import type { AL_ListRecentAnime } from "@/api/generated/types"
+import type { AL_ListRecentAnime } from "@/api/types"
 import { fetchGlobalScheduleDay, fetchGlobalScheduleRange } from "./global-schedule"
 
 const row = (id: number, mediaId = id, airingAt = new Date("2026-10-15T12:00:00Z").getTime() / 1000) => ({ id, airingAt, episode: 3, media: { id: mediaId, type: "ANIME", format: "TV", episodes: 12, title: { userPreferred: `Anime ${mediaId}` }, coverImage: { large: "cover.jpg" } } })

@@ -1,4 +1,4 @@
-// geschrieben nach: der Adresse FILECACHE.RemoveFileCacheBucket in src/api/generated/endpoints.ts (DELETE /api/v1/filecache/bucket, Feld `bucket`, Antwort true) und dem, was der Kern selbst behält (manga/manga.ts, streams/onlinestream.ts); kein Server-Quelltext
+// geschrieben nach: der Adresse FILECACHE.RemoveFileCacheBucket in src/api/endpoints.ts (DELETE /api/v1/filecache/bucket, Feld `bucket`, Antwort true) und dem, was der Kern selbst behält (manga/manga.ts, streams/onlinestream.ts); kein Server-Quelltext
 import { CoreError } from "./errors"
 import { forgetMangaCache } from "./manga/manga"
 import { forgetStreamCache } from "./streams/onlinestream"

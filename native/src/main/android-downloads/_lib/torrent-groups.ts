@@ -1,4 +1,4 @@
-import type { TorrentClient_Torrent } from "@/api/generated/types"
+import type { TorrentClient_Torrent } from "@/api/types"
 
 /*
  * The sections of the Torrents tab (torrent-downloads.tsx), by the status of core/torrent/client.ts `clientStatusOf`.

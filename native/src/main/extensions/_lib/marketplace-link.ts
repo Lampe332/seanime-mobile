@@ -2,7 +2,7 @@
 // einer http(s)-Adresse, die offizielle als `marketplace.json` im Hauptordner ihres GitHub-Repos) und den Link-Formen von GitHub
 // (github.com/<owner>/<repo>[/blob|raw|tree/<ref>/<pfad>], raw.githubusercontent.com/<owner>/<repo>[/refs/heads]/<ref>/<pfad>)
 
-import type { Extension_Extension } from "@/api/generated/types"
+import type { Extension_Extension } from "@/api/types"
 import { DEFAULT_MARKETPLACE_URL as OFFICIAL_MARKETPLACE_URL } from "@/core/extensions/manage/manage"
 import { hasPlainHost, isMarketplaceExtension } from "./extensions-phone"
 import { isWebUrl } from "./extensions-screen"

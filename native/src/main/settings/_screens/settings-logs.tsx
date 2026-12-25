@@ -1,6 +1,6 @@
 import { useServerMutation } from "@/api/client/requests"
-import type { RemoveFileCacheBucket_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { RemoveFileCacheBucket_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate } from "@/lib/app-language"
 import { makeDiagnosticReport } from "@/lib/diagnostics/collect-diagnostics"

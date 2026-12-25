@@ -1,4 +1,4 @@
-import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup, Summary_ScanSummaryItem } from "@/api/generated/types"
+import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup, Summary_ScanSummaryItem } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /* Logic of the scan summaries screen (web scan-summaries-phone.tsx) without the screen. */

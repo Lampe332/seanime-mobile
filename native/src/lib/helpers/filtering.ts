@@ -11,7 +11,7 @@ import {
     Continuity_WatchHistory,
     Manga_CollectionEntry,
     Manga_MangaLatestChapterNumberItem,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { anilist_getUnwatchedCount } from "@/lib/helpers/media"
 import { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"

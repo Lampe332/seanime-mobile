@@ -1,4 +1,4 @@
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent, Torrent_TorrentMetadata } from "@/api/generated/types"
+import type { Habari_Metadata, HibikeTorrent_AnimeTorrent, Torrent_TorrentMetadata } from "@/api/types"
 import { parse } from "@/core/extensions/helpers/prelude/habari"
 import React from "react"
 

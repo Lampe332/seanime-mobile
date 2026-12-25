@@ -1,4 +1,4 @@
-import type { AL_BaseManga, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_ProviderDownloadMap } from "@/api/generated/types"
+import type { AL_BaseManga, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_ProviderDownloadMap } from "@/api/types"
 import { getDecimalFromChapter } from "@/main/manga/_lib/handle-manga-utils"
 
 /*

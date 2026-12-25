@@ -1,8 +1,8 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
 import type { SeaError } from "@/api/client/requests"
-import type { NakamaCreateWatchParty_Variables, NakamaJoinWatchParty_Variables, NakamaPlayVideo_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Nakama_MessageResponse } from "@/api/generated/types"
+import type { NakamaCreateWatchParty_Variables, NakamaJoinWatchParty_Variables, NakamaPlayVideo_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Nakama_MessageResponse } from "@/api/types"
 import { onlyWithServer } from "@/lib/server/without-server"
 
 const { NAKAMA } = API_ENDPOINTS

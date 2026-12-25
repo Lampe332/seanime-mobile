@@ -4,7 +4,7 @@ import {
     AL_BaseManga,
     AL_MangaCollection_MediaListCollection_Lists,
     Nullish,
-} from "@/api/generated/types"
+} from "@/api/types"
 
 /** Pure helpers of the yearly review ("Wrapped"): what the user finished in one year, counted from their own lists. */
 

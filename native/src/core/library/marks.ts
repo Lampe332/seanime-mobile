@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api und api-schreibend vom 13.11.2026 (ANIME_ENTRIES.GetAnimeEntrySilenceStatus/ToggleAnimeEntrySilenceStatus, METADATA.GetMediaMetadataParent/SaveMediaMetadataParent/DeleteMediaMetadataParent: Antworten vor und nach dem Ändern), den App-Typen der Anfragen (src/api/generated/endpoint.types.ts) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api und api-schreibend vom 13.11.2026 (ANIME_ENTRIES.GetAnimeEntrySilenceStatus/ToggleAnimeEntrySilenceStatus, METADATA.GetMediaMetadataParent/SaveMediaMetadataParent/DeleteMediaMetadataParent: Antworten vor und nach dem Ändern), den App-Typen der Anfragen (src/api/types/variables.ts) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"

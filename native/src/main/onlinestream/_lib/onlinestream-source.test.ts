@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Onlinestream_Episode, Onlinestream_EpisodeSource, Onlinestream_VideoSource } from "@/api/generated/types"
+import type { AL_BaseAnime, Onlinestream_Episode, Onlinestream_EpisodeSource, Onlinestream_VideoSource } from "@/api/types"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"

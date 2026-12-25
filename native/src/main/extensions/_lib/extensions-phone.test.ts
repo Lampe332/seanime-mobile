@@ -1,4 +1,4 @@
-import type { Extension_Extension } from "@/api/generated/types"
+import type { Extension_Extension } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { extensionMeta, filterMarketplace, getInstalledOverview, installedCount, hasPlainHost, isAdultExtension, isExtensionIconUrl, languageKey, languageRank } from "./extensions-phone"
 

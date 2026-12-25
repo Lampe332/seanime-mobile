@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { HibikeManga_SearchResult, Manga_Entry } from "@/api/generated/types"
+import type { HibikeManga_SearchResult, Manga_Entry } from "@/api/types"
 import { useGetMangaMapping, useMangaManualMapping, useMangaManualSearch, usePreviewMangaMapping, useRemoveMangaMapping } from "@/api/hooks/manga.hooks"
 import { SearchField } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"

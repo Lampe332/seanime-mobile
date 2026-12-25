@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Episode, Anime_UpcomingEpisode, Continuity_WatchHistory, Models_HomeItem } from "@/api/generated/types"
+import type { AL_BaseAnime, Anime_Episode, Anime_UpcomingEpisode, Continuity_WatchHistory, Models_HomeItem } from "@/api/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"

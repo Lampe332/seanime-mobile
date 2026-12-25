@@ -1,4 +1,4 @@
-import type { ExtensionRepo_OnlinestreamProviderExtensionItem } from "@/api/generated/types"
+import type { ExtensionRepo_OnlinestreamProviderExtensionItem } from "@/api/types"
 import { useListOnlinestreamProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useAtom } from "jotai"
 import React from "react"

@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { HOST_ENDPOINTS } from "@/aniyomi"
 import { MEDIASERVER_ENDPOINTS } from "@/api/hooks/mediaserver.hooks"
 import { TRACKERS_ENDPOINTS } from "@/api/hooks/trackers.hooks"

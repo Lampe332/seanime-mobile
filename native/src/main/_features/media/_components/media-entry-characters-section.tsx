@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, AL_MangaDetailsById_Media } from "@/api/generated/types"
+import type { AL_AnimeDetailsById_Media, AL_MangaDetailsById_Media } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"
 import { openInAppBrowser } from "@/lib/helpers/browser"

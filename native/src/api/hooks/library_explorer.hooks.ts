@@ -1,6 +1,6 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { LibraryExplorer_FileTreeJSON } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { LibraryExplorer_FileTreeJSON } from "@/api/types"
 
 const { GetLibraryExplorerFileTree, RefreshLibraryExplorerFileTree } = API_ENDPOINTS.LIBRARY_EXPLORER
 

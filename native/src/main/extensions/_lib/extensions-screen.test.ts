@@ -1,4 +1,4 @@
-import type { Extension_Extension, ExtensionRepo_AllExtensions } from "@/api/generated/types"
+import type { Extension_Extension, ExtensionRepo_AllExtensions } from "@/api/types"
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"

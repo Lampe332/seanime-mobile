@@ -1,4 +1,4 @@
-import type { HibikeManga_ChapterDetails, Manga_ChapterContainer, Manga_Entry, Manga_MediaDownloadData } from "@/api/generated/types"
+import type { HibikeManga_ChapterDetails, Manga_ChapterContainer, Manga_Entry, Manga_MediaDownloadData } from "@/api/types"
 import { useDeleteMangaDownloadedChapters } from "@/api/hooks/manga_download.hooks"
 import { useGetMangaSourceRefresh, useStartMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"

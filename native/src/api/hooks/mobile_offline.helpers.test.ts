@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { MobileOffline_Failure, MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Failure, MobileOffline_Item } from "@/api/types"
 import { networkReport, offlineFailureText, offlineWaitingText, pendingItems } from "./mobile_offline.helpers"
 
 const de = (_en: string, de: string) => de

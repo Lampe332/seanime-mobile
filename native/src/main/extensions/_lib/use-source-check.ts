@@ -1,6 +1,6 @@
 // geschrieben nach: use-extension-updates.ts, extensions.hooks.ts (useCheckExternalExtension) und anilist.hooks.ts (useAnilistListAnime)
 
-import type { AnilistListAnime_Variables, AnilistListManga_Variables } from "@/api/generated/endpoint.types"
+import type { AnilistListAnime_Variables, AnilistListManga_Variables } from "@/api/types/variables"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useCheckExternalExtension } from "@/api/hooks/extensions.hooks"
 import { useAnilistListManga } from "@/api/hooks/manga.hooks"

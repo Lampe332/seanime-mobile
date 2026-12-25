@@ -1,4 +1,4 @@
-import type { Manga_PageContainer } from "@/api/generated/types"
+import type { Manga_PageContainer } from "@/api/types"
 import { DEFAULT_PAGE_RATIO, isNearStripEnd, stripFitsScreen, stripPageSize, stripPageTops, stripScrollPage } from "@/main/manga/_lib/chapter-reader"
 import { useHandleChapterPageStatus, useHydrateMangaPaginationMap } from "@/main/manga/_lib/handle-chapter-reader"
 import {

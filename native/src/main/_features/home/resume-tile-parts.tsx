@@ -1,4 +1,4 @@
-import type { Anime_Episode } from "@/api/generated/types"
+import type { Anime_Episode } from "@/api/types"
 import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
 import { Text } from "@/components/ui/text/text"
 import { useTr } from "@/lib/app-language"

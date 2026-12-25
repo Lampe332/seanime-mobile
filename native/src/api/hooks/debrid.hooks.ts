@@ -1,8 +1,8 @@
 import { useCoreMutation, useReload } from "@/api/client/core-hooks"
 import type { SeaError } from "@/api/client/requests"
-import type { DebridAddTorrents_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Models_DebridSettings } from "@/api/generated/types"
+import type { DebridAddTorrents_Variables, DebridStartStream_Variables, SaveDebridSettings_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Models_DebridSettings } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 

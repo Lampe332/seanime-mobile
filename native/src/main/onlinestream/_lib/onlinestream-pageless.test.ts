@@ -1,4 +1,4 @@
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { NativePlayer_PlaybackInfo } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import type { LanguagePin, Source } from "./onlinestream-languages"
 import { keepStreamPlace, loadPinned, pagelessFailed, pagelessLoaded, pickPagelessLanguage, pickPagelessQuality, resumedStream, retryPageless, type StreamPlace, streamPlace } from "./onlinestream-pageless"

@@ -1,4 +1,4 @@
-import type { Anime_Entry, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { Anime_Entry, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { useGetAutoSelectProfile } from "@/api/hooks/auto_select.hooks"
 import { useDebridAddTorrents } from "@/api/hooks/debrid.hooks"
 import { useTorrentClientDownload, useTorrentFileList } from "@/api/hooks/torrent_client.hooks"

@@ -1,4 +1,4 @@
-import { Manga_CollectionEntry } from "@/api/generated/types"
+import { Manga_CollectionEntry } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { MANGA_READER_RESUME_MAX_AGE_MS } from "./manga-chapter-reader.atoms"
 import { getMangaContinueReading, getMangaResumeChapter, isMangaContinueIntentFor, MANGA_CONTINUE_INTENT_MAX_AGE_MS } from "./manga-continue"

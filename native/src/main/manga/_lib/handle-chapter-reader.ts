@@ -1,4 +1,4 @@
-import type { AL_BaseManga, Manga_ChapterContainer, Manga_EntryListData, Manga_PageContainer } from "@/api/generated/types"
+import type { AL_BaseManga, Manga_ChapterContainer, Manga_EntryListData, Manga_PageContainer } from "@/api/types"
 import {
     buildPaginationMap,
     clampMangaPageZoom,

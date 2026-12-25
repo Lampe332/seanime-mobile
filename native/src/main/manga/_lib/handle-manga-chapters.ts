@@ -1,4 +1,4 @@
-import { ExtensionRepo_MangaProviderExtensionItem, HibikeManga_ChapterDetails } from "@/api/generated/types"
+import { ExtensionRepo_MangaProviderExtensionItem, HibikeManga_ChapterDetails } from "@/api/types"
 import { useGetMangaEntryChapters } from "@/api/hooks/manga.hooks"
 import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import { isNoEntryFound } from "@/main/onlinestream/_lib/onlinestream-source"

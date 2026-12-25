@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { AL_BaseManga, Manga_ChapterContainer, Manga_DownloadListItem, Models_ChapterDownloadQueueItem } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { AL_BaseManga, Manga_ChapterContainer, Manga_DownloadListItem, Models_ChapterDownloadQueueItem } from "@/api/types"
 import { useServerQuery } from "@/api/client/requests"
 import { useClearAllChapterDownloadQueue, useDeleteMangaDownloadedChapters, useResetErroredChapterDownloadQueue, useStartMangaDownloadQueue, useStopMangaDownloadQueue } from "@/api/hooks/manga_download.hooks"
 import { useGetMangaEntry } from "@/api/hooks/manga.hooks"

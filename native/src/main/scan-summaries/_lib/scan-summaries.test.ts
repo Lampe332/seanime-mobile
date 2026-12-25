@@ -1,4 +1,4 @@
-import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup } from "@/api/generated/types"
+import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { levelOf, logText, matchesQuery, newestScans, readFromName, visibleGroups } from "./scan-summaries"
 

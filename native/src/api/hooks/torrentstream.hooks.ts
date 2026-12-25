@@ -4,9 +4,9 @@ import type {
     DeleteTorrentstreamBatchHistory_Variables,
     SaveTorrentstreamSettings_Variables,
     TorrentstreamStartStream_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Models_TorrentstreamSettings, Torrentstream_BatchHistoryResponse } from "@/api/generated/types"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Models_TorrentstreamSettings, Torrentstream_BatchHistoryResponse } from "@/api/types"
 import type { Nullish } from "@/types/common"
 
 const { STATUS, TORRENT_CLIENT, TORRENTSTREAM } = API_ENDPOINTS

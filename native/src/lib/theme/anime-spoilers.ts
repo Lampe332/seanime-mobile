@@ -1,4 +1,4 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 import { atomWithStorage } from "@/lib/storage"
 import type { ThemeSettingsHook } from "@/lib/theme/theme-hooks"
 import { useAtomValue } from "jotai/react"

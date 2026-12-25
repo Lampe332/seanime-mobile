@@ -1,8 +1,8 @@
 import { useCoreMutation, useReload } from "@/api/client/core-hooks"
-import type { ScanLocalFiles_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { useRefreshLibraryExplorerFileTree } from "@/api/generated/library_explorer.hooks"
-import type { Anime_LocalFile } from "@/api/generated/types"
+import type { ScanLocalFiles_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { useRefreshLibraryExplorerFileTree } from "@/api/hooks/library_explorer.hooks"
+import type { Anime_LocalFile } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 

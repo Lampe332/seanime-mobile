@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { AL_BaseAnime, Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { dateFnsLocale, intlLanguage, localSize } from "@/lib/i18n/format"
 import { upath } from "@/lib/helpers/upath"

@@ -1,4 +1,4 @@
-import type { INTERNAL_FeatureKey } from "@/api/generated/types"
+import type { INTERNAL_FeatureKey } from "@/api/types"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { createServerPasswordHMACAuth } from "@/lib/server/hmac-auth"
 import { TORRENT_PROVIDER } from "@/lib/server/settings"

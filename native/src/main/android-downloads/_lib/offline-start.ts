@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { MobileOffline_Snapshot } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { MobileOffline_Snapshot } from "@/api/types"
 import { __onlinestream_dubbedPreferenceByMediaAtom } from "@/main/onlinestream/_lib/onlinestream.atoms"
 import { onlineManager, useQueryClient } from "@tanstack/react-query"
 import { useStore } from "jotai"

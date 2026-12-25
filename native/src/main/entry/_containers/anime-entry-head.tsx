@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
+import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/types"
 import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { useImageFade } from "@/components/ui/core/image-fade"
 import { cn } from "@/components/ui/core/styling"

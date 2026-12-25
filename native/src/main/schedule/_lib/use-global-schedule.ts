@@ -1,6 +1,6 @@
 import { useSeaQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { AL_ListRecentAnime } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { AL_ListRecentAnime } from "@/api/types"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { useQuery } from "@tanstack/react-query"
 import { format } from "date-fns/format"

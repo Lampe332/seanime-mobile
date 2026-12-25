@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import type { Anime_Episode } from "@/api/generated/types"
+import type { Anime_Episode } from "@/api/types"
 import { resumeHomeEpisode } from "./home-playback"
 
 const episode = { baseAnime: { id: 209983 }, episodeNumber: 11 } as Anime_Episode

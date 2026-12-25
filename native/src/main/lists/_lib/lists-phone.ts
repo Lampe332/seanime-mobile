@@ -8,7 +8,7 @@ import {
     AL_MangaCollection_MediaListCollection_Lists,
     AL_MangaCollection_MediaListCollection_Lists_Entries,
     AL_MangaStats,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { MEDIA_TAGS } from "@/main/search/_lib/anilist-names"
 import type { Translate } from "@/lib/app-language"
 import { cardProgressLabel } from "@/main/_features/media/_lib/media-card"

@@ -1,4 +1,4 @@
-import { Manga_Collection, Manga_CollectionEntry } from "@/api/generated/types"
+import { Manga_Collection, Manga_CollectionEntry } from "@/api/types"
 import { atom } from "jotai"
 import { atomFamily } from "jotai-family"
 

@@ -1,5 +1,5 @@
-import { useGetLibraryExplorerFileTree, useRefreshLibraryExplorerFileTree } from "@/api/generated/library_explorer.hooks"
-import type { Anime_LocalFile } from "@/api/generated/types"
+import { useGetLibraryExplorerFileTree, useRefreshLibraryExplorerFileTree } from "@/api/hooks/library_explorer.hooks"
+import type { Anime_LocalFile } from "@/api/types"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
 import { useDeleteLocalFiles, useUpdateLocalFiles } from "@/api/hooks/localfiles.hooks"
 import { ActionRow, Facts, LoadingRows, RowGroup, SearchField } from "@/components/shared/phone-kit"

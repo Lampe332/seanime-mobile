@@ -1,4 +1,4 @@
-import type { Models_Theme } from "@/api/generated/types"
+import type { Models_Theme } from "@/api/types"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import React from "react"
 

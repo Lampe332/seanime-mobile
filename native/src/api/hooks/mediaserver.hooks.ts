@@ -1,7 +1,7 @@
 // geschrieben nach: nakama.hooks.ts und app-switches.hooks.ts; die Routen sind core/jellyfin/server-settings.ts
 
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { type SeaError, useServerMutation, useServerQuery } from "../client/requests"
 
 /*

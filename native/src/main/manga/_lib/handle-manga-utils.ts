@@ -1,4 +1,4 @@
-import { HibikeManga_ChapterDetails } from "@/api/generated/types"
+import { HibikeManga_ChapterDetails } from "@/api/types"
 import { useServerHMACAuth, useServerStatus } from "@/main/_hooks/use-server-status"
 import React from "react"
 import { chapterDownloadState, MangaDownloadData } from "./manga-downloads"

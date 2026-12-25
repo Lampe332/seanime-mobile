@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import type { QueryClient, QueryKey } from "@tanstack/react-query"
 
 /** What shows the anime lists, besides the page of the changed title */

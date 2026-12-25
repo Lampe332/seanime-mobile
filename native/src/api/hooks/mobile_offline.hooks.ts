@@ -7,9 +7,9 @@ import {
     MobileOfflineNetwork_Variables,
     MobileOfflinePosition_Variables,
     MobileOfflineSettings_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { MobileOffline_Details, MobileOffline_Item, MobileOffline_Snapshot } from "@/api/generated/types"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { MobileOffline_Details, MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
 import { MOBILE_OFFLINE_EVENT, networkReport } from "@/api/hooks/mobile_offline.helpers"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"

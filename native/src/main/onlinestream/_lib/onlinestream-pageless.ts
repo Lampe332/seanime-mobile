@@ -1,4 +1,4 @@
-import type { NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/generated/types"
+import type { NativePlayer_PlaybackInfo, Onlinestream_Episode } from "@/api/types"
 import type React from "react"
 import { audioSource, type LanguagePin, pickedLanguage, pickedQuality, type Source, streamLanguages } from "./onlinestream-languages"
 import type { OnlinePlayback } from "./onlinestream-player.atoms"

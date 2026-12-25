@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { NativePlayer_PlaybackInfo } from "@/api/types"
 import { endedEarlyText, playerErrorText, playingKind } from "./player-error"
 
 const t = (english: string) => english

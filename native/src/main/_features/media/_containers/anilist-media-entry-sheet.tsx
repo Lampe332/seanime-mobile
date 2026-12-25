@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData } from "@/api/types"
 import { useDeleteAnilistListEntry, useEditAnilistListEntry } from "@/api/hooks/anilist.hooks"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { useUpdateAnimeEntryRepeat } from "@/api/hooks/anime_entries.hooks"

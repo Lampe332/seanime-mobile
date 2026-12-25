@@ -1,4 +1,4 @@
-import type { AL_MangaDetailsById_Media, Manga_Entry } from "@/api/generated/types"
+import type { AL_MangaDetailsById_Media, Manga_Entry } from "@/api/types"
 import { useGetMangaEntry, useGetMangaEntryDetails } from "@/api/hooks/manga.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { ActionRow, RowGroup } from "@/components/shared/phone-kit"

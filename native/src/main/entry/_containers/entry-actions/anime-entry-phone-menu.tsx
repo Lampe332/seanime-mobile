@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/generated/types"
+import type { AL_AnimeDetailsById_Media, Anime_Entry } from "@/api/types"
 import { useDeleteLocalFiles, useUpdateLocalFiles } from "@/api/hooks/localfiles.hooks"
 import { useDeleteMediaMetadataParent, useGetMediaMetadataParent, useSaveMediaMetadataParent } from "@/api/hooks/metadata.hooks"
 import { ActionRow, PickRow, RowGroup } from "@/components/shared/phone-kit"

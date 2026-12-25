@@ -1,4 +1,4 @@
-import { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import { NativePlayer_PlaybackInfo } from "@/api/types"
 import { atomWithImmer } from "jotai-immer"
 
 export type NativePlayerState = {

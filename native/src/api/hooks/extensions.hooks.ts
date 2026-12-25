@@ -10,8 +10,8 @@ import type {
     SetPluginSettingsPinnedTrays_Variables,
     UninstallExternalExtension_Variables,
     UpdateExtensionCode_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
     Extension_Extension,
     ExtensionRepo_AllExtensions,
@@ -25,7 +25,7 @@ import type {
     ExtensionRepo_RepositoryInstallResponse,
     ExtensionRepo_StoredPluginSettingsData,
     ExtensionRepo_UpdateData,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { CheckAnswer, CheckBody } from "@/core/extensions/manage/check"
 import { tr } from "@/lib/app-language"

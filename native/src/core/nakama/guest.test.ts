@@ -1,7 +1,7 @@
-// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Form des Nakama-Mitschnitts, nur Arten, keine Werte) und den App-Typen Nakama_NakamaStatus/Anime_LibraryCollectionEntry/Anime_Entry (src/api/generated/types.ts); kein Server-Quelltext
+// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Form des Nakama-Mitschnitts, nur Arten, keine Werte) und den App-Typen Nakama_NakamaStatus/Anime_LibraryCollectionEntry/Anime_Entry (src/api/types); kein Server-Quelltext
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { Anime_Entry, Anime_LibraryCollectionEntry, Nakama_MessageResponse, Nakama_NakamaStatus } from "@/api/generated/types"
+import type { Anime_Entry, Anime_LibraryCollectionEntry, Nakama_MessageResponse, Nakama_NakamaStatus } from "@/api/types"
 import { mpvHeaderOptions, streamHeadersOf } from "@/main/_features/player/player-logic"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"

@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
+import type { AL_BaseAnime, Anime_Episode } from "@/api/types"
 import { colorChannels, glowAlphaAt, glowStops } from "@/lib/theme/glass-rules"
 import type { GlowStop, Palette, RGB } from "@/lib/theme/palette"
 import type { PartVariant } from "@/lib/theme/ui-settings"

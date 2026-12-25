@@ -1,4 +1,4 @@
-import type { Models_HomeItem } from "@/api/generated/types"
+import type { Models_HomeItem } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import {
     addHomeItem,

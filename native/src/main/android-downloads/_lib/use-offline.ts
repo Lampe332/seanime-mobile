@@ -1,4 +1,4 @@
-import type { MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Item } from "@/api/types"
 import { useGetMobileOfflineSnapshot } from "@/api/hooks/mobile_offline.hooks"
 import { nativePlayer_initialState, nativePlayer_stateAtom } from "@/main/_features/native-player/native-player.atoms"
 import { player_miniAtom, player_offlineItemAtom } from "@/main/_features/player/player.atoms"

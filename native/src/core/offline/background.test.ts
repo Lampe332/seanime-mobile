@@ -1,8 +1,8 @@
-// geschrieben nach: docs/EIGENER-KERN.md §4o (Phase 4b-C1: Warteschlange, während die App nicht vorn ist; Bremse; Bilder und Angaben; Korrektur 4b-C1K: Hinweise vom Gerät, Datei-Abfragen als Wartezeit), den App-Typen MobileOffline_* (native/src/api/generated/types.ts), dem Vertrag des Laders (download/loader.ts), RFC 9110 §10.2.3 (Retry-After); erfundene Werte, keine echte Quelle; kein Server-Quelltext
+// geschrieben nach: docs/EIGENER-KERN.md §4o (Phase 4b-C1: Warteschlange, während die App nicht vorn ist; Bremse; Bilder und Angaben; Korrektur 4b-C1K: Hinweise vom Gerät, Datei-Abfragen als Wartezeit), den App-Typen MobileOffline_* (native/src/api/types), dem Vertrag des Laders (download/loader.ts), RFC 9110 §10.2.3 (Retry-After); erfundene Werte, keine echte Quelle; kein Server-Quelltext
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Item } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"

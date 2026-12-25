@@ -1,4 +1,4 @@
-import type { Anime_Entry, Status } from "@/api/generated/types"
+import type { Anime_Entry, Status } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"

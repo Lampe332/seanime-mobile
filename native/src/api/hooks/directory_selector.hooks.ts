@@ -1,7 +1,7 @@
 import { useServerQuery } from "@/api/client/requests"
-import { DirectorySelector_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { DirectorySelectorResponse } from "@/api/generated/types"
+import { DirectorySelector_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { DirectorySelectorResponse } from "@/api/types"
 
 export function useDirectorySelector(debouncedInput: string) {
     return useServerQuery<DirectorySelectorResponse, DirectorySelector_Variables>({

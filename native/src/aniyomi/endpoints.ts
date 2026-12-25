@@ -1,4 +1,4 @@
-// geschrieben nach: Aniyomi-Plan Phase 2 (Routen-Tabelle), Form wie src/api/generated/endpoints.ts
+// geschrieben nach: Aniyomi-Plan Phase 2 (Routen-Tabelle), Form wie src/api/endpoints.ts
 // The addresses of the extension host's routes (core/routes.ts), for the hooks and the core's route check.
 export const HOST_ENDPOINTS = {
     GetHostState: { key: "HOST-get-state", methods: ["GET"], endpoint: "/api/v1/aniyomi/state" },

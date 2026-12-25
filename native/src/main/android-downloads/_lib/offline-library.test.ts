@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
+import type { AL_BaseAnime, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { activePreset, batchRequest, canResume, clock, collapsedEpisodes, downloadPercent, downloadPresets, downloadWish, filterGroups, folderBytes, followingEpisode, formatSize, groupItems, isStarted, nextEpisode, noticeName, offlineColumns, offlineNotices, pendingMeta, pickerEpisodeTitle, plainText, resumeAction, savedQuality, savedSummary, sheetQuality, showsProgress, startedItems, stateLabel, storedEpisodes, totalBytes, type OfflineItem, watchedShare, wishedHeight } from "./offline-library"
 

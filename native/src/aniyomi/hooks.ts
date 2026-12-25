@@ -4,7 +4,7 @@ import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useMemo } from "react"
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 import type { HostExtensions, HostState, InstalledExtension, RepoPreview, SourceSettings } from "./core/routes"
 import type { StoredRepo } from "./core/store"

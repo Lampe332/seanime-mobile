@@ -1,5 +1,5 @@
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryLibraryData, Anime_EntryListData, Anime_NakamaEntryLibraryData, Manga_EntryListData } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga, Anime_EntryLibraryData, Anime_EntryListData, Anime_NakamaEntryLibraryData, Manga_EntryListData } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
 import { getImageUrl } from "@/lib/server/assets"
 import { useThemeColors } from "@/lib/theme/appearance"

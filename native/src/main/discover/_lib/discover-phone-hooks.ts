@@ -1,6 +1,6 @@
 import { useServerQuery } from "@/api/client/requests"
-import { AnilistListAnime_Variables, AnilistListManga_Variables, AnilistListRecentAiringAnime_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { AnilistListAnime_Variables, AnilistListManga_Variables, AnilistListRecentAiringAnime_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import {
     AL_AnimeDetailsById_Media,
     AL_BaseAnime,
@@ -10,7 +10,7 @@ import {
     Anime_EntryLibraryData,
     Anime_EntryListData,
     Manga_EntryListData,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { getAnimeLibraryEntryAtom } from "@/main/_atoms/anime-library-collection.atoms"

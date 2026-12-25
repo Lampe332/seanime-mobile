@@ -1,6 +1,6 @@
 import { useGlassParts } from "@/components/ui/glass/glass-surface"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Anime_Episode, Continuity_WatchHistory } from "@/api/generated/types"
+import type { Anime_Episode, Continuity_WatchHistory } from "@/api/types"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { Button } from "@/components/ui/button/button"
 import { SectionTitle, Text } from "@/components/ui/text/text"

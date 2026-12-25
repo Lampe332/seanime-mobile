@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga, AL_FuzzyDateInput, AL_MediaListStatus, Anime_EntryListData, Manga_EntryListData } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga, AL_FuzzyDateInput, AL_MediaListStatus, Anime_EntryListData, Manga_EntryListData } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { normalizeDate } from "@/lib/helpers/date"
 import { formatDate } from "@/lib/i18n/format"

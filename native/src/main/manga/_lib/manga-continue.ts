@@ -1,4 +1,4 @@
-import { Manga_CollectionEntry, Manga_MangaLatestChapterNumberItem } from "@/api/generated/types"
+import { Manga_CollectionEntry, Manga_MangaLatestChapterNumberItem } from "@/api/types"
 import { atom } from "jotai"
 import { MANGA_READER_RESUME_MAX_AGE_MS, MangaReaderResumeLocation } from "./manga-chapter-reader.atoms"
 import { MangaEntryFilters } from "./manga-preferences"

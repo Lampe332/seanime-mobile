@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { latestStreamStart } from "./player-restart"
 
 const sent = (key: string, submittedAt: number, variables: object) => ({ options: { mutationKey: [key] }, state: { submittedAt, variables } })

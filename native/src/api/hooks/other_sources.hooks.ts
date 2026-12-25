@@ -1,7 +1,7 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import type { AL_BaseAnime, AL_ListAnime } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_ListAnime } from "@/api/types"
 import { useQueryClient } from "@tanstack/react-query"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 // geschrieben nach: anilist.hooks.ts (useAnilistListAnime) und core/tvmaze/tvmaze.ts (searchOtherSources)
 

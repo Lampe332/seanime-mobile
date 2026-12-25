@@ -1,5 +1,5 @@
 import { coreHearPlayer } from "@/api/client/core-switch"
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { NativePlayer_PlaybackInfo } from "@/api/types"
 import { useMediaServerPlayback } from "@/api/hooks/mediaserver.hooks"
 import { REPORT_IDLE, reportStep, serverPlaybackOf } from "@/main/_features/player/server-report"
 import { logger } from "@/lib/helpers/debug"

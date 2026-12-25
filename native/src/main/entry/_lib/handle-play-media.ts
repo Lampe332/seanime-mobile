@@ -1,5 +1,5 @@
 import type { SeaError } from "@/api/client/requests"
-import type { Anime_Episode } from "@/api/generated/types"
+import type { Anime_Episode } from "@/api/types"
 import { useDirectstreamPlayLocalFile } from "@/api/hooks/directstream.hooks"
 import { useMediaServerPlay } from "@/api/hooks/mediaserver.hooks"
 import { useNakamaPlayVideo } from "@/api/hooks/nakama.hooks"

@@ -1,6 +1,6 @@
 import { useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Summary_ScanSummaryItem } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { Summary_ScanSummaryItem } from "@/api/types"
 
 export function useGetScanSummaries() {
     return useServerQuery<Array<Summary_ScanSummaryItem>>({

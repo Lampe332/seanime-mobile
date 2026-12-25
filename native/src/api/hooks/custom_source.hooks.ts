@@ -1,7 +1,7 @@
 import { useCoreQuery } from "@/api/client/core-hooks"
-import type { CustomSourceListAnime_Variables, CustomSourceListManga_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { HibikeCustomSource_ListAnimeResponse, HibikeCustomSource_ListMangaResponse } from "@/api/generated/types"
+import type { CustomSourceListAnime_Variables, CustomSourceListManga_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { HibikeCustomSource_ListAnimeResponse, HibikeCustomSource_ListMangaResponse } from "@/api/types"
 
 const { CustomSourceListAnime, CustomSourceListManga } = API_ENDPOINTS.CUSTOM_SOURCE
 

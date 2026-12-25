@@ -1,4 +1,4 @@
-import type { HibikeManga_ChapterDetails, Manga_MediaDownloadData, Nullish } from "@/api/generated/types"
+import type { HibikeManga_ChapterDetails, Manga_MediaDownloadData, Nullish } from "@/api/types"
 import { useDownloadMangaChapters, useGetMangaDownloadData, useResetErroredChapterDownloadQueue, useStartMangaDownloadQueue } from "@/api/hooks/manga_download.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { plural, tr } from "@/lib/app-language"

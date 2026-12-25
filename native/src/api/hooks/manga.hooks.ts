@@ -10,8 +10,8 @@ import type {
     RemoveMangaMapping_Variables,
     StartMangaSourceRefresh_Variables,
     UpdateMangaProgress_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
     AL_ListManga,
     AL_MangaCollection,
@@ -26,7 +26,7 @@ import type {
     Manga_MappingPreview,
     Manga_MappingResponse,
     Manga_PageContainer,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { MANGA_LIST_KEYS, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { MANUAL_SEARCH_LIMIT_MS, sourceTimeLimit } from "@/api/hooks/onlinestream.hooks"
 import { toast } from "@/components/ui/toast/toast-store"

@@ -1,4 +1,4 @@
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { NativePlayer_PlaybackInfo } from "@/api/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useTorrentstreamKeep } from "@/api/hooks/torrentstream.hooks"
 import { toast } from "@/components/ui/toast/toast-store"

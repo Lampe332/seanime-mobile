@@ -1,4 +1,4 @@
-import type { MobileOffline_Snapshot } from "@/api/generated/types"
+import type { MobileOffline_Snapshot } from "@/api/types"
 import { useGetMobileOfflineSnapshot } from "@/api/hooks/mobile_offline.hooks"
 import { offlineFailureText } from "@/api/hooks/mobile_offline.helpers"
 import { tr } from "@/lib/app-language"

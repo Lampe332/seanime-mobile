@@ -1,4 +1,4 @@
-import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant as Nakama_WatchPartyParticipant } from "@/api/generated/types"
+import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant as Nakama_WatchPartyParticipant } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /*

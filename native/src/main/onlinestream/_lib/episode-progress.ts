@@ -1,4 +1,4 @@
-import type { Continuity_WatchHistory, Nullish } from "@/api/generated/types"
+import type { Continuity_WatchHistory, Nullish } from "@/api/types"
 import { getEpisodePercentageComplete } from "@/api/hooks/continuity.hooks"
 
 /** How far a started episode is, for the bar on its row; undefined when no position is known or the episode is finished. */

@@ -1,6 +1,6 @@
 import { useRouter } from "@/lib/navigation"
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { useIncognito, useSetAppSwitches } from "@/api/hooks/app-switches.hooks"
 import { useLogout } from "@/api/hooks/auth.hooks"
 import { useListAnimeEntryEpisodeTabExtensions } from "@/api/hooks/extensions.hooks"

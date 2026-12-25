@@ -1,6 +1,6 @@
 // geschrieben nach: settings-account.tsx (Anmeldeformular, PasswordField) und settings-more.tsx (Nakama, Host-Warnung)
 
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { type MediaServerKind, type MediaServerStatus, failureStands, readingFinished, useCheckPlexSignIn, useChoosePlexServer, useMediaServerLogin, useMediaServerLogout, useMediaServerRefresh, useMediaServerStatus, useSaveMediaServerSettings, useStartPlexSignIn } from "@/api/hooks/mediaserver.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"

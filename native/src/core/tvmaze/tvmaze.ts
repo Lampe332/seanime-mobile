@@ -1,4 +1,4 @@
-// geschrieben nach: öffentliche TVmaze-Doku (www.tvmaze.com/api: Felder von show, episode, image, search), den App-Typen AL_BaseAnime und Metadata_AnimeMetadata (src/api/generated/types.ts) und docs/EIGENER-KERN.md §4t; kein Server-Quelltext
+// geschrieben nach: öffentliche TVmaze-Doku (www.tvmaze.com/api: Felder von show, episode, image, search), den App-Typen AL_BaseAnime und Metadata_AnimeMetadata (src/api/types) und docs/EIGENER-KERN.md §4t; kein Server-Quelltext
 
 import { seasonOfDate } from "../anilist/season"
 import { keepAnswer, storedAnswer, storedAnswerWithTime } from "../anilist/store"

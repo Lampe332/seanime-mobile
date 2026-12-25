@@ -1,7 +1,7 @@
 // geschrieben nach: card-list-actions.ts, anilist-media-entry-sheet.tsx (Zur-Liste-Knopf), episode-section.tsx (Fortschritt +1), manga-library-phone.tsx ("Continue reading")
 
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
 import { useEditAnilistListEntry } from "@/api/hooks/anilist.hooks"
 import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
 import { useUpdateMangaProgress } from "@/api/hooks/manga.hooks"

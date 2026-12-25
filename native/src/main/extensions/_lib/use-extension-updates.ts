@@ -1,9 +1,9 @@
 // geschrieben nach: extension-updates.ts, extensions.hooks.ts (useGetAllExtensions, useGetExtensionUpdateData) und collection-loaders.ts
 
 import { useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { GetAllExtensions_Variables } from "@/api/generated/endpoint.types"
-import type { ExtensionRepo_AllExtensions } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { GetAllExtensions_Variables } from "@/api/types/variables"
+import type { ExtensionRepo_AllExtensions } from "@/api/types"
 import { useGetExtensionUpdateData } from "@/api/hooks/extensions.hooks"
 import { MENU_ENTRIES } from "@/lib/nav/nav-items"
 import { atomWithStorage } from "@/lib/storage"

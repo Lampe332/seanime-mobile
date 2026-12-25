@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Nullish } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { Nullish } from "@/api/types"
 import { refreshWatched, useHandleCurrentMediaContinuity } from "@/api/hooks/continuity.hooks"
 import { useQueryClient } from "@tanstack/react-query"
 import React from "react"

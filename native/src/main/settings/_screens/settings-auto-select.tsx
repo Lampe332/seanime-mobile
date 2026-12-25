@@ -1,4 +1,4 @@
-import type { Anime_AutoSelectPreference } from "@/api/generated/types"
+import type { Anime_AutoSelectPreference } from "@/api/types"
 import { useDeleteAutoSelectProfile, useGetAutoSelectProfile, useSaveAutoSelectProfile } from "@/api/hooks/auto_select.hooks"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { TextAction } from "@/components/shared/phone-kit"

@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Manga_MangaSourceRefreshJob } from "@/api/generated/types"
+import type { Manga_MangaSourceRefreshJob } from "@/api/types"
 import { useStartMangaSourceRefresh, useStopMangaSourceRefresh } from "@/api/hooks/manga.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"

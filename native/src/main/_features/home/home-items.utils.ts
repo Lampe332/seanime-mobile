@@ -1,4 +1,4 @@
-import type { Models_HomeItem } from "@/api/generated/types"
+import type { Models_HomeItem } from "@/api/types"
 import { GENRES } from "@/main/search/_lib/anilist-names"
 import { SEARCH_COUNTRIES } from "@/main/search/_lib/search-phone"
 import type { Nullish } from "@/types/common"

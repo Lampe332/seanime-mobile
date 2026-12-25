@@ -1,4 +1,4 @@
-import { Manga_Collection, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/generated/types"
+import { Manga_Collection, Manga_CollectionList, Manga_MangaLatestChapterNumberItem } from "@/api/types"
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useGetMangaCollection, useGetMangaLatestChapterNumbersMap } from "@/api/hooks/manga.hooks"
 import { CollectionParams, DEFAULT_COLLECTION_PARAMS, filterMangaCollectionEntries } from "@/lib/helpers/filtering"

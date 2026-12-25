@@ -7,7 +7,7 @@ import { MobileGettingStarted } from "@/main/_features/getting-started/getting-s
 import { showIntroPreview, useIntroPreview } from "@/main/_features/getting-started/intro-preview"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import { StartScreen } from "@/main/start-problem"
-import type { Status } from "@/api/generated/types"
+import type { Status } from "@/api/types"
 import { Image } from "expo-image"
 import React from "react"
 import { BackHandler, StyleSheet, View } from "react-native"

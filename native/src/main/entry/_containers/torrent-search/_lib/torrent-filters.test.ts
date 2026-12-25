@@ -1,4 +1,4 @@
-import type { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
 import {
     filterTorrents,
     heavyTorrentLimit,

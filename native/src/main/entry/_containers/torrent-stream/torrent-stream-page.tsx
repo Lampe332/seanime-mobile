@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/types"
 import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
 import { useDeleteTorrentstreamBatchHistory, useGetTorrentstreamBatchHistory } from "@/api/hooks/torrentstream.hooks"
 import { Notice, TextAction } from "@/components/shared/phone-kit"

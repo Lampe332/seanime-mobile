@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Item } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { offlineItems, offlineMoves } from "../database/schema"

@@ -1,5 +1,5 @@
 import { localSize } from "@/lib/i18n/format"
-import type { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { readStoredJSON } from "@/lib/storage"
 import { createStore } from "jotai"
 import { describe, expect, it } from "vitest"

@@ -1,6 +1,6 @@
 import { buildSeaQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Nullish } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Nullish } from "@/api/types"
 import type { QueryClient } from "@tanstack/react-query"
 
 /*

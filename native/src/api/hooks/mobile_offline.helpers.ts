@@ -1,4 +1,4 @@
-import type { MobileOffline_Failure, MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Failure, MobileOffline_Item } from "@/api/types"
 import { offlineArtworkAddress, offlineFileAddress } from "@/core"
 import type { Translate } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"

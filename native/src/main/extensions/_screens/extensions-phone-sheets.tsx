@@ -1,5 +1,5 @@
 import { browseHref } from "@/main/extensions/_lib/source-browse"
-import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions, ExtensionRepo_UpdateData } from "@/api/generated/types"
+import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions, ExtensionRepo_UpdateData } from "@/api/types"
 import {
     useFetchExternalExtensionData,
     useGetExtensionPayload,

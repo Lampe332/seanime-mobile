@@ -1,4 +1,4 @@
-import type { Extension_Extension } from "@/api/generated/types"
+import type { Extension_Extension } from "@/api/types"
 import type { HttpFetch } from "@/core/anilist/client"
 import { CoreError } from "@/core/errors"
 import { DEFAULT_MARKETPLACE_URL, MARKETPLACE_TIMEOUT_MS, type ManageEnvironment, marketplaceExtensions } from "@/core/extensions/manage/manage"

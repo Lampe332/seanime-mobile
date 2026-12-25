@@ -1,4 +1,4 @@
-import { AL_AnimeStats, AL_MangaStats } from "@/api/generated/types"
+import { AL_AnimeStats, AL_MangaStats } from "@/api/types"
 import { COLLECTION_SORTING_OPTIONS, DEFAULT_COLLECTION_PARAMS, filterListEntries } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
 import {

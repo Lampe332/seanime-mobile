@@ -1,8 +1,8 @@
 // geschrieben nach: continuity.hooks.ts (Form der Abfragen) und den Kern-Routen core/settings/incognito.ts, core/playback/playback.ts (History)
 
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { AL_BaseAnime } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { AL_BaseAnime } from "@/api/types"
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query"
 
 /** The app's own switches (core/settings/incognito.ts) */

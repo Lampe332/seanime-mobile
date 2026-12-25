@@ -1,5 +1,5 @@
 import { coreHearPlaylist } from "@/api/client/core-switch"
-import type { Anime_Entry, Anime_Playlist, Anime_PlaylistEpisode, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Playlist, Anime_PlaylistEpisode, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { Button } from "@/components/ui/button/button"

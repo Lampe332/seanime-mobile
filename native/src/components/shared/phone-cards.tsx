@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
 import { CardMenu, type CardMenuAnchor, type CardMenuItem } from "@/components/shared/card-menu"
 import { cn } from "@/components/ui/core/styling"
 import { useGlassParts } from "@/components/ui/glass/glass-surface"

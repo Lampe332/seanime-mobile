@@ -1,12 +1,12 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
-import type { UpdateContinuityWatchHistoryItem_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { UpdateContinuityWatchHistoryItem_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
     Anime_LibraryCollection,
     Continuity_WatchHistory,
     Continuity_WatchHistoryItem,
     Continuity_WatchHistoryItemResponse,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { logger } from "@/lib/helpers/debug"
 import { useServerStatus } from "@/main/_hooks/use-server-status"
 import type { Nullish } from "@/types/common"

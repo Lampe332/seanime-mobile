@@ -1,7 +1,7 @@
 // geschrieben nach: api/hooks/anilist.hooks.ts (useRefreshAnimeCollection, COLLECTION_STALE_TIME) und main/client-providers.tsx (refetchOnWindowFocus aus)
 
 import type { QueryClient } from "@tanstack/react-query"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 const LIST_KEYS = [
     API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key,

@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANIME_ENTRIES.GetAnimeEntry, ANIME.GetAnimeEpisodeCollection: Felder und Arten der Antworten), den App-Typen Anime_Entry/Anime_Episode/Anime_EpisodeCollection (src/api/generated/types.ts), dem App-Code der Anime-Seite (episode-section.tsx, anime-entry-page.tsx: welche Felder sie liest) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api vom 13.11.2026 (ANIME_ENTRIES.GetAnimeEntry, ANIME.GetAnimeEpisodeCollection: Felder und Arten der Antworten), den App-Typen Anime_Entry/Anime_Episode/Anime_EpisodeCollection (src/api/types), dem App-Code der Anime-Seite (episode-section.tsx, anime-entry-page.tsx: welche Felder sie liest) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { and, eq } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"

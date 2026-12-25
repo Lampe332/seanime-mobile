@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode, HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode, HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
 import { atomWithStorage } from "@/lib/storage"
 import { useAtom, useSetAtom } from "jotai"
 

@@ -1,7 +1,7 @@
 import { useCoreMutation, useCoreQuery } from "@/api/client/core-hooks"
-import type { SaveAutoSelectProfile_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Anime_AutoSelectProfile } from "@/api/generated/types"
+import type { SaveAutoSelectProfile_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Anime_AutoSelectProfile } from "@/api/types"
 import { useQueryClient } from "@tanstack/react-query"
 
 const { DeleteAutoSelectProfile, GetAutoSelectProfile, SaveAutoSelectProfile } = API_ENDPOINTS.TORRENT_SEARCH

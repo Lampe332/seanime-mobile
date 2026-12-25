@@ -1,4 +1,4 @@
-import type { Torrentstream_TorrentStatus } from "@/api/generated/types"
+import type { Torrentstream_TorrentStatus } from "@/api/types"
 import { plural, type Translate } from "@/lib/app-language"
 
 /**

@@ -1,4 +1,4 @@
-import { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import { HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { atom } from "jotai"
 
 // The web app defined these next to its drawer/container components (torrent-search-drawer.tsx,

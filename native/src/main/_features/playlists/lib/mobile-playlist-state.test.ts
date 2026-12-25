@@ -1,4 +1,4 @@
-import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_PlaylistEpisode } from "@/api/generated/types"
+import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_PlaylistEpisode } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import {
     createPlaylistMutationGate, defaultPlaylistWatchType, MAX_PLAYLIST_EPISODES, movePlaylistEpisode, playlistAnimeChoices, playlistLibraryCollection, playlistNavigation, samePlaylistEpisode,

@@ -1,4 +1,4 @@
-import type { Anime_LibraryCollectionEntry, Anime_Playlist, Anime_PlaylistEpisode, Anime_WatchType } from "@/api/generated/types"
+import type { Anime_LibraryCollectionEntry, Anime_Playlist, Anime_PlaylistEpisode, Anime_WatchType } from "@/api/types"
 import { useGetAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
 import { useCreatePlaylist, useDeletePlaylist, useGetPlaylistEpisodes, useGetPlaylists, useUpdatePlaylist } from "@/api/hooks/playlist.hooks"

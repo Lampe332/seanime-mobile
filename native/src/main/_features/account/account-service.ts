@@ -1,7 +1,7 @@
 // geschrieben nach: Plan „Account + Sync“ (Abschnitt 6.5 Takt) und lib/account/sync-clock.ts; Muster wie anilist-sync.tsx (AppState)
 
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Status } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Status } from "@/api/types"
 import { onCoreEvent } from "@/core"
 import { TITLES_REFRESHED } from "@/core/library/library"
 import { onAccountDataChange, refreshAccount, startAccountClock } from "@/lib/account/account-app"

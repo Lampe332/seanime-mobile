@@ -1,5 +1,5 @@
-import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/generated/types"
-import type { TorrentClientDownload_Variables } from "@/api/generated/endpoint.types"
+import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/types"
+import type { TorrentClientDownload_Variables } from "@/api/types/variables"
 import { episodeFilesOf, episodeOfName, type Numbering } from "@/core/torrent/torrent"
 import { isBatchRelease } from "@/main/entry/_containers/torrent-search/_lib/torrent-filters"
 

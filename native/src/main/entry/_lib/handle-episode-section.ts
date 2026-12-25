@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/types"
 import { IN_APP_PLAYER_READY } from "@/main/_features/player/player-availability"
 import { useHandlePlayMedia } from "@/main/entry/_lib/handle-play-media"
 import { usePlayNextVideoOnMount } from "@/main/entry/_lib/handle-play-on-mount"

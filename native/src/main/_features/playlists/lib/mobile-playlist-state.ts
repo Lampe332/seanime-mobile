@@ -1,4 +1,4 @@
-import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList, Anime_PlaylistEpisode, Anime_WatchType, Nullish } from "@/api/generated/types"
+import type { AL_AnimeCollection, Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList, Anime_PlaylistEpisode, Anime_WatchType, Nullish } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /* The playlist editor's rules (web playlists/lib/mobile-playlist-state.ts + playlist-list-modal.tsx), without the screen. */

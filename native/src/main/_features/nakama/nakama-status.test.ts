@@ -1,4 +1,4 @@
-import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant } from "@/api/generated/types"
+import type { Nakama_NakamaStatus, Nakama_WatchPartySessionParticipant } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { hasNakamaHost, nakamaBadge, participantTags, watchPartyMembership } from "./nakama-status"
 

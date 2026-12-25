@@ -1,4 +1,4 @@
-import type { Models_HomeItem, Nullish } from "@/api/generated/types"
+import type { Models_HomeItem, Nullish } from "@/api/types"
 import { DEFAULT_HOME_ITEMS, HOME_ITEM_IDS, HOME_ITEMS, isAnimeLibraryItemsOnly } from "./home-items.utils"
 
 /*

@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Models_HomeItem } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Models_HomeItem } from "@/api/types"
 import { useSaveDebridSettings } from "@/api/hooks/debrid.hooks"
 import { HOME_ITEMS_QUERY_KEY } from "@/api/hooks/home-items-sync"
 import { useSaveSettings } from "@/api/hooks/settings.hooks"

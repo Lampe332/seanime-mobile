@@ -1,5 +1,5 @@
 import { type SeaError, type TimeLimit, useServerMutation, useServerQuery } from "@/api/client/requests"
-import type { HttpMethod } from "@/api/generated/endpoints"
+import type { HttpMethod } from "@/api/endpoints"
 import { reloadAll } from "@/api/hooks/list-reload"
 import { toast } from "@/components/ui/toast/toast-store"
 import type { Nullish } from "@/types/common"

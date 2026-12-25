@@ -1,4 +1,4 @@
-import type { Continuity_UpdateWatchHistoryItemOptions, Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { Continuity_UpdateWatchHistoryItemOptions, Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/types"
 import { offlineArtworkUrl, offlineFileUrl } from "@/api/hooks/mobile_offline.helpers"
 import { COMPLETION_RATIO } from "@/main/_features/player/player-logic"
 import type { OfflineItem } from "./offline-library"

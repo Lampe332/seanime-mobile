@@ -1,4 +1,4 @@
-import { AL_BaseAnime, Anime_EntryListData } from "@/api/generated/types"
+import { AL_BaseAnime, Anime_EntryListData } from "@/api/types"
 import { atom } from "jotai"
 
 export const __anilist_userAnimeMediaAtom = atom<AL_BaseAnime[] | undefined>(undefined)

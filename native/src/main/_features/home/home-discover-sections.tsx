@@ -1,4 +1,4 @@
-import type { Anime_UpcomingEpisode } from "@/api/generated/types"
+import type { Anime_UpcomingEpisode } from "@/api/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetUpcomingEpisodes } from "@/api/hooks/anime_entries.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"

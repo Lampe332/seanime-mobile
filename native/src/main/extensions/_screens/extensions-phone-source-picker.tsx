@@ -1,5 +1,5 @@
 import { useHostPickerSources } from "@/aniyomi"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"

@@ -1,7 +1,7 @@
 // geschrieben nach: eigener Entwurf (Winter-Special "Das Geschenk")
 import { useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { AL_AnimeCollection, AL_MangaCollection, Anime_Entry, Manga_Entry } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { AL_AnimeCollection, AL_MangaCollection, Anime_Entry, Manga_Entry } from "@/api/types"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useToday } from "@/lib/use-clock"
 import {

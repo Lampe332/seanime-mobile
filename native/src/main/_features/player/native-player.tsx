@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Continuity_WatchHistoryItem, MobileOffline_Item, NativePlayer_PlaybackInfo, NativePlayer_ServerEvent } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Continuity_WatchHistoryItem, MobileOffline_Item, NativePlayer_PlaybackInfo, NativePlayer_ServerEvent } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { logger } from "@/lib/helpers/debug"

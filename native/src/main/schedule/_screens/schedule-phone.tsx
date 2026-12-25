@@ -1,7 +1,7 @@
 import { usePart } from "@/lib/theme/use-ui-settings"
 import { headSlots } from "@/components/shared/page-head"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_MediaListStatus, Anime_ScheduleItem } from "@/api/generated/types"
+import type { AL_MediaListStatus, Anime_ScheduleItem } from "@/api/types"
 import { useGetAnimeCollectionSchedule } from "@/api/hooks/anime_collection.hooks"
 import { useCoverFlightSource } from "@/components/shared/cover-flight"
 import { LoadingRows, Notice, PickRow, RowGroup, TextAction } from "@/components/shared/phone-kit"

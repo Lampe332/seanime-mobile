@@ -1,4 +1,4 @@
-import { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/generated/types"
+import { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/types"
 import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import type { Translate } from "@/lib/app-language"
 import orderBy from "lodash/orderBy"

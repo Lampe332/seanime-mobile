@@ -1,4 +1,4 @@
-import type { Anime_LocalFile, LibraryExplorer_FileTreeNodeJSON } from "@/api/generated/types"
+import type { Anime_LocalFile, LibraryExplorer_FileTreeNodeJSON } from "@/api/types"
 import { formatNumber, numberRun } from "@/lib/i18n/format"
 
 /** Pure parts of the phone library explorer (library-explorer-phone.tsx, here and on the web): the tree walk, the filters, sizes. */

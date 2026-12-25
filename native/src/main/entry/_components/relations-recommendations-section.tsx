@@ -1,4 +1,4 @@
-import type { AL_AnimeDetailsById_Media, AL_BaseAnime, AL_BaseManga, Anime_Entry, Nullish } from "@/api/generated/types"
+import type { AL_AnimeDetailsById_Media, AL_BaseAnime, AL_BaseManga, Anime_Entry, Nullish } from "@/api/types"
 import { Text } from "@/components/ui/text/text"
 import { type Translate, useTr } from "@/lib/app-language"
 import { MediaCardRow, MediaCardRowSkeleton } from "@/main/_features/media/_components/media-card-row"

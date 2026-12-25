@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/types"
 import { isMediaServerEntry, mediaServerPlayError, mediaServerStreamError, playRouteOf, showsLibraryEpisodes } from "./media-server-play"
 
 const episode = (marks: Record<string, unknown>) => ({ type: "main", progressNumber: 1, ...marks }) as unknown as Anime_Episode

@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { useListExtensionData } from "@/api/hooks/extensions.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Dialog, Sheet } from "@/components/ui/sheet/sheet"

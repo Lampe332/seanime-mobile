@@ -1,4 +1,4 @@
-import { AnilistListAnime_Variables, AnilistListManga_Variables } from "@/api/generated/endpoint.types"
+import { AnilistListAnime_Variables, AnilistListManga_Variables } from "@/api/types/variables"
 import {
     AL_BaseAnime,
     AL_BaseManga,
@@ -8,7 +8,7 @@ import {
     AL_MediaSort,
     AL_MediaStatus,
     Manga_MangaLatestChapterNumberItem,
-} from "@/api/generated/types"
+} from "@/api/types"
 import type { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
 import { MEDIA_TAGS } from "@/main/search/_lib/anilist-names"

@@ -1,4 +1,4 @@
-import type { Extension_Extension } from "@/api/generated/types"
+import type { Extension_Extension } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { plural, type Translate } from "@/lib/app-language"

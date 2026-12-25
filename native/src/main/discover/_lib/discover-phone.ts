@@ -1,4 +1,4 @@
-import type { AL_ListRecentAnime_Page_AiringSchedules, AL_MediaListStatus } from "@/api/generated/types"
+import type { AL_ListRecentAnime_Page_AiringSchedules, AL_MediaListStatus } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { formatAverageScore } from "@/lib/helpers/score"
 

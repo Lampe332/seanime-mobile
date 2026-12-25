@@ -1,6 +1,6 @@
 // geschrieben nach: Seanime_Jellyfin_Plan.md §2 ("Direktwiedergabe", "Token nie in der Adresse") und dem Nakama-Zweig in handle-play-media.ts
 
-import type { Anime_Episode, Anime_Entry } from "@/api/generated/types"
+import type { Anime_Episode, Anime_Entry } from "@/api/types"
 
 /*
  * Episodes and entries of the media server (core/jellyfin/source.ts `withServerFiles`). Their markers are not in the

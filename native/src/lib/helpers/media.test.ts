@@ -1,5 +1,5 @@
 import { expect, it } from "vitest"
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 import { normalizeDate } from "./date"
 import { anilist_getCurrentEpisodes, anilist_getUnwatchedCount } from "./media"
 

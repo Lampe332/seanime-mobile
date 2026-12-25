@@ -1,6 +1,6 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { RoundButton } from "@/components/shared/floating-head"
-import type { AL_BaseAnime, Onlinestream_Episode } from "@/api/generated/types"
+import type { AL_BaseAnime, Onlinestream_Episode } from "@/api/types"
 import { useGetMobileOfflineSnapshot, useMobileOfflineBatch } from "@/api/hooks/mobile_offline.hooks"
 import { PickRow, RowGroup } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"

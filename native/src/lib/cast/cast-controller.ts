@@ -1,6 +1,6 @@
 import { buildSeaQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { DlnaCast_Current } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { DlnaCast_Current } from "@/api/types"
 import type { DlnaCastDevice, DlnaCastErrorCode, DlnaCastEvent } from "@/api/hooks/dlna_cast.helpers"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
 import { isAxiosError } from "axios"

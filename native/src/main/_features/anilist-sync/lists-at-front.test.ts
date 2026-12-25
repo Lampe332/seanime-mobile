@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryObserver } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { refreshListsAtFront } from "./lists-at-front"
 
 const STALE = 2 * 60_000

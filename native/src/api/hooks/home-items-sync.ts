@@ -1,6 +1,6 @@
-import type { UpdateHomeItems_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Models_HomeItem } from "@/api/generated/types"
+import type { UpdateHomeItems_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Models_HomeItem } from "@/api/types"
 import type { QueryClient } from "@tanstack/react-query"
 
 /*

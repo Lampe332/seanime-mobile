@@ -1,5 +1,5 @@
-import type { SearchTorrent_Variables } from "@/api/generated/endpoint.types"
-import type { Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeProviderSmartSearchFilter } from "@/api/generated/types"
+import type { SearchTorrent_Variables } from "@/api/types/variables"
+import type { Anime_Entry, Anime_EntryDownloadInfo, HibikeTorrent_AnimeProviderSmartSearchFilter } from "@/api/types"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useSearchTorrent } from "@/api/hooks/torrent_search.hooks"
 import { useDebounceWithTrigger } from "@/hooks/use-debounce"

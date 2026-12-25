@@ -1,4 +1,4 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 import { joinDetailPages } from "@/api/hooks/detail-pages"
 import type { AL_StaffDetails } from "@/api/hooks/anilist.hooks"
 import { describe, expect, it } from "vitest"

@@ -1,4 +1,4 @@
-import type { AL_MediaListStatus, Anime_EntryListData, Anime_ScheduleItem } from "@/api/generated/types"
+import type { AL_MediaListStatus, Anime_EntryListData, Anime_ScheduleItem } from "@/api/types"
 import { formatTime, weekdayNames } from "@/lib/i18n/format"
 import type { Day } from "date-fns"
 import { addDays } from "date-fns/addDays"

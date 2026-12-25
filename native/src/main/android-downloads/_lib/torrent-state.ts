@@ -1,4 +1,4 @@
-import type { TorrentClient_Torrent } from "@/api/generated/types"
+import type { TorrentClient_Torrent } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 
 /*

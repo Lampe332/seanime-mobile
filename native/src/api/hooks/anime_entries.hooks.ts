@@ -6,9 +6,9 @@ import type {
     ToggleAnimeEntrySilenceStatus_Variables,
     UpdateAnimeEntryProgress_Variables,
     UpdateAnimeEntryRepeat_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_UpcomingEpisodes } from "@/api/generated/types"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_UpcomingEpisodes } from "@/api/types"
 import { ANIME_LIST_KEYS, reloadAll, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"

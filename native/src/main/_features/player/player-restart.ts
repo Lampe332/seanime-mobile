@@ -1,5 +1,5 @@
-import type { DebridStartStream_Variables, TorrentstreamStartStream_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { DebridStartStream_Variables, TorrentstreamStartStream_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 /** The request behind the stream the player waits for: "Try again" sends it once more when it failed before it played */
 export type StreamStart =

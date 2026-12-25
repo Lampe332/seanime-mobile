@@ -1,6 +1,6 @@
 import { usePageHead } from "@/components/shared/floating-head"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 import { useGetAnilistStudioDetails } from "@/api/hooks/anilist.hooks"
 import { useNavBarHeight } from "@/components/navigation/app-navigation"
 import { HEAD_ACTIONS_STYLE } from "@/components/shared/page-head"

@@ -1,4 +1,4 @@
-import type { AL_MangaDetailsById_Media, Manga_Entry } from "@/api/generated/types"
+import type { AL_MangaDetailsById_Media, Manga_Entry } from "@/api/types"
 import { useCoverFlightTarget } from "@/components/shared/cover-flight"
 import { RoundButton } from "@/components/shared/floating-head"
 import { ChipRow } from "@/components/shared/phone-cards"

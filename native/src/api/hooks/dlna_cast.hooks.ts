@@ -5,9 +5,9 @@ import {
     DlnaCastStart_Variables,
     DlnaCastStop_Variables,
     DlnaCastSwitchStream_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { DlnaCast_Current } from "@/api/generated/types"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { DlnaCast_Current } from "@/api/types"
 import { DLNA_CAST_EVENT, DlnaCastEvent } from "@/api/hooks/dlna_cast.helpers"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"
 

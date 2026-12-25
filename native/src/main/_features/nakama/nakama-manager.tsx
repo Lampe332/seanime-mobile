@@ -1,7 +1,7 @@
 import { useThemeColors } from "@/lib/theme/appearance"
 import { coreErrorText } from "@/api/client/core-error-text"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Nakama_NakamaStatus, Nakama_WatchPartySession } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Nakama_NakamaStatus, Nakama_WatchPartySession } from "@/api/types"
 import {
     useNakamaCreateAndJoinRoom,
     useNakamaCreateWatchParty,

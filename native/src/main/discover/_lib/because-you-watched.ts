@@ -1,4 +1,4 @@
-import type { AL_AnimeCollection_MediaListCollection_Lists, AL_AnimeCollection_MediaListCollection_Lists_Entries, AL_BaseAnime } from "@/api/generated/types"
+import type { AL_AnimeCollection_MediaListCollection_Lists, AL_AnimeCollection_MediaListCollection_Lists_Entries, AL_BaseAnime } from "@/api/types"
 
 /*
  * "Because you watched {title}" rows on Discover: AniList's recommendations to anime the user finished lately, without

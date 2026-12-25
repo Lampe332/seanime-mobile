@@ -1,4 +1,4 @@
-import type { Anime_Episode, DebridClient_StreamState } from "@/api/generated/types"
+import type { Anime_Episode, DebridClient_StreamState } from "@/api/types"
 import { atomWithStorage } from "@/lib/storage"
 import type { AutoSelectChoice } from "@/main/entry/_containers/torrent-stream/_lib/auto-select-choice"
 import { atom, useAtom } from "jotai"

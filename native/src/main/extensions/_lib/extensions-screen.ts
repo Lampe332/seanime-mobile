@@ -1,4 +1,4 @@
-import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/generated/types"
+import type { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/types"
 import { plural, type Translate } from "@/lib/app-language"
 import { filterMarketplace, isMarketplaceExtension, languageKey, MARKETPLACE_EXTENSION_TYPES, PHONE_EXTENSION_TYPES } from "./extensions-phone"
 

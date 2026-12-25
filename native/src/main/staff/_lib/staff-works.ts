@@ -1,4 +1,4 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 
 /*
  * A person's titles (staff-phone.tsx): AniList sends one edge per role, so a title with two roles comes twice. Here each

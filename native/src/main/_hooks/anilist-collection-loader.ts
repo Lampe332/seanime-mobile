@@ -1,4 +1,4 @@
-import type { AL_AnimeCollection, Anime_EntryListData } from "@/api/generated/types"
+import type { AL_AnimeCollection, Anime_EntryListData } from "@/api/types"
 import { useGetAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { __anilist_userAnimeListDataAtom, __anilist_userAnimeMediaAtom } from "@/main/_atoms/anilist.atoms"
 import type { Nullish } from "@/types/common"

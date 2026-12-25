@@ -5,8 +5,8 @@ import type {
     AnilistListRecentAiringAnime_Variables,
     DeleteAnilistListEntry_Variables,
     EditAnilistListEntry_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
     AL_AnimeCollection,
     AL_AnimeDetailsById_Media,
@@ -15,7 +15,7 @@ import type {
     AL_ListRecentAnime,
     AL_Stats,
     AL_StudioDetails,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { joinDetailPages, nextDetailPage } from "@/api/hooks/detail-pages"
 import { ANIME_LIST_KEYS, MANGA_LIST_KEYS, reloadAll, reloadTitleThenLists } from "@/api/hooks/list-reload"
 import { useMalStatus } from "@/api/hooks/mal.hooks"

@@ -1,5 +1,5 @@
 import { coreErrorText } from "@/api/client/core-error-text"
-import type { NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { NativePlayer_PlaybackInfo } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { streamStartError } from "@/main/_features/native-player/stream-start-error"
 import { noConnectionText } from "./player-connection"

@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Episode, Continuity_WatchHistory } from "@/api/generated/types"
+import type { AL_BaseAnime, Anime_Episode, Continuity_WatchHistory } from "@/api/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { FLOATING_HEAD_ROW } from "@/components/shared/page-head"

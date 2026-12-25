@@ -1,6 +1,6 @@
 import { buildSeaQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { VideoCore_TranslatedLines } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { VideoCore_TranslatedLines } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"
 import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"

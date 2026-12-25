@@ -1,5 +1,5 @@
-import type { MobileOfflineBatch_Variables } from "@/api/generated/endpoint.types"
-import type { AL_BaseAnime, MobileOffline_Item, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/generated/types"
+import type { MobileOfflineBatch_Variables } from "@/api/types/variables"
+import type { AL_BaseAnime, MobileOffline_Item, MobileOffline_Snapshot, Onlinestream_Episode } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { heightOf, qualityName } from "@/core/offline/quality"
 import { formatNumber, numberRun } from "@/lib/i18n/format"

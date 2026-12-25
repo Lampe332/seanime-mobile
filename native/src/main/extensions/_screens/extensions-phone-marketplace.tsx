@@ -1,4 +1,4 @@
-import type { Extension_Extension } from "@/api/generated/types"
+import type { Extension_Extension } from "@/api/types"
 import { useGetMarketplaceExtensions, useInstallExternalExtension } from "@/api/hooks/extensions.hooks"
 import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, RowGroup, SearchField, TextAction } from "@/components/shared/phone-kit"

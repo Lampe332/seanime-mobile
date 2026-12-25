@@ -1,4 +1,4 @@
-import type { MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Item } from "@/api/types"
 import { atomWithStorage } from "@/lib/storage"
 import { atom } from "jotai"
 import { SEEK_BACK_SECONDS, SEEK_FORWARD_SECONDS, type SleepPick, type TrackMemory } from "./player-logic"

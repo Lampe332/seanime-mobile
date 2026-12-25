@@ -1,4 +1,4 @@
-import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime } from "@/api/generated/types"
+import type { AL_AnimeCollection_MediaListCollection_Lists, AL_BaseAnime } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { BECAUSE_MAX_SOURCES, becauseFetchCount, becauseRows, listedIds, pickSources, sourceTitle } from "./because-you-watched"
 

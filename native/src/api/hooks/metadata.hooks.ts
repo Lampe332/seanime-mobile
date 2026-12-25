@@ -1,7 +1,7 @@
 import { type CoreRoute, useCoreMutation, useCoreQuery, useReload } from "@/api/client/core-hooks"
-import type { DeleteMediaMetadataParent_Variables, SaveMediaMetadataParent_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Models_MediaMetadataParent } from "@/api/generated/types"
+import type { DeleteMediaMetadataParent_Variables, SaveMediaMetadataParent_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Models_MediaMetadataParent } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 

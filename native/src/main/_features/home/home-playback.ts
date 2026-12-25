@@ -1,4 +1,4 @@
-import type { Anime_Episode } from "@/api/generated/types"
+import type { Anime_Episode } from "@/api/types"
 
 export function resumeHomeEpisode(episode: Anime_Episode, setPlayNext: (id: number, ready: () => void) => void, push: (url: string) => void, linkTemplate?: string,
     playSaved?: (mediaId: number, episode: number) => boolean) {

@@ -1,4 +1,4 @@
-import type { AL_BaseManga } from "@/api/generated/types"
+import type { AL_BaseManga } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { chapterDownloadState, groupMangaDownloads, mangaDownloadChapterItems, mangaDownloadRows, mangaNextDelay, mangaQueueCounts, readyChapters } from "./manga-downloads"
 

@@ -1,6 +1,6 @@
 import { useServerMutation } from "@/api/client/requests"
-import { SaveIssueReport_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { SaveIssueReport_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 export function useSaveIssueReport() {
     return useServerMutation<boolean, SaveIssueReport_Variables>({

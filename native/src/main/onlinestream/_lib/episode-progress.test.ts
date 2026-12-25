@@ -1,4 +1,4 @@
-import type { Continuity_WatchHistory } from "@/api/generated/types"
+import type { Continuity_WatchHistory } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { startedPercent } from "./episode-progress"
 

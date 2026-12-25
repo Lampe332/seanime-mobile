@@ -1,5 +1,5 @@
-import type { AnilistListAnime_Variables } from "@/api/generated/endpoint.types"
-import type { AL_BaseAnime, AL_BaseManga, AL_ListAnime, AL_ListManga, AL_ListRecentAnime } from "@/api/generated/types"
+import type { AnilistListAnime_Variables } from "@/api/types/variables"
+import type { AL_BaseAnime, AL_BaseManga, AL_ListAnime, AL_ListManga, AL_ListRecentAnime } from "@/api/types"
 import { CardMenu, type CardMenuAnchor } from "@/components/shared/card-menu"
 import { useCardListItems } from "@/main/_features/media/_containers/use-card-list-items"
 import { useAfterPageEnter, useCoverFlightSource } from "@/components/shared/cover-flight"

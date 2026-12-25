@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
-import { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
+import { AL_BaseAnime, AL_BaseManga } from "@/api/types"
 import { translate } from "@/lib/app-language"
 import { MEDIA_STATUS_LABELS } from "@/main/_features/media/_lib/media-labels"
 import { describe, expect, it } from "vitest"

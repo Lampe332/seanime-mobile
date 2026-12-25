@@ -7,14 +7,14 @@ import type {
     OnlinestreamManualSearch_Variables,
     OnlineStreamEmptyCache_Variables,
     RemoveOnlinestreamMapping_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import type {
     HibikeOnlinestream_SearchResult,
     Onlinestream_EpisodeListResponse,
     Onlinestream_EpisodeSource,
     Onlinestream_MappingResponse,
-} from "@/api/generated/types"
+} from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { EPISODE_LIST_LIMIT_MS } from "@/main/onlinestream/_lib/onlinestream-episode-wait"

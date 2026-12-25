@@ -1,5 +1,5 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Manga_MangaPreferences, Manga_MangaSourceRefreshJob } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { Manga_MangaPreferences, Manga_MangaSourceRefreshJob } from "@/api/types"
 import { useGetMangaPreferences, useGetMangaSourceRefresh, useImportMangaPreferences } from "@/api/hooks/manga.hooks"
 import { WSEvents } from "@/lib/server/ws-events"
 import { useWebsocketMessageListener } from "@/main/_hooks/handle-websockets"

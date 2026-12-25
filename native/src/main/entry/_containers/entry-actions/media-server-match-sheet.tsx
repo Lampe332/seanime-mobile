@@ -1,4 +1,4 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
+import type { AL_BaseAnime } from "@/api/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useRemoveMediaServerMapping, useSaveMediaServerMapping } from "@/api/hooks/mediaserver.hooks"

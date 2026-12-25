@@ -1,4 +1,4 @@
-import type { MobileOffline_Item } from "@/api/generated/types"
+import type { MobileOffline_Item } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import {
     canPlayOffline,

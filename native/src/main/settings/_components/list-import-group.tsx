@@ -3,7 +3,7 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { coreApplyImport, coreBuildImportPlan } from "@/api/client/core-switch"
 import { coreErrorText } from "@/api/client/core-error-text"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { useMalStatus } from "@/api/hooks/mal.hooks"
 import { Button } from "@/components/ui/button/button"
 import { Sheet } from "@/components/ui/sheet/sheet"

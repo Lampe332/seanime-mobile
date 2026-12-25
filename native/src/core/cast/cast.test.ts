@@ -1,6 +1,6 @@
 // geschrieben nach: App-Code src/lib/cast/cast-controller.ts und src/api/hooks/dlna_cast.helpers.ts (Ereignis `dlna-cast`), Aufzeichnung DLNA_CAST.* vom 13.11.2026 (nur die Form) und öffentlicher UPnP-Spezifikation; der Fernseher ist erfunden (Adressen aus 192.0.2.0/24)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { onCoreEvent } from "../events"
 import { matchCoreRoute } from "../registry"
 import { type CastEnvironment, type CastOutlet, DEVICE_STREAM, HEADERS_UNSUPPORTED, NO_OUTLET, castSource, control, current, discover, forward, forwardClose, load, resetCast, start, status, stop, switchStream } from "./cast"

@@ -1,4 +1,4 @@
-import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/generated/types"
+import type { HibikeTorrent_AnimeTorrent, Torrentstream_FilePreview } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { chosenBytes, defaultFileChoice, fileChoiceRequest, fileRowsOf, spaceStateOf, toggledFile, wantsFileChoice } from "./file-choice"
 

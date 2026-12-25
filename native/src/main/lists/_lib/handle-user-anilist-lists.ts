@@ -1,4 +1,4 @@
-import { AL_AnimeCollection_MediaListCollection_Lists, AL_MediaListStatus } from "@/api/generated/types"
+import { AL_AnimeCollection_MediaListCollection_Lists, AL_MediaListStatus } from "@/api/types"
 import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { useGetRawAnilistMangaCollection } from "@/api/hooks/manga.hooks"
 import { DEFAULT_COLLECTION_PARAMS, filterEntriesByTitle, filterListEntries } from "@/lib/helpers/filtering"

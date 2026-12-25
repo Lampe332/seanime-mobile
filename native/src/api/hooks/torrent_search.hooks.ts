@@ -1,7 +1,7 @@
 import { useServerQuery } from "@/api/client/requests"
-import { SearchTorrent_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Torrent_SearchData } from "@/api/generated/types"
+import { SearchTorrent_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { Torrent_SearchData } from "@/api/types"
 
 export function useSearchTorrent(variables: SearchTorrent_Variables, enabled: boolean) {
     return useServerQuery<Torrent_SearchData, SearchTorrent_Variables>({

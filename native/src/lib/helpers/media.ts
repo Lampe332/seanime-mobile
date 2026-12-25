@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Nullish } from "@/api/generated/types"
+import type { AL_BaseAnime, Nullish } from "@/api/types"
 
 /** How many episodes are out: up to the one airing next, else all of them; -1 without an anime */
 export function anilist_getCurrentEpisodes(anime: Nullish<AL_BaseAnime>): number {

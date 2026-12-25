@@ -1,4 +1,4 @@
-import type { Anime_Entry } from "@/api/generated/types"
+import type { Anime_Entry } from "@/api/types"
 import {
     useGetOnlinestreamMapping,
     useOnlinestreamManualMapping,

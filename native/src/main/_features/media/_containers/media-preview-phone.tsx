@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData, Nullish } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga, Anime_EntryListData, Manga_EntryListData, Nullish } from "@/api/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useGetMangaEntry } from "@/api/hooks/manga.hooks"
 import { FORMAT_LABELS } from "@/components/shared/phone-kit"

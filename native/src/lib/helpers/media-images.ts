@@ -1,4 +1,4 @@
-import type { Nullish } from "@/api/generated/types"
+import type { Nullish } from "@/api/types"
 
 /*
  * Which of an anime's pictures a surface shows. AniList's `large` cover is 230 px wide, a poster card on a sharp phone

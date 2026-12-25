@@ -1,4 +1,4 @@
-import type { GettingStarted_Variables } from "@/api/generated/endpoint.types"
+import type { GettingStarted_Variables } from "@/api/types/variables"
 import pick from "lodash/pick"
 import { z } from "zod"
 

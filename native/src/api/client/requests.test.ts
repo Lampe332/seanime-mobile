@@ -1,6 +1,6 @@
 import axios, { type AxiosAdapter, type InternalAxiosRequestConfig, isAxiosError } from "axios"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import recorded from "@/core/extensions/fetch-manifest.recorded.json"
 import { buildSeaQuery, type SeaError, TimeLimitError, withTimeLimit } from "./requests"
 

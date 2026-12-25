@@ -1,8 +1,8 @@
-// geschrieben nach: den App-Typen MobileOffline_* (native/src/api/generated/types.ts: Form von Snapshot, Item und Ereignis), dem Vertrag des Laders (download/loader.ts) und docs/EIGENER-KERN.md §4o (Phase 4b-B: Warteschlange, Zustände, Fehlerklassen, WLAN-Regel, Fortsetzen); erfundene Werte, keine echte Quelle; kein Server-Quelltext
+// geschrieben nach: den App-Typen MobileOffline_* (native/src/api/types: Form von Snapshot, Item und Ereignis), dem Vertrag des Laders (download/loader.ts) und docs/EIGENER-KERN.md §4o (Phase 4b-B: Warteschlange, Zustände, Fehlerklassen, WLAN-Regel, Fortsetzen); erfundene Werte, keine echte Quelle; kein Server-Quelltext
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { MobileOffline_Item, MobileOffline_Snapshot } from "@/api/generated/types"
+import type { MobileOffline_Item, MobileOffline_Snapshot } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"

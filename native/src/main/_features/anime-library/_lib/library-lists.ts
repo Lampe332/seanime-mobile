@@ -1,4 +1,4 @@
-import type { AL_MediaListStatus, Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList } from "@/api/generated/types"
+import type { AL_MediaListStatus, Anime_LibraryCollection, Anime_LibraryCollectionEntry, Anime_LibraryCollectionList } from "@/api/types"
 
 const LIST_ORDER: AL_MediaListStatus[] = ["CURRENT", "PAUSED", "PLANNING", "COMPLETED", "DROPPED"]
 

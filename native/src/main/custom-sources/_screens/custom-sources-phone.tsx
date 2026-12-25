@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
 import { useCustomSourceListAnime, useCustomSourceListManga } from "@/api/hooks/custom_source.hooks"
 import { useListCustomSourceExtensions } from "@/api/hooks/extensions.hooks"
 import { GridBones, PhoneCoverCard, PhoneEmpty, useGridColumns } from "@/components/shared/phone-cards"

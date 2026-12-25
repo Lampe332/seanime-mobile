@@ -1,4 +1,4 @@
-import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/generated/types"
+import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/types"
 
 export type MangaEntryFilters = { scanlators: string[], language: string }
 

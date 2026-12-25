@@ -1,4 +1,4 @@
-// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7a: bewusst entfernt), Aufzeichnung der Server-Antworten vom 13.11.2026 (nur die Form: EXTENSIONS.GetPluginSettings, ListDevelopmentModeExtensions, ListAnimeEntryEpisodeTabExtensions) und den Adressen in src/api/generated/endpoints.ts; kein Server-Quelltext
+// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7a: bewusst entfernt), Aufzeichnung der Server-Antworten vom 13.11.2026 (nur die Form: EXTENSIONS.GetPluginSettings, ListDevelopmentModeExtensions, ListAnimeEntryEpisodeTabExtensions) und den Adressen in src/api/endpoints.ts; kein Server-Quelltext
 import { CoreError } from "../errors"
 import type { CoreRoute } from "../registry"
 

@@ -1,4 +1,4 @@
-import type { Models_HomeItem } from "@/api/generated/types"
+import type { Models_HomeItem } from "@/api/types"
 import { MutationObserver, QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 import { HOME_ITEMS_QUERY_KEY, homeItemsSaveOptions } from "./home-items-sync"

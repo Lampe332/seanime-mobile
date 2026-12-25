@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
 import { FORMAT_LABELS } from "@/components/shared/phone-kit"
 import { Sheet } from "@/components/ui/sheet/sheet"
 import { Switch } from "@/components/ui/switch/switch"

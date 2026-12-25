@@ -1,4 +1,4 @@
-import type { AL_ListRecentAnime, Anime_ScheduleItem } from "@/api/generated/types"
+import type { AL_ListRecentAnime, Anime_ScheduleItem } from "@/api/types"
 import { tr } from "@/lib/app-language"
 import { addDays } from "date-fns/addDays"
 import { isValid } from "date-fns/isValid"

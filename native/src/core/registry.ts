@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/api/generated/endpoints.ts (Adressen und Methoden der Schnittstellen) und Plan „Eigener Kern" §5.2
+// geschrieben nach: App-Code src/api/endpoints.ts (Adressen und Methoden der Schnittstellen) und Plan „Eigener Kern" §5.2
 
 import {
     animeCollection,
@@ -115,7 +115,7 @@ import { changeMyShows, myShows } from "./tvmaze/own-shows"
 
 /*
  * Which interfaces the core answers itself. An interface is written here once its code in the core is complete; the
- * address and method are the ones the hooks already use (src/api/generated/endpoints.ts), so no call site changes.
+ * address and method are the ones the hooks already use (src/api/endpoints.ts), so no call site changes.
  * Whether a registered interface is really answered by the core is decided by its area's switch (switches.ts).
  */
 

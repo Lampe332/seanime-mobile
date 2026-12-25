@@ -1,6 +1,6 @@
 import { useSeaQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { ExtensionRepo_MangaProviderExtensionItem, Manga_MangaEntryPreference, Manga_MangaPreferences } from "@/api/types"
 import { useListMangaProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"

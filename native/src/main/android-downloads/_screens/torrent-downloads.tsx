@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { TorrentClient_Torrent } from "@/api/generated/types"
+import type { TorrentClient_Torrent } from "@/api/types"
 import { useGetActiveTorrentList, useTorrentClientAction } from "@/api/hooks/torrent_client.hooks"
 import { PhoneSection } from "@/components/shared/phone-cards"
 import { ActionRow, Facts, Notice, RowGroup } from "@/components/shared/phone-kit"

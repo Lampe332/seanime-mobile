@@ -3,9 +3,9 @@ import type {
     DeleteMangaDownloadedChapters_Variables,
     DownloadMangaChapters_Variables,
     GetMangaDownloadData_Variables,
-} from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Manga_MediaDownloadData } from "@/api/generated/types"
+} from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Manga_MediaDownloadData } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import type { Nullish } from "@/types/common"

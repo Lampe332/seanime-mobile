@@ -1,6 +1,6 @@
 import { useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Anime_EpisodeCollection, Nullish } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import { Anime_EpisodeCollection, Nullish } from "@/api/types"
 
 export function useGetAnimeEpisodeCollection(id: Nullish<number>) {
     return useServerQuery<Anime_EpisodeCollection>({

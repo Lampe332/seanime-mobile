@@ -1,5 +1,5 @@
 import { GlassFill, useGlass } from "@/components/ui/glass/glass-surface"
-import type { Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { Continuity_WatchHistoryItem, NativePlayer_PlaybackInfo } from "@/api/types"
 import { streamFileAddress } from "@/lib/server/without-server"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"

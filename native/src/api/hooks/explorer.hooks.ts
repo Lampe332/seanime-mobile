@@ -1,6 +1,6 @@
 import { useServerMutation } from "@/api/client/requests"
-import { OpenInExplorer_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { OpenInExplorer_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 export function useOpenInExplorer() {
     return useServerMutation<boolean, OpenInExplorer_Variables>({

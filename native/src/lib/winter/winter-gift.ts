@@ -1,6 +1,6 @@
 // geschrieben nach: eigener Entwurf (Winter-Special "Das Geschenk")
 import { atomWithStorage } from "@/lib/storage"
-import type { AL_BaseAnime, AL_BaseManga, AL_MediaListStatus } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga, AL_MediaListStatus } from "@/api/types"
 import { winterSeason } from "./winter-season"
 
 /*

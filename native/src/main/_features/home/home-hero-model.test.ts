@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, Anime_Episode } from "@/api/generated/types"
+import type { AL_BaseAnime, Anime_Episode } from "@/api/types"
 import { buildPalette, glowGround } from "@/lib/theme/palette"
 import { describe, expect, it } from "vitest"
 import { ENTRY_COLUMN_VEIL, footScrim, HERO_FADE_FROM, HERO_LIGHT_SCRIM, HERO_PAGES, heroFade, heroHeadFade, heroPages, heroWordsOpacity, HOME_TINT_CLEAR, HOME_TINT_STOPS, homeGround, homeHeadSlots, homeTintAlpha } from "./home-hero-model"

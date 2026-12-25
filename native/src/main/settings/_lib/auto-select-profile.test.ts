@@ -1,4 +1,4 @@
-import type { Anime_AutoSelectProfile } from "@/api/generated/types"
+import type { Anime_AutoSelectProfile } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { addToken, EMPTY_FORM, formEquals, formErrors, formToProfile, isValidSize, profileToForm, removeToken, toggleToken, withStored, withTyped } from "./auto-select-profile"
 

@@ -1,4 +1,4 @@
-// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Nakama aufgezeichnet – WS-Kopfzeilen, auth/auth_reply, ping/pong, Gastgeber-Endpunkte library/files/shared/stream), den App-Typen Nakama_NakamaStatus/Nakama_HostConnectionStatus/Nakama_MessageResponse/Anime_NakamaEntryLibraryData (src/api/generated/types.ts) und dem App-Code (nakama-manager.tsx, settings-more.tsx, handle-play-media.ts, episode-section.tsx, anime-entry-page.tsx); kein Server-Quelltext
+// geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Nakama aufgezeichnet – WS-Kopfzeilen, auth/auth_reply, ping/pong, Gastgeber-Endpunkte library/files/shared/stream), den App-Typen Nakama_NakamaStatus/Nakama_HostConnectionStatus/Nakama_MessageResponse/Anime_NakamaEntryLibraryData (src/api/types) und dem App-Code (nakama-manager.tsx, settings-more.tsx, handle-play-media.ts, episode-section.tsx, anime-entry-page.tsx); kein Server-Quelltext
 import { eq } from "drizzle-orm"
 import { listDataOf } from "../anilist/changes"
 import { storedEntry } from "../anilist/store"

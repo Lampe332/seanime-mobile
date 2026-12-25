@@ -1,7 +1,7 @@
-// geschrieben nach: App-Typen der Manga-Downloads (native/src/api/generated/types.ts, endpoint.types.ts), dem Vertrag manga-provider.d.ts und docs/EIGENER-KERN.md §4o Phase 4b-C2 und Phase 4c-2 (Form der alten Ablage am Gerät beobachtet, Werte erfunden); kein Server-Quelltext
+// geschrieben nach: App-Typen der Manga-Downloads (native/src/api/types, endpoint.types.ts), dem Vertrag manga-provider.d.ts und docs/EIGENER-KERN.md §4o Phase 4b-C2 und Phase 4c-2 (Form der alten Ablage am Gerät beobachtet, Werte erfunden); kein Server-Quelltext
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import type { ChapterDownloader_DownloadID, Manga_ChapterContainer, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_PageContainer, Models_ChapterDownloadQueueItem } from "@/api/generated/types"
+import type { ChapterDownloader_DownloadID, Manga_ChapterContainer, Manga_DownloadListItem, Manga_MediaDownloadData, Manga_PageContainer, Models_ChapterDownloadQueueItem } from "@/api/types"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { mangaDownloads } from "../database/schema"

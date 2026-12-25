@@ -1,4 +1,4 @@
-import { Anime_AutoSelectPreference, Anime_AutoSelectProfile } from "@/api/generated/types"
+import { Anime_AutoSelectPreference, Anime_AutoSelectProfile } from "@/api/types"
 
 /**
  * The auto-select profile (backend: internal/library/anime/autoselect_types.go) as the form edits it, and back.

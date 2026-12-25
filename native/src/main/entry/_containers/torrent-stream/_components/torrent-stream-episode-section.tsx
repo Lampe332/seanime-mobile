@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode, Anime_EpisodeCollection } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode, Anime_EpisodeCollection } from "@/api/types"
 import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { toast } from "@/components/ui/toast/toast-store"
 import { useTr } from "@/lib/app-language"

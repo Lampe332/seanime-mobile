@@ -1,4 +1,4 @@
-import type { Anime_Episode, NativePlayer_PlaybackInfo } from "@/api/generated/types"
+import type { Anime_Episode, NativePlayer_PlaybackInfo } from "@/api/types"
 import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { toast } from "@/components/ui/toast/toast-store"

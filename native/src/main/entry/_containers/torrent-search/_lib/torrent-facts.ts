@@ -1,4 +1,4 @@
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { formatNumber, localSize, numberRun } from "@/lib/i18n/format"
 import { type AutoSelectProfile, type FoundTorrent, chooseTorrent, decodeEntities, isMovieRelease, isOtherShow, readTorrent, yearsIn } from "@/core/torrent/autoselect"

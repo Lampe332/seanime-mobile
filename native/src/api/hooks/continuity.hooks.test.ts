@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { QueryClient } from "@tanstack/react-query"
 import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, refreshWatched } from "./continuity.hooks"
 

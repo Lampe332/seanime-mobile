@@ -1,4 +1,4 @@
-import type { HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { HibikeTorrent_AnimeTorrent } from "@/api/types"
 
 export type TorrentLanguage = "de" | "en" | "fr" | "es" | "it" | "pt" | "ru" | "ar" | "zh" | "multi"
 export type TorrentCodec = "hevc" | "avc" | "av1"

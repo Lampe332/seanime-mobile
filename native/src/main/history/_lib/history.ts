@@ -1,6 +1,6 @@
 // geschrieben nach: Mihon/Kotatsu Verlauf (zuletzt gelesen, nach Tag gruppiert), Kern-Route GET /api/v1/continuity/history (playback.ts) und dem Manga-Lesestand der App (manga-chapter-reader.atoms.ts)
 
-import type { Continuity_WatchHistory } from "@/api/generated/types"
+import type { Continuity_WatchHistory } from "@/api/types"
 import { type AppLanguage, translate } from "@/lib/app-language"
 import { formatDate, formatTime } from "@/lib/i18n/format"
 import type { MangaReaderResumeLocation } from "@/main/manga/_lib/manga-chapter-reader.atoms"

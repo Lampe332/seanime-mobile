@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/types"
 import type { Translate } from "@/lib/app-language"
 import { utf8ToBase64 } from "@/lib/helpers/base64"
 

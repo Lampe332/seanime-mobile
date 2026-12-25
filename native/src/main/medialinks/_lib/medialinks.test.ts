@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { downloadedEpisodeGroups, encodeFilePath, episodeFacts, isWatched } from "./medialinks"
 

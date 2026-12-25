@@ -1,5 +1,5 @@
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"

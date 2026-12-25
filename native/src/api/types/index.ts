@@ -2,17 +2,7 @@
 
 export type Nullish<T> = T | null | undefined
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Anilist
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  Airing schedule sort enums
- */
 export type AL_AiringSort = "ID" |
     "ID_DESC" |
     "MEDIA_ID" |
@@ -22,29 +12,14 @@ export type AL_AiringSort = "ID" |
     "EPISODE" |
     "EPISODE_DESC"
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeCollection = {
     MediaListCollection?: AL_AnimeCollection_MediaListCollection
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeCollection_MediaListCollection = {
     lists?: Array<AL_AnimeCollection_MediaListCollection_Lists>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeCollection_MediaListCollection_Lists = {
     entries?: Array<AL_AnimeCollection_MediaListCollection_Lists_Entries>
     isCustomList?: boolean
@@ -52,11 +27,6 @@ export type AL_AnimeCollection_MediaListCollection_Lists = {
     status?: AL_MediaListStatus
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeCollection_MediaListCollection_Lists_Entries = {
     completedAt?: AL_AnimeCollection_MediaListCollection_Lists_Entries_CompletedAt
     createdAt?: number
@@ -72,33 +42,18 @@ export type AL_AnimeCollection_MediaListCollection_Lists_Entries = {
     updatedAt?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeCollection_MediaListCollection_Lists_Entries_CompletedAt = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeCollection_MediaListCollection_Lists_Entries_StartedAt = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media = {
     averageScore?: number
     characters?: AL_AnimeDetailsById_Media_Characters
@@ -119,20 +74,10 @@ export type AL_AnimeDetailsById_Media = {
     trailer?: AL_AnimeDetailsById_Media_Trailer
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Characters = {
     edges?: Array<AL_AnimeDetailsById_Media_Characters_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Characters_Edges = {
     id?: number
     name?: string
@@ -140,22 +85,12 @@ export type AL_AnimeDetailsById_Media_Characters_Edges = {
     role?: AL_CharacterRole
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_EndDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Rankings = {
     allTime?: boolean
     context: string
@@ -166,38 +101,18 @@ export type AL_AnimeDetailsById_Media_Rankings = {
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations = {
     edges?: Array<AL_AnimeDetailsById_Media_Recommendations_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges = {
     node?: AL_AnimeDetailsById_Media_Recommendations_Edges_Node
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node = {
     mediaRecommendation?: AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation = {
     bannerImage?: string
     coverImage?: AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_CoverImage
@@ -217,11 +132,6 @@ export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommenda
     type?: AL_MediaType
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_CoverImage = {
     color?: string
     extraLarge?: string
@@ -229,22 +139,12 @@ export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommenda
     medium?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_StartDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_Title = {
     english?: string
     native?: string
@@ -252,120 +152,60 @@ export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommenda
     userPreferred?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_Trailer = {
     id?: string
     site?: string
     thumbnail?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Relations = {
     edges?: Array<AL_AnimeDetailsById_Media_Relations_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Relations_Edges = {
     node?: AL_BaseAnime
     relationType?: AL_MediaRelation
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Staff = {
     edges?: Array<AL_AnimeDetailsById_Media_Staff_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Staff_Edges = {
     node?: AL_AnimeDetailsById_Media_Staff_Edges_Node
     role?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Staff_Edges_Node = {
     id: number
     name?: AL_AnimeDetailsById_Media_Staff_Edges_Node_Name
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Staff_Edges_Node_Name = {
     full?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_StartDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Studios = {
     nodes?: Array<AL_AnimeDetailsById_Media_Studios_Nodes>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Studios_Nodes = {
     id: number
     name: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_AnimeDetailsById_Media_Trailer = {
     id?: string
     site?: string
     thumbnail?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/stats.go
- * - Filename: stats.go
- * - Package: anilist
- */
 export type AL_AnimeStats = {
     count: number
     minutesWatched: number
@@ -380,11 +220,6 @@ export type AL_AnimeStats = {
     releaseYears?: Array<AL_UserReleaseYearStats>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime = {
     id: number
     idMal?: number
@@ -411,11 +246,6 @@ export type AL_BaseAnime = {
     nextAiringEpisode?: AL_BaseAnime_NextAiringEpisode
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime_CoverImage = {
     color?: string
     extraLarge?: string
@@ -423,44 +253,24 @@ export type AL_BaseAnime_CoverImage = {
     medium?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime_EndDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime_NextAiringEpisode = {
     airingAt: number
     episode: number
     timeUntilAiring: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime_StartDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime_Title = {
     english?: string
     native?: string
@@ -468,22 +278,12 @@ export type AL_BaseAnime_Title = {
     userPreferred?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseAnime_Trailer = {
     id?: string
     site?: string
     thumbnail?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseCharacter = {
     id: number
     isFavourite: boolean
@@ -496,42 +296,22 @@ export type AL_BaseCharacter = {
     siteUrl?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseCharacter_DateOfBirth = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseCharacter_Image = {
     large?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseCharacter_Name = {
     alternative?: Array<string>
     full?: string
     native?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseManga = {
     id: number
     idMal?: number
@@ -555,11 +335,6 @@ export type AL_BaseManga = {
     endDate?: AL_BaseManga_EndDate
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseManga_CoverImage = {
     color?: string
     extraLarge?: string
@@ -567,33 +342,18 @@ export type AL_BaseManga_CoverImage = {
     medium?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseManga_EndDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseManga_StartDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_BaseManga_Title = {
     english?: string
     native?: string
@@ -601,33 +361,14 @@ export type AL_BaseManga_Title = {
     userPreferred?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  The role the character plays in the media
- */
 export type AL_CharacterRole = "MAIN" | "SUPPORTING" | "BACKGROUND"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  Date object that allows for incomplete date values (fuzzy)
- */
 export type AL_FuzzyDateInput = {
     year?: number
     month?: number
     day?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_GetViewer_Viewer = {
     avatar?: AL_GetViewer_Viewer_Avatar
     bannerImage?: string
@@ -636,51 +377,26 @@ export type AL_GetViewer_Viewer = {
     options?: AL_GetViewer_Viewer_Options
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_GetViewer_Viewer_Avatar = {
     large?: string
     medium?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_GetViewer_Viewer_Options = {
     airingNotifications?: boolean
     displayAdultContent?: boolean
     profileColor?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListAnime = {
     Page?: AL_ListAnime_Page
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListAnime_Page = {
     media?: Array<AL_BaseAnime>
     pageInfo?: AL_ListAnime_Page_PageInfo
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListAnime_Page_PageInfo = {
     currentPage?: number
     hasNextPage?: boolean
@@ -689,30 +405,15 @@ export type AL_ListAnime_Page_PageInfo = {
     total?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListManga = {
     Page?: AL_ListManga_Page
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListManga_Page = {
     media?: Array<AL_BaseManga>
     pageInfo?: AL_ListManga_Page_PageInfo
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListManga_Page_PageInfo = {
     currentPage?: number
     hasNextPage?: boolean
@@ -721,30 +422,15 @@ export type AL_ListManga_Page_PageInfo = {
     total?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListRecentAnime = {
     Page?: AL_ListRecentAnime_Page
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListRecentAnime_Page = {
     airingSchedules?: Array<AL_ListRecentAnime_Page_AiringSchedules>
     pageInfo?: AL_ListRecentAnime_Page_PageInfo
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListRecentAnime_Page_AiringSchedules = {
     airingAt: number
     episode: number
@@ -753,11 +439,6 @@ export type AL_ListRecentAnime_Page_AiringSchedules = {
     timeUntilAiring: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_ListRecentAnime_Page_PageInfo = {
     currentPage?: number
     hasNextPage?: boolean
@@ -766,29 +447,14 @@ export type AL_ListRecentAnime_Page_PageInfo = {
     total?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaCollection = {
     MediaListCollection?: AL_MangaCollection_MediaListCollection
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaCollection_MediaListCollection = {
     lists?: Array<AL_MangaCollection_MediaListCollection_Lists>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaCollection_MediaListCollection_Lists = {
     entries?: Array<AL_MangaCollection_MediaListCollection_Lists_Entries>
     isCustomList?: boolean
@@ -796,11 +462,6 @@ export type AL_MangaCollection_MediaListCollection_Lists = {
     status?: AL_MediaListStatus
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaCollection_MediaListCollection_Lists_Entries = {
     completedAt?: AL_MangaCollection_MediaListCollection_Lists_Entries_CompletedAt
     createdAt?: number
@@ -816,33 +477,18 @@ export type AL_MangaCollection_MediaListCollection_Lists_Entries = {
     updatedAt?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaCollection_MediaListCollection_Lists_Entries_CompletedAt = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaCollection_MediaListCollection_Lists_Entries_StartedAt = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media = {
     characters?: AL_MangaDetailsById_Media_Characters
     duration?: number
@@ -854,20 +500,10 @@ export type AL_MangaDetailsById_Media = {
     siteUrl?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Characters = {
     edges?: Array<AL_MangaDetailsById_Media_Characters_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Characters_Edges = {
     id?: number
     name?: string
@@ -875,11 +511,6 @@ export type AL_MangaDetailsById_Media_Characters_Edges = {
     role?: AL_CharacterRole
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Rankings = {
     allTime?: boolean
     context: string
@@ -890,38 +521,18 @@ export type AL_MangaDetailsById_Media_Rankings = {
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations = {
     edges?: Array<AL_MangaDetailsById_Media_Recommendations_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges = {
     node?: AL_MangaDetailsById_Media_Recommendations_Edges_Node
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges_Node = {
     mediaRecommendation?: AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation = {
     bannerImage?: string
     chapters?: number
@@ -944,11 +555,6 @@ export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommenda
     volumes?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_CoverImage = {
     color?: string
     extraLarge?: string
@@ -956,33 +562,18 @@ export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommenda
     medium?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_EndDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_StartDate = {
     day?: number
     month?: number
     year?: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommendation_Title = {
     english?: string
     native?: string
@@ -990,30 +581,15 @@ export type AL_MangaDetailsById_Media_Recommendations_Edges_Node_MediaRecommenda
     userPreferred?: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Relations = {
     edges?: Array<AL_MangaDetailsById_Media_Relations_Edges>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_MangaDetailsById_Media_Relations_Edges = {
     node?: AL_BaseManga
     relationType?: AL_MediaRelation
 }
 
-/**
- * - Filepath: internal/api/anilist/stats.go
- * - Filename: stats.go
- * - Package: anilist
- */
 export type AL_MangaStats = {
     count: number
     chaptersRead: number
@@ -1025,13 +601,6 @@ export type AL_MangaStats = {
     releaseYears?: Array<AL_UserReleaseYearStats>
 }
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  The format the media was released in
- */
 export type AL_MediaFormat = "TV" |
     "TV_SHORT" |
     "MOVIE" |
@@ -1043,13 +612,6 @@ export type AL_MediaFormat = "TV" |
     "NOVEL" |
     "ONE_SHOT"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  Media list watching/reading status enum.
- */
 export type AL_MediaListStatus = "CURRENT" |
     "PLANNING" |
     "COMPLETED" |
@@ -1057,22 +619,8 @@ export type AL_MediaListStatus = "CURRENT" |
     "PAUSED" |
     "REPEATING"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  The type of ranking
- */
 export type AL_MediaRankType = "RATED" | "POPULAR"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  Type of relation media has to its parent.
- */
 export type AL_MediaRelation = "ADAPTATION" |
     "PREQUEL" |
     "SEQUEL" |
@@ -1087,20 +635,8 @@ export type AL_MediaRelation = "ADAPTATION" |
     "COMPILATION" |
     "CONTAINS"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- */
 export type AL_MediaSeason = "WINTER" | "SPRING" | "SUMMER" | "FALL"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  Media sort enums
- */
 export type AL_MediaSort = "ID" |
     "ID_DESC" |
     "TITLE_ROMAJI" |
@@ -1139,48 +675,19 @@ export type AL_MediaSort = "ID" |
     "FAVOURITES" |
     "FAVOURITES_DESC"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  The current releasing status of the media
- */
 export type AL_MediaStatus = "FINISHED" | "RELEASING" | "NOT_YET_RELEASED" | "CANCELLED" | "HIATUS"
 
-/**
- * - Filepath: internal/api/anilist/models_gen.go
- * - Filename: models_gen.go
- * - Package: anilist
- * @description
- *  Media type enum, anime or manga.
- */
 export type AL_MediaType = "ANIME" | "MANGA"
 
-/**
- * - Filepath: internal/api/anilist/stats.go
- * - Filename: stats.go
- * - Package: anilist
- */
 export type AL_Stats = {
     animeStats?: AL_AnimeStats
     mangaStats?: AL_MangaStats
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_StudioDetails = {
     Studio?: AL_StudioDetails_Studio
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_StudioDetails_Studio = {
     id: number
     isAnimationStudio: boolean
@@ -1188,20 +695,10 @@ export type AL_StudioDetails_Studio = {
     name: string
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_StudioDetails_Studio_Media = {
     nodes?: Array<AL_BaseAnime>
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserFormatStats = {
     format?: AL_MediaFormat
     meanScore: number
@@ -1211,11 +708,6 @@ export type AL_UserFormatStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserGenreStats = {
     genre?: string
     meanScore: number
@@ -1225,11 +717,6 @@ export type AL_UserGenreStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserReleaseYearStats = {
     releaseYear?: number
     meanScore: number
@@ -1239,11 +726,6 @@ export type AL_UserReleaseYearStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserScoreStats = {
     score?: number
     meanScore: number
@@ -1253,11 +735,6 @@ export type AL_UserScoreStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserStartYearStats = {
     startYear?: number
     meanScore: number
@@ -1267,11 +744,6 @@ export type AL_UserStartYearStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserStatusStats = {
     status?: AL_MediaListStatus
     meanScore: number
@@ -1281,11 +753,6 @@ export type AL_UserStatusStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserStudioStats = {
     studio?: AL_UserStudioStats_Studio
     meanScore: number
@@ -1295,33 +762,15 @@ export type AL_UserStudioStats = {
     chaptersRead: number
 }
 
-/**
- * - Filepath: internal/api/anilist/client_gen.go
- * - Filename: client_gen.go
- * - Package: anilist
- */
 export type AL_UserStudioStats_Studio = {
     id: number
     isAnimationStudio: boolean
     name: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Anime
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/library/anime/autoselect_types.go
- * - Filename: autoselect_types.go
- * - Package: anime
- */
 export type Anime_AutoSelectPreference = "neutral" | "prefer" | "avoid" | "only" | "never"
 
-/**
- * - Filepath: internal/library/anime/autoselect_types.go
- * - Filename: autoselect_types.go
- * - Package: anime
- */
 export type Anime_AutoSelectProfile = {
     dbId: number
     /**
@@ -1377,11 +826,6 @@ export type Anime_AutoSelectProfile = {
     preferLargerFiles?: boolean
 }
 
-/**
- * - Filepath: internal/library/anime/entry.go
- * - Filename: entry.go
- * - Package: anime
- */
 export type Anime_Entry = {
     mediaId: number
     media?: AL_BaseAnime
@@ -1399,22 +843,12 @@ export type Anime_Entry = {
     nakamaLibraryData?: Anime_NakamaEntryLibraryData
 }
 
-/**
- * - Filepath: internal/library/anime/entry_download_info.go
- * - Filename: entry_download_info.go
- * - Package: anime
- */
 export type Anime_EntryDownloadEpisode = {
     episodeNumber: number
     aniDBEpisode: string
     episode?: Anime_Episode
 }
 
-/**
- * - Filepath: internal/library/anime/entry_download_info.go
- * - Filename: entry_download_info.go
- * - Package: anime
- */
 export type Anime_EntryDownloadInfo = {
     episodesToDownload?: Array<Anime_EntryDownloadEpisode>
     canBatch: boolean
@@ -1424,11 +858,6 @@ export type Anime_EntryDownloadInfo = {
     absoluteOffset: number
 }
 
-/**
- * - Filepath: internal/library/anime/entry_library_data.go
- * - Filename: entry_library_data.go
- * - Package: anime
- */
 export type Anime_EntryLibraryData = {
     allFilesLocked: boolean
     sharedPath: string
@@ -1436,11 +865,6 @@ export type Anime_EntryLibraryData = {
     mainFileCount: number
 }
 
-/**
- * - Filepath: internal/library/anime/entry.go
- * - Filename: entry.go
- * - Package: anime
- */
 export type Anime_EntryListData = {
     progress?: number
     score?: number
@@ -1452,11 +876,6 @@ export type Anime_EntryListData = {
     updatedAt?: number
 }
 
-/**
- * - Filepath: internal/library/anime/episode.go
- * - Filename: episode.go
- * - Package: anime
- */
 export type Anime_Episode = {
     type: Anime_LocalFileType
     /**
@@ -1494,34 +913,19 @@ export type Anime_Episode = {
      * No AniDB data
      */
     isInvalid: boolean
-    /**
-     * Alerts the user that there is a discrepancy between AniList and AniDB
-     */
-    metadataIssue?: string
     baseAnime?: AL_BaseAnime
     torrentAvailability?: Anime_EpisodeTorrentAvailability
-    isMissingGroup?: boolean
     _isNakamaEpisode: boolean
     /** The app's own core (4.5.0): the anime's landscape picture from ani.zip ("Fanart", TheTVDB), the tile's backdrop before the flat AniList banner */
     fanartImage?: string
 }
 
-/**
- * - Filepath: internal/library/anime/episode_collection.go
- * - Filename: episode_collection.go
- * - Package: anime
- */
 export type Anime_EpisodeCollection = {
     hasMappingError: boolean
     episodes?: Array<Anime_Episode>
     metadata?: Metadata_AnimeMetadata
 }
 
-/**
- * - Filepath: internal/library/anime/episode.go
- * - Filename: episode.go
- * - Package: anime
- */
 export type Anime_EpisodeMetadata = {
     anidbId?: number
     image?: string
@@ -1537,18 +941,8 @@ export type Anime_EpisodeMetadata = {
     title?: string
 }
 
-/**
- * - Filepath: internal/library/anime/episode.go
- * - Filename: episode.go
- * - Package: anime
- */
 export type Anime_EpisodeTorrentAvailability = "available" | "checking" | "waiting" | "unknown"
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_LibraryCollection = {
     continueWatchingList?: Array<Anime_Episode>
     lists?: Array<Anime_LibraryCollectionList>
@@ -1563,11 +957,6 @@ export type Anime_LibraryCollection = {
     stream?: Anime_StreamCollection
 }
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_LibraryCollectionEntry = {
     media?: AL_BaseAnime
     mediaId: number
@@ -1585,22 +974,12 @@ export type Anime_LibraryCollectionEntry = {
     listData?: Anime_EntryListData
 }
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_LibraryCollectionList = {
     type?: AL_MediaListStatus
     status?: AL_MediaListStatus
     entries?: Array<Anime_LibraryCollectionEntry>
 }
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_LibraryCollectionStats = {
     totalEntries: number
     totalFiles: number
@@ -1610,11 +989,6 @@ export type Anime_LibraryCollectionStats = {
     totalSize: string
 }
 
-/**
- * - Filepath: internal/library/anime/localfile.go
- * - Filename: localfile.go
- * - Package: anime
- */
 export type Anime_LocalFile = {
     path: string
     name: string
@@ -1629,22 +1003,12 @@ export type Anime_LocalFile = {
     mediaId: number
 }
 
-/**
- * - Filepath: internal/library/anime/localfile.go
- * - Filename: localfile.go
- * - Package: anime
- */
 export type Anime_LocalFileMetadata = {
     episode: number
     aniDBEpisode: string
     type: Anime_LocalFileType
 }
 
-/**
- * - Filepath: internal/library/anime/localfile.go
- * - Filename: localfile.go
- * - Package: anime
- */
 export type Anime_LocalFileParsedData = {
     original: string
     title?: string
@@ -1659,28 +1023,13 @@ export type Anime_LocalFileParsedData = {
     year?: string
 }
 
-/**
- * - Filepath: internal/library/anime/localfile.go
- * - Filename: localfile.go
- * - Package: anime
- */
 export type Anime_LocalFileType = "main" | "special" | "nc"
 
-/**
- * - Filepath: internal/library/anime/entry_library_data.go
- * - Filename: entry_library_data.go
- * - Package: anime
- */
 export type Anime_NakamaEntryLibraryData = {
     unwatchedCount: number
     mainFileCount: number
 }
 
-/**
- * - Filepath: internal/library/anime/playlist.go
- * - Filename: playlist.go
- * - Package: anime
- */
 export type Anime_Playlist = {
     /**
      * DbId is the database ID of the models.Playlist
@@ -1693,11 +1042,6 @@ export type Anime_Playlist = {
     episodes?: Array<Anime_PlaylistEpisode>
 }
 
-/**
- * - Filepath: internal/library/anime/playlist.go
- * - Filename: playlist.go
- * - Package: anime
- */
 export type Anime_PlaylistEpisode = {
     episode?: Anime_Episode
     isCompleted: boolean
@@ -1705,11 +1049,6 @@ export type Anime_PlaylistEpisode = {
     isNakama: boolean
 }
 
-/**
- * - Filepath: internal/library/anime/schedule.go
- * - Filename: schedule.go
- * - Package: anime
- */
 export type Anime_ScheduleItem = {
     mediaId: number
     title: string
@@ -1721,43 +1060,23 @@ export type Anime_ScheduleItem = {
     isSeasonFinale: boolean
 }
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_StreamCollection = {
     continueWatchingList?: Array<Anime_Episode>
     anime?: Array<AL_BaseAnime>
     listData?: Record<number, Anime_EntryListData>
 }
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_UnknownGroup = {
     mediaId: number
     localFiles?: Array<Anime_LocalFile>
 }
 
-/**
- * - Filepath: internal/library/anime/collection.go
- * - Filename: collection.go
- * - Package: anime
- */
 export type Anime_UnmatchedGroup = {
     dir: string
     localFiles?: Array<Anime_LocalFile>
     suggestions?: Array<AL_BaseAnime>
 }
 
-/**
- * - Filepath: internal/library/anime/upcoming_episodes.go
- * - Filename: upcoming_episodes.go
- * - Package: anime
- */
 export type Anime_UpcomingEpisode = {
     mediaId: number
     episodeNumber: number
@@ -1769,31 +1088,13 @@ export type Anime_UpcomingEpisode = {
     fanartImage?: string
 }
 
-/**
- * - Filepath: internal/library/anime/upcoming_episodes.go
- * - Filename: upcoming_episodes.go
- * - Package: anime
- */
 export type Anime_UpcomingEpisodes = {
     episodes?: Array<Anime_UpcomingEpisode>
 }
 
-/**
- * - Filepath: internal/library/anime/playlist.go
- * - Filename: playlist.go
- * - Package: anime
- */
 export type Anime_WatchType = "localfile" | "debrid" | "torrent" | "nakama" | "online"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// ChapterDownloader
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/manga/downloader/chapter_downloader.go
- * - Filename: chapter_downloader.go
- * - Package: chapter_downloader
- */
 export type ChapterDownloader_DownloadID = {
     provider: string
     mediaId: number
@@ -1801,22 +1102,9 @@ export type ChapterDownloader_DownloadID = {
     chapterNumber: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Continuity
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/continuity/manager.go
- * - Filename: manager.go
- * - Package: continuity
- */
 export type Continuity_Kind = "onlinestream" | "mediastream" | "external_player"
 
-/**
- * - Filepath: internal/continuity/history.go
- * - Filename: history.go
- * - Package: continuity
- */
 export type Continuity_UpdateWatchHistoryItemOptions = {
     currentTime: number
     duration: number
@@ -1826,18 +1114,8 @@ export type Continuity_UpdateWatchHistoryItemOptions = {
     kind: Continuity_Kind
 }
 
-/**
- * - Filepath: ..\internal\continuity\history.go
- * - Filename: history.go
- * - Package: continuity
- */
 export type Continuity_WatchHistory = Record<number, Continuity_WatchHistoryItem>
 
-/**
- * - Filepath: internal/continuity/history.go
- * - Filename: history.go
- * - Package: continuity
- */
 export type Continuity_WatchHistoryItem = {
     kind: Continuity_Kind
     filepath: string
@@ -1849,34 +1127,15 @@ export type Continuity_WatchHistoryItem = {
     timeUpdated?: string
 }
 
-/**
- * - Filepath: internal/continuity/history.go
- * - Filename: history.go
- * - Package: continuity
- */
 export type Continuity_WatchHistoryItemResponse = {
     item?: Continuity_WatchHistoryItem
     found: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Core
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/core/feature_flags.go
- * - Filename: feature_flags.go
- * - Package: core
- */
 export type INTERNAL_FeatureFlags = {
-    builtinTorrentClient: boolean
 }
 
-/**
- * - Filepath: internal/core/feature_flags.go
- * - Filename: feature_flags.go
- * - Package: core
- */
 export type INTERNAL_FeatureKey = "ManageOfflineMode" |
     "ViewSettings" |
     "ViewLogs" |
@@ -1908,108 +1167,37 @@ export type INTERNAL_FeatureKey = "ManageOfflineMode" |
     "ManageMangaSource" |
     "PushRequests"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Debrid
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/debrid/debrid/debrid.go
- * - Filename: debrid.go
- * - Package: debrid
- */
-export type Debrid_CachedFile = {
-    size: number
-    name: string
-}
-
-/**
- * - Filepath: internal/debrid/debrid/debrid.go
- * - Filename: debrid.go
- * - Package: debrid
- */
 export type Debrid_TorrentItemInstantAvailability = {
-    /**
-     * Key is the file ID (or index)
-     */
-    cachedFiles?: Record<string, Debrid_CachedFile>
 }
 
-/**
- * - Filepath: internal/debrid/client/stream.go
- * - Filename: stream.go
- * - Package: debrid_client
- */
 export type DebridClient_StreamPlaybackType = "none" | "noneAndAwait" | "default" | "nativeplayer" | "externalPlayerLink"
 
-/**
- * - Filepath: internal/debrid/client/stream.go
- * - Filename: stream.go
- * - Package: debrid_client
- */
 export type DebridClient_StreamState = {
     status: DebridClient_StreamStatus
     torrentName: string
     message: string
 }
 
-/**
- * - Filepath: internal/debrid/client/stream.go
- * - Filename: stream.go
- * - Package: debrid_client
- */
 export type DebridClient_StreamStatus = "downloading" | "ready" | "failed" | "started"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Dlnacast
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/dlnacast/controller.go
- * - Filename: controller.go
- * - Package: dlnacast
- * @description
- *  Current is the device in use.
- */
 export type DlnaCast_Current = {
     device: string
     kind: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Extension
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- * @description
- *  CommandArg represents an argument for a command
- */
 export type Extension_CommandArg = {
     value?: string
     validator?: string
 }
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- * @description
- *  CommandScope defines a specific command or set of commands that can be executed
- *  with specific arguments and validation rules.
- */
 export type Extension_CommandScope = {
     description?: string
     command: string
     args?: Array<Extension_CommandArg>
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_ConfigField = {
     type: Extension_ConfigFieldType
     name: string
@@ -2018,28 +1206,13 @@ export type Extension_ConfigField = {
     default?: string
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_ConfigFieldSelectOption = {
     value: string
     label: string
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_ConfigFieldType = "text" | "switch" | "select"
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_Extension = {
     /**
      * e.g. "extension-example"
@@ -2090,11 +1263,6 @@ export type Extension_Extension = {
     isDevelopment?: boolean
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_InvalidExtension = {
     id: string
     path: string
@@ -2104,11 +1272,6 @@ export type Extension_InvalidExtension = {
     pluginPermissionDescription?: string
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_InvalidExtensionErrorCode = "invalid_manifest" |
     "invalid_payload" |
     "user_config_error" |
@@ -2116,22 +1279,8 @@ export type Extension_InvalidExtensionErrorCode = "invalid_manifest" |
     "plugin_permissions_not_granted" |
     "invalid_semver_constraint"
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_Language = "javascript" | "typescript" | "go"
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- * @description
- *  PluginAllowlist is a list of system permissions that the plugin is asking for.
- *  
- *  The user must acknowledge these permissions before the plugin can be loaded.
- */
 export type Extension_PluginAllowlist = {
     networkAccess: Extension_PluginNetworkAcess
     unsafeFlags?: Array<Extension_PluginUnsafe>
@@ -2140,97 +1289,44 @@ export type Extension_PluginAllowlist = {
     commandScopes?: Array<Extension_CommandScope>
 }
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- */
 export type Extension_PluginManifest = {
     version: string
     permissions?: Extension_PluginPermissions
 }
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- */
 export type Extension_PluginNetworkAcess = {
     allowedDomains?: Array<string>
     reasoning?: string
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_PluginPermissionScope = string
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- */
 export type Extension_PluginPermissions = {
     scopes?: Array<Extension_PluginPermissionScope>
     allow: Extension_PluginAllowlist
 }
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- */
 export type Extension_PluginUnsafe = {
     flag: Extension_PluginUnsafeFlag
     reason: string
 }
 
-/**
- * - Filepath: internal/extension/plugin.go
- * - Filename: plugin.go
- * - Package: extension
- */
 export type Extension_PluginUnsafeFlag = "dom-script-manipulation" | "dom-link-manipulation"
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_SavedUserConfig = {
     version: number
     values?: Record<string, string>
 }
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_Type = "anime-torrent-provider" | "manga-provider" | "onlinestream-provider" | "custom-source" | "plugin"
 
-/**
- * - Filepath: internal/extension/extension.go
- * - Filename: extension.go
- * - Package: extension
- */
 export type Extension_UserConfig = {
     version: number
     requiresConfig: boolean
     fields?: Array<Extension_ConfigField>
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// ExtensionRepo
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/extension_repo/repository.go
- * - Filename: repository.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_AllExtensions = {
     extensions?: Array<Extension_Extension>
     invalidExtensions?: Array<Extension_InvalidExtension>
@@ -2240,11 +1336,6 @@ export type ExtensionRepo_AllExtensions = {
     unsafeExtensions?: Record<string, boolean>
 }
 
-/**
- * - Filepath: internal/extension_repo/repository.go
- * - Filename: repository.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_AnimeTorrentProviderExtensionItem = {
     id: string
     name: string
@@ -2255,11 +1346,6 @@ export type ExtensionRepo_AnimeTorrentProviderExtensionItem = {
     settings?: HibikeTorrent_AnimeProviderSettings
 }
 
-/**
- * - Filepath: internal/extension_repo/repository.go
- * - Filename: repository.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_CustomSourceExtensionItem = {
     id: string
     extensionIdentifier: number
@@ -2271,30 +1357,15 @@ export type ExtensionRepo_CustomSourceExtensionItem = {
     settings?: HibikeCustomSource_Settings
 }
 
-/**
- * - Filepath: internal/extension_repo/external.go
- * - Filename: external.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_ExtensionInstallResponse = {
     message: string
 }
 
-/**
- * - Filepath: internal/extension_repo/userconfig.go
- * - Filename: userconfig.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_ExtensionUserConfig = {
     userConfig?: Extension_UserConfig
     savedUserConfig?: Extension_SavedUserConfig
 }
 
-/**
- * - Filepath: internal/extension_repo/repository.go
- * - Filename: repository.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_MangaProviderExtensionItem = {
     id: string
     name: string
@@ -2305,11 +1376,6 @@ export type ExtensionRepo_MangaProviderExtensionItem = {
     settings?: HibikeManga_Settings
 }
 
-/**
- * - Filepath: internal/extension_repo/repository.go
- * - Filename: repository.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_OnlinestreamProviderExtensionItem = {
     id: string
     name: string
@@ -2321,34 +1387,18 @@ export type ExtensionRepo_OnlinestreamProviderExtensionItem = {
     supportsDub: boolean
 }
 
-/**
- * - Filepath: internal/extension_repo/external_plugin.go
- * - Filename: external_plugin.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_PluginEpisodeTabExtensionItem = {
     id: string
     name: string
     icon?: string
     tabName: string
-    tabIcon?: string
 }
 
-/**
- * - Filepath: internal/extension_repo/external.go
- * - Filename: external.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_RepositoryInstallResponse = {
     extensions?: Array<Extension_Extension>
     message: string
 }
 
-/**
- * - Filepath: internal/extension_repo/external_plugin.go
- * - Filename: external_plugin.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_StoredPluginSettingsData = {
     pinnedTrayPluginIds?: Array<string>
     /**
@@ -2357,11 +1407,6 @@ export type ExtensionRepo_StoredPluginSettingsData = {
     pluginGrantedPermissions?: Record<string, string>
 }
 
-/**
- * - Filepath: internal/extension_repo/repository.go
- * - Filename: repository.go
- * - Package: extension_repo
- */
 export type ExtensionRepo_UpdateData = {
     extensionID: string
     manifestURI: string
@@ -2369,41 +1414,17 @@ export type ExtensionRepo_UpdateData = {
     payload: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Handlers
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/handlers/directory_selector.go
- * - Filename: directory_selector.go
- * - Package: handlers
- */
 export type DirectoryInfo = {
-    fullPath: string
     folderName: string
 }
 
-/**
- * - Filepath: internal/handlers/directory_selector.go
- * - Filename: directory_selector.go
- * - Package: handlers
- */
 export type DirectorySelectorResponse = {
-    fullPath: string
     exists: boolean
-    basePath: string
     suggestions?: Array<DirectoryInfo>
     content?: Array<DirectoryInfo>
 }
 
-/**
- * - Filepath: internal/handlers/status.go
- * - Filename: status.go
- * - Package: handlers
- * @description
- *  Status is a struct containing the user data, settings, and OS.
- *  It is used by the client in various places to access necessary information.
- */
 export type Status = {
     os: string
     clientDevice: string
@@ -2431,15 +1452,7 @@ export type Status = {
     contentLocked: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Hibikecustomsource
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/extension/hibike/customsource/types.go
- * - Filename: types.go
- * - Package: hibikecustomsource
- */
 export type HibikeCustomSource_ListAnimeResponse = {
     media?: Array<AL_BaseAnime>
     page: number
@@ -2447,11 +1460,6 @@ export type HibikeCustomSource_ListAnimeResponse = {
     total: number
 }
 
-/**
- * - Filepath: internal/extension/hibike/customsource/types.go
- * - Filename: types.go
- * - Package: hibikecustomsource
- */
 export type HibikeCustomSource_ListMangaResponse = {
     media?: Array<AL_BaseManga>
     page: number
@@ -2459,25 +1467,12 @@ export type HibikeCustomSource_ListMangaResponse = {
     total: number
 }
 
-/**
- * - Filepath: internal/extension/hibike/customsource/types.go
- * - Filename: types.go
- * - Package: hibikecustomsource
- */
 export type HibikeCustomSource_Settings = {
     supportsAnime: boolean
     supportsManga: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Hibikemanga
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/extension/hibike/manga/types.go
- * - Filename: types.go
- * - Package: hibikemanga
- */
 export type HibikeManga_ChapterDetails = {
     provider: string
     id: string
@@ -2489,14 +1484,8 @@ export type HibikeManga_ChapterDetails = {
     language?: string
     rating?: number
     updatedAt?: string
-    localIsPDF?: boolean
 }
 
-/**
- * - Filepath: internal/extension/hibike/manga/types.go
- * - Filename: types.go
- * - Package: hibikemanga
- */
 export type HibikeManga_ChapterPage = {
     provider: string
     url: string
@@ -2504,11 +1493,6 @@ export type HibikeManga_ChapterPage = {
     headers?: Record<string, string>
 }
 
-/**
- * - Filepath: internal/extension/hibike/manga/types.go
- * - Filename: types.go
- * - Package: hibikemanga
- */
 export type HibikeManga_SearchResult = {
     provider: string
     id: string
@@ -2520,25 +1504,12 @@ export type HibikeManga_SearchResult = {
     searchRating?: number
 }
 
-/**
- * - Filepath: internal/extension/hibike/manga/types.go
- * - Filename: types.go
- * - Package: hibikemanga
- */
 export type HibikeManga_Settings = {
     supportsMultiScanlator: boolean
     supportsMultiLanguage: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Hibikeonlinestream
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/extension/hibike/onlinestream/types.go
- * - Filename: types.go
- * - Package: hibikeonlinestream
- */
 export type HibikeOnlinestream_SearchResult = {
     id: string
     title: string
@@ -2546,29 +1517,11 @@ export type HibikeOnlinestream_SearchResult = {
     subOrDub: HibikeOnlinestream_SubOrDub
 }
 
-/**
- * - Filepath: internal/extension/hibike/onlinestream/types.go
- * - Filename: types.go
- * - Package: hibikeonlinestream
- */
 export type HibikeOnlinestream_SubOrDub = "sub" | "dub" | "both"
 
-/**
- * - Filepath: internal/extension/hibike/onlinestream/types.go
- * - Filename: types.go
- * - Package: hibikeonlinestream
- */
 export type HibikeOnlinestream_VideoSourceType = "mp4" | "m3u8" | "unknown"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Hibiketorrent
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/extension/hibike/torrent/types.go
- * - Filename: types.go
- * - Package: hibiketorrent
- */
 export type HibikeTorrent_AnimeProviderSettings = {
     canSmartSearch: boolean
     smartSearchFilters?: Array<HibikeTorrent_AnimeProviderSmartSearchFilter>
@@ -2576,25 +1529,10 @@ export type HibikeTorrent_AnimeProviderSettings = {
     type: HibikeTorrent_AnimeProviderType
 }
 
-/**
- * - Filepath: internal/extension/hibike/torrent/types.go
- * - Filename: types.go
- * - Package: hibiketorrent
- */
 export type HibikeTorrent_AnimeProviderSmartSearchFilter = "batch" | "episodeNumber" | "resolution" | "query" | "bestReleases"
 
-/**
- * - Filepath: internal/extension/hibike/torrent/types.go
- * - Filename: types.go
- * - Package: hibiketorrent
- */
 export type HibikeTorrent_AnimeProviderType = "main" | "special"
 
-/**
- * - Filepath: internal/extension/hibike/torrent/types.go
- * - Filename: types.go
- * - Package: hibiketorrent
- */
 export type HibikeTorrent_AnimeTorrent = {
     provider?: string
     name: string
@@ -2616,11 +1554,6 @@ export type HibikeTorrent_AnimeTorrent = {
     confirmed: boolean
 }
 
-/**
- * - Filepath: internal/extension/hibike/torrent/types.go
- * - Filename: types.go
- * - Package: hibiketorrent
- */
 export type HibikeTorrent_AnimeTorrentFile = {
     index: number
     path: string
@@ -2628,11 +1561,6 @@ export type HibikeTorrent_AnimeTorrentFile = {
     episodeNumber?: number
 }
 
-/**
- * - Filepath: internal/extension/hibike/torrent/types.go
- * - Filename: types.go
- * - Package: hibiketorrent
- */
 export type HibikeTorrent_BatchEpisodeFiles = {
     current: number
     currentEpisodeNumber: number
@@ -2640,25 +1568,12 @@ export type HibikeTorrent_BatchEpisodeFiles = {
     files?: Array<HibikeTorrent_AnimeTorrentFile>
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// LibraryExplorer
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/library_explorer/filetree.go
- * - Filename: filetree.go
- * - Package: library_explorer
- */
 export type LibraryExplorer_FileTreeJSON = {
     root?: LibraryExplorer_FileTreeNodeJSON
     localFiles?: Record<string, Anime_LocalFile>
 }
 
-/**
- * - Filepath: internal/library_explorer/filetree.go
- * - Filename: filetree.go
- * - Package: library_explorer
- */
 export type LibraryExplorer_FileTreeNodeJSON = {
     name: string
     path: string
@@ -2672,42 +1587,19 @@ export type LibraryExplorer_FileTreeNodeJSON = {
     matchedLocalFileCount?: number
 }
 
-/**
- * - Filepath: internal/library_explorer/filetree.go
- * - Filename: filetree.go
- * - Package: library_explorer
- */
 export type LibraryExplorer_NodeKind = "directory" | "file"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Manga
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/manga/chapter_container.go
- * - Filename: chapter_container.go
- * - Package: manga
- */
 export type Manga_ChapterContainer = {
     mediaId: number
     provider: string
     chapters?: Array<HibikeManga_ChapterDetails>
 }
 
-/**
- * - Filepath: internal/manga/collection.go
- * - Filename: collection.go
- * - Package: manga
- */
 export type Manga_Collection = {
     lists?: Array<Manga_CollectionList>
 }
 
-/**
- * - Filepath: internal/manga/collection.go
- * - Filename: collection.go
- * - Package: manga
- */
 export type Manga_CollectionEntry = {
     media?: AL_BaseManga
     mediaId: number
@@ -2717,44 +1609,24 @@ export type Manga_CollectionEntry = {
     listData?: Manga_EntryListData
 }
 
-/**
- * - Filepath: internal/manga/collection.go
- * - Filename: collection.go
- * - Package: manga
- */
 export type Manga_CollectionList = {
     type?: AL_MediaListStatus
     status?: AL_MediaListStatus
     entries?: Array<Manga_CollectionEntry>
 }
 
-/**
- * - Filepath: internal/manga/download.go
- * - Filename: download.go
- * - Package: manga
- */
 export type Manga_DownloadListItem = {
     mediaId: number
     media?: AL_BaseManga
     downloadData: Manga_ProviderDownloadMap
 }
 
-/**
- * - Filepath: internal/manga/manga_entry.go
- * - Filename: manga_entry.go
- * - Package: manga
- */
 export type Manga_Entry = {
     mediaId: number
     media?: AL_BaseManga
     listData?: Manga_EntryListData
 }
 
-/**
- * - Filepath: internal/manga/manga_entry.go
- * - Filename: manga_entry.go
- * - Package: manga
- */
 export type Manga_EntryListData = {
     progress?: number
     score?: number
@@ -2766,21 +1638,11 @@ export type Manga_EntryListData = {
     updatedAt?: number
 }
 
-/**
- * - Filepath: internal/manga/preferences.go
- * - Filename: preferences.go
- * - Package: manga
- */
 export type Manga_MangaEntryPreference = {
     provider: string
     filters?: Record<string, Manga_MangaProviderFilter>
 }
 
-/**
- * - Filepath: internal/manga/chapter_container.go
- * - Filename: chapter_container.go
- * - Package: manga
- */
 export type Manga_MangaLatestChapterNumberItem = {
     provider: string
     scanlator: string
@@ -2788,43 +1650,21 @@ export type Manga_MangaLatestChapterNumberItem = {
     number: number
 }
 
-/**
- * - Filepath: internal/manga/preferences.go
- * - Filename: preferences.go
- * - Package: manga
- */
 export type Manga_MangaPreferences = {
     entries?: Record<number, Manga_MangaEntryPreference>
 }
 
-/**
- * - Filepath: internal/manga/preferences.go
- * - Filename: preferences.go
- * - Package: manga
- */
 export type Manga_MangaProviderFilter = {
     scanlators?: Array<string>
     language: string
 }
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshChange = {
     mediaId: number
     title: string
-    fromProvider: string
-    toProvider: string
     kind: string
 }
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshIssue = {
     mediaId: number
     title: string
@@ -2832,11 +1672,6 @@ export type Manga_MangaSourceRefreshIssue = {
     providers?: Array<string>
 }
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshJob = {
     id: string
     mode: Manga_MangaSourceRefreshMode
@@ -2848,18 +1683,8 @@ export type Manga_MangaSourceRefreshJob = {
     error?: string
 }
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshMode = "refresh_selected" | "find_missing" | "refresh_and_find" | "reevaluate_all"
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshResult = {
     refreshed: number
     found: number
@@ -2870,25 +1695,10 @@ export type Manga_MangaSourceRefreshResult = {
     issues?: Array<Manga_MangaSourceRefreshIssue>
 }
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshStage = "refreshing" | "discovering" | "done"
 
-/**
- * - Filepath: internal/manga/source_refresh.go
- * - Filename: source_refresh.go
- * - Package: manga
- */
 export type Manga_MangaSourceRefreshStatus = "running" | "stopping" | "completed" | "cancelled" | "failed"
 
-/**
- * - Filepath: internal/manga/chapter_container_mapping.go
- * - Filename: chapter_container_mapping.go
- * - Package: manga
- */
 export type Manga_MappingPreview = {
     chapterCount: number
     latest: string
@@ -2896,30 +1706,15 @@ export type Manga_MappingPreview = {
     scanlators?: Array<string>
 }
 
-/**
- * - Filepath: internal/manga/chapter_container_mapping.go
- * - Filename: chapter_container_mapping.go
- * - Package: manga
- */
 export type Manga_MappingResponse = {
     mangaId?: string
 }
 
-/**
- * - Filepath: internal/manga/download.go
- * - Filename: download.go
- * - Package: manga
- */
 export type Manga_MediaDownloadData = {
     downloaded: Manga_ProviderDownloadMap
     queued: Manga_ProviderDownloadMap
 }
 
-/**
- * - Filepath: internal/manga/chapter_page_container.go
- * - Filename: chapter_page_container.go
- * - Package: manga
- */
 export type Manga_PageContainer = {
     mediaId: number
     provider: string
@@ -2935,62 +1730,32 @@ export type Manga_PageContainer = {
     isDownloaded: boolean
 }
 
-/**
- * - Filepath: internal/manga/chapter_page_container.go
- * - Filename: chapter_page_container.go
- * - Package: manga
- */
 export type Manga_PageDimension = {
     width: number
     height: number
 }
 
-/**
- * - Filepath: ..\internal\manga\download.go
- * - Filename: download.go
- * - Package: manga
- */
 export type Manga_ProviderDownloadMap = Record<string, Array<Manga_ProviderDownloadMapChapterInfo>>
 
-/**
- * - Filepath: internal/manga/download.go
- * - Filename: download.go
- * - Package: manga
- */
 export type Manga_ProviderDownloadMapChapterInfo = {
     chapterId: string
     chapterNumber: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Metadata
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/api/metadata/types.go
- * - Filename: types.go
- * - Package: metadata
- */
 export type Metadata_AnimeMappings = {
-    animeplanetId?: string
     kitsuId?: number
     malId?: number
     type?: string
     anilistId?: number
     anisearchId?: number
     anidbId?: number
-    notifymoeId?: string
     livechartId?: number
     thetvdbId?: number
     imdbId?: string
     themoviedbId?: string
 }
 
-/**
- * - Filepath: internal/api/metadata/types.go
- * - Filename: types.go
- * - Package: metadata
- */
 export type Metadata_AnimeMetadata = {
     titles?: Record<string, string>
     episodes?: Record<string, Metadata_EpisodeMetadata>
@@ -3001,11 +1766,6 @@ export type Metadata_AnimeMetadata = {
     fanart?: string
 }
 
-/**
- * - Filepath: internal/api/metadata/types.go
- * - Filename: types.go
- * - Package: metadata
- */
 export type Metadata_EpisodeMetadata = {
     anidbId: number
     tvdbId: number
@@ -3026,55 +1786,10 @@ export type Metadata_EpisodeMetadata = {
     hasImage: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Mkvparser
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- * @description
- *  AttachmentInfo holds extracted information about an attachment.
- */
-export type MKVParser_AttachmentInfo = {
-    uid: number
-    filename: string
-    mimetype: string
-    size: number
-    description?: string
-    type?: MKVParser_AttachmentType
-}
-
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- */
-export type MKVParser_AttachmentType = "font" | "subtitle" | "other"
-
-/**
- * - Filepath: internal/mkvparser/structs.go
- * - Filename: structs.go
- * - Package: mkvparser
- * @description
- *  AudioTrack contains audio-specific track data
- */
 export type MKVParser_AudioTrack = {
-    SamplingFrequency: number
-    Channels: number
-    BitDepth: number
 }
 
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- * @description
- *  ChapterInfo holds extracted information about a chapter.
- */
 export type MKVParser_ChapterInfo = {
-    uid: number
     /**
      * Start time in seconds
      */
@@ -3088,67 +1803,31 @@ export type MKVParser_ChapterInfo = {
      * Legacy 3-letter language codes
      */
     languages?: Array<string>
-    /**
-     * IETF language tags
-     */
-    languagesIETF?: Array<string>
 }
 
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- * @description
- *  Metadata holds all extracted metadata.
- */
 export type MKVParser_Metadata = {
     title?: string
     /**
      * Duration in seconds
      */
     duration: number
-    /**
-     * Original timecode scale from Info
-     */
-    timecodeScale: number
-    muxingApp?: string
-    writingApp?: string
     tracks?: Array<MKVParser_TrackInfo>
-    videoTracks?: Array<MKVParser_TrackInfo>
     audioTracks?: Array<MKVParser_TrackInfo>
     subtitleTracks?: Array<MKVParser_TrackInfo>
     chapters?: Array<MKVParser_ChapterInfo>
-    attachments?: Array<MKVParser_AttachmentInfo>
-    /**
-     * RFC 6381 codec string
-     */
-    mimeCodec?: string
 }
 
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- * @description
- *  TrackInfo holds extracted information about a media track.
- */
 export type MKVParser_TrackInfo = {
     number: number
-    uid: number
     /**
      * "video", "audio", "subtitle", etc.
      */
     type: MKVParser_TrackType
-    codecID: string
     name?: string
     /**
      * Best effort language code
      */
     language?: string
-    /**
-     * IETF language code
-     */
-    languageIETF?: string
     default: boolean
     forced: boolean
     enabled: boolean
@@ -3160,13 +1839,6 @@ export type MKVParser_TrackInfo = {
     audio?: MKVParser_AudioTrack
 }
 
-/**
- * - Filepath: internal/mkvparser/metadata.go
- * - Filename: metadata.go
- * - Package: mkvparser
- * @description
- *  TrackType represents the type of a Matroska track.
- */
 export type MKVParser_TrackType = "video" |
     "audio" |
     "subtitle" |
@@ -3175,29 +1847,10 @@ export type MKVParser_TrackType = "video" |
     "complex" |
     "unknown"
 
-/**
- * - Filepath: internal/mkvparser/structs.go
- * - Filename: structs.go
- * - Package: mkvparser
- * @description
- *  VideoTrack contains video-specific track data
- */
 export type MKVParser_VideoTrack = {
-    PixelWidth: number
-    PixelHeight: number
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Mobileoffline
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  BatchEpisode is one episode of a batch.
- */
 export type MobileOffline_BatchEpisode = {
     number: number
     title: string
@@ -3205,13 +1858,6 @@ export type MobileOffline_BatchEpisode = {
     description: string
 }
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  Details are the descriptions kept for offline use, with artwork saved in the data folder (the *Asset names).
- */
 export type MobileOffline_Details = {
     title?: string
     description?: string
@@ -3233,35 +1879,14 @@ export type MobileOffline_Details = {
     metadataSaved: boolean
 }
 
-/**
- * - Filepath: internal/mobileoffline/policy.go
- * - Filename: policy.go
- * - Package: mobileoffline
- * @description
- *  Failure is why a download failed, as far as its error tells. Stored by name, so only add entries.
- */
 export type MobileOffline_Failure = "SOURCE_REFUSED" | "CONNECTION" | "STORAGE_FULL" | "SOURCE_UNAVAILABLE" | "UNKNOWN"
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  Files are the saved files of a ready episode, served under /api/v1/mobile-offline/file/{id}/{file}.
- */
 export type MobileOffline_Files = {
     video?: string
     audio?: string
     subtitles?: Array<MobileOffline_SavedSubtitle>
 }
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  Item is one episode of the queue or the offline library.
- */
 export type MobileOffline_Item = {
     id: string
     key: string
@@ -3301,26 +1926,12 @@ export type MobileOffline_Item = {
     metadataSaved: boolean
 }
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  Network is what the app reports about the connection (NetInfo); Known is false until it did.
- */
 export type MobileOffline_Network = {
     known: boolean
     connected: boolean
     metered: boolean
 }
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  SavedSubtitle is a subtitle file of a download.
- */
 export type MobileOffline_SavedSubtitle = {
     file: string
     language: string
@@ -3329,13 +1940,6 @@ export type MobileOffline_SavedSubtitle = {
     mime: string
 }
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  Snapshot is the whole offline state for the app.
- */
 export type MobileOffline_Snapshot = {
     items?: Array<MobileOffline_Item>
     wifiOnly: boolean
@@ -3343,28 +1947,13 @@ export type MobileOffline_Snapshot = {
     waiting: string
 }
 
-/**
- * - Filepath: internal/mobileoffline/manager.go
- * - Filename: manager.go
- * - Package: mobileoffline
- * @description
- *  SourceSubtitle is a subtitle offered by a source.
- */
 export type MobileOffline_SourceSubtitle = {
     url: string
     language: string
     isDefault: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Mobilestorage
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/mobilestorage/access.go
- * - Filename: access.go
- * - Package: mobilestorage
- */
 export type MobileStorage_Access = {
     path: string
     exists: boolean
@@ -3372,15 +1961,7 @@ export type MobileStorage_Access = {
     allFilesAccess: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Models
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_AnilistSettings = {
     hideAudienceScore: boolean
     enableAdultContent: boolean
@@ -3388,11 +1969,6 @@ export type Models_AnilistSettings = {
     disableCacheLayer: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_AutoDownloaderSettings = {
     provider: string
     interval: number
@@ -3403,11 +1979,6 @@ export type Models_AutoDownloaderSettings = {
     useDebrid: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_ChapterDownloadQueueItem = {
     provider: string
     mediaId: number
@@ -3423,11 +1994,6 @@ export type Models_ChapterDownloadQueueItem = {
     updatedAt?: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_DebridSettings = {
     enabled: boolean
     provider: string
@@ -3440,11 +2006,6 @@ export type Models_DebridSettings = {
     updatedAt?: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_DiscordSettings = {
     enableRichPresence: boolean
     enableAnimeRichPresence: boolean
@@ -3455,11 +2016,6 @@ export type Models_DiscordSettings = {
     richPresenceUseMediaTitleStatus: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_HomeItem = {
     id: string
     type: string
@@ -3473,25 +2029,10 @@ export type Models_HomeItem = {
     schemaVersion: number
 }
 
-/**
- * - Filepath: ..\internal\database\models\models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_IntSlice = Array<number>
 
-/**
- * - Filepath: ..\internal\database\models\models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_LibraryPaths = Array<string>
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_LibrarySettings = {
     libraryPath: string
     autoUpdateProgress: boolean
@@ -3530,32 +2071,17 @@ export type Models_LibrarySettings = {
     showTorrentAvailability: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_ListSyncSettings = {
     automatic: boolean
     origin: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_MangaSettings = {
     defaultMangaProvider: string
     mangaAutoUpdateProgress: boolean
     mangaLocalSourceDirectory: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_MediaMetadataParent = {
     mediaId: number
     parentId: number
@@ -3565,11 +2091,6 @@ export type Models_MediaMetadataParent = {
     updatedAt?: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_MediaPlayerSettings = {
     /**
      * "vlc" or "mpc-hc"
@@ -3599,11 +2120,6 @@ export type Models_MediaPlayerSettings = {
     screenshotDir: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_MediastreamSettings = {
     transcodeEnabled: boolean
     transcodeHwAccel: string
@@ -3621,11 +2137,6 @@ export type Models_MediastreamSettings = {
     updatedAt?: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_NakamaSettings = {
     enabled: boolean
     username: string
@@ -3639,22 +2150,12 @@ export type Models_NakamaSettings = {
     hostEnablePortForwarding: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_NotificationSettings = {
     disableNotifications: boolean
     disableAutoDownloaderNotifications: boolean
     disableAutoScannerNotifications: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_Settings = {
     library?: Models_LibrarySettings
     mediaPlayer?: Models_MediaPlayerSettings
@@ -3671,18 +2172,8 @@ export type Models_Settings = {
     updatedAt?: string
 }
 
-/**
- * - Filepath: ..\internal\database\models\models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_StringSlice = Array<string>
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_Theme = {
     enableColorSettings: boolean
     backgroundColor: string
@@ -3741,11 +2232,6 @@ export type Models_Theme = {
     updatedAt?: string
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_TorrentSettings = {
     defaultTorrentClient: string
     qbittorrentPath: string
@@ -3769,11 +2255,6 @@ export type Models_TorrentSettings = {
     hideTorrentList: boolean
 }
 
-/**
- * - Filepath: internal/database/models/models.go
- * - Filename: models.go
- * - Package: models
- */
 export type Models_TorrentstreamSettings = {
     enabled: boolean
     autoSelect: boolean
@@ -3795,24 +2276,9 @@ export type Models_TorrentstreamSettings = {
     updatedAt?: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Nakama
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/nakama/nakama.go
- * - Filename: nakama.go
- * - Package: nakama
- */
 export type Nakama_ConnectionMode = "direct" | "rooms"
 
-/**
- * - Filepath: internal/nakama/nakama.go
- * - Filename: nakama.go
- * - Package: nakama
- * @description
- *  HostConnectionStatus represents the status of the host connection
- */
 export type Nakama_HostConnectionStatus = {
     connected: boolean
     authenticated: boolean
@@ -3823,25 +2289,11 @@ export type Nakama_HostConnectionStatus = {
     connectionMode: Nakama_ConnectionMode
 }
 
-/**
- * - Filepath: internal/nakama/nakama.go
- * - Filename: nakama.go
- * - Package: nakama
- * @description
- *  MessageResponse represents a response to message sending requests
- */
 export type Nakama_MessageResponse = {
     success: boolean
     message: string
 }
 
-/**
- * - Filepath: internal/nakama/nakama.go
- * - Filename: nakama.go
- * - Package: nakama
- * @description
- *  NakamaStatus represents the overall status of Nakama connections
- */
 export type Nakama_NakamaStatus = {
     isHost: boolean
     connectedPeers?: Array<string>
@@ -3855,82 +2307,21 @@ export type Nakama_NakamaStatus = {
     currentRoom?: Nakama_Room
 }
 
-/**
- * - Filepath: internal/nakama/room.go
- * - Filename: room.go
- * - Package: nakama
- * @description
- *  Room represents a Seanime Rooms relay room
- */
 export type Nakama_Room = {
     roomId: string
-    hostWsUrl: string
-    peerJoinUrl: string
     createdAt?: string
     expiresAt?: string
 }
 
-/**
- * - Filepath: internal/nakama/watch_party.go
- * - Filename: watch_party.go
- * - Package: nakama
- * @description
- *  Events
- */
-export type Nakama_WatchPartyPlaybackStatus = {
-    paused: boolean
-    /**
-     * in seconds
-     */
-    currentTime: number
-    /**
-     * in seconds
-     */
-    duration: number
-}
-
-/**
- * - Filepath: internal/nakama/watch_party.go
- * - Filename: watch_party.go
- * - Package: nakama
- */
 export type Nakama_WatchPartySession = {
     id: string
     participants?: Record<string, Nakama_WatchPartySessionParticipant>
     settings?: Nakama_WatchPartySessionSettings
     createdAt?: string
-    /**
-     * can be nil if not set
-     */
-    currentMediaInfo?: Nakama_WatchPartySessionMediaInfo
     isRelayMode: boolean
     isRoom: boolean
 }
 
-/**
- * - Filepath: internal/nakama/watch_party.go
- * - Filename: watch_party.go
- * - Package: nakama
- */
-export type Nakama_WatchPartySessionMediaInfo = {
-    mediaId: number
-    episodeNumber: number
-    aniDbEpisode: string
-    streamType: Nakama_WatchPartyStreamType
-    /**
-     * Path to local file if StreamType is file
-     */
-    localFilePath: string
-    media?: AL_BaseAnime
-    onlinestreamParams?: Player_OnlinestreamParams
-    torrentStreamParams?: Torrentstream_StartStreamOptions
-}
-
-/**
- * - Filepath: internal/nakama/watch_party.go
- * - Filename: watch_party.go
- * - Package: nakama
- */
 export type Nakama_WatchPartySessionParticipant = {
     /**
      * PeerID (UUID) for unique identification
@@ -3943,7 +2334,6 @@ export type Nakama_WatchPartySessionParticipant = {
     isHost: boolean
     canControl: boolean
     isReady: boolean
-    lastSeen?: string
     /**
      * in milliseconds
      */
@@ -3958,20 +2348,11 @@ export type Nakama_WatchPartySessionParticipant = {
      */
     bufferHealth: number
     /**
-     * Current playback status
-     */
-    playbackStatus?: Nakama_WatchPartyPlaybackStatus
-    /**
      * Whether this peer is the origin for relay mode
      */
     isRelayOrigin: boolean
 }
 
-/**
- * - Filepath: internal/nakama/watch_party.go
- * - Filename: watch_party.go
- * - Package: nakama
- */
 export type Nakama_WatchPartySessionSettings = {
     /**
      * Seconds of desync before forcing sync
@@ -3983,22 +2364,7 @@ export type Nakama_WatchPartySessionSettings = {
     maxBufferWaitTime: number
 }
 
-/**
- * - Filepath: internal/nakama/watch_party.go
- * - Filename: watch_party.go
- * - Package: nakama
- */
-export type Nakama_WatchPartyStreamType = "file" | "torrent" | "debrid" | "onlinestream"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Nativeplayer
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/nativeplayer/nativeplayer.go
- * - Filename: nativeplayer.go
- * - Package: nativeplayer
- */
 export type NativePlayer_PlaybackInfo = {
     id: string
     streamType: NativePlayer_StreamType
@@ -4033,11 +2399,6 @@ export type NativePlayer_PlaybackInfo = {
     localFile?: Anime_LocalFile
 }
 
-/**
- * - Filepath: internal/nativeplayer/events.go
- * - Filename: events.go
- * - Package: nativeplayer
- */
 export type NativePlayer_ServerEvent = "open-and-await" |
     "abort-open" |
     "watch" |
@@ -4045,18 +2406,8 @@ export type NativePlayer_ServerEvent = "open-and-await" |
     "set-tracks" |
     "error"
 
-/**
- * - Filepath: internal/nativeplayer/nativeplayer.go
- * - Filename: nativeplayer.go
- * - Package: nativeplayer
- */
 export type NativePlayer_StreamType = "torrent" | "localfile" | "debrid" | "url" | "nakama"
 
-/**
- * - Filepath: internal/nativeplayer/nativeplayer.go
- * - Filename: nativeplayer.go
- * - Package: nativeplayer
- */
 export type NativePlayer_VideoSubtitleTrack = {
     index: number
     src?: string
@@ -4068,18 +2419,9 @@ export type NativePlayer_VideoSubtitleTrack = {
      */
     type?: string
     default?: boolean
-    useLibassRenderer?: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Onlinestream
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/onlinestream/repository.go
- * - Filename: repository.go
- * - Package: onlinestream
- */
 export type Onlinestream_Episode = {
     number: number
     title?: string
@@ -4089,63 +2431,33 @@ export type Onlinestream_Episode = {
     metadata?: Anime_Episode
 }
 
-/**
- * - Filepath: internal/onlinestream/repository.go
- * - Filename: repository.go
- * - Package: onlinestream
- */
 export type Onlinestream_EpisodeListResponse = {
     episodes?: Array<Onlinestream_Episode>
     media?: AL_BaseAnime
 }
 
-/**
- * - Filepath: internal/onlinestream/repository.go
- * - Filename: repository.go
- * - Package: onlinestream
- */
 export type Onlinestream_EpisodeServerStatus = {
     server: string
     status: string
     error?: string
 }
 
-/**
- * - Filepath: internal/onlinestream/repository.go
- * - Filename: repository.go
- * - Package: onlinestream
- */
 export type Onlinestream_EpisodeSource = {
     number: number
     videoSources?: Array<Onlinestream_VideoSource>
     servers?: Array<Onlinestream_EpisodeServerStatus>
 }
 
-/**
- * - Filepath: internal/onlinestream/manual_mapping.go
- * - Filename: manual_mapping.go
- * - Package: onlinestream
- */
 export type Onlinestream_MappingResponse = {
     animeId?: string
 }
 
-/**
- * - Filepath: internal/onlinestream/repository.go
- * - Filename: repository.go
- * - Package: onlinestream
- */
 export type Onlinestream_Subtitle = {
     url: string
     language: string
     isDefault: boolean
 }
 
-/**
- * - Filepath: internal/onlinestream/repository.go
- * - Filename: repository.go
- * - Package: onlinestream
- */
 export type Onlinestream_VideoSource = {
     server: string
     headers?: Record<string, string>
@@ -4156,98 +2468,6 @@ export type Onlinestream_VideoSource = {
     subtitles?: Array<Onlinestream_Subtitle>
 }
 
-/**
- * - Filepath: internal/player/types.go
- * - Filename: types.go
- * - Package: player
- */
-export type Player_OnlinestreamParams = {
-    mediaId: number
-    episodeNumber: number
-    provider: string
-    server: string
-    quality: string
-    dubbed: boolean
-}
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Report
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_ClickLog = {
-    timestamp?: string
-    element: string
-    pageUrl: string
-    text?: string
-    className?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_ConsoleLog = {
-    type: string
-    content: string
-    pageUrl: string
-    timestamp?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_NavigationLog = {
-    from: string
-    to: string
-    timestamp?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_NetworkLog = {
-    type: string
-    method: string
-    url: string
-    pageUrl: string
-    status: number
-    duration: number
-    dataPreview: string
-    body: string
-    timestamp?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
-export type Report_ReactQueryLog = {
-    type: string
-    pageUrl: string
-    status: string
-    hash: string
-    error: any
-    dataPreview: string
-    dataType: string
-    timestamp?: string
-}
-
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- */
 export type Report_Screenshot = {
     /**
      * base64 encoded image
@@ -4258,54 +2478,19 @@ export type Report_Screenshot = {
     timestamp?: string
 }
 
-/**
- * - Filepath: internal/report/report.go
- * - Filename: report.go
- * - Package: report
- * @description
- *  WebSocketLog represents a captured WebSocket message during recording
- */
-export type Report_WebSocketLog = {
-    /**
-     * "incoming" or "outgoing"
-     */
-    direction: string
-    eventType: string
-    payload?: Record<string, any>
-    timestamp?: string
-}
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Summary
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/**
- * - Filepath: internal/library/summary/scan_summary.go
- * - Filename: scan_summary.go
- * - Package: summary
- */
 export type Summary_ScanSummary = {
     id: string
     groups?: Array<Summary_ScanSummaryGroup>
     unmatchedFiles?: Array<Summary_ScanSummaryFile>
 }
 
-/**
- * - Filepath: internal/library/summary/scan_summary.go
- * - Filename: scan_summary.go
- * - Package: summary
- */
 export type Summary_ScanSummaryFile = {
     id: string
     localFile?: Anime_LocalFile
     logs?: Array<Summary_ScanSummaryLog>
 }
 
-/**
- * - Filepath: internal/library/summary/scan_summary.go
- * - Filename: scan_summary.go
- * - Package: summary
- */
 export type Summary_ScanSummaryGroup = {
     id: string
     files?: Array<Summary_ScanSummaryFile>
@@ -4318,21 +2503,11 @@ export type Summary_ScanSummaryGroup = {
     mediaIsInCollection: boolean
 }
 
-/**
- * - Filepath: internal/library/summary/scan_summary.go
- * - Filename: scan_summary.go
- * - Package: summary
- */
 export type Summary_ScanSummaryItem = {
     createdAt?: string
     scanSummary?: Summary_ScanSummary
 }
 
-/**
- * - Filepath: internal/library/summary/scan_summary.go
- * - Filename: scan_summary.go
- * - Package: summary
- */
 export type Summary_ScanSummaryLog = {
     id: string
     filePath: string
@@ -4340,15 +2515,7 @@ export type Summary_ScanSummaryLog = {
     message: string
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Torrent
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/torrents/torrent/search.go
- * - Filename: search.go
- * - Package: torrent
- */
 export type Torrent_Preview = {
     /**
      * nil if batch
@@ -4357,11 +2524,6 @@ export type Torrent_Preview = {
     torrent?: HibikeTorrent_AnimeTorrent
 }
 
-/**
- * - Filepath: internal/torrents/torrent/search.go
- * - Filename: search.go
- * - Package: torrent
- */
 export type Torrent_SearchData = {
     /**
      * Torrents found
@@ -4386,25 +2548,12 @@ export type Torrent_SearchData = {
     includedSpecialProviders?: Array<string>
 }
 
-/**
- * - Filepath: internal/torrents/torrent/search.go
- * - Filename: search.go
- * - Package: torrent
- */
 export type Torrent_TorrentMetadata = {
     distance: number
     metadata?: Habari_Metadata
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// TorrentClient
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/torrent_clients/torrent_client/torrent.go
- * - Filename: torrent.go
- * - Package: torrent_client
- */
 export type TorrentClient_Torrent = {
     name: string
     hash: string
@@ -4425,11 +2574,6 @@ export type TorrentClient_Torrent = {
     error: string
 }
 
-/**
- * - Filepath: internal/torrent_clients/torrent_client/torrent.go
- * - Filename: torrent.go
- * - Package: torrent_client
- */
 export type TorrentClient_TorrentStatus = "downloading" |
     "seeding" |
     "paused" |
@@ -4438,26 +2582,13 @@ export type TorrentClient_TorrentStatus = "downloading" |
     "queued" |
     "error"
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Torrentstream
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/torrentstream/history.go
- * - Filename: history.go
- * - Package: torrentstream
- */
 export type Torrentstream_BatchHistoryResponse = {
     torrent?: HibikeTorrent_AnimeTorrent
     metadata?: Habari_Metadata
     batchEpisodeFiles?: HibikeTorrent_BatchEpisodeFiles
 }
 
-/**
- * - Filepath: internal/torrentstream/previews.go
- * - Filename: previews.go
- * - Package: torrentstream
- */
 export type Torrentstream_FilePreview = {
     path: string
     displayPath: string
@@ -4470,51 +2601,8 @@ export type Torrentstream_FilePreview = {
     size?: number
 }
 
-/**
- * - Filepath: internal/torrentstream/stream.go
- * - Filename: stream.go
- * - Package: torrentstream
- */
 export type Torrentstream_PlaybackType = "default" | "externalPlayerLink" | "nativeplayer" | "none" | "noneAndAwait"
 
-/**
- * - Filepath: internal/torrentstream/stream.go
- * - Filename: stream.go
- * - Package: torrentstream
- */
-export type Torrentstream_StartStreamOptions = {
-    mediaId: number
-    /**
-     * RELATIVE Episode number to identify the file
-     */
-    episodeNumber: number
-    /**
-     * Animap episode
-     */
-    aniDbEpisode: string
-    /**
-     * Automatically select the best file to stream
-     */
-    autoSelect: boolean
-    /**
-     * Selected torrent (Manual selection)
-     */
-    torrent?: HibikeTorrent_AnimeTorrent
-    /**
-     * Index of the file to stream (Manual selection)
-     */
-    fileIndex?: number
-    userAgent: string
-    clientId: string
-    playbackType: Torrentstream_PlaybackType
-    batchEpisodeFiles?: HibikeTorrent_BatchEpisodeFiles
-}
-
-/**
- * - Filepath: internal/torrentstream/client.go
- * - Filename: client.go
- * - Package: torrentstream
- */
 export type Torrentstream_TorrentStatus = {
     uploadProgress: number
     downloadProgress: number
@@ -4525,30 +2613,14 @@ export type Torrentstream_TorrentStatus = {
     seeders: number
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// User
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/user/user.go
- * - Filename: user.go
- * - Package: user
- */
 export type User = {
     viewer?: AL_GetViewer_Viewer
     token: string
     isSimulated: boolean
 }
 
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// VendorHabari
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/**
- * - Filepath: internal/vendor_habari/vendor_habari.go
- * - Filename: vendor_habari.go
- * - Package: vendor_habari
- */
 export type Habari_Metadata = {
     season_number?: Array<string>
     part_number?: Array<string>
@@ -4559,8 +2631,6 @@ export type Habari_Metadata = {
     audio_term?: Array<string>
     device_compatibility?: Array<string>
     episode_number?: Array<string>
-    other_episode_number?: Array<string>
-    episode_number_alt?: Array<string>
     episode_title?: string
     file_checksum?: string
     file_extension?: string
@@ -4576,142 +2646,8 @@ export type Habari_Metadata = {
     volume_number?: Array<string>
 }
 
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- */
-export type VideoCore_OnlinestreamParams = {
-    mediaId: number
-    episodeNumber: number
-    provider: string
-    server: string
-    quality: string
-    dubbed: boolean
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- * @description
- *  PlaybackType is the playback method.
- */
-export type VideoCore_PlaybackType = "localfile" |
-    "torrent" |
-    "debrid" |
-    "nakama" |
-    "onlinestream" |
-    "url"
-
-/**
- * - Filepath: internal/videocore/translate_lines.go
- * - Filename: translate_lines.go
- * - Package: videocore
- * @description
- *  TranslatedLines is the answer to a batch of subtitle lines.
- */
 export type VideoCore_TranslatedLines = {
     lines?: Array<string>
     language: string
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- * @description
- *  VideoInitialState specifies the initial state for the player.
- */
-export type VideoCore_VideoInitialState = {
-    currentTime?: number
-    paused?: boolean
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- */
-export type VideoCore_VideoLibassFont = {
-    name?: string
-    src: string
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- * @description
- *  VideoPlaybackInfo contains detailed information about the currently played media.
- *  It is filled by the client, passed to the player and sent to the server during playback.
- */
-export type VideoCore_VideoPlaybackInfo = {
-    id: string
-    playbackType: VideoCore_PlaybackType
-    streamUrl: string
-    /**
-     * e.g. /anime/episode 01.mkv
-     */
-    streamPath?: string
-    /**
-     * NativePlayer only
-     */
-    mkvMetadata?: MKVParser_Metadata
-    localFile?: Anime_LocalFile
-    onlinestreamParams?: VideoCore_OnlinestreamParams
-    subtitleTracks?: Array<VideoCore_VideoSubtitleTrack>
-    libassFonts?: Array<VideoCore_VideoLibassFont>
-    videoSources?: Array<VideoCore_VideoSource>
-    /**
-     * index of VideoSource
-     */
-    selectedVideoSource?: number
-    playlistExternalEpisodeNumbers?: Array<number>
-    disableRestoreFromContinuity?: boolean
-    initialState?: VideoCore_VideoInitialState
-    media?: AL_BaseAnime
-    episode?: Anime_Episode
-    /**
-     * "native" | "hls" | "unknown"
-     */
-    streamType: string
-    isNakamaWatchParty?: boolean
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- * @description
- *  VideoSource is an alternative video stream source (e.g., resolution options).
- */
-export type VideoCore_VideoSource = {
-    index: number
-    resolution: string
-    url?: string
-    label?: string
-    moreInfo?: string
-}
-
-/**
- * - Filepath: internal/videocore/types.go
- * - Filename: types.go
- * - Package: videocore
- * @description
- *  VideoSubtitleTrack is an external subtitle track.
- */
-export type VideoCore_VideoSubtitleTrack = {
-    index: number
-    src?: string
-    content?: string
-    label: string
-    language: string
-    /**
-     * "srt" | "vtt" | "ass" | "ssa"
-     */
-    type?: string
-    default?: boolean
-    useLibassRenderer?: boolean
 }
 

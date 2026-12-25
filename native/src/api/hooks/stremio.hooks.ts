@@ -1,7 +1,7 @@
 // geschrieben nach: mediaserver.hooks.ts; die Routen sind core/stremio/addons.ts
 
 import { useQueryClient } from "@tanstack/react-query"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { coreErrorText } from "@/api/client/core-error-text"
 import type { Translate } from "@/lib/app-language"
 import { useServerMutation, useServerQuery } from "../client/requests"

@@ -1,4 +1,4 @@
-import type { TorrentClient_Torrent } from "@/api/generated/types"
+import type { TorrentClient_Torrent } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { peopleText, removeNote, torrentStateOf, torrentStateText } from "./torrent-state"
 

@@ -1,4 +1,4 @@
-import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/generated/types"
+import type { Habari_Metadata, HibikeTorrent_AnimeTorrent } from "@/api/types"
 import { parse } from "@/core/extensions/helpers/prelude/habari"
 import { emptyProfile } from "@/core/torrent/autoselect"
 import { describe, expect, it } from "vitest"

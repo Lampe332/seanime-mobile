@@ -1,4 +1,4 @@
-import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { PhoneEmpty, PhoneSection, useOfflineAware } from "@/components/shared/phone-cards"
 import { LoadingRows, Notice, RowGroup, TextAction } from "@/components/shared/phone-kit"

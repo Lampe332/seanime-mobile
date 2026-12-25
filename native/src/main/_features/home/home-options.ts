@@ -1,4 +1,4 @@
-import type { Nullish } from "@/api/generated/types"
+import type { Nullish } from "@/api/types"
 
 /*
  * The option form of a Home section (Customize Home › Options), as data so it can be tested without React Native:

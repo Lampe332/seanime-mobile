@@ -1,4 +1,4 @@
-// geschrieben nach: öffentliche Doku des Dienstes ani.zip (api.ani.zip/mappings?anilist_id=…, Felder titles, episodes, episodeCount, specialCount, images, mappings; images an echten Antworten vom 29.11.2026 geprüft: coverType Banner/Poster/Fanart/Clearlogo, Fanart 1920x1080 von artworks.thetvdb.com), der Aufzeichnung api vom 13.11.2026 (ANIME.GetAnimeEpisodeCollection: Form von `metadata`), den App-Typen Metadata_AnimeMetadata/Metadata_EpisodeMetadata (src/api/generated/types.ts) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
+// geschrieben nach: öffentliche Doku des Dienstes ani.zip (api.ani.zip/mappings?anilist_id=…, Felder titles, episodes, episodeCount, specialCount, images, mappings; images an echten Antworten vom 29.11.2026 geprüft: coverType Banner/Poster/Fanart/Clearlogo, Fanart 1920x1080 von artworks.thetvdb.com), der Aufzeichnung api vom 13.11.2026 (ANIME.GetAnimeEpisodeCollection: Form von `metadata`), den App-Typen Metadata_AnimeMetadata/Metadata_EpisodeMetadata (src/api/types) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"

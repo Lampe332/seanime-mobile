@@ -1,4 +1,4 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { API_ENDPOINTS } from "@/api/endpoints"
 import { LoadingOverlayWithLogo } from "@/components/shared/loading-overlay-with-logo"
 import { Button } from "@/components/ui/button/button"
 import { Card } from "@/components/ui/card/card"

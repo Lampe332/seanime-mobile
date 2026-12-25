@@ -1,6 +1,6 @@
 import { scanStatusText } from "@/main/_features/anime-library/_lib/scan-status-text"
 import { useThemeColors } from "@/lib/theme/appearance"
-import type { AL_BaseAnime, Anime_LocalFile, Anime_UnknownGroup, Anime_UnmatchedGroup } from "@/api/generated/types"
+import type { AL_BaseAnime, Anime_LocalFile, Anime_UnknownGroup, Anime_UnmatchedGroup } from "@/api/types"
 import { useAnilistListAnime } from "@/api/hooks/anilist.hooks"
 import { useAddUnknownMedia, useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
 import { useAnimeEntryBulkAction, useAnimeEntryManualMatch, useFetchAnimeEntrySuggestions, useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"

@@ -1,6 +1,6 @@
 import type { SeaError } from "@/api/client/requests"
-import type { TorrentstreamStartStream_Variables } from "@/api/generated/endpoint.types"
-import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/generated/types"
+import type { TorrentstreamStartStream_Variables } from "@/api/types/variables"
+import type { HibikeTorrent_AnimeTorrent, HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
 import { useTorrentstreamStartStream } from "@/api/hooks/torrentstream.hooks"
 import { useTr } from "@/lib/app-language"
 import { useLatestFunction } from "@/lib/helpers/debug"

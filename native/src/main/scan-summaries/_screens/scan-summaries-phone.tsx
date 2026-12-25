@@ -1,4 +1,4 @@
-import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup } from "@/api/generated/types"
+import type { Summary_ScanSummaryFile, Summary_ScanSummaryGroup } from "@/api/types"
 import { useGetScanSummaries } from "@/api/hooks/scan_summary.hooks"
 import { PhoneEmpty, PhoneSection } from "@/components/shared/phone-cards"
 import { LoadingRows, SearchField, TextAction } from "@/components/shared/phone-kit"

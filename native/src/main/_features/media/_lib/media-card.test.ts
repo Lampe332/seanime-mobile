@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, AL_BaseManga } from "@/api/generated/types"
+import type { AL_BaseAnime, AL_BaseManga } from "@/api/types"
 import { describe, expect, it } from "vitest"
 import { CARD_SIZE_FACTORS, gridLayout } from "@/components/shared/cover-layout"
 import { compactCardLine, COVER_CHIP, coverFit, coverMarkHeight, coverRowWidths, coverTagKind, markWidth, ownScoreLine, type CoverFitInput, cardProgressBar, cardProgressLabel, cardSeasonLine, cardUnwatchedCount, mediaEntryHref, progressLine, progressOffCover, userScoreColor } from "./media-card"

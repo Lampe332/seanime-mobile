@@ -1,4 +1,4 @@
-import type { HibikeTorrent_BatchEpisodeFiles } from "@/api/generated/types"
+import type { HibikeTorrent_BatchEpisodeFiles } from "@/api/types"
 
 /** The file of a batch that holds `ep`, seen from the one played last; `fileIndex` is undefined when the batch lacks it. */
 export function getBatchSelectionParams(batchEpFiles: HibikeTorrent_BatchEpisodeFiles | undefined, ep: number, aniDBEpisode: string): {

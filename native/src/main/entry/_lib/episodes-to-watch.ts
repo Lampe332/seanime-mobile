@@ -1,4 +1,4 @@
-import type { Anime_Episode } from "@/api/generated/types"
+import type { Anime_Episode } from "@/api/types"
 
 type Numbered = Pick<Anime_Episode, "episodeNumber" | "progressNumber">
 const numberOf = (episode: Numbered) => episode.progressNumber || episode.episodeNumber

@@ -1,4 +1,4 @@
-import { Manga_CollectionList } from "@/api/generated/types"
+import { Manga_CollectionList } from "@/api/types"
 import { MANGA_COLLECTION_SORTING_OPTIONS } from "@/lib/helpers/filtering"
 import { describe, expect, it } from "vitest"
 import { getMangaGenreCounts, getMangaStatusTabs, MANGA_PHONE_SORTING_OPTIONS, pickMangaStatus, withoutAdultManga } from "./manga-library-phone"

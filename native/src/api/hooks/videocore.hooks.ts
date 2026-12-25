@@ -1,6 +1,6 @@
 import { useServerMutation } from "@/api/client/requests"
-import { VideoCoreSaveScreenshot_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { VideoCoreSaveScreenshot_Variables } from "@/api/types/variables"
+import { API_ENDPOINTS } from "@/api/endpoints"
 
 export function useVideoCoreSaveScreenshot() {
     return useServerMutation<boolean, VideoCoreSaveScreenshot_Variables>({

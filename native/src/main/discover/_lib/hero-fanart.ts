@@ -1,6 +1,6 @@
 import { useServerQuery } from "@/api/client/requests"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Anime_Entry, Nullish } from "@/api/generated/types"
+import { API_ENDPOINTS } from "@/api/endpoints"
+import type { Anime_Entry, Nullish } from "@/api/types"
 import { backdropImageOf, HERO_FANART_WAIT_MS, heroBackdropOf, keptHeroBackdrop } from "@/lib/helpers/media-images"
 import React from "react"
 

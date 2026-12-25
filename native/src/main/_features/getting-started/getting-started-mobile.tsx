@@ -1,5 +1,5 @@
 import { useGettingStarted } from "@/api/hooks/settings.hooks"
-import type { Status } from "@/api/generated/types"
+import type { Status } from "@/api/types"
 import { cn } from "@/components/ui/core/styling"
 import { Text } from "@/components/ui/text/text"
 import { APP_LANGUAGES, type AppLanguage, appLanguageAtom, useTr } from "@/lib/app-language"

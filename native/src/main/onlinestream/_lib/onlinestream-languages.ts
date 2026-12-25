@@ -1,4 +1,4 @@
-import type { Onlinestream_VideoSource } from "@/api/generated/types"
+import type { Onlinestream_VideoSource } from "@/api/types"
 import { rememberedCodes } from "@/main/_features/player/player-menu-logic"
 import { languageList, rememberLanguage } from "@/main/_features/player/player-logic"
 import { player_trackMemoryAtom } from "@/main/_features/player/player.atoms"
