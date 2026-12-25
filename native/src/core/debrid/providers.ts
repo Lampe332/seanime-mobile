@@ -2,6 +2,7 @@
 
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
+import { isRecord, type Json } from "../values"
 
 /*
  * One small client per debrid service. Each knows four things of its service's public API: add a magnet link, read one
@@ -10,8 +11,6 @@ import type { CoreEnvironment } from "../registry"
  * `Authorization: Bearer`, which all four accept; TorBox's download address asks for it as `token` in the query, as
  * its documentation says) and never into an error text.
  */
-
-type Json = Record<string, unknown>
 
 export type DebridFile = { id: string, index: number, name: string, path: string, size: number }
 
@@ -53,8 +52,6 @@ export type DebridProvider = {
 const ASK_TIMEOUT_MS = 30_000
 /** Who asks, as AllDebrid wants to know (`agent`) */
 const AGENT = "seanime-mobile"
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const text = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "")
 const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : Number(value) || 0)
 const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1)

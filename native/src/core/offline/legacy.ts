@@ -1,9 +1,10 @@
 // geschrieben nach: der am Gerät beobachteten Form der Ablage des Servers (`files/mobile-offline/queue.json`: version, wifiOnly, items je ID, manga; Ordner `episodes/<id>/`, Bilder in `artwork/`; Pixel Tablet, scratch, 14.11.2026) und docs/EIGENER-KERN.md §4c (Regeln des Umzugs) und §4o (Phase 4c); kein Server-Quelltext
 
-import type { OfflineItem, OfflineSubtitle } from "./offline"
+import type { OfflineItem, OfflineSubtitle } from "./types"
+import { isRecord, type Json } from "../values"
 
 /*
- * The episodes the server saved before the core took the downloads over (phase 4c). The server keeps a list of them in
+ * The episodes the server saved before the core took the downloads over. The server keeps a list of them in
  * `mobile-offline/queue.json` and their files in `mobile-offline/episodes/<id>/` (pictures: `mobile-offline/artwork/`).
  * The core reads the list once, never writes to it, and plays the files where they lie: nothing is copied or moved.
  *
@@ -16,10 +17,6 @@ export const OLD_OFFLINE_FOLDER = "mobile-offline"
 
 /** A problem whose text is safe to show: it never carries a value read from the server's file */
 export class OldQueueProblem extends Error {}
-
-type Json = Record<string, unknown>
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** A name that is one file or folder of the app's storage, nothing more */
 const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/

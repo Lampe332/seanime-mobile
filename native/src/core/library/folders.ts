@@ -1,24 +1,21 @@
 // geschrieben nach: App-Typen LibraryFileTree/LibraryFileTreeNode, AnimeSuggestionsInput, AnilistAnime (src/api/types, endpoint.types.ts), Form der Aufzeichnung api vom 13.11.2026 (LIBRARY_EXPLORER.GetLibraryExplorerFileTree: nur Arten), App-Code library-explorer-phone.tsx/library-explorer-tree.ts (Pfade, Zähler, localFiles nach Pfad), library-phone.tsx (Vorschläge aus dem Ordnernamen, „Leere Ordner entfernen?“), library-status.tsx (auto-scan-started/-completed), settings-library.tsx (library.autoScan) und docs/EIGENER-KERN.md §4p (Phase 5b-2); kein Server-Quelltext
 
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { type LocalFileRow, VIDEO_EXTENSIONS, allFiles, asLocalFile, readName } from "./local-files"
 import { type LocalFolders, libraryFolders, librarySettings, scanLocalFiles, scanRunning, searchAnilist, walk } from "./scan"
+import { isRecord, type Json } from "../values"
 
 /*
- * The library folders beyond the scan (area `library`, phase 5b-2, docs/EIGENER-KERN.md §4p): the file tree of the
+ * The library folders beyond the scan (area `library`, docs/EIGENER-KERN.md §4p): the file tree of the
  * explorer, removing empty folders, suggestions for a folder without an anime, the scan at the app's start when the
  * user turned "refresh the library when the app starts" on and the automatic scan (`library.autoScan`, "Refresh the
  * library automatically"): when the app comes back to the front, at most every 10 minutes, a cheap look at the folders
  * and a scan only when their files changed. No watcher that keeps running, no work in the background.
  */
 
-type Json = Record<string, unknown>
-
 const MAX_DEPTH = 12
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const isVideo = (name: string) => VIDEO_EXTENSIONS.has(name.slice(name.lastIndexOf(".") + 1).toLowerCase())
 
 type TreeNode = {
@@ -40,7 +37,7 @@ async function folderNode(device: LocalFolders, path: string, name: string, dept
         entries = await device.list(path)
     }
     catch (error) {
-        if (depth === 0) throw new CoreError(`cannot read the library folder ${path}: ${error instanceof Error ? error.message : String(error)}`, 500)
+        if (depth === 0) throw new CoreError(`cannot read the library folder ${path}: ${errorText(error)}`, 500)
         return null
     }
     const children: TreeNode[] = []
@@ -103,7 +100,7 @@ async function removeEmptyBelow(device: LocalFolders, roots: string[], path: str
         entries = await device.list(path)
     }
     catch (error) {
-        if (depth === 0) throw new CoreError(`cannot read the library folder ${path}: ${error instanceof Error ? error.message : String(error)}`, 500)
+        if (depth === 0) throw new CoreError(`cannot read the library folder ${path}: ${errorText(error)}`, 500)
         return false
     }
     let left = entries.length
@@ -197,7 +194,7 @@ async function scanWhileAsked(environment: CoreEnvironment): Promise<void> {
 const plainFolder = (path: string) => (path.startsWith("file://") ? decodeURIComponent(path.slice("file://".length)) : path).replace(/\/+$/, "")
 
 /**
- * 4.2.0: after a torrent of the client finished (torrent/client.ts), the library reads its folders again, so the
+ * after a torrent of the client finished (torrent/client.ts), the library reads its folders again, so the
  * episode is in the app at once and not only after the next start. Only for a folder inside a library folder; told like
  * the scan at the start. One that finishes during the scan brings one scan more after it. Unasked work, after the call.
  */

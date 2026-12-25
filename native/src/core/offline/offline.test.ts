@@ -13,10 +13,10 @@ import { type CoreEvent, onCoreEvent } from "../events"
 import { matchCoreRoute } from "../registry"
 import { patchAppSwitches } from "../settings/incognito"
 import { firstStart } from "../settings/settings"
-import {
-    AT_ONCE, OFFLINE_EVENT, OFFLINE_FAILURES, type OfflineDevice, type OfflineEnvironment, type OfflineNetwork, RETRY_PAUSES_MS, forgetOfflineService,
-    offlineAction, offlineBatch, offlineDownload, offlineFileAddress, offlineNetwork, offlinePosition, offlineSnapshot, setOfflineSettings,
-} from "./offline"
+import { AT_ONCE, RETRY_PAUSES_MS } from "./queue"
+import { OFFLINE_EVENT, OFFLINE_FAILURES, type OfflineDevice, type OfflineEnvironment, type OfflineNetwork } from "./types"
+import { forgetOfflineService, offlineFileAddress } from "./service"
+import { offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlineSnapshot, setOfflineSettings } from "./offline"
 
 const ROOT = "file:///data/user/0/app/files/core-offline"
 const WIFI: OfflineNetwork = { known: true, connected: true, metered: false }

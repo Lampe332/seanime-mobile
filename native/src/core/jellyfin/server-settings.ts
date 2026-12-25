@@ -5,7 +5,8 @@ import type { CoreEnvironment } from "../registry"
 import { MEDIASERVER_ACCOUNT_SECRET, plexFailureOf } from "../plex/sign-in"
 import { PlexFailure } from "../plex/client"
 import { JellyfinFailure, type JellyfinIdentity, authenticateByName, publicServerInfo } from "./client"
-import { type ServerKind, type ServerOverview, refreshServerLibrary, removeServerMapping, saveServerMapping, saveServerSettings, serverOverview, serverSettingsOf } from "./source"
+import { type ServerKind, refreshServerLibrary, saveServerSettings, serverSettingsOf } from "./source"
+import { type ServerOverview, removeServerMapping, saveServerMapping, serverOverview } from "./overview"
 
 /*
  * The routes of the "Media server" settings page: sign in, sign out, the status, read again and the progress switch.
@@ -41,7 +42,7 @@ const looksLikeEmby = (error: unknown, productName: string) => error instanceof 
     && (error.status === 404 || (error.status === 401 && productName !== ""))
 
 /**
- * Emby picked, but nothing answered under `/emby` (C-F7, 4.5.0: a Jellyfin server said "No Emby server answered"): the
+ * Emby picked, but nothing answered under `/emby` (a Jellyfin server said "No Emby server answered"): the
  * public info at the plain address names the product, Jellyfin's means the wrong kind was picked
  */
 async function isJellyfinWithoutEmbyBase(error: unknown, url: string, identity: Omit<JellyfinIdentity, "dialect">, environment: CoreEnvironment) {

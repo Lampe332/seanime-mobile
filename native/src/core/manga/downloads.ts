@@ -6,13 +6,14 @@ import { anilistMedia, mangaDownloads, offlineMoves } from "../database/schema"
 import type { LoaderEvent, LoaderPart, LoaderRequest } from "../download/loader"
 import { CoreError } from "../errors"
 import { emitCoreEvent } from "../events"
-import type { OfflineDevice, OfflineNetwork } from "../offline/offline"
+import type { OfflineDevice, OfflineNetwork } from "../offline/types"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { oldChapterDetails, oldChapters } from "./legacy"
 import { type MangaEnvironment, chapterListOf, mangaPages, pageListOf } from "./manga"
+import { isRecord, type Json } from "../values"
 
 /*
- * Manga chapters saved on the device (phase 4b-C2, area `manga`). The queue and the list live here and in core.db; the
+ * Manga chapters saved on the device (area `manga`). The queue and the list live here and in core.db; the
  * pictures of a chapter are loaded by the device's loader (download/loader.ts) as one request of several parts: every
  * page with its headers into a folder of its own, `<provider>/<mediaId>/<chapter>/` under the device's manga folder.
  * One chapter loads at a time, in the order they were queued. The loader's `done` starts the next one, so the queue
@@ -28,8 +29,6 @@ export type MangaDownloadEnvironment = {
     /** Work no request started (CoreEnvironment.unasked) */
     unasked?: CoreEnvironment["unasked"]
 }
-
-type Json = Record<string, unknown>
 type Status = "not_started" | "downloading" | "errored" | "ready"
 /** A page on disk: its place in the chapter and its file in the chapter's folder */
 type SavedPage = { index: number, file: string }
@@ -49,7 +48,7 @@ type Row = {
     error: string
     createdAt: number
     updatedAt: number
-    /** Saved by the server (phase 4c-2): `folder` lies under the server's manga folder; deleting the chapter removes it (4.3.1) */
+    /** Saved by the server: `folder` lies under the server's manga folder; deleting the chapter removes it */
     old: boolean
 }
 
@@ -86,8 +85,6 @@ export async function forgetMangaDownloads(): Promise<void> {
     endPause(s)
     s.end()
 }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const text = (value: unknown): string => typeof value === "string" ? value : typeof value === "number" ? String(value) : ""
 const loaderId = (row: Row) => `manga-${row.id}`
 
@@ -214,7 +211,7 @@ function requestOf(root: string, row: Row, pages: { url: string, index: number, 
 
 /**
  * A chapter takes its turn: its pages from the provider, then one request of the loader. Paused, removed or the queue
- * cleared on the way (4.3.1), it lets go: nothing is handed to the loader, nothing written back, no error kept.
+ * cleared on the way, it lets go: nothing is handed to the loader, nothing written back, no error kept.
  */
 async function start(s: Service, row: Row): Promise<void> {
     const { environment } = s
@@ -385,7 +382,7 @@ async function remove(s: Service, rows: Row[]): Promise<void> {
 async function removeFiles(s: Service, rows: Row[]): Promise<void> {
     for (const row of rows) {
         if (row.status === "downloading") await s.environment.device.loader.forget(loaderId(row)).catch(() => undefined)
-        // the server's chapter goes with its folder too (4.3.1): the server is gone (stage 8a-2), nobody else shows or frees them
+        // the server's chapter goes with its folder too: the server is gone, nobody else shows or frees them
         const folder = folderOf(s.environment, row)
         if (folder) await s.environment.device.removeFolder(folder).catch(() => s.environment.device.told?.(`manga: the folder of a deleted chapter stays, ${row.folder}`))
     }
@@ -398,7 +395,7 @@ function folderOf(environment: MangaDownloadEnvironment, row: Row): string | nul
     return root ? `${root.replace(/\/+$/, "")}/${row.folder}` : null
 }
 
-// ---- the chapters the server saved (phase 4c-2) ----
+// ---- the chapters the server saved ----
 
 /**
  * Takes the server's complete chapters over, read only: once per core.db (`offline_moves`, part `manga`), or again on
@@ -429,7 +426,7 @@ async function takeOldChapters(s: Service, again: boolean): Promise<{ taken: num
     return { taken, left: found.left + found.chapters.length - taken }
 }
 
-/** Link `core?move=again` (phase 4c-2): takes the server's saved chapters over again; only new ones are added */
+/** Link `core?move=again`: takes the server's saved chapters over again; only new ones are added */
 export async function repeatOldChapters(): Promise<{ taken: number, left: number } | null> {
     // not begun yet: the start does it (null)
     if (!service) {

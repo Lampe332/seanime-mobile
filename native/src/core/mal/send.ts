@@ -9,6 +9,7 @@ import type { CoreEnvironment } from "../registry"
 import { MalFailure, askMal, changeMal } from "./client"
 import { malIdOf } from "./ids"
 import { type ListEntryContent, type MalChangeFields, type MalListStatus, type MalTotals, NOT_ON_MAL, entryFromMal, fieldsToMal, idMalOf } from "./mapping"
+import { isRecord } from "../values"
 
 /*
  * What the queue (anilist/changes.ts) sends while MyAnimeList is the list service. The queue keeps its rules (order,
@@ -17,7 +18,6 @@ import { type ListEntryContent, type MalChangeFields, type MalListStatus, type M
  * it. MAL numbers its titles itself: the number comes from `mal_ids`, the kept title's `idMal`, or is asked of AniList once.
  */
 
-type Json = Record<string, unknown>
 /** A title's entry on MAL in AniList's form (null: not in the user's list), with MAL's totals (0: unknown) */
 type MalEntry = { malId: number, entry: ListEntryContent | null, total: number, totalVolumes: number }
 /** What MAL answered to a row: the entry as it stands now, null after a removal or an answer without it */
@@ -41,7 +41,6 @@ export function forgetMalSending() {
 
 const keyOf = (kind: ListKind, anilistId: number) => `${kind}:${anilistId}`
 const titlePath = (kind: ListKind, malId: number) => `/${kind === "ANIME" ? "anime" : "manga"}/${malId}`
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const count = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
 
 /** True the first time a title without a MAL number is met by the app's own progress: the user is told once */

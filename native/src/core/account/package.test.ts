@@ -1,10 +1,10 @@
-// geschrieben nach: Plan „Account + Sync“ (Abschnitt 3), core/backup/backup.test.ts (Aufbau eines gefüllten Geräts) und lib/app-backup-keys.ts; Werte erfunden
+// geschrieben nach: Plan „Account + Sync“ (Abschnitt 3), core/backup/backup.test.ts (Aufbau eines gefüllten Geräts) und lib/backup/app-backup-keys.ts; Werte erfunden
 
 import { eq } from "drizzle-orm"
 import { createRequire } from "node:module"
 import { gunzipSync, gzipSync } from "fflate"
 import { sqlDriverFor } from "@/api/client/core-database"
-import { isDeviceKey } from "@/lib/app-backup-keys"
+import { isDeviceKey } from "@/lib/backup/app-backup-keys"
 import { openDatabaseSync } from "../../../test/expo-sqlite"
 import { beforeAll, describe, expect, it } from "vitest"
 import { makeBackup } from "../backup/backup"

@@ -8,7 +8,7 @@ import {
     listSeries, publicServerInfo,
 } from "./client"
 import { type AnilistTitle, type ServerShow, type TitleMatch, chooseRule, matchLibrary, matchTitle } from "./match"
-import { serverSubtitleTracks } from "./source"
+import { serverSubtitleTracks } from "./server"
 import invented from "./jellyfin.invented.json"
 import recorded from "./jellyfin.recorded.json"
 

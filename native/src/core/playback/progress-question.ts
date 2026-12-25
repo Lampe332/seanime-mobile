@@ -2,7 +2,7 @@
 
 /*
  * "Update progress automatically" is off: an episode watched to its end goes to no list. The core tells it here, and the
- * app may ask once whether such episodes should go there (lib/auto-progress-question.ts). The core also tells when the
+ * app may ask once whether such episodes should go there (lib/anilist/auto-progress-question.ts). The core also tells when the
  * switch was set by hand; a value that came with the account's sync or a backup is not told.
  */
 

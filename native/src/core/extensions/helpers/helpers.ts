@@ -10,6 +10,7 @@ import { DOC_HELPERS_SCRIPT, HELPERS_SCRIPT } from "./bundle.generated"
 import { type BrowserSession, DEFAULT_BROWSER_TIMEOUT_MS } from "../browser/browser"
 import { type ExtensionBrowser, CloudflareError, hostOf, isCloudflareCheck } from "../browser/cloudflare"
 import { AnswerWithBody, type HostFunctions, type Sandbox, type SandboxEngine, type SandboxLimits, openSandbox } from "../sandbox/sandbox"
+import { errorText } from "../../errors"
 
 /** The app's network, as the global fetch of the app or of Node */
 export type HelperFetch = (url: string, init: {
@@ -120,7 +121,7 @@ function fetchThroughApp(fetcher: HelperFetch, browser?: ExtensionBrowser): (pay
             }
             catch (error) {
                 if (controller.signal.aborted) throw new Error(`fetch: no answer from ${host} within ${question.timeoutMs / 1000} s`)
-                throw new Error(`fetch: ${error instanceof Error ? error.message : String(error)}`)
+                throw new Error(`fetch: ${errorText(error)}`)
             }
             finally {
                 clearTimeout(timer)

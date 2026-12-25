@@ -151,7 +151,7 @@ export const extensionSandboxSettings = sqliteTable("extension_sandbox_settings"
 })
 
 /**
- * What an extension's `getSettings()` gave, for the code and the user's settings named by `code_key` (§4l, phase 3e-2).
+ * What an extension's `getSettings()` gave, for the code and the user's settings named by `code_key` (§4l).
  * The lists answer from here, so that they do not open a sandbox per extension the first time after the app started.
  */
 export const extensionSettings = sqliteTable("extension_settings", {
@@ -162,7 +162,7 @@ export const extensionSettings = sqliteTable("extension_settings", {
 })
 
 /**
- * Which entry of an online-stream provider an anime is (§4m, phase 3f-1): chosen by hand (`origin` "core") or taken
+ * Which entry of an online-stream provider an anime is (§4m): chosen by hand (`origin` "core") or taken
  * once from the server's database (`origin` "server"). Without a row the core chooses by the titles each time.
  */
 export const onlinestreamMappings = sqliteTable("onlinestream_mappings", {
@@ -174,7 +174,7 @@ export const onlinestreamMappings = sqliteTable("onlinestream_mappings", {
 }, table => [uniqueIndex("onlinestream_mappings_anime").on(table.provider, table.mediaId)])
 
 /**
- * Which entry of a manga provider a manga is (§4n, phase 4a-1): chosen by hand (`origin` "core") or taken once from the
+ * Which entry of a manga provider a manga is (§4n): chosen by hand (`origin` "core") or taken once from the
  * server's database (`origin` "server"). Without a row the core chooses by the titles each time.
  */
 export const mangaMappings = sqliteTable("manga_mappings", {
@@ -193,7 +193,7 @@ export const mangaMappingMove = sqliteTable("manga_mapping_move", {
 })
 
 /**
- * The source and chapter filters the user chose for a manga (§4n, phase 4a-2): set in the core (`origin` "core") or
+ * The source and chapter filters the user chose for a manga (§4n): set in the core (`origin` "core") or
  * taken from the server (`origin` "server": the one-time move, or a finished source refresh of the server).
  */
 export const mangaPreferences = sqliteTable("manga_preferences", {
@@ -204,7 +204,7 @@ export const mangaPreferences = sqliteTable("manga_preferences", {
     changedAt: integer("changed_at").notNull(),
 })
 
-/** The highest chapter number a provider had for a manga, kept over restarts (§4n, phase 4a-2) */
+/** The highest chapter number a provider had for a manga, kept over restarts (§4n) */
 export const mangaChapterNumbers = sqliteTable("manga_chapter_numbers", {
     mediaId: integer("media_id").notNull(),
     provider: text("provider").notNull(),
@@ -241,7 +241,7 @@ export const moveParts = sqliteTable("move_parts", {
 })
 
 /**
- * The episodes saved for watching without a network and the ones on their way (§4o, phase 4b-B), one row each. `item`
+ * The episodes saved for watching without a network and the ones on their way (§4o), one row each. `item`
  * is the episode as the screens get it; `source` says how its files are found (asked from the provider each time, or
  * the address the player had open); `tries` and `retry_at` belong to the tries after a failure.
  */
@@ -257,7 +257,7 @@ export const offlineItems = sqliteTable("offline_items", {
     changedAt: integer("changed_at").notNull(),
 })
 
-/** The one-time take-over of the server's saved episodes (phase 4c, one row per part, "episodes"): any row, it has run */
+/** The one-time take-over of the server's saved episodes (one row per part, "episodes"): any row, it has run */
 export const offlineMoves = sqliteTable("offline_moves", {
     part: text("part").primaryKey(),
     count: integer("count").notNull(),
@@ -272,7 +272,7 @@ export const offlineSettings = sqliteTable("offline_settings", {
 })
 
 /**
- * The manga chapters saved on the device and the ones on their way (§4o, phase 4b-C2), one row each. `chapter` is the
+ * The manga chapters saved on the device and the ones on their way (§4o), one row each. `chapter` is the
  * chapter as the provider listed it, `folder` its folder under the manga folder, `pages` the files of its pages.
  */
 export const mangaDownloads = sqliteTable("manga_downloads", {
@@ -288,13 +288,13 @@ export const mangaDownloads = sqliteTable("manga_downloads", {
     error: text("error").notNull(),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),
-    /** A chapter the server saved (phase 4c-2): `folder` lies under the server's manga folder, its files stay the server's */
+    /** A chapter the server saved: `folder` lies under the server's manga folder, its files stay the server's */
     old: integer("old", { mode: "boolean" }).notNull().default(false),
 }, table => [uniqueIndex("manga_downloads_chapter").on(table.provider, table.mediaId, table.chapterId)])
 
 /**
  * The episode metadata of an anime (titles, pictures, air dates of its episodes, mappings to other databases) as the
- * public service last gave it (library/metadata.ts, phase 5a-1), one row per anime by its AniList number
+ * public service last gave it (library/metadata.ts), one row per anime by its AniList number
  */
 export const episodeMetadata = sqliteTable("episode_metadata", {
     anilistId: integer("anilist_id").primaryKey(),
@@ -303,7 +303,7 @@ export const episodeMetadata = sqliteTable("episode_metadata", {
 })
 
 /**
- * The anime whose missing episodes the user silenced (library/marks.ts, phase 5a-3), one row per anime by its AniList
+ * The anime whose missing episodes the user silenced (library/marks.ts), one row per anime by its AniList
  * number
  */
 export const silencedAnime = sqliteTable("silenced_anime", {
@@ -313,8 +313,8 @@ export const silencedAnime = sqliteTable("silenced_anime", {
 })
 
 /**
- * The anime whose episode metadata is the one of another anime, with an offset for its specials (library/marks.ts,
- * phase 5a-3), one row per anime by its AniList number
+ * The anime whose episode metadata is the one of another anime, with an offset for its specials (library/marks.ts),
+ * one row per anime by its AniList number
  */
 export const metadataParents = sqliteTable("metadata_parents", {
     id: integer("id").primaryKey(),
@@ -326,7 +326,7 @@ export const metadataParents = sqliteTable("metadata_parents", {
 }, table => [uniqueIndex("metadata_parents_media").on(table.mediaId)])
 
 /**
- * The user's playlists (playback/playlists.ts, phase 5a-4), one row each: `episodes` are the playlist's episodes as the
+ * The user's playlists (playback/playlists.ts), one row each: `episodes` are the playlist's episodes as the
  * screens send and get them (`PlaylistEpisode`), in their order
  */
 export const playlists = sqliteTable("playlists", {
@@ -347,7 +347,7 @@ export const playlistMove = sqliteTable("playlist_move", {
 })
 
 /**
- * The video files found in the user's library folders (library/local-files.ts, phase 5b-1), one row per file by its
+ * The video files found in the user's library folders (library/local-files.ts), one row per file by its
  * path on the device: what its name says (`parsed`, `folders`), the anime it belongs to (0: none) and which episode
  */
 export const localFiles = sqliteTable("local_files", {
@@ -365,7 +365,7 @@ export const localFiles = sqliteTable("local_files", {
     changedAt: integer("changed_at").notNull(),
 })
 
-/** What each scan found (library/scan.ts, phase 5b-1): `content` is the summary as the screens read it */
+/** What each scan found (library/scan.ts): `content` is the summary as the screens read it */
 export const scanSummaries = sqliteTable("scan_summaries", {
     id: integer("id").primaryKey(),
     content: text("content", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
@@ -373,7 +373,7 @@ export const scanSummaries = sqliteTable("scan_summaries", {
 })
 
 /**
- * What the torrent area keeps (torrent/torrent.ts, phase 6b-2): `key` is "settings" for the torrent stream settings or
+ * What the torrent area keeps (torrent/torrent.ts): `key` is "settings" for the torrent stream settings or
  * "batch:<AniList id>" for the batch an episode of that anime was last streamed from; `content` in the screens' form
  */
 export const torrentKept = sqliteTable("torrent_kept", {

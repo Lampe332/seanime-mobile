@@ -1,9 +1,11 @@
 // geschrieben nach: Plan „Eigener Kern" Stufe 3a und docs/EIGENER-KERN.md §8 (Probe 2: Grenzen 64 MB / 512 KB / 60 s, eine Tür zum Wirt); öffentliche Doku von QuickJS und quickjs-kt; keine Vorlage
 
+import { errorText } from "../../errors"
+
 /*
  * The sandbox an extension (a source) runs in: a JavaScript engine of its own (QuickJS), with hard limits, that reaches
  * nothing of the app or the device. The one door to the outside is `__host(name, payloadJson)`: the code inside asks,
- * the app answers. Everything an extension may use later (fetch and the other helpers of the contract, phase 3b) is
+ * the app answers. Everything an extension may use later (fetch and the other helpers of the contract) is
  * built on that door.
  *
  * Two things carry the same contract (`SandboxEngine`): the native module on the device (device-engine.ts) and QuickJS
@@ -148,7 +150,7 @@ const PATH = /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/
 /** Which kind an engine's failure is. QuickJS names its limits in the text of the error it throws. */
 export function sandboxErrorFrom(error: unknown): SandboxError {
     if (error instanceof SandboxError) return error
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorText(error)
     const code = error instanceof EngineFailure ? error.code : "error"
     if (code === "time" || /InternalError: interrupted/.test(message)) return new SandboxError("time", message)
     if (code === "closed") return new SandboxError("closed", message)

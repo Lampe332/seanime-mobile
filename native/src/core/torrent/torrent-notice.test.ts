@@ -1,7 +1,7 @@
 // geschrieben nach: Plan Seanime_Chamok_Plan_420.md Abschnitt B (Text wie in der Liste, mehrere Torrents, Metadaten fehlen, Drosselung, Fertig einmal); Namen und Zahlen erfunden
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { endNoticeOf, endWatch, type NoticeTorrent, noticeThrottle, type OngoingNotice, ongoingNoticeOf, percentOf, spaceText, type Translate } from "./torrent-notice"
-import type { TorrentDeviceStatus } from "./torrent"
+import type { TorrentDeviceStatus } from "./device"
 
 const en: Translate = english => english
 const de: Translate = (_english, german) => german

@@ -2,14 +2,13 @@
 
 import type { HttpFetch } from "../anilist/client"
 import { CoreError } from "../errors"
+import { isRecord, type Json } from "../values"
 
 /*
  * Asking a stream addon over its protocol. The addon's address often holds the user's keys, so it is never part of an
  * error text: errors name only what went wrong. Every request has a timeout (AbortController), the answer is read as
  * text of at most ANSWER_MAX_CHARS and parsed in a try/catch; anything else than a 200 with JSON is a CoreError.
  */
-
-type Json = Record<string, unknown>
 
 /** An addon's answer larger than this is refused (about 2 MB of text) */
 export const ANSWER_MAX_CHARS = 2 * 1024 * 1024
@@ -19,10 +18,6 @@ export const ADDON_TIMEOUT = "The addon did not answer in time"
 export const ADDON_UNREACHABLE = "The addon could not be reached"
 export const ADDON_NOT_JSON = "The addon's answer is not valid"
 export const ADDON_TOO_LARGE = "The addon's answer is too large"
-
-export function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 /** GETs `url` and returns its parsed JSON object; every failure is a CoreError without the address */
 export async function askAddon(fetch: HttpFetch, url: string, timeoutMs: number): Promise<Json> {

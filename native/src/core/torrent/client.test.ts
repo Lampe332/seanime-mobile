@@ -8,7 +8,9 @@ import { coreAnswerFor } from "../index"
 import type { CoreEnvironment } from "../registry"
 import { clientStatusOf, etaOf, forgetTorrentClient, resumeClientAtStart } from "./client"
 import { settingsSections } from "../database/schema"
-import { type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, type TorrentLimits, forgetTorrentStream, limitsOf } from "./torrent"
+import type { TorrentDevice, TorrentDeviceFile, TorrentDeviceStatus, TorrentLimits } from "./device"
+import { forgetTorrentStream } from "./torrent"
+import { limitsOf } from "./settings"
 import type { OngoingNotice, TorrentNotices } from "./torrent-notice"
 
 type Json = Record<string, unknown>

@@ -5,7 +5,7 @@ import { ownSettingsAndLook } from "../settings/settings"
 import { statusWithoutServer } from "./without-server"
 
 /*
- * The start of the app (docs/EIGENER-KERN.md §4e). Since stage 8a-1 the app runs without its server; since 8b-3 (§4s)
+ * The start of the app (docs/EIGENER-KERN.md §4e). The app runs without its server;
  * the way with it is gone: the core answers the status alone, nothing is held back and nothing waits.
  */
 

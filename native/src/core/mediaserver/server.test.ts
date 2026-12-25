@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import type { HttpFetch } from "../anilist/client"
 import { type JellyfinEpisode, type JellyfinSession, serverHeaders } from "../jellyfin/client"
-import { serverStreamAddress } from "../jellyfin/source"
+import { serverStreamAddress } from "../jellyfin/server"
 import { mediaServerOf } from "./server"
 
 type Json = Record<string, unknown>

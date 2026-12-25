@@ -13,7 +13,7 @@ import { pathToFileURL } from "node:url"
 import { gunzipSync, gzipSync } from "fflate"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
-import { isSyncDeviceKey } from "@/lib/app-backup-keys"
+import { isSyncDeviceKey } from "@/lib/backup/app-backup-keys"
 import { openDatabaseSync } from "../../../test/expo-sqlite"
 import { type BackupFile, makeBackup, restoreBackup } from "../backup/backup"
 import {

@@ -5,7 +5,8 @@ import { anilistMedia } from "@/core/database/schema"
 import { onCoreEvent } from "@/core/events"
 import { coreAnswerFor } from "@/core/index"
 import { chooseDebridFile, debridTiming, forgetDebridStream } from "@/core/debrid/debrid"
-import { episodeFilesOf, episodeOfName, fileChoiceOf, numberingOf } from "@/core/torrent/torrent"
+import { episodeFilesOf, episodeOfName, fileChoiceOf } from "@/core/torrent/files"
+import { numberingOf } from "@/core/torrent/torrent"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 
 const two = (n: number) => String(n).padStart(2, "0")

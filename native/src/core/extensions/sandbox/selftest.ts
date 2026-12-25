@@ -9,6 +9,7 @@ import type { PieceWhere } from "../../blocking"
 import type { ExtensionBrowser } from "../browser/cloudflare"
 import { type ExtensionSandbox, type HelperFetch, openExtensionSandbox } from "../helpers/helpers"
 import { type HostFunctions, type Sandbox, type SandboxEngine, type SandboxLimits, SandboxError, openSandbox } from "./sandbox"
+import { errorText } from "../../errors"
 
 /** A piece of the self test as the watch of the app's thread saw it, with the probe that ran meanwhile */
 export type SelfTestPiece = { milliseconds: number, probe: string, where: PieceWhere }
@@ -183,7 +184,7 @@ export async function runSandboxSelfTest(engine: SandboxEngine, { now, fetchText
             lines.push({ probe: name, ok: true, ms: now() - start, detail })
         }
         catch (error) {
-            lines.push({ probe: name, ok: false, ms: now() - start, detail: error instanceof Error ? error.message : String(error) })
+            lines.push({ probe: name, ok: false, ms: now() - start, detail: errorText(error) })
         }
         finally {
             await sandbox?.close().catch(() => undefined)
@@ -347,7 +348,7 @@ export async function runSandboxSelfTest(engine: SandboxEngine, { now, fetchText
             lines.push({ probe: "helpers", ok: true, ms: now() - start, detail: `helpers loaded in ${mean.toFixed(1)} ms on average, ${most.toFixed(1)} ms at most (${loads.length} sandboxes); fetch with headers and JSON ${String(r.status)}, ${String(r.text)} characters in ${fetchMs.toFixed(0)} ms; SHA-256, AES, Buffer, atob/btoa, URL right` })
         }
         catch (error) {
-            lines.push({ probe: "helpers", ok: false, ms: now() - start, detail: error instanceof Error ? error.message : String(error) })
+            lines.push({ probe: "helpers", ok: false, ms: now() - start, detail: errorText(error) })
         }
         finally {
             await sandbox?.close().catch(() => undefined)
@@ -380,7 +381,7 @@ export async function runSandboxSelfTest(engine: SandboxEngine, { now, fetchText
             lines.push({ probe: "medium helpers", ok: true, ms: now() - start, detail: `light helpers ${ms(base)} ms, LoadDoc/Doc/$goFeed loaded in ${ms(doc)} ms (${ms(base + doc)} ms together); LoadDoc ${ms(html.ms)} ms, $goFeed ${ms(feed.ms)} ms, $habari ${ms(habari.ms)} ms, $torrentUtils ${ms(torrent.ms)} ms, all right` })
         }
         catch (error) {
-            lines.push({ probe: "medium helpers", ok: false, ms: now() - start, detail: error instanceof Error ? error.message : String(error) })
+            lines.push({ probe: "medium helpers", ok: false, ms: now() - start, detail: errorText(error) })
         }
         finally {
             await sandbox?.close().catch(() => undefined)
@@ -411,7 +412,7 @@ export async function runSandboxSelfTest(engine: SandboxEngine, { now, fetchText
             }
         }
         catch (error) {
-            lines.push({ probe: "ChromeDP", ok: false, ms: now() - start, detail: error instanceof Error ? error.message : String(error) })
+            lines.push({ probe: "ChromeDP", ok: false, ms: now() - start, detail: errorText(error) })
         }
         finally {
             await sandbox?.close().catch(() => undefined)
@@ -441,7 +442,7 @@ export async function runSandboxSelfTest(engine: SandboxEngine, { now, fetchText
             }
         }
         catch (error) {
-            lines.push({ probe: "open and close", ok: false, ms: now() - start, detail: error instanceof Error ? error.message : String(error) })
+            lines.push({ probe: "open and close", ok: false, ms: now() - start, detail: errorText(error) })
         }
     }
 

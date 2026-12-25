@@ -1,6 +1,6 @@
 // geschrieben nach: docs/EIGENER-KERN.md §4r (Phase 7d: Nakama aufgezeichnet – WS-Kopfzeilen, auth/auth_reply, ping/pong, Gastgeber-Endpunkte library/files/shared/stream), den App-Typen NakamaStatus/HostConnection/NakamaAnswer/SharedFilesSummary (src/api/types) und dem App-Code (nakama-manager.tsx, settings-more.tsx, handle-play-media.ts, episode-section.tsx, anime-entry-page.tsx); kein Server-Quelltext
 import { eq } from "drizzle-orm"
-import { listDataOf } from "../anilist/changes"
+import { listDataOf } from "../anilist/change-fields"
 import { storedEntry } from "../anilist/store"
 import { settingsSections } from "../database/schema"
 import { CoreError } from "../errors"
@@ -9,9 +9,10 @@ import { animeWithEpisodes, watchedAnew } from "../library/library"
 import { type LocalFileRow, episodeOfFile, libraryDataOf } from "../library/local-files"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"
+import { isRecord, type Json, text, whole } from "../values"
 
 /*
- * Nakama as a guest in the core (phase 7e, docs/EIGENER-KERN.md §4r): the app connects to a host on a PC (Seanime,
+ * Nakama as a guest in the core (docs/EIGENER-KERN.md §4r): the app connects to a host on a PC (Seanime,
  * Seanime Denshi), shows the anime the host shares and plays the host's files straight from the host. The phone is
  * never a host (no one could reach it), and watch parties are not built yet.
  *
@@ -24,7 +25,6 @@ import { ownSettingsAndLook } from "../settings/settings"
  * - Every HTTP request to the host carries `X-Seanime-Nakama-Token`, the player's too (mpv `http-header-fields`).
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "pause"> & Partial<Pick<CoreEnvironment, "keepSecret" | "nakamaSocket">>
 
 /** The device's WebSocket as the core uses it (React Native's, with headers; the tests hand in their own) */
@@ -48,12 +48,6 @@ const SILENT_PINGS = 2
 export const FIRST_PAUSE_MS = 5_000
 const LONGEST_PAUSE_MS = 60_000
 const HOST_REQUEST_MS = 20_000
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-const text = (value: unknown) => (typeof value === "string" ? value : "")
-const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
 
 /* ── Settings ─────────────────────────────────────────────────────────── */
 
@@ -277,7 +271,7 @@ function heard(state: Guest, generation: number, data: unknown, environment: Env
             state.lastPing = new Date(environment.now()).toISOString()
             return
         default:
-            // watch parties and the host's other messages: not built yet (phase 7e)
+            // watch parties and the host's other messages: not built yet
             return
     }
 }

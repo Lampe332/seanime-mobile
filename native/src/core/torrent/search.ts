@@ -8,9 +8,10 @@ import { animeWithEpisodes } from "../library/library"
 import { animeMetadata } from "../library/metadata"
 import { type StreamEnvironment, failureOf, streamMediaOf } from "../streams/onlinestream"
 import { type FoundTorrent, type ReadTorrent, chooseTorrent, getAutoSelectProfile, seasonOfAnime } from "./autoselect"
+import { isRecord, type Json, text } from "../values"
 
 /*
- * Torrent search in the core (phase 6c-1, area `torrent`). The work is the provider extension's, in its own sandbox:
+ * Torrent search in the core (area `torrent`). The work is the provider extension's, in its own sandbox:
  *
  * - type "smart": `smartSearch` with the anime, the episode, batch, resolution, best releases and the anime's AniDB
  *   numbers (from the episode metadata); a provider that cannot search smartly gets `search` with the words, else the
@@ -20,14 +21,10 @@ import { type FoundTorrent, type ReadTorrent, chooseTorrent, getAutoSelectProfil
  *
  * Every torrent gets `provider`, the recorded fields (missing magnet/info hash: "", missing episode: -1) and, by its info
  * hash, what its name says (own $habari) with `distance`: the fewest letters to change between the title the name
- * carries and one of the anime's titles (own measure). The torrents come with the most seeders first. Debrid stays with
- * the server (6c-2): `debridInstantAvailability` is null, `includedSpecialProviders` empty.
+ * carries and one of the anime's titles (own measure). The torrents come with the most seeders first. Debrid is not
+ * searched here: `debridInstantAvailability` is null, `includedSpecialProviders` empty.
  */
 
-type Json = Record<string, unknown>
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 const number = (value: unknown, otherwise: number) => (typeof value === "number" && Number.isFinite(value) ? value : otherwise)
 
 type Provider = { id: string, smart: boolean, call: <T>(method: string, ...args: unknown[]) => Promise<T> }
@@ -216,7 +213,7 @@ export async function autoSelectTorrent(environment: StreamEnvironment, mediaId:
     const startDate = built.media.startDate as { year?: unknown } | undefined
     const startYear = typeof startDate?.year === "number" ? startDate.year : 0
     const format = typeof built.media.format === "string" ? built.media.format : ""
-    // the anime's season (4.6.0 PL4): a pack of another season ("… (Season 2)" for season 1) is no match
+    // the anime's season: a pack of another season ("… (Season 2)" for season 1) is no match
     const title = (built.media.title ?? {}) as { romaji?: unknown, english?: unknown }
     const synonyms = Array.isArray(built.media.synonyms) ? built.media.synonyms : []
     const first = (built.metadata?.episodes as Record<string, { absoluteEpisodeNumber?: unknown }> | undefined)?.["1"]?.absoluteEpisodeNumber

@@ -7,21 +7,10 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { account, anilistChanges, anilistMedia } from "../database/schema"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
-import {
-    CHANGES_LOCKED,
-    anilistSyncState,
-    CHANGES_UNCHECKED,
-    KEPT_FOR_LATER,
-    entryWithWaitingChange,
-    forgetChanges,
-    LOCAL_LISTS_QUESTION,
-    MAL_ASIDE_QUESTION,
-    saveImportedEntry,
-    localEntryDates,
-    sendWaitingChanges,
-    waitingChanges,
-    waitingChangesOfAnilistAccount,
-} from "./changes"
+import { CHANGES_LOCKED, anilistSyncState, CHANGES_UNCHECKED, forgetChanges, sendWaitingChanges } from "./send-changes"
+import { KEPT_FOR_LATER, saveImportedEntry } from "./changes"
+import { entryWithWaitingChange, LOCAL_LISTS_QUESTION, MAL_ASIDE_QUESTION, waitingChanges, waitingChangesOfAnilistAccount } from "./change-queue"
+import { localEntryDates } from "./change-fields"
 import recorded from "./changes.recorded.json"
 import { applyImport } from "../list-import/apply"
 import type { ImportPlan } from "../list-import/plan"

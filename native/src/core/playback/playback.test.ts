@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
-import { forgetChanges } from "../anilist/changes"
+import { forgetChanges } from "../anilist/send-changes"
 import { LONGEST_PIECE_MS, createBlockingWatch } from "../blocking"
 import { type CoreDatabase, type LineWait, openCoreDatabase } from "../database/database"
 import { account, anilistChanges, watchPositions } from "../database/schema"
@@ -303,7 +303,7 @@ describe("the question about \"update progress automatically\" while it is off",
         anilistDown = true
         const { localStore } = await import("@/lib/storage")
         localStore.removeItem("seanime-mobile-auto-progress-decided")
-        const { watchUnsavedEpisodes } = await import("@/lib/auto-progress-question")
+        const { watchUnsavedEpisodes } = await import("@/lib/anilist/auto-progress-question")
         stop()
         asked = []
         stop = watchUnsavedEpisodes(episode => void asked.push(episode))
@@ -369,7 +369,7 @@ describe("the question about \"update progress automatically\" while it is off",
         await start(false)
         await watch("p")
         await close("p")
-        const { noteAutoProgressDecided } = await import("@/lib/auto-progress-question")
+        const { noteAutoProgressDecided } = await import("@/lib/anilist/auto-progress-question")
         noteAutoProgressDecided()
         await watch("q")
         await close("q")
@@ -422,7 +422,7 @@ describe("the question about \"update progress automatically\" while it is off",
     })
 
     it("the note stays on this device: neither a backup nor the account's sync carries it", async () => {
-        const { isDeviceKey, isSyncDeviceKey } = await import("@/lib/app-backup-keys")
+        const { isDeviceKey, isSyncDeviceKey } = await import("@/lib/backup/app-backup-keys")
         expect(isDeviceKey("seanime-mobile-auto-progress-decided")).toBe(true)
         expect(isSyncDeviceKey("seanime-mobile-auto-progress-decided")).toBe(true)
     })

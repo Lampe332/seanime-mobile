@@ -14,7 +14,7 @@ import { TRANSPILER_SCRIPT } from "./transpiler.generated"
  */
 
 /**
- * Memory one extension's sandbox may hold. 64 MB were not enough for one catalogue answer of a few MB in phase 3d
+ * Memory one extension's sandbox may hold. 64 MB were not enough for one catalogue answer of a few MB
  * (the text, its parsed form and the extension's own copies at once); 256 MB leave room for four times that and are
  * only a ceiling: QuickJS takes what it uses, and an idle sandbox is closed.
  */

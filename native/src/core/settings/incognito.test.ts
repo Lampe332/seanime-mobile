@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
-import { forgetChanges } from "../anilist/changes"
+import { forgetChanges } from "../anilist/send-changes"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { account, anilistChanges, anilistMedia, watchPositions } from "../database/schema"
 import { coreAnswerFor } from "../index"

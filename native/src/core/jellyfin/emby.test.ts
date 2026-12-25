@@ -9,7 +9,8 @@ import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { type JellyfinSession, episodeOfItem, jellyfinUrl, serverHeaders, tellServer } from "./client"
 import emby from "./emby.invented.json"
 import { playbackCalls } from "./playback"
-import { forgetServerSource, refreshServerLibrary, serverSettingsOf, serverStreamAddress, serverSubtitleTracks } from "./source"
+import { forgetServerSource, refreshServerLibrary, serverSettingsOf } from "./source"
+import { serverStreamAddress, serverSubtitleTracks } from "./server"
 
 type Json = Record<string, unknown>
 const HOST = "http://emby.example:8096"

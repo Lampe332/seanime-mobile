@@ -2,13 +2,14 @@
 
 import { desc, inArray } from "drizzle-orm"
 import { animeCollection } from "../anilist/anilist"
-import { editListEntry, listDataOf } from "../anilist/changes"
+import { editListEntry } from "../anilist/changes"
+import { listDataOf } from "../anilist/change-fields"
 import { askAnilist, clientFor } from "../anilist/client"
 import { ENTRY_MEDIA, SEARCH_FILE_MATCH } from "../anilist/queries"
 import { storedEntry } from "../anilist/store"
 import { inOrder } from "../database/database"
 import { localFiles, scanSummaries } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"
@@ -16,9 +17,10 @@ import { listEntries } from "./home"
 import { animeWithEpisodes } from "./library"
 import { type LocalFileRow, VIDEO_EXTENSIONS, allFiles, asLocalFile, bestMatch, episodeOfFile, fileMetadataOf, plainTitle, readName, seasonOf } from "./local-files"
 import { mediaIdByRule, metaByRule, readScannerConfig } from "./scanner-config"
+import { isRecord, type Json } from "../values"
 
 /*
- * The scan of the user's library folders (area `library`, phase 5b-1, docs/EIGENER-KERN.md §4p) and what hangs on it:
+ * The scan of the user's library folders (area `library`, docs/EIGENER-KERN.md §4p) and what hangs on it:
  * the folders come from the settings (`library.libraryPath` and `library.libraryPaths`), the device lists them
  * (`CoreEnvironment.localFolders`), every video file is read by its name and matched against the anime of the user's
  * lists (local-files.ts, own rule). With "enhanced" (the screens' "only my lists" off) a title the lists do not know
@@ -26,8 +28,6 @@ import { mediaIdByRule, metaByRule, readScannerConfig } from "./scanner-config"
  * that are gone leave the table; locked/ignored files keep their row when the scan is told to skip them. The scan
  * tells its progress like the server did (`scan-progress` 0–100, `scan-status` a text) and keeps a summary.
  */
-
-type Json = Record<string, unknown>
 
 /** One thing in a folder of the device */
 export type LocalFolderEntry = { name: string, folder: boolean, size: number }
@@ -44,8 +44,6 @@ const MAX_FILES = 20000
 const MAX_DEPTH = 12
 const MAX_SEARCHES = 30
 const KEEP_SUMMARIES = 10
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 
 type Found = { path: string, name: string, size: number, folders: string[] }
 
@@ -82,7 +80,7 @@ export async function walk(device: LocalFolders, roots: string[], environment: C
             entries = await device.list(folder.path)
         }
         catch (error) {
-            if (folder.root) throw new CoreError(`cannot read the library folder ${folder.path}: ${error instanceof Error ? error.message : String(error)}`, 500)
+            if (folder.root) throw new CoreError(`cannot read the library folder ${folder.path}: ${errorText(error)}`, 500)
             continue
         }
         for (const entry of entries) {
@@ -179,7 +177,7 @@ async function scan(options: Json, environment: CoreEnvironment): Promise<Json[]
     tell(30, "Matching local files...")
     for (const file of found) {
         // before every file: a file matched against every anime in the lists is a few ms on the tablet, 20 of them were
-        // 42 ms (5b-2); the pause lets the thread go only once the piece ran long enough
+        // 42 ms; the pause lets the thread go only once the piece ran long enough
         await environment.pause("library scan match")
         const old = kept.get(file.path)
         if (old && ((skipLocked && old.locked) || (skipIgnored && old.ignored))) {
@@ -308,7 +306,7 @@ function fileAddress(path: string): string {
 /**
  * POST /api/v1/directstream/play/localfile and /api/v1/playback-manager/play: the player of the app opens the file
  * itself (`file://`), told like the server told it (`native-player` "watch"); progress and history are the playback
- * area's (5a-2) → null
+ * area's → null
  */
 export async function playLocalFile(request: CoreRequest, environment: CoreEnvironment): Promise<null> {
     const path = isRecord(request.body) ? request.body.path : undefined

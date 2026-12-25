@@ -3,12 +3,16 @@
 import { eq } from "drizzle-orm"
 import { inOrder } from "../database/database"
 import { torrentKept } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { autoSelectTorrent, magnetFromProvider } from "../torrent/search"
-import { type Numbering, type TorrentFinder, chooseFile, episodeOfName, magnetOf, mimeOf, numberingOf, playerExtrasOf } from "../torrent/torrent"
+import { type Numbering, chooseFile, episodeOfName } from "../torrent/files"
+import { type TorrentFinder, magnetOf } from "../torrent/add"
+import { mimeOf } from "../torrent/device"
+import { numberingOf, playerExtrasOf } from "../torrent/torrent"
 import { type DebridFile, type DebridItem, type DebridProvider, debridProviderFor } from "./providers"
+import { isRecord, type Json, recordOf, whole } from "../values"
 
 /*
  * Debrid without the server (area `debrid`): the settings in core.db, the service's key in the device's secured
@@ -18,8 +22,6 @@ import { type DebridFile, type DebridItem, type DebridProvider, debridProviderFo
  * player, the way a source of an online stream is played. Adding torrents to download them into a folder on the
  * device stays with the server (POST /debrid/torrents); the settings saved by the core are told to it as well.
  */
-
-type Json = Record<string, unknown>
 
 /** The name of the key in the secured storage */
 export const DEBRID_KEY_SECRET = "seanime-core-debrid-api-key"
@@ -40,10 +42,6 @@ export const debridTiming = {
     readyPatienceMs: 2 * 60 * 60_000,
     wait: (milliseconds: number) => new Promise<void>(resolve => setTimeout(resolve, milliseconds)),
 }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
-const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
-const bodyOf = (request: CoreRequest): Json => (isRecord(request.body) ? request.body : {})
 const VIDEO = /\.(mkv|mp4|m4v|webm|avi|ts|mov|wmv|flv)$/i
 
 /* ---- Settings ---- */
@@ -61,7 +59,7 @@ async function keptSettings(environment: CoreEnvironment): Promise<Json | null> 
  * settings are saved all the same.
  */
 export async function saveDebridSettings(request: CoreRequest, environment: CoreEnvironment): Promise<Json> {
-    const wanted = bodyOf(request).settings
+    const wanted = recordOf(request.body).settings
     if (!isRecord(wanted)) throw new CoreError("settings must be an object", 400)
     if (!environment.keepSecret) throw new CoreError("the secured storage is not available here")
     const before = await keptSettings(environment)
@@ -88,7 +86,7 @@ export async function saveDebridSettings(request: CoreRequest, environment: Core
 }
 
 /**
- * A new key is tried before it is kept (stress test 4.5.0 C-F5: a refused key showed as saved). Only a refusal of the
+ * A new key is tried before it is kept (a refused key showed as saved). Only a refusal of the
  * key stops the save, with nothing changed; a service that cannot be reached or answers otherwise does not.
  */
 async function refuseRejectedKey(settings: Json, key: string, environment: CoreEnvironment) {
@@ -201,7 +199,7 @@ export function chooseDebridFile(files: DebridFile[], wanted: { fileId?: unknown
  * account for this, as the service needs it to read the files.
  */
 export async function debridFilePreviews(request: CoreRequest, environment: CoreEnvironment, finder?: TorrentFinder): Promise<Json[]> {
-    const body = bodyOf(request)
+    const body = recordOf(request.body)
     const { provider, settings } = await debridProviderOf(environment)
     const { magnet } = await torrentOf({ ...body, autoSelect: false }, settings, finder)
     const run: Run = { cancelled: false, provider, id: await provider.add(magnet) }
@@ -228,7 +226,7 @@ export async function debridFilePreviews(request: CoreRequest, environment: Core
  * `debrid-stream-state` tells what happens (`DebridStreamState`). "none"/"noneAndAwait" only prepare.
  */
 export async function startDebridStream(request: CoreRequest, environment: CoreEnvironment, finder?: TorrentFinder): Promise<true> {
-    const body = bodyOf(request)
+    const body = recordOf(request.body)
     const mediaId = whole(body.mediaId)
     const episodeNumber = whole(body.episodeNumber)
     if (!mediaId) throw new CoreError("mediaId must be a number", 400)
@@ -304,7 +302,7 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
     catch (error) {
         // its end is nothing the new stream's player should hear
         if (run.replaced) return true
-        const words = error instanceof Error ? error.message : String(error)
+        const words = errorText(error)
         state("failed", words)
         // cancelled: its player is closed, and the next one must not take this for its own end
         if (shown && !run.cancelled) emitCoreEvent("native-player", { type: "abort-open", payload: words })
@@ -317,7 +315,7 @@ export async function startDebridStream(request: CoreRequest, environment: CoreE
 
 /** POST /api/v1/debrid/stream/cancel: the waiting stream stops; `removeTorrent` deletes its torrent at the service → true */
 export async function cancelDebridStream(request: CoreRequest): Promise<true> {
-    const options = bodyOf(request).options
+    const options = recordOf(request.body).options
     const run = current
     if (!run) return true
     run.cancelled = true

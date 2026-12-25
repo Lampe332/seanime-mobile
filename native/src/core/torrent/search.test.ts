@@ -12,17 +12,9 @@ import { coreAnswerFor } from "../index"
 import { type CoreEnvironment } from "../registry"
 import { type AutoSelectProfile, type FoundTorrent, bytesOf, chooseTorrent, emptyProfile, namesWebSeed, providersWithoutCount } from "./autoselect"
 import { distanceOf, torrentOut } from "./search"
-import {
-    PRELOAD_PRIORITY,
-    type TorrentDevice,
-    type TorrentDeviceStatus,
-    type TorrentSessionSettings,
-    forgetTorrentStream,
-    preloadedTorrent,
-    runningTorrentStream,
-    sessionSettingsOf,
-    torrentHearsPlayer,
-} from "./torrent"
+import { PRELOAD_PRIORITY, forgetTorrentStream, preloadedTorrent, runningTorrentStream, torrentHearsPlayer } from "./torrent"
+import type { TorrentDevice, TorrentDeviceStatus, TorrentSessionSettings } from "./device"
+import { sessionSettingsOf } from "./settings"
 import recorded from "./search.recorded.json"
 
 const HASH_A = "a".repeat(40)

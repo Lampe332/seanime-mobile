@@ -4,14 +4,13 @@ import type { ListKind } from "../anilist/store"
 import { knownTitles, lookUpTitles, needsLookup } from "../mal/ids"
 import type { CoreEnvironment } from "../registry"
 import { type ImportItem, ListImportError } from "./read"
+import type { Json } from "../values"
 
 /*
  * The titles of an import file on AniList's numbers, through the MAL numbers (mal/ids.ts: `mal_ids`, asked of AniList in
  * blocks of 50 where not known yet). Shikimori's numbers are MAL's nearly always, but not always: a title found whose
  * name does not roughly match the file's is marked `uncertain`.
  */
-
-type Json = Record<string, unknown>
 
 export type ImportMatch = { item: ImportItem, anilistId: number | null, media: Json | null, uncertain: boolean }
 

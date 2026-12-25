@@ -1,6 +1,6 @@
 // geschrieben nach: Form der Aufzeichnung api vom 13.11.2026 (home.recorded.json: nur Arten, keine Werte), öffentliche AniList-Doku (Media.relations, Media.airingSchedule, MediaSeason) und docs/EIGENER-KERN.md §4p; kein Server-Quelltext
 import { beforeEach, describe, expect, it } from "vitest"
-import { saveTorrentSettings } from "../torrent/torrent"
+import { saveTorrentSettings } from "../torrent/settings"
 import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { ANILIST_URL, type HttpFetch } from "../anilist/client"

@@ -1,5 +1,7 @@
 // geschrieben nach: docs/EIGENER-KERN.md §4o (nativer Lader, Phase 4b-A), RFC 9110 §13.1.5 (If-Range), §14 (Range) und §15 (Status-Klassen), Android-Doku "User-initiated data transfer"; kein Server-Quelltext
 
+import { text } from "../values"
+
 /*
  * The contract between the core and the device's loader. The loader (Kotlin on Android, later Swift) only loads single
  * files while the app is not in front; queue, HLS and joining are the core's work. This file names what crosses the
@@ -103,8 +105,6 @@ const record = (raw: unknown): Record<string, unknown> | null => typeof raw === 
 function count(value: unknown): number | null {
     return typeof value === "number" && Number.isFinite(value) && value >= 0 ? Math.floor(value) : null
 }
-
-const text = (value: unknown): string => typeof value === "string" ? value : ""
 
 function failureKind(value: unknown): LoaderFailureKind {
     return (LOADER_FAILURE_KINDS as readonly unknown[]).includes(value) ? value as LoaderFailureKind : "UNKNOWN"

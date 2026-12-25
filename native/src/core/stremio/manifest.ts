@@ -2,7 +2,8 @@
 
 import type { HttpFetch } from "../anilist/client"
 import { CoreError } from "../errors"
-import { askAddon, isRecord } from "./client"
+import { askAddon } from "./client"
+import { isRecord, text } from "../values"
 
 /*
  * An addon is known by its base address (the manifest's address without "/manifest.json"). Plain http is taken only for
@@ -29,8 +30,6 @@ type StremioManifest = {
 
 /** What the addon's `stream` resource takes: its types, and the id beginnings (null: any id) */
 export type StreamResource = { types: string[], idPrefixes: string[] | null }
-
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 const texts = (value: unknown) => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === "string" && entry !== "") : [])
 
 /** The host of an address without user info and port, lower case ("" when there is none) */

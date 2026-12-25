@@ -7,19 +7,19 @@ import { CoreError } from "../errors"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { startStatus } from "../start/start"
-import { LOCAL_LISTS_QUESTION, keepLocalListsAside, sendWaitingChanges } from "./changes"
+import { LOCAL_LISTS_QUESTION, keepLocalListsAside } from "./change-queue"
+import { sendWaitingChanges } from "./send-changes"
 import { askAnilist, clientFor, viewerIdOf } from "./client"
 import { listsChanged } from "./store"
+import type { Json } from "../values"
 
 /*
- * Signing in and out of AniList (area `anilist`, phase 5a-3, docs/EIGENER-KERN.md §4p). The token goes to the device's
+ * Signing in and out of AniList (area `anilist`, docs/EIGENER-KERN.md §4p). The token goes to the device's
  * secured storage as in the move (§4c), the user's name and viewer to the core's `account` row. The server still does
  * the work of the areas that are off, so it is told as well while it listens (its failure does not stop the core). A
  * change of account forgets the kept lists of the old one. The throw-away app (`onlyAccount`) signs in its test account
  * only. Both answer the status (start/start.ts).
  */
-
-type Json = Record<string, unknown>
 
 const LOGIN_VIEWER = "query LoginViewer { Viewer { id name avatar { large medium } isBlocked options { displayAdultContent airingNotifications profileColor } } }"
 export const OTHER_ACCOUNT_REFUSED = "this app may only sign in its test account on AniList"

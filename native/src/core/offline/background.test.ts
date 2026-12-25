@@ -9,10 +9,10 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { anilistMedia } from "../database/schema"
 import { type LoaderEvent, type LoaderRequest, LONGEST_SOURCE_PAUSE_MS, SOURCE_PAUSES_MS, readLoaderEvent, retryAfterMs, sourcePause } from "../download/loader"
 import { LONGEST_PIECE_MS, createBlockingWatch } from "../blocking"
-import {
-    AT_ONCE, LONGEST_WAIT_MS, type OfflineDevice, type OfflineEnvironment, RETRY_PAUSES_MS, forgetOfflineService, offlineAction, offlineBatch,
-    offlineDownload, offlineSnapshot,
-} from "./offline"
+import { AT_ONCE, LONGEST_WAIT_MS, RETRY_PAUSES_MS } from "./queue"
+import type { OfflineDevice, OfflineEnvironment } from "./types"
+import { forgetOfflineService } from "./service"
+import { offlineAction, offlineBatch, offlineDownload, offlineSnapshot } from "./offline"
 
 const ROOT = "file:///data/user/0/app/files/core-offline"
 

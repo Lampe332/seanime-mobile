@@ -1,19 +1,18 @@
 // geschrieben nach: den generierten Typen MangaSourceRefresh/-Result/-Issue/-Mode (src/api/types), App-Code src/api/hooks/manga.hooks.ts, src/features/manga/manga-source-refresh-sheet.tsx, chapter-list.tsx und _lib/manga-preferences-sync.tsx (Ereignis "manga-source-refresh-job-updated") und docs/EIGENER-KERN.md §4r (Phase 7f); eigene Regel, kein Server-Quelltext
 import { mangaPreferences } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import type { StreamEnvironment } from "../streams/onlinestream"
 import { chapterListOf, forgetMangaCache, mangaEntry } from "./manga"
 import { NOT_WITHOUT_THE_SERVER } from "../removed/removed"
+import type { Json } from "../values"
 
 /*
- * The manga source refresh without the server (phase 7f), an own simple rule: for each manga with a chosen source the
+ * The manga source refresh without the server, an own simple rule: for each manga with a chosen source the
  * core forgets what it kept and asks that source for the chapter list again, which also keeps the latest chapter number
  * for the library (library.ts). Only the mode "refresh_selected" is built; finding or replacing sources follows rules
  * no recording names, so those modes say they are not available without the server. With the server it is its job.
  */
-
-type Json = Record<string, unknown>
 
 type Issue = { mediaId: number, title: string, kind: string, providers?: string[] }
 
@@ -106,7 +105,7 @@ export async function startSourceRefresh(environment: StreamEnvironment, body: u
     void run(environment, running, chosen).catch(error => {
         running.status = "failed"
         running.stage = "done"
-        running.error = error instanceof Error ? error.message : String(error)
+        running.error = errorText(error)
         if (job === running) told()
     })
     return answer

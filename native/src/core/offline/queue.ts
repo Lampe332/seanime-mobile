@@ -1,0 +1,307 @@
+// geschrieben nach: docs/NATIVE-UMBAU.md (Warteschlange, „Nur WLAN“, Fehlerklassen, Fortsetzen), docs/EIGENER-KERN.md §4o (Hintergrund-Kette, Bremse), React-Native-Doku „Headless JS“ (Zeitgeber, während die App nicht vorn ist); kein Server-Quelltext
+
+import { inOrder } from "../database/database"
+import { offlineItems } from "../database/schema"
+import { type LoaderEvent, worthAnotherTry } from "../download/loader"
+import { errorText } from "../errors"
+import { emitCoreEvent } from "../events"
+import { type Json, withoutUndefined } from "../values"
+import { OFFLINE_EVENT, type OfflineFailure, type OfflineItem, type OfflineNetwork, type OfflineSnapshot, type Row, type Service, type Source } from "./types"
+import { type Picture, picturesOf, planFailure, planOf, refusedAgain, wantedQuality, wordsOf } from "./plan"
+
+/** How many episodes load at the same time; the others wait in their order */
+export const AT_ONCE = 2
+/** The pauses before the tries after a failure that another try may heal; after the last one the episode has failed */
+export const RETRY_PAUSES_MS = [15_000, 60_000, 5 * 60_000]
+/** A run that brought new data for this long was no failed try: the tries count anew */
+const GOOD_RUN_MS = 60_000
+/** The snapshot goes out at most this often while only the progress changes */
+const PROGRESS_EVERY_MS = 1_000
+
+/** The longest wait of a source (Retry-After) the queue keeps to before a new try */
+export const LONGEST_WAIT_MS = 30 * 60_000
+
+export const UNKNOWN_NETWORK: OfflineNetwork = { known: false, connected: true, metered: false }
+
+/** Runs work no request started (an event of the loader, a timer) so that the host sees it like a request */
+export function unasked(s: Service, what: string, work: () => Promise<unknown>): void {
+    const run = s.environment.core.unasked
+    void (run ? run(`offline: ${what}`, work) : work()).catch(() => undefined)
+}
+
+/** Why nothing may load now, whatever waits: "" when it may */
+function blockOf(s: Service): "" | "wifi" | "internet" {
+    if (s.network.known && !s.network.connected) return "internet"
+    // a network the device has not told about yet counts as mobile data: "Wi-Fi only" waits until it is known
+    if (s.wifiOnly && (!s.network.known || s.network.metered)) return "wifi"
+    return ""
+}
+
+/** Why this episode may not load now: what holds every episode, or Wi-Fi for one that loads on Wi-Fi only */
+function rowBlockOf(s: Service, row: Row): "" | "wifi" | "internet" {
+    const block = blockOf(s)
+    if (block !== "") return block
+    return row.item.wifiOnly === true && (!s.network.known || s.network.metered) ? "wifi" : ""
+}
+
+export const wantsToLoad = (row: Row) => row.item.status === "queued" || row.item.status === "resolving" || row.item.status === "downloading"
+
+/** An episode saved before the loaded quality was noted knows only the wish: it claims none */
+const shownQuality = (row: Row): string => row.item.status === "ready" && row.source.wanted === undefined ? "Auto" : row.item.quality
+
+export function snapshotOf(s: Service): OfflineSnapshot {
+    const rows = [...s.rows.values()].sort((a, b) => a.item.order - b.item.order)
+    const wanting = rows.filter(wantsToLoad)
+    // waiting for Wi-Fi also when only episodes that load on Wi-Fi only are left to load
+    const held = wanting.map(row => rowBlockOf(s, row))
+    return {
+        items: rows.map(row => withoutUndefined({ ...row.item, quality: shownQuality(row), files: { ...row.item.files },
+            retryAt: row.item.status === "queued" && row.retryAt > s.environment.core.now() ? row.retryAt : undefined })),
+        wifiOnly: s.wifiOnly,
+        network: { ...s.network },
+        waiting: wanting.length === 0 ? "" : blockOf(s) || (held.every(block => block === "wifi") ? "wifi" : ""),
+    }
+}
+
+export function tell(s: Service): void {
+    if (s.progressTimer) clearTimeout(s.progressTimer)
+    s.progressTimer = null
+    emitCoreEvent(OFFLINE_EVENT, snapshotOf(s))
+}
+
+function tellSoon(s: Service): void {
+    s.progressTimer ??= setTimeout(() => {
+        s.progressTimer = null
+        emitCoreEvent(OFFLINE_EVENT, snapshotOf(s))
+    }, PROGRESS_EVERY_MS)
+}
+
+export async function store(s: Service, row: Row): Promise<void> {
+    const database = await s.environment.core.database()
+    const values = {
+        id: row.item.id,
+        mediaId: row.item.mediaId,
+        queueOrder: row.item.order,
+        status: row.item.status,
+        item: withoutUndefined(row.item) as Json,
+        source: row.source as Json,
+        tries: row.tries,
+        retryAt: row.retryAt,
+        changedAt: s.environment.core.now(),
+    }
+    await inOrder(database, () => database.insert(offlineItems).values(values).onConflictDoUpdate({ target: offlineItems.id, set: values }))
+}
+
+/** Changes an episode, writes it down and tells the screens. An episode that neither finds its source nor loads gives its place back. */
+export async function change(s: Service, row: Row, fields: Partial<OfflineItem>): Promise<void> {
+    row.item = { ...row.item, ...fields }
+    row.item.ready = row.item.status === "ready"
+    if (row.item.status !== "resolving" && row.item.status !== "downloading") s.active.delete(row.item.id)
+    // removed in the meantime: nothing to write
+    if (s.rows.get(row.item.id) !== row) return
+    try {
+        await store(s, row)
+    }
+    finally {
+        // a full storage refuses the note too: the screens hear of the change all the same
+        tell(s)
+    }
+}
+
+/** `wait`: what the source asked for with its refusal (Retry-After); the next try never comes sooner */
+async function failed(s: Service, row: Row, failure: OfflineFailure, error: string, again: boolean, wait = 0): Promise<void> {
+    try {
+        if (again && row.tries < RETRY_PAUSES_MS.length) {
+            row.retryAt = s.environment.core.now() + Math.max(RETRY_PAUSES_MS[row.tries]!, Math.min(wait, LONGEST_WAIT_MS))
+            row.tries += 1
+            await change(s, row, { status: "queued" })
+        }
+        else {
+            await change(s, row, { status: "failed", failure, error })
+            if (s.rows.get(row.item.id) === row) s.environment.device.notify?.(row.item, "failed")
+        }
+    }
+    finally {
+        // also when the change could not be written down: the free place goes to the next one
+        pump(s)
+    }
+}
+
+/**
+ * The system stopped the run and says the user did it. Phones say so for their own power managers too, so the episode
+ * waits its pause and goes on by itself, but only as often as the other tries: a user who stops it again and again in
+ * the system's list of tasks means it, and then it pauses like the app's own button.
+ */
+async function stopped(s: Service, row: Row): Promise<void> {
+    const pause = RETRY_PAUSES_MS[row.tries]
+    if (pause === undefined) {
+        await change(s, row, { status: "paused" })
+        pump(s)
+        return
+    }
+    row.retryAt = s.environment.core.now() + pause
+    row.tries += 1
+    await change(s, row, { status: "queued" })
+    pump(s)
+}
+
+export async function finish(s: Service, row: Row, bytes: number): Promise<void> {
+    const { core, device } = s.environment
+    row.tries = 0
+    row.retryAt = 0
+    // the pictures that came with the files: from now on the screens take them from the device
+    const pictures = picturesOf(row.item)
+    const saved: Partial<Record<Picture["field"], string>> = {}
+    for (const picture of pictures) {
+        const there = device.has ? await device.has(`${device.root}/artwork/${picture.name}`).catch(() => false) : false
+        if (there) saved[picture.field] = picture.name
+    }
+    try {
+        await change(s, row, { status: "ready", progress: 1, bytes, failure: undefined, error: undefined, ...saved, metadataSaved: Object.keys(saved).length === pictures.length })
+    }
+    catch (error) {
+        // not written down: the loader's record stays, the next start of the app takes the episode from it
+        pump(s)
+        throw error
+    }
+    if (s.rows.get(row.item.id) === row) device.notify?.(row.item, "finished")
+    await device.loader.forget(row.item.id).catch(() => undefined)
+    // the next episode's start is a piece of its own (with the end of this one it took 14.8 ms while the app was not in front)
+    await core.pause("offline: next")
+    pump(s)
+}
+
+/** An episode takes its turn: find its files, hand them to the loader. Paused or removed on the way, it lets go. */
+async function begin(s: Service, row: Row): Promise<void> {
+    const id = row.item.id
+    const turn = (s.turns.get(id) ?? 0) + 1
+    // paused and let go on again meanwhile, another start has taken over
+    const latest = () => s.turns.get(id) === turn
+    const mine = () => latest() && s.rows.get(id) === row && row.item.status === "resolving"
+    // paused or removed between getting the place and taking it
+    if (s.rows.get(id) !== row || row.item.status !== "queued") {
+        s.active.delete(id)
+        return
+    }
+    s.turns.set(id, turn)
+    row.run = undefined
+    row.handed = false
+    row.early = undefined
+    try {
+        await change(s, row, { status: "resolving", failure: undefined, error: undefined })
+        const plan = await planOf(s, row)
+        if (!mine()) return
+        // handing some hundred parts to the loader is a piece of its own
+        await s.environment.core.pause("offline: loader")
+        if (!mine()) return
+        if (row.source.kept !== plan.mark) {
+            const { device } = s.environment
+            // a run before this one: `wanted` tells it for one of 4.6.0, which noted no mark
+            if (row.source.kept !== undefined || row.source.wanted !== undefined) {
+                await device.loader.forget(id).catch(() => undefined)
+                if (!mine()) return
+                await device.removeFolder(`${device.root}/episodes/${id}`).catch(() => undefined)
+                if (!mine()) return
+            }
+            // noted before the loader has the request: ended in between, the next start finds nothing to keep
+            row.source = { ...row.source, kept: plan.mark }
+            await change(s, row, { progress: 0, bytes: 0 })
+            if (!mine()) return
+        }
+        row.handed = true
+        await s.environment.device.loader.enqueue(plan.request)
+        if (!mine()) {
+            // the loader knows one run per id: with a later start under way it is not this one's to cancel
+            if (latest()) await s.environment.device.loader.cancel(id).catch(() => undefined)
+            return
+        }
+        row.source = { ...row.source, wanted: wantedQuality(row) }
+        await change(s, row, { status: "downloading", quality: plan.quality, files: plan.files, ...(plan.audioLanguage ? { audioLanguage: plan.audioLanguage } : {}) })
+        if (row.early && latest()) await onLoaderEvent(s, row.early)
+    }
+    catch (error) {
+        if (!mine()) return
+        const { failure, again, wait } = planFailure(error, row)
+        await failed(s, row, failure, (failure === "STORAGE_FULL" ? wordsOf(error) : errorText(error)).slice(0, 300), again, wait)
+    }
+}
+
+/** Gives the free places to the waiting episodes in their order; an episode pausing before a new try is passed over */
+export function pump(s: Service): void {
+    if (s.retryTimer) clearTimeout(s.retryTimer)
+    s.retryTimer = null
+    if (blockOf(s) !== "") return
+    const now = s.environment.core.now()
+    let nextTry = Infinity
+    const waiting = [...s.rows.values()].filter(row => row.item.status === "queued" && !s.active.has(row.item.id)).sort((a, b) => a.item.order - b.item.order)
+    for (const row of waiting) {
+        if (s.active.size >= AT_ONCE) break
+        if (rowBlockOf(s, row) !== "") continue
+        if (row.retryAt > now) {
+            nextTry = Math.min(nextTry, row.retryAt)
+            continue
+        }
+        s.active.add(row.item.id)
+        unasked(s, "start of a download", () => begin(s, row))
+    }
+    const { wakeIn } = s.environment.device
+    if (nextTry !== Infinity) {
+        const wait = Math.max(0, nextTry - now) + 50
+        s.retryTimer = setTimeout(() => pump(s), wait)
+        // no download may run during the wait; the system then puts the app to rest and the timer with it: the device comes back by itself
+        if (wakeIn && s.wakeAt !== nextTry) {
+            s.wakeAt = nextTry
+            wakeIn(wait)
+        }
+    }
+    else if (s.wakeAt !== 0) {
+        s.wakeAt = 0
+        wakeIn?.(null)
+    }
+}
+
+export async function onLoaderEvent(s: Service, event: LoaderEvent): Promise<void> {
+    const row = s.rows.get(event.id)
+    if (row?.item.status === "resolving" && row.handed && event.type !== "progress") row.early = event
+    if (!row || row.item.status !== "downloading") return
+    if (event.type === "progress") {
+        const progress = event.fraction ?? (event.total ? event.bytes / event.total : row.item.progress)
+        row.item = { ...row.item, progress: Math.min(1, Math.max(0, progress)), bytes: event.bytes }
+        const now = s.environment.core.now()
+        row.run ??= { since: now, bytes: event.bytes }
+        if (row.tries > 0 && event.bytes > row.run.bytes && now - row.run.since >= GOOD_RUN_MS) {
+            row.tries = 0
+            await change(s, row, {})
+        }
+        else {
+            tellSoon(s)
+        }
+    }
+    else if (event.type === "done") {
+        await finish(s, row, event.bytes)
+    }
+    else if (event.kind === "CANCELLED") {
+        await stopped(s, row)
+    }
+    else {
+        const failure: OfflineFailure = event.kind === "CONNECTION" || event.kind === "STORAGE_FULL" || event.kind === "SOURCE_REFUSED" ? event.kind : "UNKNOWN"
+        const again = event.kind === "SOURCE_REFUSED" ? refusedAgain(row, event.httpStatus) : worthAnotherTry(event)
+        await failed(s, row, failure, event.message.slice(0, 300), again, event.retryAfterMs ?? 0)
+    }
+}
+
+/** The network changed or "Wi-Fi only" did: what may not load any more goes back to waiting (its part stays), else the queue goes on */
+export async function networkChanged(s: Service): Promise<void> {
+    for (const row of s.rows.values()) {
+        if (row.item.status !== "resolving" && row.item.status !== "downloading") continue
+        if (rowBlockOf(s, row) === "") continue
+        await change(s, row, { status: "queued" })
+        await s.environment.device.loader.cancel(row.item.id).catch(() => undefined)
+    }
+    tell(s)
+    pump(s)
+}
+
+export function rowOf(stored: { item: Json, source: Json, tries: number, retryAt: number }): Row {
+    return { item: stored.item as unknown as OfflineItem, source: stored.source as Source, tries: stored.tries, retryAt: stored.retryAt }
+}

@@ -2,7 +2,7 @@
 
 import { count, eq } from "drizzle-orm"
 import { forgetLists } from "../anilist/auth"
-import { sendWaitingChanges } from "../anilist/changes"
+import { sendWaitingChanges } from "../anilist/send-changes"
 import { anilistChanges } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
@@ -10,6 +10,7 @@ import { notOnAnilistTitles } from "./lists"
 import { KEPT_ON_SWITCH, switchListService } from "./service"
 import { askMal, keepMalSession, MalFailure, malSessionOf, malStateOf, tokenRequest, writeMalState } from "./client"
 import { MAL_AUTHORIZE_URL, MAL_LOGIN_MAX_AGE_MS, MAL_LOGIN_SECRET, MAL_REDIRECTS, malAccountOf, malAvailable, malClientId } from "./config"
+import type { Json } from "../values"
 
 /*
  * Signing in to MyAnimeList in the browser with PKCE (`plain`, the only method MAL knows: prüfen) and the way back into
@@ -17,7 +18,6 @@ import { MAL_AUTHORIZE_URL, MAL_LOGIN_MAX_AGE_MS, MAL_LOGIN_SECRET, MAL_REDIRECT
  * `mal_state`, the sign-in to the secured storage. Each interface answers the status.
  */
 
-type Json = Record<string, unknown>
 export type ListService = "anilist" | "mal"
 type MalStatus = {
     available: boolean

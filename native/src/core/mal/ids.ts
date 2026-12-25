@@ -8,6 +8,7 @@ import { inOrder } from "../database/database"
 import { anilistMedia, malIds } from "../database/schema"
 import type { CoreEnvironment } from "../registry"
 import { idMalOf } from "./mapping"
+import type { Json } from "../values"
 
 /*
  * MAL numbers its titles itself; the app knows AniList's. Each title of a MAL list is asked of AniList once (public,
@@ -16,7 +17,6 @@ import { idMalOf } from "./mapping"
  * number and asked again after a week. Two AniList titles with the same MAL number: the smaller AniList number wins.
  */
 
-type Json = Record<string, unknown>
 export type MalTitle = { malId: number, title?: string | null, total?: number | null, totalVolumes?: number | null }
 export type KnownTitle = { anilistId: number | null, media: Json | null, checkedAt: number }
 

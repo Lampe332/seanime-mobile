@@ -6,6 +6,8 @@ import { type ExtensionManifest, fetchExtensionManifest } from "../fetch-manifes
 import { SandboxError } from "../sandbox/sandbox"
 import { PROVIDER } from "./loader"
 import { type ManageEnvironment, loaderOf, preferencesOf, savedUserConfig } from "./manage"
+import { isRecord } from "../../values"
+import { errorText } from "../../errors"
 
 /** The manifest's download */
 export const MANIFEST_MS = 15_000
@@ -51,10 +53,6 @@ class CheckTimeout extends Error {}
 
 const running = new Map<string, Promise<CheckAnswer>>()
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
 function requestOf(body: unknown): CheckBody | null {
     if (!isRecord(body) || typeof body.manifestUri !== "string" || !/^https?:\/\//i.test(body.manifestUri)) return null
     const media = body.media
@@ -64,7 +62,7 @@ function requestOf(body: unknown): CheckBody | null {
 
 /** The first line of an error's text, short */
 function detailOf(error: unknown): string {
-    const message = error instanceof Error ? error.message : String(error)
+    const message = errorText(error)
     return (message.replace(/^Error: /, "").split("\n")[0] ?? "").slice(0, 160)
 }
 

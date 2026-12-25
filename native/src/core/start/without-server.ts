@@ -5,22 +5,18 @@ import { type CoreDatabase, inOrder } from "../database/database"
 import { account, serverAnswers } from "../database/schema"
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import type { CoreEnvironment } from "../registry"
+import { isRecord, type Json } from "../values"
 
 /*
- * The status while the app runs without its server (phase 5c-1, docs/EIGENER-KERN.md §4p). Settings, look and user are
+ * The status while the app runs without its server (docs/EIGENER-KERN.md §4p). Settings, look and user are
  * the core's. What only the server program knows is its part as it last gave it; a device that never had a server
  * (or lost its kept part) gets the part a fresh server gives before anything was set up: nothing switched on, no
  * torrent client, no paid service. `serverReady` is true: nothing waits for a server that will not come.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "database"> & Partial<Pick<CoreEnvironment, "secret">>
 
 const STATUS_ENDPOINT = "/api/v1/status"
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 /** The kinds of the recorded fields, with the values of a server that was never set up (no path, no account) */
 export const SERVER_PART_WITHOUT_SERVER: Json = {

@@ -5,6 +5,7 @@ import { keepAnswer, storedAnswer, storedAnswerWithTime } from "../anilist/store
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { TvmazeFailure, askTvmaze, tvmazeClientFor } from "./client"
+import { isRecord, type Json, text } from "../values"
 
 /*
  * TVmaze as the second source of titles (docs/EIGENER-KERN.md §4t). A title of TVmaze has the app's number `-tvmazeId`
@@ -15,7 +16,6 @@ import { TvmazeFailure, askTvmaze, tvmazeClientFor } from "./client"
  * Every answer is kept under its question (anilist/store.ts keepAnswer); when TVmaze fails, the kept one is the answer.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now" | "sleep">
 
 /** The same text as AniList's reads when nothing was kept (anilist.ts NOTHING_KEPT) */
@@ -35,12 +35,6 @@ export function toTvmazeId(id: number): number {
 export function fromTvmazeId(tvmazeId: number): number {
     return -tvmazeId
 }
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 const positive = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0)
 
 /** TVmaze's summaries are HTML ("<p>…</p>"): plain text with the paragraphs kept */

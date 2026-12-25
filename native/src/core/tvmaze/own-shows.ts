@@ -6,13 +6,13 @@ import { ownShows } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { isTvmazeId, tvmazeMedia } from "./tvmaze"
+import type { Json } from "../values"
 
 /*
  * The titles of TVmaze (negative ids) on the device (§4t, B3): their progress, which AniList never sees, and "My shows".
  * The player's own progress (`auto`) never lowers what is kept; a mark the user sets does.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "database" | "now">
 type OwnShow = { progress: number, listed: boolean }
 

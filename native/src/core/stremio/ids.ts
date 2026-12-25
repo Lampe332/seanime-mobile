@@ -1,6 +1,7 @@
 // geschrieben nach: öffentliche Doku des Stremio-Addon-SDK (https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/api/requests/defineStreamHandler.md: Serienfolge als {metaId}:{staffel}:{folge}; docs/api/responses/manifest.md: types, idPrefixes), den ID-Formen anilist:/kitsu:/mal:/anidb:/tmdb:/tvdb: der Anime-Addons und der Form von `mappings`/`episodes` in library/metadata.ts; kein Addon-Quelltext
 
 import type { StreamResource } from "./manifest"
+import { isRecord, type Json } from "../values"
 
 /*
  * Which ids an addon is asked with. `idCandidates` lists the ids of one episode in a fixed order; `pickIds` keeps those
@@ -10,11 +11,7 @@ import type { StreamResource } from "./manifest"
  * Season and episode of the IMDb, TMDB and TheTVDB ids come from ani.zip only: when one is missing the id is left out.
  */
 
-type Json = Record<string, unknown>
-
 type IdCandidate = { type: "series" | "movie", id: string }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** A positive whole number as text, or "" */
 function numberText(value: unknown): string {

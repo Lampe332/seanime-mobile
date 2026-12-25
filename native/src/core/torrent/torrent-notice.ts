@@ -1,6 +1,6 @@
 // geschrieben nach: Plan Seanime_Chamok_Plan_420.md Abschnitt B (Benachrichtigung des Torrent-Clients), App-Code torrent-downloads.tsx (Zeile der Liste „45 % · ↓ 3.1 MB/s · …“), Muster LoaderNotice.build (modules/core-download, LoaderWays.kt); keine Vorlage
 
-import { amount, type TorrentDeviceStatus } from "./torrent"
+import { amount, type TorrentDeviceStatus } from "./device"
 
 /*
  * The notice of the torrent client (client.ts) while it downloads: the held process' notice (TorrentKeepService of the

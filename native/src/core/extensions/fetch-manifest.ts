@@ -3,6 +3,7 @@
 // App (src/api/types, ExtensionInfo)
 
 import { CoreError, errorText } from "../errors"
+import type { Json } from "../values"
 
 /*
  * "Read an extension's manifest": the app gives an address, gets back the manifest with the extension's code in it, and
@@ -74,8 +75,6 @@ const VERSION_PATTERN = /^\d+\.\d+\.\d+$/
 /** No answer after this long is a failed download. The recordings do not show the server's own limit. */
 export const MANIFEST_TIMEOUT_MS = 30_000
 const TIMEOUT_MS = MANIFEST_TIMEOUT_MS
-
-type Json = Record<string, unknown>
 
 /** The recorded texts count bytes, not characters. */
 function byteLength(text: string): number {

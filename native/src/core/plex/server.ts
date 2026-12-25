@@ -7,13 +7,12 @@ import { CoreError } from "../errors"
 import type { MediaServer, MediaServerEnvironment, PlayableFile, ServerSession } from "../mediaserver/server"
 import { askPlex, containerOf, count, plexHeaders, plexUrl, records, text } from "./client"
 import { listPlexShows } from "./library"
+import type { Json } from "../values"
 
 /*
  * A Plex server behind the shared interface: its episodes play as they are (Direct Play, `<uri><Part.key>`), the
  * progress goes to /:/timeline in ms and "watched" to /:/scrobble. The token only ever travels in a header line.
  */
-
-type Json = Record<string, unknown>
 
 const SUBTITLE_FORMATS: Record<string, string> = { subrip: "srt", srt: "srt", ass: "ass", ssa: "ass", webvtt: "vtt", vtt: "vtt" }
 const LIBRARY_IDENTIFIER = "com.plexapp.plugins.library"

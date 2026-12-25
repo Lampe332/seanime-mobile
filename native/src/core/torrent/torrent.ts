@@ -1,20 +1,18 @@
 // geschrieben nach: App-Code src/api/hooks/torrentstream.hooks.ts, handle-torrent-stream.ts und native-player.tsx (Ereignisse "open-and-await", "watch", "abort-open"), App-Typen TorrentStreamSettings, StartTorrentStreamInput, TorrentResult, BatchEpisodeFiles, BatchHistory, TorrentFilePreview, TorrentStreamStatus und PlaybackInfo (src/api/generated), Form der Aufzeichnungen TORRENTSTREAM.* vom 13.11.2026, eigenem $habari (extensions/helpers/prelude/habari.js, über library/local-files.ts) und docs/EIGENER-KERN.md §4q (Phase 6b-2); kein Server-Quelltext
 
-import { eq } from "drizzle-orm"
-import { listDataOf } from "../anilist/changes"
+import { listDataOf } from "../anilist/change-fields"
 import { storedEntry } from "../anilist/store"
-import { inOrder } from "../database/database"
-import { settingsSections, torrentKept } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import { parse } from "../extensions/helpers/prelude/habari"
 import { animeWithEpisodes } from "../library/library"
-import { VIDEO_EXTENSIONS, readName } from "../library/local-files"
 import type { CoreEnvironment, CoreRequest } from "../registry"
-import type { StreamEnvironment } from "../streams/onlinestream"
-import { torrentFileAddressOf } from "./autoselect"
 import { hasClientTorrents } from "./client"
-import { autoSelectTorrent, magnetFromProvider } from "./search"
+import { isRecord, type Json, recordOf, whole } from "../values"
+import { amount, isVideo, mimeOf, nameOf, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus } from "./device"
+import { addTorrent, filesOf, type TorrentFinder, torrentOf } from "./add"
+import { applySavedSettings, batchKey, deviceOf, isClientTorrent, keep, kept, SETTINGS_KEY } from "./settings"
+import { episodeOfName, fileChoiceOf, type FileWanted, type Numbering, positive } from "./files"
 
 /*
  * Torrent streams without the server (area `torrent`): the torrent the app chose is added to the device's own session
@@ -22,442 +20,17 @@ import { autoSelectTorrent, magnetFromProvider } from "./search"
  * module's outlet (`http://127.0.0.1:<port>/<token>/…`, with Range) the same way it gets a local file: as a
  * `native-player` "watch" message. One stream at a time; stopping it removes the torrent with what it loaded.
  *
- * Since 6c-1: without a torrent and with `autoSelect` the core finds one itself (search.ts, rule in autoselect.ts), a
+ * Without a torrent and with `autoSelect` the core finds one itself (search.ts, rule in autoselect.ts), a
  * torrent without magnet link and info hash is asked of its provider, and the saved settings reach the session
- * (`sessionSettingsOf`). Not here (6c-2): debrid.
+ * (`sessionSettingsOf`). Not here: debrid.
  *
- * 4.2.0: a stream's torrent the user kept from the player belongs to the torrent client (client.ts keepTorrentStream)
+ * a stream's torrent the user kept from the player belongs to the torrent client (client.ts keepTorrentStream)
  * and is never removed with the stream; with `preloadNextStream` on, the next episode loads ahead (`preloadHearsPlayer`).
  */
 
-type Json = Record<string, unknown>
-
-export type TorrentDeviceFile = { index: number, path: string, size: number, pieceStart: number, pieceEnd: number }
-
-export type TorrentDeviceStatus = {
-    infoHash: string
-    /** The torrent's name once its file list is there (phase 6f, the torrent client's list); missing on a device that does not say */
-    name?: string
-    state: string
-    error: string
-    hasMetadata: boolean
-    /** 0–1 */
-    progress: number
-    /** Bytes per second */
-    downRate: number
-    upRate: number
-    peers: number
-    seeds: number
-    bytesDone: number
-    bytesWanted: number
-    /** What the session saw of the ways to peers (phase 6b-3); missing on a device that does not say */
-    peersKnown?: number
-    dhtNodes?: number
-    trackersOk?: number
-    trackersFailed?: number
-    webSeeds?: number
-    /** 4.2.0: where a torrent of the download queue stands, from 0; -1 or missing: not in the queue */
-    queuePosition?: number
-}
-
-/** 4.2.0: what the session may use; a stream is outside all of it (modules/core-torrent) */
-export type TorrentLimits = {
-    /** Bytes per second, all downloads together; 0: no limit */
-    downloadLimit: number
-    /** Bytes per second, all uploads together; 0: no limit */
-    uploadLimit: number
-    /** How many downloads of the torrent client run at once; the others wait as "queued" */
-    activeDownloads: number
-    /** A download that is complete is paused instead of shared on */
-    stopWhenFinished: boolean
-}
-
-/** What of the saved torrent stream settings the device's session uses when it starts next */
-export type TorrentSessionSettings = {
-    /** Where a stream's files go ("": the app's cache) */
-    downloadDir: string
-    /** The port the session listens on (0: any free one) */
-    listenPort: number
-}
-
-/** The device's side: the one session of the torrent module. Every call starts the session when it does not run. */
-export type TorrentDevice = {
-    /** The settings the session starts with the next time it starts (a running session keeps its own) */
-    useSettings?: (settings: TorrentSessionSettings) => void
-    /** 4.2.0: the limits, for a running session at once, else for the next one. Missing: the device has none. */
-    useLimits?: (limits: TorrentLimits) => Promise<void>
-    /** The answer is the info hash (40 hex digits, lower case); a torrent the session has already answers with its hash */
-    addMagnet: (uri: string, folder?: string) => Promise<string>
-    /**
-     * Loads the `.torrent` file at this address and adds it: the file list, the trackers and the web seeds are there at
-     * once. The answer is the info hash. Missing: the device cannot.
-     */
-    addTorrentFileFrom?: (address: string, folder?: string) => Promise<string>
-    files: (infoHash: string) => Promise<TorrentDeviceFile[]>
-    status: (infoHash: string) => Promise<TorrentDeviceStatus>
-    /** 0: not loaded, 7: first */
-    setFilePriority: (infoHash: string, index: number, priority: number) => Promise<void>
-    setSequential: (infoHash: string, on: boolean) => Promise<void>
-    /** Phase 6f, the torrent client: kept in the torrent's resume data. Missing: the device cannot pause. */
-    setPaused?: (infoHash: string, paused: boolean) => Promise<void>
-    /**
-     * 4.2.0: into the download queue or out of it. A waiting torrent is paused and gets no file list from its peers, so
-     * the torrent client queues one only after its files are chosen (client.ts). Missing: the device has no queue.
-     */
-    setQueued?: (infoHash: string, queued: boolean) => Promise<void>
-    /** Phase 6f: holds the app's process in front while the torrent client downloads (a notice); the answer: whether it did */
-    keepRunning?: (on: boolean, title: string) => Promise<boolean>
-    /** 4.2.0: moves the torrent's files to another folder and goes on from there. Missing: the device cannot. */
-    moveStorage?: (infoHash: string, folder: string) => Promise<void>
-    setPieceDeadlines: (infoHash: string, firstPiece: number, count: number, firstMs: number, stepMs: number) => Promise<void>
-    /** The address of the file at the module's outlet */
-    serve: (infoHash: string, index: number) => Promise<string>
-    remove: (infoHash: string, deleteFiles: boolean) => Promise<void>
-    /** Ends the session; nothing happens without one */
-    stop: () => Promise<void>
-    /** Every torrent of the session, once per second; the answer ends the listening */
-    onStatus: (listener: (statuses: TorrentDeviceStatus[]) => void) => () => void
-    /** A wait the watch of the screens' thread sees */
-    wait: (milliseconds: number) => Promise<void>
-    /** A line for the log (numbers, no names); missing: nothing is written */
-    note?: (text: string) => void
-}
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
-const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
-const bodyOf = (request: CoreRequest): Json => (isRecord(request.body) ? request.body : {})
-const nameOf = (path: string) => path.slice(Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1)
-const extensionOf = (path: string) => path.slice(path.lastIndexOf(".") + 1).toLowerCase()
-export const isVideo = (file: TorrentDeviceFile) => VIDEO_EXTENSIONS.has(extensionOf(file.path))
-
-/** The file list of a magnet link must be there within this time */
-export const METADATA_PATIENCE_MS = 60_000
-const METADATA_STEP_MS = 400
 /** Wanted at once when a stream starts: the first pieces of the file, and its last ones (an MP4's index, an MKV's cues) */
 const FIRST_PIECES = 6
 const LAST_PIECES = 2
-const MIME: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", mkv: "video/x-matroska", webm: "video/webm", avi: "video/x-msvideo", ts: "video/mp2t" }
-
-export async function deviceOf(environment: CoreEnvironment): Promise<TorrentDevice> {
-    if (!environment.torrent) throw new CoreError("torrents are not available here")
-    const device = await environment.torrent()
-    await applySavedLimits(device, environment)
-    return device
-}
-
-/* ---- What the core keeps: the settings and, per anime, the batch last streamed from ---- */
-
-const SETTINGS_KEY = "settings"
-const batchKey = (mediaId: number) => `batch:${mediaId}`
-
-export async function kept(environment: CoreEnvironment, key: string): Promise<Json | null> {
-    const database = await environment.database()
-    const rows = await inOrder(database, () => database.select({ content: torrentKept.content }).from(torrentKept).where(eq(torrentKept.key, key)))
-    return rows.length > 0 ? rows[0].content : null
-}
-
-export async function keep(environment: CoreEnvironment, key: string, content: Json | null): Promise<void> {
-    const database = await environment.database()
-    if (content === null) {
-        await inOrder(database, () => database.delete(torrentKept).where(eq(torrentKept.key, key)))
-        return
-    }
-    const values = { key, content, changedAt: environment.now() }
-    await inOrder(database, () => database.insert(torrentKept).values(values).onConflictDoUpdate({ target: torrentKept.key, set: values }))
-}
-
-/** The settings as the screens know them (`TorrentStreamSettings`), before the user saved any */
-const TORRENT_SETTINGS: Json = {
-    enabled: false, autoSelect: true, preferredResolution: "", disableIPV6: false, downloadDir: "", addToLibrary: false,
-    torrentClientHost: "", torrentClientPort: 0, streamingServerHost: "", streamingServerPort: 0, includeInLibrary: false,
-    streamUrlAddress: "", slowSeeding: false, preloadNextStream: false, disableAcceleratedStartup: false,
-    // the app's own (4.2.0), not a field of the server's row: a complete download is paused instead of shared on
-    stopSeedingWhenFinished: false,
-}
-
-/** PATCH /api/v1/torrentstream/settings with the area on: kept by the core → the saved settings */
-export async function saveTorrentSettings(request: CoreRequest, environment: CoreEnvironment): Promise<Json> {
-    const wanted = bodyOf(request).settings
-    if (!isRecord(wanted)) throw new CoreError("settings must be an object", 400)
-    const before = await kept(environment, SETTINGS_KEY)
-    const now = new Date(environment.now()).toISOString()
-    const saved: Json = { id: 1, createdAt: typeof before?.createdAt === "string" ? before.createdAt : now, updatedAt: now }
-    // a field of another kind than the screens send keeps what it was
-    for (const [name, standard] of Object.entries(TORRENT_SETTINGS)) saved[name] = typeof wanted[name] === typeof standard ? wanted[name] : before?.[name] ?? standard
-    await keep(environment, SETTINGS_KEY, saved)
-    return saved
-}
-
-/**
- * The saved settings the device's session can use: `downloadDir` (an absolute path or a file:// address) as the place
- * of a stream's files, `torrentClientPort` (1–65535) as the port it listens on. The others have no counterpart in the
- * module (yet) and only stay saved.
- */
-export function sessionSettingsOf(settings: Json | null): TorrentSessionSettings {
-    const folder = typeof settings?.downloadDir === "string" ? settings.downloadDir.trim() : ""
-    const port = settings?.torrentClientPort
-    return {
-        downloadDir: /^(\/|file:\/\/\/)/.test(folder) ? folder : "",
-        listenPort: typeof port === "number" && Number.isInteger(port) && port > 0 && port <= 65535 ? port : 0,
-    }
-}
-
-/** How many downloads run at once before the user chose (the settings' own start value, and the screen's) */
-const ACTIVE_DOWNLOADS = 3
-/** The most a limit can be: 1 GiB per second, far above any line and well inside the module's whole numbers */
-const LIMIT_MOST_KB = 1024 * 1024
-
-/**
- * 4.2.0: the limits the session gets, from the settings' section `torrent` (`seanimeDownloadLimit` and
- * `seanimeUploadLimit` in KiB per second as the screen shows them, 0: none; `seanimeMaxActiveDownloads`) and the
- * torrent stream row (`stopSeedingWhenFinished`). Anything that is no such number counts as not set.
- */
-export function limitsOf(section: Json | null, settings: Json | null): TorrentLimits {
-    const kb = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.min(Math.floor(value), LIMIT_MOST_KB) * 1024 : 0)
-    const active = section?.seanimeMaxActiveDownloads
-    return {
-        downloadLimit: kb(section?.seanimeDownloadLimit),
-        uploadLimit: kb(section?.seanimeUploadLimit),
-        activeDownloads: typeof active === "number" && Number.isInteger(active) && active >= 1 ? Math.min(active, 100) : ACTIVE_DOWNLOADS,
-        stopWhenFinished: settings?.stopSeedingWhenFinished === true,
-    }
-}
-
-/** Every use of the session passes here (deviceOf), so a change of the settings reaches a running session with the next request */
-async function applySavedLimits(device: TorrentDevice, environment: CoreEnvironment): Promise<void> {
-    if (!device.useLimits || !environment.database) return
-    try {
-        const database = await environment.database()
-        const rows = await inOrder(database, () => database.select({ content: settingsSections.content }).from(settingsSections).where(eq(settingsSections.section, "torrent")))
-        const section = rows.length > 0 && isRecord(rows[0].content) ? rows[0].content : null
-        await device.useLimits(limitsOf(section, await kept(environment, SETTINGS_KEY)))
-    }
-    catch {
-        // settings that cannot be read: the session keeps the limits it has
-    }
-}
-
-async function applySavedSettings(device: TorrentDevice, environment: CoreEnvironment): Promise<void> {
-    device.useSettings?.(sessionSettingsOf(await kept(environment, SETTINGS_KEY)))
-}
-
-/** The status with the core's torrent settings in it, once the user saved some with the area on */
-export async function withTorrentSettings(status: unknown, environment: CoreEnvironment): Promise<unknown> {
-    if (!isRecord(status)) return status
-    const own = await kept(environment, SETTINGS_KEY)
-    return own ? { ...status, torrentstreamSettings: own } : status
-}
-
-/** POST /api/v1/torrentstream/batch-history: the batch an episode of this anime was last streamed from */
-export async function torrentBatchHistory(request: CoreRequest, environment: CoreEnvironment): Promise<Json> {
-    const mediaId = whole(bodyOf(request).mediaId)
-    return (mediaId ? await kept(environment, batchKey(mediaId)) : null) ?? { torrent: null, metadata: null, batchEpisodeFiles: null }
-}
-
-/** POST /api/v1/torrentstream/batch-history/delete → true */
-export async function deleteTorrentBatchHistory(request: CoreRequest, environment: CoreEnvironment): Promise<true> {
-    const mediaId = whole(bodyOf(request).mediaId)
-    if (mediaId) await keep(environment, batchKey(mediaId), null)
-    return true
-}
-
-/* ---- Picking the file ---- */
-
-/** The magnet link of a torrent as the app hands it over: its own, or one made of its info hash; "" when it has neither */
-export function magnetOf(torrent: Json): string {
-    if (typeof torrent.magnetLink === "string" && /^magnet:\?/i.test(torrent.magnetLink)) return torrent.magnetLink
-    const infoHash = typeof torrent.infoHash === "string" ? torrent.infoHash.trim().toLowerCase() : ""
-    return /^[0-9a-f]{40}$/.test(infoHash) ? `magnet:?xt=urn:btih:${infoHash}` : ""
-}
-
-/* Own reading of a file's place in a collection (phase 6e, docs/EIGENER-KERN.md §4q "Torrent-Reste"): */
-
-/** Kind words of the parser that mark something besides the episodes */
-const EXTRA_KINDS = new Set(["op", "ed", "ncop", "nced", "nc", "sp", "special", "specials", "ova", "ovas", "oad", "oads", "oav", "oavs", "pv", "preview", "menu", "trailer", "extra", "extras", "bonus"])
-/** A folder of extras ("Extras", "Specials", "NC", "OVA", "Menus", …) */
-const EXTRA_FOLDER = /(?:^|[^a-z])(?:extras?|specials?|sps?|bonus|nc|ncop|nced|creditless|ovas?|oads?|oavs?|menus?|trailers?|pvs?|previews?|cms?)(?:$|[^a-z])/i
-/** A folder that names its extras beside the episodes ("Show (Season 1 + Specials)", "Show (01-12 + OVA)") holds both */
-const MIXED_FOLDER = /^(?=.*[+&]).*(?:(?:^|[^a-z0-9])s(?:easons?)? ?\d|\d ?[-~] ?\d)/i
-/** A name with season and episode ("S01E10-Special Training"): what follows is the episode's title; "S01E05.5" and season 0 are none */
-const NUMBERED_NAME = /^.*?(?:^|[^a-z0-9])s0*[1-9]\d?[ ._-]?e\d{1,4}(?!\d|\.\d(?!\d))/i
-const EXTRA_AFTER_NUMBER = /(?:^|[^a-z0-9])(?:nc ?(?:op|ed)\d*|creditless|ova\d*|oad\d*|oav\d*|sp\d*)(?:$|[^a-z0-9])/i
-/** "S00E03": a special with a number of its own, not episode 3 */
-const SEASON_ZERO = /(?:^|[^a-z0-9])s0+[ ._-]?e\d{1,4}(?!\d)/i
-/** An extra in a file's name: openings and endings with their number, specials, OVAs, menus, recaps */
-const EXTRA_NAME = /(?:^|[^a-z0-9])(?:nc ?(?:op|ed)\d*|(?:op|ed)\d+|sp\d*|specials?|ova\d*|oad\d*|oav\d*|extras?|bonus|menu\d*|pv\d*|trailer|preview|recap|creditless)(?:$|[^a-z0-9])/i
-/** A season in a folder's name ("Season 2", "S02", "Show S2 [1080p]") */
-const SEASON_FOLDER = /(?:^|[^a-z0-9])(?:season ?|s)0*(\d{1,2})(?:$|[^a-z0-9])/i
-
-/** "S01E01-The Journey's End" (EMBER's season packs): the parser reads no episode when a word follows without a space */
-const SEASON_EPISODE = /(?:^|[^a-z0-9])s(\d{1,2})[ ._-]?e(\d{1,4})(?:v\d)?(?=$|[^0-9])/i
-/** The episode alone in brackets ("Show [01][1080p]") */
-const BRACKET_NUMBER = /\[(\d{1,4})(?:v\d)?\]/i
-
-const positive = (value: unknown) => {
-    const number = Number(value)
-    return Number.isInteger(number) && number > 0 ? number : 0
-}
-
-/**
- * The number a name ends its title with when the parser read none ("Show 01", "01"): the last word of 1–4 digits (with
- * a version, "01v2"), not a year; a number with a decimal ("01.5") is a recap, an extra
- */
-function numberLeftInTitle(stem: string): { episode: number, extra: boolean } {
-    const plain = stem.replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g, " ")
-    if (/(?:^|[\s_-])\d{1,4}\.\d(?:$|[\s_-])/.test(plain)) return { episode: 0, extra: true }
-    const words = plain.split(/[\s._-]+/).filter(word => /^\d{1,4}(?:v\d)?$/i.test(word) && !/^(?:19|20)\d\d$/.test(word))
-    return { episode: positive(Number.parseInt(words.at(-1) ?? "", 10)), extra: false }
-}
-
-/** What a file's path says: the episode its name numbers (0: none), its season (0: none) and whether it is an extra */
-export function episodeOfName(path: string): { episode: number, season: number, extra: boolean } {
-    const name = nameOf(path)
-    const folders = path.slice(0, path.length - name.length).split(/[\\/]/).filter(Boolean).reverse()
-    const read = readName(name)
-    let episode = positive(read.parsed.episode)
-    const numbered = NUMBERED_NAME.exec(name)?.[0]
-    let extra = (numbered ? EXTRA_NAME.test(numbered) || EXTRA_AFTER_NUMBER.test(name.slice(numbered.length)) : read.kinds.some(kind => EXTRA_KINDS.has(kind)) || EXTRA_NAME.test(name))
-        || folders.some(folder => EXTRA_FOLDER.test(folder) && !MIXED_FOLDER.test(folder))
-    let season = positive(read.parsed.season)
-    if (!episode && read.parsed.episode === undefined) {
-        const stem = name.slice(0, name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length)
-        const both = SEASON_EPISODE.exec(stem)
-        if (both) {
-            episode = positive(both[2])
-            season ||= positive(both[1])
-        } else {
-            const left = numberLeftInTitle(stem)
-            episode = left.episode
-            extra ||= left.extra
-            const bracket = episode ? null : BRACKET_NUMBER.exec(stem)?.[1]
-            if (bracket && !/^(?:19|20)\d\d$|^(?:480|540|576|720|1080|2160)$/.test(bracket)) episode = positive(Number.parseInt(bracket, 10))
-        }
-    }
-    for (const folder of folders) {
-        if (season) break
-        season = positive(SEASON_FOLDER.exec(folder)?.[1])
-    }
-    return { episode, season, extra }
-}
-
-/** Whether a file's name numbers it episode 0 (a prologue): `episodeOfName` gives 0 for a name without a number too */
-function isEpisodeZero(path: string): boolean {
-    const isZero = (value: unknown) => /^0+(?:v\d)?$/i.test(String(value ?? ""))
-    const name = nameOf(path)
-    const read = readName(name).parsed.episode
-    if (read !== undefined) return isZero(read)
-    const stem = name.slice(0, name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length)
-    const both = SEASON_EPISODE.exec(stem)
-    if (both) return isZero(both[2])
-    const last = stem.replace(/\[[^\]]*\]|\([^)]*\)|\{[^}]*\}/g, " ").split(/[\s._-]+/).filter(word => /^\d{1,4}(?:v\d)?$/i.test(word)).at(-1)
-    return isZero(last ?? BRACKET_NUMBER.exec(stem)?.[1])
-}
-
-export type FileWanted = {
-    /** The file the user chose */
-    fileIndex?: unknown
-    episodeNumber: number
-    /** The season the torrent's name gives (0 or missing: none) */
-    season?: number
-    /** The season the metadata gives the anime, for a collection whose name does not say which one (0 or missing: unknown) */
-    entrySeason?: number
-    /** The anime's number of episodes (0 or missing: unknown); needed to read absolute numbering */
-    episodeCount?: number
-    /** The episodes of the seasons before this entry (the metadata's absolute number of episode 1, less 1; 0: none) */
-    absoluteOffset?: number
-}
-
-/**
- * Whether a collection numbers on through its seasons (1–48 over two): every number stands in one folder and season only.
- * A collection that counts each season anew ("Season 1/01", "Season 2/01", S01E01 and S02E01) has a number twice.
- */
-function numbersOn(episodes: { file: Pick<TorrentDeviceFile, "path">, episode: number, season: number }[]): boolean {
-    const places = new Map<number, string>()
-    for (const one of episodes) {
-        const place = `${one.file.path.slice(0, Math.max(0, one.file.path.length - nameOf(one.file.path).length))}|${one.season}`
-        if ((places.get(one.episode) ?? place) !== place) return false
-        places.set(one.episode, place)
-    }
-    return true
-}
-
-/**
- * The file of a torrent to stream, and in words how it was found: the one the user chose (`fileIndex`), the only video
- * file, or among the video files that are no extra:
- * - a later season's entry (`absoluteOffset`) in a collection that numbers on through the seasons past the entry's
- *   episode count (1–48, the entry 24 episodes): the number offset + n (4.3.0; before, episode n of the first season won);
- * - else the ones of the wanted season (else of the lowest one, when the names give several) whose number is the episode;
- * - none fits and the numbers go past the anime's episode count: absolute numbering, the n-th episode is the lowest
- *   number + n − 1.
- * Each time the largest of them.
- */
-export function fileChoiceOf(files: TorrentDeviceFile[], wanted: FileWanted): { file: TorrentDeviceFile, how: string } | null {
-    if (typeof wanted.fileIndex === "number") {
-        const file = files.find(one => one.index === wanted.fileIndex)
-        return file ? { file, how: "the user's choice" } : null
-    }
-    const videos = files.filter(isVideo)
-    if (videos.length <= 1) return videos[0] ? { file: videos[0], how: "the only video file" } : null
-    const read = videos.map(file => ({ file, ...episodeOfName(file.path) }))
-    let all = read.filter(one => !one.extra && (one.episode > 0 || (wanted.episodeNumber === 0 && isEpisodeZero(one.file.path))))
-    // beside the episodes; a torrent of nothing but specials keeps them
-    const main = all.filter(one => one.episode === 0 || !SEASON_ZERO.test(nameOf(one.file.path)))
-    if (main.length > 0) all = main
-    const largest = (list: typeof all) => list.sort((a, b) => b.file.size - a.file.size)[0]
-    const count = wanted.episodeCount ?? 0
-    const offset = wanted.absoluteOffset ?? 0
-    // a later season in a collection that numbers on: before the seasons are told apart, a season folder of it holds
-    // only its own numbers (Season 2/25.mkv)
-    if (offset > 0 && count > 0 && wanted.episodeNumber > 0 && wanted.episodeNumber <= count && all.length > 0 && Math.max(...all.map(one => one.episode)) > count && numbersOn(all)) {
-        const onward = all.filter(one => one.episode === offset + wanted.episodeNumber)
-        if (onward.length > 0) {
-            const file = largest(onward)!.file
-            return { file, how: `${videos.length} video files, ${read.filter(one => one.extra).length} extras left out, numbered on from earlier seasons (episode ${offset + wanted.episodeNumber} = ${offset} + ${wanted.episodeNumber}), the largest (${amount(file.size)})` }
-        }
-    }
-    let episodes = all
-    const seasons = [...new Set(episodes.map(one => one.season).filter(Boolean))].sort((a, b) => a - b)
-    const season = [wanted.season, wanted.entrySeason].find(one => !!one && seasons.includes(one)) ?? seasons[0] ?? 0
-    if (seasons.length > 0) episodes = episodes.filter(one => one.season === season || (seasons.length === 1 && one.season === 0))
-    const counts = `${videos.length} video files, ${read.filter(one => one.extra).length} extras left out${seasons.length > 1 ? `, season ${season} of ${seasons.join("/")}` : ""}`
-    const wantedOnes = episodes.filter(one => one.episode === wanted.episodeNumber)
-    if (wantedOnes.length > 0) {
-        return { file: largest(wantedOnes)!.file, how: `${counts}, ${wantedOnes.length} ${wantedOnes.length === 1 ? "copy" : "copies"} of the episode, the largest (${amount(largest(wantedOnes)!.file.size)})` }
-    }
-    if (!count || wanted.episodeNumber > count || episodes.length === 0) return null
-    const numbers = episodes.map(one => one.episode)
-    const lowest = Math.min(...numbers)
-    if (lowest <= 1 || Math.max(...numbers) <= count) return null
-    const absolute = episodes.filter(one => one.episode === lowest + wanted.episodeNumber - 1)
-    if (absolute.length === 0) return null
-    return { file: largest(absolute)!.file, how: `${counts}, absolute numbering from ${lowest} (episode count ${count}), the largest (${amount(largest(absolute)!.file.size)})` }
-}
-
-/**
- * The video files of these episodes of the anime ("only missing episodes"), numbered as `fileChoiceOf` reads them: on
- * from the earlier seasons, else by their own number, else counted from the lowest one past the anime's episode count.
- */
-export function episodeFilesOf<T extends { path: string, episode: number, season: number, extra: boolean }>(videos: T[], episodes: number[], { episodeCount, absoluteOffset }: Numbering): T[] {
-    const kept = videos.filter(one => !one.extra)
-    const main = kept.filter(one => one.episode === 0 || !SEASON_ZERO.test(nameOf(one.path)))
-    const all = main.length > 0 ? main : kept
-    const numbered = all.filter(one => one.episode > 0)
-    const highest = Math.max(0, ...numbered.map(one => one.episode))
-    const past = episodeCount > 0 && highest > episodeCount
-    if (past && absoluteOffset > 0 && numbersOn(numbered.map(one => ({ file: one, episode: one.episode, season: one.season })))) {
-        const onward = numbered.filter(one => episodes.includes(one.episode - absoluteOffset))
-        if (onward.length > 0) return onward
-    }
-    const own = all.filter(one => episodes.includes(one.episode))
-    if (own.length > 0 || !past) return own
-    const lowest = Math.min(...numbered.map(one => one.episode))
-    return lowest > 1 ? numbered.filter(one => episodes.includes(one.episode - lowest + 1)) : []
-}
-
-/** The file of a torrent to stream (`fileChoiceOf` without the words) */
-export function chooseFile(files: TorrentDeviceFile[], wanted: FileWanted): TorrentDeviceFile | null {
-    return fileChoiceOf(files, wanted)?.file ?? null
-}
 
 /* ---- The stream ---- */
 
@@ -469,7 +42,7 @@ type Running = {
     unlisten: () => void
     /** The id of the player's "watch": the player's status messages with it are this stream's */
     playerId: string
-    /** 4.2.0, for the next episode: the torrent's files, the season its name gives, whether the core picked the torrent */
+    /** for the next episode: the torrent's files, the season its name gives, whether the core picked the torrent */
     files: TorrentDeviceFile[]
     season: number
     autoSelected: boolean
@@ -487,7 +60,7 @@ type Running = {
 let running: Running | null = null
 /** A torrent added only for its file list (the file chooser), not loaded */
 let previewed: string | null = null
-/** 4.2.0: another torrent than the stream's, added ahead for the next episode; a stream of it takes it over */
+/** another torrent than the stream's, added ahead for the next episode; a stream of it takes it over */
 let preloaded: string | null = null
 /** The start under way; a newer one, a stop or the player closed while it loads puts another value here: it ends then */
 let starting: { shown: boolean, infoHash?: string } | null = null
@@ -495,6 +68,12 @@ let starting: { shown: boolean, infoHash?: string } | null = null
 let listing = new Set<string>()
 /** One start after the other works on the session: a start that is over takes its torrent away before the next adds its own */
 let sessionTurn: Promise<void> = Promise.resolve()
+
+/** The season the torrent's name gives; 0: none, or several */
+function seasonInName(torrent: { name?: unknown }): number {
+    const seasons = (parse(typeof torrent.name === "string" ? torrent.name : "") as { season_number?: string[] }).season_number ?? []
+    return seasons.length === 1 ? positive(seasons[0]) : 0
+}
 
 /** For tests: nothing runs, nothing was looked at, nothing is preloaded */
 export function forgetTorrentStream() {
@@ -529,26 +108,9 @@ export function preloadedTorrent(): string | null {
     return preloaded
 }
 
-/** Whether a torrent of the session is one of the torrent client's (client.ts keeps them under `client:<info hash>`) */
-async function isClientTorrent(environment: CoreEnvironment, infoHash: string): Promise<boolean> {
-    if (!environment.database) return false
-    return (await kept(environment, `client:${infoHash}`)) !== null
-}
-
 /** The stream that runs, for the log and the checks: no address, no name */
 export function runningTorrentStream(): { infoHash: string, index: number, mediaId: number, episodeNumber: number } | null {
     return running ? { infoHash: running.infoHash, index: running.index, mediaId: running.mediaId, episodeNumber: running.episodeNumber } : null
-}
-
-export const amount = (bytes: number) => {
-    const units = ["B", "KB", "MB", "GB", "TB"]
-    let value = Math.max(0, bytes)
-    let unit = 0
-    while (value >= 1000 && unit < units.length - 1) {
-        value /= 1000
-        unit++
-    }
-    return `${unit === 0 ? value : value.toFixed(1)} ${units[unit]}`
 }
 
 /**
@@ -597,80 +159,12 @@ async function endRunning(device: TorrentDevice, environment: CoreEnvironment, e
 }
 
 /**
- * Why a magnet link got no file list, with the numbers the session saw. The list comes from peers only (a web seed has
- * the files, not the list), so the text says whether no peer was reached or the reached ones do not have it.
- */
-export function noFileListText(status: TorrentDeviceStatus, waitedMs: number): string {
-    const numbers = [`peers ${status.peers}${status.peersKnown === undefined ? "" : ` of ${status.peersKnown} known`}`]
-    if (status.dhtNodes !== undefined) numbers.push(`DHT nodes ${status.dhtNodes}`)
-    if (status.trackersOk !== undefined) numbers.push(`trackers ${status.trackersOk} answered, ${status.trackersFailed ?? 0} failed`)
-    if (status.webSeeds !== undefined) numbers.push(`web seeds ${status.webSeeds}`)
-    const why = status.peers > 0 ? "no connected peer has it" : "no peer was reached"
-    return `the torrent's file list did not come within ${Math.round(waitedMs / 1000)} s: ${why} (${numbers.join(", ")}). Another torrent with more seeders may start.`
-}
-
-/** The file list of a torrent; a magnet link gets it from its peers first. `wanted` false: the wait ends at once. */
-export async function filesOf(device: TorrentDevice, infoHash: string, environment: CoreEnvironment, wanted: () => boolean = () => true): Promise<TorrentDeviceFile[]> {
-    const until = environment.now() + METADATA_PATIENCE_MS
-    for (;;) {
-        if (!wanted()) throw new CoreError("the torrent is no longer wanted")
-        const status = await device.status(infoHash)
-        if (status.error) throw new CoreError(`the torrent stopped: ${status.error}`)
-        if (status.hasMetadata) return device.files(infoHash)
-        if (environment.now() >= until) throw new CoreError(noFileListText(status, METADATA_PATIENCE_MS), 504)
-        await device.wait(METADATA_STEP_MS)
-    }
-}
-
-/** Where the core finds torrents and asks providers (the extensions, search.ts); missing: neither is possible */
-export type TorrentFinder = () => Promise<StreamEnvironment>
-
-/**
- * The torrent of a request and its magnet link: the one the app chose, else (`autoSelect`) the one the core picks; a
- * torrent without magnet link and info hash is asked of its provider
- */
-export async function torrentOf(body: Json, environment: CoreEnvironment, finder?: TorrentFinder): Promise<{ torrent: Json, magnet: string }> {
-    let torrent = isRecord(body.torrent) ? body.torrent : null
-    if (!torrent) {
-        if (body.autoSelect !== true || !finder) throw new CoreError("no torrent chosen", 400)
-        const settings = await kept(environment, SETTINGS_KEY)
-        const resolution = typeof settings?.preferredResolution === "string" ? settings.preferredResolution : ""
-        torrent = (await autoSelectTorrent(await finder(), whole(body.mediaId), whole(body.episodeNumber), resolution)).torrent
-    }
-    let magnet = magnetOf(torrent)
-    if (!magnet && finder && typeof torrent.provider === "string" && torrent.provider) magnet = await magnetFromProvider(await finder(), torrent)
-    if (!magnet) throw new CoreError("the torrent has neither a magnet link nor an info hash, and its provider gave none", 400)
-    return { torrent, magnet }
-}
-
-/** The address of a torrent's `.torrent` file (kept in autoselect.ts, where the rule reads it as well) */
-export { torrentFileAddressOf }
-
-/**
- * Adds a torrent to the session: by its `.torrent` file when its provider names one (no peer is needed for the file
- * list, and the web seeds the file names can serve a torrent nobody seeds – phase 6b-3), else, or when that file cannot
- * be had, by its magnet link → the info hash
- */
-export async function addTorrent(device: TorrentDevice, torrent: Json, magnet: string, folder?: string): Promise<string> {
-    const address = torrentFileAddressOf(torrent)
-    if (address && device.addTorrentFileFrom) {
-        try {
-            return await (folder ? device.addTorrentFileFrom(address, folder) : device.addTorrentFileFrom(address))
-        }
-        catch {
-            // no file there, or none the session reads: the magnet link is the other way
-        }
-    }
-    return folder ? device.addMagnet(magnet, folder) : device.addMagnet(magnet)
-}
-
-/**
  * POST /api/v1/torrentstream/start: adds the torrent, picks the episode's file, pulls its start and its end, and hands
  * the outlet's address to the app's player ("watch") → true. `playbackType` "none"/"noneAndAwait" and `preload` only
  * prepare the stream. What the player shows while it waits ("open-and-await") are the core's own words.
  */
 export async function startTorrentStream(request: CoreRequest, environment: CoreEnvironment, finder?: TorrentFinder): Promise<true> {
-    const body = bodyOf(request)
+    const body = recordOf(request.body)
     const mediaId = whole(body.mediaId)
     const episodeNumber = whole(body.episodeNumber)
     if (!mediaId) throw new CoreError("mediaId must be a number", 400)
@@ -724,8 +218,7 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
 
         tell("Waiting for the torrent's file list…")
         const files = await filesOf(device, infoHash, environment, wanted)
-        const seasons = (parse(typeof torrent.name === "string" ? torrent.name : "") as { season_number?: string[] }).season_number ?? []
-        const wantedFile: FileWanted = { fileIndex: body.fileIndex, episodeNumber, season: seasons.length === 1 ? positive(seasons[0]) : 0 }
+        const wantedFile: FileWanted = { fileIndex: body.fileIndex, episodeNumber, season: seasonInName(torrent) }
         // a collection the user chose no file of: the anime's episode count and earlier seasons (absolute numbering)
         const collection = typeof body.fileIndex !== "number" && files.filter(isVideo).length > 1
         const choice = fileChoiceOf(files, collection ? { ...wantedFile, ...await numberingOf(environment, mediaId) } : wantedFile)
@@ -736,7 +229,7 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
         device.note?.(`file ${chosen.index} of ${files.length} chosen for episode ${episodeNumber}: ${choice.how}`)
 
         tell("Loading the start of the episode…")
-        // a torrent of the torrent client keeps the files it loads (4.2.0: kept from the player, or downloaded)
+        // a torrent of the torrent client keeps the files it loads (kept from the player, or downloaded)
         const inClient = await isClientTorrent(environment, infoHash)
         for (const file of files) {
             if (!inClient && file.index !== chosen.index) await device.setFilePriority(infoHash, file.index, 0)
@@ -795,7 +288,7 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
         else if (added) await release(device, environment, added)
         // closed, or another stream took its place: nobody waits for this one, and its failure is not the other's
         if (!wanted()) return true
-        if (shown) emitCoreEvent("native-player", { type: "abort-open", payload: error instanceof Error ? error.message : String(error) })
+        if (shown) emitCoreEvent("native-player", { type: "abort-open", payload: errorText(error) })
         throw error
     }
     finally {
@@ -803,11 +296,6 @@ export async function startTorrentStream(request: CoreRequest, environment: Core
         endTurn()
     }
 }
-
-/** The type of a video file by its ending, for the player */
-export const mimeOf = (path: string) => MIME[extensionOf(path)] ?? "video/*"
-
-export type Numbering = Required<Pick<FileWanted, "episodeCount" | "absoluteOffset">> & Pick<FileWanted, "entrySeason">
 
 /**
  * The anime's number of episodes as the core knows it (0: unknown) and the episodes of its earlier seasons (the
@@ -853,7 +341,7 @@ export async function stopTorrentStream(_request: CoreRequest, environment: Core
     previewed = null
     if (preloaded) await release(device, environment, preloaded)
     preloaded = null
-    // the torrent client's downloads (phase 6f) run in the same session: it ends only without them
+    // the torrent client's downloads run in the same session: it ends only without them
     if (!(await hasClientTorrents(environment)) && !another()) await device.stop()
     return true
 }
@@ -869,7 +357,7 @@ function closesTorrentStream(message: { type: string, payload?: unknown }): bool
 
 /**
  * The player closed the torrent stream: like `stop`, the torrent is removed with what it loaded (a torrent the user kept
- * stays in the torrent client) and the session ends. 4.2.0: the player's status of the stream may start the preload of
+ * stays in the torrent client) and the session ends. the player's status of the stream may start the preload of
  * the next episode (`preloadHearsPlayer`).
  */
 export async function torrentHearsPlayer(message: { type: string, payload?: unknown }, environment: CoreEnvironment): Promise<string> {
@@ -886,7 +374,7 @@ export async function torrentHearsPlayer(message: { type: string, payload?: unkn
     return keptOne ? "torrent stream stopped, its torrent stays in the torrent client" : "torrent stream stopped, its torrent removed with its files"
 }
 
-/* ---- 4.2.0: the next episode, loaded ahead ("Preload the next episode", `preloadNextStream`) ---- */
+/* ---- the next episode, loaded ahead ("Preload the next episode", `preloadNextStream`) ---- */
 
 /** The share of the episode watched from which the next one may load */
 export const PRELOAD_AT = 0.9
@@ -983,7 +471,7 @@ async function preloadHearsPlayer(message: { type: string, payload?: unknown }, 
             else if (way.kind === "other") await preloadOtherTorrent(now, way.numbering, environment)
         }
         catch (error) {
-            (await deviceOf(environment).catch(() => null))?.note?.(`next episode not preloaded (${error instanceof Error ? error.message : String(error)})`)
+            (await deviceOf(environment).catch(() => null))?.note?.(`next episode not preloaded (${errorText(error)})`)
         }
         finally {
             now.preload = "done"
@@ -1032,8 +520,7 @@ async function preloadOtherTorrent(now: Running, numbering: Numbering, environme
         }
         throw error
     }
-    const seasons = (parse(typeof torrent.name === "string" ? torrent.name : "") as { season_number?: string[] }).season_number ?? []
-    const choice = fileChoiceOf(files, { episodeNumber: episode, season: seasons.length === 1 ? positive(seasons[0]) : 0, ...numbering })
+    const choice = fileChoiceOf(files, { episodeNumber: episode, season: seasonInName(torrent), ...numbering })
     // a stream took the torrent over meanwhile (it sets the priorities itself), or the player closed
     if (preloaded !== infoHash) return
     if (!choice) {
@@ -1054,12 +541,12 @@ async function preloadOtherTorrent(now: Running, numbering: Numbering, environme
 /**
  * POST /api/v1/torrentstream/torrent-file-previews: the video files of a torrent for the file chooser, each with the
  * episode its name numbers. The torrent is added for its file list only: nothing of it is loaded until a stream starts.
- * 4.2.0: each file with its `size`. `listOnly` (the download sheet's file choice): the torrent goes again as soon as its
+ * each file with its `size`. `listOnly` (the download sheet's file choice): the torrent goes again as soon as its
  * list is read, so the download adds it afresh into the anime's folder. A torrent the stream, the next-episode preload or
  * the torrent client has keeps its priorities either way.
  */
 export async function torrentFilePreviews(request: CoreRequest, environment: CoreEnvironment, finder?: TorrentFinder): Promise<Json[]> {
-    const body = bodyOf(request)
+    const body = recordOf(request.body)
     const episodeNumber = whole(body.episodeNumber)
     const { torrent, magnet } = await torrentOf({ ...body, autoSelect: false }, environment, finder)
     const device = await deviceOf(environment)

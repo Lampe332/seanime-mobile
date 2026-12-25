@@ -3,28 +3,15 @@
 import { like } from "drizzle-orm"
 import { inOrder } from "../database/database"
 import { torrentKept } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { refreshAfterDownload } from "../library/folders"
 import { libraryFolders } from "../library/scan"
 import type { CoreEnvironment, CoreRequest } from "../registry"
-import {
-    addTorrent,
-    amount,
-    deviceOf,
-    episodeFilesOf,
-    episodeOfName,
-    filesOf,
-    isVideo,
-    keep,
-    numberingOf,
-    runningTorrentStream,
-    type TorrentDevice,
-    type TorrentDeviceFile,
-    type TorrentDeviceStatus,
-    type TorrentFinder,
-    torrentOf,
-    letGoOfPassing,
-} from "./torrent"
+import { addTorrent, filesOf, type TorrentFinder, torrentOf } from "./add"
+import { amount, isVideo, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus } from "./device"
+import { deviceOf, keep } from "./settings"
+import { episodeFilesOf, episodeOfName } from "./files"
+import { numberingOf, runningTorrentStream, letGoOfPassing } from "./torrent"
 import {
     endNoticeOf,
     endWatch,
@@ -38,28 +25,26 @@ import {
     type TorrentNoticeHost,
     type TorrentNotices,
 } from "./torrent-notice"
+import { isRecord, type Json } from "../values"
 
 /*
- * The torrent client without the server (area `torrent`, phase 6f): torrents to download, not to stream. They run in
+ * The torrent client without the server (area `torrent`): torrents to download, not to stream. They run in
  * the same session of the torrent module as a stream, each saved to the folder the download sheet names (the anime's
  * folder in the library, so the library scan finds the episodes). The module keeps them across restarts by their
  * resume data (paused ones stay paused); the core keeps which of the session's torrents are the client's, in
  * `torrent_kept` under `client:<info hash>`. While one of them downloads, the device holds the app's process in front
  * (`keepRunning`: a notice of the download module), else Android freezes a process in the background.
- * 4.2.0 (torrent-notice.ts): that notice shows the progress once a second, a torrent's end gets a notice of its own and
+ * The notice (torrent-notice.ts) shows the progress once a second, a torrent's end gets a notice of its own and
  * the library reads the folder of a finished one again. A running stream's torrent can be kept from the player
  * (`keepTorrentStream`): it becomes one of the client's.
  *
- * 4.2.0, the download queue: every torrent of the client takes its turn in it, so the row `client:<info hash>` is also
+ * the download queue: every torrent of the client takes its turn in it, so the row `client:<info hash>` is also
  * what says "queued". The module forgets that for a torrent the user paused when the app ends (a pause takes
  * libtorrent's queue flag out of the resume data), so the core says it again at the app's start and before a resume
  * (`enqueue`). A torrent is queued only after its files are chosen: one that waits in the queue is paused and gets no
  * file list from its peers.
  */
 
-type Json = Record<string, unknown>
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const PREFIX = "client:"
 const isInfoHash = (value: unknown): value is string => typeof value === "string" && /^[0-9a-f]{40}$/.test(value)
 
@@ -86,10 +71,10 @@ export async function hasClientTorrents(environment: CoreEnvironment): Promise<b
     return (await clientRows(environment)).length > 0
 }
 
-/** Into the download queue (4.2.0). A device without a queue, or a torrent it cannot queue, downloads outside it. */
+/** Into the download queue. A device without a queue, or a torrent it cannot queue, downloads outside it. */
 async function enqueue(device: TorrentDevice, infoHash: string): Promise<void> {
     if (!device.setQueued) return
-    await device.setQueued(infoHash, true).catch(error => device.note?.(`torrent client: a torrent could not be queued (${error instanceof Error ? error.message : String(error)})`))
+    await device.setQueued(infoHash, true).catch(error => device.note?.(`torrent client: a torrent could not be queued (${errorText(error)})`))
 }
 
 /* ---- Holding the process while something downloads ---- */
@@ -196,7 +181,7 @@ async function chooseLater(device: TorrentDevice, environment: CoreEnvironment, 
     if (!choosing.has(status.infoHash) || !status.hasMetadata || status.error) return
     choosing.delete(status.infoHash)
     await chooseKept(device, environment, status.infoHash).catch(async error => {
-        device.note?.(`torrent client: files could not be chosen later (${error instanceof Error ? error.message : String(error)})`)
+        device.note?.(`torrent client: files could not be chosen later (${errorText(error)})`)
         await choiceDone(environment, status.infoHash)
     })
     // the files are chosen (or could not be): now the torrent takes its turn in the queue
@@ -366,7 +351,7 @@ export async function torrentClientAction(request: CoreRequest, environment: Cor
         }
         catch (error) {
             // a torrent the session lost is only forgotten; anything else stays and is told
-            const text = error instanceof Error ? error.message : String(error)
+            const text = errorText(error)
             if (!/no such torrent/.test(text)) throw new CoreError(`the torrent could not be removed: ${text}`)
             await keep(environment, `${PREFIX}${hash}`, null)
         }
@@ -479,7 +464,7 @@ async function freeBytesOf(environment: CoreEnvironment): Promise<number | null>
 /**
  * POST /api/v1/torrent-client/download: every torrent of the sheet into the destination (the anime's folder in the
  * library) → true. A torrent without magnet link and info hash is asked of its provider, as for a stream.
- * 4.2.0: what does not fit into the free storage is refused with the numbers before it loads (the whole torrent before
+ * what does not fit into the free storage is refused with the numbers before it loads (the whole torrent before
  * it starts, chosen files once their sizes are known); a file list that does not come within the patience leaves the
  * torrent loading ("Getting file list…"), its files are chosen once the list is there. The first torrent asks for the
  * permission to show notices.
@@ -596,7 +581,7 @@ export async function torrentClientDownload(request: CoreRequest, environment: C
     return true
 }
 
-/* ---- POST /api/v1/torrentstream/keep (4.2.0, "Keep in library") ---- */
+/* ---- POST /api/v1/torrentstream/keep ("Keep in library") ---- */
 
 const isDone = (device: TorrentDevice, infoHash: string) => device.status(infoHash).then(status => status.state === "finished" || status.state === "seeding", () => false)
 
@@ -612,7 +597,7 @@ async function moveKept(device: TorrentDevice, environment: CoreEnvironment, inf
             if (!(await hasClientTorrents(environment))) await device.stop().catch(() => undefined)
         }
         await watchClient(device, environment)
-        throw new CoreError(`the files could not be moved: ${error instanceof Error ? error.message : String(error)}`)
+        throw new CoreError(`the files could not be moved: ${errorText(error)}`)
     }
 }
 

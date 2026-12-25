@@ -1,8 +1,8 @@
 // geschrieben nach: öffentliche Doku des Stremio-Addon-SDK (https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/api/responses/manifest.md), dem Plan Seanime_Stremio_Streams_Plan.md §4 (Geheimnis-Umgang, Grenzen) und debrid/debrid.ts (Schlüssel im gesicherten Speicher); kein Addon-Quelltext
 
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import type { CoreEnvironment } from "../registry"
-import { isRecord } from "./client"
+import { isRecord, recordOf } from "../values"
 import { type StreamResource, fetchManifest, hostOf, normalizeAddonUrl, streamResourceOf } from "./manifest"
 
 /*
@@ -91,8 +91,6 @@ function indexOf(stored: Stored, id: unknown): number {
     return index
 }
 
-const bodyOf = (body: unknown) => (isRecord(body) ? body : {})
-
 /** GET /api/v1/stremio/addons */
 export async function readAddons(environment: Pick<AddonsEnvironment, "secret">): Promise<ListedAddon[]> {
     return (await readStored(environment)).addons.map(listed)
@@ -107,7 +105,7 @@ export async function storedAddon(environment: Pick<AddonsEnvironment, "secret">
 export async function stremioProviders(environment: Pick<AddonsEnvironment, "secret">) {
     // the other providers of the list do not depend on the addons
     const addons = await readAddons(environment).catch(error => {
-        console.warn("stream addons:", error instanceof Error ? error.message : String(error))
+        console.warn("stream addons:", errorText(error))
         return []
     })
     return addons.filter(addon => addon.enabled)
@@ -116,7 +114,7 @@ export async function stremioProviders(environment: Pick<AddonsEnvironment, "sec
 
 /** POST /api/v1/stremio/addons `{ url }`: reads the manifest, takes the addon only when it gives streams */
 export async function addAddon(environment: AddonsEnvironment, body: unknown): Promise<ListedAddon[]> {
-    const text = bodyOf(body).url
+    const text = recordOf(body).url
     const url = normalizeAddonUrl(typeof text === "string" ? text : "")
     const before = await readStored(environment)
     if (before.addons.length >= ADDONS_MAX) throw new CoreError(TOO_MANY_ADDONS, 400)
@@ -135,14 +133,14 @@ export async function addAddon(environment: AddonsEnvironment, body: unknown): P
 /** DELETE /api/v1/stremio/addons `{ id }` */
 export async function removeAddon(environment: AddonsEnvironment, body: unknown): Promise<ListedAddon[]> {
     return change(environment, stored => {
-        stored.addons.splice(indexOf(stored, bodyOf(body).id), 1)
+        stored.addons.splice(indexOf(stored, recordOf(body).id), 1)
         return stored.addons.map(listed)
     })
 }
 
 /** PATCH /api/v1/stremio/addons `{ id, enabled?, index? }`: switches an addon and/or moves it to `index` */
 export async function updateAddon(environment: AddonsEnvironment, body: unknown): Promise<ListedAddon[]> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const { enabled, index } = request
     if (enabled !== undefined && typeof enabled !== "boolean") throw new CoreError("enabled must be true or false", 400)
     if (index !== undefined && (typeof index !== "number" || !Number.isInteger(index) || index < 0)) throw new CoreError("index must be a whole number", 400)

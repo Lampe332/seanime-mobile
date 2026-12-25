@@ -3,7 +3,7 @@ import { CoreError } from "../errors"
 import type { CoreRoute } from "../registry"
 
 /*
- * What the app gives up while it runs without its server (phase 7a): plugins, Discord, issue reports and Nakama's cloud
+ * What the app gives up while it runs without its server: plugins, Discord, issue reports and Nakama's cloud
  * rooms are not built in the core. With the server they stay exactly as before; these answers are given only while the
  * app runs without it (`withoutServer` in registry.ts), so reading is quiet and empty, changing says clearly why not.
  */
@@ -35,7 +35,7 @@ export const REMOVED_ROUTES: CoreRoute[] = [
     // issue reports: written by the server from its own logs
     { area: "settings", method: "POST", endpoint: "/api/v1/report/issue", answer: notAvailable("Issue reports are") },
     { area: "settings", method: "GET", endpoint: "/api/v1/report/issue/download", answer: notAvailable("Issue reports are") },
-    // phase 7f, custom sources: their media get numbers from the server, and their pages need it; none listed
+    // custom sources: their media get numbers from the server, and their pages need it; none listed
     { area: "extensions", method: "POST", endpoint: "/api/v1/custom-source/provider/list/anime", answer: async () => ({ media: [], page: 1, totalPages: 0, total: 0 }) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/custom-source/provider/list/manga", answer: async () => ({ media: [], page: 1, totalPages: 0, total: 0 }) },
     // filler lists: read by the server from an outside website

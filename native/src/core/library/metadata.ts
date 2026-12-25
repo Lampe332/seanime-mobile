@@ -7,6 +7,7 @@ import type { CoreEnvironment } from "../registry"
 import { tmdbToken } from "../tmdb/client"
 import { type TmdbImages, tmdbImages, tmdbImageUrl, type TmdbLanguage, tmdbLanguageOf, tmdbMovie, type TmdbSeason, tmdbSeason } from "../tmdb/tmdb"
 import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
+import { isRecord, type Json, text } from "../values"
 
 /*
  * The episode metadata of an anime: titles in several languages, a title, picture, air date and length for each episode,
@@ -26,7 +27,6 @@ import { isTvmazeId, tvmazeMetadata } from "../tvmaze/tvmaze"
  *   A state kept before 4.5.0 has none until it is asked again (a day at most).
  */
 
-type Json = Record<string, unknown>
 /** `secret`, `sleep` and `language` only for TMDB (§ below); without the secret TMDB stays out */
 type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now"> & Partial<Pick<CoreEnvironment, "secret" | "sleep" | "language">>
 
@@ -41,12 +41,6 @@ const MAPPINGS: [string, string][] = [
     ["anidb_id", "anidbId"], ["livechart_id", "livechartId"], ["thetvdb_id", "thetvdbId"], ["themoviedb_id", "themoviedbId"],
     ["imdb_id", "imdbId"],
 ]
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : 0)
 
 /** One episode of the service in the app's form */
@@ -167,7 +161,7 @@ export async function quickMetadata(environment: Environment, anilistId: number)
     }
 }
 
-export async function aniZipMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
+async function aniZipMetadata(environment: Environment, anilistId: number): Promise<Json | null> {
     const database = await environment.database()
     const last = await kept(database, anilistId)
     if (last && environment.now() - last.fetchedAt < METADATA_FRESH_MS) return last.content

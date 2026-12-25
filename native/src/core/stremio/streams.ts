@@ -1,6 +1,7 @@
 // geschrieben nach: öffentliche Doku des Stremio-Addon-SDK (https://github.com/Stremio/stremio-addon-sdk/blob/master/docs/api/responses/stream.md: url, ytId, infoHash + fileIdx, nzbUrl, externalUrl, name, title, description, subtitles[], sources[], behaviorHints.proxyHeaders/filename) und der Form von sourcesOf in streams/onlinestream.ts; kein Addon-Quelltext
 
-import { isRecord } from "./client"
+import { isRecord } from "../values"
+import { type Json, text } from "../values"
 
 /*
  * An addon's streams in the form of an online-streaming answer. An http(s) `url` is a video source, a `infoHash` (or a
@@ -8,8 +9,6 @@ import { isRecord } from "./client"
  * archives are left out (an addon's own error, sent as an `externalUrl` entry, is read by addonErrorOf). The addon's order stays (it sorts by the user's settings); at most STREAMS_MAX are read.
  * A video source keeps the addon's whole name and description (all lines): the page lists them for the user to choose.
  */
-
-type Json = Record<string, unknown>
 
 export const STREAMS_MAX = 200
 const LABEL_MAX_CHARS = 80
@@ -29,8 +28,6 @@ type StremioVideoSource = {
     streamDescription: string
 }
 type StremioTorrent = { infoHash: string, fileIndex: number | null, name: string, title: string, trackers: string[] }
-
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 const firstLine = (value: string) => value.split(/\r?\n/).map(line => line.trim()).find(line => line !== "") ?? ""
 /** Every line of an addon text, each trimmed at its end, without empty lines around it */
 const allLines = (value: string) => value.split(/\r?\n/).map(line => line.trimEnd()).join("\n").replace(/^\n+|\n+$/g, "")

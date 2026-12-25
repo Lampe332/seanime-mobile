@@ -1,7 +1,8 @@
 // geschrieben nach: Seanime_Medienserver_Metadaten_Plan.md §3 Plex "Anmeldung" (Schritte 1-6) und §7 (Texte), Lauf P2
 
 import { CoreError } from "../errors"
-import { type ServerOverview, saveServerSettings, serverOverview, serverSettingsOf } from "../jellyfin/source"
+import { type ServerOverview, serverOverview } from "../jellyfin/overview"
+import { saveServerSettings, serverSettingsOf } from "../jellyfin/source"
 import type { CoreEnvironment } from "../registry"
 import { checkPin, chooseConnection, createPin, listServers, plexAccount } from "./auth"
 import { type PlexIdentity, PlexFailure } from "./client"

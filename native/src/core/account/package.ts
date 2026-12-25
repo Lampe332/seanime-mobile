@@ -1,4 +1,4 @@
-// geschrieben nach: Plan „Account + Sync“ (Abschnitte 3, 5, 6.5, 6.6), core/backup/backup.ts (makeBackup, readBackup, restoreBackup, withoutSecrets, preferencesWithoutSecrets) und lib/app-backup-keys.ts (isDeviceKey, von der App hereingereicht)
+// geschrieben nach: Plan „Account + Sync“ (Abschnitte 3, 5, 6.5, 6.6), core/backup/backup.ts (makeBackup, readBackup, restoreBackup, withoutSecrets, preferencesWithoutSecrets) und lib/backup/app-backup-keys.ts (isDeviceKey, von der App hereingereicht)
 
 import { eq } from "drizzle-orm"
 import { type BackupFile, type BackupTable, type RestoreMode, makeBackup, preferencesWithoutSecrets, readBackup, restoreBackup, withoutSecrets } from "../backup/backup"
@@ -29,7 +29,7 @@ import { type ListCollection, storedAnswer } from "../anilist/store"
  *    - torrentKept.content
  * 3. App preferences that `preferencesWithoutSecrets` drops (a key named like a secret, a JWT value, secret JSON fields).
  *
- * Never in the package: the device's own keys (the app's isDeviceKey, lib/app-backup-keys.ts), the account's own keys
+ * Never in the package: the device's own keys (the app's isDeviceKey, lib/backup/app-backup-keys.ts), the account's own keys
  * and session (isAccountKey, session.ts; they live only in the secured storage), downloads, and the changes still
  * waiting for AniList (DEVICE_TABLES): each device sends its own, so nothing reaches AniList twice or from a device the
  * user did not act on. The file backup keeps them (a restore is the user's own step on that device).

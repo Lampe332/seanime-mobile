@@ -1,5 +1,7 @@
 // geschrieben nach: docs/EIGENER-KERN.md §4o (Phase 4c-2: alte Manga-Kapitel des Servers), Form der Ablage am Gerät beobachtet (Ordner `files/manga/<Anbieter>_<mediaId>_<Kapitel-ID>_<Kapitel-Nummer>/` mit `registry.json` und Seiten-Dateien); kein Server-Quelltext
 
+import { isRecord } from "../values"
+
 /** The server's folder of saved chapters under the app's files (its setting `manga.downloaddir`, seen on the device) */
 export const OLD_MANGA_FOLDER = "manga"
 
@@ -17,8 +19,6 @@ type OldChapter = {
 }
 
 const SAFE = /^[A-Za-z0-9._-]+$/
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /**
  * `<provider>_<mediaId>_<chapterId>_<chapterNumber>`: the provider is everything before the first `_<digits>_`, the

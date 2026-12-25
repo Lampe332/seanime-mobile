@@ -1,7 +1,8 @@
 // geschrieben nach: Seanime_Medienserver_Metadaten_Plan.md §3 Plex "Anmeldung" (Schritte 1-6) und "Authenticating with Plex" https://forums.plex.tv/t/authenticating-with-plex/609370; Ressourcen nach https://developer.plex.tv/pms/
 
 import type { HttpFetch } from "../anilist/client"
-import { type PlexIdentity, PLEX_PRODUCT, PlexFailure, askPlex, count, isRecord, plexUrl, records, text } from "./client"
+import { type PlexIdentity, PLEX_PRODUCT, PlexFailure, askPlex, count, plexUrl, records, text } from "./client"
+import { isRecord } from "../values"
 
 /*
  * Signing in to Plex without a password: a PIN the user confirms on app.plex.tv, the account token it brings, the

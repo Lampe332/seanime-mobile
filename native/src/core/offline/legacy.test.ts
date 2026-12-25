@@ -7,10 +7,9 @@ import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { offlineItems, offlineMoves } from "../database/schema"
 import { OldQueueProblem, oldEpisodes } from "./legacy"
-import {
-    type OfflineDevice, type OfflineEnvironment, forgetOfflineService, offlineAction, offlineArtworkAddress, offlineBatch, offlineFileAddress, offlineSnapshot,
-    repeatOldEpisodes,
-} from "./offline"
+import type { OfflineDevice, OfflineEnvironment } from "./types"
+import { forgetOfflineService, offlineArtworkAddress, offlineFileAddress, repeatOldEpisodes } from "./service"
+import { offlineAction, offlineBatch, offlineSnapshot } from "./offline"
 
 const ROOT = "file:///data/user/0/app/files/core-offline"
 const OLD_ROOT = "file:///data/user/0/app/files/mobile-offline"

@@ -13,13 +13,14 @@ import { failureOf, type StreamEnvironment } from "../streams/onlinestream"
 import { type Found, type StreamMedia, chooseEntry } from "../streams/choose"
 import { keepChapterNumber } from "./library"
 import { mappingOf, removeMapping, setMapping } from "./mappings"
+import { isRecord, type Json, recordOf, text } from "../values"
 
 /*
- * Reading manga in the core (phase 4a-1, area `manga`). The work is the manga extension's, in its own sandbox (3a–3e):
+ * Reading manga in the core (area `manga`). The work is the manga extension's, in its own sandbox (3a–3e):
  * search → choose the entry (the choice of the online streams, choose.ts, or the user's mapping) → findChapters →
  * findChapterPages. The manga page and its details come from AniList. Left with the server: its built-in source
  * `local-manga` (folders on the device) and downloaded chapters of the server. The double-page view pairs the pages in
- * the reader (4.3.0). The pictures themselves are not loaded here: the screen loads them (§4n).
+ * the reader. The pictures themselves are not loaded here: the screen loads them (§4n).
  */
 
 /** How long the provider's chapter list of a manga is kept: new chapters show up within this time */
@@ -30,20 +31,6 @@ const PAGES_KEEP_MS = 10 * 60_000
 const LOCAL_SOURCE = "local-manga"
 
 export type MangaEnvironment = StreamEnvironment
-
-type Json = Record<string, unknown>
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function text(value: unknown): string {
-    return typeof value === "string" ? value : ""
-}
-
-function bodyOf(body: unknown): Json {
-    return isRecord(body) ? body : {}
-}
 
 function textOf(body: Json, name: string): string {
     const value = body[name]
@@ -372,7 +359,7 @@ export async function mangaEntryDetails(environment: MangaEnvironment, request: 
 
 /** POST /api/v1/manga/chapters */
 export async function mangaChapters(environment: MangaEnvironment, body: unknown): Promise<unknown> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const mediaId = mediaIdOf(request.mediaId)
     const id = textOf(request, "provider")
     if (id === LOCAL_SOURCE) return fromServer("/api/v1/manga/chapters")
@@ -404,12 +391,12 @@ export async function pageListOf(environment: MangaEnvironment, id: string, medi
 }
 
 /**
- * POST /api/v1/manga/pages. The server's own source stays with the server. The double-page view (4.3.0) gets the same
+ * POST /api/v1/manga/pages. The server's own source stays with the server. The double-page view gets the same
  * pages without their sizes (`pageDimensions` null): the reader pairs them itself and keeps a spread alone once its
  * picture has loaded (chapter-reader.ts `buildPaginationMap`), so `doublePage` changes nothing here.
  */
 export async function mangaPages(environment: MangaEnvironment, body: unknown): Promise<unknown> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const mediaId = mediaIdOf(request.mediaId)
     const id = textOf(request, "provider")
     const chapterId = textOf(request, "chapterId")
@@ -420,13 +407,13 @@ export async function mangaPages(environment: MangaEnvironment, body: unknown): 
 
 /** POST /api/v1/manga/get-mapping */
 export async function mangaMapping(environment: MangaEnvironment, body: unknown): Promise<{ mangaId: string | null }> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     return { mangaId: await mappingOf(environment.manage, textOf(request, "provider"), mediaIdOf(request.mediaId)) }
 }
 
 /** POST /api/v1/manga/manual-mapping: the user's choice, kept in core.db; what the core kept of the manga is forgotten */
 export async function mangaManualMapping(environment: MangaEnvironment, body: unknown): Promise<true> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const mediaId = mediaIdOf(request.mediaId)
     await setMapping(environment.manage, textOf(request, "provider"), mediaId, textOf(request, "mangaId"))
     forgetMangaCache(mediaId)
@@ -435,11 +422,11 @@ export async function mangaManualMapping(environment: MangaEnvironment, body: un
 
 /**
  * POST /api/v1/manga/manual-mapping/preview: what a chosen entry of a provider holds before it is kept, as the app's
- * type MangaMatchPreview (not recorded; phase 5a-2b): the number of chapters, the newest chapter's number (the one
+ * type MangaMatchPreview (not recorded): the number of chapters, the newest chapter's number (the one
  * with the highest `index`), and its languages and scanlators once each, left out when there are none. Nothing is kept.
  */
 export async function mangaMappingPreview(environment: MangaEnvironment, body: unknown): Promise<unknown> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const id = textOf(request, "provider")
     const mangaId = textOf(request, "mangaId")
     if (id === LOCAL_SOURCE) return fromServer("/api/v1/manga/manual-mapping/preview")
@@ -457,7 +444,7 @@ export async function mangaMappingPreview(environment: MangaEnvironment, body: u
 
 /** POST /api/v1/manga/remove-mapping */
 export async function removeMangaMapping(environment: MangaEnvironment, body: unknown): Promise<true> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const mediaId = mediaIdOf(request.mediaId)
     await removeMapping(environment.manage, textOf(request, "provider"), mediaId)
     forgetMangaCache(mediaId)
@@ -468,14 +455,14 @@ export async function removeMangaMapping(environment: MangaEnvironment, body: un
  * DELETE /api/v1/manga/entry/cache: forgets the core's chapters and pages of the manga.
  */
 export async function emptyMangaEntryCache(environment: MangaEnvironment, body: unknown): Promise<true> {
-    const mediaId = mediaIdOf(bodyOf(body).mediaId)
+    const mediaId = mediaIdOf(recordOf(body).mediaId)
     forgetMangaCache(mediaId)
     return true
 }
 
 /** POST /api/v1/manga/search: the provider's results for the user's words, unchosen, each with its rating */
 export async function mangaManualSearch(environment: MangaEnvironment, body: unknown): Promise<unknown> {
-    const request = bodyOf(body)
+    const request = recordOf(body)
     const id = textOf(request, "provider")
     if (id === LOCAL_SOURCE) return fromServer("/api/v1/manga/search")
     const query = typeof request.query === "string" ? request.query : ""

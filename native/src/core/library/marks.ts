@@ -7,7 +7,7 @@ import { CoreError } from "../errors"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 
 /*
- * Two small marks the user sets on an anime's page (area `library`, phase 5a-3, docs/EIGENER-KERN.md §4p), kept in
+ * Two small marks the user sets on an anime's page (area `library`, docs/EIGENER-KERN.md §4p), kept in
  * `core.db`:
  *
  * - Silenced: the anime's missing episodes are not reported. Silenced, the answer is the mark (`id` = the anime,

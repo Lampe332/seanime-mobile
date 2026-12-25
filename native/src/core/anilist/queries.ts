@@ -92,7 +92,7 @@ export const LIST_ANIME = `query ListAnime($page: Int, $search: String, $perPage
 }`
 
 /**
- * The search for a file's or folder's title (library scan and folder suggestions, phase 5b-2): only what matching and the
+ * The search for a file's or folder's title (library scan and folder suggestions): only what matching and the
  * pickers need. LIST_ANIME's descriptions, genres and trailers made the answer many times larger; reading it held the
  * screens' thread 36.0 ms on the tablet (docs/EIGENER-KERN.md §4p).
  */
@@ -180,7 +180,7 @@ export function saveEntryMutation(kind: "ANIME" | "MANGA"): string {
 
 export const DELETE_ENTRY = "mutation DeleteEntry($id: Int) { DeleteMediaListEntry(id: $id) { deleted } }"
 
-/** An anime as its page in the library carries it (phase 5a-1): the fields of the lists and the next episode to air */
+/** An anime as its page in the library carries it: the fields of the lists and the next episode to air */
 export const ENTRY_MEDIA = `query EntryMedia($id: Int) { Media(id: $id, type: ANIME) { ${animeFields} ${nextEpisode} } }`
 
 /** A manga as its card shows it, for a new entry of the local account (changes.ts titleFor) */
@@ -208,13 +208,13 @@ export const MANGA_DETAILS = `query MangaDetails($id: Int) {
 }`
 
 /**
- * The sequels of the user's completed anime (phase 5a-3, docs/EIGENER-KERN.md §4p): for a page of AniList numbers, each
+ * The sequels of the user's completed anime (docs/EIGENER-KERN.md §4p): for a page of AniList numbers, each
  * anime's relations with the related anime as lists show it
  */
 export const RELATED_ANIME = `query RelatedAnime($ids: [Int], $page: Int) { Page(page: $page, perPage: 25) { pageInfo { hasNextPage }
     media(id_in: $ids, type: ANIME) { id relations { edges { relationType(version: 2) node { ${animeFields} ${nextEpisode} } } } } } }`
 
-/** The airing times of the episodes of a page of anime (phase 5a-3, the schedule) */
+/** The airing times of the episodes of a page of anime (the schedule) */
 export const AIRING_SCHEDULES = `query AiringSchedules($ids: [Int], $page: Int) { Page(page: $page, perPage: 50) { pageInfo { hasNextPage }
     media(id_in: $ids, type: ANIME) { id airingSchedule(perPage: 50) { nodes { airingAt episode } } } } }`
 

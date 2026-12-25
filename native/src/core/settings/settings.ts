@@ -20,6 +20,7 @@ import {
     SETTINGS_SHAPE,
     type SettingsSection,
 } from "./shape"
+import { isRecord } from "../values"
 
 /*
  * The settings, the look of the app and the home items, kept in the core's own database. Every function here answers
@@ -33,10 +34,6 @@ import {
  * path, and with a save before the first start. These are refused with a text of the core's own.
  */
 
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 function emptyOf(sample: FieldValue): FieldValue {
     if (Array.isArray(sample)) return []

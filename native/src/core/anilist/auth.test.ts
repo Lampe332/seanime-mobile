@@ -7,7 +7,7 @@ import { account, anilistChanges, anilistListEntries, anilistMedia } from "../da
 import { ACCOUNT_TOKEN_SECRET } from "../move/move"
 import { type CoreEnvironment, type CoreMethod, matchCoreRoute } from "../registry"
 import { OTHER_ACCOUNT_REFUSED } from "./auth"
-import { LOCAL_LISTS_QUESTION, localCollection } from "./changes"
+import { LOCAL_LISTS_QUESTION, localCollection } from "./change-queue"
 import { keepCollection, storedAnswer, storedCollection } from "./store"
 import { ANILIST_URL, type HttpFetch } from "./client"
 

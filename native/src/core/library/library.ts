@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"
-import { listDataOf } from "../anilist/changes"
+import { listDataOf } from "../anilist/change-fields"
 import { askAnilistPatiently, clientFor } from "../anilist/client"
 import { ENTRY_MEDIA } from "../anilist/queries"
 import { keepAnswer, storedAnswer, storedEntry, withoutEmpty } from "../anilist/store"
@@ -15,6 +15,7 @@ import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
 import { animeMetadata, fanartPart, quickMetadata } from "./metadata"
 import { asLocalFile, episodeOfFile, filesOf, libraryDataOf } from "./local-files"
 import { ownShowOf } from "../tvmaze/own-shows"
+import { isRecord, type Json, whole } from "../values"
 
 /*
  * The library of the core (area `library`, docs/EIGENER-KERN.md §4p): an anime's page (`AnimeEntry`) and its list of
@@ -26,7 +27,7 @@ import { ownShowOf } from "../tvmaze/own-shows"
  *   the next to air for a running one; without that, the episodes whose air date has passed; without dates, AniList's
  *   count, else the service's.
  * - An episode's title and picture come from the metadata under its number; without metadata it is "Episode n" alone.
- * - The user's own files (phase 5b-1, local-files.ts): with files the page has `libraryData`, the files, one episode per
+ * - The user's own files (local-files.ts): with files the page has `libraryData`, the files, one episode per
  *   file and the next episode (the first main episode after the progress that has a file, as on the home; the
  *   first of all once everything was watched); without files it shows the anime as "not in your library". `isDownloaded`: the episode is saved on
  *   the device (offline area) and ready. Episodes with a file of their own are not "to watch" any more.
@@ -35,14 +36,7 @@ import { ownShowOf } from "../tvmaze/own-shows"
  *   `hasInaccurateSchedule` when a running anime has no next episode to air.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "pause">
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
 
 function mediaIdOf(request: CoreRequest): number {
     const id = Number(request.path.id)
@@ -301,7 +295,7 @@ export async function libraryEntry(request: CoreRequest, environment: Environmen
         anidbId: whole(mappings.anidbId),
         currentEpisodeCount: out,
         _isNakamaEntry: false,
-        // 4.5.0: ani.zip's landscape picture from the answer above, for the episode carousel, the online stream page and the discover hero
+        // ani.zip's landscape picture from the answer above, for the episode carousel, the online stream page and the discover hero
         ...fanartPart(metadata),
     }
 }

@@ -8,7 +8,11 @@ import { CoreError } from "../errors"
 import { type CoreEvent, onCoreEvent } from "../events"
 import { coreAnswerFor } from "../index"
 import { type CoreEnvironment } from "../registry"
-import { METADATA_PATIENCE_MS, type TorrentDevice, type TorrentDeviceFile, type TorrentDeviceStatus, chooseFile, episodeFilesOf, episodeOfName, forgetTorrentStream, magnetOf, noFileListText, playerExtrasOf, runningTorrentStream, torrentHearsPlayer, torrentFileAddressOf, streamStateOf } from "./torrent"
+import { METADATA_PATIENCE_MS, magnetOf, noFileListText } from "./add"
+import type { TorrentDevice, TorrentDeviceFile, TorrentDeviceStatus } from "./device"
+import { chooseFile, episodeFilesOf, episodeOfName } from "./files"
+import { forgetTorrentStream, playerExtrasOf, runningTorrentStream, torrentHearsPlayer, streamStateOf } from "./torrent"
+import { torrentFileAddressOf } from "./autoselect"
 
 type Json = Record<string, unknown>
 

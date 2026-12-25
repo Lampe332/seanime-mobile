@@ -1,6 +1,6 @@
 // geschrieben nach: Auftrag Listen-Import und Hochladen der lokalen Listen (Regeln für vorhandene Einträge); kein Server-Quelltext
 
-import type { EntryFields } from "../anilist/changes"
+import type { EntryFields } from "../anilist/change-fields"
 import type { FuzzyDate } from "../mal/mapping"
 
 /*

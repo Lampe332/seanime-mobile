@@ -3,6 +3,7 @@
 import { mediaServerOf } from "../mediaserver/server"
 import type { CoreEnvironment } from "../registry"
 import { serverSession, serverSettingsOf } from "./source"
+import { type Json, text } from "../values"
 
 export { TICKS_PER_SECOND, playbackCalls, positionTicks } from "./server"
 
@@ -22,7 +23,6 @@ export { TICKS_PER_SECOND, playbackCalls, positionTicks } from "./server"
  * late report is `false`. While reports wait for a slow server, further "progress" ones are dropped.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "pause">
 
 /** More reports than this waiting: a "progress" one is dropped (the next one carries the newer position anyway) */
@@ -42,7 +42,6 @@ export interface PlaybackReport {
 }
 
 const KINDS: readonly string[] = ["start", "progress", "stop", "watched"]
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 
 /** The report a request carries, or null when it names no kind or no episode */
 export function playbackReportOf(body: unknown): PlaybackReport | null {

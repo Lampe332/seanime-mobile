@@ -1,6 +1,6 @@
 // geschrieben nach: Aufzeichnungen EXTENSIONS.InstallExternalExtension, InstallExternalExtensionRepository (Vorschau und Installieren), UninstallExternalExtension, UpdateExtensionCode und SetExternalExtensionDisabled (13.11.2026: Anfrage, Antwort, Zustand davor und danach), dem Format des Erweiterungs-Ordners eines Servers (`<id>.json`, Manifest mit Code) und seines Datei-Caches `extension-settings`, und docs/EIGENER-KERN.md §4l; kein Server-Quelltext
 
-import { CoreError } from "../../errors"
+import { CoreError, errorText } from "../../errors"
 import { emitCoreEvent } from "../../events"
 import { type ExtensionManifest, fetchExtensionManifest } from "../fetch-manifest"
 import { inTurn } from "../in-turn"
@@ -9,7 +9,7 @@ import { PROVIDER } from "./loader"
 import { type ManageEnvironment, fetchWithin, loaderOf, preferencesOf, reloadExtension, rememberSettings, savedUserConfig } from "./manage"
 
 /*
- * Installing, updating, editing, uninstalling and switching off, in the core (phase 3e-2, `CORE_ROUTES`). An extension
+ * Installing, updating, editing, uninstalling and switching off, in the core (`CORE_ROUTES`). An extension
  * is written as the server writes it: `<id>.json` in its extensions folder, the manifest with the code in `payload`;
  * switched off in its file cache `extension-settings`. So the server reads it unchanged when the area is switched off.
  *
@@ -38,7 +38,7 @@ async function tryLoad(environment: ManageEnvironment, manifest: ExtensionManife
         })
     }
     catch (error) {
-        throw new CoreError(`failed to load extension code, ${error instanceof Error ? error.message : String(error)}`)
+        throw new CoreError(`failed to load extension code, ${errorText(error)}`)
     }
     finally {
         await loader.close(trial.id)
@@ -87,7 +87,7 @@ async function repositoryUrls(environment: ManageEnvironment, repositoryUri: str
         parsed = JSON.parse(await response.text())
     }
     catch (error) {
-        throw new CoreError(`failed to fetch repository, ${error instanceof Error ? error.message : String(error)}`)
+        throw new CoreError(`failed to fetch repository, ${errorText(error)}`)
     }
     const urls = (parsed as { urls?: unknown } | null)?.urls
     if (!Array.isArray(urls)) throw new CoreError("failed to fetch repository, it lists no extensions")
@@ -96,8 +96,6 @@ async function repositoryUrls(environment: ManageEnvironment, repositoryUri: str
 
 /** An extension of a repository that could not be installed: its name (or its manifest link) and why */
 type RepositoryInstallFailure = { name: string, reason: string }
-
-const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /**
  * `POST /api/v1/extensions/external/install-repository`: `install: false` fetches the manifests (the preview),
@@ -112,7 +110,7 @@ export async function installRepository(environment: ManageEnvironment, body: un
     const urls = await repositoryUrls(environment, repositoryUri)
     const failed: RepositoryInstallFailure[] = []
     const fetched = (await Promise.all(urls.map(url => fetchExtensionManifest(url, environment.fetch).catch(error => {
-        failed.push({ name: url, reason: reasonOf(error) })
+        failed.push({ name: url, reason: errorText(error) })
         return null
     })))).filter((manifest): manifest is ExtensionManifest => manifest !== null)
     if (install !== true) return { extensions: fetched, message: `Successfully fetched ${fetched.length} extensions from the repository` }
@@ -124,7 +122,7 @@ export async function installRepository(environment: ManageEnvironment, body: un
             installed.push(manifest)
         }
         catch (error) {
-            failed.push({ name: manifest.name || manifest.id, reason: reasonOf(error) })
+            failed.push({ name: manifest.name || manifest.id, reason: errorText(error) })
         }
     }
     const total = installed.length + failed.length

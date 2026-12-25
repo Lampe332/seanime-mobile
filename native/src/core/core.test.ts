@@ -8,7 +8,7 @@ import { TRACKERS_ENDPOINTS } from "@/api/hooks/trackers.hooks"
 import { MAL_ENDPOINTS } from "@/api/hooks/mal.hooks"
 import { STREMIO_ENDPOINTS } from "@/api/hooks/stremio.hooks"
 import { TMDB_ENDPOINTS } from "@/api/hooks/tmdb.hooks"
-import { INTRODB_ENDPOINTS } from "@/features/video-core/logic/introdb"
+import { INTRODB_ENDPOINTS } from "@/features/player/logic/introdb"
 import { CORE_ROUTES, type CoreEnvironment, type CoreRoute, coreAnswerFor } from "./index"
 import { matchCoreRoute } from "./registry"
 

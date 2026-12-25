@@ -4,6 +4,7 @@ import type { ExtensionBrowser } from "../browser/cloudflare"
 import { type ExtensionManifest, manifestFromText } from "../fetch-manifest"
 import type { HelperFetch, HelperLogLevel } from "../helpers/helpers"
 import type { SandboxEngine } from "../sandbox/sandbox"
+import { errorText } from "../../errors"
 
 /*
  * The installed extensions are the files of the server's own extensions folder, in its format: one `<id>.json` per
@@ -244,7 +245,7 @@ async function readFolder(place: ExtensionPlace): Promise<InstalledExtensions> {
         }
         catch (error) {
             const extension = partialManifest(text, name)
-            result.invalid.push({ id: extension.id, path: `extensions/${name}`, extension, reason: error instanceof Error ? error.message : String(error), code: "invalid_manifest" })
+            result.invalid.push({ id: extension.id, path: `extensions/${name}`, extension, reason: errorText(error), code: "invalid_manifest" })
             continue
         }
         if (seen.has(manifest.id)) {

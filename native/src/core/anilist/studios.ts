@@ -4,6 +4,7 @@ import type { CoreEnvironment } from "../registry"
 import { askAnilist, clientFor } from "./client"
 import { MEDIA_STUDIOS } from "./queries"
 import { type ListCollection, keepStudios } from "./store"
+import type { Json } from "../values"
 
 /*
  * The local account's lists hold no studios that tell an animation studio from a publisher (titles kept before the
@@ -12,8 +13,6 @@ import { type ListCollection, keepStudios } from "./store"
  * once a session at most, so that a list read offline or a title AniList knows no studio of does not ask again and again.
  * A failure leaves the lists as they are.
  */
-
-type Json = Record<string, unknown>
 
 /** AniList's most for one page */
 const PER_QUESTION = 50

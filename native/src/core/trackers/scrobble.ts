@@ -11,6 +11,7 @@ import { simklScrobble, type SimklHistoryPayload, type SimklScrobbleAction } fro
 import { accountOf, enqueueTracker } from "./store"
 import { traktScrobble } from "./trakt"
 import type { TrackerSession } from "./types"
+import { errorText } from "../errors"
 
 /*
  * What the player tells (playback.ts hearPlayer) goes to SIMKL as it happens: start, pause, stop. These are never kept
@@ -196,7 +197,7 @@ export function scrobbleHeard(event: ScrobbleEvent, playback: HeardPlayback, env
     const before = chains.get(playback.id) ?? Promise.resolve()
     const run = before
         .then(() => heard(event === "status" ? "loaded" : event, copy, environment))
-        .catch((error: unknown) => console.log(`[Core] info tracker: scrobble failed: ${error instanceof Error ? error.message : String(error)}`))
+        .catch((error: unknown) => console.log(`[Core] info tracker: scrobble failed: ${errorText(error)}`))
     chains.set(playback.id, run)
     void run.then(() => {
         if (chains.get(playback.id) === run) chains.delete(playback.id)

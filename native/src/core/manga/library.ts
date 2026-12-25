@@ -6,19 +6,14 @@ import { rawCollectionOf } from "../anilist/anilist"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import type { StreamEnvironment } from "../streams/onlinestream"
 import { listDataOf } from "./manga"
+import { isRecord, type Json } from "../values"
 
 /*
- * The manga library (phase 4a-2, §4n). The collection is the user's AniList lists in the core's own rule: one list per
+ * The manga library (§4n). The collection is the user's AniList lists in the core's own rule: one list per
  * status, custom lists left out, lists and entries in AniList's order (the screens sort each list themselves). The
  * latest chapter numbers are kept in core.db over restarts: the server's ones are read once (read only), after that
  * every chapter list a provider gives the core writes its highest chapter number.
  */
-
-type Json = Record<string, unknown>
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 /** The number of a chapter as the screens read it: the first number in it, without its decimals; none = 0 */
 export function chapterNumberOf(chapter: unknown): number {

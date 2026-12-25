@@ -7,6 +7,7 @@
 
 import { type QuickJSContext, type QuickJSHandle, type QuickJSRuntime, getQuickJS } from "quickjs-emscripten"
 import { EngineFailure, type EngineBox, type EngineHost, type SandboxEngine, type SandboxLimits } from "./sandbox"
+import { errorText } from "../../errors"
 
 function textOf(context: QuickJSContext, error: QuickJSHandle): string {
     const value: unknown = context.dump(error)
@@ -69,7 +70,7 @@ async function open(limits: SandboxLimits, host: EngineHost): Promise<EngineBox>
             },
             (error: unknown) => {
                 if (closed) return
-                const handle = context.newError(error instanceof Error ? error.message : String(error))
+                const handle = context.newError(errorText(error))
                 deferred.reject(handle)
                 handle.dispose()
             },

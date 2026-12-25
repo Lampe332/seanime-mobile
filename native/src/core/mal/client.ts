@@ -8,6 +8,7 @@ import { retryAfterSecondsOf } from "../trackers/queue"
 import {
     MAL_API_URL, MAL_GAP_MS, MAL_LONGEST_WAIT_MS, MAL_RENEW_AHEAD_MS, MAL_SESSION_SECRET, MAL_TIMEOUT_MS, MAL_TOKEN_URL, malClientId,
 } from "./config"
+import type { Json } from "../values"
 
 /*
  * The one way to MyAnimeList: every request of the app (token and data, reading and writing) waits its turn on one
@@ -19,7 +20,6 @@ import {
 
 type MalSession = { access: string, refresh: string | null, expiresAt: number | null }
 type MalFailureKind = "unreachable" | "refused" | "signedOut" | "notFound"
-type Json = Record<string, unknown>
 type Answer = { status: number, text: string, retryAfter: string | null }
 type Init = { method: string, headers: Record<string, string>, body?: string }
 

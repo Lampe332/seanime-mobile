@@ -4,6 +4,7 @@ import { registerTrackerAdapter, traktClientId } from "./config"
 import type { TrackerItem } from "./ids"
 import { retryAfterSecondsOf } from "./queue"
 import type { DeviceCheck, DeviceCode, SendAnswer, TrackerAdapter, TrackerEntry, TrackerEnvironment, TrackerSession } from "./types"
+import { recordOf } from "../values"
 
 /*
  * Trakt: device sign-in without a client secret, an access token of 24 hours with a rotating refresh token. Every request
@@ -58,16 +59,12 @@ async function ask(path: string, environment: TrackerEnvironment, options: { jso
     }
 }
 
-function record(value: unknown): Record<string, unknown> {
-    return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {}
-}
-
 function text(value: unknown): string | null {
     return typeof value === "string" && value ? value : null
 }
 
 function sessionOfAnswer(value: unknown, environment: TrackerEnvironment): TrackerSession | null {
-    const json = record(value)
+    const json = recordOf(value)
     const access = text(json.access_token)
     if (!access) return null
     const lifetime = typeof json.expires_in === "number" && json.expires_in > 0 ? json.expires_in * 1000 : TRAKT_ACCESS_MS
@@ -77,7 +74,7 @@ function sessionOfAnswer(value: unknown, environment: TrackerEnvironment): Track
 
 async function requestCode(environment: TrackerEnvironment): Promise<DeviceCode> {
     const answer = await ask("/oauth/device/code", environment, { json: { client_id: traktClientId() } })
-    const json = record(answer.json)
+    const json = recordOf(answer.json)
     const deviceCode = text(json.device_code)
     const userCode = text(json.user_code)
     if (answer.status !== 200 || !deviceCode || !userCode) throw new Error(`Trakt answered ${answer.status} for a device code`)
@@ -125,7 +122,7 @@ async function refresh(session: TrackerSession, environment: TrackerEnvironment)
 async function username(session: TrackerSession, environment: TrackerEnvironment): Promise<string | null> {
     const answer = await ask("/users/settings", environment, { session, method: "GET" })
     if (answer.status !== 200) return null
-    const user = record(record(answer.json).user)
+    const user = recordOf(recordOf(answer.json).user)
     return text(user.username) ?? text(user.name)
 }
 

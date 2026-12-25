@@ -3,17 +3,18 @@
 import { eq, inArray } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
 import { anilistMedia, localFiles } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { parse } from "../extensions/helpers/prelude/habari"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 // used inside deleteLocalFiles only (scan.ts imports this file too)
 import { libraryFolders } from "./scan"
+import { isRecord, type Json, whole } from "../values"
 
 /*
- * The user's own video files (area `library`, phase 5b-1, docs/EIGENER-KERN.md §4p): one row per file in `local_files`,
+ * The user's own video files (area `library`, docs/EIGENER-KERN.md §4p): one row per file in `local_files`,
  * filled by the scan (scan.ts). Here: what a file's name says, which anime it belongs to (own rule below), the forms
  * the screens read (`LocalFile`, `libraryData`, the episodes of an anime's page) and the changes the screens make
- * (lock, ignore, unmatch, set the episode, match by hand). Deleting files removes them from the device (4.3.1).
+ * (lock, ignore, unmatch, set the episode, match by hand). Deleting files removes them from the device.
  *
  * Matching rule (own): a title is made plain (accents off, lower case, "&" → "and", everything but letters and digits
  * a space) and a season sign is taken out of it ("season 2", "2nd season", "s2", a last single digit 2–9). The file's
@@ -24,15 +25,11 @@ import { libraryFolders } from "./scan"
  * first in the candidates (the user's lists come first) wins.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "database" | "now" | "pause">
 export type LocalFileRow = typeof localFiles.$inferSelect
 
 export const VIDEO_EXTENSIONS = new Set(["mkv", "mp4", "avi", "webm", "m4v", "mov", "wmv", "flv", "ts", "m2ts", "mpg", "mpeg", "ogm", "rmvb", "3gp"])
 const MATCH_AT = 0.8
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
-const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
 
 type Habari = {
     title?: string, release_group?: string, season_number?: string[], part_number?: string[], episode_number?: string[],
@@ -289,7 +286,7 @@ function insideLibrary(path: string, roots: string[]): boolean {
 }
 
 /**
- * DELETE /api/v1/library/local-files: the files are deleted from the device, then their entries go (4.3.1; before, only
+ * DELETE /api/v1/library/local-files: the files are deleted from the device, then their entries go (before, only
  * the entries went and the next scan brought the files back, while the screens said "deleted from this device"). Only a
  * file the library knows (a row of `local_files`) inside the library's folders is touched, never a folder. A file that
  * cannot be deleted keeps its entry, and the answer is an error naming how many → the files left.
@@ -318,7 +315,7 @@ export async function deleteLocalFiles(request: CoreRequest, environment: CoreEn
             continue
         }
         await environment.pause("library file removal")
-        const removed = await device.removeFile(path).catch((error: unknown) => error instanceof Error ? error.message : String(error))
+        const removed = await device.removeFile(path).catch((error: unknown) => errorText(error))
         if (removed === true) gone.push(path)
         else refuse(path, removed === false ? "the device did not remove it" : removed)
     }

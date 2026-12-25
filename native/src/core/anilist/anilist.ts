@@ -8,7 +8,8 @@ import { listServiceOf, malCollection, malCollectionTags } from "../mal/lists"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
-import { listsWithWaitingChanges, localCollection, sendWaitingChanges, withoutAnilistAccount } from "./changes"
+import { listsWithWaitingChanges, localCollection, withoutAnilistAccount } from "./change-queue"
+import { sendWaitingChanges } from "./send-changes"
 import { AnilistFailure, askAnilist, clientFor, viewerIdOf, waitForRateLimit } from "./client"
 import {
     ANIME_DETAILS,
@@ -38,6 +39,7 @@ import {
     withoutEmpty,
 } from "./store"
 import { withStudios } from "./studios"
+import type { Json } from "../values"
 
 /*
  * The area `anilist`: what the app reads from AniList, answered by the core (docs/EIGENER-KERN.md §4d). What the app
@@ -47,8 +49,6 @@ import { withStudios } from "./studios"
  * limit, an answer it refuses), the core answers with what it kept last. Only when it has nothing kept it fails, with the
  * text the server gives in that case.
  */
-
-type Json = Record<string, unknown>
 
 /** The recorded error of the server when AniList failed and nothing was kept (GetAnilistStudioDetails.unknown-id) */
 export const NOTHING_KEPT = "no cached data available"

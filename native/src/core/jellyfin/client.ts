@@ -1,6 +1,7 @@
 // geschrieben nach: Seanime_Jellyfin_Plan.md §4 (Pfade, Abfrage-Felder, Kopfzeile) und den Feldern aus Jellyfin BaseItemDto.cs [J8], MediaStream.cs [J13], AuthenticationResult.cs [J3]; gegen die echte Aufzeichnung jellyfin.recorded.json (Jellyfin 12.4.0) geprüft
 
 import type { HttpFetch } from "../anilist/client"
+import { isRecord, type Json, text } from "../values"
 
 /*
  * The client of a Jellyfin server: the Authorization line, the calls for signing in, series, seasons and episodes, and
@@ -14,8 +15,6 @@ import type { HttpFetch } from "../anilist/client"
  * - Any status other than 200, an answer that is not JSON or a timeout after 10 s: `JellyfinFailure`.
  * - One server at a time, but everything carries the server's id (`ServerId` of the sign-in).
  */
-
-type Json = Record<string, unknown>
 
 const JELLYFIN_CLIENT = "Seanime Mobile"
 const JELLYFIN_TIMEOUT_MS = 10_000
@@ -111,9 +110,6 @@ export class JellyfinFailure extends Error {
         this.timedOut = timedOut
     }
 }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 const count = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null)
 const quoted = (value: string) => `"${value.replace(/"/g, "'")}"`
 

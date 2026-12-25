@@ -8,12 +8,11 @@ import {
 import type { ServerShow } from "./match"
 import type { PlaybackReport } from "./playback"
 import type { ServerKind } from "./source"
+import type { Json } from "../values"
 
 /*
  * Jellyfin, Silo and Emby as a `MediaServer`: one client (client.ts), Emby in its own dialect (`identity.dialect`).
  */
-
-type Json = Record<string, unknown>
 
 export const REQUESTS_AT_ONCE = 4
 export const TICKS_PER_SECOND = 10_000_000

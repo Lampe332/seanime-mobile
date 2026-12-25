@@ -2,7 +2,8 @@
 
 import { eq, inArray } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"
-import { listAccountService, updateProgressOf } from "../anilist/changes"
+import { listAccountService } from "../anilist/change-queue"
+import { updateProgressOf } from "../anilist/changes"
 import { askAnilist, clientFor } from "../anilist/client"
 import { HISTORY_TITLES } from "../anilist/queries"
 import { keepAnswer, storedEntry, withoutEmpty } from "../anilist/store"
@@ -15,9 +16,10 @@ import { ownSettingsAndLook } from "../settings/settings"
 import { scrobbleHeard, type ScrobbleEvent } from "../trackers/scrobble"
 import { isTvmazeId, tvmazeMedia } from "../tvmaze/tvmaze"
 import { tellUnsavedEpisode } from "./progress-question"
+import { type Json, recordOf } from "../values"
 
 /*
- * Watch history and progress without the server (phase 5a-2, area `playback`, docs/EIGENER-KERN.md §4p).
+ * Watch history and progress without the server (area `playback`, docs/EIGENER-KERN.md §4p).
  *
  * The player tells over the `videocore` channel what it plays: video-loaded (what), video-status every second and on
  * pause/seek (where), video-completed once at 80 % played (player-logic.ts), video-terminated (closed). With the area
@@ -28,7 +30,6 @@ import { tellUnsavedEpisode } from "./progress-question"
  * `offlineWatched`, and through PATCH continuity/item into `watch_positions` too.
  */
 
-type Json = Record<string, unknown>
 type Environment = CoreEnvironment
 
 const CONTINUITY_KINDS = ["onlinestream", "mediastream", "external_player"] as const
@@ -65,10 +66,6 @@ type Playing = {
 /** The playbacks the player announced, by their id; gone when it closes. */
 const playing = new Map<string, Playing>()
 
-function record(value: unknown): Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Json : {}
-}
-
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 const whole = (value: unknown): value is number => Number.isInteger(value)
 
@@ -94,7 +91,7 @@ async function keep(environment: Environment, position: Position): Promise<void>
     // incognito mode: no trace in the history, so no "Continue watching" either (settings/incognito.ts)
     if (await incognitoOn(environment)) return
     const database = await environment.database()
-    // measuring point: building the row and the statement, up to the database's line (5a-2b)
+    // measuring point: building the row and the statement, up to the database's line
     environment.mark?.("watch position row")
     const now = environment.now()
     const values = {
@@ -132,7 +129,7 @@ export async function continuityItem(request: CoreRequest, environment: Environm
 
 /** PATCH /api/v1/continuity/item: `{ options }` as WatchPositionUpdate; answers true (recorded) */
 export async function updateContinuityItem(request: CoreRequest, environment: Environment): Promise<boolean> {
-    const options = record(record(request.body).options)
+    const options = recordOf(recordOf(request.body).options)
     const { mediaId, episodeNumber, currentTime, duration, kind } = options
     if (!whole(mediaId) || mediaId === 0 || !whole(episodeNumber) || !finite(currentTime) || !finite(duration)) throw new CoreError("invalid options", 400)
     if (!(CONTINUITY_KINDS as readonly unknown[]).includes(kind)) throw new CoreError("invalid kind", 400)
@@ -142,7 +139,7 @@ export async function updateContinuityItem(request: CoreRequest, environment: En
 
 /** DELETE /api/v1/continuity/item `{ mediaId }`: the History screen takes one anime out of the history (never AniList) */
 export async function removeContinuityItem(request: CoreRequest, environment: Environment): Promise<boolean> {
-    const mediaId = record(request.body).mediaId
+    const mediaId = recordOf(request.body).mediaId
     if (!whole(mediaId) || mediaId === 0) throw new CoreError("invalid id", 400)
     const database = await environment.database()
     await inOrder(database, () => database.delete(watchPositions).where(eq(watchPositions.mediaId, mediaId)))
@@ -162,7 +159,7 @@ export async function clearContinuityHistory(_request: CoreRequest, environment:
  * and cover only) and kept; while AniList cannot be reached such a title is missing.
  */
 export async function historyMedia(request: CoreRequest, environment: Environment): Promise<Record<string, unknown>> {
-    const ids = record(request.body).ids
+    const ids = recordOf(request.body).ids
     if (!Array.isArray(ids) || ids.some(id => !whole(id) || id === 0)) throw new CoreError("invalid ids", 400)
     if (ids.length === 0) return {}
     const database = await environment.database()
@@ -193,9 +190,9 @@ export async function historyMedia(request: CoreRequest, environment: Environmen
         async () => {
             const titles: Json[] = []
             for (let page = 1; ; page++) {
-                const data = record((await askAnilist(clientFor(environment), HISTORY_TITLES, { ids: unknown, page })).Page)
-                titles.push(...((Array.isArray(data.media) ? data.media : []) as unknown[]).map(record).filter(media => whole(media.id)))
-                if (record(data.pageInfo).hasNextPage !== true) return titles
+                const data = recordOf((await askAnilist(clientFor(environment), HISTORY_TITLES, { ids: unknown, page })).Page)
+                titles.push(...((Array.isArray(data.media) ? data.media : []) as unknown[]).map(recordOf).filter(media => whole(media.id)))
+                if (recordOf(data.pageInfo).hasNextPage !== true) return titles
             }
         },
         async titles => {
@@ -210,7 +207,7 @@ export async function historyMedia(request: CoreRequest, environment: Environmen
 }
 
 const titled = (media: unknown): boolean => {
-    const title = record(record(media).title)
+    const title = recordOf(recordOf(media).title)
     return [title.userPreferred, title.romaji, title.english].some(name => typeof name === "string" && name !== "")
 }
 
@@ -220,7 +217,7 @@ const historyQuestion = (id: number) => `${HISTORY_QUESTION}${id}`
 /** The library part of the settings, the core's own. */
 async function librarySettings(environment: Environment): Promise<Json> {
     const settings = (await ownSettingsAndLook(await environment.database())).settings
-    return record(record(settings).library)
+    return recordOf(recordOf(settings).library)
 }
 
 /**
@@ -229,22 +226,22 @@ async function librarySettings(environment: Environment): Promise<Json> {
  * before says nothing here.
  */
 function streamedNumber(info: Json): number | null {
-    const number = info.playbackType === "onlinestream" ? record(info.onlinestreamParams).episodeNumber : null
-    const media = record(info.media)
+    const number = info.playbackType === "onlinestream" ? recordOf(info.onlinestreamParams).episodeNumber : null
+    const media = recordOf(info.media)
     const beyond = (last: unknown) => whole(last) && last > 0 && (number as number) > last
-    return whole(number) && number > 0 && !beyond(media.episodes) && !beyond(record(media.nextAiringEpisode).episode) ? number : null
+    return whole(number) && number > 0 && !beyond(media.episodes) && !beyond(recordOf(media.nextAiringEpisode).episode) ? number : null
 }
 
 async function announced(environment: Environment, payload: Json, clientId: string): Promise<string> {
-    const info = record(record(payload.state).playbackInfo)
-    const media = record(info.media)
-    const episode = record(info.episode)
+    const info = recordOf(recordOf(payload.state).playbackInfo)
+    const media = recordOf(info.media)
+    const episode = recordOf(info.episode)
     const id = typeof info.id === "string" ? info.id : ""
     const mediaId = media.id
     const episodeNumber = whole(episode.progressNumber) ? episode.progressNumber : whole(episode.episodeNumber) ? episode.episodeNumber : streamedNumber(info)
     if (!id || !whole(mediaId) || !whole(episodeNumber)) return ""
     const library = await librarySettings(environment)
-    const localFile = record(info.localFile)
+    const localFile = recordOf(info.localFile)
     // the player's next episode comes without "video-terminated" for the one before: that one is over, it is forgotten
     // (before, every episode of a session stayed in memory)
     for (const [other, was] of playing) {
@@ -349,10 +346,10 @@ export function playingOf(id: string): { mediaId: number, episodeNumber: number 
  * status every second only updates memory and writes at most every SAVE_EVERY_MS, so it stays cheap.
  */
 export async function hearPlayer(message: PlayerMessage, environment: Environment): Promise<string> {
-    const payload = record(message.payload)
+    const payload = recordOf(message.payload)
     if (message.type === "video-loaded") {
         const line = await announced(environment, payload, message.clientId ?? "")
-        const loadedId = record(record(payload.state).playbackInfo).id
+        const loadedId = recordOf(recordOf(payload.state).playbackInfo).id
         if (typeof loadedId === "string") tellTrackers("loaded", loadedId, environment)
         return line
     }

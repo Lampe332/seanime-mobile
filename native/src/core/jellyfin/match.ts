@@ -2,6 +2,7 @@
 
 import { titleScore } from "../library/local-files"
 import { type JellyfinEpisode, type JellyfinSeason, type JellyfinSeries, providerId } from "./client"
+import { isRecord, type Json } from "../values"
 
 /*
  * Which episodes of a media server belong to an AniList title. The question is asked from the title's side: not "which
@@ -22,8 +23,6 @@ import { type JellyfinEpisode, type JellyfinSeason, type JellyfinSeries, provide
  * - Check over all titles: no server episode belongs to two titles. A certain match beats an uncertain one, then the
  *   earlier rule wins; when that is a tie the episode is dropped from both.
  */
-
-type Json = Record<string, unknown>
 
 export type MatchRule = "S1" | "S2" | "S3" | "S4"
 const RULES: MatchRule[] = ["S1", "S2", "S3", "S4"]
@@ -65,8 +64,6 @@ export interface TitleMatch {
     certain: boolean
     episodes: EpisodeMatch[]
 }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null)
 
 /** The season number of a server episode: `ParentIndexNumber`, else the index of its season */

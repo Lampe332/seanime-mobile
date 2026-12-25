@@ -4,6 +4,7 @@ import { keepAnswer, storedAnswerWithTime } from "../anilist/store"
 import { CoreError } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { askTmdb, TMDB_TOKEN_INVALID, TMDB_TOKEN_SECRET, type TmdbClient, tmdbToken } from "./client"
+import { isRecord, text } from "../values"
 
 /*
  * What TMDB adds where AniList and ani.zip have gaps: pictures, the episodes of a season (also in German) and the
@@ -40,9 +41,6 @@ export type TmdbSeason = { number: number, episodes: TmdbEpisode[] }
 type TmdbExternalIds = { imdbId: string | null, tvdbId: number | null }
 
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "sleep">
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
-const text = (value: unknown): string => (typeof value === "string" ? value : "")
 const textOrNull = (value: unknown): string | null => (typeof value === "string" && value !== "" ? value : null)
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0)
 const isId = (id: number) => Number.isInteger(id) && id > 0

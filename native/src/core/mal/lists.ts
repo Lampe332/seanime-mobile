@@ -1,6 +1,6 @@
 // geschrieben nach: Bauplan MAL Teil A (Stück S3: MAL-Listen lesen und in AniList-Form in den Speicher, §4 Zuordnung, §5 Fehler), öffentliche MAL-API-v2-Doku (GET /users/@me/animelist und /mangalist: fields, limit bis 1000, nsfw, paging.next); MAL-Angaben bis S6 unbelegt
 
-import { listsWithWaitingChanges } from "../anilist/changes"
+import { listsWithWaitingChanges } from "../anilist/change-queue"
 import { type ListCollection, type ListKind, keepAnswer, keepCollection, storedAnswer, storedCollection } from "../anilist/store"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment } from "../registry"
@@ -9,6 +9,8 @@ import { MAL_API_URL } from "./config"
 import { type KnownTitle, type MalTitle, knownTitles, lookUpTitles, malTagsQuestion, needsLookup } from "./ids"
 import { type MalListItem, entryFromMal, groupIntoLists, secondsFromMal } from "./mapping"
 import type { ListService } from "./auth"
+import type { Json } from "../values"
+import { errorText } from "../errors"
 
 /*
  * While MyAnimeList is the list service, the user's lists come from MAL and are kept as AniList's would be: the same
@@ -17,7 +19,6 @@ import type { ListService } from "./auth"
  * `GET /api/v1/mal/unmatched`; two MAL titles on one AniList title: the one changed last stays, the other is named there too.
  */
 
-type Json = Record<string, unknown>
 type Query = Record<string, string | number | boolean | undefined>
 type UnmatchedTitle = { malId: number, kind: ListKind, title: string | null }
 
@@ -126,7 +127,7 @@ export async function malCollection(environment: CoreEnvironment, kind: ListKind
             await listsWithWaitingChanges(environment, kind, all)
             emitCoreEvent(kind === "ANIME" ? "refreshed-anilist-anime-collection" : "refreshed-anilist-manga-collection", null)
         }
-        const later = () => rest().catch((error: unknown) => console.log(`[Core] info mal: looking up the rest failed: ${error instanceof Error ? error.message : String(error)}`))
+        const later = () => rest().catch((error: unknown) => console.log(`[Core] info mal: looking up the rest failed: ${errorText(error)}`))
         void (environment.unasked ? environment.unasked("looking up MyAnimeList titles on AniList", later) : later())
     }
     return listsWithWaitingChanges(environment, kind, collection)

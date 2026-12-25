@@ -4,14 +4,15 @@ import { asc, eq } from "drizzle-orm"
 import { storedEntry } from "../anilist/store"
 import { inOrder } from "../database/database"
 import { playlistMove, playlists } from "../database/schema"
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import { emitCoreEvent } from "../events"
 import { episodeCollection } from "../library/library"
 import type { CoreEnvironment, CoreRequest } from "../registry"
 import { type PlayerMessage, playingOf, progressTo } from "./playback"
+import { type Json, recordOf } from "../values"
 
 /*
- * Playlists without the server (phase 5a-4, area `playback`, docs/EIGENER-KERN.md §4p).
+ * Playlists without the server (area `playback`, docs/EIGENER-KERN.md §4p).
  *
  * Interfaces: the playlists in `core.db` (form as recorded: `{ dbId, name, episodes }`), the episodes of an anime to
  * pick from, and the server's playlists moved in once (read from its database, never written).
@@ -23,16 +24,11 @@ import { type PlayerMessage, playingOf, progressTo } from "./playback"
  * episode when it ends (player-screen.tsx, the playlist's "next"), so the core moves on only when asked.
  */
 
-type Json = Record<string, unknown>
 type Environment = CoreEnvironment
 type Playlist = { dbId: number, name: string, episodes: Json[] }
 
 /** What the screens send over the `playlist` channel (global-playlist-manager.tsx) */
 export type PlaylistMessage = { type: string, payload?: unknown }
-
-function record(value: unknown): Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value) ? value as Json : {}
-}
 
 const whole = (value: unknown): value is number => Number.isInteger(value)
 
@@ -50,7 +46,7 @@ function nameOf(body: Json): string {
 function episodesOf(body: Json): Json[] {
     if (body.episodes === undefined || body.episodes === null) return []
     if (!Array.isArray(body.episodes)) throw new CoreError("invalid episodes", 400)
-    return body.episodes.map(record)
+    return body.episodes.map(recordOf)
 }
 
 const answerOf = (row: typeof playlists.$inferSelect): Playlist => ({ dbId: row.dbId, name: row.name, episodes: row.episodes })
@@ -64,8 +60,8 @@ function episodesInValue(value: unknown): Json[] | null {
     if (text === null) return null
     try {
         const parsed: unknown = JSON.parse(text)
-        const list = Array.isArray(parsed) ? parsed : record(parsed).episodes
-        return Array.isArray(list) ? list.map(record) : null
+        const list = Array.isArray(parsed) ? parsed : recordOf(parsed).episodes
+        return Array.isArray(list) ? list.map(recordOf) : null
     }
     catch {
         return null
@@ -96,7 +92,7 @@ function moveServerPlaylists(environment: Environment): Promise<void> {
         }
         catch (error) {
             outcome = "failed"
-            reason = error instanceof Error ? error.message : String(error)
+            reason = errorText(error)
         }
         const now = environment.now()
         const values: (typeof playlists.$inferInsert)[] = []
@@ -137,7 +133,7 @@ export async function allPlaylists(_request: CoreRequest, environment: Environme
 
 /** POST /api/v1/playlist: `{ name, episodes }` → the new playlist */
 export async function createPlaylist(request: CoreRequest, environment: Environment): Promise<Playlist> {
-    const body = record(request.body)
+    const body = recordOf(request.body)
     const name = nameOf(body)
     const episodes = episodesOf(body)
     await moveServerPlaylists(environment)
@@ -149,7 +145,7 @@ export async function createPlaylist(request: CoreRequest, environment: Environm
 
 /** PATCH /api/v1/playlist: `{ dbId, name, episodes }` → the playlist as it is now */
 export async function updatePlaylist(request: CoreRequest, environment: Environment): Promise<Playlist> {
-    const body = record(request.body)
+    const body = recordOf(request.body)
     const dbId = wholeNumber(body.dbId, "dbId")
     const name = nameOf(body)
     const episodes = episodesOf(body)
@@ -169,7 +165,7 @@ export async function updatePlaylist(request: CoreRequest, environment: Environm
 
 /** DELETE /api/v1/playlist: `{ dbId }` → true */
 export async function deletePlaylist(request: CoreRequest, environment: Environment): Promise<boolean> {
-    const dbId = wholeNumber(record(request.body).dbId, "dbId")
+    const dbId = wholeNumber(recordOf(request.body).dbId, "dbId")
     await moveServerPlaylists(environment)
     const database = await environment.database()
     await inOrder(database, () => database.delete(playlists).where(eq(playlists.dbId, dbId)))
@@ -188,14 +184,14 @@ export async function deletePlaylist(request: CoreRequest, environment: Environm
  */
 export async function playlistEpisodes(request: CoreRequest, environment: Environment): Promise<Json[]> {
     const id = wholeNumber(request.path.id, "id")
-    const asked = Number(record(request.query).progress)
+    const asked = Number(recordOf(request.query).progress)
     let progress = Number.isFinite(asked) ? asked : 0
     if (!Number.isFinite(asked)) {
         const entry = await storedEntry(await environment.database(), "ANIME", id)
         progress = typeof entry?.progress === "number" ? entry.progress : 0
     }
     const collection = await episodeCollection({ path: { id: String(id) }, query: undefined, body: undefined }, environment)
-    const episodes = Array.isArray(collection.episodes) ? collection.episodes.map(record) : []
+    const episodes = Array.isArray(collection.episodes) ? collection.episodes.map(recordOf) : []
     return episodes.map(episode => ({
         episode,
         isCompleted: whole(episode.progressNumber) && episode.progressNumber > 0 && episode.progressNumber <= progress,
@@ -213,8 +209,8 @@ type Running = { playlist: Playlist, index: number }
 let running: Running | null = null
 
 function animeOf(episode: Json | undefined): { mediaId: number, episodeNumber: number, totalEpisodes: number } | null {
-    const inner = record(episode?.episode)
-    const anime = record(inner.baseAnime)
+    const inner = recordOf(episode?.episode)
+    const anime = recordOf(inner.baseAnime)
     const episodeNumber = whole(inner.progressNumber) ? inner.progressNumber : inner.episodeNumber
     if (!whole(anime.id) || !whole(episodeNumber)) return null
     return { mediaId: anime.id, episodeNumber, totalEpisodes: whole(anime.episodes) ? anime.episodes : 0 }
@@ -223,9 +219,9 @@ function animeOf(episode: Json | undefined): { mediaId: number, episodeNumber: n
 /** The same episode as mobile-playlist-state.ts `samePlaylistEpisode` compares it */
 function sameEpisode(a: Json | undefined, b: Json | undefined): boolean {
     if (!a || !b) return false
-    const x = record(a.episode)
-    const y = record(b.episode)
-    return x.aniDBEpisode === y.aniDBEpisode && record(x.baseAnime).id === record(y.baseAnime).id && x.episodeNumber === y.episodeNumber
+    const x = recordOf(a.episode)
+    const y = recordOf(b.episode)
+    return x.aniDBEpisode === y.aniDBEpisode && recordOf(x.baseAnime).id === recordOf(y.baseAnime).id && x.episodeNumber === y.episodeNumber
 }
 
 const say = (type: string, payload?: unknown) => emitCoreEvent("playlist", { type, payload })
@@ -252,7 +248,7 @@ async function markWatched(environment: Environment, tell = true): Promise<void>
 
 /** Hears one message of the screens on the `playlist` channel. Returns a short line of what was done ("" for nothing). */
 export async function hearPlaylist(message: PlaylistMessage, environment: Environment): Promise<string> {
-    const payload = record(message.payload)
+    const payload = recordOf(message.payload)
     switch (message.type) {
         case "current-playlist":
             tellCurrent()
@@ -283,7 +279,7 @@ export async function hearPlaylist(message: PlaylistMessage, environment: Enviro
             if (payload.isCurrentCompleted === true) {
                 const anime = animeOf(running.playlist.episodes[running.index])
                 // the other episode does not wait for the list, and starts too when the list refuses the progress
-                if (anime) sent = progressTo(environment, anime).catch((error: unknown) => `progress not sent (${error instanceof Error ? error.message : String(error)})`)
+                if (anime) sent = progressTo(environment, anime).catch((error: unknown) => `progress not sent (${errorText(error)})`)
                 // the screens hear of it with the move to the other episode
                 await markWatched(environment, false)
             }
@@ -315,12 +311,12 @@ export async function playlistHearsPlayer(message: PlayerMessage, environment: E
     if (!running) return ""
     const current = animeOf(running.playlist.episodes[running.index])
     if (!current) return ""
-    const payload = record(message.payload)
+    const payload = recordOf(message.payload)
     if (message.type === "video-loaded") {
-        const info = record(record(payload.state).playbackInfo)
-        const episode = record(info.episode)
+        const info = recordOf(recordOf(payload.state).playbackInfo)
+        const episode = recordOf(info.episode)
         const episodeNumber = whole(episode.progressNumber) ? episode.progressNumber : episode.episodeNumber
-        if (record(info.media).id !== current.mediaId || episodeNumber !== current.episodeNumber) return ""
+        if (recordOf(info.media).id !== current.mediaId || episodeNumber !== current.episodeNumber) return ""
         say("playing-episode")
         return `playlist episode ${running.index + 1} plays`
     }

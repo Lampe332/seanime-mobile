@@ -99,7 +99,7 @@ interface LocalData {
 export function coreLocalData(environment: PackageEnvironment, app: {
     appVersion: string
     preferences: () => Record<string, string>
-    /** lib/app-backup-keys.ts isSyncDeviceKey: the file backup's device keys and the app's language */
+    /** lib/backup/app-backup-keys.ts isSyncDeviceKey: the file backup's device keys and the app's language */
     isDeviceKey: (key: string) => boolean
     /** Writes `preferences` into the app's store and takes the `removed` keys out of it */
     writePreferences: (preferences: Record<string, string>, removed: string[]) => void

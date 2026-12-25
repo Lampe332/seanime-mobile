@@ -6,20 +6,16 @@ import { mangaPreferences } from "../database/schema"
 import { CoreError } from "../errors"
 import type { CoreRequest } from "../registry"
 import type { StreamEnvironment } from "../streams/onlinestream"
+import { isRecord, type Json } from "../values"
 
 /*
- * The source and chapter filters the user chose per manga (phase 4a-2, §4n), in core.db. The server's ones are read
+ * The source and chapter filters the user chose per manga (§4n), in core.db. The server's ones are read
  * once (its answer to GET /manga/preferences, read only), the first time they are needed while the server is there; a
  * choice made in the core before wins over it. The source refresh stays a job of the server: when one of its jobs has
  * ended with changes, the core takes the server's choice for exactly those manga, once per job.
  */
 
-type Json = Record<string, unknown>
 type Entry = { provider: string, filters: Json }
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 function entriesOf(value: unknown): Map<number, Entry> {
     const found = new Map<number, Entry>()

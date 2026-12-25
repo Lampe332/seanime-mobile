@@ -1,4 +1,7 @@
 // geschrieben nach: Seanime-Original github.com/5rahim/seanime internal/library/scanner/config.go, matcher.go, hydrator.go (Schema und Regeln, gelesen 25.11.2026); kein Server-Quelltext übernommen
+
+import { isRecord, text } from "../values"
+import { errorText } from "../errors"
 /*
  * The scanner rules of the settings (`library.scannerConfig`), in the original's form (Seanime, internal/library/scanner/
  * config.go, matcher.go, hydrator.go):
@@ -11,8 +14,6 @@
  * Go's `(?i)` at the start becomes the flag "i". Against freezing: at most 200 rules, patterns of at most 500 characters.
  */
 
-type Json = Record<string, unknown>
-
 export const MAX_RULES = 200
 export const MAX_PATTERN = 500
 
@@ -23,8 +24,6 @@ type HydrationRule = { pattern: RegExp, mediaId: number, files: HydrationFile[] 
 type ScannerConfig = { matching: MatchingRule[], hydration: HydrationRule[], problems: string[] }
 
 const TYPES = new Set(["main", "special", "nc"])
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
-const text = (value: unknown) => (typeof value === "string" ? value : "")
 
 /** A Go pattern as a JS regex; a reason instead when it is too long or not valid */
 function compile(pattern: string): RegExp | string {
@@ -34,7 +33,7 @@ function compile(pattern: string): RegExp | string {
         return new RegExp(ignoreCase ? pattern.slice(4) : pattern, ignoreCase ? "i" : "")
     }
     catch (error) {
-        return `invalid pattern (${error instanceof Error ? error.message : String(error)})`
+        return `invalid pattern (${errorText(error)})`
     }
 }
 
@@ -47,7 +46,7 @@ export function readScannerConfig(value: unknown): ScannerConfig {
         root = JSON.parse(value)
     }
     catch (error) {
-        config.problems.push(`not valid JSON (${error instanceof Error ? error.message : String(error)})`)
+        config.problems.push(`not valid JSON (${errorText(error)})`)
         return config
     }
     if (!isRecord(root)) {

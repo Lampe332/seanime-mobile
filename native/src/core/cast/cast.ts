@@ -9,10 +9,10 @@ import {
 } from "./upnp"
 
 /*
- * Casting to a TV over DLNA (UPnP MediaRenderer) without the server (phase 7c-1, docs/EIGENER-KERN.md §4r): the search,
+ * Casting to a TV over DLNA (UPnP MediaRenderer) without the server (docs/EIGENER-KERN.md §4r): the search,
  * a session on one TV and its control. The app's cast panel hears the same "dlna-cast" events the server sent. Playing
  * needs an address the TV can reach: a source of the network that needs no headers is handed on as it is; a file of the
- * device and a torrent stream of the core are shared through the outlet into the Wi-Fi (phase 7b), only while the TV
+ * device and a torrent stream of the core are shared through the outlet into the Wi-Fi, only while the TV
  * plays them: every share ends with the session (stop, another video, the TV gone, forward-close).
  */
 
@@ -22,7 +22,7 @@ export type CastSearcher = {
     search: (message: string, waitMs: number) => Promise<string[]>
 }
 
-/** The device's side of the outlet into the local network (phase 7b): every answer is `http://<address>:<port>/<token>/<name>` */
+/** The device's side of the outlet into the local network: every answer is `http://<address>:<port>/<token>/<name>` */
 export type CastOutlet = {
     /** A file of the device (path or `file://`), for a receiver at `toward` (its IPv4 address; "" for the Wi-Fi's) */
     shareFile: (path: string, toward: string) => Promise<string>
@@ -226,7 +226,7 @@ type Sharing = Pick<CastEnvironment, "castOutlet">
 /** Where the TV gets the video from: a source of the network as it is, or something of the device to share */
 type CastSource = { kind: "network", url: string } | { kind: "file", path: string } | { kind: "torrent", infoHash: string, index: number }
 
-/** The torrent area's outlet for the app's player (phase 6b-2): `http://127.0.0.1:<port>/<token>/<info hash>/<index>/<name>` */
+/** The torrent area's outlet for the app's player: `http://127.0.0.1:<port>/<token>/<info hash>/<index>/<name>` */
 const TORRENT_OUTLET = /^http:\/\/127\.0\.0\.1:\d{1,5}\/[0-9a-f]{32}\/([0-9a-f]{40})\/(\d+)\/[^/?#]+$/
 
 /** Reads what the app asks to cast; `headers` (as a request may name them) cannot be given to a TV */

@@ -2,6 +2,7 @@
 
 import type { HttpFetch } from "../anilist/client"
 import type { JellyfinIdentity } from "../jellyfin/client"
+import { isRecord, type Json } from "../values"
 
 /*
  * The client of Plex (plex.tv and a Plex Media Server): the header lines, one call, its failure. Own rules:
@@ -11,8 +12,6 @@ import type { JellyfinIdentity } from "../jellyfin/client"
  * - The token never goes into an address, and a failure names the status or the time limit, never the address.
  * - Any status other than 2xx, an answer that is not JSON or a timeout (10 s, or the caller's): `PlexFailure`.
  */
-
-type Json = Record<string, unknown>
 
 export const PLEX_PRODUCT = "Seanime Mobile"
 const PLEX_TIMEOUT_MS = 10_000
@@ -30,8 +29,6 @@ export class PlexFailure extends Error {
         this.status = status
     }
 }
-
-export const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 export const text = (value: unknown) => (typeof value === "string" ? value : typeof value === "number" ? String(value) : "")
 export const count = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null)
 export const records = (value: unknown): Json[] => (Array.isArray(value) ? value.filter(isRecord) : [])

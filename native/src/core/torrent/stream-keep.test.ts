@@ -5,23 +5,11 @@ import { sqlDriverFor } from "@/api/client/core-database"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { coreAnswerFor } from "../index"
-import type { OfflineNetwork } from "../offline/offline"
+import type { OfflineNetwork } from "../offline/types"
 import { type CoreEnvironment } from "../registry"
 import { forgetTorrentClient } from "./client"
-import {
-    PRELOAD_AT,
-    PRELOAD_PRIORITY,
-    PRELOAD_RETRY_MS,
-    type TorrentDevice,
-    type TorrentDeviceFile,
-    type TorrentDeviceStatus,
-    allLoaded,
-    forgetTorrentStream,
-    preloadDue,
-    preloadedTorrent,
-    runningTorrentStream,
-    torrentHearsPlayer,
-} from "./torrent"
+import { PRELOAD_AT, PRELOAD_PRIORITY, PRELOAD_RETRY_MS, allLoaded, forgetTorrentStream, preloadDue, preloadedTorrent, runningTorrentStream, torrentHearsPlayer } from "./torrent"
+import type { TorrentDevice, TorrentDeviceFile, TorrentDeviceStatus } from "./device"
 
 type Json = Record<string, unknown>
 

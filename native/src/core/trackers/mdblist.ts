@@ -8,6 +8,7 @@ import { tmdbExternalIds } from "../tmdb/tmdb"
 import { isTvmazeId, toTvmazeId } from "../tvmaze/tvmaze"
 import { TRACKER_SECRETS } from "./config"
 import { saveAccount, sessionOf } from "./store"
+import { isRecord, type Json } from "../values"
 
 /*
  * MDBList, read only: the user's own API key (kept on this device, never in SYNCED_SECRETS), its daily allowance, the
@@ -26,7 +27,6 @@ const MDBLIST_LISTS_FRESH_MS = 60 * 60 * 1000
 const TIMEOUT_MS = 10_000
 
 type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now" | "secret"> & Partial<Pick<CoreEnvironment, "keepSecret" | "sleep">>
-type Json = Record<string, unknown>
 
 type MdblistLimits = { requests: number, used: number }
 /** valid: null when MDBList could not be asked */
@@ -34,8 +34,6 @@ type MdblistKeyStatus = { hasKey: boolean, valid: boolean | null, limits: Mdblis
 type MdblistRating = { source: string, value: number, votes: number | null, url: string | null }
 type MdblistList = { id: number, name: string, slug: string | null, mediatype: string | null, items: number }
 type MdblistListItem = { id: number, rank: number | null, title: string, imdbId: string | null, mediatype: string | null, year: number | null }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const isImdbId = (value: unknown): value is string => typeof value === "string" && /^tt\d+$/.test(value)
 const numberOf = (value: unknown): number | null => typeof value === "number" && Number.isFinite(value) ? value : null
 const textOf = (value: unknown): string | null => typeof value === "string" && value.trim() ? value.trim() : null

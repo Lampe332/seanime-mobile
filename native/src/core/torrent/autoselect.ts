@@ -7,34 +7,33 @@ import { CoreError } from "../errors"
 import { parse } from "../extensions/helpers/prelude/habari"
 import { plainTitle } from "../library/local-files"
 import type { CoreEnvironment, CoreRequest } from "../registry"
+import { isRecord, type Json } from "../values"
 
 /*
  * The auto-select profile (one at a time, kept in core.db, table `torrent_kept`) and the core's own rule for picking a
- * torrent when the user lets the app choose (docs/EIGENER-KERN.md §4q, phase 6c-1). The rule, in this order:
+ * torrent when the user lets the app choose (docs/EIGENER-KERN.md §4q). The rule, in this order:
  *
  * 0. A provider whose every torrent (three or more) says the same seeder number does not count: its number is unknown
- *    (phase 6e, `providersWithoutCount`).
+ *    (`providersWithoutCount`).
  * 1. Out: no way to the torrent (no magnet, no info hash, no provider to ask), no way to its data (nobody seeds it as
- *    counted, its magnet link names no web seed, and an unknown number comes without a `.torrent` file over HTTPS –
- *    phases 6b-3, 6e), fewer counted seeders than the profile's minimum, a term of `excludeTerms` in the name, outside `minSize`/`maxSize`,
+ *    counted, its magnet link names no web seed, and an unknown number comes without a `.torrent` file over HTTPS),
+ *    fewer counted seeders than the profile's minimum, a term of `excludeTerms` in the name, outside `minSize`/`maxSize`,
  *    a resolution the profile does not list (when it lists some), a preference "never" that applies (batch, best
  *    release, several audio tracks, several subtitles), a preference "only" that does not, a required language, codec
  *    or source that is missing, a torrent of another episode (a batch, or a name without an episode, stays in), and a
- *    name dated for another show (4.2.0 E, `namesOtherYear`): it carries a year as a word, and none of its years lies
+ *    name dated for another show (`namesOtherYear`): it carries a year as a word, and none of its years lies
  *    within one of the anime's start year. That is the live-action series ("ONE.PIECE.2023.S01E01…" for the One Piece
  *    of 1999), the remake for the original and the original for the remake ("Hunter x Hunter (2011)"). A later season
  *    named with the series' earlier year ("Frieren (2023) S02E05") stays in; without a start year nothing is read.
- *    A film (`isMovieRelease`, "One Piece - Movie 01") is out for an anime whose format is known and not MOVIE (4.2.0 E).
+ *    A film (`isMovieRelease`, "One Piece - Movie 01") is out for an anime whose format is known and not MOVIE.
  * 2. The rest is ordered by: the way to the data (counted seeders, then a web seed in the magnet link, then an unknown
  *    number with a `.torrent` file) → resolution (the profile's order, else the settings' preferred resolution first, else the
  *    higher one) → preferences (+1 for each "prefer" that applies, −1 for each "avoid") plus one for each preferred
  *    language, codec and source found → release group (the profile's order, listed ones first) → provider (the
- *    profile's order) → seeders → the smaller download. With `preferLargerFiles` (4.2.0, off by default) the larger
+ *    profile's order) → seeders → the smaller download. With `preferLargerFiles` (off by default) the larger
  *    download comes right after the provider, before the seeders: among equals the bigger release, the better quality.
  * 3. The first one wins; none left: no choice (the caller says so).
  */
-
-type Json = Record<string, unknown>
 
 export type AutoSelectProfile = {
     dbId: number
@@ -55,7 +54,7 @@ export type AutoSelectProfile = {
     minSeeders?: number
     minSize?: string
     maxSize?: string
-    /** 4.2.0: among otherwise equal torrents the larger one before the one with more seeders; only kept when true */
+    /** among otherwise equal torrents the larger one before the one with more seeders; only kept when true */
     preferLargerFiles?: boolean
 }
 
@@ -72,8 +71,6 @@ export function emptyProfile(): AutoSelectProfile {
         requireLanguage: false, requireCodec: false, requireSource: false,
     }
 }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 
 /** A profile as the screens send it, in the recorded form: an empty list is null, unknown fields are left out */
 export function profileOf(value: unknown): AutoSelectProfile {
@@ -170,7 +167,7 @@ export function decodeEntities(text: string) {
 }
 
 /**
- * A film rather than an episode (4.2.0 E): the parser's type ("Movie", "Movies"), or a word for it in the name ("Film
+ * A film rather than an episode: the parser's type ("Movie", "Movies"), or a word for it in the name ("Film
  * Red", "Gekijouban", "劇場版"). Its number counts films: "One Piece - Movie 01" is no episode 1 of the series.
  */
 export function isMovieRelease(name: string, animeTypes: unknown): boolean {
@@ -249,7 +246,7 @@ const SEASON_WORDS: Record<string, number> = { first: 1, second: 2, third: 3, fo
 const SEASON_IN_TITLE = [/\b(?:season|saison|staffel) ?(\d{1,2})\b/, /\b(\d{1,2})(?:st|nd|rd|th) season\b/, /\bs(\d{1,2})\b/, /\b(first|second|third|fourth|fifth|sixth) season\b/]
 
 /**
- * The season of an anime (4.6.0 PL4): the one its titles name ("Sousou no Frieren 2nd Season", "Spy x Family Season 2");
+ * The season of an anime: the one its titles name ("Sousou no Frieren 2nd Season", "Spy x Family Season 2");
  * a title without one is season 1, unless its episodes number on from earlier seasons (`absoluteOffset` > 0): then
  * unknown (0), as for a sequel named by its arc.
  */
@@ -272,7 +269,7 @@ function namesOtherSeason(read: Pick<ReadTorrent, "seasons">, season = 0): boole
 
 /**
  * Whether the torrent is of another show than the wanted anime (step 1's last cases): a name dated for another show,
- * a film for an anime whose format is known and not MOVIE, or (4.6.0) a name of other seasons only ("Judas … (Season 2)"
+ * a film for an anime whose format is known and not MOVIE, or a name of other seasons only ("Judas … (Season 2)"
  * for season 1). The torrent search's "Recommended" order puts these last.
  */
 export function isOtherShow(read: Pick<ReadTorrent, "torrent" | "episodes" | "seasons" | "movie">, wanted: Pick<AutoSelectWanted, "episodeNumber" | "startYear" | "format" | "season">): boolean {
@@ -312,7 +309,7 @@ export function torrentFileAddressOf(torrent: Json): string {
 }
 
 /**
- * The providers that do not count seeders (phase 6e): every torrent of theirs in the list – three or more – says the
+ * The providers that do not count seeders: every torrent of theirs in the list – three or more – says the
  * same number. A real swarm count is never the same for that many torrents; such a number (one provider says "1" for
  * everything) is no count, and the rule reads it as unknown.
  */

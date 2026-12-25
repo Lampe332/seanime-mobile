@@ -1,6 +1,7 @@
 // geschrieben nach: Bauplan MAL Teil A (Stück S2, Abschnitt 4 „Abbildungsregeln"), der öffentlichen MyAnimeList-API-v2-Doku (myanimelist.net/apiconfig/references/api/v2: animelist, mangalist, my_list_status) und den aufgezeichneten AniList-Antworten (anilist.recorded.json: Form der Einträge und Listen); kein Server-Quelltext
 
 import type { ListCollection, ListKind } from "../anilist/store"
+import type { Json } from "../values"
 
 /*
  * How MyAnimeList's list entries and AniList's stand for each other. Pure: no network, no database.
@@ -14,7 +15,6 @@ import type { ListCollection, ListKind } from "../anilist/store"
  * - The form sent to MAL carries only what the change sets, never comments, tags, priority or rewatch_value.
  */
 
-type Json = Record<string, unknown>
 export type FuzzyDate = { year?: number | null, month?: number | null, day?: number | null }
 
 /** One element of `data[]` in `/users/@me/animelist` or `/users/@me/mangalist` */

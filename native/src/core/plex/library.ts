@@ -6,14 +6,13 @@ import type { ServerShow } from "../jellyfin/match"
 import { type KeptShows, readEachShow } from "../jellyfin/server"
 import type { MediaServerEnvironment, ServerSession } from "../mediaserver/server"
 import { askPlex, containerOf, count, plexUrl, records, text } from "./client"
+import type { Json } from "../values"
 
 /*
  * A Plex server's library in the shared form of match.ts `ServerShow`, so that matching, mapping by hand and the
  * kept series stay the same: `id` = `ratingKey`, seasons from `/children`, episodes from `/allLeaves`, media sources
  * from `Media[].Part[]`, provider ids from `Guid[]` (and the old HAMA agent's `guid`). Plex has no AniList id.
  */
-
-type Json = Record<string, unknown>
 
 const PLEX_PAGE = 200
 /** Plex `streamType` → the stream type Jellyfin names */

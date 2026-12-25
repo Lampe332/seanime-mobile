@@ -1,6 +1,6 @@
 // geschrieben nach: Plan Tracking-Dienste (Lauf L1), Kern ohne Trakt
 
-import { CoreError } from "../errors"
+import { CoreError, errorText } from "../errors"
 import type { CoreEnvironment } from "../registry"
 import { adapterOf, SLOW_DOWN_MS, trackerAvailable, waitFor } from "./config"
 import { sendTrackerQueue } from "./queue"
@@ -95,7 +95,7 @@ export async function startTrackerDevice(value: unknown, environment: CoreEnviro
     try {
         code = await flow.start()
     } catch (error) {
-        console.log(`[Core] info tracker: ${service} sign-in could not start: ${error instanceof Error ? error.message : String(error)}`)
+        console.log(`[Core] info tracker: ${service} sign-in could not start: ${errorText(error)}`)
         throw new CoreError("The service could not be reached", 502)
     }
     flows.set(service, flow)

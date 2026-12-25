@@ -97,7 +97,7 @@ describe("the screens of what phase 7f gave up, without the server", () => {
     })
 
     it("offer no debrid download into a folder", () => {
-        expect(read("src/features/entry/torrent-search/torrent-search-phone.tsx")).toContain("const debridOn = false")
+        expect(read("src/features/entry/torrent-search/torrent-download-sheet.tsx")).toContain("const debridOn = false")
     })
 
     it("offer only refreshing the chosen manga sources", () => {

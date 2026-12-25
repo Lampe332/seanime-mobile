@@ -3,6 +3,7 @@
 import { type CoreDatabase, inOrder } from "../database/database"
 import { account, appearance, homeItems, moveParts, settingsSections, watchPositions } from "../database/schema"
 import { APPEARANCE_SHAPE, type Fields, type FieldValue, SETTINGS_SECTIONS, SETTINGS_SHAPE, type SettingsSection } from "../settings/shape"
+import { isRecord } from "../values"
 
 /*
  * The move: what the server has stored in its own files is read once and written into the core's database, part by
@@ -31,7 +32,7 @@ export type OldData = {
 export type SecretStore = {
     read: (name: string) => Promise<string | null>
     write: (name: string, value: string) => Promise<void>
-    /** Removes a value (signing out, phase 5a-3); left out: not available */
+    /** Removes a value (signing out); left out: not available */
     forget?: (name: string) => Promise<void>
 }
 
@@ -78,10 +79,6 @@ type Writer = Parameters<Parameters<CoreDatabase["transaction"]>[0]>[0]
 const done = (outcome: MoveOutcome, count = 0, more: Partial<Done> = {}): Done => ({ outcome, count, extraFields: [], unfitFields: [], ...more })
 
 // ---- reading the server's values ----
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 function decodeUtf8(bytes: Uint8Array): string {
     let text = ""

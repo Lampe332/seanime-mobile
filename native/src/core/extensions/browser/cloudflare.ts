@@ -15,6 +15,7 @@
  */
 
 import { type BrowserDesk, type BrowserDeskParts, type HiddenBrowser, BrowserError, createBrowserDesk } from "./browser"
+import { errorText } from "../../errors"
 
 /**
  * - needs-user: the check asks for a person, or did not pass on its own in time
@@ -116,7 +117,7 @@ function createCloudflarePass(desk: BrowserDesk, parts: { now?: () => number, re
             if (error instanceof BrowserError && error.kind === "time") {
                 throw new CloudflareError("needs-user", `the check at ${host} did not pass on its own within ${timeoutMs / 1000} s${type ? ` (kind "${type}")` : ""}; it asks for a person or refuses this device`)
             }
-            throw new CloudflareError("failed", `the check at ${host} could not be opened: ${error instanceof Error ? error.message : String(error)}`)
+            throw new CloudflareError("failed", `the check at ${host} could not be opened: ${errorText(error)}`)
         }
         finally {
             await session.close()

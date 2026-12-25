@@ -7,7 +7,9 @@ import { type CoreDatabase, openCoreDatabase } from "../database/database"
 import { anilistListEntries, anilistMedia, watchPositions } from "../database/schema"
 import { patchAppSwitches } from "../settings/incognito"
 import { firstStart } from "../settings/settings"
-import { type OfflineDevice, type OfflineEnvironment, type OfflineNetwork, forgetOfflineService, offlineBatch, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot } from "./offline"
+import type { OfflineDevice, OfflineEnvironment, OfflineNetwork } from "./types"
+import { forgetOfflineService } from "./service"
+import { offlineBatch, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot } from "./offline"
 import { MIN_FREE_BYTES, episodesToPrefetch, prefetchBlock, prefetchCountOf, watchingEpisode } from "./prefetch"
 
 const WIFI: OfflineNetwork = { known: true, connected: true, metered: false }

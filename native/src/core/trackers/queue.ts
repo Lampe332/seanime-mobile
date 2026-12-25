@@ -6,6 +6,7 @@ import {
     dropEntries, keepSession, markFailed, markSent, nextTryOf, postpone, readyEntries, retryGivenUp, sessionOf, trackerOverview, trackerServiceOf,
 } from "./store"
 import type { SendAnswer, TrackerAdapter, TrackerEntry, TrackerOverview, TrackerServiceId, TrackerSession } from "./types"
+import { errorText } from "../errors"
 
 /* Sends the queue of one service in order, 1.1 s apart, one sender per service. */
 
@@ -69,7 +70,7 @@ export function startTrackerQueues(environment: CoreEnvironment): Promise<void> 
         const first = !started.has(service)
         started.add(service)
         await retryGivenUp(service, environment, first ? undefined : GIVEN_UP_REST_MS)
-            .catch((error: unknown) => console.log(`[Core] info tracker: ${service} given-up entries stay: ${error instanceof Error ? error.message : String(error)}`))
+            .catch((error: unknown) => console.log(`[Core] info tracker: ${service} given-up entries stay: ${errorText(error)}`))
         await sendTrackerQueue(service, environment)
     })).then(() => undefined)
 }
@@ -92,7 +93,7 @@ export function sendTrackerQueue(service: TrackerServiceId, environment: CoreEnv
         return busy
     }
     const run = drain(service, environment)
-        .catch((error: unknown) => console.log(`[Core] info tracker: ${service} queue stopped: ${error instanceof Error ? error.message : String(error)}`))
+        .catch((error: unknown) => console.log(`[Core] info tracker: ${service} queue stopped: ${errorText(error)}`))
         .finally(() => running.delete(service))
     running.set(service, run)
     return run

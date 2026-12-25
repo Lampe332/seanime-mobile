@@ -6,9 +6,10 @@ import { RELATED_ANIME } from "./queries"
 import { keepAnswer, storedAnswer, storedCollection, withoutEmpty } from "./store"
 import { emitCoreEvent } from "../events"
 import type { CoreEnvironment, CoreRequest } from "../registry"
+import { isRecord, type Json } from "../values"
 
 /*
- * GET /api/v1/anilist/list-missed-sequels (area `anilist`, phase 5a-3, docs/EIGENER-KERN.md §4p). Own rule: the sequels
+ * GET /api/v1/anilist/list-missed-sequels (area `anilist`, docs/EIGENER-KERN.md §4p). Own rule: the sequels
  * (AniList's relation `SEQUEL`) of the anime the user completed that are in none of the user's lists and are out or
  * airing (not "not yet released", not cancelled), each once, the newest (start date) first, at most ten. The relations are
  * asked of AniList 25 anime at a time (a page of 50 held the screens' thread 12 ms while read); the answer is kept and given when AniList fails.
@@ -23,8 +24,6 @@ import type { CoreEnvironment, CoreRequest } from "../registry"
  * was given, the app is told ("refreshed-missed-sequels") and asks again.
  */
 
-type Json = Record<string, unknown>
-
 /** "/2": answers kept before 4.3.1 may be the empty list of lists that were not kept yet */
 const QUESTION = "missed-sequels/2"
 const MOST = 10
@@ -36,10 +35,6 @@ const FRESH_MS = 10 * 60_000
 let reading: Promise<void> | null = null
 /** The lists the kept answer was last read for since the app started, and when */
 let lastRead: { lists: string, at: number } | null = null
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 /** One page of relations; the rate limit reached is waited for (up to AniList's minute) and the page asked again */
 async function relationsPage(client: AnilistClient, ids: number[], page: number): Promise<Json> {

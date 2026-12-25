@@ -74,7 +74,8 @@ import { unmatchedTitles } from "./mal/lists"
 import { startStatus, statusAfterSave } from "./start/start"
 import { reportServerPlayback } from "./jellyfin/playback"
 import { readServerAgain, removeServerMatch, saveServerMatch, setServerSendProgress, signInToServer, signOutOfServer } from "./jellyfin/server-settings"
-import { keepServerToken, playServerFile, serverOverview, serverTitleMatch, withServerFiles, withServerLibrary } from "./jellyfin/source"
+import { keepServerToken, playServerFile, withServerFiles, withServerLibrary } from "./jellyfin/source"
+import { serverOverview, serverTitleMatch } from "./jellyfin/overview"
 import { animeWithEpisodes, episodeCollection, libraryEntry } from "./library/library"
 import { bulkLocalFiles, deleteLocalFiles, entryBulkAction, manualMatch, updateLocalFileData, updateLocalFiles } from "./library/local-files"
 import { fileTree, folderSuggestions, refreshFileTree, removeEmptyDirectories, scanAtStart, scanWhenBack } from "./library/folders"
@@ -90,18 +91,12 @@ import { clearContinuityHistory, continuityHistory, continuityItem, historyMedia
 import { allPlaylists, createPlaylist, deletePlaylist, playlistEpisodes, updatePlaylist } from "./playback/playlists"
 import { addAddon, readAddons, removeAddon, stremioProviders, updateAddon } from "./stremio/addons"
 import { type StreamEnvironment, deleteMapping, emptyCache, episodeList, episodeSource, getMapping, manualMapping, manualSearch } from "./streams/onlinestream"
-import { type OfflineDevice, type OfflineEnvironment, offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot, setOfflineSettings } from "./offline/offline"
+import type { OfflineDevice, OfflineEnvironment } from "./offline/types"
+import { offlineAction, offlineBatch, offlineDownload, offlineNetwork, offlinePosition, offlinePrefetch, offlineSnapshot, setOfflineSettings } from "./offline/offline"
 import type { CoreArea } from "./switches"
-import {
-    type TorrentDevice,
-    deleteTorrentBatchHistory,
-    saveTorrentSettings,
-    startTorrentStream,
-    stopTorrentStream,
-    torrentBatchHistory,
-    torrentFilePreviews,
-    withTorrentSettings,
-} from "./torrent/torrent"
+import type { TorrentDevice } from "./torrent/device"
+import { deleteTorrentBatchHistory, saveTorrentSettings, torrentBatchHistory, withTorrentSettings } from "./torrent/settings"
+import { startTorrentStream, stopTorrentStream, torrentFilePreviews } from "./torrent/torrent"
 import { deleteAutoSelectProfile, getAutoSelectProfile, saveAutoSelectProfile } from "./torrent/autoselect"
 import { keepTorrentStream, torrentClientAction, torrentClientDownload, torrentClientList } from "./torrent/client"
 import { cancelDebridStream, debridFilePreviews, debridTorrents, saveDebridSettings, startDebridStream, withDebridSettings } from "./debrid/debrid"
@@ -126,7 +121,7 @@ export type CoreEnvironment = {
     fetch: HttpFetch
     /** A value of the device's secured storage (the AniList token), or null */
     secret: (name: string) => Promise<string | null>
-    /** Writes a value of the device's secured storage, null forgets it (signing in and out, phase 5a-3); left out: not available */
+    /** Writes a value of the device's secured storage, null forgets it (signing in and out); left out: not available */
     keepSecret?: (name: string, value: string | null) => Promise<void>
     /** The app's version and build (a new build brings a new server program); left out: "" */
     appBuild?: () => string
@@ -157,21 +152,21 @@ export type CoreEnvironment = {
      * sees it like a request. Left out: the work just runs.
      */
     unasked?: (what: string, work: () => Promise<unknown>) => Promise<unknown>
-    /** The server's extensions folder, its file cache (read only) and the sandboxes (phase 3e); left out: not available */
+    /** The server's extensions folder, its file cache (read only) and the sandboxes; left out: not available */
     extensions?: () => Promise<ExtensionPlace>
-    /** The device's side of the downloads: loader, folder of the files, network (phase 4b-B); left out: not available */
+    /** The device's side of the downloads: loader, folder of the files, network; left out: not available */
     offline?: () => Promise<OfflineDevice>
-    /** The rows of the server's table `playlists`, read once from its database (phase 5a-4); null: no database; left out: not available */
+    /** The rows of the server's table `playlists`, read once from its database; null: no database; left out: not available */
     serverPlaylists?: () => Promise<Record<string, unknown>[] | null>
-    /** The device's library folders, read only (phase 5b-1, library/scan.ts); left out: not available */
+    /** The device's library folders, read only (library/scan.ts); left out: not available */
     localFolders?: () => Promise<LocalFolders>
-    /** The device's torrent session and its outlet for the player (phase 6b-2, torrent/torrent.ts); left out: not available */
+    /** The device's torrent session and its outlet for the player (torrent/torrent.ts); left out: not available */
     torrent?: () => Promise<TorrentDevice>
-    /** The device's search into the home network for TVs, SSDP over multicast (phase 7c-1, cast/cast.ts); left out: not available */
+    /** The device's search into the home network for TVs, SSDP over multicast (cast/cast.ts); left out: not available */
     cast?: () => Promise<CastSearcher>
-    /** The outlet into the local network for a TV (phase 7b, cast/cast.ts): files and torrent streams of the device; left out: not available */
+    /** The outlet into the local network for a TV (cast/cast.ts): files and torrent streams of the device; left out: not available */
     castOutlet?: () => Promise<CastOutlet>
-    /** Opens a WebSocket with headers to a Nakama host (phase 7e, nakama/guest.ts); left out: not available */
+    /** Opens a WebSocket with headers to a Nakama host (nakama/guest.ts); left out: not available */
     nakamaSocket?: NakamaSocketOpener
 }
 
@@ -234,14 +229,14 @@ async function offline(environment: CoreEnvironment): Promise<OfflineEnvironment
     }
 }
 
-/** The manga downloads: the manga area's extensions and the device's loader (phase 4b-C2) */
+/** The manga downloads: the manga area's extensions and the device's loader */
 async function mangaDownloadsOf(environment: CoreEnvironment): Promise<MangaDownloadEnvironment> {
     if (!environment.offline) throw new CoreError("downloads are not available here")
     return { manga: await streams(environment), device: await environment.offline(), unasked: environment.unasked }
 }
 
 export const CORE_ROUTES: CoreRoute[] = [
-    // DLNA casting (phase 7c-1): the search answers at once, devices and the session's state follow as "dlna-cast" events
+    // DLNA casting: the search answers at once, devices and the session's state follow as "dlna-cast" events
     { area: "cast", method: "POST", endpoint: "/api/v1/dlna-cast/discover", answer: (_request, environment) => castDiscover(environment) },
     { area: "cast", method: "POST", endpoint: "/api/v1/dlna-cast/start", answer: castStart },
     { area: "cast", method: "POST", endpoint: "/api/v1/dlna-cast/control", answer: castControl },
@@ -252,7 +247,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "cast", method: "POST", endpoint: "/api/v1/dlna-cast/switch-stream", answer: castSwitchStream },
     { area: "cast", method: "POST", endpoint: "/api/v1/dlna-cast/forward", answer: castForward },
     { area: "cast", method: "POST", endpoint: "/api/v1/dlna-cast/forward-close", answer: (_request, environment) => castForwardClose(environment) },
-    // offline (phase 4b-B): the episodes saved on the device, queue and state in core.db, files by the device's loader (offline/, §4o)
+    // offline: the episodes saved on the device, queue and state in core.db, files by the device's loader (offline/, §4o)
     { area: "offline", method: "GET", endpoint: "/api/v1/mobile-offline/snapshot", answer: async (_request, environment) => offlineSnapshot(await offline(environment)) },
     { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/batch", answer: async (request, environment) => offlineBatch(await offline(environment), request.body) },
     { area: "offline", method: "POST", endpoint: "/api/v1/mobile-offline/download", answer: async (request, environment) => offlineDownload(await offline(environment), request.body) },
@@ -267,7 +262,7 @@ export const CORE_ROUTES: CoreRoute[] = [
         endpoint: "/api/v1/extensions/external/fetch",
         answer: (request, environment) => fetchExtensionManifest(textField(request.body, "manifestUri"), environment.fetch),
     },
-    // extensions (phases 3e-1 and 3e-2): the management, installing, updating, editing, uninstalling and switching off;
+    // extensions: the management, installing, updating, editing, uninstalling and switching off;
     // plugins, the development mode and the playground stay with the server (docs/EIGENER-KERN.md §4l)
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/all", answer: async (request, environment) => allExtensions(await manage(environment), request.body) },
     { area: "extensions", method: "GET", endpoint: "/api/v1/extensions/list", answer: async (_request, environment) => listExtensionData(await manage(environment)) },
@@ -287,7 +282,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/edit-payload", answer: async (request, environment) => editExtensionCode(await manage(environment), request.body) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/disabled", answer: async (request, environment) => setExtensionDisabled(await manage(environment), request.body) },
     { area: "extensions", method: "POST", endpoint: "/api/v1/extensions/external/reload", answer: async (request, environment) => reloadExtension(await manage(environment), request.body) },
-    // online streams (phase 3f-1): the extension's work in its sandbox, the user's mappings in core.db (streams/, §4m)
+    // online streams: the extension's work in its sandbox, the user's mappings in core.db (streams/, §4m)
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/episode-list", answer: async (request, environment) => episodeList(await streams(environment), request.body) },
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/episode-source", answer: async (request, environment) => episodeSource(await streams(environment), request.body) },
     { area: "streams", method: "POST", endpoint: "/api/v1/onlinestream/get-mapping", answer: async (request, environment) => getMapping(await streams(environment), request.body) },
@@ -302,13 +297,13 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "streams", method: "DELETE", endpoint: "/api/v1/onlinestream/cache", answer: async (request, environment) => emptyCache(await streams(environment), request.body) },
     // Settings → Logs & cache: one bucket of what the core keeps of the sources, for every entry (cache-bucket.ts)
     { area: "streams", method: "DELETE", endpoint: "/api/v1/filecache/bucket", answer: async request => removeCacheBucket(request.body) },
-    // manga, reading (phase 4a-1): the extension's work in its sandbox, the manga page from AniList (manga/, §4n)
+    // manga, reading: the extension's work in its sandbox, the manga page from AniList (manga/, §4n)
     { area: "manga", method: "GET", endpoint: "/api/v1/manga/entry/{id}", answer: async (request, environment) => mangaEntry(await streams(environment), request) },
     { area: "manga", method: "GET", endpoint: "/api/v1/manga/entry/{id}/details", answer: async (request, environment) => mangaEntryDetails(await streams(environment), request) },
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/chapters", answer: async (request, environment) => mangaChapters(await streams(environment), request.body) },
     // a chapter the core saved comes from its files (downloads.ts); without the device's downloads as before
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/pages", answer: async (request, environment) => environment.offline ? mangaPagesOrSaved(await mangaDownloadsOf(environment), request.body) : mangaPages(await streams(environment), request.body) },
-    // manga downloads (phase 4b-C2): queue and list in core.db, the pages of a chapter as one request of the loader (manga/downloads.ts, §4o)
+    // manga downloads: queue and list in core.db, the pages of a chapter as one request of the loader (manga/downloads.ts, §4o)
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/download-chapters", answer: async (request, environment) => downloadMangaChapters(await mangaDownloadsOf(environment), request.body) },
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/download-data", answer: async (request, environment) => mangaDownloadData(await mangaDownloadsOf(environment), request.body) },
     { area: "manga", method: "GET", endpoint: "/api/v1/manga/download-queue", answer: async (_request, environment) => mangaDownloadQueue(await mangaDownloadsOf(environment)) },
@@ -321,14 +316,14 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "manga", method: "GET", endpoint: "/api/v1/manga/downloaded-chapters/{id}", answer: async (request, environment) => mangaDownloadedChapters(await mangaDownloadsOf(environment), request) },
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/get-mapping", answer: async (request, environment) => mangaMapping(await streams(environment), request.body) },
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/search", answer: async (request, environment) => mangaManualSearch(await streams(environment), request.body) },
-    // manga, the rest without downloads (phase 4a-2): mappings, cache, the user's sources and filters, the library (§4n)
+    // manga, the rest without downloads: mappings, cache, the user's sources and filters, the library (§4n)
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/manual-mapping", answer: async (request, environment) => mangaManualMapping(await streams(environment), request.body) },
-    // phase 5a-2b: the summary of a chosen entry before it is kept (manga.ts)
+    // the summary of a chosen entry before it is kept (manga.ts)
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/manual-mapping/preview", answer: async (request, environment) => mangaMappingPreview(await streams(environment), request.body) },
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/remove-mapping", answer: async (request, environment) => removeMangaMapping(await streams(environment), request.body) },
     { area: "manga", method: "DELETE", endpoint: "/api/v1/manga/entry/cache", answer: async (request, environment) => emptyMangaEntryCache(await streams(environment), request.body) },
     { area: "manga", method: "GET", endpoint: "/api/v1/manga/preferences", answer: async (_request, environment) => mangaPreferencesOf(await streams(environment)) },
-    // phase 7f: the source refresh without the server, own rule (manga/source-refresh.ts); with the server it is its job
+    // the source refresh without the server, own rule (manga/source-refresh.ts); with the server it is its job
     { area: "manga", method: "GET", endpoint: "/api/v1/manga/source-refresh", answer: async () => sourceRefreshJob() },
     { area: "manga", method: "POST", endpoint: "/api/v1/manga/source-refresh", answer: async (request, environment) => startSourceRefresh(await streams(environment), request.body) },
     { area: "manga", method: "DELETE", endpoint: "/api/v1/manga/source-refresh", answer: async () => stopSourceRefresh() },
@@ -339,40 +334,40 @@ export const CORE_ROUTES: CoreRoute[] = [
     // settings (stage 1b). The status is the server's except for its settings and look (settings/settings.ts); with the
     // area `anilist` on as well, the core answers it before the server runs (start/start.ts, stage 2c).
     { area: "settings", method: "GET", endpoint: "/api/v1/status", answer: (_request, environment) => statusAnswer(environment) },
-    // saved by the server, its answer kept for the core's own status (start/start.ts, phase 5a-1); with the area
-    // `torrent` on the core keeps the torrent stream settings itself (torrent/torrent.ts, phase 6b-2)
+    // saved by the server, its answer kept for the core's own status (start/start.ts); with the area
+    // `torrent` on the core keeps the torrent stream settings itself (torrent/torrent.ts)
     {
         area: "settings",
         method: "PATCH",
         endpoint: "/api/v1/torrentstream/settings",
         answer: saveTorrentSettings,
     },
-    // torrent (phase 6b-2): streams by the device's own torrent session, the file served by the module's outlet and
-    // played by the app's player; since 6c-1 also auto select and the provider's magnet link; debrid stays with the server (6c-2)
+    // torrent: streams by the device's own torrent session, the file served by the module's outlet and
+    // played by the app's player, also auto select and the provider's magnet link
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrentstream/start", answer: (request, environment) => startTorrentStream(request, environment, () => streams(environment)) },
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrentstream/stop", answer: stopTorrentStream },
-    // 4.2.0, the app's own: "Keep in library" in the player, the stream's torrent into the torrent client
+    // the app's own: "Keep in library" in the player, the stream's torrent into the torrent client
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrentstream/keep", answer: keepTorrentStream },
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrentstream/torrent-file-previews", answer: (request, environment) => torrentFilePreviews(request, environment, () => streams(environment)) },
-    // torrent client (phase 6f): downloads in the same session, kept across restarts, into the library's folder
+    // torrent client: downloads in the same session, kept across restarts, into the library's folder
     { area: "torrent", method: "GET", endpoint: "/api/v1/torrent-client/list", answer: torrentClientList },
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrent-client/action", answer: torrentClientAction },
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrent-client/download", answer: (request, environment) => torrentClientDownload(request, environment, () => streams(environment)) },
-    // torrent search (phase 6c-1): the provider extensions in their sandboxes, the auto-select profile in core.db
+    // torrent search: the provider extensions in their sandboxes, the auto-select profile in core.db
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrent/search", answer: async (request, environment) => searchTorrents(await streams(environment), request.body) },
     { area: "torrent", method: "GET", endpoint: "/api/v1/auto-select/profile", answer: getAutoSelectProfile },
     { area: "torrent", method: "POST", endpoint: "/api/v1/auto-select/profile", answer: saveAutoSelectProfile },
     { area: "torrent", method: "DELETE", endpoint: "/api/v1/auto-select/profile", answer: deleteAutoSelectProfile },
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrentstream/batch-history", answer: torrentBatchHistory },
     { area: "torrent", method: "POST", endpoint: "/api/v1/torrentstream/batch-history/delete", answer: deleteTorrentBatchHistory },
-    // with the area `debrid` on the core keeps the debrid settings itself, the key in the secured storage (debrid/debrid.ts, phase 6c-2)
+    // with the area `debrid` on the core keeps the debrid settings itself, the key in the secured storage (debrid/debrid.ts)
     {
         area: "settings",
         method: "PATCH",
         endpoint: "/api/v1/debrid/settings",
         answer: saveDebridSettings,
     },
-    // debrid (phase 6c-2): the service's public API, its direct download address played by the app's player; adding
+    // debrid: the service's public API, its direct download address played by the app's player; adding
     // torrents to download them into a folder (POST /debrid/torrents) stays with the server
     { area: "debrid", method: "GET", endpoint: "/api/v1/debrid/torrents", answer: debridTorrents },
     { area: "debrid", method: "POST", endpoint: "/api/v1/debrid/torrents/file-previews", answer: (request, environment) => debridFilePreviews(request, environment, () => streams(environment)) },
@@ -427,11 +422,11 @@ export const CORE_ROUTES: CoreRoute[] = [
     // anilist: cache-only mode, the switch in the settings (anilist/cache-only.ts)
     { area: "anilist", method: "GET", endpoint: "/api/v1/anilist/cache-layer/status", answer: async request => cacheOnlyStatus(request) },
     { area: "anilist", method: "POST", endpoint: "/api/v1/anilist/cache-layer/status", answer: async request => switchCacheOnly(request) },
-    // anilist (phase 5a-3): "Refresh AniList" reads the lists again (the GET above always asks AniList), the missed sequels
+    // anilist: "Refresh AniList" reads the lists again (the GET above always asks AniList), the missed sequels
     { area: "anilist", method: "POST", endpoint: "/api/v1/anilist/collection", answer: refreshAnimeCollection },
     { area: "anilist", method: "GET", endpoint: "/api/v1/anilist/list-missed-sequels", answer: missedSequels },
     { area: "anilist", method: "GET", endpoint: "/api/v1/skip/introdb", answer: async (request, environment) => introDbSkip(request.query, environment) },
-    // anilist (phase 5a-3): signing in and out, the token in the secured storage (anilist/auth.ts)
+    // anilist: signing in and out, the token in the secured storage (anilist/auth.ts)
     { area: "anilist", method: "POST", endpoint: "/api/v1/auth/login", answer: login },
     { area: "anilist", method: "POST", endpoint: "/api/v1/auth/logout", answer: logout },
     // anilist (stage 2b): changing a list entry, through the queue of anilist/changes.ts
@@ -443,10 +438,10 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "anilist", method: "POST", endpoint: "/api/v1/library/anime-entry/update-repeat", answer: updateRepeat },
     { area: "anilist", method: "POST", endpoint: "/api/v1/manga/update-progress", answer: updateProgressOf("MANGA") },
     // start (stage 2c): the server's own answers, shown as it last gave them until it is ready (start/start.ts)
-    // the home collection is asked at every start: with `library` on and "refresh when the app starts" set, the scan at start begins after it (5b-2)
+    // the home collection is asked at every start: with `library` on and "refresh when the app starts" set, the scan at start begins after it
     { area: "anilist", method: "GET", endpoint: "/api/v1/library/collection", answer: async (_request, environment) => (scanAtStart(environment), withServerLibrary(await withHostLibrary(await ownLibraryCollection(environment), environment), environment)) },
     { area: "anilist", method: "GET", endpoint: "/api/v1/library/anime-entry/{id}", answer: async (request, environment) => withServerFiles(await withHostFiles(await libraryEntry(request, environment), environment), environment) },
-    // Nakama as a guest (phase 7e): the connection to a host on a PC, its library and its files played from it
+    // Nakama as a guest: the connection to a host on a PC, its library and its files played from it
     { area: "settings", method: "POST", endpoint: "/api/v1/nakama/reconnect", answer: reconnectToHost },
     { area: "settings", method: "POST", endpoint: "/api/v1/nakama/cleanup", answer: () => removeStaleConnections() },
     { area: "settings", method: "GET", endpoint: "/api/v1/nakama/host/anime/library/shared", answer: hostShares },
@@ -491,9 +486,9 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "anilist", method: "POST", endpoint: "/api/v1/mediaserver/play", answer: playServerFile },
     // start, progress, end and "watched" of a playing server episode, told to its server (never fails for the player)
     { area: "anilist", method: "POST", endpoint: "/api/v1/mediaserver/playback", answer: (request, environment) => reportServerPlayback(request.body, environment) },
-    // library (phase 5a-1): with the area on, the page above is built by the core as well (library/library.ts)
+    // library: with the area on, the page above is built by the core as well (library/library.ts)
     { area: "library", method: "GET", endpoint: "/api/v1/anime/episode-collection/{id}", answer: episodeCollection },
-    // library (phase 5a-3): home and schedule from the core's own lists, the marks of an anime's page in core.db (library/home.ts, marks.ts)
+    // library: home and schedule from the core's own lists, the marks of an anime's page in core.db (library/home.ts, marks.ts)
     { area: "library", method: "GET", endpoint: "/api/v1/library/upcoming-episodes", answer: upcomingEpisodes },
     { area: "library", method: "GET", endpoint: "/api/v1/library/schedule", answer: animeSchedule },
     { area: "library", method: "GET", endpoint: "/api/v1/library/anime-entry/silence/{id}", answer: silenceStatus },
@@ -501,12 +496,12 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "library", method: "GET", endpoint: "/api/v1/metadata/parent/{id}", answer: metadataParent },
     { area: "library", method: "POST", endpoint: "/api/v1/metadata/parent", answer: saveMetadataParent },
     { area: "library", method: "DELETE", endpoint: "/api/v1/metadata/parent", answer: deleteMetadataParent },
-    // library (phase 5b-1): the user's own video files, scanned and kept by the core, played by the app's player itself (library/scan.ts, local-files.ts)
+    // library: the user's own video files, scanned and kept by the core, played by the app's player itself (library/scan.ts, local-files.ts)
     { area: "library", method: "POST", endpoint: "/api/v1/library/scan", answer: scanLocalFiles },
     // the app's own: the app came back to the front ("Refresh the library automatically", library/folders.ts)
     { area: "library", method: "POST", endpoint: "/api/v1/library/auto-scan", answer: (_request, environment) => scanWhenBack(environment) },
     { area: "library", method: "GET", endpoint: "/api/v1/library/scan-summaries", answer: scanSummaryList },
-    // library (phase 5b-2): the explorer's file tree, empty folders, suggestions for a folder (library/folders.ts)
+    // library: the explorer's file tree, empty folders, suggestions for a folder (library/folders.ts)
     { area: "library", method: "GET", endpoint: "/api/v1/library/explorer/file-tree", answer: fileTree },
     { area: "library", method: "POST", endpoint: "/api/v1/library/explorer/file-tree/refresh", answer: refreshFileTree },
     { area: "library", method: "DELETE", endpoint: "/api/v1/library/empty-directories", answer: removeEmptyDirectories },
@@ -520,7 +515,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "library", method: "POST", endpoint: "/api/v1/library/unknown-media", answer: addUnknownMedia },
     { area: "library", method: "POST", endpoint: "/api/v1/directstream/play/localfile", answer: playLocalFile },
     { area: "library", method: "POST", endpoint: "/api/v1/playback-manager/play", answer: playLocalFile },
-    // playback (phase 5a-2): the watch history in core.db; the player's videocore messages go to playback.ts hearPlayer
+    // playback: the watch history in core.db; the player's videocore messages go to playback.ts hearPlayer
     { area: "playback", method: "GET", endpoint: "/api/v1/continuity/history", answer: continuityHistory },
     { area: "playback", method: "GET", endpoint: "/api/v1/continuity/item/{id}", answer: continuityItem },
     { area: "playback", method: "PATCH", endpoint: "/api/v1/continuity/item", answer: updateContinuityItem },
@@ -533,7 +528,7 @@ export const CORE_ROUTES: CoreRoute[] = [
     { area: "playback", method: "PATCH", endpoint: "/api/v1/playlist", answer: updatePlaylist },
     { area: "playback", method: "DELETE", endpoint: "/api/v1/playlist", answer: deletePlaylist },
     { area: "playback", method: "GET", endpoint: "/api/v1/playlist/episodes/{id}", answer: playlistEpisodes },
-    // given up without the server (phase 7a): plugins, Discord, issue reports, Nakama cloud rooms; with it unchanged
+    // given up without the server: plugins, Discord, issue reports, Nakama cloud rooms; with it unchanged
     ...registerHostRoutes(),
     ...REMOVED_ROUTES,
 ]

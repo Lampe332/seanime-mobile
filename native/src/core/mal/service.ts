@@ -2,7 +2,8 @@
 
 import { count, inArray, like, notLike } from "drizzle-orm"
 import { forgetLists } from "../anilist/auth"
-import { LOCAL_LISTS_QUESTION, MAL_ASIDE_QUESTION, sendWaitingChanges, withoutAnilistAccount } from "../anilist/changes"
+import { LOCAL_LISTS_QUESTION, MAL_ASIDE_QUESTION, withoutAnilistAccount } from "../anilist/change-queue"
+import { sendWaitingChanges } from "../anilist/send-changes"
 import { type ListCollection, type ListKind, keepAnswer, keepCollection, storedAnswer, storedCollection } from "../anilist/store"
 import { inOrder } from "../database/database"
 import { anilistAnswers, anilistChanges } from "../database/schema"

@@ -5,9 +5,11 @@ import { animeWithEpisodes } from "../library/library"
 import { type StreamEnvironment, SOURCES_KEEP_MS, dropKeptAnswer, keptFor, listedEpisode } from "../streams/onlinestream"
 import { isTvmazeId } from "../tvmaze/tvmaze"
 import { ADDON_NOT_FOUND, STREMIO_PROVIDER_PREFIX, type StoredAddon, storedAddon } from "./addons"
-import { ADDON_TIMEOUT, ADDON_UNREACHABLE, STREAMS_TIMEOUT_MS, fetchStreams, isRecord } from "./client"
+import { ADDON_TIMEOUT, ADDON_UNREACHABLE, STREAMS_TIMEOUT_MS, fetchStreams } from "./client"
+import { isRecord } from "../values"
 import { idCandidates, pickIds } from "./ids"
 import { addonErrorOf, sourcesOfStreams } from "./streams"
+import type { Json } from "../values"
 
 /*
  * A stream addon used as an online streaming provider (`stremio-addon:<n>`). It needs no search and no mapping: the
@@ -25,8 +27,6 @@ export const ADDON_NOT_SUPPORTED = "Stream addons do not support this title"
 const IDS_MAX = 4
 /** The time for all of them; with the metadata before it, it stays under the 60 s of keptFor (WORK_LIMIT_MS) */
 export const ALL_IDS_TIMEOUT_MS = 40_000
-
-type Json = Record<string, unknown>
 
 export function isStremioProvider(id: unknown): boolean {
     return typeof id === "string" && id.startsWith(STREMIO_PROVIDER_PREFIX)

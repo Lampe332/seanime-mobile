@@ -3,6 +3,7 @@
 import { saveImportedEntry } from "../anilist/changes"
 import type { CoreEnvironment } from "../registry"
 import type { ImportPlan, PlanEntry } from "./plan"
+import { errorText } from "../errors"
 
 /*
  * Applying an import plan through the change queue (anilist/changes.ts), title by title, to the active account: AniList,
@@ -40,7 +41,7 @@ export async function applyImport(environment: CoreEnvironment, plan: ImportPlan
             else result.applied++
         }
         catch (error) {
-            result.failed.push({ entry, message: error instanceof Error ? error.message : String(error) })
+            result.failed.push({ entry, message: errorText(error) })
         }
         done++
         options.onProgress?.({ done, total: entries.length, entry })

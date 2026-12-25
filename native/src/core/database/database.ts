@@ -37,7 +37,7 @@ const lineWaits = new WeakMap<CoreDatabase, LineWait>()
  * the core that read, decide and write at the same time would otherwise run into each other's transaction.
  *
  * Work that has to wait for the work before it really waits (its statements run on the database's thread): that wait
- * goes through `waitInLine`, so the watch does not count what the screens run meanwhile as the core's (5a-2b: a
+ * goes through `waitInLine`, so the watch does not count what the screens run meanwhile as the core's (a
  * player message behind another request's statement held its piece open 15-101 ms "until sql", docs/EIGENER-KERN.md
  * §4p). Is the work before already done, nothing is waited for and the work goes on in the same piece.
  */

@@ -7,14 +7,14 @@ import { hostMangaProviders, hostOnlinestreamProviders } from "@/aniyomi"
 import type { HttpFetch } from "../../anilist/client"
 import type { CoreDatabase } from "../../database/database"
 import { extensionSandboxSettings, extensionSettings, extensionUserConfigs } from "../../database/schema"
-import { CoreError } from "../../errors"
+import { CoreError, errorText } from "../../errors"
 import type { CoreRequest } from "../../registry"
 import { type ExtensionManifest, fetchExtensionManifest } from "../fetch-manifest"
 import { type ExtensionPlace, type InvalidExtension, fileOf, readInstalled, withoutCode } from "./installed"
 import { DEFAULT_EXTENSION_IDLE_SECONDS, DEFAULT_EXTENSION_MEMORY_MB, ExtensionLoader, type LoaderSettings } from "./loader"
 
 /*
- * The management of extensions in the core (phase 3e-1): the lists, an extension's code and settings, the user's
+ * The management of extensions in the core: the lists, an extension's code and settings, the user's
  * settings, the marketplace and the check for updates. What the core keeps between requests (the open sandboxes, the
  * settings the extensions gave, the last check for updates) belongs to the place the app handed in.
  */
@@ -187,7 +187,7 @@ async function settingsOf(environment: ManageEnvironment, manifest: ExtensionMan
         return settingsOrNone(settings)
     }
     catch (error) {
-        state.failed.set(manifest.id, { payload: manifest.payload, reason: error instanceof Error ? error.message : String(error) })
+        state.failed.set(manifest.id, { payload: manifest.payload, reason: errorText(error) })
         return null
     }
 }
@@ -379,7 +379,7 @@ export async function marketplaceExtensions(environment: ManageEnvironment, quer
         parsed = JSON.parse(await response.text())
     }
     catch (error) {
-        throw new CoreError(`failed to get marketplace extensions, ${error instanceof Error ? error.message : String(error)}`)
+        throw new CoreError(`failed to get marketplace extensions, ${errorText(error)}`)
     }
     if (!Array.isArray(parsed)) throw new CoreError("failed to get marketplace extensions, the list is not an array")
     return parsed.filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === "object").map(entry => {

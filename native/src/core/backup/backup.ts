@@ -2,7 +2,7 @@
 
 import { eq } from "drizzle-orm"
 import type { SQLiteTable } from "drizzle-orm/sqlite-core"
-import { LOCAL_LISTS_QUESTION, withoutAnilistAccount } from "../anilist/changes"
+import { LOCAL_LISTS_QUESTION, withoutAnilistAccount } from "../anilist/change-queue"
 import { type ListCollection, type ListKind, keepAnswer, keepCollection, storedCollection } from "../anilist/store"
 import { type CoreDatabase, inOrder } from "../database/database"
 import {
@@ -30,6 +30,7 @@ import {
 import { CoreError } from "../errors"
 import { disabledIds, forgetRead, writeDisabled } from "../extensions/manage/installed"
 import type { CoreEnvironment } from "../registry"
+import { isRecord, type Json } from "../values"
 
 /*
  * One file with what the user made in the app, for a new phone or a new install: the settings, the look, the home
@@ -42,8 +43,6 @@ import type { CoreEnvironment } from "../registry"
  * elsewhere (AniList's answers, episode metadata, the scanned files, the downloads and their files). Of the APK
  * extensions only the repos: an extension is its APK, and its row without one would show a source that cannot run.
  */
-
-type Json = Record<string, unknown>
 
 export const BACKUP_FORMAT = "seanime-mobile-backup"
 export const BACKUP_FORMAT_VERSION = 1
@@ -243,10 +242,6 @@ export async function makeBackup(environment: Environment, app: { appVersion: st
 }
 
 /* ---- Reading and checking a file ---- */
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
 
 /** The file as text, checked: format, version, the shape of every part. Throws a CoreError the user can read. */
 export function readBackup(text: string): BackupFile {

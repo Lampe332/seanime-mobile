@@ -3,6 +3,7 @@
 import { and, asc, eq, sql } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"
 import { anilistAnswers, anilistListEntries, anilistMedia } from "../database/schema"
+import type { Json } from "../values"
 
 /*
  * What the core keeps of AniList's answers, so that it can answer when AniList cannot be reached (anilist.ts).
@@ -14,8 +15,6 @@ import { anilistAnswers, anilistListEntries, anilistMedia } from "../database/sc
  */
 
 export type ListKind = "ANIME" | "MANGA"
-
-type Json = Record<string, unknown>
 type ListHead = { name?: unknown, status?: unknown, isCustomList?: unknown }
 export type ListCollection = { MediaListCollection: { lists: (ListHead & { entries?: Json[] })[] } }
 

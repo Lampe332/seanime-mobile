@@ -6,6 +6,7 @@
  */
 
 import { EngineFailure, type EngineBox, type SandboxEngine } from "./sandbox"
+import { errorText } from "../../errors"
 
 /** The code inside a sandbox asks the app: answered with the box's `answerHost(call, …)` */
 export type SandboxHostCall = { call: number, name: string, payload: string }
@@ -76,7 +77,7 @@ export function deviceSandboxEngine(
                     }
                     catch (error) {
                         ok = false
-                        value = error instanceof Error ? error.message : String(error)
+                        value = errorText(error)
                     }
                     if (closed) return
                     await box.answerHost(call, ok, value, body).catch(() => undefined)

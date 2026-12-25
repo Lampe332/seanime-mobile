@@ -5,6 +5,7 @@ import { animeMetadata } from "../library/metadata"
 import type { CoreEnvironment } from "../registry"
 import { tmdbExternalIds } from "../tmdb/tmdb"
 import { isTvmazeId, toTvmazeId } from "../tvmaze/tvmaze"
+import { isRecord, type Json } from "../values"
 
 /*
  * Intro, recap and outro times of introdb.app (a community database, no key): asked by the show's IMDb number, season
@@ -12,7 +13,6 @@ import { isTvmazeId, toTvmazeId } from "../tvmaze/tvmaze"
  * Any failure is null: the player then has no extra times, never an error.
  */
 
-type Json = Record<string, unknown>
 /** `secret` and `sleep` only for TMDB, the second source of the IMDb number */
 type Environment = Pick<CoreEnvironment, "fetch" | "database" | "now"> & Partial<Pick<CoreEnvironment, "secret" | "sleep">>
 
@@ -25,8 +25,6 @@ const INTRODB_EMPTY_FRESH_MS = DAY
 
 type IntroDbPart = { start: number, end: number }
 type IntroDbSegments = { intro: IntroDbPart | null, recap: IntroDbPart | null, outro: IntroDbPart | null }
-
-const isRecord = (value: unknown): value is Json => typeof value === "object" && value !== null && !Array.isArray(value)
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value)
 const positiveInteger = (value: unknown) => (finite(value) && value > 0 && Number.isInteger(value) ? value : null)
 

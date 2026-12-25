@@ -1,12 +1,14 @@
 // geschrieben nach: Auftrag Listen-Import (Regeln für vorhandene Einträge), mal/ids.ts (MAL-Nummern auf AniList), anilist/changes.ts (Warteschlange); kein Server-Quelltext
 
-import { type EntryFields, localCollection, withoutAnilistAccount } from "../anilist/changes"
+import type { EntryFields } from "../anilist/change-fields"
+import { localCollection, withoutAnilistAccount } from "../anilist/change-queue"
 import { type ListKind, storedCollection, storedEntry } from "../anilist/store"
 import { scoreFromMal } from "../mal/mapping"
 import type { CoreEnvironment } from "../registry"
 import { type EntryState, better, stateOf } from "./better"
 import { type ImportMatch, matchImport } from "./match"
 import { type ImportItem, ListImportError } from "./read"
+import type { Json } from "../values"
 
 /*
  * What an import would change in the list, title by title, before anything is written. An entry already there is only
@@ -14,8 +16,6 @@ import { type ImportItem, ListImportError } from "./read"
  * Shikimori's "Rewatching" is REPEATING only for a title not in the list yet. The file's score (MAL 0 to 10) counts as
  * the core's 0 to 100, like mal/mapping.ts.
  */
-
-type Json = Record<string, unknown>
 
 export { type EntryState, stateOf }
 export type FieldChange = { field: keyof EntryState, from: unknown, to: unknown }

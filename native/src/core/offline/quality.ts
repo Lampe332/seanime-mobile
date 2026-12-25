@@ -1,13 +1,13 @@
 // geschrieben nach: den App-Typen StreamVideo und SavedMediaItem (native/src/api/types); kein Server-Quelltext
 
+import { text } from "../values"
+
 /*
  * Which of a provider's sources a download takes for the wanted quality, and what can be said about its height. The
  * queue (offline.ts) and the download sheet of the stream page use the same rules, so the sheet names what is loaded.
  */
 
 type Labelled = { url?: unknown, server?: unknown, quality?: unknown, type?: unknown }
-
-const text = (value: unknown): string => typeof value === "string" ? value : ""
 
 /** The height a source's label names ("1080p", "Sub - 480p", "1280x720", "720"); 0: it names none */
 export function heightOf(label: string): number {

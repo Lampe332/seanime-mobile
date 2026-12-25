@@ -11,17 +11,18 @@ import type { CoreEnvironment, CoreRequest } from "../registry"
 import { homeTitle } from "./library"
 import { fanartPart, quickMetadata } from "./metadata"
 import { type LocalFileRow, allFiles, asLocalFile, episodeOfFile, libraryDataOf } from "./local-files"
-import { listDataOf } from "../anilist/changes"
+import { listDataOf } from "../anilist/change-fields"
 import { ownSettingsAndLook } from "../settings/settings"
-import { withTorrentSettings } from "../torrent/torrent"
+import { withTorrentSettings } from "../torrent/settings"
 import { withDebridSettings } from "../debrid/debrid"
+import { isRecord, type Json, whole } from "../values"
 
 /*
- * The home screen's data from the core's own store (area `library`, phase 5a-3, docs/EIGENER-KERN.md §4p): the user's
+ * The home screen's data from the core's own store (area `library`, docs/EIGENER-KERN.md §4p): the user's
  * lists as AniList last gave them (`anilist_list_entries`), the watch history (`watch_positions`), the episodes saved on
  * the device and the episode metadata of the public service (library.ts, metadata.ts). Own rules:
  *
- * - Library collection: the core has no folders of the user's own files yet (stage 5b), so its lists hold no entries
+ * - Library collection: its lists hold the entries with files of the user's own (local-files.ts); without such files they are empty
  *   and its counts are 0. What the home screen shows comes from `stream`: the anime being watched or rewatched
  *   (`CURRENT`, `REPEATING`), the last watched first (watch history), then the last changed (list entry); for each the
  *   next episode after the progress, when it is out (library.ts `episodesOut`). After them the anime with a watch
@@ -37,16 +38,9 @@ import { withDebridSettings } from "../debrid/debrid"
  *   for (at most 50 per anime), sorted by time. Kept in `anilist_answers`, given from there when AniList fails.
  */
 
-type Json = Record<string, unknown>
 type Environment = Pick<CoreEnvironment, "fetch" | "secret" | "database" | "now" | "pause" | "mark">
 
 const LIST_ORDER = ["COMPLETED", "DROPPED", "PLANNING", "PAUSED", "CURRENT"] as const
-
-function isRecord(value: unknown): value is Json {
-    return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-const whole = (value: unknown) => (typeof value === "number" && Number.isInteger(value) && value > 0 ? value : 0)
 
 type ListEntry = { entry: Json, media: Json, status: string }
 
@@ -193,7 +187,7 @@ export async function upcomingEpisodes(_request: unknown, environment: Environme
         const airingAt = whole(next.airingAt)
         const metadata = await quickMetadata(environment, item.media.id as number)
         const meta = isRecord(metadata?.episodes) ? metadata.episodes[String(episodeNumber)] : undefined
-        // an episode not yet aired often has no picture: ani.zip's landscape picture of the anime (4.5.0, sharper in the 2:1
+        // an episode not yet aired often has no picture: ani.zip's landscape picture of the anime (sharper in the 2:1
         // card than the flat banner), else the anime's banner, else its cover (as the server answered on the device)
         const cover = isRecord(item.media.coverImage) ? item.media.coverImage.extraLarge : undefined
         const episodeMetadata = isRecord(meta) ? JSON.parse(JSON.stringify({
@@ -285,7 +279,7 @@ function sizeText(bytes: number): string {
 }
 
 /**
- * The parts of the home collection that come from the user's own files (phase 5b-1, library/local-files.ts): the lists
+ * The parts of the home collection that come from the user's own files (library/local-files.ts): the lists
  * with the anime that have files, the files that belong to no anime (by folder), to an anime outside the lists, or are
  * ignored, the numbers, and the next episode on the device of the anime being watched
  */
