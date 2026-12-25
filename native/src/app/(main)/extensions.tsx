@@ -1,4 +1,4 @@
-import { ExtensionsPhone } from "@/main/extensions/_screens/extensions-phone"
+import { ExtensionsPhone } from "@/features/extensions/extensions-phone"
 import { useLocalSearchParams } from "expo-router"
 
 // Extensions at the old app's path "/extensions" (Menu, content gate, Torrent sheet) and

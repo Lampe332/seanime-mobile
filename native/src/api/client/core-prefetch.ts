@@ -6,7 +6,7 @@ import {
     onlinestreamDubbedPreferenceByMediaAtom,
     onlinestreamProviderByMediaAtom,
     onlinestreamSelectedProviderAtom,
-} from "@/main/onlinestream/_lib/onlinestream.atoms"
+} from "@/features/onlinestream/logic/onlinestream.atoms"
 import { getDefaultStore } from "jotai"
 
 /** One ask per anime and episode in this long is enough: pause, 80 % and closing all come from the same playback */

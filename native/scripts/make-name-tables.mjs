@@ -13,7 +13,7 @@ const list = (names, indent = "    ") => names.map(name => `${indent}${JSON.stri
 const byName = (a, b) => a.localeCompare(b, "en")
 const named = adult => tags.filter(tag => tag.isAdult === adult).map(tag => tag.name).sort(byName)
 
-fs.writeFileSync("src/main/search/_lib/anilist-names.ts", `// written by scripts/make-name-tables.mjs from the public AniList API
+fs.writeFileSync("src/features/search/logic/anilist-names.ts", `// written by scripts/make-name-tables.mjs from the public AniList API
 
 /** AniList's genres without the adult one */
 export const GENRES = [

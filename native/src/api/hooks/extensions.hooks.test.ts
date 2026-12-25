@@ -1,7 +1,7 @@
 // Finding D3-1 (4.6.1): the settings of an extension asked "Discard changes?" although they had just been saved.
 import { API_ENDPOINTS } from "@/api/endpoints"
 import type { ExtensionConfig } from "@/api/types"
-import { userConfigChanged } from "@/main/extensions/_lib/extensions-screen"
+import { userConfigChanged } from "@/features/extensions/logic/extensions-screen"
 import { QueryClient } from "@tanstack/react-query"
 import { describe, expect, it, vi } from "vitest"
 

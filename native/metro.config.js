@@ -6,7 +6,7 @@ const { current, variants } = require('./app-variants.json');
 const config = getDefaultConfig(__dirname);
 
 // Anime4K's mpv shaders (assets/shaders/anime4k) are bundled as assets; the player hands their paths to mpv
-// (src/main/_features/player/player-anime4k-files.ts).
+// (src/features/player/logic/player-anime4k-files.ts).
 config.resolver.assetExts.push('glsl');
 
 // Developer checks that only the test and scratch apps run: the release bundle (app-variants.json "release", set by

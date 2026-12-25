@@ -93,7 +93,7 @@ describe("the pill's overflow rule", () => {
 describe("the tour's anchors in the New layout", () => {
     const nav = readFileSync(resolve(__dirname, "../../components/navigation/app-navigation.tsx"), "utf8")
     const sheet = readFileSync(resolve(__dirname, "../../components/navigation/more-sheet.tsx"), "utf8")
-    const tutorial = readFileSync(resolve(__dirname, "../../main/_features/tour/mobile-tutorial.tsx"), "utf8")
+    const tutorial = readFileSync(resolve(__dirname, "../../features/tour/mobile-tutorial.tsx"), "utf8")
     const entry = nav.slice(nav.indexOf("function NavEntry("), nav.indexOf("const wrapPill"))
     const rail = nav.slice(nav.indexOf("export function NavRail("), nav.indexOf("function MenuRow("))
 

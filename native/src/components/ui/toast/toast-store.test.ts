@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { HEAD_ACTION_OVERHANG, HEAD_ACTION_SIZE, HEADING_LINE_HEIGHT } from "@/components/shared/page-head"
 import { pageTop } from "@/components/shared/page-top"
-import { miniFrame } from "@/main/_features/player/player-chrome"
+import { miniFrame } from "@/features/player/logic/player-chrome"
 import { stackedToast, toast, toasterFrame, getToasts, TOAST_ABOVE_MINI, TOAST_TOP_UNDER_HEAD } from "./toast-store"
 
 const at = (top: number, bottom = 0, right = 0) => ({ top, bottom, right })

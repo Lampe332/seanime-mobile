@@ -13,8 +13,8 @@ import {
     LatestChapterNumber,
 } from "@/api/types"
 import { unwatchedCountOf } from "@/lib/helpers/media"
-import { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
-import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
+import { MangaEntryFilters } from "@/features/manga/logic/manga-preferences"
+import { getMangaEntryUnreadState } from "@/features/manga/logic/manga-unread"
 import { Nullish } from "@/types/common"
 
 // ---- Choices in the settings and filter sheets ----

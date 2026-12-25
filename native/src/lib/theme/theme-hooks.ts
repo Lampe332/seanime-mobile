@@ -1,5 +1,5 @@
 import type { ThemeSettings } from "@/api/types"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useServerStatus } from "@/state/use-server-status"
 import React from "react"
 
 type ThemeValues = Omit<ThemeSettings, "id">

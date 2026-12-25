@@ -27,7 +27,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context"
  */
 
 /** AniList formats in the app language (media-labels.ts) */
-export { FORMAT_LABELS } from "@/main/_features/media/_lib/media-labels"
+export { FORMAT_LABELS } from "@/features/media/logic/media-labels"
 
 export function RowGroup({ children, className }: { children: React.ReactNode, className?: string }) {
     return <View className={cn("gap-0.5 overflow-hidden rounded-surface", className)}>{children}</View>

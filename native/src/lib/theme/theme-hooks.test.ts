@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest"
 import { episodeSpoilerState, getSpoilerFreeAnimeImage } from "./anime-spoilers"
 import { resolveThemeSettings, THEME_DEFAULT_VALUES } from "./theme-hooks"
 
-vi.mock("@/main/_hooks/use-server-status", () => ({ useServerStatus: () => undefined }))
+vi.mock("@/state/use-server-status", () => ({ useServerStatus: () => undefined }))
 
 it("falls back to the defaults for what is missing or unusable", () => {
     expect(resolveThemeSettings(null)).toEqual({ ...THEME_DEFAULT_VALUES, showEpisodeCardAnimeInfo: true, hasCustomBackgroundColor: false })

@@ -1,0 +1,344 @@
+import { playerDefaults, playerSettingsAtom, type VideoCoreSettings } from "@/features/video-core/logic/video-core.atoms"
+import { createStore } from "jotai"
+import { describe, expect, it } from "vitest"
+import {
+    assStyleCount,
+    CAPTION_FONT_SIZE_PHONE,
+    CAPTION_FONT_SIZE_TABLET,
+    CAPTION_FONT_SIZES,
+    captionDefaultFontSize,
+    captionLook,
+    colourProperties,
+    languageTrack,
+    listSummary,
+    mpvColor,
+    PHONE_LANGUAGES,
+    rememberedCodes,
+    shortValue,
+    stepSpeed,
+    SUBTITLE_FONT_SIZES,
+    subtitleKind,
+    subtitleLook,
+    subtitleLookProperties,
+    timeBarPieces,
+    TRANSLATE_LANGUAGES,
+    TRANSLATE_PROVIDERS,
+    translateLanguageLabel,
+    translateModelValue,
+    translateProviderChanges,
+    translateSettings,
+    withCaptionLook,
+    withSubtitleLook,
+} from "./player-menu-logic"
+import type { PlayerTrack } from "./player-logic"
+
+const en = (english: string) => english
+const settings = (patch: Partial<VideoCoreSettings> = {}): VideoCoreSettings => ({ ...playerDefaults, ...patch })
+const PHONE = { width: 412, height: 915 }
+const TABLET = { width: 800, height: 1280 }
+const props = (list: [string, string][]) => Object.fromEntries(list)
+
+describe("player settings summaries", () => {
+    it("counts list entries", () => {
+        expect(listSummary("", en)).toBe("None")
+        expect(listSummary(" ^Intro$ , ,^Outro$", en)).toBe("2")
+    })
+})
+
+describe("languages page: the running stream's track of a chosen language", () => {
+    const JAPANESE = "jpn,jp,jap,japanese"
+    const GERMAN = "de,ger,deu,german"
+    const ENGLISH = "en,eng,english"
+    const track = (id: number, type: string, lang: string, title = "", isDefault = false): PlayerTrack => ({ id, type, lang, title, isDefault })
+    const tracks = [
+        track(1, "audio", "jpn"), track(2, "audio", "eng"),
+        track(1, "sub", "eng", "Full", true), track(2, "sub", "ger", "Signs"), track(3, "sub", "ger", "Full"), track(4, "sub", "jpn"),
+    ]
+
+    it("finds the track by type and language, whatever is playing or marked default", () => {
+        expect(languageTrack(tracks, "sub", JAPANESE, 1)?.id).toBe(4)
+        expect(languageTrack(tracks, "audio", ENGLISH, 1)).toBe(tracks[1])
+        expect(languageTrack(tracks, "sub", GERMAN, 0)?.id).toBe(2)
+    })
+
+    it("gives null for a language the stream lacks, never the default or first track", () => {
+        expect(languageTrack(tracks, "audio", GERMAN, 1)).toBeNull()
+        expect(languageTrack([track(1, "sub", "eng", "", true)], "sub", JAPANESE, 1)).toBeNull()
+        expect(languageTrack([], "sub", JAPANESE, 0)).toBeNull()
+    })
+
+    it("keeps the playing track when it already has the language", () => {
+        expect(languageTrack(tracks, "sub", GERMAN, 3)?.id).toBe(3)
+    })
+
+    it("knows two-letter and region codes, and the name in the title of a track without a code", () => {
+        expect(languageTrack([track(1, "sub", "en-US"), track(2, "sub", "ja")], "sub", JAPANESE, 1)?.id).toBe(2)
+        expect(languageTrack([track(1, "sub", "ja"), track(2, "sub", "en-US")], "sub", ENGLISH, 1)?.id).toBe(2)
+        expect(languageTrack([track(1, "sub", "", "Japanese [CC]")], "sub", JAPANESE, 0)?.id).toBe(1)
+    })
+
+    it("does not take a track of another language that only names this one in its title", () => {
+        const list = [track(1, "sub", "eng", "For Japanese audio"), track(2, "sub", "jpn")]
+        expect(languageTrack(list, "sub", JAPANESE, 0)?.id).toBe(2)
+        expect(languageTrack(list.slice(0, 1), "sub", JAPANESE, 0)).toBeNull()
+    })
+
+    it("takes a blacklisted subtitle only when the language has no other", () => {
+        expect(languageTrack(tracks, "sub", GERMAN, 1, "signs, songs")?.id).toBe(3)
+        expect(languageTrack(tracks.slice(0, 4), "sub", GERMAN, 1, "signs")?.id).toBe(2)
+    })
+})
+
+describe("speed page", () => {
+    it("steps 0.05 between 0.25x and 2x", () => {
+        expect(stepSpeed(1, 0.05)).toBe(1.05)
+        expect(stepSpeed(1.15, -0.05)).toBe(1.1)
+        expect(stepSpeed(0.25, -0.05)).toBe(0.25)
+        expect(stepSpeed(2, 0.05)).toBe(2)
+    })
+})
+
+describe("subtitle look", () => {
+    it("knows styled, plain and picture subtitles", () => {
+        expect(subtitleKind("ass")).toBe("ass")
+        expect(subtitleKind("subrip")).toBe("text")
+        expect(subtitleKind("webvtt")).toBe("text")
+        expect(subtitleKind("hdmv_pgs_subtitle")).toBeNull()
+        expect(subtitleKind(undefined)).toBeNull()
+    })
+
+    it("counts the styles of an ASS header", () => {
+        expect(assStyleCount("[V4+ Styles]\nFormat: Name\nStyle: Default,Arial\nStyle: Signs,Arial\n[Events]")).toBe(2)
+        expect(assStyleCount(undefined)).toBe(0)
+    })
+
+    it("writes mpv colours with their opacity", () => {
+        expect(mpvColor("#ffd700")).toBe("#FFFFD700")
+        expect(mpvColor("#000000", 0.7)).toBe("#B3000000")
+    })
+
+    it("leaves ASS tracks their own look unless the styles are on and the track has one style", () => {
+        expect(props(subtitleLookProperties(settings(), "ass", 1))["sub-ass-override"]).toBe("scale")
+        const on = settings({ subtitleCustomization: { enabled: true, fontSize: 72, primaryColor: "#FFD700", outline: 4, shadow: 2, backColorOpacity: 150 } })
+        expect(props(subtitleLookProperties(on, "ass", 2))["sub-ass-override"]).toBe("scale")
+        expect(props(subtitleLookProperties(on, "ass", 1))).toMatchObject({
+            "sub-ass-override": "force",
+            "sub-font-size": "54",
+            "sub-color": "#FFFFD700",
+            "sub-border-color": "#FF000000",
+            "sub-border-size": "4",
+            "sub-shadow-offset": "2",
+            "sub-shadow-color": "#69000000",
+        })
+    })
+
+    it("draws plain subtitles small with a soft outline and no black box by default", () => {
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, PHONE))["sub-font-size"]).toBe("43.2")
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, PHONE, 223))["sub-font-size"]).toBe("50.4")
+        expect(props(subtitleLookProperties(settings(), "text", 0, 34, TABLET))).toMatchObject({
+            "sub-font-size": "36",
+            "sub-border-style": "outline-and-shadow",
+            "sub-border-size": "2.6",
+            "sub-border-color": "#ED000000",
+            "sub-blur": "0.6",
+            "sub-shadow-offset": "1",
+        })
+        const coloured = settings({ captionCustomization: { textShadow: 0, fontSize: 6.1, textShadowColor: "#808080" } })
+        expect(props(subtitleLookProperties(coloured, "text", 0))).toMatchObject({
+            "sub-font-size": "43.9",
+            "sub-border-size": "2.6",
+            "sub-border-color": "#ED808080",
+            "sub-shadow-offset": "0",
+        })
+    })
+
+    it("keeps a stored look: the box and the size someone chose before", () => {
+        const old = settings({ captionCustomization: { backgroundOpacity: 0.7, fontSize: 7 } })
+        expect(props(subtitleLookProperties(old, "text", 0, 34, PHONE, 412))).toMatchObject({
+            "sub-font-size": "50.4",
+            "sub-border-style": "background-box",
+            "sub-back-color": "#B3000000",
+            "sub-border-size": "3",
+            "sub-blur": "0",
+        })
+    })
+
+    it("offers Huge and Maximum after the old sizes, which keep their values", () => {
+        expect(SUBTITLE_FONT_SIZES.map(o => o.value)).toEqual([54, 62, 72, 82, 96, 112])
+        expect(CAPTION_FONT_SIZES.map(o => o.value)).toEqual([4, 5, 5.7, 6, 6.1, 7, 7.5, 9])
+        expect(props(subtitleLookProperties(settings({ captionCustomization: { fontSize: 9 } }), "text", 0))["sub-font-size"]).toBe("64.8")
+        const max = settings({ subtitleCustomization: { enabled: true, fontSize: 112 } })
+        expect(props(subtitleLookProperties(max, "ass", 1))["sub-font-size"]).toBe("84")
+    })
+
+    it("sets bold for plain subtitles and overridden ASS, off for saved settings without the field", () => {
+        expect(props(subtitleLookProperties(settings(), "text", 0))["sub-bold"]).toBe("no")
+        expect(props(subtitleLookProperties(settings({ captionCustomization: { bold: true } }), "text", 0))["sub-bold"]).toBe("yes")
+        const oldAss = settings({ subtitleCustomization: { enabled: true, fontSize: 62 } })
+        expect(props(subtitleLookProperties(oldAss, "ass", 1))["sub-bold"]).toBe("no")
+        const boldAss = settings({ subtitleCustomization: { enabled: true, bold: true } })
+        expect(props(subtitleLookProperties(boldAss, "ass", 1))["sub-bold"]).toBe("yes")
+        expect(props(subtitleLookProperties(boldAss, "ass", 2))["sub-bold"]).toBeUndefined()
+    })
+
+    it("keeps every kind on the video", () => {
+        for (const kind of ["ass", "text", null] as const) {
+            expect(props(subtitleLookProperties(settings(), kind, 0))).toMatchObject({ "sub-use-margins": "no", "sub-scale-with-window": "no" })
+        }
+    })
+
+    it("moves text by its margin and ASS by sub-pos, resets both without a track", () => {
+        const at = (kind: "ass" | "text" | null, margin?: number) => props(subtitleLookProperties(settings({ subtitleScale: 1.2 }), kind, 0, margin))
+        expect(at("text")).toMatchObject({ "sub-margin-y": "34", "sub-pos": "100", "sub-scale": "1" })
+        expect(at("text", 180.4)).toMatchObject({ "sub-margin-y": "180", "sub-pos": "100", "sub-scale": "1" })
+        expect(at("ass")).toMatchObject({ "sub-margin-y": "34", "sub-pos": "100", "sub-scale": "1.2" })
+        expect(at("ass", 106)).toMatchObject({ "sub-margin-y": "34", "sub-pos": "90", "sub-scale": "1.2" })
+        expect(at(null, 106)).toMatchObject({ "sub-margin-y": "34", "sub-pos": "100", "sub-scale": "1" })
+    })
+})
+
+describe("player appearance", () => {
+    it("Stronger colours: the web filter as mpv equalizer, off = 0", () => {
+        expect(colourProperties(true, playerDefaults.videoEnhancement)).toEqual([["contrast", "5"], ["saturation", "10"], ["brightness", "2"]])
+        expect(colourProperties(false, playerDefaults.videoEnhancement)).toEqual([["contrast", "0"], ["saturation", "0"], ["brightness", "0"]])
+    })
+
+    it("cuts the time bar at the chapters, else at the skip segments, and marks openings/endings", () => {
+        const op = { start: 60, end: 150, label: "Opening" }
+        expect(timeBarPieces(1400, [], [op])).toEqual([
+            { start: 0, end: 60, skip: false },
+            { start: 60, end: 150, skip: true },
+            { start: 150, end: 1400, skip: false },
+        ])
+        expect(timeBarPieces(1400, [0, 60, 150, 1300], [op]).map(p => p.skip)).toEqual([false, true, false, false])
+        expect(timeBarPieces(1400, [], [])).toEqual([{ start: 0, end: 1400, skip: false }])
+        // an opening from 0 does not leave an empty first piece
+        expect(timeBarPieces(1400, [], [{ start: 0, end: 90, label: "Opening" }])[0]).toEqual({ start: 0, end: 90, skip: true })
+    })
+})
+
+describe("languages window: what a tapped track is remembered as", () => {
+    const track = (lang: string, title = "", external = false): PlayerTrack => ({ id: 1, type: "sub", lang, title, external })
+
+    it("takes the settings' own lists for their three languages, whatever code the track carries", () => {
+        for (const language of PHONE_LANGUAGES) expect(rememberedCodes(track(language.codes.split(",")[0]!))).toBe(language.codes)
+        expect(rememberedCodes(track("en-US"))).toBe("en,eng,english")
+        expect(rememberedCodes(track("", "German Signs"))).toBe("de,ger,deu,german")
+    })
+
+    it("builds the list of any other language, the regional tag first", () => {
+        expect(rememberedCodes(track("fre"))).toBe("fre,fr,fra,french")
+        expect(rememberedCodes(track("pt-BR"))).toBe("pt-br,pt,por,portuguese")
+        expect(rememberedCodes(track("xyz"))).toBe("xyz")
+    })
+
+    it("finds the tapped track again in the next episode", () => {
+        const tracks = [{ ...track("por", "Portuguese"), id: 1 }, { ...track("pt-BR"), id: 2 }, { ...track("fre"), id: 3 }]
+        expect(languageTrack(tracks, "sub", rememberedCodes(tracks[2]!)!, 0)?.id).toBe(3)
+    })
+
+    it("nothing for a track without a language and for a translated one", () => {
+        expect(rememberedCodes(track("", "Signs"))).toBeNull()
+        expect(rememberedCodes(track("fr", "French (translated)", true))).toBeNull()
+        expect(rememberedCodes(track("fr", "French (translated)"))).toBe("fr,fre,fra,french")
+    })
+})
+
+describe("translate subtitles settings", () => {
+    it("falls back to the old defaults", () => {
+        expect(translateSettings(undefined)).toEqual({
+            enabled: false, provider: "google", target: "en", hasKey: false, apiKey: "",
+            baseUrl: "http://localhost:1234/v1", model: "local-model", usesOpenAI: false,
+        })
+        expect(translateSettings({ vcTranslate: true, vcTranslateProvider: "openai", vcTranslateApiKey: "k" })).toMatchObject({
+            enabled: true, provider: "openai", model: "gpt-4o-mini", usesOpenAI: true, hasKey: true,
+        })
+    })
+
+    it("names the target languages in the app's language and keeps the stored values (H1b-B4)", () => {
+        const de = (_english: string, german: string) => german
+        const names = ["de", "ru", "ja", "en-US", "en-GB", "pt-BR", "pt-PT", "zh-hans", "zh-hant", "nb"].map(value => translateLanguageLabel(value, de))
+        expect(names).toEqual(["Deutsch", "Russisch", "Japanisch", "Englisch (USA)", "Englisch (Vereinigtes Königreich)", "Portugiesisch (Brasilien)",
+            "Portugiesisch (Portugal)", "Chinesisch (Vereinfacht)", "Chinesisch (Traditionell)", "Norwegisch"])
+        expect(translateLanguageLabel("de", en)).toBe("German")
+        // the server's default is not in the list
+        expect(translateLanguageLabel("en", de)).toBe("Englisch")
+        expect(translateLanguageLabel("xx", de)).toBe("xx")
+        for (const t of [en, de]) expect(new Set(TRANSLATE_LANGUAGES.map(l => translateLanguageLabel(l.value, t))).size).toBe(TRANSLATE_LANGUAGES.length)
+        // only these have no name of ours but the English one
+        expect(TRANSLATE_LANGUAGES.filter(l => l.value !== "hi" && translateLanguageLabel(l.value, de) === l.label).map(l => l.label)).toEqual([
+            "Tamil", "Telugu", "Marathi", "Kannada", "Malayalam", "Punjabi", "Urdu",
+            "Afrikaans"])
+        expect(TRANSLATE_LANGUAGES).toHaveLength(51)
+        expect(TRANSLATE_PROVIDERS.map(p => p.value)).toEqual(["google", "deepl", "openai", "openai-compatible"])
+    })
+
+    it("stores a provider's defaults along with it", () => {
+        expect(translateProviderChanges("google", {})).toEqual([["vcTranslateProvider", "google"]])
+        expect(translateProviderChanges("openai", { vcTranslateModel: "local-model" })).toEqual([["vcTranslateProvider", "openai"], ["vcTranslateModel", "gpt-4o-mini"]])
+        expect(translateProviderChanges("openai-compatible", {})).toEqual([
+            ["vcTranslateProvider", "openai-compatible"], ["vcTranslateBaseUrl", "http://localhost:1234/v1"], ["vcTranslateModel", "local-model"],
+        ])
+        expect(translateProviderChanges("openai-compatible", { vcTranslateModel: "m", vcTranslateBaseUrl: "http://x" })).toEqual([["vcTranslateProvider", "openai-compatible"]])
+        expect(translateModelValue("openai", "local-model")).toBe("gpt-4o-mini")
+        expect(translateModelValue("openai-compatible", "")).toBe("")
+    })
+
+    it("shortens long values", () => {
+        expect(shortValue("http://localhost:1234/v1")).toBe("http://localhost:12…")
+        expect(shortValue("gpt-4o-mini")).toBe("gpt-4o-mini")
+    })
+})
+
+describe("caption size default", () => {
+    it("is 6 on a phone, 7 on its small card and 5 on a tablet, by the shortest side", () => {
+        expect(CAPTION_FONT_SIZE_PHONE).toBe(6)
+        expect(CAPTION_FONT_SIZE_TABLET).toBe(5)
+        expect(captionDefaultFontSize(PHONE)).toBe(6)
+        expect(captionDefaultFontSize(PHONE, 223)).toBe(7)
+        expect(captionDefaultFontSize(PHONE, 412)).toBe(6)
+        expect(captionDefaultFontSize({ width: 915, height: 412 })).toBe(6)
+        expect(captionDefaultFontSize(TABLET)).toBe(5)
+        expect(captionDefaultFontSize({ width: 1280, height: 800 })).toBe(5)
+        expect(captionDefaultFontSize(null)).toBe(6)
+        expect(captionLook(settings(), PHONE).fontSize).toBe(6)
+        expect(captionLook(settings(), TABLET).fontSize).toBe(5)
+    })
+
+    it("gives way to a stored size on every screen", () => {
+        const chosen = settings({ captionCustomization: { fontSize: 5 } })
+        expect(captionLook(chosen, PHONE).fontSize).toBe(5)
+        expect(captionLook(settings({ captionCustomization: { fontSize: 9 } }), TABLET).fontSize).toBe(9)
+    })
+
+    it("stays unset when something else is changed", () => {
+        const next = withCaptionLook(settings(), { bold: true })
+        expect(next.captionCustomization).toEqual({ bold: true })
+        expect(captionLook(next, PHONE)).toMatchObject({ bold: true, fontSize: 6 })
+        expect(captionLook(next, TABLET).fontSize).toBe(5)
+    })
+})
+
+describe("subtitle look in Settings and in the player menu", () => {
+    it("is one stored value: a change on one side reads back on the other", () => {
+        const store = createStore()
+        // Settings > Playback writes (CaptionStyleGroup) ...
+        store.set(playerSettingsAtom, withCaptionLook(store.get(playerSettingsAtom), { fontSize: 7.5, textColor: "#FFFF00" }))
+        // ... the player menu reads (captionLook in player-menu.tsx) and writes back (setCap) ...
+        expect(captionLook(store.get(playerSettingsAtom), TABLET)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00" })
+        store.set(playerSettingsAtom, withCaptionLook(store.get(playerSettingsAtom), { bold: true }))
+        // ... and Settings sees both changes
+        expect(captionLook(store.get(playerSettingsAtom), PHONE)).toMatchObject({ fontSize: 7.5, textColor: "#FFFF00", bold: true })
+
+        store.set(playerSettingsAtom, withSubtitleLook(store.get(playerSettingsAtom), { enabled: true, outline: 2 }))
+        expect(store.get(playerSettingsAtom).subtitleCustomization).toMatchObject({ enabled: true, outline: 2, fontSize: 62 })
+    })
+
+    it("does not bring back old values with the first change, only with the switch itself", () => {
+        const off = { ...playerDefaults, subtitleCustomization: { enabled: false, fontSize: 90, primaryColor: "#FF0000" } }
+        expect(subtitleLook(withSubtitleLook(off, { bold: true, enabled: true }))).toMatchObject({ enabled: true, bold: true, fontSize: 62, primaryColor: "#FFFFFF" })
+        expect(subtitleLook(withSubtitleLook(off, { enabled: true }))).toMatchObject({ enabled: true, fontSize: 90, primaryColor: "#FF0000" })
+        const on = withSubtitleLook(off, { enabled: true })
+        expect(subtitleLook(withSubtitleLook(on, { bold: true, enabled: true }))).toMatchObject({ bold: true, fontSize: 90 })
+    })
+})

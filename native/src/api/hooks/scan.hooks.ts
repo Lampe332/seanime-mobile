@@ -1,7 +1,7 @@
 import { useCoreMutation, useReload } from "@/api/client/core-hooks"
 import type { ScanLibraryInput } from "@/api/types/variables"
 import { API_ENDPOINTS } from "@/api/endpoints"
-import { useReloadLibraryFileTree } from "@/api/hooks/library_explorer.hooks"
+import { useReloadLibraryFileTree } from "@/api/hooks/library-explorer.hooks"
 import type { LocalFile } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"

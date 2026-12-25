@@ -8,7 +8,7 @@ import { TRACKERS_ENDPOINTS } from "@/api/hooks/trackers.hooks"
 import { MAL_ENDPOINTS } from "@/api/hooks/mal.hooks"
 import { STREMIO_ENDPOINTS } from "@/api/hooks/stremio.hooks"
 import { TMDB_ENDPOINTS } from "@/api/hooks/tmdb.hooks"
-import { INTRODB_ENDPOINTS } from "@/main/_features/video-core/_lib/introdb"
+import { INTRODB_ENDPOINTS } from "@/features/video-core/logic/introdb"
 import { CORE_ROUTES, type CoreEnvironment, type CoreRoute, coreAnswerFor } from "./index"
 import { matchCoreRoute } from "./registry"
 
@@ -67,7 +67,7 @@ describe("core boundary", () => {
             const imports = [...source.matchAll(/^(?:import|export)\s[^"']*?from\s+["']([^"']+)["']/gm)].map(match => match[1])
             // the one package the core may use: Drizzle, which is plain TypeScript and describes the core's own tables
             // and the gate to the extension host, which a build without the host replaces by an empty one (metro.config.js)
-            const packages = imports.filter(name => !name.startsWith("./") && !name.startsWith("../") && name !== "@/aniyomi")
+            const packages = imports.filter(name => !name.startsWith(".") && !name.startsWith("../") && name !== "@/aniyomi")
             // and one file may use QuickJS as WebAssembly: the sandbox engine for the tests under Node, which nothing
             // else of the core imports (so it never becomes part of the app)
             const forTests = file === NODE_ENGINE ? ["quickjs-emscripten"] : []

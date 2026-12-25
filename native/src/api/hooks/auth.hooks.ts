@@ -6,7 +6,7 @@ import type { Status } from "@/api/types"
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { useRouter } from "@/lib/navigation"
-import { useSetServerStatus } from "@/main/_hooks/use-server-status"
+import { useSetServerStatus } from "@/state/use-server-status"
 
 const { ANILIST, ANIME_COLLECTION, ANIME_ENTRIES, AUTH, MANGA } = API_ENDPOINTS
 

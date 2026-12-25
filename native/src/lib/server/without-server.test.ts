@@ -2,7 +2,7 @@
 import axios, { type AxiosAdapter, isAxiosError } from "axios"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { buildSeaQuery } from "@/api/client/requests"
-import { offlineArtworkUrl, offlineFileUrl } from "@/api/hooks/mobile_offline.helpers"
+import { offlineArtworkUrl, offlineFileUrl } from "@/api/hooks/mobile-offline.helpers"
 import { appLinkTarget } from "@/lib/app-links"
 import { getAssetUrl } from "@/lib/server/assets"
 import { readFileSync } from "node:fs"

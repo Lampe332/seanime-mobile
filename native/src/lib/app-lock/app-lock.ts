@@ -9,7 +9,7 @@ import { AppState } from "react-native"
 /*
  * The app lock (settings → App → App lock): the switch, whether the app is locked now and what feeds the rule
  * (app-lock-rule.ts). The switch belongs to this device: it never leaves it, neither in a backup nor in the account's
- * sync (app-backup-keys.ts DEVICE_KEYS). The cover itself is main/_features/app-lock/app-lock-screen.tsx.
+ * sync (app-backup-keys.ts DEVICE_KEYS). The cover itself is features/app-lock/app-lock-screen.tsx.
  */
 const APP_LOCK_KEY = "seanime-mobile-app-lock"
 export const appLockEnabledAtom = atomWithStorage<boolean>(APP_LOCK_KEY, false)

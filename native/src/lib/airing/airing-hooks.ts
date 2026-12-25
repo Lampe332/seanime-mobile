@@ -1,4 +1,4 @@
-import { useCurrentUser } from "@/main/_hooks/use-server-status"
+import { useCurrentUser } from "@/state/use-server-status"
 import { useMutation } from "@tanstack/react-query"
 import { useAtom } from "jotai"
 import React from "react"

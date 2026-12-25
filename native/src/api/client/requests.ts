@@ -3,7 +3,7 @@ import { isFeatureDisabled, isSignInFailure, requestErrorText } from "@/api/clie
 import { toast } from "@/components/ui/toast/toast-store"
 import { tr } from "@/lib/app-language"
 import { requestErrorSummary } from "@/lib/helpers/log-safe"
-import { serverAuthTokenAtom } from "@/main/_atoms/server-status.atoms"
+import { serverAuthTokenAtom } from "@/state/server-status.atoms"
 import { useMutation, type UseMutationOptions, useQuery, type UseQueryOptions } from "@tanstack/react-query"
 import type { AxiosError } from "axios"
 import { getDefaultStore, useAtomValue } from "jotai"

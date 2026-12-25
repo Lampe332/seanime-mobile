@@ -1,4 +1,4 @@
-import { DlnaCastDevice, DlnaCastErrorCode, dlnaCastErrorText } from "@/api/hooks/dlna_cast.helpers"
+import { DlnaCastDevice, DlnaCastErrorCode, dlnaCastErrorText } from "@/api/hooks/dlna-cast.helpers"
 import type { Translate } from "@/lib/app-language"
 
 /*

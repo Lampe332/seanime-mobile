@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { sqlDriverFor } from "@/api/client/core-database"
 import type { AnimeEntry, AnimeLibraryEntry, NakamaAnswer, NakamaStatus } from "@/api/types"
-import { mpvHeaderOptions, streamHeadersOf } from "@/main/_features/player/player-logic"
+import { mpvHeaderOptions, streamHeadersOf } from "@/features/player/logic/player-logic"
 import { forgetDatabases, openDatabaseSync } from "../../../test/expo-sqlite"
 import type { HttpFetch } from "../anilist/client"
 import { type CoreDatabase, openCoreDatabase } from "../database/database"

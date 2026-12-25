@@ -102,7 +102,7 @@ describe("signing in to AniList from More", () => {
         const head = read("components/navigation/more-profile-head.tsx")
         expect(head).toMatch(/onPress=\{onPress\}/)
         expect(read("components/navigation/app-navigation.tsx")).toMatch(/<MoreProfileHead onPress=\{\(\) => \{\s*onClose\(\)\s*openAccounts\(true\)/)
-        expect(read("main/_features/anilist-accounts/anilist-accounts-sheet.tsx")).toMatch(/<MobileAnilistLogin open=\{signIn\}/)
+        expect(read("features/anilist-accounts/anilist-accounts-sheet.tsx")).toMatch(/<MobileAnilistLogin open=\{signIn\}/)
     })
 })
 

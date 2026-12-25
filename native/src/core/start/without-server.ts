@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api-schreibend vom 13.11.2026 (SETTINGS.GettingStarted: Felder des Status und ihre Arten, der nachgestellte Nutzer ohne Konto), dem App-Code src/main/server-data-wrapper.tsx (Willkommen, erster Start) und docs/EIGENER-KERN.md §4e/§4p (Phase 5c-1); kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api-schreibend vom 13.11.2026 (SETTINGS.GettingStarted: Felder des Status und ihre Arten, der nachgestellte Nutzer ohne Konto), dem App-Code src/shell/server-data-wrapper.tsx (Willkommen, erster Start) und docs/EIGENER-KERN.md §4e/§4p (Phase 5c-1); kein Server-Quelltext
 
 import { eq } from "drizzle-orm"
 import { type CoreDatabase, inOrder } from "../database/database"

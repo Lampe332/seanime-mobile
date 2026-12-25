@@ -8,7 +8,7 @@ import type {
     WatchPositionAnswer,
 } from "@/api/types"
 import { logger } from "@/lib/helpers/debug"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useServerStatus } from "@/state/use-server-status"
 import type { Nullish } from "@/types/common"
 import { type QueryClient, useQueryClient } from "@tanstack/react-query"
 

@@ -1,5 +1,5 @@
-import { browseParams } from "@/main/extensions/_lib/source-browse"
-import { SourceBrowsePhone } from "@/main/extensions/_screens/source-browse-phone"
+import { browseParams } from "@/features/extensions/logic/source-browse"
+import { SourceBrowsePhone } from "@/features/extensions/source-browse-phone"
 import { useLocalSearchParams } from "expo-router"
 import React from "react"
 

@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/lib/cast/cast-controller.ts und src/api/hooks/dlna_cast.helpers.ts (Ereignis `dlna-cast`), Aufzeichnung DLNA_CAST.* vom 13.11.2026 (nur die Form) und öffentlicher UPnP-Spezifikation; der Fernseher ist erfunden (Adressen aus 192.0.2.0/24)
+// geschrieben nach: App-Code src/lib/cast/cast-controller.ts und src/api/hooks/dlna-cast.helpers.ts (Ereignis `dlna-cast`), Aufzeichnung DLNA_CAST.* vom 13.11.2026 (nur die Form) und öffentlicher UPnP-Spezifikation; der Fernseher ist erfunden (Adressen aus 192.0.2.0/24)
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { API_ENDPOINTS } from "@/api/endpoints"
 import { onCoreEvent } from "../events"

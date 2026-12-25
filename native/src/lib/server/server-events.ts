@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/main/_hooks/handle-websockets.ts (die beiden Hörer, vorher dort) und docs/EIGENER-KERN.md §4b; kein Server-Quelltext
+// geschrieben nach: App-Code src/state/handle-websockets.ts (die beiden Hörer, vorher dort) und docs/EIGENER-KERN.md §4b; kein Server-Quelltext
 import { type CoreEvent, onCoreEvent } from "@/core"
 import { logger } from "@/lib/helpers/debug"
 import type { SeaWebsocketEvent, SeaWebsocketPluginEvent } from "@/lib/server/queries.types"

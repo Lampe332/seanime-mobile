@@ -12,7 +12,7 @@ import {
 } from "@/lib/app-updates/app-updater"
 import { updateNoticeOpens } from "@/lib/app-updates/update-notice"
 import type { AppDownloadState } from "@/lib/app-updates/updater-state"
-import { useServerStatus } from "@/main/_hooks/use-server-status"
+import { useServerStatus } from "@/state/use-server-status"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import React from "react"
 

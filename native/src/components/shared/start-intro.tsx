@@ -6,7 +6,7 @@ import {
     SPLASH_LOGO_WIDTH, START_ANIMATION_KEY, START_SOUND_KEY, startAnimationEnabled, FILM_START, type FilmEvent, type FilmState, type IntroPhase,
     type LoopPlayer,
 } from "@/lib/start-intro/start-intro"
-import { queryClient } from "@/main/client-providers"
+import { queryClient } from "@/shell/client-providers"
 import { introOverAtom } from "@/lib/start-intro/start-intro-setting"
 import { readStoredJSON } from "@/lib/storage"
 import { Image } from "expo-image"

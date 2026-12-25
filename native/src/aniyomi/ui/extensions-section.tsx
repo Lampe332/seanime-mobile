@@ -1,4 +1,4 @@
-// geschrieben nach: src/main/extensions/_screens/extensions-phone.tsx (PhoneSection, RowGroup) und extensions-phone-sheets.tsx (Sheet, UrlField, Block)
+// geschrieben nach: src/features/extensions/extensions-phone.tsx (PhoneSection, RowGroup) und extensions-phone-sheets.tsx (Sheet, UrlField, Block)
 // The extensions screen's section for APK extensions: the switch, the warning on the first turn-on, the repos.
 // One repo field for anime and manga (plan 11.4). Below the repos: the extension list (ui/extension-list.tsx).
 import { PhoneSection } from "@/components/shared/phone-cards"
@@ -9,7 +9,7 @@ import { SwitchRow } from "@/components/ui/switch/switch"
 import { Text } from "@/components/ui/text/text"
 import { toast } from "@/components/ui/toast/toast-store"
 import { type Translate, useTr } from "@/lib/app-language"
-import { Block, BlockText, UrlField } from "@/main/extensions/_screens/extensions-phone-sheets"
+import { Block, BlockText, UrlField } from "@/features/extensions/extensions-phone-sheets"
 import React from "react"
 import { Keyboard, View } from "react-native"
 

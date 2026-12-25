@@ -3,7 +3,7 @@
  * unchanged. <Toaster /> (toaster.tsx) draws them; this file has no React Native import so logic tests can load it.
  */
 import { pageTop } from "@/components/shared/page-top"
-import { MINI_CARD, type MiniFrame } from "@/main/_features/player/player-chrome"
+import { MINI_CARD, type MiniFrame } from "@/features/player/logic/player-chrome"
 
 export type ToastType = "default" | "success" | "error" | "warning" | "info"
 

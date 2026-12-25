@@ -1,5 +1,5 @@
-import { useHandleMangaCollection } from "@/main/manga/_lib/handle-manga-collection"
-import { MangaLibraryPhone } from "@/main/manga/_screens/manga-library-phone"
+import { useHandleMangaCollection } from "@/features/manga/logic/use-manga-collection"
+import { MangaLibraryPhone } from "@/features/manga/manga-library-phone"
 
 // The Manga tab at the web app's path "/manga" (manga/page.tsx → MangaLibraryPhone); Menu › Manga.
 export default function MangaLibraryRoute() {

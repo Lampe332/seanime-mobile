@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { marketplaceDraftFromAppLink } from "@/main/extensions/_lib/marketplace-link"
+import { marketplaceDraftFromAppLink } from "@/features/extensions/logic/marketplace-link"
 import { APP_SCHEME, appLinkTarget, entryLink, LAUNCHER_SHORTCUTS, malAnime, malManga, page, sharedTextTarget, shortcutLink } from "./app-links"
 
 // AppLinksTest.kt, 1:1

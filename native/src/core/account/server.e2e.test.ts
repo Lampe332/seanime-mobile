@@ -1327,7 +1327,7 @@ describe.skipIf(!available)("against the real account server (Miniflare)", () =>
 
     /** Real code of the app as an extension's code: it compresses like code does */
     function sourceText(): string {
-        const root = path.resolve(__dirname, "../../main")
+        const root = path.resolve(__dirname, "../../features")
         const text = readdirSync(root, { recursive: true, encoding: "utf8" }).filter(file => /\.tsx$/.test(file)).sort().map(file => readFileSync(path.join(root, file), "utf8")).join("\n")
         // enough for 30 different extensions of 200 KB
         return text.repeat(Math.ceil(6_000_000 / text.length))

@@ -597,7 +597,7 @@ export function torrentDeviceFor(
                 const module = (await import("../../../modules/core-download")).default
                 return module.notice(`torrent-${hash}`, title, text, tr("Episode downloads", "Folgen-Downloads"), shortcutLink("/android-downloads")).catch(() => false)
             }, "torrent end notice"),
-            ask: async () => (await import("@/main/android-downloads/_lib/download-notifications")).askForDownloadNotices(),
+            ask: async () => (await import("@/features/android-downloads/logic/download-notifications")).askForDownloadNotices(),
         },
         setPieceDeadlines: call((torrent, infoHash: string, firstPiece: number, count: number, firstMs: number, stepMs: number) => torrent.setPieceDeadlines(infoHash, firstPiece, count, firstMs, stepMs)),
         serve: call(async (torrent, infoHash: string, index: number) => {

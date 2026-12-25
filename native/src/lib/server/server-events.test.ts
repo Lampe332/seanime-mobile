@@ -133,7 +133,7 @@ describe("server events from both sources", () => {
     })
 
     it("is what the hooks of the screens listen through", () => {
-        const hooks = fs.readFileSync(path.join(__dirname, "../../main/_hooks/handle-websockets.ts"), "utf8")
+        const hooks = fs.readFileSync(path.join(__dirname, "../../state/handle-websockets.ts"), "utf8")
         expect(hooks).toContain("useEffect(() => listenForServerEvent<TData>(socket, type, onMessage), [")
         expect(hooks).toContain("useEffect(() => listenForPluginEvent<TData>(socket, type, extensionId, onMessage), [")
     })

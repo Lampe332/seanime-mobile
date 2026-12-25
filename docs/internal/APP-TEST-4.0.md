@@ -127,10 +127,10 @@ Gerät: Pixel Tablet, `com.seanime.app.scratch`, Test-Konto. Zeit: 15.11.2026 ca
 1. **Filter-Blätter scrollen nicht (Listen + Suche)** – groß
    Schritte: My lists → Filter (mit ≥1 Eintrag) bzw. Search → Filter → im Blatt nach oben wischen.
    Erwartet: Blatt scrollt, „Year“ und weitere Abschnitte erreichbar. Tatsächlich: kein Scrollen, „Year“ nur angeschnitten hinter dem Knopf „Show …“.
-   Vermutet: `native/src/main/lists/_screens/lists-phone-filters.tsx`, `native/src/main/search/_screens/search-phone-filters.tsx` (gemeinsame Sheet-Komponente). Manga-Suche gleich betroffen (22_manga_filter.png, Year am Rand).
+   Vermutet: `native/src/features/lists/lists-phone-filters.tsx`, `native/src/features/search/search-phone-filters.tsx` (gemeinsame Sheet-Komponente). Manga-Suche gleich betroffen (22_manga_filter.png, Year am Rand).
 2. **Listen-Stats leer trotz Eintrag** – klein/mittel
    Schritte: Anime auf Liste (Watching, 2/28, ★3) → My lists → Stats (+ Refresh). Erwartet: Stats für 1 Titel. Tatsächlich: „0 anime started / No anime stats yet“. Evtl. nutzt die App AniLists `User.statistics`, die AniList verzögert neu berechnet – dann Text irreführend.
-   Vermutet: `native/src/main/lists/_screens/lists-phone-stats.tsx:67`.
+   Vermutet: `native/src/features/lists/lists-phone-stats.tsx:67`.
 3. **Zurück aus Detail (vom Zeitplan) braucht 2×** – klein
    Schritte: Discover → Schedule → Zeile tippen → Zurück. Erwartet: Zeitplan. Tatsächlich: erst beim 2. Zurück. Vom Manga-Hero aus reicht 1×. Verdacht: Route wird beim Zeilen-Tipp doppelt gepusht.
 4. **Tastatur ohne Eingabefeld nach „Add series to your collection“** – klein
@@ -336,8 +336,8 @@ Zählung: OK 47 · Fehler 8 · nicht prüfbar/nicht geöffnet 11 (Hinweise ohne 
 
 #### Fehler
 
-1. **Cache-only mode lässt sich nicht schalten** (mittel). Einstellungen → App → Metadata → „Cache-only mode“ antippen. Erwartet: Schalter an. Tatsächlich: Toast „The setting could not be saved. Try again.“, bleibt aus. Datei: `native/src/main/settings/_screens/settings-app.tsx` (~Z. 202–227, Schalter über Server-Toggle-Endpoint).
-2. **Export library data ohne Ordner** (klein). Local library → Export library data. Erwartet: Datei oder klarer Hinweis „kein Ordner/keine Daten“. Tatsächlich: „The library data could not be exported.“ Datei: `native/src/main/settings/_screens/settings-library.tsx`.
+1. **Cache-only mode lässt sich nicht schalten** (mittel). Einstellungen → App → Metadata → „Cache-only mode“ antippen. Erwartet: Schalter an. Tatsächlich: Toast „The setting could not be saved. Try again.“, bleibt aus. Datei: `native/src/features/settings/settings-app.tsx` (~Z. 202–227, Schalter über Server-Toggle-Endpoint).
+2. **Export library data ohne Ordner** (klein). Local library → Export library data. Erwartet: Datei oder klarer Hinweis „kein Ordner/keine Daten“. Tatsächlich: „The library data could not be exported.“ Datei: `native/src/features/settings/settings-library.tsx`.
 3. **Kopfzeile Einstellungen zeigt „Seanime 3.10.4“**, Über zeigt „Seanime 3.10.4 Saisei“ (klein) – alte Server-Version trotz eigenem Kern; Name Yomimi fehlt. Kein Lizenzen/Credits-Bereich.
 4. **Benachrichtigungs-Schalter** (klein): Schalter steht an, obwohl Android-Berechtigung fehlte; erst beim Umschalten fragt Android. Nach Ablehnen/Wegtippen springt Schalter auf aus. Erwartet: Zustand spiegelt Berechtigung.
 5. **VLC-Chip nicht abwählbar** (klein): Playback → External player → Chip gewählt bleibt gewählt; kein „keiner“-Zustand mehr.
@@ -424,7 +424,7 @@ AniList Dr. STONE Fortschritt: **vorher 24/24 Completed** (`01_anime_top.png`) �
 
 #### Fehler
 
-1. **„Filler and specials“-Blatt leer** (klein–mittel). Dr. STONE → ⋮ → „Filler and specials“. Erwartet: Filler-Markierung (Beschreibung sagt „Mark filler episodes…“). Tatsächlich: nur Titel + ×. Ursache offensichtlich: `MetadataSheet` zeigt Inhalt nur bei `!entry.anidbId`, Filler-Teil fehlt ganz → `native/src/main/entry/_containers/entry-actions/anime-entry-phone-menu.tsx:156–185`.
+1. **„Filler and specials“-Blatt leer** (klein–mittel). Dr. STONE → ⋮ → „Filler and specials“. Erwartet: Filler-Markierung (Beschreibung sagt „Mark filler episodes…“). Tatsächlich: nur Titel + ×. Ursache offensichtlich: `MetadataSheet` zeigt Inhalt nur bei `!entry.anidbId`, Filler-Teil fehlt ganz → `native/src/features/entry/entry-actions/anime-entry-phone-menu.tsx:156–185`.
 2. **Vorige/Nächste-Folge-Pfeile starten sofort Wiedergabe** (mittel). Online-Reiter → „>“ dann „<“ über der Vorschau → Video lief los (wegen Einstellung „Auto play“ an). Erwartet: nur Folge auswählen. Folge: unbeabsichtigte Wiedergabe ~30 s (bis 0:31), danach Pause.
 3. **Download-Blatt: „Season“ und „From ep. 1“ gleichzeitig hervorgehoben** (klein) – Segment-Auswahl wirkt doppelt aktiv. `16_download_sheet.png`.
 4. **Zurück im Vollbild-Player mit offenem Lautstärke-Regler** (klein, nicht reproduziert): Zurück + Tipp → Suchseite mit Mini-Player, Anime-Seite übersprungen. Normales Zurück ohne Popup minimiert korrekt (37).
@@ -504,16 +504,16 @@ Zählung: OK 37 · Fehler 12 · nicht prüfbar 2.
 
 #### Fehler
 
-1. **Seiten-Schalter „Pick the best torrent“ nicht gespeichert** (klein–groß, überrascht Nutzer): Torrent-Tab → Schalter aus → Folge antippen (Liste kommt) → Seite verlassen (Settings, Zurück) → Torrent-Tab: Schalter wieder AN, Antippen einer Folge startet sofort Wiedergabe. Erwartet: Wahl bleibt (oder ist an Settings „Auto-select the best torrent“ gekoppelt – dort stand die ganze Zeit AN, also widersprüchlich). Datei: `native/src/main/entry/_containers/torrent-stream/_components/stream-controls-phone.tsx:26`.
+1. **Seiten-Schalter „Pick the best torrent“ nicht gespeichert** (klein–groß, überrascht Nutzer): Torrent-Tab → Schalter aus → Folge antippen (Liste kommt) → Seite verlassen (Settings, Zurück) → Torrent-Tab: Schalter wieder AN, Antippen einer Folge startet sofort Wiedergabe. Erwartet: Wahl bleibt (oder ist an Settings „Auto-select the best torrent“ gekoppelt – dort stand die ganze Zeit AN, also widersprüchlich). Datei: `native/src/features/entry/torrent-stream/stream-controls-phone.tsx:26`.
 2. **Stream-Blatt scrollt erst bei schnellem Wischen** (klein): Blatt „Stream a torrent“ öffnen, langsam wischen (400–1500 ms) → bleibt stehen; schneller Wisch (300 ms) scrollt. Evtl. Geste vom Blatt-Ziehen verschluckt.
 3. **DKB liefert keine Treffer, kein Hinweis** (klein): Dr. STONE Ep 1 → 24 Treffer, alle Internet Archive. Erwartet: DKB-Treffer oder „DKB: keine Treffer/Fehler“.
-4. **Treffer-Infos** (klein): Einzelfolgen (~150 MiB „Dr. Stone Sub 2“) als „Batch“; „1 seeders“ (Singular fehlt); Episode-Suche „Episode 1“ zeigt Sub 2/3/5/6… vorn. Datei vermutlich `native/src/main/entry/_containers/torrent-search/_lib/torrent-search-phone.ts`.
+4. **Treffer-Infos** (klein): Einzelfolgen (~150 MiB „Dr. Stone Sub 2“) als „Batch“; „1 seeders“ (Singular fehlt); Episode-Suche „Episode 1“ zeigt Sub 2/3/5/6… vorn. Datei vermutlich `native/src/features/entry/torrent-search/logic/torrent-search-phone.ts`.
 5. **Cast-Panel springt in der Höhe** (klein): Cast-Panel → „Search again“ → Panel schrumpft auf eine Zeile „Looking for TVs…“, danach wieder groß. Erwartet: feste Höhe.
 6. **Mini-Player verdeckt Seitenende** (klein): Wiedergabe → Mini-Player → Settings → Torrents & debrid ganz nach unten: „Debrid service“-Schalter halb verdeckt, kein zusätzlicher Abstand unten.
 7. **Anime-Seite verliert Tab-Wahl** (klein): Torrent-Tab → Menu → Settings → Zurück ×3 → Anime-Seite steht auf „Online“.
 8. **Zwei Tabs gleichzeitig hervorgehoben** (klein, optisch): Downloads offen → Menu tippen → „Menu“ und „Downloads“ beide aktiv markiert.
 9. **Kein Datei-Auswahl-Blatt für Batch-Torrents** (groß, falls Funktion vorgesehen): Stream-Blatt → Batch „Dr Stone S1“ → spielt sofort Ep 1, keine Dateiliste; Download-Weg (⋮ → Download a torrent → Batch → Continue) zeigt ebenfalls keine Dateiliste, nur ganzen Torrent 9.8 GiB. Vorwahl/Vollständigkeit der Liste daher nicht prüfbar.
-10. **Hinweistext Downloads → Torrents falsch** (klein, bestätigt): `native/src/main/android-downloads/_screens/torrent-downloads.tsx:90` „Open an anime and choose Download → a torrent“ – richtiger Weg ⋮ → „Download a torrent“.
+10. **Hinweistext Downloads → Torrents falsch** (klein, bestätigt): `native/src/features/android-downloads/torrent-downloads.tsx:90` „Open an anime and choose Download → a torrent“ – richtiger Weg ⋮ → „Download a torrent“.
 11. **Debrid an ohne Anbieter, ohne Warnung** (klein): Settings → Torrents & debrid → Debrid service an → Provider None, kein Hinweis.
 
 #### Nicht geschafft / nicht prüfbar
@@ -572,7 +572,7 @@ Nicht geschafft (Budget 100 Aufrufe): Einstellungs-Unterseiten App, Appearance, 
 1. **Logs & cache: Fehler-Kasten beim Öffnen (mittel).** Menu → Settings → Logs & cache. Erwartet: Log-Dateien-Liste bzw. ruhiger Leer-Zustand. Tatsächlich: roter Kasten „Error: GET /api/v1/logs/filenames needs the server, the app runs without it“, Cache „Size –“. Der eigene Kern bedient den Endpunkt nicht. Vermutet: Logs-Seite unter `native/src/main/settings/…` ruft `logs/filenames` (Endpunkt in `native/src/api/generated/endpoints.ts`).
 2. **Suche: Karten-Text stößt an nächste Reihe (klein).** Search → „Dr. STONE“. Erwartet: Abstand zwischen Meta-Zeile und nächstem Cover. Tatsächlich: bei zweizeiligem Titel klebt „Completed · 2021/2022“ direkt am Cover darunter (Reihenhöhe fest?). Beleg 22_zoom.png.
 3. **Stats „Started this year 0 / No activity“ (klein, unsicher).** My lists → Stats. Laufende Fall-2026-Serien sind auf Watching, trotzdem 0 in diesem und letztem Jahr – Zählung wirkt falsch.
-4. **Kopfzeile Einstellungen „Seanime 3.10.4 · App 4.0.0“ (klein).** Wie Tablet bestätigt. Datei: `native/src/main/settings/_screens/settings-phone.tsx:76`.
+4. **Kopfzeile Einstellungen „Seanime 3.10.4 · App 4.0.0“ (klein).** Wie Tablet bestätigt. Datei: `native/src/features/settings/settings-phone.tsx:76`.
 5. **„Show all …“-Link uneinheitlich (kosmetisch).** Suche: „Show all 349“ lila links; My lists: „Show all 307 tags“ grau mittig.
 
 Hinweis: Auf Zeitplan/Einstellungen/Anime-Seite ist kein Leisten-Eintrag markiert (über Menü erreicht → evtl. „Menu“ erwartet).

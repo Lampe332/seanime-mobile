@@ -1,7 +1,7 @@
 // geschrieben nach: eigener Messung am S22 (Phase 3f-4: `extension sandbox: fetch` „after network read, until sandbox answer“ bis 99,8 ms, docs/EIGENER-KERN.md §4m) und dem Vertrag von `__host` in sandbox.ts; keine Vorlage
 import { describe, expect, it } from "vitest"
 import { type HelperFetch, openExtensionSandbox } from "./helpers"
-import { createBlockingWatch, type PieceWhere } from "../../blocking"
+import { createBlockingWatch, type PieceWhere } from "@/core/blocking"
 import { deviceSandboxEngine, type SandboxNativeModule } from "../sandbox/device-engine"
 import { nodeSandboxEngine } from "../sandbox/node-engine"
 

@@ -32,8 +32,8 @@ import { readListsAnew } from "./anilist"
 import { keepAnswer, keepCollection, keepStudios, putEntry, removeEntry, storedCollection, storedEntry, storedAnswer } from "./store"
 import { writeMalState } from "../mal/client"
 import { forgetStudioQuestions } from "./studios"
-import { getWrappedView } from "@/main/lists/_lib/wrapped"
-import { listEntryPayload, submitListEntry } from "@/main/_features/media/_lib/list-entry-form"
+import { getWrappedView } from "@/features/lists/logic/wrapped"
+import { listEntryPayload, submitListEntry } from "@/features/media/logic/list-entry-form"
 
 /*
  * AniList is played by a small double that keeps list entries the way AniList does as far as the recording shows it:

@@ -1,7 +1,7 @@
 import type { SyncResult } from "@/core/account/sync"
 import { accountPhase, syncedAgo } from "@/lib/account/account-view"
 import type { Translate } from "@/lib/app-language"
-import { KOFI_URL } from "@/main/settings/_lib/legal"
+import { KOFI_URL } from "@/features/settings/logic/legal"
 import { atom } from "jotai"
 
 /*

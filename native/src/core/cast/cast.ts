@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/lib/cast/cast-controller.ts und src/api/hooks/dlna_cast.helpers.ts (Schnittstellen, Ereignis `dlna-cast` und seine Form), Aufzeichnung DLNA_CAST.* vom 13.11.2026 (Anfrage-Formen, `current` → null) und öffentlicher UPnP-Spezifikation (AVTransport:1, RenderingControl:1); Phase 7b (Freigabe über den Ausgang ins WLAN): Plan docs/EIGENER-KERN.md §4r; keine Vorlage
+// geschrieben nach: App-Code src/lib/cast/cast-controller.ts und src/api/hooks/dlna-cast.helpers.ts (Schnittstellen, Ereignis `dlna-cast` und seine Form), Aufzeichnung DLNA_CAST.* vom 13.11.2026 (Anfrage-Formen, `current` → null) und öffentlicher UPnP-Spezifikation (AVTransport:1, RenderingControl:1); Phase 7b (Freigabe über den Ausgang ins WLAN): Plan docs/EIGENER-KERN.md §4r; keine Vorlage
 
 import type { HttpFetch } from "../anilist/client"
 import { CoreError, errorText } from "../errors"

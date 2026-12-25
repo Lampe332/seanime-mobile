@@ -1,4 +1,4 @@
-import { SettingsPhone } from "@/main/settings/_screens/settings-phone"
+import { SettingsPhone } from "@/features/settings/settings-phone"
 
 // Settings (web app/(main)/settings/page.tsx → SettingsPhone), at "/settings"; `?tab=…` opens an area. Menu → Settings.
 export default function SettingsScreen() {

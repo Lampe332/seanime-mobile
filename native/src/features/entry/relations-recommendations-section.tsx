@@ -1,0 +1,110 @@
+import type { AnilistAnimeDetails, AnilistAnime, AnilistManga, AnimeEntry, Nullish } from "@/api/types"
+import { Text } from "@/components/ui/text/text"
+import { type Translate, useTr } from "@/lib/app-language"
+import { MediaCardRow, MediaCardRowSkeleton } from "@/features/media/media-card-row"
+import { MediaEntryCard } from "@/features/media/media-entry-card"
+import { useServerStatus } from "@/state/use-server-status"
+import { useDiscoverEntry } from "@/features/discover/logic/discover-phone-hooks"
+import capitalize from "lodash/capitalize"
+import React from "react"
+import { View } from "react-native"
+
+/*
+ * Relations and recommendations of an anime (relations-recommendations-section.tsx with mobile-anime.css): the source
+ * manga (with manga on), up to four related anime with their relation as a dark label top right, then the
+ * recommendations, each a swipeable row of cover cards with the user's progress like on Home. A tap opens the anime's
+ * page, the source manga's card the manga page.
+ */
+
+const RELATION_LABELS: Record<string, [string, string]> = {
+    ADAPTATION: ["Adaptation", "Adaption"],
+    PREQUEL: ["Prequel", "Vorgänger"],
+    SEQUEL: ["Sequel", "Fortsetzung"],
+    PARENT: ["Parent story", "Hauptgeschichte"],
+    SIDE_STORY: ["Side story", "Nebengeschichte"],
+    CHARACTER: ["Same characters", "Gleiche Figuren"],
+    SUMMARY: ["Summary", "Zusammenfassung"],
+    ALTERNATIVE: ["Alternative", "Alternative"],
+    SPIN_OFF: ["Spin-off", "Spin-off"],
+    OTHER: ["Other", "Sonstiges"],
+    SOURCE: ["[relation] Source", "Vorlage"],
+    COMPILATION: ["Compilation", "Zusammenschnitt"],
+    CONTAINS: ["Contains", "Enthält"],
+}
+
+const isNextPart = (relation: string | null | undefined) => relation === "PREQUEL" || relation === "SEQUEL"
+
+/** The relation as a label; a type this list does not know keeps its English form. */
+export function relationLabel(t: Translate, type: string | null | undefined) {
+    const known = RELATION_LABELS[type ?? ""]
+    return known ? t(known[0], known[1]) : capitalize(type || "").replace(/_/g, " ")
+}
+
+export type RelatedCardData = { key: string, media: AnilistAnime | AnilistManga, type: "anime" | "manga", label?: string }
+type Card = RelatedCardData
+
+export function RelationsRecommendationsSection({ entry, details, loading }: {
+    entry: Nullish<AnimeEntry>
+    details: Nullish<AnilistAnimeDetails>
+    loading?: boolean
+}) {
+    const t = useTr()
+    const serverStatus = useServerStatus()
+    const edges = details?.relations?.edges
+
+    const relations = React.useMemo(() => {
+        const sourceManga = serverStatus?.settings?.library?.enableManga
+            ? edges?.find(edge => (edge?.relationType === "SOURCE" || edge?.relationType === "ADAPTATION") && edge?.node?.format === "MANGA")?.node
+            : undefined
+        const anime = (edges ?? []).filter(Boolean)
+            .filter(n => n.node?.format !== "MANGA" && n.node?.format !== "ONE_SHOT" && n.node?.format !== "NOVEL" && n.node?.format !== "MUSIC" && n.relationType !== "CHARACTER")
+            // the parts before and after first: a long series has more relations than the four shown (sort keeps AniList's order otherwise)
+            .sort((a, b) => Number(isNextPart(b.relationType)) - Number(isNextPart(a.relationType)))
+            .slice(0, 4)
+        return [
+            ...(sourceManga ? [{ key: `manga-${sourceManga.id}`, media: sourceManga as AnilistManga, type: "manga", label: t("Manga", "Manga") } satisfies Card] : []),
+            ...anime.filter(edge => !!edge.node).map(edge => ({
+                key: `anime-${edge.node!.id}`,
+                media: edge.node as AnilistAnime,
+                type: "anime",
+                label: relationLabel(t, edge.relationType),
+            } satisfies Card)),
+        ]
+    }, [edges, serverStatus?.settings?.library?.enableManga, t])
+
+    const recommendations = React.useMemo(() => (details?.recommendations?.edges?.map(edge => edge?.node?.mediaRecommendation)?.filter(Boolean) || [])
+        .slice(0, 8)
+        .map(media => ({ key: `rec-${media.id}`, media: media as AnilistAnime, type: "anime" } satisfies Card)), [details?.recommendations?.edges])
+
+    if (loading && !details) return <View className="gap-4"><View className="h-8 w-40 rounded-full bg-sm-surface-raised" /><MediaCardRowSkeleton /></View>
+    if (!entry || !details) return null
+
+    return <View className="gap-4">
+        {relations.length > 0 && <>
+            <Heading>{t("Relations", "Verwandte Titel")}</Heading>
+            <MediaCardRow data={relations} keyOf={card => card.key} renderCard={(card, width) => <RelatedCard card={card} width={width} />} />
+        </>}
+        {recommendations.length > 0 && <>
+            <Heading>{t("Recommendations", "Empfehlungen")}</Heading>
+            <MediaCardRow data={recommendations} keyOf={card => card.key} renderCard={(card, width) => <RelatedCard card={card} width={width} />} />
+        </>}
+    </View>
+}
+
+/**
+ * The section heading under the episodes/chapters, as big as "Characters" above it (20dp bold; 2.0.32's text-3xl h2 sat
+ * oversized next to the other section titles); the manga page uses it too. No margin of its own: in 2.0.32 the first
+ * one is `first:mt-0` and the next sits `space-y-4` below the row, so the parent's gap is the whole distance.
+ */
+export function Heading({ children }: { children: string }) {
+    return <Text accessibilityRole="header" className="text-[20px] font-bold leading-[27px] tracking-[-0.3px]">{children}</Text>
+}
+
+/** A cover card with the user's list entry and library data, and the relation as a label top right */
+export function RelatedCard({ card, width }: { card: RelatedCardData, width: number }) {
+    const { listData, libraryData } = useDiscoverEntry(card.type, card.media.id)
+    return <MediaEntryCard media={card.media} type={card.type} width={width} listData={listData} libraryData={libraryData} showLibraryBadge={card.type === "anime"}
+        // the relation as an accent line under the title (4.6.0): the cover's corners keep one tab each
+        hideReleasingBadge={!!card.label} seasonTop={5} withFormat={!!card.label}
+        note={card.label || undefined} />
+}

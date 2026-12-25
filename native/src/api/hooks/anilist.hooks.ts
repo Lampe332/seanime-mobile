@@ -24,7 +24,7 @@ import { addsToPlanning, type ListAnswer, type PageAnswer } from "@/core/anilist
 import { readListsAnew } from "@/core/anilist/anilist"
 import { tr } from "@/lib/app-language"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
-import { serverAuthTokenAtom, serverStatusAtom } from "@/main/_atoms/server-status.atoms"
+import { serverAuthTokenAtom, serverStatusAtom } from "@/state/server-status.atoms"
 import type { Nullish } from "@/types/common"
 import { type InfiniteData, type QueryKey, useInfiniteQuery, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"

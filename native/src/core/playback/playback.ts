@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api (CONTINUITY.GetContinuityWatchHistory, CONTINUITY.GetContinuityWatchHistoryItem) und api-schreibend (CONTINUITY.UpdateContinuityWatchHistoryItem, Zustand vorher/nachher) vom 13.11.2026, App-Code src/main/_features/player/use-player-server.ts (was der Player über videocore sagt), player-logic.ts (video-completed bei 80 %), src/api/hooks/continuity.hooks.ts, settings-app.tsx (library.autoUpdateProgress, library.enableWatchContinuity); kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api (CONTINUITY.GetContinuityWatchHistory, CONTINUITY.GetContinuityWatchHistoryItem) und api-schreibend (CONTINUITY.UpdateContinuityWatchHistoryItem, Zustand vorher/nachher) vom 13.11.2026, App-Code src/features/player/logic/use-player-server.ts (was der Player über videocore sagt), player-logic.ts (video-completed bei 80 %), src/api/hooks/continuity.hooks.ts, settings-app.tsx (library.autoUpdateProgress, library.enableWatchContinuity); kein Server-Quelltext
 
 import { eq, inArray } from "drizzle-orm"
 import { readThrough } from "../anilist/anilist"

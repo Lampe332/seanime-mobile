@@ -17,7 +17,7 @@ module.exports = defineConfig([
     files: [
       'src/hooks/use-debounce.ts',
       'src/lib/helpers/debug.ts',
-      'src/main/**/_lib/**/*.{ts,tsx}',
+      'src/features/**/logic/**/*.{ts,tsx}',
     ],
     rules: {
       'react-hooks/refs': 'warn',

@@ -1,4 +1,4 @@
-// geschrieben nach: Aufzeichnung api vom 13.11.2026 (STATUS.GetStatus: Felder der Antwort und ihre Arten), dem App-Code src/main/client-providers.tsx und server-data-wrapper.tsx und docs/EIGENER-KERN.md §4e/§4s; kein Server-Quelltext
+// geschrieben nach: Aufzeichnung api vom 13.11.2026 (STATUS.GetStatus: Felder der Antwort und ihre Arten), dem App-Code src/shell/client-providers.tsx und server-data-wrapper.tsx und docs/EIGENER-KERN.md §4e/§4s; kein Server-Quelltext
 
 import type { CoreEnvironment } from "../registry"
 import { ownSettingsAndLook } from "../settings/settings"

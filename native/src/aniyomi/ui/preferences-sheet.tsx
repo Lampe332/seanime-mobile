@@ -1,4 +1,4 @@
-// geschrieben nach: src/main/extensions/_screens/extensions-phone-sheets.tsx (ExtensionPreferencesSheet)
+// geschrieben nach: src/features/extensions/extensions-phone-sheets.tsx (ExtensionPreferencesSheet)
 // The settings of an installed extension, source by source, in the form of the extension preferences sheet.
 import { Notice } from "@/components/shared/phone-kit"
 import { Button } from "@/components/ui/button/button"

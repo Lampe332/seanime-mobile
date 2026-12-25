@@ -1,6 +1,6 @@
-import { MangaEntryPage } from "@/main/manga/_containers/manga-entry-page"
+import { MangaEntryPage } from "@/features/manga/manga-entry-page"
 
-// The manga page at the web app's path "/manga/entry?id=…" (main/manga/_containers/manga-entry-page.tsx).
+// The manga page at the web app's path "/manga/entry?id=…" (features/manga/manga-entry-page.tsx).
 export default function MangaEntryRoute() {
     return <MangaEntryPage />
 }

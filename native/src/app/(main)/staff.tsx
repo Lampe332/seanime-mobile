@@ -1,4 +1,4 @@
-import { StaffPhone } from "@/main/staff/_screens/staff-phone"
+import { StaffPhone } from "@/features/staff/staff-phone"
 import { useLocalSearchParams } from "expo-router"
 
 // A person's works at "/staff?id=…&name=…&kind=anime|manga" (a staff name on an anime or manga page)

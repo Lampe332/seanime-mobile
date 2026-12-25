@@ -1,5 +1,5 @@
-import { useDlnaCastEvents } from "@/api/hooks/dlna_cast.hooks"
-import { playerCastingAtom } from "@/main/_features/player/player.atoms"
+import { useDlnaCastEvents } from "@/api/hooks/dlna-cast.hooks"
+import { playerCastingAtom } from "@/features/player/logic/player.atoms"
 import { useSetAtom } from "jotai"
 import React from "react"
 import { castController } from "./cast-controller"

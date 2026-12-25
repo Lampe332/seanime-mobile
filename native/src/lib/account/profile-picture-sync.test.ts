@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { packagePreferences } from "../../core/account/package"
+import { packagePreferences } from "@/core/account/package"
 import { isDeviceKey, isSyncDeviceKey, withoutDeviceKeys } from "../app-backup-keys"
 import { PROFILE_PICTURE_KEY } from "./profile-picture"
 import {

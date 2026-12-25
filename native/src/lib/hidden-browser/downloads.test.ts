@@ -33,7 +33,7 @@ describe("downloads in the hidden browser", () => {
     it("are off only in the hidden browser", () => {
         const hidden = readFileSync(join(__dirname, "hidden-browser.tsx"), "utf8")
         expect(hidden).toMatch(/^\s+downloadsDisabled$/m)
-        for (const other of ["src/main", "src/app", "src/components"]) {
+        for (const other of ["src/features", "src/shell", "src/state", "src/app", "src/components"]) {
             expect(grepTree(join(root, other))).toEqual([])
         }
     })

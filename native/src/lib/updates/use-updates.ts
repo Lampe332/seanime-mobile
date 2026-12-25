@@ -1,6 +1,6 @@
 // geschrieben nach: lib/updates/updates-policy.ts, chapter-check.ts und den App-Hooks useAnimeSchedule/useAnilistAnimeLists; eigene Regel
 
-import { useAnimeSchedule } from "@/api/hooks/anime_collection.hooks"
+import { useAnimeSchedule } from "@/api/hooks/anime-collection.hooks"
 import { useAnilistAnimeLists } from "@/api/hooks/anilist.hooks"
 import { atomWithStorage } from "@/lib/storage"
 import { useAtomValue } from "jotai"

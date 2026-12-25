@@ -9,7 +9,7 @@ import { CoreError } from "../errors"
 import { type CoreEnvironment, matchCoreRoute } from "../registry"
 import { ADDONS_MAX, STREMIO_ADDONS_SECRET, TOO_MANY_ADDONS, stremioProviders } from "./addons"
 import { NO_STREAM_RESOURCE } from "./manifest"
-import { providerForMedia } from "@/main/onlinestream/_lib/onlinestream-provider-choice"
+import { providerForMedia } from "@/features/onlinestream/logic/onlinestream-provider-choice"
 
 const KEY = "user-key-7f3a"
 

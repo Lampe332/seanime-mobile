@@ -1,4 +1,4 @@
-import { useIsSimulatedUser } from "@/main/_hooks/use-server-status"
+import { useIsSimulatedUser } from "@/state/use-server-status"
 import { usePagePreview } from "@/lib/page-preview"
 import { preloadMediaEntry } from "@/lib/entry-preloader"
 import { navigationPreloadModeAtom, isNavigationPreloadingEnabled } from "@/lib/navigation-preload-settings"

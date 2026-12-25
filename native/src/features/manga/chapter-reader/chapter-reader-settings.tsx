@@ -1,0 +1,243 @@
+import { cn } from "@/components/ui/core/styling"
+import { Sheet } from "@/components/ui/sheet/sheet"
+import { SwitchRow } from "@/components/ui/switch/switch"
+import { Muted, Text } from "@/components/ui/text/text"
+import { type Translate, useTr } from "@/lib/app-language"
+import { useThemeColors } from "@/lib/theme/appearance"
+import { useIsTabletScreen } from "@/lib/use-tablet-ui"
+import { defaultPageLayout, isDefaultPageLayout } from "@/features/manga/logic/chapter-reader"
+import { useEffectiveReadingMode, useMangaPageZoomControls } from "@/features/manga/logic/use-chapter-reader"
+import {
+    mangaAutoHideControlsAtom,
+    mangaDoublePageOffsetAtom,
+    mangaEntryReaderSettingsAtom,
+    mangaHiddenBarAtom,
+    mangaKeepScreenOnAtom,
+    mangaPageFitAtom,
+    mangaPageGapAtom,
+    mangaPageGapShadowAtom,
+    mangaPageOverflowContainerWidthAtom,
+    mangaPageStretchAtom,
+    mangaReaderBackgroundAtom,
+    mangaReaderBrightnessAtom,
+    mangaReadingDirectionAtom,
+    mangaReadingModeAtom,
+    mangaTapToggleControlsAtom,
+    MANGA_PAGE_ZOOM_DEFAULT,
+    MANGA_PAGE_ZOOM_MAX,
+    MANGA_PAGE_ZOOM_MIN,
+    MANGA_PAGE_ZOOM_STEP,
+    MANGA_SETTINGS_ATOM_KEYS,
+    type MangaReaderBackground,
+    MangaPageFit,
+    MangaPageStretch,
+    MangaReadingDirection,
+    MangaReadingMode,
+} from "@/features/manga/logic/manga-chapter-reader.atoms"
+import { MANGA_READING_MODE_AUTO, readerSettingsOf } from "@/features/manga/logic/reader-mode"
+import { atom, useAtom } from "jotai"
+import Minus from "lucide-react-native/icons/minus"
+import Plus from "lucide-react-native/icons/plus"
+import RotateCcw from "lucide-react-native/icons/rotate-ccw"
+import React from "react"
+import { Pressable, View } from "react-native"
+
+/*
+ * Reader settings (chapter-reader-settings.tsx + chapter-reader-settings-mobile.css): one sheet with the groups Reading
+ * (mode, direction, tap to toggle the controls, hide them while scrolling, page offset), Page (fit, zoom, page width, same
+ * width, reset) and Display (background, brightness, keep the screen on, gap and its shadow, hide the controls). Same atoms
+ * and keys as before; mode, direction and the page layout are remembered per manga ("sea-manga-entry-reader-settings").
+ */
+
+export const mangaReaderSettingsOpenAtom = atom(false)
+
+/** Loads this manga's remembered reader settings once, then stores every change for it. */
+export function useEntryReaderSettings(mediaId: number) {
+    const [readingDirection, setReadingDirection] = useAtom(mangaReadingDirectionAtom)
+    const [readingMode, setReadingMode] = useAtom(mangaReadingModeAtom)
+    const [pageFit, setPageFit] = useAtom(mangaPageFitAtom)
+    const [pageStretch, setPageStretch] = useAtom(mangaPageStretchAtom)
+    const [pageGap, setPageGap] = useAtom(mangaPageGapAtom)
+    const [pageGapShadow, setPageGapShadow] = useAtom(mangaPageGapShadowAtom)
+    const [doublePageOffset, setDoublePageOffset] = useAtom(mangaDoublePageOffsetAtom)
+    const [overflowWidth, setOverflowWidth] = useAtom(mangaPageOverflowContainerWidthAtom)
+    const [entrySettings, setEntrySettings] = useAtom(mangaEntryReaderSettingsAtom)
+    const loadedFor = React.useRef<number | null>(null)
+
+    React.useEffect(() => {
+        if (loadedFor.current === mediaId) return
+        loadedFor.current = mediaId
+        const settings = readerSettingsOf(entrySettings[mediaId])
+        const k = MANGA_SETTINGS_ATOM_KEYS
+        setReadingDirection(settings[k.readingDirection])
+        setReadingMode(settings[k.readingMode])
+        setPageFit(settings[k.pageFit])
+        setPageStretch(settings[k.pageStretch])
+        setPageGap(settings[k.pageGap])
+        setPageGapShadow(settings[k.pageGapShadow])
+        setDoublePageOffset(settings[k.doublePageOffset])
+        setOverflowWidth(settings[k.overflowPageContainerWidth])
+    }, [mediaId, entrySettings, setReadingDirection, setReadingMode, setPageFit, setPageStretch, setPageGap, setPageGapShadow, setDoublePageOffset, setOverflowWidth])
+
+    React.useEffect(() => {
+        if (loadedFor.current !== mediaId) return
+        const k = MANGA_SETTINGS_ATOM_KEYS
+        const next = {
+            [k.readingDirection]: readingDirection, [k.readingMode]: readingMode, [k.pageFit]: pageFit, [k.pageStretch]: pageStretch,
+            [k.pageGap]: pageGap, [k.pageGapShadow]: pageGapShadow, [k.doublePageOffset]: doublePageOffset, [k.overflowPageContainerWidth]: overflowWidth,
+        }
+        setEntrySettings(prev => {
+            const current = prev[mediaId]
+            if (current && Object.keys(next).every(key => current[key] === next[key])) return prev
+            return { ...prev, [mediaId]: next }
+        })
+    }, [mediaId, readingDirection, readingMode, pageFit, pageStretch, pageGap, pageGapShadow, doublePageOffset, overflowWidth, setEntrySettings])
+}
+
+export function ChapterReaderSettings() {
+    const colors = useThemeColors()
+    const t = useTr()
+    const isTablet = useIsTabletScreen()
+    const [open, setOpen] = useAtom(mangaReaderSettingsOpenAtom)
+    const [readingDirection, setReadingDirection] = useAtom(mangaReadingDirectionAtom)
+    const [readingMode, setReadingMode] = useAtom(mangaReadingModeAtom)
+    const effectiveMode = useEffectiveReadingMode()
+    const [pageFit, setPageFit] = useAtom(mangaPageFitAtom)
+    const [pageStretch, setPageStretch] = useAtom(mangaPageStretchAtom)
+    const [pageGap, setPageGap] = useAtom(mangaPageGapAtom)
+    const [pageGapShadow, setPageGapShadow] = useAtom(mangaPageGapShadowAtom)
+    const [doublePageOffset, setDoublePageOffset] = useAtom(mangaDoublePageOffsetAtom)
+    const [overflowWidth, setOverflowWidth] = useAtom(mangaPageOverflowContainerWidthAtom)
+    const { pageZoom, setZoom, resetZoom } = useMangaPageZoomControls()
+    const [hiddenBar, setHideBar] = useAtom(mangaHiddenBarAtom)
+    const [keepScreenOn, setKeepScreenOn] = useAtom(mangaKeepScreenOnAtom)
+    const [readerBackground, setReaderBackground] = useAtom(mangaReaderBackgroundAtom)
+    const [readerBrightness, setReaderBrightness] = useAtom(mangaReaderBrightnessAtom)
+    const [tapToggleControls, setTapToggleControls] = useAtom(mangaTapToggleControlsAtom)
+    const [autoHideControls, setAutoHideControls] = useAtom(mangaAutoHideControlsAtom)
+    const layoutDefaults = defaultPageLayout(effectiveMode)
+    const isDefaultLayout = isDefaultPageLayout(effectiveMode, { pageFit, pageStretch, pageZoom })
+
+    return <Sheet compact title={t("Reader settings", "Lese-Einstellungen")} open={open} onOpenChange={setOpen}>
+        {/* `.reader-settings`: the groups 1rem apart (the sheet's own body gap is 1.25rem) */}
+        <View className="gap-4 pb-1">
+        <ReaderGroup title={t("[settings] Reading", "Lesen")}>
+            <ReaderSegment label={t("Mode", "Modus")} value={readingMode} onChange={setReadingMode} options={[
+                { value: MangaReadingMode.LONG_STRIP, label: t("Long strip", "Endlos") },
+                { value: MangaReadingMode.PAGED, label: t("Single page", "Einzelseite") },
+                { value: MangaReadingMode.DOUBLE_PAGE, label: t("Double page", "Doppelseite") },
+                // tablets can pick by window shape; a stored choice stays visible when the device changed
+                ...(isTablet || readingMode === MANGA_READING_MODE_AUTO ? [{ value: MANGA_READING_MODE_AUTO, label: t("Automatic", "Automatisch") }] : []),
+            ]} note={readingMode === MANGA_READING_MODE_AUTO ? (effectiveMode === MangaReadingMode.DOUBLE_PAGE
+                ? t("Double page in landscape, single page in portrait. Now: double page.", "Quer Doppelseite, hochkant Einzelseite. Gerade: Doppelseite.")
+                : t("Double page in landscape, single page in portrait. Now: single page.", "Quer Doppelseite, hochkant Einzelseite. Gerade: Einzelseite.")) : undefined} />
+            {effectiveMode !== MangaReadingMode.LONG_STRIP && <ReaderSegment label={t("Direction", "Richtung")} value={readingDirection} onChange={setReadingDirection} options={[
+                { value: MangaReadingDirection.LTR, label: t("Left to right", "Links nach rechts") },
+                { value: MangaReadingDirection.RTL, label: t("Right to left", "Rechts nach links") },
+            ]} />}
+            <ReaderSwitch label={t("Tap the middle to show or hide controls", "Mitte antippen, um die Steuerung ein- oder auszublenden")} checked={tapToggleControls} onChange={setTapToggleControls} />
+            {effectiveMode === MangaReadingMode.LONG_STRIP && <ReaderSwitch label={t("Hide controls while scrolling down", "Steuerung beim Runterscrollen ausblenden")}
+                checked={autoHideControls} onChange={setAutoHideControls} />}
+            {/* the offset counts the pages shown alone at the start (the cover): below 0 it had no effect (4.3.1) */}
+            {effectiveMode === MangaReadingMode.DOUBLE_PAGE && <ReaderStepper t={t} label={t("Page offset", "Seitenversatz")} value={Math.max(0, doublePageOffset)}
+                display={String(Math.max(0, doublePageOffset))} onChange={setDoublePageOffset} min={0} max={10} step={1} />}
+        </ReaderGroup>
+
+        <ReaderGroup title={t("Page", "Seite")}>
+            <ReaderSegment label={t("Fit", "Anpassen")} value={pageFit} onChange={setPageFit} options={[
+                { value: MangaPageFit.CONTAIN, label: t("Whole page", "Ganze Seite") },
+                { value: MangaPageFit.COVER, label: t("Fit width", "Breite") },
+                { value: MangaPageFit.LARGER, label: t("Custom width", "Eigene Breite") },
+                { value: MangaPageFit.TRUE_SIZE, label: t("Original", "Original") },
+            ]} />
+            <ReaderStepper t={t} label={t("Zoom", "Zoom")} value={Math.round(pageZoom * 100)} display={`${Math.round(pageZoom * 100)} %`}
+                onChange={value => setZoom(value / 100)} min={MANGA_PAGE_ZOOM_MIN * 100} max={MANGA_PAGE_ZOOM_MAX * 100} step={MANGA_PAGE_ZOOM_STEP * 100}
+                onReset={pageZoom !== MANGA_PAGE_ZOOM_DEFAULT ? resetZoom : undefined} />
+            {pageFit === MangaPageFit.LARGER && effectiveMode !== MangaReadingMode.DOUBLE_PAGE && <ReaderStepper t={t} label={t("Page width", "Seitenbreite")}
+                value={overflowWidth} display={`${overflowWidth} %`} onChange={setOverflowWidth} min={10} max={100} step={5} />}
+            {effectiveMode === MangaReadingMode.LONG_STRIP && (pageFit === MangaPageFit.LARGER || pageFit === MangaPageFit.CONTAIN) && <ReaderSwitch
+                label={t("Same width for all pages", "Alle Seiten gleich breit")} checked={pageStretch === MangaPageStretch.STRETCH}
+                onChange={v => setPageStretch(v ? MangaPageStretch.STRETCH : MangaPageStretch.NONE)} />}
+            {!isDefaultLayout && <Pressable accessibilityRole="button" onPress={() => {
+                setPageFit(layoutDefaults.pageFit)
+                setPageStretch(layoutDefaults.pageStretch)
+                setZoom(layoutDefaults.pageZoom)
+            }} className="min-h-12 flex-row items-center gap-2.5 bg-sm-surface-raised px-3 active:bg-sm-surface-control">
+                <RotateCcw size={16} color={colors.smAccent} />
+                <Text className="text-sm text-sm-accent">{t("Reset page layout for this mode", "Seitenlayout für diesen Modus zurücksetzen")}</Text>
+            </Pressable>}
+        </ReaderGroup>
+
+        <ReaderGroup title={t("Display", "Anzeige")}>
+            <ReaderSegment label={t("Background color", "Hintergrundfarbe")} value={readerBackground} onChange={v => setReaderBackground(v as MangaReaderBackground)} options={[
+                { value: "black", label: t("Black", "Schwarz") },
+                { value: "gray", label: t("Gray", "Grau") },
+                { value: "white", label: t("White", "Weiß") },
+            ]} />
+            <ReaderStepper t={t} label={t("Brightness", "Helligkeit")} value={readerBrightness} display={`${readerBrightness} %`} onChange={setReaderBrightness} min={30} max={100} step={10} />
+            <ReaderSwitch label={t("Keep the screen on", "Bildschirm anlassen")} checked={keepScreenOn} onChange={setKeepScreenOn} />
+            {/* a single page has no neighbour, and only a spread has the shadow */}
+            {effectiveMode !== MangaReadingMode.PAGED && <ReaderSwitch label={t("Gap between pages", "Abstand zwischen Seiten")} checked={pageGap} onChange={setPageGap} />}
+            {pageGap && effectiveMode === MangaReadingMode.DOUBLE_PAGE && <ReaderSwitch label={t("Shadow in the gap", "Schatten im Abstand")} checked={pageGapShadow} onChange={setPageGapShadow} />}
+            <Pressable accessibilityRole="button" onPress={() => {
+                setHideBar(prev => !prev)
+                setOpen(false)
+            }} className="min-h-12 justify-center bg-sm-surface-raised px-3 active:bg-sm-surface-control">
+                <Text className="text-[15px]">{hiddenBar ? t("Show reader controls", "Lese-Steuerung einblenden") : t("Hide reader controls", "Lese-Steuerung ausblenden")}</Text>
+            </Pressable>
+        </ReaderGroup>
+        </View>
+    </Sheet>
+}
+
+function ReaderGroup({ title, children }: { title: string, children: React.ReactNode }) {
+    return <View className="gap-1.5">
+        {/* an <h3>: .8125rem, the line height stays the h3's text-2xl 2rem (globals.css) */}
+        <Text accessibilityRole="header" className="mx-3 text-[13px] leading-8 font-medium text-sm-text-subtle">{title}</Text>
+        <View className="gap-0.5 overflow-hidden rounded-surface">{children}</View>
+    </View>
+}
+
+function ReaderSegment({ label, value, onChange, options, note }: { label: string, value: string, onChange: (value: string) => void, options: { value: string, label: string }[], note?: string }) {
+    const columns = options.length === 4 ? 2 : options.length
+    return <View accessibilityLabel={label} className="gap-2 bg-sm-surface-raised px-3 pb-3 pt-2.5">
+        <Text className="text-[15px]">{label}</Text>
+        <View className="flex-row flex-wrap gap-1 rounded-surface-sm bg-sm-surface-sunken p-1">
+            {options.map(option => {
+                const pressed = value === option.value
+                return <Pressable key={option.value} accessibilityRole="button" accessibilityState={{ selected: pressed }} onPress={() => onChange(option.value)}
+                    style={{ width: `${100 / columns - 2}%`, flexGrow: 1 }}
+                    className={cn("min-h-12 items-center justify-center rounded-[8px] px-2 py-1", pressed ? "border border-sm-segment-line bg-sm-segment shadow-segment" : "border border-transparent")}>
+                    <Text numberOfLines={2} className={cn("text-center text-sm leading-[17px]", pressed ? "font-semibold text-sm-text" : "font-medium text-sm-text-muted")}>{option.label}</Text>
+                </Pressable>
+            })}
+        </View>
+        {!!note && <Muted accessibilityLiveRegion="polite" className="leading-[19px]">{note}</Muted>}
+    </View>
+}
+
+function ReaderStepper({ t, label, value, display, onChange, min, max, step, onReset }: {
+    t: Translate, label: string, value: number, display: string, onChange: (value: number) => void, min: number, max: number, step: number, onReset?: () => void,
+}) {
+    const colors = useThemeColors()
+    const set = (next: number) => onChange(Math.min(max, Math.max(min, Math.round(next * 100) / 100)))
+    return <View className="min-h-12 flex-row items-center gap-3 bg-sm-surface-raised px-3 py-1.5">
+        <Text className="min-w-0 flex-1 text-[15px]">{label}</Text>
+        {!!onReset && <Pressable accessibilityRole="button" onPress={onReset} className="min-h-12 justify-center px-2 active:opacity-70"><Text className="text-[13px] text-sm-accent">{t("Reset", "Zurücksetzen")}</Text></Pressable>}
+        <View accessibilityLabel={label} className="flex-row items-center gap-1">
+            <Pressable accessibilityRole="button" accessibilityLabel={t(`Decrease ${label}`, `${label} verringern`)} disabled={value <= min} onPress={() => set(value - step)}
+                className={cn("h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control", value <= min && "opacity-35")}>
+                <Minus size={18} color={colors.smText} />
+            </Pressable>
+            <Text accessibilityLiveRegion="polite" className="min-w-[68px] text-center" style={{ fontVariant: ["tabular-nums"] }}>{display}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t(`Increase ${label}`, `${label} erhöhen`)} disabled={value >= max} onPress={() => set(value + step)}
+                className={cn("h-12 w-12 items-center justify-center rounded-full bg-sm-surface-control", value >= max && "opacity-35")}>
+                <Plus size={18} color={colors.smText} />
+            </Pressable>
+        </View>
+    </View>
+}
+
+function ReaderSwitch({ label, checked, onChange }: { label: string, checked: boolean, onChange: (value: boolean) => void }) {
+    return <SwitchRow plain className="px-3" label={label} checked={checked} onCheckedChange={onChange} />
+}

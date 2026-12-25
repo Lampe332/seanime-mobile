@@ -1,4 +1,4 @@
-// geschrieben nach: Home "Continue watching" (main/_features/anime-library/_containers/continue-watching.tsx) und
+// geschrieben nach: Home "Continue watching" (features/anime-library/continue-watching.tsx) und
 // widget-cache.ts (gleiche Speicherart) – eigener Entwurf, kein Vorbild in der alten App.
 import type { AnimeEpisode } from "@/api/types"
 import type { Translate } from "@/lib/app-language"

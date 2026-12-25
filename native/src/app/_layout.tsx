@@ -1,16 +1,16 @@
 import '../global.css';
 
-import { AppServices } from '@/main/app-services';
+import { AppServices } from '@/shell/app-services';
 import { PathnameTracker } from '@/lib/navigation';
-import { ClientProviders } from '@/main/client-providers';
+import { ClientProviders } from '@/shell/client-providers';
 import { Stack } from 'expo-router';
 import { NavigationBar } from 'expo-navigation-bar';
 import { HiddenBrowserHost } from '@/lib/hidden-browser/hidden-browser';
 import { IntroStage, StartIntro } from '@/components/shared/start-intro';
 import { applySystemBars, systemBarsHidden } from '@/lib/system-bars';
 import { showNavigationBarAtom, showStatusBarAtom } from '@/lib/status-bar-setting';
-import { playerFullscreenAtom } from '@/main/_features/player/player.atoms';
-import { releaseLeftoverOrientation } from '@/main/_features/player/player-system';
+import { playerFullscreenAtom } from '@/features/player/logic/player.atoms';
+import { releaseLeftoverOrientation } from '@/features/player/logic/player-system';
 import { useAtomValue } from 'jotai';
 import { StatusBar } from 'expo-status-bar';
 import React from 'react';

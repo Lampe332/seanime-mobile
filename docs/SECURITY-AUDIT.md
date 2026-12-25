@@ -63,7 +63,7 @@ A backup made by the app holds no password, key or token, and a restore puts the
 The four items below were open decisions (O-02, O-06, O-07, O-08) and were closed in a follow-up on `release-4.1.0`.
 
 **F-04 · Medium · Extension code can be loaded over `http://`** (was O-02), hint added in `be126980`
-`native/src/main/extensions/_lib/extensions-screen.ts:55`, `native/src/main/extensions/_screens/extensions-phone-sheets.tsx:407`
+`native/src/features/extensions/logic/extensions-screen.ts:55`, `native/src/features/extensions/extensions-phone-sheets.tsx:407`
 Marketplace, repository, manifest and payload addresses still accept `http://`, as upstream Seanime does, so self-hosted repositories without TLS keep working (`install.ts:76`, `manage.ts:342`, `fetch-manifest.ts:213`). On a hostile network the code of an extension could be replaced on install or update. The link fields for a marketplace, a repository and a manifest, the marketplace's install sheet, a found manifest with an `http://` payload and a repository list with such extensions now show a short hint (English and German) that the link is not encrypted and its code could be swapped. The check `isInsecureAddress` has its own test. CWE-319 / CWE-494.
 
 **F-05 · Low · Actions in CI were pinned to a tag, not a commit** (was O-06), fixed in `dfd24714`
@@ -71,7 +71,7 @@ Marketplace, repository, manifest and payload addresses still accept `http://`, 
 `actions/checkout` and `actions/setup-node` are now pinned to the commit SHAs of `v4.4.0`, each with a `# v4.4.0` comment. Both `v4` tags pointed to that release, so the workflow runs the same code. CWE-829.
 
 **F-06 · Low · The Nakama password travels as a header, by default over `http://`** (was O-07), hint added in `ae321ab2`
-`native/src/main/settings/_screens/settings-more.tsx:118`, `native/src/main/settings/_lib/nakama-host.ts`
+`native/src/features/settings/settings-more.tsx:118`, `native/src/features/settings/logic/nakama-host.ts`
 This is the upstream protocol (`X-Seanime-Nakama-Token`, `native/src/core/nakama/guest.ts:62,259`), so it stays. When the host address is typed with `http://` or without a scheme (the core then uses `http://`), the Nakama settings now say that the passcode and the streams go over the network unencrypted and suggest `https://`. Existing setups keep working. CWE-319.
 
 **F-07 · Low · Title and subtitle placeholders in a custom `intent://` link were not encoded** (was O-08), fixed in `a19c653c`
@@ -154,7 +154,7 @@ Not verified: behaviour on a device, the native modules (no build), and the open
 Follow-up for F-04 to F-07 on `release-4.1.0`, run in `native/`:
 
 - `npx tsc --noEmit`: 0 errors
-- `npx vitest run` on the changed modules (`src/lib/external-player-link`, `src/main/extensions`, `src/main/settings/_lib/nakama-host.test.ts`): all passed, 6 tests added
+- `npx vitest run` on the changed modules (`src/lib/external-player-link`, `src/main/extensions`, `src/features/settings/logic/nakama-host.test.ts`): all passed, 6 tests added
 - `npx eslint` on the changed files: 0 errors
 
 Not verified: the hints on a device.

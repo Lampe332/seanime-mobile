@@ -1,6 +1,6 @@
-import { ListsPhone } from "@/main/lists/_screens/lists-phone"
+import { ListsPhone } from "@/features/lists/lists-phone"
 
-// My lists tab (main/lists/_screens/lists-phone.tsx), at the web app's path "/lists".
+// My lists tab (features/lists/lists-phone.tsx), at the web app's path "/lists".
 export default function ListsScreen() {
     return <ListsPhone />
 }

@@ -3,7 +3,7 @@ import type { SourceSettings } from "../core/routes"
 import type { HostPreference, PreferenceValue } from "../core/settings"
 import { INCOMPATIBLE_PREFIX, UPDATE_KEPT_PREFIX } from "../types"
 import type { Translate } from "@/lib/app-language"
-import { languageChips, type LanguageChip, type SourceEntry, sourceLanguage } from "@/main/extensions/_lib/source-picker"
+import { languageChips, type LanguageChip, type SourceEntry, sourceLanguage } from "@/features/extensions/logic/source-picker"
 
 import type { ExtensionKind } from "../core/repos"
 import type { HostExtensions, HostState, InstalledExtension, RepoPreview } from "../core/routes"

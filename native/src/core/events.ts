@@ -1,4 +1,4 @@
-// geschrieben nach: App-Code src/lib/server/ws-events.ts (die Arten) und src/main/_hooks/handle-websockets.ts (die Form `type` + `payload`, wie die Hörer sie lesen); Plan „Eigener Kern" Stufe 1c
+// geschrieben nach: App-Code src/lib/server/ws-events.ts (die Arten) und src/state/handle-websockets.ts (die Form `type` + `payload`, wie die Hörer sie lesen); Plan „Eigener Kern" Stufe 1c
 
 /*
  * What the server tells the app unasked arrives as messages on its WebSocket: `{ type, payload }`. The core tells the app

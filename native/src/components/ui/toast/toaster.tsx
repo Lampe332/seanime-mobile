@@ -1,4 +1,4 @@
-import { useRealWindow } from "@/main/_features/player/page-window"
+import { useRealWindow } from "@/features/player/logic/page-window"
 import { GlassFill } from "@/components/ui/glass/glass-surface"
 import { useMiniPlayerFrame } from "@/components/shared/phone-screen"
 import { TOAST_STACK_MOVE, toastInFor, toastOut } from "@/components/ui/core/animations"

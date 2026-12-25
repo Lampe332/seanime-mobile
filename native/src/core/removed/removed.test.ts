@@ -75,11 +75,11 @@ describe("the plugins' screens without the server", () => {
     const read = (file: string) => readFileSync(join(__dirname, "../../..", file), "utf8")
 
     it("show no plugin button", () => {
-        expect(read("src/main/_features/plugin/plugin-tray.tsx")).toContain("if (isFeatureDisabled(\"PluginTray\") || (!icons.length && !developmentModeExtensions?.length)) return null")
+        expect(read("src/features/plugin/plugin-tray.tsx")).toContain("if (isFeatureDisabled(\"PluginTray\") || (!icons.length && !developmentModeExtensions?.length)) return null")
     })
 
     it("offer no granting of a plugin's permissions", () => {
-        expect(read("src/main/extensions/_screens/extensions-phone-sheets.tsx")).toContain("{false && (")
+        expect(read("src/features/extensions/extensions-phone-sheets.tsx")).toContain("{false && (")
     })
 })
 
@@ -87,21 +87,21 @@ describe("the screens of what phase 7f gave up, without the server", () => {
     const read = (file: string) => readFileSync(join(__dirname, "../../..", file), "utf8")
 
     it("show no filler episodes on the anime page's \"More\"", () => {
-        expect(read("src/main/entry/_containers/entry-actions/anime-entry-phone-menu.tsx")).not.toContain("usePopulateFillerData")
+        expect(read("src/features/entry/entry-actions/anime-entry-phone-menu.tsx")).not.toContain("usePopulateFillerData")
     })
 
     it("offer no browsing of custom sources", () => {
-        expect(read("src/main/extensions/_screens/extensions-phone.tsx")).not.toContain("router.push(\"/custom-sources\")")
-        expect(read("src/main/extensions/_screens/extensions-phone-sheets.tsx")).not.toContain("extension.type === \"custom-source\" && !invalid")
-        expect(read("src/main/search/_screens/search-phone.tsx")).not.toContain("customSources")
+        expect(read("src/features/extensions/extensions-phone.tsx")).not.toContain("router.push(\"/custom-sources\")")
+        expect(read("src/features/extensions/extensions-phone-sheets.tsx")).not.toContain("extension.type === \"custom-source\" && !invalid")
+        expect(read("src/features/search/search-phone.tsx")).not.toContain("customSources")
     })
 
     it("offer no debrid download into a folder", () => {
-        expect(read("src/main/entry/_containers/torrent-search/torrent-search-phone.tsx")).toContain("const debridOn = false")
+        expect(read("src/features/entry/torrent-search/torrent-search-phone.tsx")).toContain("const debridOn = false")
     })
 
     it("offer only refreshing the chosen manga sources", () => {
-        const sheet = read("src/main/manga/_components/manga-source-refresh-sheet.tsx")
+        const sheet = read("src/features/manga/manga-source-refresh-sheet.tsx")
         expect(sheet).toContain("startRefresh({ mode: \"refresh_selected\" })")
         expect(sheet).not.toMatch(/find_missing|refresh_and_find/)
     })
