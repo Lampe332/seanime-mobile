@@ -291,10 +291,10 @@ describe("phone search: texts", () => {
 })
 
 describe("phone search: tag chips", () => {
-    it("shows 30 of 349 tags, all 417 with adult titles, selected first, prefix matches first", () => {
+    it("shows 30 of 363 tags, all 430 with adult titles, selected first, prefix matches first", () => {
         const plain = searchTagChoices({ query: "", adult: false, selected: [], all: false })
-        expect([plain.tags.length, plain.total, plain.more]).toEqual([30, 349, true])
-        expect(searchTagChoices({ query: "", adult: true, selected: [], all: true }).tags.length).toBe(417)
+        expect([plain.tags.length, plain.total, plain.more]).toEqual([30, 363, true])
+        expect(searchTagChoices({ query: "", adult: true, selected: [], all: true }).tags.length).toBe(430)
         const picked = searchTagChoices({ query: "", adult: false, selected: ["Time Skip"], all: false })
         expect(picked.tags[0]).toBe("Time Skip")
         expect(picked.tags.length).toBe(31)

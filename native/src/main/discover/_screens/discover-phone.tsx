@@ -70,7 +70,7 @@ import {
 import { __discord_pageTypeAtom } from "@/main/discover/_lib/discover.atoms"
 import { DiscoverTodayLine } from "@/main/discover/_screens/discover-phone-today"
 import { tabPaneProps } from "@/main/extensions/_screens/extensions-phone-marketplace"
-import { ADVANCED_SEARCH_MEDIA_GENRES } from "@/main/search/_lib/advanced-search-constants"
+import { GENRES } from "@/main/search/_lib/anilist-names"
 import { featureCardWidth, featureGap, snapRow } from "@/components/shared/cover-layout"
 import { MediaCardRow } from "@/main/_features/media/_components/media-card-row"
 import { Image } from "expo-image"
@@ -613,7 +613,7 @@ function TabNotice({ offline, retry }: { offline: boolean, retry: () => void }) 
 /** One genre for every genre-aware row; tapping the chosen genre again goes back to All. */
 function GenreChips({ genre, onChange }: { genre: string | null, onChange: (genre: string | null) => void }) {
     const t = useTr()
-    const chips = React.useMemo(() => [{ value: ALL, label: t("All", "Alle") }, ...ADVANCED_SEARCH_MEDIA_GENRES.map(value => ({ value, label: genreLabel(t, value) }))], [t])
+    const chips = React.useMemo(() => [{ value: ALL, label: t("All", "Alle") }, ...GENRES.map(value => ({ value, label: genreLabel(t, value) }))], [t])
     return <ChipRow label={t("Genre", "Genre")} chips={chips} selected={[genre ?? ALL]}
         onSelect={value => onChange(value === ALL || value === genre ? null : value)} />
 }

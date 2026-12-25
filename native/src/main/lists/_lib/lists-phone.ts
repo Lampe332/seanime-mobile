@@ -9,7 +9,7 @@ import {
     AL_MangaCollection_MediaListCollection_Lists_Entries,
     AL_MangaStats,
 } from "@/api/generated/types"
-import { ADVANCED_SEARCH_MEDIA_TAGS } from "@/main/search/_lib/advanced-search-constants"
+import { MEDIA_TAGS } from "@/main/search/_lib/anilist-names"
 import type { Translate } from "@/lib/app-language"
 import { cardProgressLabel } from "@/main/_features/media/_lib/media-card"
 import { COLLECTION_SORTING_OPTIONS, CollectionParams, filterEntriesByTitle, filterListEntries } from "@/lib/helpers/filtering"
@@ -375,7 +375,7 @@ export function getListYears(type: ListType, lists: PhoneList[]): string[] {
     return [...years].sort((a, b) => b - a).map(String)
 }
 
-const ADULT_TAGS = new Set(ADVANCED_SEARCH_MEDIA_TAGS.filter(tag => tag.isAdult).map(tag => tag.name))
+const ADULT_TAGS = new Set(MEDIA_TAGS.filter(tag => tag.isAdult).map(tag => tag.name))
 
 export const TAG_CHIP_LIMIT = 24
 

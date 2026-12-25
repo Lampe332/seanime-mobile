@@ -11,7 +11,7 @@ import { openInAppBrowser } from "@/lib/helpers/browser"
 import { useMarketplaceDoneStep, useMarketplaceLinkStep } from "@/main/_features/tour/mobile-tutorial"
 import { appLanguageAtom, type Translate } from "@/lib/app-language"
 import { useThemeColors } from "@/lib/theme/appearance"
-import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
+import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import NetInfo from "@react-native-community/netinfo"
 import { pressTourTarget, TOUR_TARGETS, useTourTarget } from "@/main/_features/tour/tour-targets"
 import { useDebounce } from "@/hooks/use-debounce"
@@ -214,7 +214,7 @@ export function MarketplacePhone({ t, installedIds, tourOn, active = true }: { t
                             <View className="min-w-[144px] flex-1">
                                 <Select value={language} onValueChange={setLanguage} placeholder={t("All languages", "Alle Sprachen")} accessibilityLabel={t("Content language", "Sprache der Inhalte")} triggerClassName="min-h-12"
                                     options={[{ value: "all", label: t("All languages", "Alle Sprachen") }, ...view.languages.map(code => ({
-                                        value: code, label: code === "multi" ? t("Multiple languages", "Mehrere Sprachen") : LANGUAGES_LIST[code]?.nativeName || code.toUpperCase(),
+                                        value: code, label: code === "multi" ? t("Multiple languages", "Mehrere Sprachen") : LANGUAGE_NAMES[code]?.nativeName || code.toUpperCase(),
                                     }))]} />
                             </View>
                         )}

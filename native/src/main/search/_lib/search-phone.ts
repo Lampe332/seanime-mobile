@@ -11,7 +11,7 @@ import {
 } from "@/api/generated/types"
 import type { MangaEntryFilters } from "@/main/manga/_lib/manga-preferences"
 import { getMangaEntryUnreadState } from "@/main/manga/_lib/manga-unread"
-import { ADVANCED_SEARCH_MEDIA_TAGS } from "@/main/search/_lib/advanced-search-constants"
+import { MEDIA_TAGS } from "@/main/search/_lib/anilist-names"
 import type { Translate } from "@/lib/app-language"
 import { formatLabel, seasonWithYear } from "@/main/_features/media/_lib/media-labels"
 import { anilist_getCurrentEpisodes } from "@/lib/helpers/media"
@@ -160,7 +160,7 @@ export function searchYears(now = new Date()) {
 
 export const SEARCH_MIN_SCORES = [9, 8, 7, 6, 5, 4, 3, 2, 1]
 
-const TAG_BY_NAME = new Map(ADVANCED_SEARCH_MEDIA_TAGS.map(tag => [tag.name.toLowerCase(), tag]))
+const TAG_BY_NAME = new Map(MEDIA_TAGS.map(tag => [tag.name.toLowerCase(), tag]))
 const GENRE_BY_NAME = new Map(SEARCH_GENRES.map(genre => [genre.value.toLowerCase(), genre]))
 
 export function isAdultTag(name: string) {
@@ -593,7 +593,7 @@ const SEARCH_TAGS_SHOWN = 30
  */
 export function searchTagChoices({ query, adult, selected, all }: { query: string, adult: boolean, selected: string[], all: boolean }) {
     const q = query.trim().toLowerCase()
-    const matches = ADVANCED_SEARCH_MEDIA_TAGS.filter(tag => (adult || !tag.isAdult) && (!q || tag.name.toLowerCase().includes(q)))
+    const matches = MEDIA_TAGS.filter(tag => (adult || !tag.isAdult) && (!q || tag.name.toLowerCase().includes(q)))
     if (q) matches.sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)))
     const rest = matches.map(tag => tag.name).filter(name => !selected.includes(name))
     return { tags: [...selected, ...(all ? rest : rest.slice(0, SEARCH_TAGS_SHOWN))], total: matches.length, more: !all && rest.length > SEARCH_TAGS_SHOWN }

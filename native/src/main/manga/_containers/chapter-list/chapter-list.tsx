@@ -31,7 +31,7 @@ import { useHandleMangaChapters } from "@/main/manga/_lib/handle-manga-chapters"
 import { useHandleDownloadMangaChapter, useMangaEntryDownloadedChapters, useRetryFailedMangaDownloads } from "@/main/manga/_lib/handle-manga-downloads"
 import { __manga_preferencesHydratedAtom } from "@/main/manga/_lib/handle-manga-selected-provider"
 import { getChapterNumberFromChapter, getDecimalFromChapter, useMangaDownloadDataUtils } from "@/main/manga/_lib/handle-manga-utils"
-import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
+import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import { __manga_resumeLocationsAtom } from "@/main/manga/_lib/manga-chapter-reader.atoms"
 import { __manga_continueIntentAtom, getMangaResumeChapter, isMangaContinueIntentFor } from "@/main/manga/_lib/manga-continue"
 import type { MangaDownloadChapterItem } from "@/main/manga/_lib/manga-downloads"
@@ -375,7 +375,7 @@ export function ChapterList({ mediaId, entry, downloadData, downloadDataLoading,
                                 const queued = isChapterQueued(chapter)
                                 const failed = isChapterErrored(chapter)
                                 const canDownload = !isChapterLocal(chapter) && !downloaded && !queued && !failed
-                                const language = chapter.language ? LANGUAGES_LIST[chapter.language]?.nativeName || chapter.language : null
+                                const language = chapter.language ? LANGUAGE_NAMES[chapter.language]?.nativeName || chapter.language : null
                                 // titles that only repeat the number ("Chapter 2") do not get the number again underneath
                                 const repeatsNumber = !chapter.title || chapter.title.trim().toLowerCase().replace(/^(chapter|ch\.?|kapitel)\s*/, "") === String(chapter.chapter).toLowerCase()
                                 const meta = [repeatsNumber ? null : t(`Chapter ${chapter.chapter}`, `Kapitel ${chapter.chapter}`), chapter.scanlator,

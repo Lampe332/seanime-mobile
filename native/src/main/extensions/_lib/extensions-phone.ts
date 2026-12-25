@@ -1,5 +1,5 @@
 import { Extension_Extension, Extension_InvalidExtension, ExtensionRepo_AllExtensions } from "@/api/generated/types"
-import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
+import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import type { Translate } from "@/lib/app-language"
 import orderBy from "lodash/orderBy"
 
@@ -44,7 +44,7 @@ export function extensionTypeLabel(type: string, t: Translate) {
 /** Language of the content an extension provides, in that language's own name. */
 export function extensionLanguageLabel(lang: string | undefined, t: Translate) {
     if (!lang || lang.toLowerCase() === "multi") return t("Multiple languages", "Mehrere Sprachen")
-    return LANGUAGES_LIST[lang.toLowerCase()]?.nativeName || lang.toUpperCase()
+    return LANGUAGE_NAMES[lang.toLowerCase()]?.nativeName || lang.toUpperCase()
 }
 
 /** One line under the name: version, author and content language, or "Built-in". A plugin for no one language leaves it out. */

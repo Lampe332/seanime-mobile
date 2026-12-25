@@ -1,7 +1,7 @@
 import { useGetMangaEntryChapters } from "@/api/hooks/manga.hooks"
 import { useHandleMangaProviderExtensions } from "@/main/manga/_lib/handle-manga-providers"
 import { useSelectedMangaFilters, useSelectedMangaProvider } from "@/main/manga/_lib/handle-manga-selected-provider"
-import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
+import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import { isNoEntryFound } from "@/main/onlinestream/_lib/onlinestream-source"
 import uniq from "lodash/uniq"
 import uniqBy from "lodash/uniqBy"
@@ -64,7 +64,7 @@ export function useHandleMangaChapters(
             }
         })?.filter(Boolean) || []
 
-        return languages.map(lang => ({ value: lang, label: ((LANGUAGES_LIST as any)[lang.language as any] as any)?.nativeName || lang }))
+        return languages.map(lang => ({ value: lang, label: ((LANGUAGE_NAMES as any)[lang.language as any] as any)?.nativeName || lang }))
     }, [selectedExtension, chapterContainer])
 
 

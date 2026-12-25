@@ -1,5 +1,6 @@
 import { Models_HomeItem, Nullish } from "@/api/generated/types"
-import { ADVANCED_SEARCH_COUNTRIES_MANGA, ADVANCED_SEARCH_MEDIA_GENRES } from "@/main/search/_lib/advanced-search-constants"
+import { GENRES } from "@/main/search/_lib/anilist-names"
+import { SEARCH_COUNTRIES } from "@/main/search/_lib/search-phone"
 
 export const DEFAULT_HOME_ITEMS: Models_HomeItem[] = [
     {
@@ -146,7 +147,7 @@ const _carouselOptions = [
     {
         label: "Genres",
         type: "multi-select",
-        options: ADVANCED_SEARCH_MEDIA_GENRES.map(n => ({ value: n, label: n })),
+        options: GENRES.map(n => ({ value: n, label: n })),
         name: "genres",
     },
     {
@@ -171,7 +172,7 @@ const _carouselOptions = [
         label: "Country of origin",
         type: "select",
         name: "countryOfOrigin",
-        options: ADVANCED_SEARCH_COUNTRIES_MANGA,
+        options: SEARCH_COUNTRIES.map(country => ({ value: country.value, label: country.en })),
     },
 ]
 

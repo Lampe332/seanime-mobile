@@ -1,5 +1,5 @@
 import type { Translate } from "@/lib/app-language"
-import { LANGUAGES_LIST } from "@/main/manga/_lib/language-map"
+import { LANGUAGE_NAMES } from "@/lib/language-names.generated"
 import type { PlayerTrack } from "./player-logic"
 
 /*
@@ -192,7 +192,7 @@ function languageInText(text: string) {
 function languageOf(lang: string): Language | undefined {
     const code = tagParts(lang)[0]!
     if (!code || NO_LANGUAGE.has(code)) return undefined
-    const name = LANGUAGES_LIST[code]?.name || lang.trim().toUpperCase()
+    const name = LANGUAGE_NAMES[code]?.name || lang.trim().toUpperCase()
     return BY_CODE.get(code) ?? languageInText(lang) ?? { codes: [code], en: name, de: name }
 }
 
