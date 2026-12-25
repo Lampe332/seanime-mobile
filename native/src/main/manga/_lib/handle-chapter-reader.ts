@@ -1,12 +1,10 @@
 import type { AL_BaseManga, Manga_ChapterContainer, Manga_EntryListData, Manga_PageContainer } from "@/api/types"
-import {
-    buildPaginationMap,
-    clampMangaPageZoom,
-    getAdjacentChapter,
-    mapIndexForPage,
-    type MangaReader_SelectedChapter,
-} from "@/main/manga/_lib/chapter-reader"
-import { useMangaEntryDownloadedChapters } from "@/main/manga/_lib/handle-manga-downloads"
+import { useFocusEffect } from "expo-router"
+import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai"
+import { useCallback, useEffect, useMemo } from "react"
+import { useWindowDimensions } from "react-native"
+import { buildPaginationMap, clampMangaPageZoom, getAdjacentChapter, mapIndexForPage, type MangaReader_SelectedChapter } from "./chapter-reader"
+import { useMangaEntryDownloadedChapters } from "./handle-manga-downloads"
 import {
     __manga_currentPageIndexAtom,
     __manga_currentPaginationMapIndexAtom,
@@ -15,144 +13,95 @@ import {
     __manga_paginationMapAtom,
     __manga_readingModeAtom,
     MANGA_PAGE_ZOOM_DEFAULT,
-    MANGA_PAGE_ZOOM_STEP,
-} from "@/main/manga/_lib/manga-chapter-reader.atoms"
-import { resolveReadingMode } from "@/main/manga/_lib/reader-mode"
-import { useFocusEffect } from "expo-router"
-import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
-import React from "react"
-import { useWindowDimensions } from "react-native"
+} from "./manga-chapter-reader.atoms"
+import { resolveReadingMode } from "./reader-mode"
 
-/*
- * The reader's state and hooks (handle-chapter-reader.ts). The keyboard parts (mousetrap: m/d/f/s/u/b, [ ], arrows),
- * the ctrl+wheel zoom and the mouse drag of the web reader have no counterpart on a touch phone and are left out; the
- * gestures live in use-reader-gestures.ts.
- */
+// --- what is read
 
-export type { MangaReader_SelectedChapter } from "@/main/manga/_lib/chapter-reader"
-
-/**
- * The chapter being read; set opens the reader, undefined closes it. Not stored like the web's "sea-manga-chapter": a
- * stored chapter would open the reader again on the next start, over whatever manga page comes first (§9).
- */
+/** Set opens the reader, undefined closes it. Not stored: the reader would open by itself at the next start */
 export const __manga_selectedChapterAtom = atom<MangaReader_SelectedChapter | undefined>(undefined)
 
-export function useSetCurrentChapter() {
-    return useSetAtom(__manga_selectedChapterAtom)
-}
-
-export function useCurrentChapter() {
-    return useAtomValue(__manga_selectedChapterAtom)
-}
-
-/** What the reader reads from: the manga and the chapter list of its page (or of the Downloads tab). */
 export type MangaReaderSource = {
     entry: { mediaId: number, media?: AL_BaseManga, listData?: Manga_EntryListData }
     chapterContainer: Manga_ChapterContainer
 }
 
-/** Set by the screen that opens the reader; the reader itself is mounted once in the main layout, over the bar. */
 export const __manga_readerSourceAtom = atom<MangaReaderSource | null>(null)
 
-/** Hands the reader its manga and chapter list while the screen is in front: covered pages (Downloads, a manga page) stay mounted. */
+/** The reader sits once in the main layout: the screen in front tells it the manga, covered ones stay mounted and keep quiet */
 export function useMangaReaderSource(source: MangaReaderSource | null) {
     const setSource = useSetAtom(__manga_readerSourceAtom)
-    useFocusEffect(React.useCallback(() => {
+    useFocusEffect(useCallback(() => {
         if (source) setSource(source)
     }, [source, setSource]))
 }
 
-const __manga_readerLoadedPagesAtom = atom<number[]>([])
-
-export function useHandleChapterPageStatus(pageContainer: Manga_PageContainer | undefined) {
-    const currentChapter = useCurrentChapter()
-    const [loadedPages, setLoadedPages] = useAtom(__manga_readerLoadedPagesAtom)
-
-    React.useEffect(() => {
-        setLoadedPages([])
-    }, [currentChapter, setLoadedPages])
-
-    const handlePageLoad = React.useCallback((pageIndex: number) => {
-        setLoadedPages(prev => prev.includes(pageIndex) ? prev : [...prev, pageIndex])
-    }, [setLoadedPages])
-
-    return {
-        allPagesLoaded: loadedPages.length > 0 && loadedPages.length === pageContainer?.pages?.length,
-        loadedPages,
-        handlePageLoad,
-    }
-}
-
 export function useHandleChapterPagination(mId: number | null | undefined, chapterContainer: Manga_ChapterContainer | undefined) {
-    const currentChapter = useCurrentChapter()
-    const setCurrentChapter = useSetCurrentChapter()
+    const [current, setCurrent] = useAtom(__manga_selectedChapterAtom)
     const downloaded = useMangaEntryDownloadedChapters()
 
-    const previousChapter = React.useMemo(() => getAdjacentChapter("previous", currentChapter, downloaded, chapterContainer, mId),
-        [mId, currentChapter, downloaded, chapterContainer])
-    const nextChapter = React.useMemo(() => getAdjacentChapter("next", currentChapter, downloaded, chapterContainer, mId),
-        [mId, currentChapter, downloaded, chapterContainer])
+    const [previousChapter, nextChapter] = useMemo(
+        () => (["previous", "next"] as const).map(dir => getAdjacentChapter(dir, current, downloaded, chapterContainer, mId)),
+        [current, downloaded, chapterContainer, mId],
+    )
+    const goToChapter = useCallback((dir: "previous" | "next") => {
+        const target = dir === "next" ? nextChapter : previousChapter
+        if (target) setCurrent(target)
+    }, [previousChapter, nextChapter, setCurrent])
 
-    const goToChapter = React.useCallback((dir: "previous" | "next") => {
-        if (dir === "previous" && previousChapter) setCurrentChapter(previousChapter)
-        else if (dir === "next" && nextChapter) setCurrentChapter(nextChapter)
-    }, [setCurrentChapter, previousChapter, nextChapter])
-
-    return { goToChapter, previousChapter, nextChapter }
+    return { previousChapter, nextChapter, goToChapter }
 }
 
-/**
- * The reading mode the reader lays out: the chosen one, or for "auto" (tablet option) double page in wide landscape and
- * single page otherwise. Follows rotation and split screen.
- */
+// --- pages
+
+const loadedPagesAtom = atom<number[]>([])
+
+export function useHandleChapterPageStatus(pageContainer: Manga_PageContainer | undefined) {
+    const setLoadedPages = useSetAtom(loadedPagesAtom)
+    const chapterId = pageContainer?.chapterId
+    useEffect(() => setLoadedPages([]), [chapterId, setLoadedPages])
+
+    const handlePageLoad = useCallback((pageIndex: number) => {
+        setLoadedPages(pages => pages.includes(pageIndex) ? pages : [...pages, pageIndex])
+    }, [setLoadedPages])
+    return { handlePageLoad }
+}
+
+/** "auto" follows rotation and split screen */
 export function useEffectiveReadingMode() {
-    const readingMode = useAtomValue(__manga_readingModeAtom)
+    const mode = useAtomValue(__manga_readingModeAtom)
     const { width, height } = useWindowDimensions()
-    return resolveReadingMode(readingMode, { width, height })
+    return resolveReadingMode(mode, { width, height })
 }
 
-/**
- * Which pages show together, and the step that holds the current page after a mode or chapter change. `measured`: the
- * sizes of the pictures loaded so far; the map is set again only when they change the pairs (a spread has loaded), so a
- * page that loads does not reset the zoom.
- */
 export function useHydrateMangaPaginationMap(pageContainer?: Manga_PageContainer, measured?: Record<number, { width: number, height: number }>) {
-    const selectedChapter = useAtomValue(__manga_selectedChapterAtom)
-    const readingMode = useEffectiveReadingMode()
-    const currentPageIndex = useAtomValue(__manga_currentPageIndexAtom)
-    const doublePageOffset = useAtomValue(__manga_doublePageOffsetAtom)
-    const setPaginationMap = useSetAtom(__manga_paginationMapAtom)
-    const setCurrentMapIndex = useSetAtom(__manga_currentPaginationMapIndexAtom)
-    // read when the map is rebuilt, not a reason to rebuild it
-    const pageIndex = React.useRef(currentPageIndex)
-    React.useEffect(() => {
-        pageIndex.current = currentPageIndex
-    }, [currentPageIndex])
+    const store = useStore()
+    const mode = useEffectiveReadingMode()
+    const offset = useAtomValue(__manga_doublePageOffsetAtom)
+    const chapter = useAtomValue(__manga_selectedChapterAtom)
 
-    const pages = pageContainer?.pages
-    const pageDimensions = pageContainer?.pageDimensions
-    // the map as text: a new picture size that keeps the pairs gives the same text, and nothing is set again
-    const mapText = React.useMemo(() => pages?.length ? JSON.stringify(buildPaginationMap(pages, pageDimensions, readingMode, doublePageOffset, measured)) : "",
-        [pages, pageDimensions, readingMode, doublePageOffset, measured])
+    // as text: a loaded page whose size changes no pair must not set anything, the zoom would jump back
+    const layout = useMemo(() => {
+        const { pages, pageDimensions } = pageContainer ?? {}
+        return pages?.length ? JSON.stringify(buildPaginationMap(pages, pageDimensions, mode, offset, measured)) : null
+    }, [pageContainer, mode, offset, measured])
 
-    React.useEffect(() => {
-        if (!mapText) return
-        const map = JSON.parse(mapText) as Record<number, number[]>
-        setPaginationMap(map)
-        setCurrentMapIndex(mapIndexForPage(map, pageIndex.current))
-    }, [mapText, selectedChapter, setPaginationMap, setCurrentMapIndex])
+    useEffect(() => {
+        if (!layout) return
+        const map = JSON.parse(layout) as Record<number, number[]>
+        store.set(__manga_paginationMapAtom, map)
+        // read here, not subscribed: turning a page is no reason to build again
+        store.set(__manga_currentPaginationMapIndexAtom, mapIndexForPage(map, store.get(__manga_currentPageIndexAtom)))
+    }, [layout, chapter?.mediaId, chapter?.provider, chapter?.chapterId, store])
 }
+
+// --- zoom
 
 export function useMangaPageZoomControls() {
-    const [pageZoom, setPageZoom] = useAtom(__manga_pageZoomAtom)
-    const setZoom = React.useCallback((value: number | ((previous: number) => number)) => {
-        setPageZoom(previous => clampMangaPageZoom(typeof value === "function" ? value(previous) : value))
-    }, [setPageZoom])
-    return {
-        pageZoom,
-        setZoom,
-        zoomIn: () => setZoom(previous => previous + MANGA_PAGE_ZOOM_STEP),
-        zoomOut: () => setZoom(previous => previous - MANGA_PAGE_ZOOM_STEP),
-        resetZoom: () => setZoom(MANGA_PAGE_ZOOM_DEFAULT),
-    }
+    const [pageZoom, storeZoom] = useAtom(__manga_pageZoomAtom)
+    const setZoom = useCallback((value: number | ((previous: number) => number)) => {
+        storeZoom(previous => clampMangaPageZoom(typeof value === "function" ? value(previous) : value))
+    }, [storeZoom])
+    const resetZoom = useCallback(() => setZoom(MANGA_PAGE_ZOOM_DEFAULT), [setZoom])
+    return { pageZoom, setZoom, resetZoom }
 }
